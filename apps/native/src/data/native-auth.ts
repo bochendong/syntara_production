@@ -15,6 +15,13 @@ import { clearLoginIntent } from '../lib/login-intent';
 const DEVICE_ID_STORAGE_KEY = 'syntara.native.device-id.v1';
 const AUTH_CHANGED_EVENT = 'syntara-native-auth-changed';
 const REFRESH_EARLY_MS = 60_000;
+const VALID_USER_ROLES = {
+  USER: true,
+  STUDENT: true,
+  TEACHER: true,
+  TEACHING_ASSISTANT: true,
+  ADMIN: true,
+} satisfies Record<NativeDeviceUser['role'], true>;
 
 export type NativeAuthSession =
   | (NativeDeviceTokenPair & { savedAt: string })
@@ -36,10 +43,8 @@ function isValidUser(value: unknown): value is NativeDeviceUser {
     (user.name === null || typeof user.name === 'string') &&
     (user.email === null || typeof user.email === 'string') &&
     (user.image === null || typeof user.image === 'string') &&
-    (user.role === 'USER' ||
-      user.role === 'STUDENT' ||
-      user.role === 'TEACHER' ||
-      user.role === 'ADMIN')
+    typeof user.role === 'string' &&
+    Object.hasOwn(VALID_USER_ROLES, user.role)
   );
 }
 
