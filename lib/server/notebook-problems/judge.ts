@@ -33,6 +33,7 @@ import type {
   HtdpLanguageLevel,
   NotebookCodeFile,
   NotebookDesignRecipeCheck,
+  PythonWorksheetRules,
   RacketDesignRecipe,
 } from '@/lib/problem-bank';
 import { validateCourseAnswerContract } from '@/features/memory/domain/course-answer-contract';
@@ -527,7 +528,8 @@ async function runPythonDesignRecipe(args: {
   studentCode: string;
   referenceCode: string;
   starterCode?: string;
-  recipe: RacketDesignRecipe;
+  recipe?: RacketDesignRecipe;
+  worksheetChecklist?: PythonWorksheetRules;
   timeoutMs: number;
 }): Promise<NotebookDesignRecipeCheck[]> {
   const tempDir = path.join(os.tmpdir(), `python_recipe_${randomUUID()}`);
@@ -542,8 +544,9 @@ async function runPythonDesignRecipe(args: {
       referenceText: args.referenceCode,
       starterText: args.starterCode,
       cs103Source: CS103_PYTHON_SOURCE,
-      checkTemplate: args.recipe.checkTemplate ?? null,
-      thoroughness: args.recipe.thoroughness,
+      checkTemplate: args.recipe?.checkTemplate ?? null,
+      thoroughness: args.recipe?.thoroughness,
+      worksheetChecklist: args.worksheetChecklist,
     };
     const result = await runPythonJson<{ items?: NotebookDesignRecipeCheck[] }>({
       runnerPath,
@@ -555,6 +558,22 @@ async function runPythonDesignRecipe(args: {
   } finally {
     await rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
   }
+}
+
+export function checkPythonWorksheet(
+  problem: NotebookProblemRecord,
+  code: string,
+  worksheetChecklist: PythonWorksheetRules,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+) {
+  if (!isNotebookCodeProblemRecord(problem)) return Promise.resolve([]);
+  return runPythonDesignRecipe({
+    studentCode: code,
+    referenceCode: designRecipeReference(problem),
+    starterCode: problem.publicContent.starterCode,
+    worksheetChecklist,
+    timeoutMs,
+  });
 }
 
 function runDesignRecipe(
@@ -814,18 +833,20 @@ export async function verifyNotebookCodeDraftReferenceAnswer(
     : (draft.publicContent.starterCode ?? '');
   try {
     const run = async (tests: CodeCase[]) =>
-      completeRunnerCaseResults(
-        tests,
-        await executeCodeCases(draftRuntime, {
-          code: [draft.secretJudge?.supportCode, codeReferenceSolution(draft)]
-            .filter(Boolean)
-            .join('\n\n'),
-          testCases: tests,
-          timeoutMs: draft.secretJudge?.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-          files: draftFiles,
-          stdin: draftStdin,
-        }),
-      );
+      tests.length === 0
+        ? []
+        : completeRunnerCaseResults(
+            tests,
+            await executeCodeCases(draftRuntime, {
+              code: [draft.secretJudge?.supportCode, codeReferenceSolution(draft)]
+                .filter(Boolean)
+                .join('\n\n'),
+              testCases: tests,
+              timeoutMs: draft.secretJudge?.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+              files: draftFiles,
+              stdin: draftStdin,
+            }),
+          );
     const publicResults = await run(publicTests);
     const secretResults = await run(secretTests);
     const exampleTests: CodeCase[] = draft.publicContent.sampleIO.map((sample, index) => ({
@@ -848,8 +869,9 @@ export async function verifyNotebookCodeDraftReferenceAnswer(
         }`,
     );
     if (
-      draft.publicContent.publicTestCode !== undefined ||
-      draft.secretJudge?.secretTestCode !== undefined
+      draft.publicContent.codePracticeMode !== 'design-checklist' &&
+      (draft.publicContent.publicTestCode !== undefined ||
+        draft.secretJudge?.secretTestCode !== undefined)
     ) {
       if (publicResults.length < 2) errors.push('代码题至少需要 2 个公开测试');
       if (secretResults.length < 3) errors.push('代码题至少需要 3 个隐藏测试');
@@ -1033,15 +1055,25 @@ export function enforceCodeSubmissionCourseContract(args: {
 const DESIGN_RECIPE_LABELS: Record<NotebookDesignRecipeCheck['id'], [string, string]> = {
   read: ['读取代码', 'Reading the file'],
   signature: ['签名（@signature）', 'Signature'],
+  parameter_type: ['参数类型', 'Parameter types'],
+  return_type: ['返回类型', 'Return type'],
   typecheck: ['@typecheck', '@typecheck'],
   purpose: ['目的说明（docstring）', 'Purpose'],
   stub: ['存根（stub）', 'Stub'],
   data_definition: ['数据定义', 'Data definition'],
+  interpretation: ['解释', 'Interpretation'],
+  data_examples: ['数据示例', 'Data examples'],
+  empty_list_example: ['空列表示例', 'Empty-list example'],
+  range_comment: ['范围注释', 'Range comment'],
   template_origin: ['模板来源（template based on）', 'Template origin'],
   dd_template_rules: ['@dd-template-rules', '@dd-template-rules'],
   template: ['模板', 'Template'],
   test_validity: ['测试是否正确', 'Tests are correct'],
   test_thoroughness: ['测试是否覆盖全面', 'Tests are thorough'],
+  test_coverage: ['学生测试覆盖', 'Student test coverage'],
+  composition: ['组合设计', 'Helper composition'],
+  helper_usage: ['辅助函数要求', 'Helper requirements'],
+  accumulator: ['累加器解释与类型', 'Accumulator description and type'],
 };
 
 function designRecipeFeedback(items: NotebookDesignRecipeCheck[], locale: JudgeLocale): string {
@@ -1177,6 +1209,7 @@ export async function judgeNotebookCodeProblem(args: {
 
   const problem = args.problem;
   const content = problem.publicContent;
+  const usesWorksheet = content.codePracticeMode === 'design-checklist';
   // 老师定了空位的题，锁住的代码不能改（防止绕过界面直接改函数头或测试）
   const slotTemplate = codeSlotTemplateFor(content);
   const slotValues = slotTemplate
@@ -1203,6 +1236,41 @@ export async function judgeNotebookCodeProblem(args: {
     };
   }
   const runtime = codeRuntimeFor(content);
+  const worksheet = args.secretJudge?.worksheetChecklist;
+  const worksheetError = (feedback: string): CodeJudgeEvaluation => ({
+    status: 'error',
+    score: 0,
+    result: { correct: false, earnedPoints: 0, publicCases: [], feedback },
+  });
+  if (usesWorksheet && (!worksheet || runtime.language !== 'python'))
+    return worksheetError('The design checklist is unavailable.');
+  if (usesWorksheet && args.kind === 'run' && runTarget === 'secret')
+    return worksheetError('Correctness checks are available on submission.');
+  if (usesWorksheet && worksheet && args.kind === 'run' && runTarget === 'public') {
+    try {
+      const checks = await checkPythonWorksheet(
+        problem,
+        code,
+        worksheet,
+        args.secretJudge?.timeoutMs,
+      );
+      if (!checks.length) return worksheetError('The design checklist has no checks.');
+      const passed = checks.every((check) => check.passed);
+      return {
+        status: passed ? 'passed' : 'failed',
+        score: 0,
+        result: {
+          correct: passed,
+          earnedPoints: 0,
+          runTarget,
+          publicCases: [],
+          designRecipe: checks,
+        },
+      };
+    } catch {
+      return worksheetError('The design checklist could not run.');
+    }
+  }
   // Racket starters define the stub the student replaces; prepending it would redefine names.
   // cs103 answers are whole design-recipe files that replace the starter.
   const starterPrelude =
@@ -1313,7 +1381,11 @@ export async function judgeNotebookCodeProblem(args: {
     }
   }
 
-  if ((args.kind === 'submit' || runTarget === 'public') && payload.publicCases.length === 0) {
+  if (
+    !usesWorksheet &&
+    (args.kind === 'submit' || runTarget === 'public') &&
+    payload.publicCases.length === 0
+  ) {
     return {
       status: 'error',
       score: 0,
@@ -1411,17 +1483,20 @@ export async function judgeNotebookCodeProblem(args: {
       };
     }
 
-    const publicCases = completeRunnerCaseResults(
-      payload.publicCases,
-      await executeCodeCases(runtime, {
-        code: executionCode,
-        starterCode: problem.publicContent.starterCode,
-        testCases: payload.publicCases,
-        timeoutMs: payload.timeoutMs,
-        files: publicFiles,
-        stdin: content.stdin,
-      }),
-    );
+    const publicCases =
+      payload.publicCases.length === 0
+        ? []
+        : completeRunnerCaseResults(
+            payload.publicCases,
+            await executeCodeCases(runtime, {
+              code: executionCode,
+              starterCode: problem.publicContent.starterCode,
+              testCases: payload.publicCases,
+              timeoutMs: payload.timeoutMs,
+              files: publicFiles,
+              stdin: content.stdin,
+            }),
+          );
     const publicCaseResults = publicCases.map((caseResult) => ({
       id: caseResult.id,
       description: caseResult.description,
@@ -1519,18 +1594,34 @@ export async function judgeNotebookCodeProblem(args: {
       score: allPassed ? problem.points : 0,
       result: {
         correct: allPassed,
-        feedback: codeSubmitFeedback({
-          allPassed,
-          publicSummary,
-          secretSummary,
-          locale,
-        }),
+        feedback: usesWorksheet
+          ? locale === 'zh-CN'
+            ? `正确性用例通过 ${secretPassed}/${secretCases.length}。`
+            : `Correctness tests passed: ${secretPassed}/${secretCases.length}.`
+          : codeSubmitFeedback({ allPassed, publicSummary, secretSummary, locale }),
         earnedPoints: allPassed ? problem.points : 0,
         publicCases: publicCaseResults,
-        publicSummary,
+        ...(usesWorksheet ? {} : { publicSummary }),
         secretSummary,
       },
     };
+    const requiredCheck = args.secretJudge?.requiredWorksheetCheck;
+    if (usesWorksheet && worksheet && requiredCheck) {
+      const checks = await checkPythonWorksheet(problem, code, worksheet, payload.timeoutMs);
+      const check = checks.find((item) => item.id === requiredCheck);
+      if (!check?.passed) {
+        return {
+          status: 'failed',
+          score: 0,
+          result: {
+            ...evaluated.result,
+            correct: false,
+            earnedPoints: 0,
+            feedback: check?.detail ?? 'Complete the required design steps in the prompt.',
+          },
+        };
+      }
+    }
     return enforceCodeSubmissionCourseContract({
       problem,
       userAnswer: args.userAnswer,

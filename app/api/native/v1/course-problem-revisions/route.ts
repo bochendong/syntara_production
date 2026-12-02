@@ -31,9 +31,13 @@ export async function POST(request: NextRequest) {
     const body = await request.text();
     if (Buffer.byteLength(body, 'utf8') > 2_000_000)
       return publicApiError(requestId, 413, 'invalid_request', 'Payload exceeds 2 MB.');
-    return publicApiSuccess(requestId, await reviseCourseProblems(db, courseId, JSON.parse(body)), {
-      headers: { 'Cache-Control': 'private, no-store' },
-    });
+    return publicApiSuccess(
+      requestId,
+      await reviseCourseProblems(db, courseId, JSON.parse(body), principal),
+      {
+        headers: { 'Cache-Control': 'private, no-store' },
+      },
+    );
   } catch (error) {
     if (error instanceof CourseProblemRevisionConflict)
       return publicApiError(requestId, 409, 'idempotency_conflict', error.message);

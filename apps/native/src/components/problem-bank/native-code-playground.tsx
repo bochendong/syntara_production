@@ -1,6 +1,6 @@
 import { NativeCodeTests, type ServerCodeTestRun } from './native-code-tests';
 import { visibleCodeTests } from '../../../../../lib/problem-bank/visible-code-tests';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Eye, Loader2, Play, Plus, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import {
@@ -96,6 +96,7 @@ export function NativeCodePlayground({
   stdin,
   example,
   tests = [],
+  checklist,
   runAllTarget,
   onRunTests,
   onPublicTestResult,
@@ -113,6 +114,7 @@ export function NativeCodePlayground({
   /// 占位里给的试法，用这道题自己的例子
   example?: string;
   tests?: ReturnType<typeof visibleCodeTests>;
+  checklist?: ReactNode;
   runAllTarget?: HTMLElement | null;
   onRunTests?: ServerCodeTestRun;
   onPublicTestResult?: (code: string, passed: boolean) => void;
@@ -178,27 +180,31 @@ export function NativeCodePlayground({
       updateTest(test.id, { running: false });
     }
   }
-  const inputFiles = files.filter((file) => file.role !== 'expected_output');
+  const visibleInputFiles = files.filter(
+    (file) => file.role !== 'expected_output' && file.visible !== false,
+  );
   return (
     <>
-      {inputFiles.length ? (
+      {visibleInputFiles.length ? (
         <section aria-label="输入文件" className="native-code-input-files">
           <h3>输入文件</h3>
-          <TestFiles files={inputFiles} openFirst />
+          <TestFiles files={visibleInputFiles} openFirst />
         </section>
       ) : null}
-      <NativeCodeTests
-        code={code}
-        tests={tests}
-        keyboardInput={keyboardSample ? stdin : undefined}
-        runAllTarget={runAllTarget}
-        files={files}
-        onRunTests={onRunTests}
-        onPublicTestResult={onPublicTestResult}
-        onTestRun={onTestRun}
-        language={language}
-        assumedHelpersHint={!onRunScript}
-      />
+      {checklist ?? (
+        <NativeCodeTests
+          code={code}
+          tests={tests}
+          keyboardInput={keyboardSample ? stdin : undefined}
+          runAllTarget={runAllTarget}
+          files={files}
+          onRunTests={onRunTests}
+          onPublicTestResult={onPublicTestResult}
+          onTestRun={onTestRun}
+          language={language}
+          assumedHelpersHint={!onRunScript}
+        />
+      )}
       {!onRunTests || onRunScript ? (
         <>
           <section

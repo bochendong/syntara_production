@@ -137,26 +137,37 @@ async function validateSingleCodeQuestion(
     createdAt: 0,
     updatedAt: 0,
   };
-  async function judge(code: string) {
+  async function judge(code: string, kind: 'run' | 'submit' = 'submit') {
     if (!code?.trim()) return { status: 'error', result: { feedback: 'Empty code' } };
     return judgeNotebookCodeProblem({
       problem,
       secretJudge: draft.secretJudge,
       userAnswer: { code },
-      kind: 'submit',
+      kind,
       language: 'en-US',
       courseIdentity,
     });
   }
   const referenceResult = await judge(codeReferenceSolution(draft));
   const starterResult = await judge(starter ?? '');
+  const usesWorksheet = draft.publicContent.codePracticeMode === 'design-checklist';
+  const referenceChecklist = usesWorksheet
+    ? await judge(codeReferenceSolution(draft), 'run')
+    : undefined;
   const counterexampleResults = [];
   for (const candidate of data.counterexamples)
-    counterexampleResults.push({ id: candidate.id, ...(await judge(candidate.code)) });
+    counterexampleResults.push({
+      id: candidate.id,
+      ...(await judge(candidate.code)),
+      ...(usesWorksheet ? { checklist: await judge(candidate.code, 'run') } : {}),
+    });
   const rejected = (status: string) => status === 'failed' || status === 'partial';
   const starterRejected = rejected(starterResult.status);
   const incorrectRejected = counterexampleResults.every((x) => rejected(x.status));
-  const referencePassed = verified.passed && referenceResult.status === 'passed';
+  const referencePassed =
+    verified.passed &&
+    referenceResult.status === 'passed' &&
+    (!referenceChecklist || referenceChecklist.status === 'passed');
   const valid = referencePassed && starterRejected && incorrectRejected;
   const validatedDraft = notebookProblemImportDraftSchema.parse({
     ...draft,
@@ -185,6 +196,7 @@ async function validateSingleCodeQuestion(
     privateCases: verified.secretTestCount,
     errors: verified.errors,
     referenceResult,
+    ...(referenceChecklist ? { referenceChecklist } : {}),
     starterResult,
     counterexampleResults,
     validatedDraft,

@@ -1595,15 +1595,25 @@ const DESIGN_RECIPE_CHECK_LABELS: Record<
 > = {
   read: { zh: '读取代码', en: 'Reading the file' },
   signature: { zh: '签名（@signature）', en: 'Signature' },
+  parameter_type: { zh: '参数类型', en: 'Parameter types' },
+  return_type: { zh: '返回类型', en: 'Return type' },
   typecheck: { zh: '@typecheck', en: '@typecheck' },
   purpose: { zh: '目的说明（docstring）', en: 'Purpose' },
   stub: { zh: '存根（stub）', en: 'Stub' },
   data_definition: { zh: '数据定义', en: 'Data definition' },
+  interpretation: { zh: '解释', en: 'Interpretation' },
+  data_examples: { zh: '数据示例', en: 'Data examples' },
+  empty_list_example: { zh: '空列表示例', en: 'Empty-list example' },
+  range_comment: { zh: '范围注释', en: 'Range comment' },
   template_origin: { zh: '模板来源（template based on）', en: 'Template origin' },
   dd_template_rules: { zh: '@dd-template-rules', en: '@dd-template-rules' },
   template: { zh: '模板', en: 'Template' },
   test_validity: { zh: '测试是否正确', en: 'Tests are correct' },
   test_thoroughness: { zh: '测试是否覆盖全面', en: 'Tests are thorough' },
+  test_coverage: { zh: '学生测试覆盖', en: 'Student test coverage' },
+  composition: { zh: '组合设计', en: 'Helper composition' },
+  helper_usage: { zh: '辅助函数要求', en: 'Helper requirements' },
+  accumulator: { zh: '累加器解释与类型', en: 'Accumulator description and type' },
 };
 
 /** Design-recipe checks of a submission (Racket or cs103 Python), one row per check, like an autograder report. */

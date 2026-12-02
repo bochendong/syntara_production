@@ -60,6 +60,44 @@ function fixture() {
   });
 }
 const actor = { userId: 'owner', keyId: 'device' };
+test('CPSC 103 checklist accepts the structure of a wrong solution and submission rejects its result', async (context) => {
+  const previous = process.env.NEXTAUTH_SECRET;
+  process.env.NEXTAUTH_SECRET = 'test-worksheet-preflight-key-not-used-outside-fixture';
+  context.after(() => {
+    if (previous === undefined) delete process.env.NEXTAUTH_SECRET;
+    else process.env.NEXTAUTH_SECRET = previous;
+  });
+  const input = fixture();
+  const content = input.draft.publicContent;
+  const prefix = `from cs103 import *
+
+@typecheck
+def increment(x: int) -> int:
+    """Return the next integer."""
+    # return 0  # stub
+    # Template based on atomic non-distinct
+`;
+  content.codePracticeMode = 'design-checklist';
+  content.starterCode = prefix + '    return 0\n';
+  delete content.publicTestCode;
+  content.sampleIO = [];
+  input.draft.grading.solutionCode = prefix + '    return x + 1\n';
+  input.draft.secretJudge.worksheetChecklist = { functions: { increment: {} } };
+  input.counterexamples[0].code = prefix + '    return x\n';
+  const result = await validateCodeQuestion(input, actor);
+  assert.equal(result.valid, true);
+  assert.equal(result.publicCases, 0);
+  assert.equal(result.referenceChecklist.status, 'passed');
+  assert.equal(result.referenceResult.score, 100);
+  const [wrong] = result.counterexampleResults;
+  assert.equal(wrong.checklist.status, 'passed');
+  assert.ok(wrong.checklist.result.designRecipe.length > 0);
+  assert.equal(wrong.checklist.result.publicSummary, undefined);
+  assert.equal(wrong.checklist.result.secretSummary, undefined);
+  assert.equal(wrong.status, 'failed');
+  assert.equal(wrong.score, 0);
+});
+
 test('real isolated runner preflight rejects starter and incorrect code; signed proof binds complete draft and principal', async () => {
   const old = process.env.NEXTAUTH_SECRET;
   const oldStage = process.env.SYNTARA_APP_ENV;

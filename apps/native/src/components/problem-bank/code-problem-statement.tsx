@@ -126,8 +126,11 @@ function CodeStatementItems({ items, kind }: { items: string[]; kind: CodeStatem
     <ul className="space-y-2 text-sm leading-7 text-slate-700 dark:text-slate-200">
       {items.map((item, index) => (
         <li key={`${item}-${index}`} className="flex items-start gap-3">
-          <span className={cn('mt-3 h-1.5 w-1.5 shrink-0 rounded-full', styles.bullet)} />
-          <span>{item}</span>
+          <span
+            aria-hidden="true"
+            className={cn('mt-3 h-1.5 w-1.5 shrink-0 rounded-full', styles.bullet)}
+          />
+          <ProblemRichText className="min-w-0 flex-1" content={item} />
         </li>
       ))}
     </ul>

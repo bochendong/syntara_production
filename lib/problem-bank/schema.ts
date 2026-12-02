@@ -235,7 +235,7 @@ export const notebookProblemPublicFillBlankSchema = notebookProblemPublicBaseSch
   taskKind: notebookProblemTaskKindSchema.optional(),
   responseKind: z.literal('fill_blank').optional(),
   /// Figure blanks are numbered in the source image; inputs follow blanks array order.
-  blankLayout: z.enum(['inline', 'figure']).optional(),
+  blankLayout: z.enum(['inline', 'figure', 'fields']).optional(),
   stemTemplate: z.string().trim().min(1).max(12000),
   blanks: z
     .array(
@@ -379,6 +379,7 @@ export const notebookProblemPublicCodeSchema = notebookProblemPublicBaseSchema.e
   stem: z.string().trim().min(1).max(16000),
   language: z.string().trim().min(1).max(40).default('python'),
   runnerAdapter: z.string().trim().min(1).max(80).optional(),
+  codePracticeMode: z.literal('design-checklist').optional(),
   /// language 为 racket 时必填：学生文件按这一级的 #reader 头运行
   htdpLanguageLevel: htdpLanguageLevelSchema.optional(),
   starterCode: z.string().max(40000).optional(),
@@ -498,6 +499,7 @@ export const notebookProblemGradingCalculationSchema = z.object({
 export const notebookProblemGradingFillBlankSchema = z.object({
   type: z.literal('fill_blank'),
   graderKind: z.literal('blank_match').optional(),
+  referenceAnswer: z.string().trim().min(1).max(12000).optional(),
   blanks: z
     .array(
       z.object({
@@ -617,7 +619,68 @@ export const racketDesignRecipeSchema = z.object({
 });
 export type RacketDesignRecipe = z.infer<typeof racketDesignRecipeSchema>;
 
+const pythonIdentifier = z
+  .string()
+  .regex(/^[A-Za-z_]\w*$/)
+  .max(80);
+const worksheetRulesSchema = z
+  .object({
+    functions: z.record(
+      pythonIdentifier,
+      z
+        .object({
+          parameterNames: z.array(pythonIdentifier).max(12).optional(),
+          accumulator: z.boolean().optional(),
+          composition: z.union([z.boolean(), z.literal('same_helper_for_both_inputs')]).optional(),
+          tests: z
+            .object({
+              minimum: z.number().int().min(1).max(24).optional(),
+              listShapes: z
+                .array(z.array(z.union([z.literal(0), z.literal(1)])).max(12))
+                .max(12)
+                .optional(),
+              files: z.array(z.string().min(1).max(120)).max(12).optional(),
+            })
+            .strict()
+            .optional(),
+        })
+        .strict(),
+    ),
+    templates: z.array(pythonIdentifier).max(24).optional(),
+    data: z
+      .record(
+        pythonIdentifier,
+        z
+          .object({
+            examples: z.array(pythonIdentifier).min(1).max(24),
+            empty: z.boolean().optional(),
+          })
+          .strict(),
+      )
+      .optional(),
+    testGroups: z
+      .record(
+        pythonIdentifier,
+        z
+          .object({
+            target: pythonIdentifier,
+            minimum: z.number().int().min(1).max(24).optional(),
+            plot: z.boolean().optional(),
+          })
+          .strict(),
+      )
+      .optional(),
+    testHelpers: z.boolean().optional(),
+    noNewHelpers: z.boolean().optional(),
+    helperTemplateOptional: z.boolean().optional(),
+    suppliedHelpers: z.array(pythonIdentifier).max(24).optional(),
+  })
+  .strict();
+export type PythonWorksheetRules = z.infer<typeof worksheetRulesSchema>;
+
 export const notebookProblemSecretJudgeSchema = z.object({
+  worksheetChecklist: worksheetRulesSchema.optional(),
+  requiredWorksheetCheck: z.enum(['composition', 'helper_usage']).optional(),
   courseRubricSuite: z.string().max(80000).optional(),
   /// Private reference helpers, added only after the student's locked ranges are validated.
   supportCode: z.string().max(40000).optional(),
@@ -745,15 +808,25 @@ export const notebookCodeRunTargetSchema = z.enum(['code', 'public', 'secret']);
 export const notebookDesignRecipeCheckIdSchema = z.enum([
   'read',
   'signature',
+  'parameter_type',
+  'return_type',
   'typecheck',
   'purpose',
   'stub',
   'data_definition',
+  'interpretation',
+  'data_examples',
+  'empty_list_example',
+  'range_comment',
   'template_origin',
   'dd_template_rules',
   'template',
   'test_validity',
   'test_thoroughness',
+  'test_coverage',
+  'composition',
+  'helper_usage',
+  'accumulator',
 ]);
 
 /// 一条设计配方检查：target 是 @htdf 的函数名或 @htdd 的类型名（Python 题是函数名或数据定义名）

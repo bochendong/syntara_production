@@ -97,7 +97,11 @@ export function problemContentReadinessErrors(draft: NotebookProblemImportDraft)
     errors.push('题面结构：只有填空题能用 {{id}} 空位标记；请改成填空题或表格题，或去掉标记');
   }
   if (content.type === 'fill_blank') {
-    for (const blank of content.blanks.filter((blank) => blank.answerKind === 'code_token')) {
+    const usesFields = content.blankLayout === 'fields';
+    const inlineCodeBlanks = usesFields
+      ? []
+      : content.blanks.filter((blank) => blank.answerKind === 'code_token');
+    for (const blank of inlineCodeBlanks) {
       const codeBlocks = [
         ...text.matchAll(/^[ \t]*(`{3,}|~{3,})[ \t]*[A-Za-z][^\n]*\n([\s\S]*?)^[ \t]*\1[ \t]*$/gm),
       ];
@@ -116,6 +120,9 @@ export function problemContentReadinessErrors(draft: NotebookProblemImportDraft)
     const figureBlanks = content.blankLayout === 'figure' && Boolean(content.assets?.images.length);
     const gradingIds =
       draft.grading.type === 'fill_blank' ? draft.grading.blanks.map((blank) => blank.id) : [];
+    if (usesFields && (markers.length || diagramBlanks.length)) {
+      errors.push('Separate answer fields must not also appear inline.');
+    }
     if (
       new Set(ids).size !== ids.length ||
       new Set(gradingIds).size !== gradingIds.length ||
@@ -125,7 +132,7 @@ export function problemContentReadinessErrors(draft: NotebookProblemImportDraft)
           diagramBlanks.some((id) => !ids.includes(id)))) ||
       ids.some(
         (id) =>
-          (!figureBlanks && !markers.includes(id) && !diagramBlanks.includes(id)) ||
+          (!usesFields && !figureBlanks && !markers.includes(id) && !diagramBlanks.includes(id)) ||
           !gradingIds.includes(id),
       ) ||
       markers.some((id) => !ids.includes(id)) ||

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { createJiti } from 'jiti';
 
-const jiti = createJiti(import.meta.url);
+const jiti = createJiti(import.meta.url, {
+  alias: { '@': fileURLToPath(new URL('../../', import.meta.url)) },
+});
 const { courseProblemRevision } = await jiti.import(
   '../../lib/server/admin-course-problem-upload.ts',
 );
@@ -89,6 +92,61 @@ function fixture(...rows) {
     },
   };
 }
+
+test('a reviewed staging revision changes choice to separate answer fields without replacing the question', async (context) => {
+  const original = { ...row('convert-fields', 'choice'), chapterId: 'chapter', order: 11 };
+  const { db, state, version } = fixture(original);
+  const change = {
+    ...target(original),
+    action: 'replace-reviewed',
+    chapterId: 'chapter',
+    draft: {
+      draftId: original.id,
+      title: original.title,
+      type: 'fill_blank',
+      status: 'published',
+      publicContent: {
+        type: 'fill_blank',
+        taskKind: 'code_reading',
+        blankLayout: 'fields',
+        stemTemplate: 'Write the corrected Python expression.',
+        blanks: [{ id: 'code', answerKind: 'code_token' }],
+      },
+      grading: { type: 'fill_blank', blanks: [{ id: 'code', acceptedAnswers: ['total + 1'] }] },
+    },
+  };
+  const actor = { userId: 'admin', keyId: 'device' };
+  const prior = process.env.SYNTARA_APP_ENV;
+  context.after(() => {
+    if (prior === undefined) delete process.env.SYNTARA_APP_ENV;
+    else process.env.SYNTARA_APP_ENV = prior;
+  });
+  process.env.SYNTARA_APP_ENV = 'production';
+  await assert.rejects(
+    reviseCourseProblems(db, 'course', { changes: [change], apply: true }, actor),
+    /staging access/,
+  );
+  process.env.SYNTARA_APP_ENV = 'staging';
+  const read = await reviseCourseProblems(db, 'course', { changes: [change] }, actor);
+  assert.equal(read.updated, 0);
+  await assert.rejects(
+    reviseCourseProblems(
+      db,
+      'course',
+      { changes: [{ ...change, chapterId: 'wrong' }], apply: true },
+      actor,
+    ),
+    /current chapter/,
+  );
+  const write = await reviseCourseProblems(db, 'course', { changes: [change], apply: true }, actor);
+  assert.equal(write.updated, 1);
+  assert.equal(version(), 2);
+  const saved = state.get(original.id);
+  assert.equal(saved.type, 'fill_blank');
+  assert.equal(saved.chapterId, original.chapterId);
+  assert.equal(saved.order, original.order);
+  assert.deepEqual(saved.sourceMeta, original.sourceMeta);
+});
 
 test('previews then converts, archives and updates presentation on the same question IDs', async () => {
   const original = row('convert');

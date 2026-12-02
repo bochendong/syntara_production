@@ -882,7 +882,9 @@ export function ProblemImageAssets({
   className,
 }: {
   content?:
-    | (Pick<NotebookProblemPublicContent, 'assets'> & { blankLayout?: 'inline' | 'figure' })
+    | (Pick<NotebookProblemPublicContent, 'assets'> & {
+        blankLayout?: 'inline' | 'figure' | 'fields';
+      })
     | null;
   images?: NotebookProblemImageAsset[];
   className?: string;

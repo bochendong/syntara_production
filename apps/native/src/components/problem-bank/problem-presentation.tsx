@@ -243,16 +243,18 @@ export function ProblemReferenceAnswer({
           ) : solution.answer ? (
             <ProblemRichText content={solution.answer} />
           ) : null}
-          {solution.code ? (
-            <pre className="pp-solution-code">
-              <code>{solution.code}</code>
-            </pre>
-          ) : null}
           {solution.explanation ? (
             <>
-              <h4>解析</h4>
+              <h4>{locale === 'en-US' ? 'Explanation' : '解析'}</h4>
               <ProblemRichText content={solution.explanation} />
             </>
+          ) : null}
+          {solution.code ? (
+            <ProblemRichText
+              className="mt-3"
+              content={solution.code}
+              codeLanguage={asCodeContent(problem.publicContent).language}
+            />
           ) : null}
           {!solution.answer && !solution.code && !solution.explanation ? (
             <p className="pp-solution-notice">这道题还没有参考答案。</p>

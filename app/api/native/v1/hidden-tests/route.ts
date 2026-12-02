@@ -75,6 +75,16 @@ export async function POST(request: NextRequest) {
     } else if (loaded.problem.type !== 'code') {
       return publicApiError(requestId, 400, 'invalid_request', 'This is not a code problem.');
     }
+    if (
+      judgedProblem.publicContent.type === 'code' &&
+      judgedProblem.publicContent.codePracticeMode === 'design-checklist'
+    )
+      return publicApiError(
+        requestId,
+        403,
+        'unauthorized',
+        'Correctness checks run on submission.',
+      );
     const secret = part ? loaded.secretJudge?.parts?.[part] : loaded.secretJudge;
     const cases = z
       .array(notebookCodeTestSchema)

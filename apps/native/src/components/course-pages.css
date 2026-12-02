@@ -4911,18 +4911,6 @@ span.pb-row-marble img {
   color: #64748b;
   font-size: 12px;
 }
-.pp-solution-code {
-  max-width: 100%;
-  margin: 12px 0;
-  padding: 16px;
-  overflow: auto;
-  border-radius: 16px;
-  background: #f4f6fa;
-  font:
-    13px/1.7 ui-monospace,
-    monospace;
-  white-space: pre;
-}
 .pp-solution-confirm {
   width: min(440px, calc(100vw - 32px));
   box-sizing: border-box;

@@ -38,6 +38,8 @@ export function problemSolution(problem: LocalProblem): ProblemSolution {
     code = text(grading.solutionCode);
     const reference = text(grading.referenceAnswer);
     answer = reference === code ? '' : reference;
+  } else if (problem.type === 'fill_blank' && text(grading.referenceAnswer)) {
+    answer = text(grading.referenceAnswer);
   } else if (problem.type === 'table' && Array.isArray(grading.cells)) {
     answer = grading.cells
       .map((cell) => {
@@ -52,12 +54,34 @@ export function problemSolution(problem: LocalProblem): ProblemSolution {
       .filter(Boolean)
       .join('\n\n');
   } else if (problem.type === 'fill_blank' && Array.isArray(grading.blanks)) {
+    const content = problem.publicContent;
+    const blanks = Array.isArray(content.blanks) ? content.blanks : [];
+    const pythonCodeReading =
+      content.taskKind === 'code_reading' &&
+      /^[ \t]*(?:`{3,}|~{3,})[ \t]*(?:python|py)[ \t]*$/im.test(text(content.stemTemplate)) &&
+      blanks.some((blank) => blank.answerKind === 'code_token');
     answer = grading.blanks
       .map((blank, index) => {
         const row = blank as Record<string, unknown>;
         const accepted = Array.isArray(row.acceptedAnswers)
           ? row.acceptedAnswers.map(text).filter(Boolean)
           : [];
+        const publicIndex = pythonCodeReading
+          ? blanks.findIndex((blank) => blank.id === row.id)
+          : -1;
+        if (publicIndex >= 0 && accepted.length) {
+          const { placeholder, answerKind } = blanks[publicIndex];
+          const label = [String(publicIndex + 1) + '.', text(placeholder)]
+            .filter(Boolean)
+            .join(' ');
+          if (answerKind === 'code_token') {
+            const fence = '~'.repeat(
+              Math.max(3, ...(accepted[0].match(/~+/g) ?? []).map((run) => run.length + 1)),
+            );
+            return `**${label}**\n\n${fence}python\n${accepted[0]}\n${fence}`;
+          }
+          return `**${label}** ${accepted.join(' / ')}`;
+        }
         return `${index + 1}. ${accepted.join(' / ')}`;
       })
       .join('\n\n');

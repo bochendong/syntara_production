@@ -104,6 +104,9 @@ export async function POST(request: NextRequest) {
     }
     if (loaded.problem.type !== 'code')
       return publicApiError(requestId, 400, 'invalid_request', 'This is not a code problem.');
+    const usesWorksheet =
+      loaded.problem.publicContent.type === 'code' &&
+      loaded.problem.publicContent.codePracticeMode === 'design-checklist';
     if (mode === 'run') {
       const courseIdentity = await resolveNotebookProblemCourseIdentity({
         courseId: loaded.problem.courseId ?? courseId,
@@ -119,7 +122,12 @@ export async function POST(request: NextRequest) {
         courseIdentity,
       });
       // 跑测试的结果留一条记录（不改做题进度），连续跑不过会变成学习记忆里的卡点。
-      if (!loaded.isTeacherPreview && target !== 'code' && judged.status !== 'error') {
+      if (
+        !usesWorksheet &&
+        !loaded.isTeacherPreview &&
+        target !== 'code' &&
+        judged.status !== 'error'
+      ) {
         try {
           await createNotebookProblemAttempt({
             userId: principal.userId,
@@ -135,7 +143,11 @@ export async function POST(request: NextRequest) {
           console.warn('[native-problem-code] run record failed', { problemId, error });
         }
       }
-      return publicApiSuccess(requestId, { saved: false, ...judged });
+      return publicApiSuccess(requestId, {
+        saved: false,
+        ...judged,
+        score: usesWorksheet ? null : judged.score,
+      });
     }
     const id = `native_code_${attemptId}`;
     const replay = await prisma.notebookProblemAttempt.findUnique({
@@ -185,6 +197,7 @@ export async function POST(request: NextRequest) {
     });
     if (
       loaded.problem.publicContent.type === 'code' &&
+      !usesWorksheet &&
       !(
         loaded.problem.publicContent.courseRubric === 'weighted' &&
         loaded.secretJudge?.courseRubricSuite

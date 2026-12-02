@@ -130,6 +130,7 @@ import type { ServerCodeTestRun } from './problem-bank/native-code-tests';
 import type { BrowserScriptResult } from '../../../../lib/client/browser-python';
 import { NativeCodeSlots } from './problem-bank/native-code-slots';
 import { NativeCodePlayground } from './problem-bank/native-code-playground';
+import { WorksheetChecklist } from './problem-bank/worksheet-checklist';
 import { NativeTableAnswer } from './problem-bank/native-table-answer';
 import { NativeRacketAnswer } from './problem-bank/native-racket-answer';
 import {
@@ -138,9 +139,10 @@ import {
   checkRacketTemplate,
 } from '../../../../lib/problem-bank/racket-answer';
 import { gradeNativeTable } from '../data/table-grading';
-import type {
-  NotebookProblemPublicTable,
-  NotebookProblemGradingTable,
+import {
+  notebookDesignRecipeCheckSchema,
+  type NotebookProblemPublicTable,
+  type NotebookProblemGradingTable,
 } from '../../../../lib/problem-bank/schema';
 import {
   codeSlotTemplateFor,
@@ -633,6 +635,7 @@ export function ProblemPracticePage({
     [displayedProblem],
   );
   const codeContent = isCode ? asCodeContent(publicContent) : null;
+  const usesWorksheetChecklist = publicContent.codePracticeMode === 'design-checklist';
   const structuredRacket = racketAnswerSpec(publicContent);
   const structuredRacketDraftKey = currentProblem
     ? problemCodeDraftKey(
@@ -1139,6 +1142,7 @@ export function ProblemPracticePage({
         return;
       if (
         answerToSubmit.kind === 'code' &&
+        !usesWorksheetChecklist &&
         !codeReadyToSubmit(
           publicContent,
           publicTestReceipts.current.get(JSON.stringify([currentProblem.id, ''])),
@@ -1377,6 +1381,7 @@ export function ProblemPracticePage({
       language,
       stem,
       publicContent,
+      usesWorksheetChecklist,
       structuredRacket,
       launch.classSessionId,
       launch.teacherPreview,
@@ -1947,7 +1952,7 @@ export function ProblemPracticePage({
   const rightTabs: Array<{ id: RightTab; label: string; icon: typeof Code2 }> = isCode
     ? [
         { id: 'code', label: '代码', icon: Code2 },
-        { id: 'tests', label: '测试', icon: FileCode2 },
+        { id: 'tests', label: usesWorksheetChecklist ? 'Checklist' : '测试', icon: FileCode2 },
         { id: 'history', label: '记录', icon: Terminal },
       ]
     : [
@@ -2758,7 +2763,31 @@ export function ProblemPracticePage({
                       stdin={
                         typeof publicContent.stdin === 'string' ? publicContent.stdin : undefined
                       }
-                      tests={visibleCodeTests(codeContent ?? {})}
+                      tests={usesWorksheetChecklist ? [] : visibleCodeTests(codeContent ?? {})}
+                      checklist={
+                        usesWorksheetChecklist ? (
+                          <WorksheetChecklist
+                            code={answer.code}
+                            onCheck={async (code) => {
+                              const reply = await gradeNativeCode({
+                                courseId: currentProblem.courseId,
+                                problemId: currentProblem.id,
+                                attemptId: `run_${crypto.randomUUID().replace(/-/g, '')}`,
+                                code,
+                                language: 'en-US',
+                                mode: 'run',
+                                teacherPreview: launch.teacherPreview,
+                              });
+                              const items = notebookDesignRecipeCheckSchema
+                                .array()
+                                .safeParse(reply.result.designRecipe);
+                              if (!items.success)
+                                throw new Error('The checklist did not return results.');
+                              return items.data;
+                            }}
+                          />
+                        ) : undefined
+                      }
                       runAllTarget={runAllTarget}
                       example={codeContent?.sampleIO?.[0]?.input}
                       language={codeLanguage}
@@ -2790,7 +2819,9 @@ export function ProblemPracticePage({
                           .catch(() => undefined);
                       }}
                       hiddenTests={revealedHiddenTests['']}
-                      onViewHiddenTests={() => requestHiddenTests()}
+                      onViewHiddenTests={
+                        usesWorksheetChecklist ? undefined : () => requestHiddenTests()
+                      }
                       onRunHiddenTests={
                         loadHiddenTests ? undefined : (code, ids) => runHiddenTests('', code, ids)
                       }

@@ -191,8 +191,40 @@ function renderHighlightedRacketCode(lines: string[]): string {
     .join('\n');
 }
 
+function renderHighlightedPythonTraceback(lines: string[]): string {
+  return lines
+    .map((line) => {
+      const frame = line.match(/^(\s*File )("[^"]+")(, line )(\d+)(.*)$/);
+      if (frame) {
+        const [, label, file, separator, lineNumber, context] = frame;
+        return (
+          escapeHtml(label) +
+          renderCodeToken('string', file) +
+          escapeHtml(separator) +
+          renderCodeToken('number', lineNumber) +
+          escapeHtml(context)
+        );
+      }
+
+      const error = line.match(/^([\w.]*(?:Error|Exception))(:.*)?$/);
+      if (error) return renderCodeToken('error', error[1]) + escapeHtml(error[2] ?? '');
+      if (/^\s*[~^]+\s*$/.test(line)) return renderCodeToken('error', line);
+
+      const check = line.match(/^(while checking [^:]+:)(.*)$/);
+      if (check) {
+        return renderCodeToken('error', check[1]) + renderHighlightedPythonCode(check[2]);
+      }
+
+      return /^[ \t]+\S/.test(line) ? renderHighlightedPythonCode(line) : escapeHtml(line);
+    })
+    .join('\n');
+}
+
 function renderCodeBlock(lines: string[], language: string): string {
   const normalizedLanguage = sanitizeCodeLanguage(language);
+  if (normalizedLanguage === 'python-traceback') {
+    return `<pre class="not-prose problem-rich-code-block problem-rich-code-block--traceback"><code class="language-python-traceback">${renderHighlightedPythonTraceback(lines)}</code></pre>`;
+  }
   const className = normalizedLanguage ? ` class="language-${normalizedLanguage}"` : '';
   const code = lines.join('\n');
   const renderedCode =
@@ -917,13 +949,18 @@ function textToHtml(text: string): string {
   return protectedMath.restore(renderHtmlWithLatex(html));
 }
 
+const PYTHON_CHOICE_PROMPT = /\bpython\b|(?:`{3}|~{3})py\b|^>>> /im;
+
 // Older choice labels can contain unmarked source or repr() output alongside ordinary prose.
 function isPythonChoice(label: string, prompt: string) {
   if (/^(?:`|~~~|#{1,6}\s|[-+*]\s)|^\[[^\n]*\]\(|^\$/.test(label)) return false;
-  const pythonPrompt = /\bpython\b|(?:`{3}|~{3})py\b|^>>> /im.test(prompt);
   // A quoted collection or a Python statement can also identify itself in a short prompt.
-  if (!pythonPrompt && !/^(?:[\[({]\s*['"]|def\s+\w+\(|for\s+\w+\s+in\s|print\()/.test(label))
+  if (
+    !PYTHON_CHOICE_PROMPT.test(prompt) &&
+    !/^(?:[\[({]\s*['"]|def\s+\w+\(|for\s+\w+\s+in\s|print\()/.test(label)
+  ) {
     return false;
+  }
   if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(label))
     return (
       PYTHON_LITERALS.has(label) ||
@@ -940,12 +977,23 @@ function isPythonChoice(label: string, prompt: string) {
   return true;
 }
 
-export function renderProblemRichTextHtml(content: string, choicePrompt?: string): string {
+export function renderProblemRichTextHtml(
+  content: string,
+  choicePrompt?: string,
+  codeLanguage?: string,
+): string {
   const label = content.trim();
   if (!label) return '';
-  if (choicePrompt !== undefined && isPythonChoice(label, choicePrompt)) {
-    if (content.includes('\n')) return renderCodeBlock(content.split(/\r?\n/), 'python');
-    return `<code class="problem-rich-inline-code whitespace-pre-wrap">${renderHighlightedPythonCode(content)}</code>`;
+  if (codeLanguage !== undefined) return renderCodeBlock(content.split(/\r?\n/), codeLanguage);
+  if (choicePrompt !== undefined) {
+    const markedPython = PYTHON_CHOICE_PROMPT.test(choicePrompt)
+      ? label.match(/^`([^`\n]+)`$/)?.[1]
+      : undefined;
+    const code = markedPython ?? (isPythonChoice(label, choicePrompt) ? content : undefined);
+    if (code !== undefined) {
+      if (code.includes('\n')) return renderCodeBlock(code.split(/\r?\n/), 'python');
+      return `<code class="problem-rich-inline-code whitespace-pre-wrap">${renderHighlightedPythonCode(code)}</code>`;
+    }
   }
   return textToHtml(content);
 }
@@ -954,14 +1002,16 @@ export const ProblemRichText = memo(function ProblemRichText({
   content,
   className,
   choicePrompt,
+  codeLanguage,
 }: {
   content?: string;
   className?: string;
   choicePrompt?: string;
+  codeLanguage?: string;
 }) {
   const html = useMemo(
-    () => renderProblemRichTextHtml(content ?? '', choicePrompt),
-    [content, choicePrompt],
+    () => renderProblemRichTextHtml(content ?? '', choicePrompt, codeLanguage),
+    [content, choicePrompt, codeLanguage],
   );
   if (!html) return null;
   return (
@@ -975,6 +1025,7 @@ export const ProblemRichText = memo(function ProblemRichText({
         '[&_.problem-rich-table-wrap]:my-3 [&_.problem-rich-table-wrap]:overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_td]:border [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:font-semibold [&_th]:text-slate-900',
         '[&_.problem-rich-code-block]:my-3 [&_.problem-rich-code-block]:overflow-x-auto [&_.problem-rich-code-block]:rounded-lg [&_.problem-rich-code-block]:border [&_.problem-rich-code-block]:border-slate-200 [&_.problem-rich-code-block]:bg-white [&_.problem-rich-code-block]:p-4 [&_.problem-rich-code-block]:font-mono [&_.problem-rich-code-block]:text-[13px] [&_.problem-rich-code-block]:leading-6 [&_.problem-rich-code-block]:text-slate-900 [&_.problem-rich-code-block]:shadow-sm dark:[&_.problem-rich-code-block]:border-slate-700 dark:[&_.problem-rich-code-block]:bg-white dark:[&_.problem-rich-code-block]:text-slate-900',
         '[&_.problem-rich-code-token-builtin]:text-sky-700 [&_.problem-rich-code-token-comment]:text-slate-500 [&_.problem-rich-code-token-keyword]:font-semibold [&_.problem-rich-code-token-keyword]:text-violet-700 [&_.problem-rich-code-token-literal]:font-semibold [&_.problem-rich-code-token-literal]:text-rose-700 [&_.problem-rich-code-token-number]:text-amber-700 [&_.problem-rich-code-token-string]:text-emerald-700',
+        '[&_.problem-rich-code-block.problem-rich-code-block--traceback]:border-rose-200 [&_.problem-rich-code-block.problem-rich-code-block--traceback]:bg-rose-50 [&_.problem-rich-code-token-error]:font-semibold [&_.problem-rich-code-token-error]:text-red-700',
         '[&_.problem-rich-inline-code]:rounded [&_.problem-rich-inline-code]:border [&_.problem-rich-inline-code]:border-slate-200 [&_.problem-rich-inline-code]:bg-slate-100 [&_.problem-rich-inline-code]:px-1.5 [&_.problem-rich-inline-code]:py-0.5 [&_.problem-rich-inline-code]:font-mono [&_.problem-rich-inline-code]:text-[0.9em] [&_.problem-rich-inline-code]:font-medium [&_.problem-rich-inline-code]:text-slate-950 dark:[&_.problem-rich-inline-code]:border-slate-700 dark:[&_.problem-rich-inline-code]:bg-slate-800 dark:[&_.problem-rich-inline-code]:text-slate-100',
         '[&_ul]:my-2 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5 [&_li]:my-1 [&_li]:pl-1',
         className,
@@ -996,7 +1047,9 @@ export function ProblemImageAssets({
   className,
 }: {
   content?:
-    | (Pick<NotebookProblemPublicContent, 'assets'> & { blankLayout?: 'inline' | 'figure' })
+    | (Pick<NotebookProblemPublicContent, 'assets'> & {
+        blankLayout?: 'inline' | 'figure' | 'fields';
+      })
     | null;
   images?: NotebookProblemImageAsset[];
   className?: string;

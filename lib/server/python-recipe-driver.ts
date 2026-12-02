@@ -1,3 +1,5 @@
+import { PYTHON_WORKSHEET_CHECKLIST } from './python-worksheet-checklist';
+
 /**
  * Design-recipe checks for UBC CPSC 103 (Python + cs103) submissions, the Python counterpart
  * of RACKET_RECIPE_DRIVER. Expected answers come from the reference solution: every function
@@ -260,6 +262,8 @@ def reference_namespace(student_tree, reference_names):
     return _reference_ns
 
 
+${PYTHON_WORKSHEET_CHECKLIST}
+
 def main():
     student = parse(student_text)
     reference = parse(reference_text)
@@ -269,6 +273,10 @@ def main():
         return
     if isinstance(student, SyntaxError):
         item("read", "", False, "line %s: %s" % (student.lineno, student.msg))
+        return
+
+    if payload.get("worksheetChecklist") is not None:
+        public_worksheet_checklist(student, reference, starter, payload["worksheetChecklist"])
         return
 
     ref_fns, stu_fns, start_fns = functions(reference), functions(student), functions(starter)

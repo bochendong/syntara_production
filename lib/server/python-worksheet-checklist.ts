@@ -1,0 +1,208 @@
+// Runs inside PYTHON_RECIPE_DRIVER and only inspects syntax trees and comments.
+export const PYTHON_WORKSHEET_CHECKLIST = String.raw`
+def worksheet_test_calls(tree):
+    blocks, current = [], None
+    for node in tree.body:
+        call = getattr(node, "value", None) if isinstance(node, ast.Expr) else None
+        if not isinstance(call, ast.Call):
+            continue
+        name = getattr(call.func, "id", None)
+        if name == "start_testing":
+            current = []
+        elif name == "summary" and current is not None:
+            blocks.extend(current)
+            current = None
+        elif name == "expect" and current is not None and len(call.args) == 2:
+            target = call.args[0]
+            if isinstance(target, ast.Call) and isinstance(target.func, ast.Name):
+                current.append(target)
+    return blocks
+
+
+def worksheet_coverage(name, rule, calls, constants):
+    examples = [call for call in calls if call.func.id == name]
+    inputs = [[constants.get(arg.id, arg) if isinstance(arg, ast.Name) else arg
+               for arg in call.args] for call in examples]
+    minimum = rule.get("minimum", 1)
+    distinct = {tuple(ast.dump(a) for a in args) for args in inputs}
+    item("test_coverage", name, len(distinct) >= minimum,
+         "Include at least %d distinct expect(...) calls inside a start_testing()/summary() block."
+         % minimum)
+    if len(distinct) >= minimum:
+        items[-1]["detail"] = "%d distinct inputs in an expect(...) block." % len(distinct)
+    for sizes in rule.get("listShapes", []):
+        found = any(len(args) >= len(sizes) and
+                    all(isinstance(a, ast.List) and bool(a.elts) == bool(n)
+                        for a, n in zip(args, sizes)) for args in inputs)
+        description = " and ".join("a nonempty list" if n else "an empty list" for n in sizes)
+        item("test_coverage", name, found, "Include a case with %s." % description)
+        if found:
+            items[-1]["detail"] = "Includes a case with %s." % description
+    for filename in rule.get("files", []):
+        found = any(args and isinstance(args[0], ast.Constant) and args[0].value == filename
+                    for args in inputs)
+        item("test_coverage", name, found, "Include an expect(...) call using %s." % filename)
+        if found:
+            items[-1]["detail"] = "Includes an expect(...) call using %s." % filename
+
+
+def worksheet_composes(fn, helpers):
+    # Check that a helper receives another helper's result, whether via a
+    # named intermediate or a nested call.
+    intermediate = {}
+    for statement in fn.body:
+        for call in ast.walk(statement):
+            if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name) or call.func.id not in helpers:
+                continue
+            for arg in [*call.args, *(kw.value for kw in call.keywords)]:
+                if any(
+                    (isinstance(node, ast.Name) and node.id in intermediate and
+                     intermediate[node.id] != call.func.id) or
+                    (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and
+                     node.func.id in helpers and node.func.id != call.func.id)
+                    for node in ast.walk(arg)
+                ):
+                    return True
+        if isinstance(statement, (ast.Assign, ast.AnnAssign)):
+            value = statement.value
+            if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id in helpers:
+                targets = statement.targets if isinstance(statement, ast.Assign) else [statement.target]
+                intermediate.update({t.id: value.func.id for t in targets if isinstance(t, ast.Name)})
+    return False
+
+
+def worksheet_uses_same_helper_for_both_inputs(fn, helpers):
+    params = {arg.arg for arg in fn.args.args}
+    calls = {}
+    for node in ast.walk(fn):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id in helpers and len(node.args) == 1
+                and isinstance(node.args[0], ast.Name)):
+            calls.setdefault(node.func.id, set()).add(node.args[0].id)
+    return len(params) == 2 and any(params <= inputs for inputs in calls.values())
+
+
+def worksheet_call_names(fn):
+    return [node.func.id for node in ast.walk(fn)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)] if fn else []
+
+
+def worksheet_test_group(fn, rule):
+    calls = [node for node in ast.walk(fn) if isinstance(node, ast.Call)] if fn else []
+    expects = [node for node in calls if isinstance(node.func, ast.Name)
+               and node.func.id == "expect" and len(node.args) == 2
+               and not any(isinstance(arg, ast.Constant) and arg.value is Ellipsis for arg in node.args)]
+    target = rule["target"]
+    minimum = rule.get("minimum", 2)
+    if rule.get("plot"):
+        inputs = {ast.dump(node) for node in calls if isinstance(node.func, ast.Name)
+                  and node.func.id == target}
+    else:
+        inputs = {ast.dump(call.args[0]) for call in expects
+                  if isinstance(call.args[0], ast.Call) and isinstance(call.args[0].func, ast.Name)
+                  and call.args[0].func.id == target}
+    return len(inputs) >= minimum and len(expects) >= minimum
+
+
+def public_worksheet_checklist(student, reference, starter, rules):
+    expected_fns, submitted, given = functions(reference), functions(student), functions(starter)
+    checks = rules.get("functions", {})
+    templates = rules.get("templates", [])
+    examples = worksheet_test_calls(student)
+    bindings = {target.id: node.value for node in student.body if isinstance(node, ast.Assign)
+                for target in node.targets if isinstance(target, ast.Name)}
+
+    expected_dds, own_dds = data_definitions(reference), data_definitions(student)
+    for name, requirements in rules.get("data", {}).items():
+        expected = expected_dds[name]
+        own = own_dds.get(name)
+        item("data_definition", name, own is not None and own[:2] == expected[:2],
+             "Define %s with the required data type and fields." % name)
+        text = section_text(student_text, student, own[2]) if own else ""
+        item("interpretation", name, re.search(r"#\s*interp\.\s*\S", text, re.I),
+             "Describe what the data represents in an # interp. comment.")
+        bindings_for_type = [
+            bindings[example] for example in requirements["examples"] if example in bindings
+        ]
+        kind = expected[0]
+        valid = [
+            expr for expr in bindings_for_type
+            if ((isinstance(expr, ast.Call) and getattr(expr.func, "id", None) == name)
+                if kind == "namedtuple" else isinstance(expr, ast.List))
+        ]
+        item("data_examples", name, len(valid) == len(requirements["examples"]),
+             "Write the required data examples: %s." % ", ".join(requirements["examples"]))
+        if requirements.get("empty"):
+            item("empty_list_example", name, any(isinstance(v, ast.List) and not v.elts for v in valid),
+                 "Include an empty-list example.")
+        if re.search(r"#.*\brange\b", "\n".join(source_lines(reference_text, expected[2])), re.I):
+            item("range_comment", name, re.search(r"#.*\brange\b", text, re.I),
+                 "Document the range in a type comment.")
+
+    helpers = {name for name in submitted if name not in given and name not in checks and name not in templates}
+    if rules.get("noNewHelpers"):
+        item("helper_usage", next(iter(checks), ""), not helpers,
+             "Complete the task using only the supplied helpers.")
+    if required := rules.get("suppliedHelpers"):
+        used = {call for name in checks for call in worksheet_call_names(submitted.get(name))}
+        missing = sorted(set(required) - used)
+        item("helper_usage", next(iter(checks), ""), not missing,
+             "Use the required supplied helpers: %s." % ", ".join(missing))
+    for name, rule in rules.get("testGroups", {}).items():
+        item("test_coverage", name, worksheet_test_group(submitted.get(name), rule),
+             "Write expect(...) checks for at least %d distinct inputs to %s."
+             % (rule.get("minimum", 2), rule["target"]))
+    for name, rule in [*checks.items(), *((helper, {}) for helper in sorted(helpers))]:
+        fn = submitted.get(name)
+        expected = expected_fns.get(name) if name in checks else None
+        if not fn:
+            item("signature", name, False, "Define %s with the required signature." % name)
+        else:
+            args = fn.args.posonlyargs + fn.args.args + fn.args.kwonlyargs
+            expected_args = expected.args.posonlyargs + expected.args.args + expected.args.kwonlyargs if expected else []
+            typed = all(arg.annotation is not None for arg in args)
+            if expected:
+                typed = typed and [norm_type(a.annotation) for a in args] == [norm_type(a.annotation) for a in expected_args]
+            if rule.get("parameterNames"):
+                typed = typed and [a.arg for a in args] == rule["parameterNames"]
+            item("parameter_type", name, typed, "Check the required parameter types and any fixed parameter names.")
+            returns = norm_type(fn.returns)
+            item("return_type", name, returns is not None and (not expected or returns == norm_type(expected.returns)),
+                 "Annotate the return type required by the problem.")
+            item("typecheck", name, has_typecheck(fn), "Place @typecheck above the function.")
+            purpose = (ast.get_docstring(fn) or "").strip()
+            item("purpose", name, len(purpose) >= 3 and purpose != "..." and "to do" not in purpose.lower(),
+                 "Add a purpose docstring explaining the function's result.")
+            lines = comments(student_text, fn)
+            item("stub", name, any(is_stub_comment(line) for line in lines),
+                 "Keep the original stub as a # return ...  # stub comment.")
+            origins = template_origins(lines)
+            expected_origins = template_origins(comments(reference_text, expected)) if expected else []
+            if expected or not rules.get("helperTemplateOptional"):
+                item("template_origin", name, bool(origins) and (not expected_origins or covers_origin(origins, expected_origins)),
+                     "Name the input data template or the design template in a comment.")
+            if rule.get("accumulator"):
+                typed_acc = re.search(r"(?:^\s*\w+\s*:\s*[^=]+=|#\s*type:)", "\n".join(source_lines(student_text, fn)), re.M)
+                described = any(re.search(r"\b(seen|so far|accumulator|processed)\b", line, re.I) for line in lines)
+                item("accumulator", name, typed_acc and described,
+                     "Give the accumulator a type and describe what it represents so far.")
+            if rule.get("composition") == "same_helper_for_both_inputs":
+                item("composition", name, worksheet_uses_same_helper_for_both_inputs(fn, helpers),
+                     "Use the same helper to compute the total for each input list.")
+            elif rule.get("composition"):
+                item("composition", name, worksheet_composes(fn, helpers),
+                     "Pass the result of one helper into a different helper.")
+        if rule.get("tests") is not None:
+            worksheet_coverage(name, rule["tests"], examples, bindings)
+        elif name in helpers and rules.get("testHelpers"):
+            worksheet_coverage(name, {"minimum": 2}, examples, bindings)
+
+    for name in templates:
+        fn, expected = submitted.get(name), expected_fns[name]
+        origins = template_origins(comments(student_text, fn)) if fn else []
+        expected_origins = template_origins(comments(reference_text, expected))
+        item("template_origin", name, bool(origins) and (not expected_origins or covers_origin(origins, expected_origins)),
+             "State which HtDD rule the template follows.")
+        item("template", name, fn and template_shape(fn) == template_shape(expected),
+             "Follow the data definition's shape and apply the reference rule where needed.")
+`.trim();

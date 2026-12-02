@@ -61,6 +61,33 @@ export function codeDraftReadinessErrors(draft: NotebookProblemImportDraft): str
   const content = draft.publicContent;
   const secretTests = draft.secretJudge?.secretTests ?? [];
   const solution = codeReferenceSolution(draft);
+  if (content.codePracticeMode === 'design-checklist') {
+    if (content.language !== 'python' || !isCs103Problem(content.language, solution))
+      errors.push('The design checklist requires a CPSC 103 Python reference.');
+    if (!draft.secretJudge?.worksheetChecklist)
+      errors.push('The design checklist rules are missing.');
+    if (!solution || !content.starterCode?.trim())
+      errors.push('The design checklist requires a reference solution and starter code.');
+    if (
+      content.publicTests.length ||
+      content.publicTestCode !== undefined ||
+      content.sampleIO.length
+    )
+      errors.push('Design checklist correctness tests must be private.');
+    if (
+      !draft.secretJudge?.secretTestCode?.trim() &&
+      !secretTests.length &&
+      !draft.secretJudge?.designRecipe
+    )
+      errors.push('A private correctness suite or a design-only submission rubric is required.');
+    if (
+      draft.secretJudge?.language !== 'python' ||
+      (content.runnerAdapter ?? 'python-unittest') !== 'python-unittest' ||
+      (draft.secretJudge.runnerAdapter ?? 'python-unittest') !== 'python-unittest'
+    )
+      errors.push('The design checklist requires the Python runner.');
+    return errors;
+  }
   // CPSC 103 starters show their examples as expect() calls, which the public suite runs.
   const examplesInSuite =
     content.publicTestCode !== undefined &&

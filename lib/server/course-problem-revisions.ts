@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { courseProblemDedupeKey } from '../../features/problems/domain/problem-dedupe';
 import {
   notebookProblemGradingChoiceSchema,
+  notebookProblemImportDraftSchema,
   notebookProblemPublicChoiceSchema,
   notebookProblemPublicContentSchema,
 } from '../problem-bank/schema';
@@ -13,6 +14,8 @@ import {
 } from '../problem-bank/memory-diagram';
 import type { Prisma, PrismaClient } from './generated-prisma';
 import { courseProblemRevision } from './admin-course-problem-upload';
+import { problemContentReadinessErrors } from '../problem-bank/content-readiness';
+import { verifyCodePreflight } from './course-code-preflight';
 
 const id = z.string().trim().min(1).max(200);
 const identity = { id, expectedRevision: z.string().regex(/^[a-f0-9]{64}$/) };
@@ -43,6 +46,15 @@ const choice = z
     action: z.literal('convert-to-choice'),
     publicContent: notebookProblemPublicChoiceSchema,
     grading: notebookProblemGradingChoiceSchema,
+  })
+  .strict();
+const reviewed = z
+  .object({
+    ...identity,
+    action: z.literal('replace-reviewed'),
+    chapterId: id,
+    draft: notebookProblemImportDraftSchema,
+    codePreflight: z.string().min(1).max(4096).optional(),
   })
   .strict();
 const presentationEdit = z
@@ -83,7 +95,14 @@ const schema = z
     apply: z.boolean().default(false),
     changes: z
       .array(
-        z.discriminatedUnion('action', [display, presentation, choice, archive, memoryDiagram]),
+        z.discriminatedUnion('action', [
+          display,
+          presentation,
+          choice,
+          archive,
+          memoryDiagram,
+          reviewed,
+        ]),
       )
       .min(1)
       .max(100),
@@ -322,7 +341,12 @@ function validateChoice({ publicContent, grading }: z.infer<typeof choice>) {
 }
 
 /** Reviewed public-bank repairs leave question IDs, ownership, placement, and student rows intact. */
-export async function reviseCourseProblems(db: PrismaClient, courseId: string, input: unknown) {
+export async function reviseCourseProblems(
+  db: PrismaClient,
+  courseId: string,
+  input: unknown,
+  actor?: { userId: string; keyId?: string },
+) {
   const data = schema.parse(input);
   return db.$transaction(
     async (tx) => {
@@ -335,10 +359,12 @@ export async function reviseCourseProblems(db: PrismaClient, courseId: string, i
           type: true,
           status: true,
           difficulty: true,
+          chapterId: true,
           publicContentJson: true,
           gradingJson: true,
           sourceMeta: true,
           updatedAt: true,
+          secret: { select: { secretJudgeJson: true } },
         },
       });
       const byId = new Map(rows.map((row) => [row.id, row]));
@@ -370,6 +396,69 @@ export async function reviseCourseProblems(db: PrismaClient, courseId: string, i
               publicContent: change.publicContent,
             }),
           };
+        } else if (change.action === 'replace-reviewed') {
+          const { draft } = change;
+          requireMatch(
+            process.env.SYNTARA_APP_ENV === 'staging' && actor?.keyId,
+            'Reviewed replacements require authenticated staging access.',
+          );
+          requireMatch(
+            row.chapterId === change.chapterId &&
+              row.status === 'published' &&
+              draft.draftId === change.id &&
+              draft.status === 'published' &&
+              !draft.notebookId,
+            'A reviewed replacement must identify the published question in its current chapter.',
+          );
+          requireMatch(
+            (row.type === draft.type || (row.type === 'choice' && draft.type === 'fill_blank')) &&
+              draft.type === draft.publicContent.type &&
+              draft.type === draft.grading.type &&
+              draft.type !== 'multipart' &&
+              !draft.validationErrors.length,
+            'Only matched question types or choice-to-fill-blank conversions are supported.',
+          );
+          const readiness = problemContentReadinessErrors(draft);
+          requireMatch(!readiness.length, readiness.join(' '));
+          if (draft.type === 'code') {
+            requireMatch(
+              change.codePreflight &&
+                draft.secretJudge &&
+                verifyCodePreflight(change.codePreflight, {
+                  courseId,
+                  userId: actor.userId,
+                  keyId: actor.keyId,
+                  draft,
+                }),
+              'A current executable preflight is required for the exact replacement.',
+            );
+          } else {
+            requireMatch(
+              !change.codePreflight && !draft.secretJudge,
+              'Only code questions can have a private runner.',
+            );
+          }
+          const sourceMeta =
+            draft.type === 'code'
+              ? { ...record(row.sourceMeta), codeVerification: draft.sourceMeta.codeVerification }
+              : row.sourceMeta;
+          unchanged =
+            row.title === draft.title &&
+            row.type === draft.type &&
+            row.difficulty === draft.difficulty &&
+            stable(row.publicContentJson) === stable(draft.publicContent) &&
+            stable(row.gradingJson) === stable(draft.grading) &&
+            stable(row.secret?.secretJudgeJson ?? null) === stable(draft.secretJudge ?? null) &&
+            stable(row.sourceMeta) === stable(sourceMeta);
+          patch = {
+            title: draft.title,
+            type: draft.type,
+            difficulty: draft.difficulty,
+            publicContentJson: draft.publicContent as Prisma.InputJsonValue,
+            gradingJson: draft.grading as Prisma.InputJsonValue,
+            ...(draft.type === 'code' ? { sourceMeta: sourceMeta as Prisma.InputJsonValue } : {}),
+            dedupeKey: courseProblemDedupeKey(draft),
+          };
         } else {
           const original = record(row.publicContentJson);
           const content =
@@ -386,11 +475,12 @@ export async function reviseCourseProblems(db: PrismaClient, courseId: string, i
             (row.status === 'published' && courseProblemRevision(row) === change.expectedRevision),
           'A published question changed after review.',
         );
-        return { row, patch, unchanged };
+        const secret = change.action === 'replace-reviewed' ? change.draft.secretJudge : undefined;
+        return { row, patch, unchanged, secret };
       });
       let updated = 0;
       if (data.apply) {
-        for (const { row, patch, unchanged } of planned) {
+        for (const { row, patch, unchanged, secret } of planned) {
           if (unchanged) continue;
           const result = await tx.notebookProblem.updateMany({
             where: {
@@ -403,6 +493,14 @@ export async function reviseCourseProblems(db: PrismaClient, courseId: string, i
             data: { ...patch, contentUpdatedAt: new Date() },
           });
           requireMatch(result.count === 1, 'A question changed during the update.');
+          if (secret) {
+            const secretJudgeJson = secret as Prisma.InputJsonValue;
+            await tx.notebookProblemSecret.upsert({
+              where: { problemId: row.id },
+              create: { problemId: row.id, secretJudgeJson },
+              update: { secretJudgeJson },
+            });
+          }
           updated++;
         }
         if (updated) {
