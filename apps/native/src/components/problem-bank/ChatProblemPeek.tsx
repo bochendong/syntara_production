@@ -21,20 +21,16 @@ function ReadonlyContent({ problem, content }: { problem: LocalProblem; content:
   const options = records(content.options);
   return (
     <>
+      <ProblemStatement content={content} />
       {content.type === 'table' ? (
-        <>
-          <ProblemRichText content={String(content.stem ?? '')} />
-          <NativeTableAnswer
-            content={content as unknown as NotebookProblemPublicTable}
-            values={{}}
-            onChange={noop}
-            disabled
-            locale="zh-CN"
-          />
-        </>
-      ) : (
-        <ProblemStatement content={content} />
-      )}
+        <NativeTableAnswer
+          content={content as unknown as NotebookProblemPublicTable}
+          values={{}}
+          onChange={noop}
+          disabled
+          locale="zh-CN"
+        />
+      ) : null}
       {options.length ? <ProblemChoices problem={{ ...problem, publicContent: content }} /> : null}
     </>
   );
