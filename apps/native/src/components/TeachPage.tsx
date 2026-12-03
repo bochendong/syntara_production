@@ -405,7 +405,7 @@ function ClassroomHomeView({
   return (
     <PhonePage title="上课" overlay largeTitle onBack={onBack}>
       <div className="tp-page">
-        <header className="phone-large-head tp-head">
+        <header className="phone-large-head phone-large-head-aligned tp-head">
           <h1>上课</h1>
           {data ? <span className="tp-term">{data.currentPeriod.label}</span> : null}
         </header>
@@ -755,7 +755,7 @@ function TeachClassView({
       onBack={onBack}
     >
       <div className="tp-page tc-page">
-        <header className="phone-large-head tc-head">
+        <header className="phone-large-head phone-large-head-aligned tc-head">
           <div className="tc-head-copy">
             <h1>{data ? courseLabel(data.class.course) : '班级'}</h1>
             {data ? (

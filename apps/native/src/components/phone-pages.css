@@ -158,6 +158,17 @@
   margin-bottom: 14px;
   padding-left: 52px;
 }
+.phone-large-head-aligned {
+  padding-left: 0;
+}
+
+/* When the back button sits over the content column, put the heading below it. */
+@media (max-width: 1279px) {
+  .phone-large-head-aligned {
+    padding-top: 52px;
+  }
+}
+
 .phone-large-head h1 {
   margin: 0;
   font-size: 26px;

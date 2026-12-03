@@ -900,7 +900,6 @@
 }
 
 .phone-large-head.tc-head {
-  padding-left: 0;
   flex-wrap: nowrap;
   margin-bottom: 18px;
 }
@@ -1502,12 +1501,6 @@ button.tc-stat:hover {
 
   .tc-code {
     grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 1279px) {
-  .phone-large-head.tc-head {
-    padding-top: 52px;
   }
 }
 

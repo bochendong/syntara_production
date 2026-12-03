@@ -117,7 +117,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
   return (
     <PhonePage title="管理" overlay largeTitle onBack={onBack}>
       <div className="ap-page">
-        <header className="phone-large-head ap-head">
+        <header className="phone-large-head phone-large-head-aligned ap-head">
           <h1>管理</h1>
           <span className="ap-env">测试服</span>
           <button

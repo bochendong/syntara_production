@@ -14,7 +14,7 @@
   color: var(--st-ink);
 }
 
-/* 返回键、标题和搜索共享页头，窄屏搜索换行。 */
+/* 窄屏搜索在标题下方独占一行。 */
 .st-page {
   container-type: inline-size;
 }
@@ -40,7 +40,7 @@
   .st-head > .st-search {
     flex-basis: 100%;
     max-width: none;
-    margin-left: -52px;
+    margin-left: 0;
   }
 }
 .st-search > svg {

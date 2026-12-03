@@ -152,7 +152,7 @@ function ClassroomHome({
       onBack={course ? () => onSelectCourse(null) : onBack}
     >
       <div className="tp-page tc-page">
-        <header className="phone-large-head tp-head">
+        <header className="phone-large-head phone-large-head-aligned tp-head">
           <h1>{title}</h1>
           <button
             type="button"
@@ -380,7 +380,7 @@ function ClassroomSession({
   return (
     <PhonePage title={classSessionLabel(session)} overlay largeTitle onBack={onBack}>
       <div className="tp-page tc-page">
-        <header className="phone-large-head tp-head">
+        <header className="phone-large-head phone-large-head-aligned tp-head">
           <h1>{classSessionLabel(session)}</h1>
           <span className="tp-term">{session.courseName}</span>
         </header>

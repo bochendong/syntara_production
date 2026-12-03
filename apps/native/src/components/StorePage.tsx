@@ -601,7 +601,7 @@ export function StorePage({
     <>
       <PhonePage title={categoryName ?? '商城'} overlay largeTitle onBack={onBack}>
         <div className="st-page">
-          <header className="phone-large-head st-head">
+          <header className="phone-large-head phone-large-head-aligned st-head">
             <h1>{categoryName ?? '商城'}</h1>
             <label className="phone-search st-search">
               <Search size={17} />
