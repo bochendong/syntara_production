@@ -6,6 +6,10 @@
   white-space: normal;
 }
 
+.tc-page > section + .tp-courses-heading {
+  margin-top: 28px;
+}
+
 form.tc-code {
   margin-bottom: 18px;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { ChevronRight, LayoutGrid, List, LogIn, Radio } from 'lucide-react';
 
 import { profileThemeForAvatar, resolveNativeCourseAvatar } from '../assets';
@@ -30,6 +30,7 @@ type ClassroomCourse = Pick<LocalCourse, 'id' | 'name' | 'courseCode'>;
 
 export function StudentClassroomPage({
   courses,
+  teachingSection,
   state,
   onState,
   initialSessionId,
@@ -38,6 +39,7 @@ export function StudentClassroomPage({
   onOpenProblem,
 }: {
   courses: ClassroomCourse[];
+  teachingSection?: ReactNode;
   state: NativeClassroomState;
   onState: (state: NativeClassroomState) => void;
   initialSessionId: string | null;
@@ -82,6 +84,7 @@ export function StudentClassroomPage({
   return (
     <ClassroomHome
       courses={[...courseMap.values()]}
+      teachingSection={teachingSection}
       course={courseId ? (courseMap.get(courseId) ?? null) : null}
       onSelectCourse={setCourseId}
       state={state}
@@ -94,6 +97,7 @@ export function StudentClassroomPage({
 }
 
 function ClassroomHome({
+  teachingSection,
   courses,
   course,
   onSelectCourse,
@@ -104,6 +108,7 @@ function ClassroomHome({
   onEnter,
 }: {
   courses: ClassroomCourse[];
+  teachingSection?: ReactNode;
   course: ClassroomCourse | null;
   onSelectCourse: (courseId: string | null) => void;
   state: NativeClassroomState;
@@ -204,27 +209,35 @@ function ClassroomHome({
 
         {!course ? (
           <>
-            <div className="tp-courses-heading">
-              <h2>我的课程</h2>
-              <span>{courses.length} 门课程</span>
-            </div>
-            {courses.length ? (
-              <div className="tp-course-grid">
-                {courses.map((entry) => (
-                  <ClassroomCourseCard
-                    key={entry.id}
-                    course={entry}
-                    sessions={state.sessions.filter((session) => session.courseId === entry.id)}
-                    past={state.past.filter((session) => session.courseId === entry.id)}
-                    onOpen={() => {
-                      setMessage(null);
-                      onSelectCourse(entry.id);
-                    }}
+            {teachingSection}
+            {(courses.length > 0 || !teachingSection) && (
+              <>
+                <div className="tp-courses-heading">
+                  <h2>{teachingSection ? '我修读的课程' : '我的课程'}</h2>
+                  <span>{courses.length} 门课程</span>
+                </div>
+                {courses.length ? (
+                  <div className="tp-course-grid">
+                    {courses.map((entry) => (
+                      <ClassroomCourseCard
+                        key={entry.id}
+                        course={entry}
+                        sessions={state.sessions.filter((session) => session.courseId === entry.id)}
+                        past={state.past.filter((session) => session.courseId === entry.id)}
+                        onOpen={() => {
+                          setMessage(null);
+                          onSelectCourse(entry.id);
+                        }}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <PhoneEmpty
+                    title="还没有课程"
+                    hint="添加课程，或输入老师给你的课堂码 / 班级码。"
                   />
-                ))}
-              </div>
-            ) : (
-              <PhoneEmpty title="还没有课程" hint="添加课程，或输入老师给你的课堂码 / 班级码。" />
+                )}
+              </>
             )}
           </>
         ) : (

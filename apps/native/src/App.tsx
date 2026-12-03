@@ -43,7 +43,7 @@ import {
 } from './components/ClassroomPanel';
 import { syncCourseData } from './data/course-sync';
 import { syncCourseProblems } from './data/problem-sync';
-import { StudentClassroomPage } from './components/StudentClassroomPage';
+import { ClassroomPage } from './components/ClassroomPage';
 import { TeachPage } from './components/TeachPage';
 import { AdminPage } from './components/AdminPage';
 import { GamePage } from './components/GamePage';
@@ -130,7 +130,12 @@ function AuthenticatedApp({
       ? selectedCourseId
       : undefined;
   const canTeach = canAdmin || teachesCourse(accountRole, courseMeta[selectedCourseId ?? '']);
-  const studentClassroomEnabled = classroomEnabled && !canTeach;
+  const assignedClassroomCourseIds =
+    accountRole === 'TEACHING_ASSISTANT'
+      ? Object.keys(courseMeta).filter((id) => courseMeta[id]?.assistant)
+      : undefined;
+  const teacherClassroomOnly = canAdmin || accountRole === 'TEACHER';
+  const studentClassroomEnabled = classroomEnabled && !teacherClassroomOnly;
   const compactLayout = useCompactLayout();
   const [globalPage, setGlobalPage] = useState<
     | 'problem-banks'
@@ -155,6 +160,7 @@ function AuthenticatedApp({
   }, [accountRole, classroom.state, courseMeta]);
   const refreshClassroom = classroom.refresh;
   const [dismissedClassroomId, setDismissedClassroomId] = useState<string | null>(null);
+  const [classroomVisit, setClassroomVisit] = useState(0);
   // 从「上课中」胶囊进来时直接打开那节课。
   const [classroomTarget, setClassroomTarget] = useState<string | null>(null);
   const [globalEvents, setGlobalEvents] = useState<LocalCourseEvent[]>([]);
@@ -752,6 +758,7 @@ function AuthenticatedApp({
     onOpenClassroom: classroomEnabled
       ? () => {
           cancelPendingNavigation();
+          setClassroomVisit((visit) => visit + 1);
           setClassroomTarget(null);
           setGlobalPage('classroom');
         }
@@ -962,15 +969,11 @@ function AuthenticatedApp({
                   await refreshWorkspace();
                 }}
               />
-            ) : globalPage === 'classroom' && canTeach ? (
-              <TeachPage
-                key={`classroom:${assistantCourseId ?? 'teacher'}`}
-                mode="classroom"
-                assistantCourseId={assistantCourseId}
-                onBack={() => setGlobalPage(null)}
-              />
             ) : globalPage === 'classroom' ? (
-              <StudentClassroomPage
+              <ClassroomPage
+                key={classroomVisit}
+                teacherOnly={teacherClassroomOnly}
+                assignedCourseIds={assignedClassroomCourseIds}
                 courses={launchCourses.filter(
                   (course) => !teachesCourse(accountRole, courseMeta[course.id]),
                 )}
