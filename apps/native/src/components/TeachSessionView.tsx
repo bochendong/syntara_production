@@ -108,7 +108,7 @@ export function TeachSessionView({
     const progress = practiceProgress[item.problemId];
     return {
       ...item,
-      number: status === 'draft' ? index + 1 : item.number,
+      number: index + 1,
       myStatus: progressStatus(progress?.status),
       myAttempts: progress?.attemptedCount ?? 0,
     };
@@ -137,9 +137,7 @@ export function TeachSessionView({
         title,
         teacherPreview: true,
         numbers: Object.fromEntries(
-          (practiceItems ?? []).flatMap((item) =>
-            item.number === null ? [] : [[item.problemId, item.number]],
-          ),
+          (practiceItems ?? []).map((item) => [item.problemId, item.number]),
         ),
       },
       showStats,
