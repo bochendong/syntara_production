@@ -5,6 +5,7 @@ import type { NotebookCodeFile } from '../../../../../lib/problem-bank/schema';
 import { runPythonRowsInBrowser } from '../../../../../lib/client/browser-python';
 import {
   findServerTestCase,
+  publicSuiteRows,
   visibleCodeTests,
 } from '../../../../../lib/problem-bank/visible-code-tests';
 import { highlightCode } from './code-answer-editor';
@@ -19,11 +20,12 @@ export type ServerCodeTestRun = (
 ) => Promise<{
   cases: Array<{ id: string; passed: boolean; detail?: string }>;
   feedback?: string;
+  total?: number;
 } | null>;
 
 export function NativeCodeTests({
   code,
-  tests,
+  tests: examples,
   runAllTarget,
   files,
   onRunTests,
@@ -52,18 +54,28 @@ export function NativeCodeTests({
   const [results, setResults] = useState<Record<string, CaseResult>>({});
   const [running, setRunning] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const [suite, setSuite] = useState<TestCase[] | null>(null);
+  const tests = suite ?? examples;
+  const unmatchedExamples = suite
+    ? examples.filter(
+        (example) =>
+          !suite.some(
+            (row) => row.expression === example.expression && row.expected === example.expected,
+          ),
+      )
+    : [];
   async function run(cases: TestCase[]) {
     setRunning(cases.map((test) => test.id));
     setError('');
     const submittedCode = code;
     onPublicTestResult?.(submittedCode, false);
-    const report = (updates: Record<string, CaseResult>) => {
+    const report = (updates: Record<string, CaseResult>, checked: TestCase[]) => {
       const next = { ...results, ...updates };
       setResults(next);
-      onPublicTestResult?.(submittedCode, allPublicTestsPassed(tests, next, submittedCode));
+      onPublicTestResult?.(submittedCode, allPublicTestsPassed(checked, next, submittedCode));
     };
-    const finished = (updates: Record<string, CaseResult>) => {
-      report(updates);
+    const finished = (updates: Record<string, CaseResult>, checked = tests) => {
+      report(updates, checked);
       onTestRun?.(
         submittedCode,
         Object.values(updates).every((item) => item.passed),
@@ -77,9 +89,21 @@ export function NativeCodeTests({
           cases.map((test) => test.id),
         );
         if (!result) throw new Error(`${label}暂时无法运行，请重试。`);
+        let checked = tests;
+        let selected = cases;
+        if (label === '公开测试' && result.total !== undefined) {
+          if (!result.total || result.cases.length !== result.total)
+            throw new Error(result.feedback || '未收到完整的公开测试结果。');
+          checked = publicSuiteRows(result.cases, examples);
+          // When the runner checks more than the example calls, show the actual suite it ran.
+          if (checked !== examples) {
+            setSuite(checked);
+            selected = checked;
+          }
+        }
         const updates: Record<string, CaseResult> = {};
-        for (const test of cases) {
-          const item = findServerTestCase(result.cases, tests, tests.indexOf(test));
+        for (const test of selected) {
+          const item = findServerTestCase(result.cases, checked, checked.indexOf(test));
           if (!item) {
             throw new Error(
               (!result.cases.length && result.feedback) || `无法匹配这项${label}的运行结果。`,
@@ -91,7 +115,7 @@ export function NativeCodeTests({
             code: submittedCode,
           };
         }
-        finished(updates);
+        finished(updates, checked);
         return;
       }
       const rows = await runPythonRowsInBrowser({
@@ -161,6 +185,16 @@ export function NativeCodeTests({
         {runAllTarget === undefined ? runAllButton : null}
       </header>
       {runAllTarget ? createPortal(runAllButton, runAllTarget) : null}
+      {unmatchedExamples.length > 0 && (
+        <details className="mb-3 text-sm">
+          <summary>题目示例</summary>
+          {unmatchedExamples.map((example) => (
+            <div key={example.id} className="py-1">
+              <code>{example.expression}</code> → <code>{example.expected}</code>
+            </div>
+          ))}
+        </details>
+      )}
       <div className="native-code-test-list">
         {tests.map((test, index) => {
           const result = results[test.id];

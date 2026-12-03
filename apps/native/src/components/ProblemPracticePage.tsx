@@ -628,6 +628,10 @@ export function ProblemPracticePage({
         ?.language as string | undefined);
   // Racket 在浏览器里跑不了：运行、公开测试和「自己试」都交给服务器判题器
   const serverRunsCode = isRacketLanguage(codeLanguage);
+  const serverRunsPublicTests =
+    serverRunsCode ||
+    Boolean(publicContent.courseRubric) ||
+    (Array.isArray(publicContent.assumedHelpers) && publicContent.assumedHelpers.length > 0);
   const codeSlots = codeContent
     ? codeSlotTemplateFor({
         starterCode: codeContent.starterCode,
@@ -781,8 +785,10 @@ export function ProblemPracticePage({
     const cases = Array.isArray(reply.result.publicCases)
       ? reply.result.publicCases.map(recordValue)
       : [];
+    const summary = recordValue(reply.result.publicSummary);
     return {
       feedback: reply.result.feedback,
+      total: typeof summary.total === 'number' ? summary.total : undefined,
       cases: cases.map((item) => {
         const detail = String(item.error ?? item.actual ?? '').trim();
         return {
@@ -2796,11 +2802,7 @@ export function ProblemPracticePage({
                       runAllTarget={runAllTarget}
                       example={codeContent?.sampleIO?.[0]?.input}
                       language={codeLanguage}
-                      onRunTests={
-                        serverRunsCode || publicContent.courseRubric
-                          ? serverRunPublicTests
-                          : undefined
-                      }
+                      onRunTests={serverRunsPublicTests ? serverRunPublicTests : undefined}
                       onPublicTestResult={(code, passed) => {
                         publicTestReceipts.current.set(JSON.stringify([currentProblem.id, '']), {
                           code,
@@ -2809,8 +2811,8 @@ export function ProblemPracticePage({
                       }}
                       onRunScript={serverRunsCode ? serverRunCode : undefined}
                       onTestRun={(code, passed, target) => {
-                        // Racket 的公开测试在服务器上跑，服务器自己会记。
-                        if (previewStore || (serverRunsCode && target === 'public')) return;
+                        // 服务端运行的公开测试已由判题接口记录。
+                        if (previewStore || (serverRunsPublicTests && target === 'public')) return;
                         void getLocalRepository()
                           .then((repository) =>
                             queueProblemTestRun(repository, {
