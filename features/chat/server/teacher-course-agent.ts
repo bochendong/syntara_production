@@ -30,7 +30,15 @@ import {
 import { searchLearnProblemBankForPractice } from '@/lib/server/problem-bank-practice-search';
 import { prepareCourseTurnContext, courseTurnContextPrompt } from './turn-context';
 import { getCourseProblemForUser } from '@/lib/server/notebook-problems/service';
-import { formatGradingForPrompt } from '@/lib/chat/problem-explain-prompt';
+import {
+  formatGradingForPrompt,
+  formatProblemContentForPrompt,
+} from '@/lib/chat/problem-explain-prompt';
+import {
+  appendProblemImages,
+  problemPromptImages,
+  type ProblemPromptImage,
+} from '@/lib/chat/problem-prompt-images';
 import {
   coachMethodSection,
   detectExplainSubject,
@@ -500,14 +508,19 @@ function courseAgentInstructions(args: {
 
 const PROBLEM_COACH_MOVES = new Set(['hint', 'next', 'check', 'solution', 'ask']);
 
+type ProblemCoachPrompt = { text: string; images: ProblemPromptImage[] };
+
 /**
  * 学生在做题页点「问 AI」，题目挂在主聊天上：浏览器只发题面和作答，
- * 参考答案按 problemId 从题库读（读不到就不带），按提示梯子引导。
+ * 参考答案按 problemId 从题库读，按提示梯子引导。
+ * 读不到参考答案时照样带上题面（以前会把整道题丢掉，助教就看不见题）；
+ * 浏览器没发题面时（接着前面的题追问）从题库读题面。
  */
 async function problemCoachPrompt(
   body: CourseAgentTurnArgs['body'],
   access: TrustedCourseAccess,
-): Promise<string> {
+): Promise<ProblemCoachPrompt> {
+  const empty = { text: '', images: [] };
   const coach = body.config.problemCoach;
   if (
     !coach ||
@@ -515,8 +528,10 @@ async function problemCoachPrompt(
     typeof coach.problem !== 'string' ||
     !PROBLEM_COACH_MOVES.has(coach.move)
   )
-    return '';
+    return empty;
   let reference = '';
+  let problemText = coach.problem.trim();
+  let images: ProblemPromptImage[] = [];
   try {
     const { problem } = await getCourseProblemForUser(
       access.userId,
@@ -525,29 +540,40 @@ async function problemCoachPrompt(
       { skipMaintenance: true },
     );
     reference = formatGradingForPrompt(problem.grading).slice(0, 4000);
+    if (!problemText) {
+      problemText = [
+        `【正在讲的题】${problem.title}`,
+        formatProblemContentForPrompt(problem.publicContent),
+      ].join('\n\n');
+    }
+    if (coach.withImages) images = problemPromptImages(problem.publicContent);
   } catch (error) {
     console.warn('[course-agent] problem reference unavailable', error);
-    return '';
   }
+  if (!problemText) return empty;
   const locale = access.course.language === 'en-US' ? 'en-US' : 'zh-CN';
-  return [
-    '学生正在做的题（做题页「问 AI」带过来的）：',
+  const text = [
+    coach.carried
+      ? '学生前几轮在问这道题（做题页「问 AI」带过来的）。这一轮如果明显在问别的，就按普通问题回答，不要硬扯回这道题。'
+      : '学生正在做的题（做题页「问 AI」带过来的）：',
     problemCoachRules(locale),
     '这一段在讲这道题：不要另外选题或推荐练习卡片；可以照常查课程笔记并注明出处。',
-    compactText(coach.problem, 12_000),
+    compactText(problemText, 12_000),
+    images.length ? `题目里的图已经附在学生这条消息后面（${images.length} 张）。` : '',
     reference ? `【参考答案（只给你判断用）】\n${reference}` : '',
     coachMethodSection(
       detectExplainSubject({
         courseCode: access.course.courseCode,
         courseName: access.course.name,
         description: access.course.description,
-        problemText: coach.problem,
+        problemText,
       }),
     ),
     `这一轮：${problemCoachInstruction(coach.move)}`,
   ]
     .filter(Boolean)
     .join('\n\n');
+  return { text, images };
 }
 
 function progressSteps(args: {
@@ -766,12 +792,15 @@ export async function runCourseTurn(
     progressSteps({ mode: args.mode, states: { access: 'complete', inventory: 'active' } }),
   );
 
-  const [inventory, turnContext, courseNotes, coachPrompt] = await Promise.all([
+  const [inventory, turnContext, courseNotes, coach] = await Promise.all([
     loadTeacherCourseInventory(args.access, db, args.mode),
     prepareCourseTurnContext({ db, access: args.access, selection: args.body.contextSelection }),
     readCourseNotes(db, args.access.userId, args.access.course.id),
-    isStudent ? problemCoachPrompt(args.body, args.access) : Promise.resolve(''),
+    isStudent
+      ? problemCoachPrompt(args.body, args.access)
+      : Promise.resolve<ProblemCoachPrompt>({ text: '', images: [] }),
   ]);
+  const coachPrompt = coach.text;
   const courseRuleContext = await loadCourseRuleContext({
     prisma: db,
     courseId: args.access.course.id,
@@ -1259,7 +1288,10 @@ export async function runCourseTurn(
     },
   });
 
-  const modelMessages = normalizeModelMessageInlineImages(preparedContext.modelMessages);
+  const modelMessages = appendProblemImages(
+    normalizeModelMessageInlineImages(preparedContext.modelMessages),
+    coach.images,
+  );
   const result = await agent.stream({
     messages: modelMessages,
     abortSignal: args.signal,

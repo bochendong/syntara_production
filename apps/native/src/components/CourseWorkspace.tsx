@@ -94,9 +94,12 @@ import {
   type ProblemChatRequest,
 } from '../lib/problem-chat';
 import {
+  carriedProblemCard,
   problemCoachUserText,
   type ProblemCoachMove,
 } from '../../../../lib/problem-bank/problem-coach';
+import { problemCoachText } from './problem-bank/ProblemAiCoach';
+import { ChatProblemPeek } from './problem-bank/ChatProblemPeek';
 import './problem-chat-card.css';
 import type { RecentChat } from '../data/recent-chats';
 import {
@@ -313,10 +316,13 @@ function ChatMessageContent({
   message,
   onOpenNotebookId,
   onOpenMemoryId,
+  onOpenProblem,
 }: {
   message: LocalMessage;
   onOpenNotebookId?: (notebookId: string) => void;
   onOpenMemoryId?: (memoryId: string) => void;
+  /** 点用户消息上的题目小卡：在聊天顶上展开原题。 */
+  onOpenProblem?: (problemId: string) => void;
 }) {
   if (message.role === 'user') {
     const images = chatImageThumbnails(message.metadata);
@@ -324,7 +330,12 @@ function ChatMessageContent({
     const problemCard = problemChatCard(message.metadata);
     return (
       <>
-        {problemCard ? <ProblemChatCardChip title={problemCard.title} /> : null}
+        {problemCard ? (
+          <ProblemChatCardChip
+            title={problemCard.title}
+            onOpen={onOpenProblem ? () => onOpenProblem(problemCard.id) : undefined}
+          />
+        ) : null}
         {images.length ? (
           <div className="chat-message-images">
             {images.map((image, index) => (
@@ -354,14 +365,29 @@ function ChatMessageContent({
 }
 
 /** 用户消息附带的练习题。 */
-function ProblemChatCardChip({ title }: { title: string }) {
-  return (
-    <span className="problem-chat-card" title={title}>
+function ProblemChatCardChip({ title, onOpen }: { title: string; onOpen?: () => void }) {
+  const body = (
+    <>
       <img src={marbleImages.purple} alt="" />
       <span className="problem-chat-card-text">
-        <small>正在做的题</small>
+        <small>{onOpen ? '正在做的题 · 点开看原题' : '正在做的题'}</small>
         <strong>{title}</strong>
       </span>
+    </>
+  );
+  return onOpen ? (
+    <button
+      type="button"
+      className="problem-chat-card"
+      title={title}
+      aria-label={`看原题 ${title}`}
+      onClick={onOpen}
+    >
+      {body}
+    </button>
+  ) : (
+    <span className="problem-chat-card" title={title}>
+      {body}
     </span>
   );
 }
@@ -4807,6 +4833,30 @@ export function CourseWorkspace({
   const composerFormRef = useRef<HTMLFormElement | null>(null);
   const [autoSendTick, setAutoSendTick] = useState(0);
   const [attachedProblem, setAttachedProblem] = useState<ProblemChatAttachment | null>(null);
+  /** 聊天顶上「原题」条：展开没有、学生点开的是哪道题。 */
+  const [problemPeekOpen, setProblemPeekOpen] = useState(false);
+  const [problemPeekId, setProblemPeekId] = useState<string | null>(null);
+  // 原题条显示哪道题：学生点开的那道，否则是挂着的题，否则是这段对话里最后问过的题。
+  const chatPeekProblem = useMemo(() => {
+    const cards = messages.flatMap((message) => {
+      const card = message.role === 'user' ? problemChatCard(message.metadata) : null;
+      return card ? [card] : [];
+    });
+    const attached =
+      attachedProblem?.courseId === workspace.course.id
+        ? { id: attachedProblem.problemId, title: attachedProblem.title }
+        : null;
+    const picked = problemPeekId
+      ? attached?.id === problemPeekId
+        ? attached
+        : cards.filter((card) => card.id === problemPeekId).at(-1)
+      : null;
+    return picked ?? attached ?? cards.at(-1) ?? null;
+  }, [attachedProblem, messages, problemPeekId, workspace.course.id]);
+  const openProblemPeek = useCallback((problemId: string) => {
+    setProblemPeekId(problemId);
+    setProblemPeekOpen(true);
+  }, []);
   const handledProblemChatRequestRef = useRef<ProblemChatRequest | null>(null);
   // 下一次发送用的提问方式（快捷提问）；手动打字发送就是 ask。
   const problemMoveRef = useRef<ProblemCoachMove>('ask');
@@ -4827,6 +4877,7 @@ export function CourseWorkspace({
     if (!sameProblem && selectedConversationId) createConversation();
     else setPhonePage(null);
     setAttachedProblem(attachment);
+    setProblemPeekId(null);
     setError(null);
     problemMoveRef.current = move;
     if (move === 'ask') {
@@ -4981,6 +5032,28 @@ export function CourseWorkspace({
           scheduleItems,
           history,
         });
+        // 这一轮没挂题，但前几轮在问某道题（刷新 App 后接着追问）：接着带上那道题。
+        const carriedCard =
+          problem || surface === 'phone'
+            ? null
+            : carriedProblemCard(
+                history.map((message) => ({
+                  id: message.id,
+                  role: message.role,
+                  problemCard: problemChatCard(message.metadata) ?? undefined,
+                })),
+                null,
+              );
+        const carriedProblem = carriedCard
+          ? workspace.problems.find((item) => item.id === carriedCard.id)
+          : undefined;
+        const carriedText = carriedProblem
+          ? problemCoachText({
+              problem: carriedProblem,
+              answer: null,
+              latestAttempt: (await repository.loadProblemDocument(carriedProblem.id))?.attempts[0],
+            }).replace('学生还没有作答。', '学生当前作答见之前的对话和最近提交。')
+          : '';
         setThinkingRecall({
           messageId: optimisticAssistantId,
           memoryKinds: context.memories.map((memory) => memory.kind),
@@ -5020,7 +5093,18 @@ export function CourseWorkspace({
                     move: problemMove,
                   },
                 }
-              : context,
+              : carriedProblem && carriedText
+                ? {
+                    ...context,
+                    problemCoach: {
+                      problemId: carriedProblem.id,
+                      title: carriedProblem.title.slice(0, 300),
+                      problem: carriedText,
+                      move: 'ask',
+                      carried: true,
+                    },
+                  }
+                : context,
           },
           { responseStrength: phoneResponseStrength, model: aiModel },
           (delta) =>
@@ -5801,6 +5885,14 @@ export function CourseWorkspace({
           </button>
         </header>
 
+        {chatPeekProblem && !phoneLayout && !phonePage ? (
+          <ChatProblemPeek
+            problem={workspace.problems.find((item) => item.id === chatPeekProblem.id) ?? null}
+            title={chatPeekProblem.title}
+            open={problemPeekOpen}
+            onOpenChange={setProblemPeekOpen}
+          />
+        ) : null}
         <div
           ref={conversationContentRef}
           className="conversation-content"
@@ -5878,6 +5970,7 @@ export function CourseWorkspace({
                           message={message}
                           onOpenNotebookId={openNotebookById}
                           onOpenMemoryId={openMemoryDialog}
+                          onOpenProblem={phoneLayout ? undefined : openProblemPeek}
                         />
                       )}
                       {message.metadata?.reviewPlan && !phoneLayout ? (

@@ -5,6 +5,11 @@ import type { NextRequest } from 'next/server';
 import { getCourseProblemForUser } from '@/features/problems/server/service';
 import { streamLLM } from '@/lib/ai/llm';
 import { formatGradingForPrompt } from '@/lib/chat/problem-explain-prompt';
+import {
+  appendProblemImages,
+  problemPromptImages,
+  type ProblemPromptImage,
+} from '@/lib/chat/problem-prompt-images';
 import { coachAllowsClassroom } from '@/lib/problem-bank/problem-coach';
 import { loadCourseAiRulesForChat } from '@/lib/server/course-ai-rules';
 import { getOptionalPrisma } from '@/lib/server/prisma-safe';
@@ -40,19 +45,27 @@ async function loadCourseRules(input: NativeChatRequest) {
  * 做题「问 AI」的参考答案：服务端按题目 id 从题库读，App 不发参考答案。
  * 题目不在服务端（本机导入的题）、没有权限或出错时就不带参考答案。
  */
-async function loadProblemReference(input: NativeChatRequest): Promise<string> {
+async function loadProblemReference(
+  input: NativeChatRequest,
+  withImages: boolean,
+): Promise<{ reference: string; images: ProblemPromptImage[] }> {
   const coach = input.context.problemCoach;
   const courseId = input.scope === 'course' ? input.course.id : undefined;
   const userId = getRequestContext()?.userId;
-  if (!coach || !courseId || !userId || !getOptionalPrisma()) return '';
+  const empty = { reference: '', images: [] };
+  if (!coach || !courseId || !userId || !getOptionalPrisma()) return empty;
   try {
     const { problem } = await getCourseProblemForUser(userId, courseId, coach.problemId, {
       skipMaintenance: true,
     });
-    return formatGradingForPrompt(problem.grading).slice(0, 4000);
+    return {
+      reference: formatGradingForPrompt(problem.grading).slice(0, 4000),
+      // 题目里的图真的发给模型，不然它只看得到图注。
+      images: withImages ? problemPromptImages(problem.publicContent) : [],
+    };
   } catch (error) {
     console.warn('[native-chat] problem reference unavailable', error);
-    return '';
+    return empty;
   }
 }
 
@@ -165,16 +178,16 @@ export async function runNativeChat(
   input: NativeChatRequest,
 ): Promise<ReadableStream<Uint8Array>> {
   const resolved = await resolveModelFromHeaders(request, { allowOpenAIModelOverride: true });
-  const [courseRules, problemReference] = await Promise.all([
+  const [courseRules, { reference: problemReference, images: problemImages }] = await Promise.all([
     loadCourseRules(input),
-    loadProblemReference(input),
+    loadProblemReference(input, resolved.modelInfo?.capabilities?.vision !== false),
   ]);
   const proposals: NativeChatProposals = { actions: [], classroom: null, problemSelection: null };
   const result = await streamLLM(
     {
       model: resolved.model,
       system: buildNativeChatSystemPrompt(input, courseRules, problemReference),
-      messages: await chatMessages(input),
+      messages: appendProblemImages(await chatMessages(input), problemImages),
       tools: chatTools(input, proposals),
       stopWhen: stepCountIs(MAX_STEPS),
       maxOutputTokens: input.surface === 'phone' ? 4000 : 6000,

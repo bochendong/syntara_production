@@ -2,6 +2,7 @@ import type {
   NotebookProblemAttemptAnswer,
   NotebookProblemAttemptRecord,
   NotebookProblemGrading,
+  NotebookProblemPartPublicContent,
   NotebookProblemPublicContent,
 } from '@/lib/problem-bank';
 import type { NotebookProblemClientRecord } from '@/lib/utils/notebook-problem-api';
@@ -43,7 +44,11 @@ function clipPromptText(input: string, maxLength = 6000): string {
   return `${input.slice(0, maxLength)}\n...`;
 }
 
-function formatAttemptAnswerForPrompt(answer: NotebookProblemAttemptAnswer | null | undefined) {
+type PromptAnswer = Omit<NotebookProblemAttemptAnswer, 'parts'> & {
+  parts?: Record<string, Omit<NotebookProblemAttemptAnswer, 'parts'>>;
+};
+
+function formatAttemptAnswerForPrompt(answer: PromptAnswer | null | undefined): string {
   if (!answer) return '';
   const lines: string[] = [];
   if (answer.text?.trim()) lines.push(`文本答案：${clipPromptText(answer.text.trim(), 1600)}`);
@@ -55,9 +60,33 @@ function formatAttemptAnswerForPrompt(answer: NotebookProblemAttemptAnswer | nul
   if (answer.selectedOptionIds?.length) {
     lines.push(`选择：${answer.selectedOptionIds.join('、')}`);
   }
+  // 填空题、代码空位：每个空填了什么。以前没发，助教只能让学生再贴一遍。
+  const blanks = Object.entries(answer.blanks ?? {}).filter(([, value]) => value.trim());
+  if (blanks.length) {
+    lines.push(
+      `各空填写：\n${blanks.map(([id, value]) => `空 ${id}：${clipPromptText(value.trim(), 600)}`).join('\n')}`,
+    );
+  }
+  // 表格题：key 是 `行:列`。
+  const cells = Object.entries(answer.cells ?? {}).filter(([, value]) => value.trim());
+  if (cells.length) {
+    lines.push(
+      `表格填写（行 · 列）：\n${cells
+        .slice(0, 60)
+        .map(([key, value]) => `${key.replace(':', ' · ')}：${clipPromptText(value.trim(), 400)}`)
+        .join('\n')}`,
+    );
+  }
   if (answer.images?.length) {
     lines.push(`图片答案：${answer.images.length} 张（这里只提供数量，不提供图片内容）`);
   }
+  const parts = Object.entries(answer.parts ?? {})
+    .map(([label, part]) => {
+      const text = formatAttemptAnswerForPrompt(part);
+      return text ? `小问 ${formatPartLabel(label)}：\n${text}` : '';
+    })
+    .filter(Boolean);
+  if (parts.length) lines.push(parts.join('\n\n'));
   return lines.join('\n');
 }
 
@@ -131,60 +160,142 @@ function formatStudentContextForPrompt(args: {
   ].join('\n');
 }
 
-function formatProblemContentForPrompt(content: NotebookProblemPublicContent): string {
+type PromptContent = NotebookProblemPublicContent | NotebookProblemPartPublicContent;
+
+/** 题面里除题干外学生看得到的东西：选项、填空、表格、代码要求、起始代码。 */
+function formatContentDetails(content: PromptContent): string[] {
+  const lines: string[] = [];
+  switch (content.type) {
+    case 'choice':
+      lines.push(`选择方式：${content.selectionMode === 'multiple' ? '多选' : '单选'}`);
+      lines.push(
+        `选项：\n${content.options
+          .map((option) => `${option.id}. ${cleanPromptText(option.label)}`)
+          .join('\n')}`,
+      );
+      break;
+    case 'calculation':
+      if (content.unit) lines.push(`单位：${content.unit}`);
+      break;
+    case 'fill_blank':
+      lines.push(
+        `要填的空：${content.blanks
+          .map((blank) => (blank.placeholder ? `${blank.id}（${blank.placeholder}）` : blank.id))
+          .join('、')}`,
+      );
+      break;
+    case 'table': {
+      if (content.setupCode?.trim()) {
+        lines.push(`表格上方给的代码：\n${clipPromptText(content.setupCode.trim(), 2000)}`);
+      }
+      const header = content.columns
+        .map(
+          (column) =>
+            `${column.id}${column.header ? `「${cleanPromptText(column.header)}」` : ''}${column.role === 'answer' ? '（学生填）' : ''}`,
+        )
+        .join(' | ');
+      const given = content.columns.filter((column) => column.role !== 'answer');
+      const rows = content.rows.map((row) => {
+        const shown = given
+          .map((column) => {
+            const value = row.cells[column.id]?.trim();
+            return value ? `${column.id}: ${clipPromptText(value, 600)}` : '';
+          })
+          .filter(Boolean)
+          .join('；');
+        return `- 行 ${row.id}：${shown || '（无给定内容）'}`;
+      });
+      lines.push(`表格列：${header}\n表格各行：\n${rows.join('\n')}`);
+      break;
+    }
+    case 'code': {
+      if (content.functionSignature) lines.push(`函数签名：${content.functionSignature}`);
+      for (const section of content.statementSections ?? []) {
+        lines.push(
+          [
+            `${section.title}：`,
+            section.body ? cleanPromptText(section.body) : '',
+            ...section.items.map((item) => `- ${cleanPromptText(item)}`),
+            section.code ? clipPromptText(section.code, 1500) : '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        );
+      }
+      if (content.constraints.length > 0) lines.push(`约束：${content.constraints.join('；')}`);
+      if (content.sampleIO.length > 0) {
+        lines.push(
+          `样例：\n${content.sampleIO
+            .map((item, index) => {
+              const note = item.explanation ? `，说明：${cleanPromptText(item.explanation)}` : '';
+              return `样例${index + 1} 输入 ${item.input}，输出 ${item.output}${note}`;
+            })
+            .join('\n')}`,
+        );
+      }
+      if (content.publicTests.length > 0) {
+        lines.push(
+          `公开测试：\n${content.publicTests
+            .slice(0, 12)
+            .map((test) => `${test.expression} → ${test.expected}`)
+            .join('\n')}`,
+        );
+      }
+      if (content.template?.trim()) {
+        lines.push(
+          `带空位的代码（{{空位}} 由学生填）：\n${clipPromptText(content.template.trim(), 3000)}`,
+        );
+      } else if (content.starterCode?.trim()) {
+        lines.push(`起始代码：\n${clipPromptText(content.starterCode.trim(), 3000)}`);
+      } else if (content.racketAnswer?.starterCode?.trim()) {
+        lines.push(`起始代码：\n${clipPromptText(content.racketAnswer.starterCode.trim(), 3000)}`);
+      }
+      break;
+    }
+    default:
+      break;
+  }
+  return lines;
+}
+
+function contentStem(content: PromptContent): string {
+  return content.type === 'fill_blank' ? content.stemTemplate : content.stem;
+}
+
+function formatImageCaptions(content: PromptContent): string {
+  const images = content.assets?.images || [];
+  if (!images.length) return '';
+  const captions = images
+    .map((image) => image.caption || image.alt)
+    .filter(Boolean)
+    .join('；');
+  return `题目图片：${images.length} 张${captions ? `（${captions}）` : ''}`;
+}
+
+/** 完整题面：所有题型都带上学生在做题页看得到的内容（大题逐问展开）。 */
+export function formatProblemContentForPrompt(content: NotebookProblemPublicContent): string {
   const lines: string[] = [];
   if (content.type === 'multipart') {
     lines.push(`共享题干：${cleanPromptText(content.stem)}`);
     for (const part of content.parts) {
-      const options =
-        part.content.type === 'choice'
-          ? `\n${part.content.options.map((option) => `${option.id}. ${cleanPromptText(option.label)}`).join('\n')}`
-          : '';
       lines.push(
-        `小问 ${formatPartLabel(part.label)}（${part.content.type}）：${cleanPromptText(partPromptText(part.content))}${options}`,
+        [
+          `小问 ${formatPartLabel(part.label)}（${part.content.type}）：${cleanPromptText(partPromptText(part.content))}`,
+          ...formatContentDetails(part.content),
+          formatImageCaptions(part.content),
+        ]
+          .filter(Boolean)
+          .join('\n'),
       );
     }
-  } else if ('stem' in content) {
-    lines.push(`题干：${cleanPromptText(content.stem)}`);
-  }
-  if (content.type === 'choice') {
-    lines.push(`选择方式：${content.selectionMode === 'multiple' ? '多选' : '单选'}`);
-    lines.push(
-      `选项：${content.options
-        .map((option) => `${option.id}. ${cleanPromptText(option.label)}`)
-        .join('\n')}`,
-    );
-  }
-  if (content.type === 'calculation' && content.unit) {
-    lines.push(`单位：${content.unit}`);
-  }
-  if (content.type === 'code') {
-    if (content.functionSignature) lines.push(`函数签名：${content.functionSignature}`);
-    if (content.constraints.length > 0) lines.push(`约束：${content.constraints.join('；')}`);
-    if (content.sampleIO.length > 0) {
-      lines.push(
-        `样例：${content.sampleIO
-          .map((item, index) => {
-            const note = item.explanation ? `，说明：${cleanPromptText(item.explanation)}` : '';
-            return `样例${index + 1} 输入 ${item.input}，输出 ${item.output}${note}`;
-          })
-          .join('\n')}`,
-      );
-    }
-    if (content.starterCode) lines.push(`起始代码：\n${clipPromptText(content.starterCode, 3000)}`);
+  } else {
+    lines.push(`题干：${cleanPromptText(contentStem(content))}`);
+    lines.push(...formatContentDetails(content));
   }
   if (content.explanation) {
     lines.push(`题目已有说明：${cleanPromptText(content.explanation)}`);
   }
-  const images = content.assets?.images || [];
-  if (images.length > 0) {
-    lines.push(
-      `题目图片：${images
-        .map((image) => image.caption || image.alt || image.id)
-        .filter(Boolean)
-        .join('；')}`,
-    );
-  }
+  lines.push(formatImageCaptions(content));
   return lines.filter(Boolean).join('\n');
 }
 

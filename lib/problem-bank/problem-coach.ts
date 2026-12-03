@@ -68,3 +68,25 @@ export function problemCoachInstruction(move: ProblemCoachMove): string {
       return '这次：回答学生的追问。仍然遵守“默认只引导”的规则，除非他明确要答案。';
   }
 }
+
+/** 带过来的题最多管几轮：学生连续追问这么多次以后不再自动带上。 */
+const PROBLEM_CARRY_USER_TURNS = 4;
+
+/**
+ * 这一轮输入框上没挂题时，要接着带上的那道题：最近几条学生消息里最后挂过的题卡。
+ * floorMessageId 是学生移除卡片时的最后一条消息，它和它之前的题卡都不再带。
+ */
+export function carriedProblemCard<
+  T extends { id: string; role: string; problemCard?: { id: string; title: string } },
+>(messages: readonly T[], floorMessageId: string | null): { id: string; title: string } | null {
+  let userTurns = 0;
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.id === floorMessageId) return null;
+    if (message.role !== 'user') continue;
+    if (message.problemCard) return message.problemCard;
+    userTurns += 1;
+    if (userTurns >= PROBLEM_CARRY_USER_TURNS) return null;
+  }
+  return null;
+}

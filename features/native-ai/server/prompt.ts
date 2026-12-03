@@ -201,8 +201,11 @@ export function buildNativeChatSystemPrompt(
   const coaching = coach
     ? [
         section(
-          '学生正在做的题（做题页「问 AI」带过来的）',
+          coach.carried
+            ? '学生前几轮在问的这道题（做题页「问 AI」带过来的）'
+            : '学生正在做的题（做题页「问 AI」带过来的）',
           [
+            coach.carried ? '这一轮如果明显在问别的，就按普通问题回答，不要硬扯回这道题。' : '',
             problemCoachRules(english ? 'en-US' : 'zh-CN', true),
             coach.problem,
             problemReference ? `【参考答案（只给你判断用）】\n${problemReference}` : '',

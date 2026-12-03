@@ -197,16 +197,31 @@ export function ProblemAiAskMenu({
   );
 }
 
-/** 主聊天里的题目小卡：输入框上方可移除，用户消息上方只展示。 */
+/** 主聊天里的题目小卡：输入框上方可移除，用户消息上方只展示；onOpen 时点一下看原题。 */
 export function ProblemChatCard({
   title,
   onRemove,
+  onOpen,
   className,
 }: {
   title: string;
   onRemove?: () => void;
+  onOpen?: () => void;
   className?: string;
 }) {
+  const body = (
+    <>
+      <img src={LANDING_MARBLE_ART.purple.src} alt="" className="size-6 shrink-0 rounded-full" />
+      <span className="grid min-w-0 pr-1 text-left">
+        <small className="text-[10.5px] leading-tight font-semibold text-violet-600 dark:text-violet-300">
+          {onOpen ? '正在做的题 · 点开看原题' : '正在做的题'}
+        </small>
+        <strong className="truncate text-[13px] leading-snug font-semibold text-slate-900 dark:text-slate-50">
+          {title}
+        </strong>
+      </span>
+    </>
+  );
   return (
     <span
       title={title}
@@ -215,15 +230,18 @@ export function ProblemChatCard({
         className,
       )}
     >
-      <img src={LANDING_MARBLE_ART.purple.src} alt="" className="size-6 shrink-0 rounded-full" />
-      <span className="grid min-w-0 pr-1">
-        <small className="text-[10.5px] leading-tight font-semibold text-violet-600 dark:text-violet-300">
-          正在做的题
-        </small>
-        <strong className="truncate text-[13px] leading-snug font-semibold text-slate-900 dark:text-slate-50">
-          {title}
-        </strong>
-      </span>
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`看原题 ${title}`}
+          className="inline-flex min-w-0 items-center gap-2 rounded-lg transition hover:opacity-80"
+        >
+          {body}
+        </button>
+      ) : (
+        body
+      )}
       {onRemove ? (
         <button
           type="button"

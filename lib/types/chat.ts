@@ -785,6 +785,13 @@ export type CourseChatProblemCoach = {
   /** 题面、学生当前作答、最近一次提交（不含参考答案）。 */
   problem: string;
   move: 'hint' | 'next' | 'check' | 'solution' | 'ask';
+  /**
+   * 这一轮输入框上没挂题，但前面几轮在问这道题（刷新后、移除卡片后接着追问）。
+   * problem 可以为空：服务端按 problemId 从题库读题面。
+   */
+  carried?: boolean;
+  /** 当前模型能看图：服务端把题目里的图一起发给模型。 */
+  withImages?: boolean;
 };
 
 export interface CourseChatContext {
