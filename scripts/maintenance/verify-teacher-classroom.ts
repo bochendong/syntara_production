@@ -447,8 +447,23 @@ async function main() {
     await expectError(classroom.joinClassroomSession(carol.id, sessionId), 404);
     await classroom.joinClassroomSession(alice.id, sessionId);
 
-    // bob 输课堂码进来（旁听），顺便加课
-    const joinedSession = await classroom.joinClassroomByCode(bob.id, session.code!);
+    // 课堂码同时登记班级成员、课程和本节出席；重复扫码只记一次。
+    const [joinedSession] = await Promise.all([
+      classroom.joinClassroomByCode(bob.id, session.code!),
+      classroom.joinClassroomByCode(bob.id, session.code!),
+    ]);
+    assert.equal(
+      (
+        await prisma.courseClassMember.findUniqueOrThrow({
+          where: { classId_userId: { classId, userId: bob.id } },
+        })
+      ).source,
+      'session',
+    );
+    assert.equal(
+      await prisma.classSessionParticipant.count({ where: { sessionId, userId: bob.id } }),
+      1,
+    );
     assert.equal(joinedSession.kind, 'session');
     const bobEnrollment = await prisma.courseEnrollment.findUniqueOrThrow({
       where: { userId_courseId: { userId: bob.id, courseId: course.id } },
@@ -458,6 +473,11 @@ async function main() {
     // 锁门后 carol 输码进不来
     await classroom.applyClassSessionAction(T, sessionId, { action: 'lock', locked: true });
     await expectError(classroom.joinClassroomByCode(carol.id, session.code!), 403);
+    assert.equal(await prisma.courseClassMember.count({ where: { classId, userId: carol.id } }), 0);
+    assert.equal(
+      await prisma.classSessionParticipant.count({ where: { sessionId, userId: carol.id } }),
+      0,
+    );
     await classroom.applyClassSessionAction(T, sessionId, { action: 'lock', locked: false });
     await expectError(
       classroom.joinClassroomByCode(carol.id, '000000' === session.code ? '111111' : '000000'),
@@ -690,23 +710,20 @@ async function main() {
     assert.equal(board.items.find((item) => item.problemId === p1.id)?.submittedCount, 2);
     console.log('ok  去掉的题加回来统计还在');
 
-    // 11. 班级页：名单 + 旁听，看不到 carol，节次按新到旧
+    // 11. 班级页：课堂码进班的学生出现在同一份名单，节次按新到旧
     const overview = await classroom.getClassOverview(T, classId);
     assert.deepEqual(
       overview.roster.map((row) => row.userId),
-      [alice.id],
+      [alice.id, bob.id],
     );
-    assert.deepEqual(
-      overview.visitors.map((row) => row.userId),
-      [bob.id],
-    );
+    assert.deepEqual(overview.visitors, []);
     assert.ok(!overview.progress.some((row) => row.userId === carol.id));
     assert.equal(overview.problems.length, 4, '只列已发布的公有题');
     assert.deepEqual(
       overview.sessions.map((row) => [row.number, row.status]),
       [[1, 'live']],
     );
-    console.log('ok  老师只看得到名单和进过课堂的人');
+    console.log('ok  课堂码进班的学生计入班级名单');
 
     // 12. 下课：码失效；从课堂入口补交还算这节课；学生能回到上过的课；老师能回看
     await classroom.applyClassSessionAction(T, sessionId, { action: 'end' });
@@ -747,8 +764,26 @@ async function main() {
     assert.equal(next.items.length, 0);
     assert.deepEqual(
       next.students.map((row) => [row.userId, row.present]),
-      [[alice.id, false]],
+      [
+        [alice.id, false],
+        [bob.id, false],
+      ],
       '名单学生没进来也占一行',
+    );
+    assert.equal(next.session.presentCount, 0);
+    const upcoming = (await classroom.getStudentClassroomState(bob.id)).sessions;
+    assert.ok(upcoming.some((row) => row.id === nextId && !row.joined));
+    await classroom.joinClassroomSession(bob.id, nextId);
+    const entered = await classroom.getClassSessionDashboard(T, nextId);
+    assert.equal(entered.session.presentCount, 1);
+    assert.equal(entered.students.find((row) => row.userId === bob.id)?.present, true);
+    assert.equal(entered.students.find((row) => row.userId === alice.id)?.present, false);
+    const nextSession = await prisma.classSession.findUniqueOrThrow({ where: { id: nextId } });
+    await classroom.joinClassroomByCode(carol.id, nextSession.code!);
+    const previous = await classroom.getClassSessionDashboard(T, sessionId);
+    assert.ok(
+      !previous.students.some((row) => row.userId === carol.id),
+      '后来进班的学生不列为上节课缺席',
     );
     await classroom.applyClassSessionAction(T, nextId, { action: 'end' });
     console.log('ok  开始上课不用先选题');

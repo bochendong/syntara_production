@@ -2216,7 +2216,7 @@ model CourseClass {
 model CourseClassMember {
   classId  String
   userId   String
-  /// code | teacher
+  /// code (class code) | session (classroom code) | teacher
   source   String   @default("code") @db.VarChar(16)
   joinedAt DateTime @default(now())
 

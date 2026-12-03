@@ -14,7 +14,6 @@ import {
   ChevronRight,
   Copy,
   Download,
-  Eye,
   LogOut,
   Plus,
   Radio,
@@ -694,7 +693,6 @@ function TeachClassView({
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState<TeachClass['sessions'][number] | null>(null);
   const [chapterId, setChapterId] = useState('all');
-  const [showVisitors, setShowVisitors] = useState(false);
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -728,11 +726,14 @@ function TeachClassView({
     () => new Map((data?.progress ?? []).map((row) => [`${row.userId}:${row.problemId}`, row])),
     [data?.progress],
   );
-  const roster = useMemo(() => data?.roster ?? [], [data?.roster]);
-  const students = [
-    ...roster.map((person) => ({ ...person, visitor: false })),
-    ...(showVisitors ? (data?.visitors ?? []) : []).map((person) => ({ ...person, visitor: true })),
-  ];
+  // Older servers return classroom-code attendees separately from class members.
+  const students = useMemo(
+    () => [
+      ...(data?.roster ?? []),
+      ...(data?.visitors ?? []).map((person) => ({ ...person, source: 'legacy-session' })),
+    ],
+    [data?.roster, data?.visitors],
+  );
   const live = data?.sessions.find((session) => session.status === 'live');
   const drafts = data?.sessions.filter((session) => session.status === 'draft').reverse() ?? [];
   const pastSessions = data?.sessions.filter((session) => session.status === 'ended') ?? [];
@@ -740,22 +741,21 @@ function TeachClassView({
     data?.nextSessionNumber ??
     Math.max(0, ...(data?.sessions ?? []).map((session) => session.number)) + 1;
 
-  // 本班（不含旁听）做过 / 做对了多少，全部题目算。
   const summary = useMemo(() => {
-    const members = new Set(roster.map((person) => person.userId));
-    const all = data?.problems.length ?? 0;
+    const members = new Set(students.map((person) => person.userId));
+    const problemIds = new Set(data?.problems.map((problem) => problem.id));
     let done = 0;
     let passed = 0;
     for (const row of data?.progress ?? []) {
-      if (!members.has(row.userId)) continue;
+      if (!members.has(row.userId) || !problemIds.has(row.problemId)) continue;
       done += 1;
       if (row.status === 'passed') passed += 1;
     }
     return {
-      done: percent(done, members.size * all),
+      done: percent(done, members.size * problemIds.size),
       passed: percent(passed, done),
     };
-  }, [data?.problems.length, data?.progress, roster]);
+  }, [data?.problems, data?.progress, students]);
 
   const open = async (key: string, run: () => Promise<{ sessionId: string }>) => {
     setBusy(key);
@@ -813,7 +813,7 @@ function TeachClassView({
   const tabs: Array<{ id: ClassTab; label: string; count: number }> = [
     { id: 'sessions', label: '课堂', count: data?.sessions.length ?? 0 },
     { id: 'answers', label: '答题', count: data?.problems.length ?? 0 },
-    { id: 'people', label: '学生', count: roster.length },
+    { id: 'people', label: '学生', count: students.length },
   ];
 
   return (
@@ -899,8 +899,8 @@ function TeachClassView({
               </div>
               <button type="button" className="tc-stat" onClick={() => setTab('people')}>
                 <span className="tc-stack" aria-hidden>
-                  {roster.length ? (
-                    roster
+                  {students.length ? (
+                    students
                       .slice(0, 4)
                       .map((person) => (
                         <img key={person.userId} src={personAvatar(person)} alt="" />
@@ -909,8 +909,8 @@ function TeachClassView({
                     <span className="tp-marble is-empty" style={{ width: 26, height: 26 }} />
                   )}
                 </span>
-                <strong>{roster.length}</strong>
-                <small>学生{data.visitors.length ? ` · 旁听 ${data.visitors.length}` : ''}</small>
+                <strong>{students.length}</strong>
+                <small>学生</small>
               </button>
               <button type="button" className="tc-stat" onClick={() => setTab('answers')}>
                 <span className="tc-tube" aria-hidden>
@@ -948,40 +948,25 @@ function TeachClassView({
 
             {tab === 'answers' ? (
               <section role="tabpanel" aria-label="答题">
-                {students.length && (chapters.length || data.visitors.length) ? (
+                {students.length && chapters.length ? (
                   <div className="tc-chips">
-                    {chapters.length ? (
-                      <>
-                        <button
-                          type="button"
-                          aria-pressed={chapterId === 'all'}
-                          onClick={() => setChapterId('all')}
-                        >
-                          全部
-                        </button>
-                        {chapters.map(([id, name]) => (
-                          <button
-                            key={id}
-                            type="button"
-                            aria-pressed={chapterId === id}
-                            onClick={() => setChapterId(id)}
-                          >
-                            {name}
-                          </button>
-                        ))}
-                      </>
-                    ) : null}
-                    {data.visitors.length ? (
+                    <button
+                      type="button"
+                      aria-pressed={chapterId === 'all'}
+                      onClick={() => setChapterId('all')}
+                    >
+                      全部
+                    </button>
+                    {chapters.map(([id, name]) => (
                       <button
+                        key={id}
                         type="button"
-                        className="tc-chip-end"
-                        aria-pressed={showVisitors}
-                        onClick={() => setShowVisitors((value) => !value)}
+                        aria-pressed={chapterId === id}
+                        onClick={() => setChapterId(id)}
                       >
-                        <Eye size={13} aria-hidden />
-                        旁听 {data.visitors.length}
+                        {name}
                       </button>
-                    ) : null}
+                    ))}
                   </div>
                 ) : null}
                 {students.length && problems.length ? (
@@ -994,16 +979,16 @@ function TeachClassView({
                               <span>{students.length} 人</span>
                             </th>
                             {problems.map((problem) => {
-                              const passed = roster.filter(
+                              const passed = students.filter(
                                 (person) =>
                                   progress.get(`${person.userId}:${problem.id}`)?.status ===
                                   'passed',
                               ).length;
-                              const rate = percent(passed, roster.length);
+                              const rate = percent(passed, students.length);
                               return (
                                 <th
                                   key={problem.id}
-                                  title={`${problemName(problem)} · 做对 ${passed}/${roster.length}`}
+                                  title={`${problemName(problem)} · 做对 ${passed}/${students.length}`}
                                 >
                                   <span className="tc-col-num">{problem.number ?? '·'}</span>
                                   <span className="tc-col-rate" aria-hidden>
@@ -1020,17 +1005,13 @@ function TeachClassView({
                               progress.has(`${student.userId}:${problem.id}`),
                             ).length;
                             return (
-                              <tr
-                                key={student.userId}
-                                className={student.visitor ? 'is-visitor' : ''}
-                              >
+                              <tr key={student.userId}>
                                 <th className="tc-grid-name">
                                   <span className="tc-person">
                                     <img src={personAvatar(student)} alt="" />
                                     <span>
                                       <strong>{student.name}</strong>
                                       <small>
-                                        {student.visitor ? '旁听 · ' : ''}
                                         {done}/{problems.length}
                                       </small>
                                     </span>
@@ -1075,7 +1056,7 @@ function TeachClassView({
                 ) : (
                   <PhoneEmpty
                     title="名单还是空的"
-                    hint="把班级码发给学生，或者在「学生」里用邮箱拉人。"
+                    hint="学生可以用课堂码进课，也可以用班级码进班。"
                   />
                 )}
               </section>
@@ -1097,9 +1078,9 @@ function TeachClassView({
                     拉进班
                   </button>
                 </form>
-                {roster.length ? (
+                {students.length ? (
                   <div className="tc-card tc-people">
-                    {roster.map((person) => {
+                    {students.map((person) => {
                       const done = (data.problems ?? []).filter((problem) =>
                         progress.has(`${person.userId}:${problem.id}`),
                       ).length;
@@ -1111,7 +1092,11 @@ function TeachClassView({
                             <strong>{person.name}</strong>
                             <small>
                               {person.email ??
-                                (person.source === 'teacher' ? '老师拉进班' : '班级码进班')}
+                                (person.source === 'teacher'
+                                  ? '老师拉进班'
+                                  : person.source === 'code'
+                                    ? '班级码进班'
+                                    : '课堂码进班')}
                             </small>
                           </span>
                           <span
@@ -1123,40 +1108,29 @@ function TeachClassView({
                             </span>
                             <small>{share}%</small>
                           </span>
-                          <button
-                            type="button"
-                            className="tc-icon-button is-danger"
-                            aria-label={`把 ${person.name} 移出班级`}
-                            title="移出班级"
-                            onClick={() =>
-                              setRemoving({ userId: person.userId, name: person.name })
-                            }
-                          >
-                            <UserMinus size={16} aria-hidden />
-                          </button>
+                          {person.source !== 'legacy-session' && (
+                            <button
+                              type="button"
+                              className="tc-icon-button is-danger"
+                              aria-label={`把 ${person.name} 移出班级`}
+                              title="移出班级"
+                              onClick={() =>
+                                setRemoving({ userId: person.userId, name: person.name })
+                              }
+                            >
+                              <UserMinus size={16} aria-hidden />
+                            </button>
+                          )}
                         </div>
                       );
                     })}
                   </div>
                 ) : (
-                  <PhoneEmpty title="名单还是空的" hint="学生输入班级码就会出现在这里。" />
+                  <PhoneEmpty
+                    title="名单还是空的"
+                    hint="学生用课堂码进课，或用班级码进班后，就会出现在这里。"
+                  />
                 )}
-                {data.visitors.length ? (
-                  <>
-                    <p className="phone-group-title">旁听</p>
-                    <div className="tc-card tc-people">
-                      {data.visitors.map((person) => (
-                        <div key={person.userId} className="tc-person-row is-visitor">
-                          <img src={personAvatar(person)} alt="" />
-                          <span className="tc-person-copy">
-                            <strong>{person.name}</strong>
-                            <small>进过课堂，不在名单里</small>
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : null}
               </section>
             ) : null}
 
@@ -1307,7 +1281,7 @@ function TeachClassView({
       {removing ? (
         <PhoneConfirm
           title={`把 ${removing.name} 移出班级？`}
-          message="之后你就看不到 TA 的答题了，TA 可以用班级码再回来。"
+          message="之后你就看不到 TA 的答题了，TA 可以用班级码或新的课堂码重新加入。"
           confirmLabel="移出"
           destructive
           busy={busy === 'remove'}

@@ -349,7 +349,6 @@ export async function getClassOverview(viewer: ClassroomViewer, classId: string)
         startedAt: true,
         endedAt: true,
         _count: { select: { participants: true, items: true } },
-        participants: { select: { userId: true } },
       },
     }),
     prisma.notebookProblem.findMany({
@@ -367,21 +366,7 @@ export async function getClassOverview(viewer: ClassroomViewer, classId: string)
     nextSessionNumber(classId),
   ]);
 
-  // 能看个人数据的人 = 本班名单 + 进过本班课堂的人
-  const rosterIds = new Set(members.map((member) => member.user.id));
-  const visitorIds = [
-    ...new Set(
-      sessions.flatMap((session) => session.participants.map((participant) => participant.userId)),
-    ),
-  ].filter((id) => !rosterIds.has(id));
-  const visitors = visitorIds.length
-    ? await prisma.user.findMany({
-        where: { id: { in: visitorIds } },
-        select: { id: true, name: true, email: true, image: true },
-      })
-    : [];
-
-  const studentIds = [...rosterIds, ...visitors.map((visitor) => visitor.id)];
+  const studentIds = members.map((member) => member.user.id);
   const progress = studentIds.length
     ? await prisma.notebookProblemProgress.findMany({
         where: { userId: { in: studentIds }, problem: { courseId: cls.courseId, ownerId: null } },
@@ -448,7 +433,7 @@ export async function getClassOverview(viewer: ClassroomViewer, classId: string)
       joinedAt: member.joinedAt.getTime(),
       source: member.source,
     })),
-    visitors: visitors.map(person),
+    visitors: [], // Older App versions still read this array.
     nextSessionNumber: nextNumber,
     sessions: sessions.map((session) => ({
       id: session.id,
@@ -1003,7 +988,10 @@ export async function getClassSessionDashboard(viewer: ClassroomViewer, sessionI
       select: { via: true, joinedAt: true, user: { select: userSelect } },
     }),
     prisma.courseClassMember.findMany({
-      where: { classId: session.classId },
+      where: {
+        classId: session.classId,
+        ...(session.endedAt ? { joinedAt: { lte: session.endedAt } } : {}),
+      },
       orderBy: { joinedAt: 'asc' },
       select: { user: { select: userSelect } },
     }),
@@ -1336,31 +1324,39 @@ export async function joinClassroomByCode(userId: string, rawCode: string) {
   if (!parsed) throw new ClassroomError(400, '请输入 6 位课堂码或班级码。');
 
   if (parsed.kind === 'session') {
-    const session = await prisma.classSession.findFirst({
-      where: { code: parsed.code, status: 'live' },
-      select: { id: true, locked: true, classId: true, class: { select: { courseId: true } } },
-    });
-    if (!session) throw new ClassroomError(404, '没有找到这节课，请核对课堂码。');
-    const inRoster = await prisma.courseClassMember.findUnique({
-      where: { classId_userId: { classId: session.classId, userId } },
-      select: { userId: true },
-    });
-    const already = await prisma.classSessionParticipant.findUnique({
-      where: { sessionId_userId: { sessionId: session.id, userId } },
-      select: { userId: true },
-    });
-    if (session.locked && !inRoster && !already) {
-      throw new ClassroomError(403, '老师已经锁门，暂时不能进入这节课。');
-    }
-    await prisma.$transaction(async (tx) => {
-      await tx.classSessionParticipant.upsert({
-        where: { sessionId_userId: { sessionId: session.id, userId } },
-        update: {},
-        create: { sessionId: session.id, userId, via: inRoster ? 'roster' : 'code' },
+    return prisma.$transaction(async (tx) => {
+      // Keep the code valid and the door state stable until attendance and membership commit.
+      const [session] = await tx.$queryRaw<
+        Array<{ id: string; locked: boolean; classId: string; courseId: string }>
+      >`
+        SELECT s.id, s.locked, s."classId", c."courseId"
+        FROM "ClassSession" s JOIN "CourseClass" c ON c.id = s."classId"
+        WHERE s.code = ${parsed.code} AND s.status = 'live'
+        FOR SHARE OF s
+      `;
+      if (!session) throw new ClassroomError(404, '没有找到这节课，请核对课堂码。');
+      const classId_userId = { classId: session.classId, userId };
+      const sessionId_userId = { sessionId: session.id, userId };
+      const member = await tx.courseClassMember.findUnique({ where: { classId_userId } });
+      if (session.locked && !member) {
+        const already = await tx.classSessionParticipant.findUnique({
+          where: { sessionId_userId },
+        });
+        if (!already) throw new ClassroomError(403, '老师已经锁门，暂时不能进入这节课。');
+      }
+      if (!member && !session.locked) {
+        await tx.courseClassMember.createMany({
+          data: [{ ...classId_userId, source: 'session' }],
+          skipDuplicates: true,
+        });
+      }
+      await tx.classSessionParticipant.createMany({
+        data: [{ ...sessionId_userId, via: member ? 'roster' : 'code' }],
+        skipDuplicates: true,
       });
-      await ensureEnrollment(tx, userId, session.class.courseId);
+      await ensureEnrollment(tx, userId, session.courseId);
+      return { kind: 'session' as const, sessionId: session.id, courseId: session.courseId };
     });
-    return { kind: 'session' as const, sessionId: session.id, courseId: session.class.courseId };
   }
 
   const cls = await prisma.courseClass.findUnique({

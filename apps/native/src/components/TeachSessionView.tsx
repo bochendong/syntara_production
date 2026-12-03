@@ -873,11 +873,7 @@ function SessionGrid({
                         <span className="ts-grid-phone-tail">尾号 {student.phoneLast4}</span>
                       ) : null}
                     </strong>
-                    <small>
-                      {student.present
-                        ? `${student.via === 'code' ? '旁听 · ' : ''}${done}/${data.items.length}`
-                        : '没来'}
-                    </small>
+                    <small>{student.present ? `${done}/${data.items.length}` : '没来'}</small>
                   </th>
                   {data.items.map((item) => {
                     const row = results.get(`${student.userId}:${item.problemId}`);

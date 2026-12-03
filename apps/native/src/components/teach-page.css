@@ -1247,10 +1247,6 @@
   color: #fff;
 }
 
-.tc-chips .tc-chip-end {
-  margin-left: auto;
-}
-
 .tc-card {
   overflow: hidden;
   margin-bottom: 20px;
@@ -1324,10 +1320,6 @@
 
 .tc-grid tbody tr:hover > * {
   background: rgb(var(--marble-blue-rgb) / 7%);
-}
-
-.tc-grid tr.is-visitor {
-  opacity: 0.7;
 }
 
 .tc-grid .tc-grid-name {
@@ -1459,10 +1451,6 @@
 
 .tc-person-row .tc-person-copy {
   flex: 1;
-}
-
-.tc-person-row.is-visitor {
-  opacity: 0.75;
 }
 
 .tc-person-meter {
