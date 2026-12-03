@@ -2,6 +2,8 @@
 
 核对日期：2026-12-02（America/Toronto）。当前测试服源码基线与实际部署对应。
 
+2026-12-02 测试服上线课堂成员、教师上课入口和课堂界面调整，按登记角色显示界面，并减少小游戏重复的 WebGL 上传。网页与 App 的题目聊天已合入「原题」展开功能。测试服从 UBC-CPSC103 真题进入聊天，已展开完整题干和六个选项。网页和 App 的组件另用同一道含表格、代码要求、配图的小问题验收。五个班级的卡片与学生名单人数一致，UTSG-CSC108Y 为 25 人。源码 `be97d979`，Railway 发布 `5cb88469`，课堂成员迁移已执行。本次发布更新测试服网页与服务端，原生安装包沿用上次发布。
+
 2026-12-02 测试服上线 CPSC 103 的设计 Checklist 和保留题目 ID 的填空转换。24 道编程题通过线上预检，第 17 题在教师预览中验证了错误结果得 0 分和重命名 helper 后得满分。Sample Final 五套共 60 题，原有 56 个题目 ID 全部保留，新增 4 题。测试服应用源码 `cc74cdd2`，Railway 发布 `c0d161ea`，没有新增数据库迁移。
 
 2026-11-30 测试服修复 CSC108 助教登录时的「账号数据无效」。App 账号校验现在接受助教角色，并由 TypeScript 检查角色列表是否完整。用模拟助教会话在旧版复现，再用已部署网页验证进入 App、「上课」入口及错误后重试。线上健康检查通过，匿名登录校验仍返回 401。应用源码 `b63dcc6b`，Railway 发布 `6e8ae59c` 成功，无待执行迁移。
@@ -172,7 +174,7 @@ MAT102 双语讲义的学习进度已统一：24 个语言版本按 12 本讲义
 
 | 用途 | 分支或标签 | 内容 |
 | --- | --- | --- |
-| 测试服源码基线 | `codex/staging-baseline` | `cc74cdd2` 的应用源码，对应 Railway 发布 `c0d161ea`，发布记录见上方 |
+| 测试服源码基线 | `codex/staging-baseline` | `be97d979` 的应用源码，对应 Railway 发布 `5cb88469`，发布记录见上方 |
 | 上一次发布标记 | `staging/2026-10-25-b8d0b5c6` | 布局修复前的发布，继续保留 |
 | 测试服主要发布分支 | `codex/staging-next` | GitHub 是发布源；已授权目标仓库并启用自动部署 |
 | 主分支 | `main` | 仍为 `88de1691`，不是当前测试服源码 |
@@ -213,13 +215,13 @@ MAT102 双语讲义的学习进度已统一：24 个语言版本按 12 本讲义
 ## 基线怎样确认
 
 - Railway 服务：`native-api-staging`，环境：`staging`。
-- 当前应用发布为 `c0d161ea-1bd9-46cc-9c57-114abfc67d63`，源码提交为 `cc74cdd29a90fdded67e5f2949dae3ee1d7f6633`。
+- 当前应用发布为 `5cb88469-4580-4e9e-b9e8-d4fad79f8b71`，源码提交为 `be97d979b1297c9cdc68b164ac1e3fd03b8e0927`。
 - 线上版本、健康接口和浏览器 App 构建已核对。Sample Final 五套的题目、原卷顺序和公开答案均已回读。
 - 旧基线 `a5849b24` 和 `staging/2026-10-24-7dbd3393` 标签继续保留。
 - 测试服直接拉取 GitHub 的 `codex/staging-next`，使用 `railway.toml` 的 `staging` 覆盖配置；不再依赖本机源码快照上传。
 - 前次侧栏菜单对齐、宽度和头像 hover 背景：[staging-2026-10-25-sidebar-hover.json](releases/staging-2026-10-25-sidebar-hover.json)。
 - 前次课程头像、课程分层与版本发布：[staging-2026-10-25-course-layers.json](releases/staging-2026-10-25-course-layers.json)。
-- 当前发布包含 57 个迁移；课堂生命周期与课堂名称字段均已应用，发布流程未改写既有学生作答。
+- 当前发布包含 62 个迁移，最新为 `20261202193000_enroll_classroom_attendees`。Railway 部署日志确认已执行。
 - Mac 测试包已重新编译，下载页当前提供 `20261026T000156Z` 构建（Toronto 10 月 25 日）。
 - 前次学习页宽屏发布：[staging-2026-10-25-learning-wide.json](releases/staging-2026-10-25-learning-wide.json)。
 - 前次管理员发布：[staging-2026-10-25-admin.json](releases/staging-2026-10-25-admin.json)。
