@@ -85,7 +85,7 @@ export function TeachSessionView({
   const [busy, setBusy] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<Tab>('grid');
-  const [practiceView, setPracticeView] = useState<ClassroomProblemView>();
+  const [practiceView, setPracticeView] = useState<ClassroomProblemView>('grid');
   const [practice, setPractice] = useState<{
     id: string;
     problems: LocalProblem[];
@@ -258,7 +258,7 @@ export function TeachSessionView({
             items: practiceItems,
           }}
           teacherView={{
-            view: practiceView ?? (status === 'draft' ? 'grid' : 'list'),
+            view: practiceView,
             onChange: setPracticeView,
           }}
           onOpenProblem={openPracticeProblem}
