@@ -5,9 +5,8 @@ import { withRequestContext } from '@/lib/server/request-context';
 import { prisma } from '@/lib/server/prisma';
 import { safeRoute } from '@/lib/server/json-error-response';
 import { toPrismaJson } from '@/lib/server/prisma-json';
-import { requireTeacher } from '@/lib/server/teacher-auth';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 import { generateTeacherCourseNotebook } from '@/lib/server/teacher-course-notebook-generation';
-import { teacherCourseAccessWhere } from '@/lib/server/external-course-access';
 import { courseSourceFileKind } from '@/lib/uploads/course-source-policy';
 import { extractCourseSourceImageText } from '@/lib/server/extract-course-source-image-text';
 import { getSystemLLMRuntimeConfig } from '@/lib/server/system-llm-config';
@@ -67,6 +66,7 @@ async function extractText(args: { title: string; mimeType: string; data: Buffer
 }
 
 async function runSourceProcessing(args: {
+  userId: string;
   ownerId: string;
   courseId: string;
   sourceId: string;
@@ -258,7 +258,7 @@ async function runSourceProcessing(args: {
             language: 'zh-CN',
           });
       await createCourseProblemsFromDraftsWithSummary({
-        userId: args.ownerId,
+        userId: args.userId,
         courseId: args.courseId,
         drafts: extractedProblems.drafts.map((draft) => ({
           ...draft,
@@ -293,6 +293,7 @@ async function runSourceProcessing(args: {
     if (!args.notebookId) throw new Error('课程笔记本任务缺少 notebookId');
 
     await generateTeacherCourseNotebook({
+      userId: args.userId,
       ownerId: args.ownerId,
       courseId: args.courseId,
       notebookId: args.notebookId,
@@ -333,16 +334,16 @@ export async function POST(
   context: { params: Promise<{ courseId: string; sourceId: string }> },
 ) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher();
-    if ('response' in teacher) return teacher.response;
     const { courseId, sourceId } = await context.params;
+    const teacher = await requireCourseTeacher(courseId);
+    if ('response' in teacher) return teacher.response;
     const [course, source] = await Promise.all([
       prisma.course.findFirst({
-        where: { id: courseId, ...teacherCourseAccessWhere(teacher.userId) },
+        where: { id: courseId },
         select: { id: true, name: true, courseCode: true },
       }),
       prisma.courseSource.findFirst({
-        where: { id: sourceId, courseId, ownerId: teacher.userId, removedAt: null },
+        where: { id: sourceId, courseId, ownerId: teacher.contentOwnerId, removedAt: null },
       }),
     ]);
     if (!course || !source) {
@@ -380,7 +381,7 @@ export async function POST(
       where: { id: taskId },
       create: {
         id: taskId,
-        ownerId: teacher.userId,
+        ownerId: teacher.contentOwnerId,
         courseId,
         // The notebook does not exist yet. Linking it here violates the
         // AgentTask_notebookId_fkey before generation has had a chance to
@@ -410,7 +411,8 @@ export async function POST(
         { userId: teacher.userId, courseId, route: '/api/teacher/courses/source/process' },
         () =>
           runSourceProcessing({
-            ownerId: teacher.userId,
+            userId: teacher.userId,
+            ownerId: teacher.contentOwnerId,
             courseId,
             sourceId: source.id,
             notebookId,

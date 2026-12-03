@@ -20,6 +20,7 @@ export type CourseEnrollmentRow = {
 };
 
 export type CourseNotebookAccess = {
+  assistant?: boolean;
   role: CourseAccessRole;
   notebookAccessLimit: number | null;
   orderedNotebookIds: string[];
@@ -216,7 +217,7 @@ export async function listEnrolledCourseIds(
   ]);
 }
 
-async function findCourseAccess(
+export async function findCourseAccess(
   db: DbClient,
   userId: string,
   courseId: string,
@@ -280,6 +281,16 @@ export async function findCourseAccessRole(
   return (await findCourseAccess(db, userId, courseId))?.role ?? null;
 }
 
+/** Teacher-facing course content and previews, independent of ownership and enrollment. */
+export async function findCourseInstructionRole(
+  db: DbClient,
+  userId: string,
+  courseId: string,
+): Promise<CourseAccessRole | null> {
+  const access = await findCourseAccess(db, userId, courseId);
+  return access?.assistant ? 'owner' : (access?.role ?? null);
+}
+
 export async function resolveCourseNotebookAccess(
   db: DbClient,
   userId: string,
@@ -308,17 +319,18 @@ export async function resolveCourseNotebookAccess(
     })),
   );
   const orderedNotebookIds = notebooks.map((notebook) => notebook.id);
-  if (access.role === 'owner') {
+  if (access.role === 'owner' || access.assistant) {
     return {
       role: access.role,
+      assistant: access.assistant,
       notebookAccessLimit: null,
       orderedNotebookIds,
       allowedNotebookIds: orderedNotebookIds,
     };
   }
 
-  const enrollment = access.assistant ? null : await findCourseEnrollment(db, userId, courseId);
-  if (!access.assistant && !enrollment) {
+  const enrollment = await findCourseEnrollment(db, userId, courseId);
+  if (!enrollment) {
     const legacyPurchase = await db.coursePurchase.findFirst({
       where: { buyerId: userId, sourceCourseId: courseId },
       select: { id: true },

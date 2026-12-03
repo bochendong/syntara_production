@@ -4,9 +4,8 @@ import { z } from 'zod';
 
 import { prisma } from '@/lib/server/prisma';
 import { safeRoute } from '@/lib/server/json-error-response';
-import { requireTeacher } from '@/lib/server/teacher-auth';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 import { toPrismaJson } from '@/lib/server/prisma-json';
-import { teacherCourseAccessWhere } from '@/lib/server/external-course-access';
 import {
   COURSE_SOURCE_MAX_FILE_BYTES,
   COURSE_SOURCE_BROWSER_UPLOAD_PART_BYTES,
@@ -42,14 +41,9 @@ function safeFilename(value: string): string {
 
 export async function POST(request: Request, context: { params: Promise<{ courseId: string }> }) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher();
-    if ('response' in teacher) return teacher.response;
     const { courseId } = await context.params;
-    const course = await prisma.course.findFirst({
-      where: { id: courseId, ...teacherCourseAccessWhere(teacher.userId) },
-      select: { id: true },
-    });
-    if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 });
+    const teacher = await requireCourseTeacher(courseId);
+    if ('response' in teacher) return teacher.response;
 
     const contentType = request.headers.get('content-type') || '';
     if (contentType.includes('application/json')) {
@@ -79,14 +73,14 @@ export async function POST(request: Request, context: { params: Promise<{ course
         where: {
           courseId_ownerId_sourceHash: {
             courseId,
-            ownerId: teacher.userId,
+            ownerId: teacher.contentOwnerId,
             sourceHash: pendingSourceHash,
           },
         },
         select: { id: true, ownerId: true, ingestStatus: true },
       });
       if (existingUpload) {
-        if (existingUpload.ownerId !== teacher.userId) {
+        if (existingUpload.ownerId !== teacher.contentOwnerId) {
           return NextResponse.json({ error: 'Upload belongs to another user' }, { status: 403 });
         }
         if (existingUpload.ingestStatus !== 'uploading') {
@@ -105,7 +99,7 @@ export async function POST(request: Request, context: { params: Promise<{ course
       }
       const source = await prisma.courseSource.create({
         data: {
-          ownerId: teacher.userId,
+          ownerId: teacher.contentOwnerId,
           courseId,
           sourceHash: pendingSourceHash,
           title: fileName,
@@ -160,16 +154,20 @@ export async function POST(request: Request, context: { params: Promise<{ course
     const normalizedMimeType = normalizedCourseSourceMimeType(candidate);
     const sourceHash = createHash('sha256').update(buffer).digest('hex');
     const existing = await prisma.courseSource.findUnique({
-      where: { courseId_ownerId_sourceHash: { courseId, ownerId: teacher.userId, sourceHash } },
+      where: {
+        courseId_ownerId_sourceHash: { courseId, ownerId: teacher.contentOwnerId, sourceHash },
+      },
       select: { id: true, ownerId: true },
     });
-    if (existing && existing.ownerId !== teacher.userId) {
+    if (existing && existing.ownerId !== teacher.contentOwnerId) {
       return NextResponse.json({ error: 'Source belongs to another user' }, { status: 403 });
     }
     const source = await prisma.courseSource.upsert({
-      where: { courseId_ownerId_sourceHash: { courseId, ownerId: teacher.userId, sourceHash } },
+      where: {
+        courseId_ownerId_sourceHash: { courseId, ownerId: teacher.contentOwnerId, sourceHash },
+      },
       create: {
-        ownerId: teacher.userId,
+        ownerId: teacher.contentOwnerId,
         courseId,
         sourceHash,
         title: candidate.name,

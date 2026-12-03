@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { prisma } from '@/lib/server/prisma';
 import { safeRoute } from '@/lib/server/json-error-response';
-import { requireTeacher } from '@/lib/server/teacher-auth';
-import { teacherCourseAccessWhere } from '@/lib/server/external-course-access';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 
 const MIND_MAP_TASK_STALE_MS = 6 * 60 * 1000;
 const STALE_MIND_MAP_ERROR = '任务超过服务器执行时限，已自动结束，请重新生成。';
@@ -82,11 +81,11 @@ function notebookMetadata(
 
 export async function GET(_request: Request, context: { params: Promise<{ courseId: string }> }) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher();
-    if ('response' in teacher) return teacher.response;
     const { courseId } = await context.params;
+    const teacher = await requireCourseTeacher(courseId);
+    if ('response' in teacher) return teacher.response;
     const course = await prisma.course.findFirst({
-      where: { id: courseId, ...teacherCourseAccessWhere(teacher.userId) },
+      where: { id: courseId },
       select: {
         id: true,
         name: true,
@@ -104,7 +103,7 @@ export async function GET(_request: Request, context: { params: Promise<{ course
 
     const [sources, notebooks, tasks, studentCount] = await Promise.all([
       prisma.courseSource.findMany({
-        where: { courseId, ownerId: teacher.userId, kind: 'teacher_upload' },
+        where: { courseId, ownerId: teacher.contentOwnerId, kind: 'teacher_upload' },
         orderBy: { createdAt: 'asc' },
         select: {
           id: true,
@@ -120,14 +119,14 @@ export async function GET(_request: Request, context: { params: Promise<{ course
         },
       }),
       prisma.notebook.findMany({
-        where: { courseId, ownerId: teacher.userId },
+        where: { courseId, ownerId: teacher.contentOwnerId },
         include: { markdownSections: { orderBy: { order: 'asc' } } },
         orderBy: { createdAt: 'asc' },
       }),
       prisma.agentTask.findMany({
         where: {
           courseId,
-          ownerId: teacher.userId,
+          ownerId: teacher.contentOwnerId,
           taskType: {
             in: [
               'teacher_notebook_generation',
@@ -256,7 +255,7 @@ export async function GET(_request: Request, context: { params: Promise<{ course
             where: {
               id: { in: staleProblemBankSourceIds },
               courseId,
-              ownerId: teacher.userId,
+              ownerId: teacher.contentOwnerId,
               ingestStatus: 'processing',
             },
             data: { ingestStatus: 'error', errorReason: STALE_PROBLEM_BANK_ERROR },

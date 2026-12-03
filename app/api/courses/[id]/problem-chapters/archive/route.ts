@@ -5,7 +5,7 @@ import { callLLM } from '@/lib/ai/llm';
 import { requireUserId } from '@/lib/server/api-auth';
 import { safeRoute } from '@/lib/server/json-error-response';
 import { prisma } from '@/lib/server/prisma';
-import { findCourseAccessRole } from '@/lib/server/repositories/course-enrollment-repository';
+import { findCourseInstructionRole } from '@/lib/server/repositories/course-enrollment-repository';
 import { resolveModelFromHeaders } from '@/lib/server/resolve-model';
 import { withRequestContext } from '@/lib/server/request-context';
 
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     const auth = await requireUserId({ ensureFallbackUser: false });
     if ('response' in auth) return auth.response;
     const { id: courseId } = await context.params;
-    const accessRole = await findCourseAccessRole(prisma, auth.userId, courseId);
+    const accessRole = await findCourseInstructionRole(prisma, auth.userId, courseId);
     if (accessRole !== 'owner') {
       return NextResponse.json({ error: 'Course not found' }, { status: 404 });
     }

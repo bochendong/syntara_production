@@ -68,6 +68,7 @@ export async function GET(request: NextRequest) {
         language: course.language,
         avatarUrl: course.avatarUrl?.trim() || pickStableCourseAvatarUrl(course.id),
         accessRole: course.accessRole,
+        assistant: course.assistant,
         visibility:
           course.accessRole === 'enrolled' || course.listedInCourseStore
             ? 'public'

@@ -96,13 +96,21 @@ function dashboardFixture(multipart = false) {
     classSession: {
       findMany: async () => [],
       aggregate: async () => ({ _max: { number: null } }),
-      findUnique: async () => ({
-        id: 'lesson',
-        classId: 'class',
-        number: 1,
-        status: 'live',
-        class: { id: 'class', teacherId: 'teacher', courseId: 'course', course: { id: 'course' } },
-      }),
+      findUnique: async ({ where }) =>
+        where.class.teacherId !== 'teacher'
+          ? null
+          : {
+              id: 'lesson',
+              classId: 'class',
+              number: 1,
+              status: 'live',
+              class: {
+                id: 'class',
+                teacherId: 'teacher',
+                courseId: 'course',
+                course: { id: 'course' },
+              },
+            },
     },
     classSessionParticipant: {
       findMany: async () =>
@@ -182,6 +190,7 @@ function dashboardFixture(multipart = false) {
     '@/lib/problem-bank/attempt-mistake': load('lib/problem-bank/attempt-mistake.ts', {}),
     '@/lib/server/prisma': { prisma: db },
     '@/lib/server/generated-prisma': { Prisma: {} },
+    '@/lib/server/repositories/course-teaching-assistant-repository': {},
     '@/lib/server/external-course-access': {},
     '@/lib/server/speedup-phone': { speedupOrganizationWhere: () => ({}) },
     './teacher-classroom-period': {},

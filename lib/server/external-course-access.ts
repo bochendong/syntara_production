@@ -1,6 +1,26 @@
 import type { Prisma } from '@/lib/server/generated-prisma';
 import type { DbClient } from '@/lib/server/repositories/types';
 
+import { activeCourseTeachingAssistant } from '@/lib/server/repositories/course-teaching-assistant-repository';
+
+export function courseTeachingAccessWhere(userId: string): Prisma.CourseWhereInput {
+  return {
+    OR: [
+      teacherCourseAccessWhere(userId),
+      { teachingAssistants: { some: activeCourseTeachingAssistant(userId) } },
+    ],
+  };
+}
+
+export async function hasCourseTeachingAccess(db: DbClient, userId: string, courseId: string) {
+  return Boolean(
+    await db.course.findFirst({
+      where: { id: courseId, ...courseTeachingAccessWhere(userId) },
+      select: { id: true },
+    }),
+  );
+}
+
 export function teacherCourseAccessWhere(userId: string): Prisma.CourseWhereInput {
   return {
     OR: [

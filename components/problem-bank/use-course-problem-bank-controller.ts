@@ -382,7 +382,7 @@ export function useCourseProblemBankController({
             setCourseCode(course?.courseCode);
             setCourseAcademicYear(course?.academicYear);
             setCourseAcademicTerm(course?.academicTerm);
-            setCourseAccessRole(course?.accessRole);
+            setCourseAccessRole(course?.assistant ? 'owner' : course?.accessRole);
           })
           .catch((error) => {
             console.warn('Failed to hydrate practice problem bank metadata', error);
@@ -399,7 +399,8 @@ export function useCourseProblemBankController({
             searchQuery: deferredSearchQuery,
             practiceFilter,
             typeFilter,
-            difficultyFilter: course?.accessRole === 'owner' ? 'all' : difficultyFilter,
+            difficultyFilter:
+              course?.assistant || course?.accessRole === 'owner' ? 'all' : difficultyFilter,
             chapterFilter,
             statusFilter,
             notebookId: initialNotebookId,
@@ -416,7 +417,7 @@ export function useCourseProblemBankController({
       setCourseCode(course?.courseCode);
       setCourseAcademicYear(course?.academicYear);
       setCourseAcademicTerm(course?.academicTerm);
-      setCourseAccessRole(course?.accessRole);
+      setCourseAccessRole(course?.assistant ? 'owner' : course?.accessRole);
       setProblems(courseProblems);
       setCourseProblemCount(
         pageResult?.bankStats.allProblemCount ?? course?.problemCount ?? courseProblems.length,

@@ -4,6 +4,10 @@ import { problemAttemptHasMistake } from '@/lib/problem-bank/attempt-mistake';
 import { Prisma } from '@/lib/server/generated-prisma';
 import { teacherCourseAccessWhere } from '@/lib/server/external-course-access';
 import { prisma } from '@/lib/server/prisma';
+import {
+  activeCourseTeachingAssistant,
+  hasCourseTeachingAssistantAccess,
+} from '@/lib/server/repositories/course-teaching-assistant-repository';
 import { parsePhoneLast4, speedupOrganizationWhere } from '@/lib/server/speedup-phone';
 import type { DbClient } from '@/lib/server/repositories/types';
 import { currentAcademicPeriod } from './teacher-classroom-period';
@@ -23,8 +27,7 @@ export { currentAcademicPeriod } from './teacher-classroom-period';
  * - 这节课的题 = ClassSessionItem，加进来学生立刻看得到。
  * - 从课堂入口提交的作答带 classSessionId，统计只看这个标记：下课后从课堂入口再交也算这节课，
  *   学生平时在题库做同一道题不会混进来。
- * - 「老师」不是账号属性：谁是某个班的 teacherId，谁就是这个班的老师。
- *   老师只看得到本班名单和进过本班课堂的人的个人答题。
+ * - 本班负责老师、这门课当前的助教和管理员可以管理课堂和查看班级作答。
  */
 
 export type AcademicTerm = 'winter' | 'summer' | 'fall';
@@ -100,8 +103,13 @@ function isAdmin(viewer: ClassroomViewer): boolean {
   return viewer.role === 'ADMIN';
 }
 
-/** 能在哪些课上开班：自己认领的课、自己的课、Speedup 老师身份的课、所属机构的课。 */
-export function teachableCourseWhere(userId: string): Prisma.CourseWhereInput {
+/** 助教仅能在当前指派的课开班；其他账号沿用课程和机构的授课权限。 */
+export function teachableCourseWhere(
+  userId: string,
+  role?: string | null,
+): Prisma.CourseWhereInput {
+  if (role === 'TEACHING_ASSISTANT')
+    return { teachingAssistants: { some: activeCourseTeachingAssistant(userId) } };
   return {
     OR: [
       teacherCourseAccessWhere(userId),
@@ -111,17 +119,30 @@ export function teachableCourseWhere(userId: string): Prisma.CourseWhereInput {
   };
 }
 
+function managedClassWhere(viewer: ClassroomViewer): Prisma.CourseClassWhereInput {
+  if (isAdmin(viewer)) return {};
+  if (viewer.role === 'TEACHING_ASSISTANT')
+    return { course: teachableCourseWhere(viewer.userId, viewer.role) };
+  return { teacherId: viewer.userId };
+}
+
 async function assertCanTeachCourse(viewer: ClassroomViewer, courseId: string) {
   const course = await prisma.course.findFirst({
     where: isAdmin(viewer)
       ? { id: courseId }
-      : { id: courseId, ...teachableCourseWhere(viewer.userId) },
+      : { id: courseId, ...teachableCourseWhere(viewer.userId, viewer.role) },
     select: {
       id: true,
       name: true,
       courseCode: true,
       ownerId: true,
-      organizationId: true,
+      claimedTeacher: { select: { id: true, isActive: true } },
+      managers: {
+        where: { user: { isActive: true, role: 'TEACHER' } },
+        orderBy: [{ createdAt: 'asc' }, { userId: 'asc' }],
+        take: 1,
+        select: { userId: true },
+      },
       listedInCourseStore: true,
     },
   });
@@ -129,16 +150,16 @@ async function assertCanTeachCourse(viewer: ClassroomViewer, courseId: string) {
   return course;
 }
 
-/** 班级的个人数据只给本班老师（和管理员）看。 */
+/** 从数据库按当前课程关系校验，即使请求直接带班级 ID。 */
 async function loadClassForTeacher(viewer: ClassroomViewer, classId: string) {
   const cls = await prisma.courseClass.findUnique({
-    where: { id: classId },
+    where: { id: classId, AND: managedClassWhere(viewer) },
     include: {
       course: { select: { id: true, name: true, courseCode: true } },
       teacher: { select: { id: true, name: true } },
     },
   });
-  if (!cls || (cls.teacherId !== viewer.userId && !isAdmin(viewer))) {
+  if (!cls) {
     throw new ClassroomError(404, '没有找到这个班级。');
   }
   return cls;
@@ -173,7 +194,7 @@ async function ensureEnrollment(
 export async function listTeachableCourses(viewer: ClassroomViewer, db: DbClient = prisma) {
   const period = currentAcademicPeriod();
   const courses = await db.course.findMany({
-    where: teachableCourseWhere(viewer.userId),
+    where: teachableCourseWhere(viewer.userId, viewer.role),
     orderBy: { updatedAt: 'desc' },
     select: {
       id: true,
@@ -246,6 +267,7 @@ export async function listTeachableCourses(viewer: ClassroomViewer, db: DbClient
         learnerCount: statisticsByCourse.get(course.id)?.learnerCount ?? 0,
         listed: course.listedInCourseStore,
         canPublish:
+          viewer.role !== 'TEACHING_ASSISTANT' &&
           !course.externalBinding &&
           (course.ownerId === viewer.userId ||
             (course.listedInCourseStore &&
@@ -253,18 +275,23 @@ export async function listTeachableCourses(viewer: ClassroomViewer, db: DbClient
                 course.managers.length > 0 ||
                 course.claimedTeacherId === viewer.userId))),
         pendingApplications: course._count.joinApplications,
-        claimedByMe: course.claimedTeacherId === viewer.userId,
+        claimedByMe:
+          viewer.role !== 'TEACHING_ASSISTANT' && course.claimedTeacherId === viewer.userId,
         currentClass: current
           ? {
               id: current.id,
               name: current.name,
-              mine: current.teacherId === viewer.userId,
+              mine: current.teacherId === viewer.userId || viewer.role === 'TEACHING_ASSISTANT',
               memberCount: current._count.members,
               liveSessionId: current.sessions[0]?.id ?? null,
             }
           : null,
         pastClasses: course.classes
-          .filter((cls) => cls !== current && cls.teacherId === viewer.userId)
+          .filter(
+            (cls) =>
+              cls !== current &&
+              (cls.teacherId === viewer.userId || viewer.role === 'TEACHING_ASSISTANT'),
+          )
           .map((cls) => ({
             id: cls.id,
             name: cls.name,
@@ -276,16 +303,17 @@ export async function listTeachableCourses(viewer: ClassroomViewer, db: DbClient
   };
 }
 
-/** 这学期的班：没有就建一个，老师就是建班的人。 */
+/** 助教代开班时保留课程负责老师，移除指派后不留下永久的班级权限。 */
 export async function ensureCurrentTermClass(viewer: ClassroomViewer, courseId: string) {
   const course = await assertCanTeachCourse(viewer, courseId);
   const period = currentAcademicPeriod();
+  const canShareClass = isAdmin(viewer) || viewer.role === 'TEACHING_ASSISTANT';
   const existing = await prisma.courseClass.findUnique({
     where: { courseId_academicYear_academicTerm: { courseId, ...period } },
     select: { id: true, teacherId: true },
   });
   if (existing) {
-    if (existing.teacherId !== viewer.userId && !isAdmin(viewer)) {
+    if (existing.teacherId !== viewer.userId && !canShareClass) {
       throw new ClassroomError(409, '这门课本学期的班已经由另一位老师负责。');
     }
     return existing.id;
@@ -294,6 +322,12 @@ export async function ensureCurrentTermClass(viewer: ClassroomViewer, courseId: 
     throw new ClassroomError(400, '请先将课程发布到商城，再开班。');
   }
   const label = academicTermLabel(period.academicYear, period.academicTerm);
+  let teacherId = viewer.userId;
+  if (viewer.role === 'TEACHING_ASSISTANT') {
+    teacherId = course.claimedTeacher?.isActive
+      ? course.claimedTeacher.id
+      : (course.managers[0]?.userId ?? course.ownerId);
+  }
   try {
     const created = await withUniqueRetry(() =>
       prisma.courseClass.create({
@@ -301,7 +335,7 @@ export async function ensureCurrentTermClass(viewer: ClassroomViewer, courseId: 
           courseId,
           ...period,
           name: `${course.courseCode?.trim() || course.name} · ${label}`,
-          teacherId: viewer.userId,
+          teacherId,
           joinCode: generateClassJoinCode(),
         },
         select: { id: true },
@@ -316,7 +350,7 @@ export async function ensureCurrentTermClass(viewer: ClassroomViewer, courseId: 
       select: { id: true, teacherId: true },
     });
     if (!raced) throw error;
-    if (raced.teacherId !== viewer.userId && !isAdmin(viewer)) {
+    if (raced.teacherId !== viewer.userId && !canShareClass) {
       throw new ClassroomError(409, '这门课本学期的班已经由另一位老师负责。');
     }
     return raced.id;
@@ -608,7 +642,7 @@ export async function listImportableSessions(viewer: ClassroomViewer, classId: s
     where: {
       courseId: cls.courseId,
       id: { not: classId },
-      ...(isAdmin(viewer) ? {} : { teacherId: viewer.userId }),
+      ...managedClassWhere(viewer),
     },
     orderBy: [{ academicYear: 'desc' }, { academicTerm: 'desc' }],
     select: {
@@ -659,7 +693,7 @@ export async function importSessionsAsDrafts(
       class: {
         courseId: cls.courseId,
         id: { not: classId },
-        ...(isAdmin(viewer) ? {} : { teacherId: viewer.userId }),
+        ...managedClassWhere(viewer),
       },
     },
     orderBy: [{ class: { academicYear: 'asc' } }, { number: 'asc' }],
@@ -711,7 +745,7 @@ async function loadSessionForTeacher(
   includeDeleted = false,
 ) {
   const session = await prisma.classSession.findUnique({
-    where: { id: sessionId },
+    where: { id: sessionId, class: managedClassWhere(viewer) },
     include: {
       class: {
         select: {
@@ -724,11 +758,7 @@ async function loadSessionForTeacher(
       },
     },
   });
-  if (
-    !session ||
-    (!includeDeleted && session.status === 'deleted') ||
-    (session.class.teacherId !== viewer.userId && !isAdmin(viewer))
-  ) {
+  if (!session || (!includeDeleted && session.status === 'deleted')) {
     throw new ClassroomError(404, '没有找到这节课。');
   }
   return session;
@@ -838,7 +868,7 @@ export async function deleteEndedSession(viewer: ClassroomViewer, sessionId: str
     where: {
       id: sessionId,
       status: 'ended',
-      ...(isAdmin(viewer) ? {} : { class: { teacherId: viewer.userId } }),
+      class: managedClassWhere(viewer),
     },
     data: { status: 'deleted', code: null },
   });
@@ -1267,7 +1297,7 @@ export async function getLiveSessionForCourse(viewer: ClassroomViewer, courseId:
   const session = await prisma.classSession.findFirst({
     where: {
       status: 'live',
-      class: { courseId, ...(isAdmin(viewer) ? {} : { teacherId: viewer.userId }) },
+      class: { courseId, ...managedClassWhere(viewer) },
     },
     orderBy: { startedAt: 'desc' },
     select: {
@@ -1320,6 +1350,11 @@ export async function listSessionProblemChoices(viewer: ClassroomViewer, session
 /* 学生（网页 / iPad / 本地版 App）                                      */
 /* ------------------------------------------------------------------ */
 
+async function assertStudentClassroomEntry(db: DbClient, userId: string, courseId: string) {
+  if (await hasCourseTeachingAssistantAccess(db, userId, courseId))
+    throw new ClassroomError(403, '你是这门课的助教，请从教师课堂进入。');
+}
+
 export async function joinClassroomByCode(userId: string, rawCode: string) {
   const parsed = normalizeJoinCode(rawCode);
   if (!parsed) throw new ClassroomError(400, '请输入 6 位课堂码或班级码。');
@@ -1336,6 +1371,7 @@ export async function joinClassroomByCode(userId: string, rawCode: string) {
         FOR SHARE OF s
       `;
       if (!session) throw new ClassroomError(404, '没有找到这节课，请核对课堂码。');
+      await assertStudentClassroomEntry(tx, userId, session.courseId);
       const classId_userId = { classId: session.classId, userId };
       const sessionId_userId = { sessionId: session.id, userId };
       const member = await tx.courseClassMember.findUnique({ where: { classId_userId } });
@@ -1366,6 +1402,7 @@ export async function joinClassroomByCode(userId: string, rawCode: string) {
   });
   if (!cls || cls.archivedAt) throw new ClassroomError(404, '没有找到这个班级，请核对班级码。');
   await prisma.$transaction(async (tx) => {
+    await assertStudentClassroomEntry(tx, userId, cls.courseId);
     await tx.courseClassMember.upsert({
       where: { classId_userId: { classId: cls.id, userId } },
       update: {},
@@ -1384,6 +1421,7 @@ export async function joinClassroomSession(userId: string, sessionId: string) {
   });
   if (!session) throw new ClassroomError(404, '这节课已经结束，或者你不在这个班。');
   await prisma.$transaction(async (tx) => {
+    await assertStudentClassroomEntry(tx, userId, session.class.courseId);
     await tx.classSessionParticipant.upsert({
       where: { sessionId_userId: { sessionId, userId } },
       update: {},
@@ -1431,10 +1469,14 @@ export async function getStudentClassroomState(userId: string) {
       },
     },
   };
+  const learnerClass = {
+    course: { teachingAssistants: { none: activeCourseTeachingAssistant(userId) } },
+  };
   const [live, past] = await Promise.all([
     prisma.classSession.findMany({
       where: {
         status: 'live',
+        class: learnerClass,
         OR: [{ participants: { some: { userId } } }, { class: { members: { some: { userId } } } }],
       },
       orderBy: { startedAt: 'desc' },
@@ -1442,7 +1484,7 @@ export async function getStudentClassroomState(userId: string) {
       select,
     }),
     prisma.classSession.findMany({
-      where: { status: 'ended', participants: { some: { userId } } },
+      where: { status: 'ended', class: learnerClass, participants: { some: { userId } } },
       orderBy: { startedAt: 'desc' },
       take: STUDENT_PAST_SESSION_LIMIT,
       select,

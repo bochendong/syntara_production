@@ -1,3 +1,5 @@
+import { currentUserAssistsCourse } from '@/lib/server/current-course-page-access';
+import { redirect } from 'next/navigation';
 import { CourseResourceLibraryPageClient } from '@/components/courses/course-resource-library-page-client';
 
 type CourseResourceLibraryPageProps = {
@@ -14,6 +16,9 @@ export default async function CourseResourceLibraryPage({
   searchParams,
 }: CourseResourceLibraryPageProps) {
   const { id } = await params;
+  if (await currentUserAssistsCourse(id)) {
+    redirect(`/teacher/courses/${encodeURIComponent(id)}`);
+  }
   const resolvedSearchParams: CourseResourceLibrarySearchParams = searchParams
     ? await searchParams
     : {};

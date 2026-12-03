@@ -195,8 +195,12 @@ export function TeacherCourseStudentsClient({
   const { data: session, status: sessionStatus } = useSession();
   const hydrated = mockMode || sessionStatus !== 'loading';
   const isLoggedIn = mockMode || sessionStatus === 'authenticated';
+  const courseAssistant = session?.user?.role === 'TEACHING_ASSISTANT';
   const role =
-    mockMode || session?.user?.role === 'TEACHER' || session?.user?.role === 'ADMIN'
+    mockMode ||
+    courseAssistant ||
+    session?.user?.role === 'TEACHER' ||
+    session?.user?.role === 'ADMIN'
       ? 'TEACHER'
       : 'STUDENT';
   const teacherId = mockMode ? 'local-demo-teacher-ui-mock' : session?.user?.id || '';
@@ -343,7 +347,12 @@ export function TeacherCourseStudentsClient({
   if (!hydrated || !isLoggedIn || role !== 'TEACHER' || !teacherId) return null;
 
   if (accessRevoked) {
-    return <CourseAccessClosedCard returnHref="/teacher" returnLabel="返回教师工作台" />;
+    return (
+      <CourseAccessClosedCard
+        returnHref={courseAssistant ? '/learn' : '/teacher'}
+        returnLabel="返回教师工作台"
+      />
+    );
   }
 
   const courseHeaderFields = resolveCourseSpaceHeaderFields({
@@ -397,7 +406,9 @@ export function TeacherCourseStudentsClient({
             <button
               type="button"
               className="mt-4 text-slate-500 underline underline-offset-4"
-              onClick={() => router.push(mockMode ? '/teacher?mock=1' : '/teacher')}
+              onClick={() =>
+                router.push(mockMode ? '/teacher?mock=1' : courseAssistant ? '/learn' : '/teacher')
+              }
             >
               返回教师桌面
             </button>
@@ -426,7 +437,9 @@ export function TeacherCourseStudentsClient({
               </div>
             ) : null}
 
-            {!mockMode ? <TeacherCourseAssistants key={courseId} courseId={courseId} /> : null}
+            {!mockMode && !courseAssistant ? (
+              <TeacherCourseAssistants key={courseId} courseId={courseId} />
+            ) : null}
 
             <div>
               <div className="flex flex-wrap items-center gap-2">

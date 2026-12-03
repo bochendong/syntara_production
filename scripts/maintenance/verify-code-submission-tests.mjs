@@ -221,7 +221,7 @@ const db = {
 };
 mocks.set('@/lib/server/prisma', { prisma: db });
 mocks.set('@/lib/server/repositories/course-enrollment-repository', {
-  findCourseAccessRole: async () => accessRole,
+  findCourseInstructionRole: async () => accessRole,
   resolveCourseNotebookAccess: async () =>
     accessRole ? { role: accessRole, allowedNotebookIds: ['notebook-fixture'] } : null,
 });

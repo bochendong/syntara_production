@@ -47,6 +47,7 @@ import {
   type NotebookProblemAttemptRecord,
   type NotebookProblemPublicContent,
 } from '@/lib/problem-bank';
+import { useAuthStore } from '@/lib/store/auth';
 import { CourseBulkMoveDialog } from '@/components/teacher/course-bulk-move-dialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -1172,6 +1173,7 @@ export function CourseProblemBankView({
   adminSnapshot?: AdminCourseProblemBankSnapshot;
   forumCount?: number;
 }) {
+  const assistantAccount = useAuthStore((state) => state.role === 'TEACHING_ASSISTANT');
   const hasSharedShell = useCourseSpaceShell();
   const view = useCourseProblemBankController({
     courseId,
@@ -1411,16 +1413,18 @@ export function CourseProblemBankView({
             >
               <History className="size-4" aria-hidden="true" />
             </Button>
-            <CourseBulkMoveDialog
-              courseId={courseId}
-              courseName={courseName}
-              selection={{ problemIds: [problem.id] }}
-              onMoved={reloadProblems}
-              previewMode={previewMode || isLocalDemoProblemBankCourse(courseId)}
-              iconOnly
-              disabled={disabled}
-              triggerLabel={locale === 'zh-CN' ? `复制：${title}` : `Copy: ${title}`}
-            />
+            {!assistantAccount && (
+              <CourseBulkMoveDialog
+                courseId={courseId}
+                courseName={courseName}
+                selection={{ problemIds: [problem.id] }}
+                onMoved={reloadProblems}
+                previewMode={previewMode || isLocalDemoProblemBankCourse(courseId)}
+                iconOnly
+                disabled={disabled}
+                triggerLabel={locale === 'zh-CN' ? `复制：${title}` : `Copy: ${title}`}
+              />
+            )}
           </>
         ) : null}
         <Button

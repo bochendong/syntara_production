@@ -123,6 +123,10 @@ export function LearnHomePageClient({
       if (course) {
         setCurrentCourse({ id: course.id, name: course.name, avatarUrl: course.avatarUrl });
       }
+      if (course?.assistant && !forceStudentPortal && !preview) {
+        router.push(`/teacher/courses/${encodeURIComponent(courseId)}`);
+        return;
+      }
       const params = new URLSearchParams({ courseId });
       if (forceStudentPortal || preview) params.set('asStudent', '1');
       if (preview) params.set('uiPreview', '1');

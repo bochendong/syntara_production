@@ -1,5 +1,5 @@
 import { browserAccountId } from '../data/browser-runtime';
-import type { NativePlatformCourse } from '../data/platform-api-contracts';
+import type { NativeDeviceUser, NativePlatformCourse } from '../data/platform-api-contracts';
 
 /**
  * 账号课程的附加信息（自己建的还是从商城加入的、机构名、有没有新版），
@@ -7,6 +7,7 @@ import type { NativePlatformCourse } from '../data/platform-api-contracts';
  */
 export type PlatformCourseMeta = {
   accessRole: NativePlatformCourse['accessRole'];
+  assistant?: boolean;
   visibility?: NativePlatformCourse['visibility'];
   organizationName: string | null;
   contentVersion?: number;
@@ -17,6 +18,13 @@ export type PlatformCourseMeta = {
   /** 账号上存的课程头像：商城课程用商城里那颗，自己建的课是创建时随机的那颗。 */
   avatarUrl?: string | null;
 };
+
+export function teachesCourse(
+  role: NativeDeviceUser['role'] | null | undefined,
+  course: PlatformCourseMeta | undefined,
+): boolean {
+  return role === 'TEACHER' || (role === 'TEACHING_ASSISTANT' && course?.assistant === true);
+}
 
 const STORAGE_KEY = 'syntara.platform-course-meta.v1';
 const listeners = new Set<() => void>();
@@ -52,6 +60,7 @@ export function savePlatformCourseMeta(courses: NativePlatformCourse[]) {
           course.id,
           {
             accessRole: course.accessRole,
+            assistant: course.assistant === true,
             visibility:
               course.visibility ??
               (course.accessRole === 'enrolled' || course.organizationName ? 'public' : undefined),

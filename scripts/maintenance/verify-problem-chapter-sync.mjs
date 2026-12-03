@@ -107,7 +107,7 @@ function harness({ fail, role = 'owner' } = {}) {
       if (specifier === '@/lib/server/json-error-response')
         return { safeRoute: (operation) => operation() };
       if (specifier === '@/lib/server/repositories/course-enrollment-repository')
-        return { findCourseAccessRole: async () => role };
+        return { findCourseInstructionRole: async () => role };
       return require(specifier);
     },
   };

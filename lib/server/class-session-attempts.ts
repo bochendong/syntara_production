@@ -1,5 +1,6 @@
 import type { DbClient } from '@/lib/server/repositories/types';
 import { prisma } from '@/lib/server/prisma';
+import { activeCourseTeachingAssistant } from '@/lib/server/repositories/course-teaching-assistant-repository';
 
 /**
  * 客户端说「这次提交来自这节课」时核对一下：这个人进过这节课，这节课也有这道题。
@@ -17,6 +18,9 @@ export async function classSessionForAttempt(
       session: {
         status: { in: ['live', 'ended'] },
         participants: { some: { userId: input.userId } },
+        class: {
+          course: { teachingAssistants: { none: activeCourseTeachingAssistant(input.userId) } },
+        },
       },
     },
     select: { sessionId: true },

@@ -352,8 +352,12 @@ export function TeacherCourseStudioClient({
   const { data: session, status: sessionStatus } = useSession();
   const hydrated = mockMode || sessionStatus !== 'loading';
   const isLoggedIn = mockMode || sessionStatus === 'authenticated';
+  const courseAssistant = session?.user?.role === 'TEACHING_ASSISTANT';
   const role =
-    mockMode || session?.user?.role === 'TEACHER' || session?.user?.role === 'ADMIN'
+    mockMode ||
+    courseAssistant ||
+    session?.user?.role === 'TEACHER' ||
+    session?.user?.role === 'ADMIN'
       ? 'TEACHER'
       : 'STUDENT';
   const teacherId = mockMode ? 'local-demo-teacher-ui-mock' : session?.user?.id || '';
@@ -1331,7 +1335,12 @@ export function TeacherCourseStudioClient({
   if (!isLoggedIn || role !== 'TEACHER') return null;
 
   if (accessRevoked) {
-    return <CourseAccessClosedCard returnHref="/teacher" returnLabel="返回教师工作台" />;
+    return (
+      <CourseAccessClosedCard
+        returnHref={courseAssistant ? '/learn' : '/teacher'}
+        returnLabel="返回教师工作台"
+      />
+    );
   }
 
   if (loading) {
@@ -1344,7 +1353,10 @@ export function TeacherCourseStudioClient({
         <div className="max-w-md rounded-2xl border bg-white p-6 text-center dark:bg-white/5">
           <AlertCircle className="mx-auto size-8 text-rose-500" />
           <p className="mt-3 font-semibold">{error || '课程不存在'}</p>
-          <Button className="mt-4" onClick={() => router.push('/teacher')}>
+          <Button
+            className="mt-4"
+            onClick={() => router.push(courseAssistant ? '/learn' : '/teacher')}
+          >
             返回教师工作台
           </Button>
         </div>
@@ -1372,13 +1384,15 @@ export function TeacherCourseStudioClient({
         previewMode={mockMode}
         actions={
           <>
-            <CourseBulkMoveDialog
-              key={courseId}
-              courseId={courseId}
-              courseName={courseHeaderFields.courseTitle}
-              onMoved={loadStudio}
-              previewMode={localDemo}
-            />
+            {!courseAssistant && (
+              <CourseBulkMoveDialog
+                key={courseId}
+                courseId={courseId}
+                courseName={courseHeaderFields.courseTitle}
+                onMoved={loadStudio}
+                previewMode={localDemo}
+              />
+            )}
             {tab === 'sources' ? (
               <label
                 title={

@@ -3,6 +3,10 @@ import { isRacketLanguage } from '@/lib/problem-bank/racket-editor';
 import { codePartErrorPrefix } from '@/lib/problem-bank/code-readiness';
 import { multipartCodePartDrafts } from '@/lib/problem-bank/multipart';
 import { enqueueJob } from '@/features/background-jobs/server/store';
+import {
+  activeCourseTeachingAssistant,
+  activeTeachingAssistantCoursesSql,
+} from '@/lib/server/repositories/course-teaching-assistant-repository';
 import { Prisma } from '@/lib/server/generated-prisma';
 import { courseProblemDedupeKey } from '@/features/problems/domain/problem-dedupe';
 import { prisma } from '@/lib/server/prisma';
@@ -32,7 +36,8 @@ import {
 } from '@/lib/problem-bank';
 import type { Scene } from '@/lib/types/stage';
 import {
-  findCourseAccessRole,
+  findCourseAccess,
+  findCourseInstructionRole,
   resolveCourseNotebookAccess,
   type CourseAccessRole,
   withCourseEnrollmentSchemaFallback,
@@ -63,12 +68,14 @@ type OwnedNotebook = {
 };
 
 type OwnedCourse = {
+  ownerId: string;
   id: string;
   name: string;
 };
 
 type ReadableNotebook = OwnedNotebook & {
   accessRole: CourseAccessRole;
+  assistant?: boolean;
 };
 
 type ProblemRow = {
@@ -635,6 +642,7 @@ async function requireNotebookReadAccess(
     name: notebook.name,
     courseId: notebook.courseId,
     accessRole: notebookAccess.role,
+    assistant: notebookAccess.assistant,
   };
 }
 
@@ -643,8 +651,14 @@ export async function requireCourseOwnership(
   courseId: string,
 ): Promise<OwnedCourse> {
   const course = await prisma.course.findFirst({
-    where: { id: courseId, ownerId: userId },
-    select: { id: true, name: true },
+    where: {
+      id: courseId,
+      OR: [
+        { ownerId: userId },
+        { teachingAssistants: { some: activeCourseTeachingAssistant(userId) } },
+      ],
+    },
+    select: { id: true, name: true, ownerId: true },
   });
   if (!course) {
     throw new Error('Course not found');
@@ -656,7 +670,7 @@ async function requireCourseReadAccess(
   userId: string,
   courseId: string,
 ): Promise<CourseAccessRole> {
-  const accessRole = await findCourseAccessRole(prisma, userId, courseId);
+  const accessRole = await findCourseInstructionRole(prisma, userId, courseId);
   if (!accessRole) {
     throw new Error('Course not found');
   }
@@ -1403,6 +1417,10 @@ function buildCourseProblemPageFilterSql(filters?: CourseProblemPageFilters): Pr
   return Prisma.join(conditions, ' AND ');
 }
 
+function activeTeachingAssistantCourseIdsSql(userId: string) {
+  return Prisma.sql`SELECT "courseId" FROM (${activeTeachingAssistantCoursesSql(Prisma.sql`${userId}`)}) assigned`;
+}
+
 async function loadCourseProblemsForUserFast(args: {
   userId: string;
   courseId: string;
@@ -1410,6 +1428,7 @@ async function loadCourseProblemsForUserFast(args: {
   page?: number;
   pageSize?: number;
 }): Promise<{ problems: NotebookProblemSummaryForUser[]; totalCount: number }> {
+  const assignedCourse = Prisma.sql`c."id" IN (${activeTeachingAssistantCourseIdsSql(args.userId)})`;
   const filterSql = buildCourseProblemPageFilterSql(args.filters);
   const hasPagination = typeof args.page === 'number' && typeof args.pageSize === 'number';
   const page = Math.max(1, Math.floor(args.page ?? 1));
@@ -1523,6 +1542,7 @@ async function loadCourseProblemsForUserFast(args: {
                 AND m."role" = 'TEACHER'::"ExternalCourseMemberRole"
                 AND m."active" = true
             )
+            OR ${assignedCourse}
           ) THEN s."secretJudgeJson"
           ELSE NULL
         END AS "secretJudgeJson",
@@ -1564,7 +1584,7 @@ async function loadCourseProblemsForUserFast(args: {
         AND ${filterSql}
         AND ${problemLayerSql(args.userId)}
         AND (
-          (
+          ${assignedCourse} OR (
             NOT EXISTS (SELECT 1 FROM "ExternalCourseBinding" b WHERE b."courseId" = c."id")
             AND c."ownerId" = ${args.userId}
           )
@@ -1817,6 +1837,7 @@ function reviewProblemTargetAccessSql(args: {
         NOT EXISTS (SELECT 1 FROM "ExternalCourseBinding" b WHERE b."courseId" = c."id")
         AND (n."ownerId" = ${args.userId} OR c."ownerId" = ${args.userId})
       )
+      OR c."id" IN (${activeTeachingAssistantCourseIdsSql(args.userId)})
       OR EXISTS (
         SELECT 1
         FROM "ExternalCourseBinding" b
@@ -1951,10 +1972,10 @@ export async function ensureLegacyProblemsBackfilledForCourse(
   userId: string,
   courseId: string,
 ): Promise<void> {
-  await requireCourseOwnership(userId, courseId);
-  const notebooks = await listOwnedCourseNotebooks(userId, courseId);
+  const { ownerId } = await requireCourseOwnership(userId, courseId);
+  const notebooks = await listOwnedCourseNotebooks(ownerId, courseId);
   for (const notebook of notebooks) {
-    await ensureLegacyProblemsBackfilled(userId, notebook.id);
+    await ensureLegacyProblemsBackfilled(ownerId, notebook.id);
   }
 }
 
@@ -1981,8 +2002,8 @@ async function ensureProblemNumbersBackfilledForCourse(
   userId: string,
   courseId: string,
 ): Promise<void> {
-  await requireCourseOwnership(userId, courseId);
-  const notebooks = await listOwnedCourseNotebooks(userId, courseId);
+  const { ownerId } = await requireCourseOwnership(userId, courseId);
+  const notebooks = await listOwnedCourseNotebooks(ownerId, courseId);
   await ensureProblemNumbersBackfilled(
     courseProblemNumberScopeWhere(
       courseId,
@@ -2007,7 +2028,7 @@ export async function listNotebookProblemsForUser(
         ? await problemLayerWhere(prismaDb, userId, notebook.courseId)
         : { OR: [{ ownerId: null }, { ownerId: userId }] }),
     },
-    includeSecret: notebook.accessRole === 'owner',
+    includeSecret: notebook.accessRole === 'owner' || notebook.assistant === true,
   });
   const progressByProblemId = await listLatestAttemptsForUser(
     userId,
@@ -2432,10 +2453,10 @@ export async function publishCourseProblemBankForUser(args: {
   userId: string;
   courseId: string;
 }): Promise<PublishProblemBankResult> {
-  await requireCourseOwnership(args.userId, args.courseId);
+  const { ownerId } = await requireCourseOwnership(args.userId, args.courseId);
   await ensureLegacyProblemsBackfilledForCourse(args.userId, args.courseId);
   await ensureProblemNumbersBackfilledForCourse(args.userId, args.courseId);
-  const notebooks = await listOwnedCourseNotebooks(args.userId, args.courseId);
+  const notebooks = await listOwnedCourseNotebooks(ownerId, args.courseId);
   const notebookIds = notebooks.map((notebook) => notebook.id);
 
   const rows = (await prismaDb.notebookProblem.findMany({
@@ -2482,7 +2503,9 @@ export async function getNotebookProblemForUser(
   // Server-side submissions need the tests even when the learner cannot view them.
   // Detail routes must leave this option unset to keep their responses private.
   const canReadSecretJudge =
-    notebookAccess.accessRole === 'owner' || options.includeSecretJudgeForEvaluation === true;
+    notebookAccess.accessRole === 'owner' ||
+    notebookAccess.assistant === true ||
+    options.includeSecretJudgeForEvaluation === true;
   if (notebookAccess.accessRole === 'owner') {
     await ensureLegacyProblemsBackfilled(userId, notebookId);
     await ensureProblemNumbersBackfilledForNotebook(userId, notebookId);
@@ -2559,8 +2582,10 @@ export async function getCourseProblemForUser(
   const row = (await prismaDb.notebookProblem.findFirst({
     where: {
       id: problemId,
-      OR: [{ courseId }, { notebook: { courseId } }],
-      ...(await problemLayerWhere(prismaDb, userId, courseId)),
+      AND: [
+        { OR: [{ courseId }, { courseId: null, notebook: { courseId } }] },
+        await problemLayerWhere(prismaDb, userId, courseId),
+      ],
     },
     include: {
       notebook: {
@@ -2933,10 +2958,10 @@ async function createCourseProblemsFromDraftsInternal(
     // Authenticated maintenance imports always append to the shared public layer.
     privateOwnerId = null;
   } else {
-    // Preserve the staging learner path: enrolled users add only their own private questions.
-    const accessRole = await requireCourseReadAccess(args.userId, args.courseId);
-    dataOwnerId = args.userId;
-    privateOwnerId = accessRole === 'owner' ? null : args.userId;
+    const access = await findCourseAccess(prisma, args.userId, args.courseId);
+    if (!access) throw new Error('Course not found');
+    dataOwnerId = access.assistant ? access.ownerId : args.userId;
+    privateOwnerId = access.assistant || access.role === 'owner' ? null : args.userId;
   }
   const dedupeReadStrategy = args.dedupeReadStrategy ?? 'full_course_backfill';
   if (
@@ -3286,8 +3311,10 @@ export async function updateCourseProblem(args: {
     where: { id: args.problemId, courseId: args.courseId, ownerId: args.userId },
     select: { id: true },
   });
-  if (!ownPrivateProblem) await requireCourseOwnership(args.userId, args.courseId);
-  const notebooks = await listOwnedCourseNotebooks(args.userId, args.courseId);
+  const dataOwnerId = ownPrivateProblem
+    ? args.userId
+    : (await requireCourseOwnership(args.userId, args.courseId)).ownerId;
+  const notebooks = await listOwnedCourseNotebooks(dataOwnerId, args.courseId);
   const allowedNotebookIds = new Set(notebooks.map((notebook) => notebook.id));
   const current = await getCourseProblemForUser(args.userId, args.courseId, args.problemId, {
     includeSecretJudgeForEvaluation: Boolean(ownPrivateProblem),
@@ -3475,11 +3502,16 @@ export async function assignUnassignedCourseProblemsToNotebooks(args: {
   assignedProblemIds: string[];
   touchedNotebookIds: string[];
 }> {
-  const accessRole = await findCourseAccessRole(prisma, args.userId, args.courseId);
-  if (accessRole !== 'owner') throw new Error('Course not found');
+  const access = await findCourseAccess(prisma, args.userId, args.courseId);
+  if (!access || (!access.assistant && access.role !== 'owner'))
+    throw new Error('Course not found');
 
   const notebooks = await prisma.notebook.findMany({
-    where: { courseId: args.courseId, ownerId: args.userId, removedAt: null },
+    where: {
+      courseId: args.courseId,
+      ownerId: access.assistant ? access.ownerId : args.userId,
+      removedAt: null,
+    },
     select: { id: true },
   });
   const allowedNotebookIds = new Set(notebooks.map((notebook) => notebook.id));

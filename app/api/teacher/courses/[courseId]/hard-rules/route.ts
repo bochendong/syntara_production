@@ -4,8 +4,7 @@ import { z } from 'zod';
 import { COURSE_HARD_RULE_LIMIT, COURSE_HARD_RULE_MAX_CHARS } from '@/lib/server/course-hard-rules';
 import { safeRoute } from '@/lib/server/json-error-response';
 import { prisma } from '@/lib/server/prisma';
-import { requireTeacher } from '@/lib/server/teacher-auth';
-import { teacherCourseAccessWhere } from '@/lib/server/external-course-access';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 
 export const runtime = 'nodejs';
 
@@ -14,10 +13,10 @@ const createRuleSchema = z.object({
 });
 
 async function requireOwnedCourse(courseId: string) {
-  const teacher = await requireTeacher();
+  const teacher = await requireCourseTeacher(courseId);
   if ('response' in teacher) return teacher;
   const course = await prisma.course.findFirst({
-    where: { id: courseId, ...teacherCourseAccessWhere(teacher.userId) },
+    where: { id: courseId },
     select: { id: true, ownerId: true },
   });
   if (!course) {

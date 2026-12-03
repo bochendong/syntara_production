@@ -3,13 +3,13 @@ import { contentDrafts, summarizeContentDrafts } from './course-content-drafts';
 import { randomUUID } from 'node:crypto';
 import type { DbClient } from '@/lib/server/repositories/types';
 import { refreshCourseSummaryFields } from '@/lib/server/repositories/notebook-repository';
-import { hasTeacherCourseAccess } from './external-course-access';
+import { hasCourseTeachingAccess } from './external-course-access';
 import {
   DuplicateCourseProblemError,
   updateCourseProblem,
 } from '@/lib/server/notebook-problems/service';
 import {
-  canEditCourseProfile,
+  canManageCourseContent,
   CourseAdmissionError,
   lockAdmissionCourse,
   requireCourseManagement,
@@ -19,7 +19,7 @@ type Kind = 'notes' | 'problems';
 
 async function managedCourse(db: DbClient, userId: string, courseId: string) {
   const course = await requireCourseManagement(db, userId, courseId);
-  if (!(await canEditCourseProfile(db, userId, course)))
+  if (!(await canManageCourseContent(db, userId, course)))
     throw new CourseAdmissionError(403, '没有管理这门课程内容的权限。');
   return course;
 }
@@ -346,7 +346,7 @@ async function requireStudentManagement(db: DbClient, userId: string, courseId: 
   const course = await requireCourseManagement(db, userId, courseId);
   if (course.ownerId !== userId) {
     const viewer = await db.user.findUnique({ where: { id: userId }, select: { role: true } });
-    if (viewer?.role !== 'ADMIN' && !(await hasTeacherCourseAccess(db, userId, courseId)))
+    if (viewer?.role !== 'ADMIN' && !(await hasCourseTeachingAccess(db, userId, courseId)))
       throw new CourseAdmissionError(403, '你没有这门课的学生管理权限。');
   }
   return course;
@@ -636,7 +636,7 @@ export async function managedReleaseStatus(db: DbClient, userId: string, courseI
       pending.updatedProblems +
       pending.addedNotebooks +
       pending.updatedNotebooks,
-    canRelease: await canEditCourseProfile(db, userId, course),
+    canRelease: await canManageCourseContent(db, userId, course),
     lastReleasedAt: course.lastReleasedAt,
     version: course.contentVersion,
   };

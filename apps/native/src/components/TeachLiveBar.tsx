@@ -15,14 +15,23 @@ import './teach-session.css';
  * 只有能教课的账号（有「教学」入口，手机上没有）才会去问这门课有没有在上。
  */
 export function useTeachLiveCourse(courseId: string) {
-  const enabled = Boolean(useAppNavigation()?.onOpenTeach);
-  const [live, setLive] = useState<TeachLiveCourse | null>(null);
+  const navigation = useAppNavigation();
+  const enabled = Boolean(
+    navigation?.onOpenTeach &&
+    (!navigation.assistantCourseId || navigation.assistantCourseId === courseId),
+  );
+  const [snapshot, setSnapshot] = useState<{
+    courseId: string;
+    live: TeachLiveCourse | null;
+  } | null>(null);
+  const live = enabled && snapshot?.courseId === courseId ? snapshot.live : null;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const refresh = useCallback(async () => {
     if (!enabled) return;
     try {
-      setLive(await getTeachLiveCourse(courseId));
+      const liveCourse = await getTeachLiveCourse(courseId);
+      setSnapshot({ courseId, live: liveCourse });
     } catch {
       // 读不到就保持上一次的状态，不影响题库。
     }

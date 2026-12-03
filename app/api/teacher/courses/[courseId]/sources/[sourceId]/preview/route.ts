@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 
-import { hasTeacherCourseAccess } from '@/lib/server/external-course-access';
 import { safeRoute } from '@/lib/server/json-error-response';
 import {
   convertOfficeSourceToPdf,
@@ -8,7 +7,7 @@ import {
   persistCourseSourcePreviewPdf,
 } from '@/lib/server/office-source-pdf';
 import { prisma } from '@/lib/server/prisma';
-import { requireTeacher } from '@/lib/server/teacher-auth';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 import { courseSourceFileKind } from '@/lib/uploads/course-source-policy';
 
 export const runtime = 'nodejs';
@@ -31,14 +30,11 @@ export async function GET(
   context: { params: Promise<{ courseId: string; sourceId: string }> },
 ) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher({ refreshSpeedupAccess: false });
-    if ('response' in teacher) return teacher.response;
     const { courseId, sourceId } = await context.params;
-    if (!(await hasTeacherCourseAccess(prisma, teacher.userId, courseId))) {
-      return NextResponse.json({ error: 'Course not found' }, { status: 404 });
-    }
+    const teacher = await requireCourseTeacher(courseId, { refreshSpeedupAccess: false });
+    if ('response' in teacher) return teacher.response;
     const source = await prisma.courseSource.findFirst({
-      where: { id: sourceId, courseId, ownerId: teacher.userId, removedAt: null },
+      where: { id: sourceId, courseId, ownerId: teacher.contentOwnerId, removedAt: null },
       select: {
         title: true,
         fileMime: true,

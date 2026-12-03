@@ -12,7 +12,7 @@ import { buildCoursePackPromptContext } from '@/lib/server/course-pack-context';
 import { requireUserId } from '@/lib/server/api-auth';
 import type { PrismaClient } from '@/lib/server/generated-prisma';
 import { prisma } from '@/lib/server/prisma';
-import { hasCourseLearnerAccess } from '@/lib/server/repositories/course-enrollment-repository';
+import { findCourseInstructionRole } from '@/lib/server/repositories/course-enrollment-repository';
 import { reconcileSpeedupCourseMembershipsIfAvailable } from '@/lib/server/speedup-course-provisioning';
 import type { CourseChatContext, StatelessChatRequest, StatelessEvent } from '@/lib/types/chat';
 import type { ThinkingConfig } from '@/lib/types/provider';
@@ -283,12 +283,7 @@ export async function resolveTrustedCourseAccess(args: {
   });
   if (!course) return null;
 
-  const role =
-    course.ownerId === userId
-      ? 'owner'
-      : (await hasCourseLearnerAccess(db, userId, courseId))
-        ? 'enrolled'
-        : null;
+  const role = await findCourseInstructionRole(db, userId, courseId);
   return role ? { userId, role, course } : null;
 }
 

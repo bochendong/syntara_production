@@ -115,6 +115,8 @@ import { subscribeVisibleRefresh } from '../lib/visible-refresh';
 import { getLocalRepository } from '../data/repository';
 import { accountStorageKey } from '../data/browser-runtime';
 import { loadNativeAuthSession, subscribeNativeAuth } from '../data/native-auth';
+import { teachesCourse } from '../lib/platform-course-meta';
+import { usePlatformCourseMeta } from '../lib/use-platform-course-meta';
 import { isPrivateProblem, useCourseLayers } from '../lib/course-layers';
 import { PracticeClassroomPicker } from './problem-bank/PracticeClassroomPicker';
 import {
@@ -543,7 +545,8 @@ export function ProblemPracticePage({
       unsubscribe();
     };
   }, []);
-  const teacher = practiceAccount?.role === 'TEACHER' ? practiceAccount : null;
+  const courseMeta = usePlatformCourseMeta()[currentProblem?.courseId ?? ''];
+  const teacher = teachesCourse(practiceAccount?.role, courseMeta) ? practiceAccount : null;
   const courseLayers = useCourseLayers(currentProblem?.courseId ?? '');
   const displayedProblem = useMemo(
     () => (currentProblem ? localizeProblem(currentProblem, language) : null),
@@ -1849,7 +1852,7 @@ export function ProblemPracticePage({
       const session = await loadNativeAuthSession().catch(() => null);
       if (sequence !== snapshotSequence.current) return;
       const role = session?.user.role;
-      if (role !== 'TEACHER' && role !== 'ADMIN') {
+      if (role !== 'ADMIN' && !teachesCourse(role, courseMeta)) {
         setSolutionError(null);
         setSolutionConfirm(true);
         return;

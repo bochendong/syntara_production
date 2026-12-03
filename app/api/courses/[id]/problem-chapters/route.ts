@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireUserId } from '@/lib/server/api-auth';
 import { safeRoute } from '@/lib/server/json-error-response';
 import { prisma } from '@/lib/server/prisma';
-import { findCourseAccessRole } from '@/lib/server/repositories/course-enrollment-repository';
+import { findCourseInstructionRole } from '@/lib/server/repositories/course-enrollment-repository';
 
 const createChapterSchema = z.object({
   name: z.string().trim().min(1).max(160),
@@ -31,7 +31,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const auth = await requireUserId({ ensureFallbackUser: false });
     if ('response' in auth) return auth.response;
     const { id: courseId } = await context.params;
-    const accessRole = await findCourseAccessRole(prisma, auth.userId, courseId);
+    const accessRole = await findCourseInstructionRole(prisma, auth.userId, courseId);
     if (!accessRole) return NextResponse.json({ error: 'Course not found' }, { status: 404 });
 
     const chapters = await prisma.courseProblemChapter.findMany({
@@ -53,7 +53,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const auth = await requireUserId({ ensureFallbackUser: false });
     if ('response' in auth) return auth.response;
     const { id: courseId } = await context.params;
-    const accessRole = await findCourseAccessRole(prisma, auth.userId, courseId);
+    const accessRole = await findCourseInstructionRole(prisma, auth.userId, courseId);
     if (accessRole !== 'owner')
       return NextResponse.json({ error: 'Course not found' }, { status: 404 });
 

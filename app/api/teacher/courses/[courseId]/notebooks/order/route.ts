@@ -4,8 +4,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/server/prisma';
 import { toPrismaJson } from '@/lib/server/prisma-json';
 import { safeRoute } from '@/lib/server/json-error-response';
-import { requireTeacher } from '@/lib/server/teacher-auth';
-import { hasTeacherCourseAccess } from '@/lib/server/external-course-access';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 
 const schema = z.object({
   notebookIds: z
@@ -23,16 +22,13 @@ function jsonRecord(value: unknown): Record<string, unknown> {
 
 export async function PUT(request: Request, context: { params: Promise<{ courseId: string }> }) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher();
-    if ('response' in teacher) return teacher.response;
     const { courseId } = await context.params;
-    if (!(await hasTeacherCourseAccess(prisma, teacher.userId, courseId))) {
-      return NextResponse.json({ error: 'Course not found' }, { status: 404 });
-    }
+    const teacher = await requireCourseTeacher(courseId);
+    if ('response' in teacher) return teacher.response;
     const payload = schema.safeParse(await request.json().catch(() => null));
     if (!payload.success) return NextResponse.json({ error: '笔记本顺序无效' }, { status: 400 });
     const notebooks = await prisma.notebook.findMany({
-      where: { courseId, ownerId: teacher.userId, removedAt: null },
+      where: { courseId, ownerId: teacher.contentOwnerId, removedAt: null },
       select: { id: true, coverSlideJson: true },
     });
     const existingIds = new Set(notebooks.map((notebook) => notebook.id));

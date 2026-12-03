@@ -3,8 +3,7 @@ import { z } from 'zod';
 
 import { prisma } from '@/lib/server/prisma';
 import { safeRoute } from '@/lib/server/json-error-response';
-import { requireTeacher } from '@/lib/server/teacher-auth';
-import { hasTeacherCourseAccess } from '@/lib/server/external-course-access';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 
 const updateSchema = z.discriminatedUnion('action', [
   z.object({ action: z.enum(['remove', 'restore']) }),
@@ -23,13 +22,10 @@ export async function PATCH(
   context: { params: Promise<{ courseId: string; notebookId: string }> },
 ) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher();
-    if ('response' in teacher) return teacher.response;
     const { courseId, notebookId } = await context.params;
-    if (!(await hasTeacherCourseAccess(prisma, teacher.userId, courseId))) {
-      return NextResponse.json({ error: 'Course not found' }, { status: 404 });
-    }
-    if (!(await ownedNotebook(teacher.userId, courseId, notebookId))) {
+    const teacher = await requireCourseTeacher(courseId);
+    if ('response' in teacher) return teacher.response;
+    if (!(await ownedNotebook(teacher.contentOwnerId, courseId, notebookId))) {
       return NextResponse.json({ error: 'Notebook not found' }, { status: 404 });
     }
     const payload = updateSchema.safeParse(await request.json().catch(() => null));
@@ -51,13 +47,10 @@ export async function DELETE(
   context: { params: Promise<{ courseId: string; notebookId: string }> },
 ) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher();
-    if ('response' in teacher) return teacher.response;
     const { courseId, notebookId } = await context.params;
-    if (!(await hasTeacherCourseAccess(prisma, teacher.userId, courseId))) {
-      return NextResponse.json({ error: 'Course not found' }, { status: 404 });
-    }
-    if (!(await ownedNotebook(teacher.userId, courseId, notebookId))) {
+    const teacher = await requireCourseTeacher(courseId);
+    if ('response' in teacher) return teacher.response;
+    if (!(await ownedNotebook(teacher.contentOwnerId, courseId, notebookId))) {
       return NextResponse.json({ error: 'Notebook not found' }, { status: 404 });
     }
     await prisma.notebook.delete({ where: { id: notebookId } });

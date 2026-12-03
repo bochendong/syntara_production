@@ -3,7 +3,7 @@ import { requireUserId } from '@/lib/server/api-auth';
 import { extractAssignmentFile, reviewAssignment } from '@/lib/server/course-assignment-review';
 import { safeRoute } from '@/lib/server/json-error-response';
 import { prisma } from '@/lib/server/prisma';
-import { findCourseAccessRole } from '@/lib/server/repositories/course-enrollment-repository';
+import { findCourseInstructionRole } from '@/lib/server/repositories/course-enrollment-repository';
 import { withRequestContext } from '@/lib/server/request-context';
 
 export const runtime = 'nodejs';
@@ -15,7 +15,7 @@ export async function GET(_request: NextRequest, context: Context) {
     const auth = await requireUserId({ ensureFallbackUser: false });
     if ('response' in auth) return auth.response;
     const { id: courseId, assignmentId } = await context.params;
-    const role = await findCourseAccessRole(prisma, auth.userId, courseId);
+    const role = await findCourseInstructionRole(prisma, auth.userId, courseId);
     if (!role) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const assignment = await prisma.courseAssignment.findFirst({
       where: { id: assignmentId, courseId, ...(role === 'enrolled' ? { published: true } : {}) },
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest, context: Context) {
       return NextResponse.json({ error: '管理员预览为只读模式。' }, { status: 403 });
     }
     const { id: courseId, assignmentId } = await context.params;
-    if ((await findCourseAccessRole(prisma, auth.userId, courseId)) !== 'enrolled') {
+    if ((await findCourseInstructionRole(prisma, auth.userId, courseId)) !== 'enrolled') {
       return NextResponse.json({ error: 'Only enrolled students can submit' }, { status: 403 });
     }
     const assignment = await prisma.courseAssignment.findFirst({

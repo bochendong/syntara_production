@@ -1,4 +1,5 @@
 'use client';
+import { useAuthStore } from '@/lib/store/auth';
 import { NotificationInboxButton } from '@/components/notifications/notification-inbox-button';
 
 import Link from 'next/link';
@@ -316,7 +317,9 @@ export function CourseSpaceHeaderContent({
 }: CourseSpaceHeaderProps) {
   const router = useRouter();
   useObserveTeacherAiTasks(courseId, role === 'teacher' && !previewMode && active !== 'resources');
-  const allCoursesHref = courseSpaceAllCoursesHref(role, previewMode);
+  const assistant = useAuthStore((state) => state.role === 'TEACHING_ASSISTANT');
+  const allCoursesHref =
+    assistant && !previewMode ? '/learn' : courseSpaceAllCoursesHref(role, previewMode);
   const handleBack = useCallback(() => {
     if (window.history.length > 1) {
       router.back();

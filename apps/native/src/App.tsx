@@ -54,7 +54,8 @@ import { SpeedupPhoneDialog } from './components/SpeedupPhoneDialog';
 import { completeOnboardingStep, PLATFORM_TUTORIAL_COURSE_ID } from './lib/onboarding';
 import { guideCourseCreated } from './lib/onboarding-guide';
 import { deleteNativeCourse, editNativeCourse } from './data/platform-api-client';
-import { readPlatformCourseMeta } from './lib/platform-course-meta';
+import { teachesCourse } from './lib/platform-course-meta';
+import { usePlatformCourseMeta } from './lib/use-platform-course-meta';
 import { resolveNativeCourseAvatar } from './assets';
 import { marbleImages } from './lib/learning-action-marbles';
 import type { LocalCourseEvent } from './domain/learning-experiences';
@@ -80,10 +81,6 @@ function updateWithPlatformTransition(update: () => void) {
     return;
   }
   update();
-}
-
-function courseMetaFor(courseId: string) {
-  return readPlatformCourseMeta()[courseId];
 }
 
 function AuthenticatedApp({
@@ -125,7 +122,14 @@ function AuthenticatedApp({
   // 老师上课的课堂码入口：网页版、iPad、电脑 App 有，手机没有（手机不做题）。
   const classroomEnabled = classroomAvailable(phoneLayout);
   const canAdmin = accountRole === 'ADMIN';
-  const canTeach = accountRole === 'TEACHER' || canAdmin;
+  const courseMeta = usePlatformCourseMeta();
+  const assistantCourseId =
+    accountRole === 'TEACHING_ASSISTANT' &&
+    selectedCourseId &&
+    courseMeta[selectedCourseId]?.assistant
+      ? selectedCourseId
+      : undefined;
+  const canTeach = canAdmin || teachesCourse(accountRole, courseMeta[selectedCourseId ?? '']);
   const studentClassroomEnabled = classroomEnabled && !canTeach;
   const compactLayout = useCompactLayout();
   const [globalPage, setGlobalPage] = useState<
@@ -140,6 +144,15 @@ function AuthenticatedApp({
     | null
   >(null);
   const classroom = useClassroomState(studentClassroomEnabled, globalPage === 'classroom');
+  const studentClassroom = useMemo(() => {
+    if (accountRole !== 'TEACHING_ASSISTANT') return classroom.state;
+    return {
+      sessions: classroom.state.sessions.filter(
+        (session) => !courseMeta[session.courseId]?.assistant,
+      ),
+      past: classroom.state.past.filter((session) => !courseMeta[session.courseId]?.assistant),
+    };
+  }, [accountRole, classroom.state, courseMeta]);
   const refreshClassroom = classroom.refresh;
   const [dismissedClassroomId, setDismissedClassroomId] = useState<string | null>(null);
   // 从「上课中」胶囊进来时直接打开那节课。
@@ -355,6 +368,10 @@ function AuthenticatedApp({
   useBackDismiss(globalPage !== null, () => setGlobalPage(null));
   useBackDismiss(['problem-bank', 'notebook-library'].includes(surface), openChat, 0);
 
+  useEffect(() => {
+    if (globalPage === 'teach' && !canTeach) setGlobalPage(null);
+  }, [canTeach, globalPage]);
+
   // 窗口缩到手机宽度时关掉游戏页（手机不提供游戏）。
   useEffect(() => {
     if (phoneLayout && globalPage === 'game') setGlobalPage(null);
@@ -510,7 +527,7 @@ function AuthenticatedApp({
   // 「去玩一把」：手机没有游戏，老师不提示；做题、上课和别的整页功能打开时先不打扰。
   const gameAvailable = !phoneLayout && !canTeach && (!browserApp || accountRole !== null);
   const gameNudgeBlocked =
-    loading || practiceExpanded || globalPage !== null || classroom.state.sessions.length > 0;
+    loading || practiceExpanded || globalPage !== null || studentClassroom.sessions.length > 0;
   // 做完题、从游戏回来后重新问一次：连续学习天数、能领的限定奖励、免费单抽、待领积分。
   const [gameStudyRevision, setGameStudyRevision] = useState(0);
   const refreshGameStudy = useCallback(() => setGameStudyRevision((value) => value + 1), []);
@@ -739,6 +756,7 @@ function AuthenticatedApp({
           setGlobalPage('classroom');
         }
       : undefined,
+    assistantCourseId,
     onOpenTeach:
       classroomEnabled && canTeach
         ? () => {
@@ -864,7 +882,7 @@ function AuthenticatedApp({
           <PhoneConfirm
             title={`删除「${managedCourse.course.courseCode || managedCourse.course.name}」？`}
             message={
-              courseMetaFor(managedCourse.course.id)?.accessRole === 'enrolled'
+              courseMeta[managedCourse.course.id]?.accessRole === 'enrolled'
                 ? '只是从你的课程里移走，以后还能去商城加回来。'
                 : '课程里的笔记、题目和聊天会一起删掉，无法恢复。'
             }
@@ -934,9 +952,10 @@ function AuthenticatedApp({
                   </div>
                 ) : null}
               </>
-            ) : globalPage === 'teach' ? (
+            ) : globalPage === 'teach' && canTeach ? (
               <TeachPage
-                key="teaching"
+                key={assistantCourseId ?? 'teaching'}
+                assistantCourseId={assistantCourseId}
                 onBack={() => setGlobalPage(null)}
                 onCourseChanged={async () => {
                   await loadCourses();
@@ -944,11 +963,18 @@ function AuthenticatedApp({
                 }}
               />
             ) : globalPage === 'classroom' && canTeach ? (
-              <TeachPage key="classroom" mode="classroom" onBack={() => setGlobalPage(null)} />
+              <TeachPage
+                key={`classroom:${assistantCourseId ?? 'teacher'}`}
+                mode="classroom"
+                assistantCourseId={assistantCourseId}
+                onBack={() => setGlobalPage(null)}
+              />
             ) : globalPage === 'classroom' ? (
               <StudentClassroomPage
-                courses={launchCourses}
-                state={classroom.state}
+                courses={launchCourses.filter(
+                  (course) => !teachesCourse(accountRole, courseMeta[course.id]),
+                )}
+                state={studentClassroom}
                 onState={classroom.setState}
                 initialSessionId={classroomTarget}
                 onBack={() => setGlobalPage(null)}
@@ -1005,13 +1031,13 @@ function AuthenticatedApp({
         {studentClassroomEnabled &&
         globalPage !== 'classroom' &&
         !practiceExpanded &&
-        classroom.state.sessions[0]?.id !== dismissedClassroomId ? (
+        studentClassroom.sessions[0]?.id !== dismissedClassroomId ? (
           <ClassroomLiveBadge
-            sessions={classroom.state.sessions}
+            sessions={studentClassroom.sessions}
             abovePractice={Boolean(practiceSession && practiceMinimized)}
-            onDismiss={() => setDismissedClassroomId(classroom.state.sessions[0]?.id ?? null)}
+            onDismiss={() => setDismissedClassroomId(studentClassroom.sessions[0]?.id ?? null)}
             onOpen={() => {
-              setClassroomTarget(classroom.state.sessions[0]?.id ?? null);
+              setClassroomTarget(studentClassroom.sessions[0]?.id ?? null);
               setGlobalPage('classroom');
             }}
           />

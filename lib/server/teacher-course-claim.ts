@@ -85,7 +85,12 @@ export async function listClaimableCourses(
 }
 
 async function assertActiveClaimant(db: DbClient, userId: string) {
-  const user = await db.user.findUnique({ where: { id: userId }, select: { isActive: true } });
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { isActive: true, role: true },
+  });
+  if (user?.role === 'TEACHING_ASSISTANT')
+    throw new ClassroomError(403, '助教的教学课程由老师分配。');
   if (!user?.isActive) throw new ClassroomError(403, '账号不可用。');
 }
 

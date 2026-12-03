@@ -29,6 +29,7 @@ function safeToken(value: number | undefined) {
 }
 
 export async function generateTeacherCourseNotebook(args: {
+  userId: string;
   ownerId: string;
   courseId: string;
   notebookId: string;
@@ -81,7 +82,7 @@ export async function generateTeacherCourseNotebook(args: {
     ].join('\n');
     const result = await withRequestContext(
       {
-        userId: args.ownerId,
+        userId: args.userId,
         courseId: args.courseId,
         courseName: args.courseTitle,
         notebookId: args.notebookId,

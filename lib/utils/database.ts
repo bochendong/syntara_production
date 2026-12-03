@@ -63,6 +63,7 @@ export interface CourseRecord {
   sourceOwnerName?: string;
   /** 当前用户与课程的关系：创建者可编辑，已加入课程只读 */
   accessRole?: 'owner' | 'enrolled';
+  assistant?: boolean;
   joinedAt?: number | string;
   notebookCount?: number;
   sceneCount?: number;

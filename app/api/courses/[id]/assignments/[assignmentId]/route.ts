@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireUserId } from '@/lib/server/api-auth';
 import { safeRoute } from '@/lib/server/json-error-response';
 import { prisma } from '@/lib/server/prisma';
-import { findCourseAccessRole } from '@/lib/server/repositories/course-enrollment-repository';
-import { requireTeacher } from '@/lib/server/teacher-auth';
+import { findCourseInstructionRole } from '@/lib/server/repositories/course-enrollment-repository';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 import { extractAssignmentFile } from '@/lib/server/course-assignment-review';
 
 export const runtime = 'nodejs';
@@ -36,7 +36,7 @@ function assignmentFileResponse(
 }
 
 async function ownerAccess(courseId: string, userId: string) {
-  return (await findCourseAccessRole(prisma, userId, courseId)) === 'owner';
+  return (await findCourseInstructionRole(prisma, userId, courseId)) === 'owner';
 }
 
 export async function GET(request: NextRequest, context: Context) {
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest, context: Context) {
       const auth = await requireUserId({ ensureFallbackUser: false });
       if ('response' in auth) return auth.response;
       const { id: courseId, assignmentId } = await context.params;
-      const role = await findCourseAccessRole(prisma, auth.userId, courseId);
+      const role = await findCourseInstructionRole(prisma, auth.userId, courseId);
       if (!role) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       const assignment = await prisma.courseAssignment.findFirst({
         where: { id: assignmentId, courseId, ...(role === 'enrolled' ? { published: true } : {}) },
@@ -71,9 +71,9 @@ export async function GET(request: NextRequest, context: Context) {
       return response ?? NextResponse.json({ error: '学校作业原件不存在。' }, { status: 404 });
     }
     if (fileKind !== 'exemplar') return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    const auth = await requireTeacher();
-    if ('response' in auth) return auth.response;
     const { id: courseId, assignmentId } = await context.params;
+    const auth = await requireCourseTeacher(courseId);
+    if ('response' in auth) return auth.response;
     if (!(await ownerAccess(courseId, auth.userId))) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
@@ -101,9 +101,9 @@ export async function GET(request: NextRequest, context: Context) {
 
 export async function PATCH(request: NextRequest, context: Context) {
   return safeRoute(async () => {
-    const auth = await requireTeacher();
-    if ('response' in auth) return auth.response;
     const { id: courseId, assignmentId } = await context.params;
+    const auth = await requireCourseTeacher(courseId);
+    if ('response' in auth) return auth.response;
     if (!(await ownerAccess(courseId, auth.userId))) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }

@@ -25,8 +25,7 @@ assert.match(timer, /window\.localStorage/);
 const teacherAttemptRoute = read(
   'app/api/teacher/courses/[courseId]/students/[studentId]/attempts/[attemptId]/route.ts',
 );
-assert.match(teacherAttemptRoute, /requireTeacher/);
-assert.match(teacherAttemptRoute, /teacherCourseAccessWhere/);
+assert.match(teacherAttemptRoute, /requireCourseTeacher\(courseId\)/);
 assert.match(teacherAttemptRoute, /userId: studentId/);
 
 const teacherAgent = read('features/chat/server/teacher-course-agent.ts');

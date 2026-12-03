@@ -52,6 +52,7 @@ export function listOwnedCoursesWithCloneSourceOwner(db: DbClient, userId: strin
 }
 
 export type AccessibleCourseRow = Omit<Prisma.CourseGetPayload<object>, 'ownerId'> & {
+  assistant: boolean;
   accessRole: 'owner' | 'enrolled';
   joinedAt: Date | null;
   sourceOwnerName: string | null;
@@ -79,6 +80,9 @@ export function listAccessibleCoursesForUser(
           ${userId}
         ) AS "id"
       ),
+      "AssistantCourses" AS (
+        ${activeTeachingAssistantCoursesSql(Prisma.sql`(SELECT "id" FROM "ResolvedUser")`)}
+      ),
       "JoinedCourse" AS (
         SELECT "courseId", MAX("joinedAt") AS "joinedAt"
         FROM (
@@ -100,7 +104,7 @@ export function listAccessibleCoursesForUser(
 
           UNION ALL
 
-          ${activeTeachingAssistantCoursesSql(Prisma.sql`(SELECT "id" FROM "ResolvedUser")`)}
+          SELECT "courseId", "joinedAt" FROM "AssistantCourses"
 
           UNION ALL
 
@@ -291,6 +295,7 @@ export function listAccessibleCoursesForUser(
         "createdAt",
         "updatedAt",
         "accessRole",
+        "id" IN (SELECT "courseId" FROM "AssistantCourses") AS "assistant",
         "joinedAt",
         "sourceOwnerName"
       FROM "AccessibleCourse"

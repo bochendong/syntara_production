@@ -2,10 +2,9 @@ import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 
 import { COURSE_SOURCE_BROWSER_UPLOAD_PART_BYTES } from '@/lib/uploads/course-source-policy';
-import { teacherCourseAccessWhere } from '@/lib/server/external-course-access';
 import { safeRoute } from '@/lib/server/json-error-response';
 import { prisma } from '@/lib/server/prisma';
-import { requireTeacher } from '@/lib/server/teacher-auth';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 
 export const runtime = 'nodejs';
 
@@ -25,9 +24,9 @@ export async function POST(
   context: { params: Promise<{ courseId: string; sourceId: string }> },
 ) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher({ refreshSpeedupAccess: false });
-    if ('response' in teacher) return teacher.response;
     const { courseId, sourceId } = await context.params;
+    const teacher = await requireCourseTeacher(courseId, { refreshSpeedupAccess: false });
+    if ('response' in teacher) return teacher.response;
     const partIndex = Number(request.headers.get('x-part-index'));
     if (!Number.isInteger(partIndex) || partIndex < 0) {
       return NextResponse.json({ error: '文件分片序号无效。' }, { status: 400 });
@@ -37,17 +36,11 @@ export async function POST(
       return NextResponse.json({ error: '文件分片过大。' }, { status: 413 });
     }
 
-    const [course, source] = await Promise.all([
-      prisma.course.findFirst({
-        where: { id: courseId, ...teacherCourseAccessWhere(teacher.userId) },
-        select: { id: true },
-      }),
-      prisma.courseSource.findFirst({
-        where: { id: sourceId, courseId, ownerId: teacher.userId, kind: 'teacher_upload' },
-        select: { id: true, fileSize: true, ingestStatus: true, metadataJson: true },
-      }),
-    ]);
-    if (!course || !source) {
+    const source = await prisma.courseSource.findFirst({
+      where: { id: sourceId, courseId, ownerId: teacher.contentOwnerId, kind: 'teacher_upload' },
+      select: { id: true, fileSize: true, ingestStatus: true, metadataJson: true },
+    });
+    if (!source) {
       return NextResponse.json({ error: '课程或上传任务不存在。' }, { status: 404 });
     }
     if (source.ingestStatus !== 'uploading') {
@@ -97,7 +90,7 @@ export async function POST(
         "updatedAt" = CURRENT_TIMESTAMP
       WHERE "id" = ${sourceId}
         AND "courseId" = ${courseId}
-        AND "ownerId" = ${teacher.userId}
+        AND "ownerId" = ${teacher.contentOwnerId}
         AND "ingestStatus" = 'uploading'
         AND COALESCE(("metadataJson"->>'uploadedPartCount')::integer, 0) = ${partIndex}
       RETURNING

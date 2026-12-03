@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@/lib/server/generated-prisma';
 import { notebookProblemImportDraftSchema } from '@/lib/problem-bank/schema';
 import { createManualCourseProblem } from '@/lib/server/notebook-problems/service';
-import { findCourseAccessRole } from '@/lib/server/repositories/course-enrollment-repository';
+import { findCourseInstructionRole } from '@/lib/server/repositories/course-enrollment-repository';
 import { refreshCourseSummaryFields } from '@/lib/server/repositories/notebook-repository';
 import { createHash } from 'node:crypto';
 import { toPrismaJson } from '@/lib/server/prisma-json';
@@ -240,7 +240,7 @@ export async function uploadNativeMaterial(
 ): Promise<NativeMaterialResult> {
   if (input.scope === 'shared')
     return uploadSharedNativeNotes(prisma, userId, input, principal.keyId);
-  const role = await findCourseAccessRole(prisma, userId, input.courseId);
+  const role = await findCourseInstructionRole(prisma, userId, input.courseId);
   if (!role) return { status: 'not_found', message: 'Course not found.' };
   const name = input.name.trim().slice(0, 200) || '未命名资料';
 

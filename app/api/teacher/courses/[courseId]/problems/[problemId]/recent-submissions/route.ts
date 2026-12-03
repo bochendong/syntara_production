@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
-import { teacherCourseAccessWhere } from '@/lib/server/external-course-access';
 import { safeRoute } from '@/lib/server/json-error-response';
 import { prisma } from '@/lib/server/prisma';
-import { requireTeacher } from '@/lib/server/teacher-auth';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 import { STANDARD_PROBLEM_POINTS } from '@/lib/problem-bank/scoring-policy';
 
 function submissionLimit(request: Request) {
@@ -15,12 +14,11 @@ export async function GET(
   context: { params: Promise<{ courseId: string; problemId: string }> },
 ) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher();
-    if ('response' in teacher) return teacher.response;
-
     const { courseId, problemId } = await context.params;
+    const teacher = await requireCourseTeacher(courseId);
+    if ('response' in teacher) return teacher.response;
     const course = await prisma.course.findFirst({
-      where: { id: courseId, ...teacherCourseAccessWhere(teacher.userId) },
+      where: { id: courseId },
       select: { id: true, externalBinding: { select: { id: true } } },
     });
     if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 });

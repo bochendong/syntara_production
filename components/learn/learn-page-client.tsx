@@ -6462,11 +6462,19 @@ export function LearnPageClient() {
 
   const hydrated = authHydrated && courseHydrated;
   const localUserId = userId || (uiPreviewMode ? 'ui-preview-student' : 'anonymous');
-  const canManageCourseContent = portalRole === 'TEACHER' || portalRole === 'ADMIN';
+  const activeCourse = useMemo(
+    () => courses.find((course) => course.id === activeCourseId) || null,
+    [activeCourseId, courses],
+  );
+  const canManageCourseContent =
+    portalRole === 'TEACHER' ||
+    portalRole === 'ADMIN' ||
+    (portalRole === 'TEACHING_ASSISTANT' && activeCourse?.assistant === true);
   const teacherChatMode = searchParams.get('from') === 'teacher';
   const studentPreviewMode =
     searchParams.get('asStudent') === '1' || (uiPreviewMode && !teacherChatMode);
-  const isTeacherCourseChat = !studentPreviewMode && (canManageCourseContent || teacherChatMode);
+  const isTeacherCourseChat =
+    !studentPreviewMode && (canManageCourseContent || (uiPreviewMode && teacherChatMode));
   const isStudentCourseChat = !isTeacherCourseChat;
   const backgroundMemory = useMemoryJobActivities({
     ownerId: authHydrated && isLoggedIn ? userId : null,
@@ -6865,10 +6873,6 @@ export function LearnPageClient() {
     );
   }, [courseHydrated, storedCourseAvatarUrl, storedCourseId, storedCourseName, urlCourseId]);
 
-  const activeCourse = useMemo(
-    () => courses.find((course) => course.id === activeCourseId) || null,
-    [activeCourseId, courses],
-  );
   const activeCourseCanLoadResources = Boolean(
     activeCourse &&
     initialBootSettled &&

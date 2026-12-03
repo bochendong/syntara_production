@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireUserId } from '@/lib/server/api-auth';
 import { safeRoute } from '@/lib/server/json-error-response';
 import { prisma } from '@/lib/server/prisma';
-import { findCourseAccessRole } from '@/lib/server/repositories/course-enrollment-repository';
+import { findCourseInstructionRole } from '@/lib/server/repositories/course-enrollment-repository';
 
 const updateChapterSchema = z
   .object({
@@ -13,7 +13,7 @@ const updateChapterSchema = z
   .refine((value) => value.name !== undefined || value.description !== undefined);
 
 async function requireOwner(userId: string, courseId: string, chapterId: string) {
-  const accessRole = await findCourseAccessRole(prisma, userId, courseId);
+  const accessRole = await findCourseInstructionRole(prisma, userId, courseId);
   if (accessRole !== 'owner') return null;
   return prisma.courseProblemChapter.findFirst({ where: { id: chapterId, courseId } });
 }

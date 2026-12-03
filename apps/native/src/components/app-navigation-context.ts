@@ -28,6 +28,8 @@ export type AppNavigation = {
   onOpenClassroom?: () => void;
   /** 老师的「教学」页。不能开班的账号和手机上没有（undefined）。 */
   onOpenTeach?: () => void;
+  /** 助教的教学入口只管理当前受指派的课程。 */
+  assistantCourseId?: string;
   /** 测试服管理员控制台。只有管理员账号有。 */
   onOpenAdmin?: () => void;
   /** 侧栏课程条目菜单里的编辑、删除。 */

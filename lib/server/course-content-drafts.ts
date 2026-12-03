@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { DbClient } from './repositories/types';
 import type { CourseUpdateSummary } from '@/lib/course-space/course-update-summary';
 import {
-  canEditCourseProfile,
+  canManageCourseContent,
   CourseAdmissionError,
   lockAdmissionCourse,
   requireCourseManagement,
@@ -83,7 +83,7 @@ export function summarizeContentDrafts(drafts: ContentDraft[]) {
 
 export async function draftAuthority(db: DbClient, userId: string, courseId: string) {
   const course = await requireCourseManagement(db, userId, courseId);
-  if (!(await canEditCourseProfile(db, userId, course)))
+  if (!(await canManageCourseContent(db, userId, course)))
     throw new CourseAdmissionError(403, '没有课程内容管理权限。');
   return course;
 }

@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { prisma } from '@/lib/server/prisma';
 import { safeRoute } from '@/lib/server/json-error-response';
-import { requireTeacher } from '@/lib/server/teacher-auth';
-import { hasTeacherCourseAccess } from '@/lib/server/external-course-access';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 
 export const runtime = 'nodejs';
 
@@ -12,14 +11,11 @@ export async function GET(
   context: { params: Promise<{ courseId: string; sourceId: string }> },
 ) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher({ refreshSpeedupAccess: false });
-    if ('response' in teacher) return teacher.response;
     const { courseId, sourceId } = await context.params;
-    if (!(await hasTeacherCourseAccess(prisma, teacher.userId, courseId))) {
-      return NextResponse.json({ error: 'Course not found' }, { status: 404 });
-    }
+    const teacher = await requireCourseTeacher(courseId, { refreshSpeedupAccess: false });
+    if ('response' in teacher) return teacher.response;
     const source = await prisma.courseSource.findFirst({
-      where: { id: sourceId, courseId, ownerId: teacher.userId },
+      where: { id: sourceId, courseId, ownerId: teacher.contentOwnerId },
       select: {
         title: true,
         fileMime: true,

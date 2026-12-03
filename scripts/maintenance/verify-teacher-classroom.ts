@@ -226,6 +226,163 @@ async function main() {
     await expectError(classroom.getClassOverview(T2, classId), 404);
     console.log('ok  一门课每学期一个班，只有本班老师能看');
 
+    // 同一账号在 A 课代老师上课，在 B 课是学生。撤销后持旧班级/课堂 ID 也不能再管理。
+    const assistant = await prisma.user.create({
+      data: {
+        id: run + '-ta',
+        name: 'TA',
+        role: 'TEACHING_ASSISTANT',
+        email: run + '-ta@example.test',
+      },
+    });
+    const TA = { userId: assistant.id, role: assistant.role };
+    const assistantCourse = await prisma.course.create({
+      data: {
+        id: run + '-assisted',
+        name: '助教课程',
+        ownerId: owner.id,
+        claimedTeacherId: teacher.id,
+        organizationId: org.id,
+        listedInCourseStore: true,
+        teachingAssistants: { create: { userId: assistant.id } },
+      },
+    });
+    try {
+      await prisma.organizationMember.create({
+        data: { organizationId: org.id, userId: assistant.id, role: 'editor' },
+      });
+      const { claimCourse } = await import('../../lib/server/teacher-course-claim');
+      await expectError(claimCourse(TA, course.id), 403);
+      const studentSession = await classroom.createDraftSession(T, classId);
+      await classroom.joinClassroomByCode(
+        assistant.id,
+        (await prisma.courseClass.findUniqueOrThrow({ where: { id: classId } })).joinCode,
+      );
+      const assignedClass = await classroom.ensureCurrentTermClass(TA, assistantCourse.id);
+      assert.equal(await classroom.ensureCurrentTermClass(T, assistantCourse.id), assignedClass);
+      const home = (await classroom.listTeachableCourses(TA)).courses;
+      assert.deepEqual(
+        home.map((entry) => entry.id),
+        [assistantCourse.id],
+      );
+      assert.equal(home[0].currentClass?.mine, true);
+      await expectError(classroom.ensureCurrentTermClass(TA, course.id), 404);
+      await expectError(classroom.getClassOverview(TA, classId), 404);
+      await expectError(classroom.getClassSessionDashboard(TA, studentSession), 404);
+      await expectError(
+        classroom.applyClassSessionAction(TA, studentSession, { action: 'rename', name: 'no' }),
+        404,
+      );
+      const live = await classroom.startClassSession(TA, assignedClass);
+      await classroom.applyClassSessionAction(TA, live, { action: 'rename', name: '助教备课' });
+      assert.equal((await classroom.getClassSessionDashboard(T, live)).session.name, '助教备课');
+      assert.equal(
+        (await classroom.getLiveSessionForCourse(TA, assistantCourse.id))?.sessionId,
+        live,
+      );
+      const { code } = await prisma.classSession.findUniqueOrThrow({ where: { id: live } });
+      assert.ok(code);
+      await expectError(classroom.joinClassroomByCode(assistant.id, code), 403);
+      // An old attendance row from before TA assignment must not turn a teacher preview into a student submission.
+      await prisma.classSessionParticipant.create({
+        data: { sessionId: live, userId: assistant.id, via: 'roster' },
+      });
+      const assignedQuestion = await prisma.notebookProblem.create({
+        data: {
+          courseId: assistantCourse.id,
+          title: '助教预览',
+          order: 1,
+          publicContentJson: { type: 'short_answer', stem: 'Write an answer' },
+          gradingJson: { type: 'short_answer', referenceAnswer: 'example' },
+          type: 'short_answer',
+          status: 'published',
+        },
+      });
+      await classroom.applyClassSessionAction(TA, live, {
+        action: 'add',
+        problemIds: [assignedQuestion.id],
+      });
+      assert.equal(
+        await classSessionForAttempt({
+          userId: assistant.id,
+          problemId: assignedQuestion.id,
+          classSessionId: live,
+        }),
+        null,
+      );
+      await classroom.startClassSession(T, classId, studentSession);
+      await classroom.joinClassroomSession(assistant.id, studentSession);
+      assert.deepEqual(
+        (await classroom.getStudentClassroomState(assistant.id)).sessions.map(
+          (session) => session.id,
+        ),
+        [studentSession],
+      );
+      const { listAccessibleCoursesForUser } =
+        await import('../../lib/server/repositories/course-repository');
+      const { getCourseProblemForUser, listCourseProblemsForUser } =
+        await import('../../lib/server/notebook-problems/service');
+      const { getCoursePublication } = await import('../../lib/server/course-admissions');
+      const courseRows = await listAccessibleCoursesForUser(prisma, assistant.id);
+      assert.equal(courseRows.find((row) => row.id === assistantCourse.id)?.assistant, true);
+      assert.equal(courseRows.find((row) => row.id === course.id)?.assistant, false);
+      const { brawlPracticeRewardCandidate } =
+        await import('../../lib/server/brawl-practice-points');
+      assert.equal(
+        await brawlPracticeRewardCandidate(prisma, assistant.id, assignedQuestion.id),
+        0,
+      );
+      assert.ok((await brawlPracticeRewardCandidate(prisma, assistant.id, choiceProblem.id)) > 0);
+      const publication = await getCoursePublication(prisma, assistant.id, assistantCourse.id);
+      assert.equal(publication.canManageContent, true);
+      assert.equal(publication.canPublish, false);
+      await assert.rejects(getCoursePublication(prisma, assistant.id, course.id), /管理权限/);
+      assert.ok(
+        (
+          await listCourseProblemsForUser(assistant.id, assistantCourse.id, {
+            skipMaintenance: true,
+          })
+        ).some((p) => p.id === assignedQuestion.id),
+      );
+      assert.equal(
+        (await getCourseProblemForUser(assistant.id, assistantCourse.id, assignedQuestion.id))
+          .isTeacherPreview,
+        true,
+      );
+      assert.equal(
+        (await getCourseProblemForUser(assistant.id, course.id, choiceProblem.id)).isTeacherPreview,
+        false,
+      );
+      await prisma.courseEnrollment.create({
+        data: { userId: assistant.id, courseId: assistantCourse.id },
+      });
+      await prisma.courseTeachingAssistant.update({
+        where: { courseId_userId: { courseId: assistantCourse.id, userId: assistant.id } },
+        data: { removedAt: new Date() },
+      });
+      assert.deepEqual((await classroom.listTeachableCourses(TA)).courses, []);
+      assert.equal(
+        (await getCourseProblemForUser(assistant.id, assistantCourse.id, assignedQuestion.id))
+          .isTeacherPreview,
+        false,
+      );
+      await assert.rejects(
+        getCoursePublication(prisma, assistant.id, assistantCourse.id),
+        /管理权限/,
+      );
+      await expectError(classroom.getClassOverview(TA, assignedClass), 404);
+      await expectError(classroom.applyClassSessionAction(TA, live, { action: 'end' }), 404);
+      assert.equal(await classroom.getLiveSessionForCourse(TA, assistantCourse.id), null);
+      // 还原原班测试的节次和名单，后面的回归从空班开始。
+      await prisma.classSession.delete({ where: { id: studentSession } });
+      await prisma.courseClassMember.delete({
+        where: { classId_userId: { classId, userId: assistant.id } },
+      });
+    } finally {
+      await prisma.course.delete({ where: { id: assistantCourse.id } });
+    }
+    console.log('ok  助教仅管理指派课程，共享老师的班级，其他课程走学生流程，撤销即时生效');
+
     // 3. alice 用班级码进班
     const cls = await prisma.courseClass.findUniqueOrThrow({ where: { id: classId } });
     const joinedClass = await classroom.joinClassroomByCode(alice.id, cls.joinCode.toLowerCase());

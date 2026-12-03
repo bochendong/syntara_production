@@ -38,7 +38,9 @@ export function CourseSpaceShell({
   const getSnapshot = useCallback(() => readCourseSpaceHeaderCache(courseId), [courseId]);
   const cachedHeader = useSyncExternalStore(subscribe, getSnapshot, () => null);
   const role =
-    route.role ??
+    (portalRole === 'TEACHING_ASSISTANT' && !previewMode && active === 'chat'
+      ? null
+      : route.role) ??
     cachedHeader?.role ??
     (portalRole === 'TEACHER' || portalRole === 'ADMIN' ? 'teacher' : 'student');
   const headerFields = cachedHeader ?? resolveCourseSpaceHeaderFields({ id: courseId });

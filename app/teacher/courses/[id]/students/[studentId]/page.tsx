@@ -1,3 +1,5 @@
+import { CourseAccessClosedCard } from '@/components/course-access-closed-card';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 import { TeacherCourseStudentDetailClient } from '@/components/teacher/teacher-course-student-detail-client';
 
 export default async function TeacherCourseStudentPage({
@@ -9,6 +11,9 @@ export default async function TeacherCourseStudentPage({
 }) {
   const { id, studentId } = await params;
   const query = await searchParams;
+  if (query.mock !== '1' && 'response' in (await requireCourseTeacher(id))) {
+    return <CourseAccessClosedCard returnHref="/learn" returnLabel="返回全部课程" />;
+  }
   return (
     <TeacherCourseStudentDetailClient
       courseId={id}

@@ -77,10 +77,12 @@ const rules = load('app/api/teacher/courses/[courseId]/hard-rules/[ruleId]/route
   '@/lib/server/course-hard-rules': { COURSE_HARD_RULE_MAX_CHARS: 1000 },
   '@/lib/server/json-error-response': { safeRoute: (fn) => fn() },
   '@/lib/server/teacher-auth': {
-    requireTeacher: async () =>
-      roleAllowed ? { userId: 'teacher-test' } : { response: new Response(null, { status: 403 }) },
+    requireCourseTeacher: async () => {
+      if (!roleAllowed) return { response: new Response(null, { status: 403 }) };
+      if (!access) return { response: new Response(null, { status: 404 }) };
+      return { userId: 'teacher-test', contentOwnerId: 'teacher-test' };
+    },
   },
-  '@/lib/server/external-course-access': { hasTeacherCourseAccess: async () => access },
   '@/lib/server/prisma': {
     prisma: {
       courseHardRule: {

@@ -74,10 +74,12 @@ type View =
 export function TeachPage({
   onBack,
   mode = 'teaching',
+  assistantCourseId,
   onCourseChanged,
 }: {
   onBack: () => void;
   mode?: 'teaching' | 'classroom';
+  assistantCourseId?: string;
   onCourseChanged?: () => Promise<void> | void;
 }) {
   const [view, setView] = useState<View>({ kind: 'home' });
@@ -86,6 +88,7 @@ export function TeachPage({
       <TeachCourseView
         key={view.courseId}
         courseId={view.courseId}
+        managesAssistants={!assistantCourseId}
         initialTab={view.initialTab}
         onBack={() => setView({ kind: 'home' })}
         onCourseChanged={onCourseChanged}
@@ -103,7 +106,7 @@ export function TeachPage({
       />
     );
   }
-  if (view.kind === 'claim') {
+  if (view.kind === 'claim' && !assistantCourseId) {
     return (
       <TeachClaimView onBack={() => setView({ kind: 'home' })} onCourseChanged={onCourseChanged} />
     );
@@ -120,12 +123,14 @@ export function TeachPage({
   if (mode === 'classroom')
     return (
       <ClassroomHomeView
+        assistantCourseId={assistantCourseId}
         onBack={onBack}
         onOpenClass={(classId) => setView({ kind: 'class', classId })}
       />
     );
   return (
     <TeachHomeView
+      assistantCourseId={assistantCourseId}
       onBack={onBack}
       onOpenCourse={(courseId, initialTab) => setView({ kind: 'course', courseId, initialTab })}
       onOpenClaim={() => setView({ kind: 'claim' })}
@@ -137,18 +142,29 @@ export function TeachPage({
 // 老师登录后第一次进教学页、还没有课时，直接进认领页（只自动跳一次）。
 let autoClaimShown = false;
 
+function useTeachHome(assistantCourseId?: string) {
+  const load = useCallback(async () => {
+    const home = await getTeachHome();
+    if (!assistantCourseId) return home;
+    return { ...home, courses: home.courses.filter((course) => course.id === assistantCourseId) };
+  }, [assistantCourseId]);
+  return usePolled<TeachHome>(load, 30_000);
+}
+
 function TeachHomeView({
+  assistantCourseId,
   onBack,
   onOpenCourse,
   onOpenClaim,
   onCourseChanged,
 }: {
+  assistantCourseId?: string;
   onBack: () => void;
   onOpenCourse: (courseId: string, initialTab?: 'students') => void;
   onOpenClaim: () => void;
   onCourseChanged?: () => Promise<void> | void;
 }) {
-  const { data, error, reload } = usePolled<TeachHome>(getTeachHome, 30_000);
+  const { data, error, reload } = useTeachHome(assistantCourseId);
   const [publishingCourseId, setPublishingCourseId] = useState<string | null>(null);
   const [releasing, setReleasing] = useState<TeachHome['courses'][number] | null>(null);
   const [releaseBusy, setReleaseBusy] = useState(false);
@@ -174,20 +190,22 @@ function TeachHomeView({
     }
   };
   useEffect(() => {
-    if (!data || data.courses.length || autoClaimShown) return;
+    if (assistantCourseId || !data || data.courses.length || autoClaimShown) return;
     autoClaimShown = true;
     onOpenClaim();
-  }, [data, onOpenClaim]);
+  }, [assistantCourseId, data, onOpenClaim]);
 
   return (
     <PhonePage title="教学" overlay largeTitle onBack={onBack}>
       <div className="tp-page">
         <header className="phone-large-head tp-head tp-teaching-head">
           <h1>教学</h1>
-          <button type="button" className="tp-get-pill tp-claim-entry" onClick={onOpenClaim}>
-            <Plus size={14} aria-hidden />
-            认领课程
-          </button>
+          {!assistantCourseId && (
+            <button type="button" className="tp-get-pill tp-claim-entry" onClick={onOpenClaim}>
+              <Plus size={14} aria-hidden />
+              认领课程
+            </button>
+          )}
         </header>
         {error ? <p className="phone-page-error">{error}</p> : null}
         {releaseError ? (
@@ -196,7 +214,10 @@ function TeachHomeView({
           </p>
         ) : null}
         {!data && !error ? <GlassSkeletonRows rows={4} height={54} /> : null}
-        {data && !data.courses.length ? (
+        {data && !data.courses.length && assistantCourseId ? (
+          <PhoneEmpty title="暂无助教课程" hint="请向任课老师确认课程分配。" />
+        ) : null}
+        {data && !data.courses.length && !assistantCourseId ? (
           <div className="tp-claim-empty">
             <PhoneEmpty title="还没有认领课程" hint="认领你教的课，就可以在这里管理课程。" />
             <button type="button" className="phone-confirm-button is-primary" onClick={onOpenClaim}>
@@ -281,7 +302,7 @@ function TeachHomeView({
                     </dl>
                     <div className="tp-course-card-footer">
                       <div className="tp-course-card-actions">
-                        {course.claimedByMe || course.canPublish ? (
+                        {(!assistantCourseId && course.claimedByMe) || course.canPublish ? (
                           <button
                             type="button"
                             className="tp-course-card-publish tp-course-card-menu"
@@ -349,7 +370,7 @@ function TeachHomeView({
                   },
                 ]
               : []),
-            ...(courseSettings.course.claimedByMe
+            ...(!assistantCourseId && courseSettings.course.claimedByMe
               ? [
                   {
                     key: 'release-claim',
@@ -417,13 +438,15 @@ function LegacyClassStudentCount({ classId }: { classId: string }) {
 }
 
 function ClassroomHomeView({
+  assistantCourseId,
   onBack,
   onOpenClass,
 }: {
+  assistantCourseId?: string;
   onBack: () => void;
   onOpenClass: (classId: string) => void;
 }) {
-  const { data, error } = usePolled<TeachHome>(getTeachHome, 30_000);
+  const { data, error } = useTeachHome(assistantCourseId);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
   return (

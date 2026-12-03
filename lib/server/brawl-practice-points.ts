@@ -1,3 +1,4 @@
+import { hasCourseTeachingAssistantAccess } from './repositories/course-teaching-assistant-repository';
 import type { Prisma, PrismaClient } from '@/lib/server/generated-prisma';
 
 const REWARDS = { easy: 3, medium: 5, hard: 8 } as const;
@@ -10,11 +11,20 @@ export async function brawlPracticeRewardCandidate(
 ) {
   const problem = await db.notebookProblem.findUnique({
     where: { id: problemId },
-    select: { difficulty: true, status: true, ownerId: true },
+    select: {
+      difficulty: true,
+      status: true,
+      ownerId: true,
+      courseId: true,
+      notebook: { select: { courseId: true } },
+    },
   });
   if (problem?.status !== 'published' || problem.ownerId !== null) return 0;
   const user = await db.user.findUnique({ where: { id: userId }, select: { role: true } });
-  if (user?.role !== 'STUDENT' && user?.role !== 'USER') return 0;
+  if (user?.role === 'TEACHING_ASSISTANT') {
+    const courseId = problem.courseId ?? problem.notebook?.courseId;
+    if (courseId && (await hasCourseTeachingAssistantAccess(db, userId, courseId))) return 0;
+  } else if (user?.role !== 'STUDENT' && user?.role !== 'USER') return 0;
   const prior = await db.notebookProblemAttempt.findFirst({
     where: {
       userId,

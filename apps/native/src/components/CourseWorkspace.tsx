@@ -173,6 +173,7 @@ import { getLocalRepository, type SaveCourseLearningStateInput } from '../data/r
 import { syncCourseProblems } from '../data/problem-sync';
 import { independentCourseRefresh } from '../lib/independent-course-refresh';
 import { clearPlatformCourseUpdate, readPlatformCourseMeta } from '../lib/platform-course-meta';
+import { teachesCourse } from '../lib/platform-course-meta';
 import { usePlatformCourseMeta } from '../lib/use-platform-course-meta';
 import {
   courseScopedEventId,
@@ -1279,7 +1280,7 @@ export function PhoneChatDrawer<
   const brandEdition =
     accountRole === 'ADMIN' || navigation?.onOpenAdmin
       ? '开发者版'
-      : accountRole === 'TEACHER'
+      : teachesCourse(accountRole, courseMeta[selectedCourseId])
         ? '老师版'
         : '测试版';
   const accountAvatar = navigation?.avatarUrl || nativeAccountAvatarUrl(null, null);

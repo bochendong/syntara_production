@@ -3,7 +3,7 @@ import { requireUserId } from '@/lib/server/api-auth';
 import { reviewAssignment } from '@/lib/server/course-assignment-review';
 import { safeRoute } from '@/lib/server/json-error-response';
 import { prisma } from '@/lib/server/prisma';
-import { findCourseAccessRole } from '@/lib/server/repositories/course-enrollment-repository';
+import { findCourseInstructionRole } from '@/lib/server/repositories/course-enrollment-repository';
 import { withRequestContext } from '@/lib/server/request-context';
 
 export const runtime = 'nodejs';
@@ -16,7 +16,7 @@ async function accessibleSubmission(
   submissionId: string,
   userId: string,
 ) {
-  const role = await findCourseAccessRole(prisma, userId, courseId);
+  const role = await findCourseInstructionRole(prisma, userId, courseId);
   if (!role) return null;
   return prisma.courseAssignmentSubmission.findFirst({
     where: {

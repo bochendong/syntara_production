@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { MARBLE_AVATAR_CATALOG } from '@/lib/constants/marble-avatars';
 import type { DbClient } from '@/lib/server/repositories/types';
-import { teacherCourseAccessWhere } from './external-course-access';
+import { activeCourseTeachingAssistant } from './repositories/course-teaching-assistant-repository';
+import { courseTeachingAccessWhere, teacherCourseAccessWhere } from './external-course-access';
 import { toPrismaJson } from './prisma-json';
 import { currentAcademicPeriod } from './teacher-classroom-period';
 
@@ -55,13 +56,15 @@ export async function requireCourseManagement(db: DbClient, userId: string, cour
       id: courseId,
       ...(user.role === 'ADMIN'
         ? {}
-        : {
-            OR: [
-              { ownerId: userId },
-              teacherCourseAccessWhere(userId),
-              { organization: { members: { some: { userId } } } },
-            ],
-          }),
+        : user.role === 'TEACHING_ASSISTANT'
+          ? { teachingAssistants: { some: activeCourseTeachingAssistant(userId) } }
+          : {
+              OR: [
+                { ownerId: userId },
+                teacherCourseAccessWhere(userId),
+                { organization: { members: { some: { userId } } } },
+              ],
+            }),
     },
     include: {
       organization: { select: { id: true, slug: true, name: true } },
@@ -69,7 +72,15 @@ export async function requireCourseManagement(db: DbClient, userId: string, cour
     },
   });
   if (!course) throw new CourseAdmissionError(403, '你没有这门课的管理权限。');
-  return course;
+  return { ...course, assistant: user.role === 'TEACHING_ASSISTANT' };
+}
+
+export async function canManageCourseContent(
+  db: DbClient,
+  userId: string,
+  course: Awaited<ReturnType<typeof requireCourseManagement>>,
+) {
+  return course.assistant || canEditCourseProfile(db, userId, course);
 }
 
 async function canEditPublication(
@@ -152,6 +163,7 @@ export async function getCoursePublication(db: DbClient, userId: string, courseI
     where: { courseId_academicYear_academicTerm: { courseId, ...period } },
     select: { id: true, teacherId: true, name: true },
   });
+  const canEditProfile = await canEditCourseProfile(db, userId, course);
   return {
     courseId,
     name: course.name,
@@ -163,9 +175,14 @@ export async function getCoursePublication(db: DbClient, userId: string, courseI
     listed: course.listedInCourseStore,
     admission: courseAdmissionConfig(course.admissionConfig),
     canPublish: await canEditPublication(db, userId, course),
-    canEditProfile: await canEditCourseProfile(db, userId, course),
+    canEditProfile,
+    canManageContent: course.assistant || canEditProfile,
     currentClass: currentClass
-      ? { id: currentClass.id, mine: currentClass.teacherId === userId, name: currentClass.name }
+      ? {
+          id: currentClass.id,
+          mine: course.assistant || currentClass.teacherId === userId,
+          name: currentClass.name,
+        }
       : null,
   };
 }
@@ -248,7 +265,7 @@ export async function assertCourseAdmissionForEnrollment(
       select: { status: true },
     }),
     db.course.findFirst({
-      where: { id: courseId, ...teacherCourseAccessWhere(userId) },
+      where: { id: courseId, ...courseTeachingAccessWhere(userId) },
       select: { id: true },
     }),
   ]);
@@ -275,7 +292,7 @@ export async function requestCourseEntry(
     where: { courseId_userId: { courseId, userId } },
   });
   const managed = await db.course.findFirst({
-    where: { id: courseId, ...teacherCourseAccessWhere(userId) },
+    where: { id: courseId, ...courseTeachingAccessWhere(userId) },
     select: { id: true },
   });
   if (course.ownerId === userId || existing || managed)

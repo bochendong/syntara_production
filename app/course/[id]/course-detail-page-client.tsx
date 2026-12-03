@@ -162,6 +162,7 @@ export default function CourseDetailPageClient() {
   const authHydrated = usePersistHydrated(useAuthStore);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const portalRole = useAuthStore((state) => state.role);
+  const teacherPortal = portalRole === 'TEACHER' || portalRole === 'ADMIN';
   const [dashboard, setDashboard] = useState<DashboardState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -173,13 +174,13 @@ export default function CourseDetailPageClient() {
       router.replace('/speedup/signed-out?role=student');
       return;
     }
-    if (portalRole !== 'STUDENT' && courseId) {
+    if (teacherPortal && courseId) {
       router.replace(`/teacher/courses/${encodeURIComponent(courseId)}`);
     }
-  }, [authHydrated, courseId, isLoggedIn, portalRole, router]);
+  }, [authHydrated, courseId, isLoggedIn, teacherPortal, router]);
 
   useEffect(() => {
-    if (!authHydrated || !isLoggedIn || portalRole !== 'STUDENT' || !courseId) return;
+    if (!authHydrated || !isLoggedIn || teacherPortal || !courseId) return;
     let alive = true;
     const controller = new AbortController();
     void Promise.all([
@@ -192,6 +193,10 @@ export default function CourseDetailPageClient() {
     ])
       .then(([course, problems]) => {
         if (!alive) return;
+        if (course.assistant) {
+          router.replace(`/teacher/courses/${encodeURIComponent(courseId)}`);
+          return;
+        }
         setDashboard({ course, problems });
         setError('');
         setLoading(false);
@@ -205,7 +210,7 @@ export default function CourseDetailPageClient() {
       alive = false;
       controller.abort();
     };
-  }, [authHydrated, courseId, isLoggedIn, portalRole, reloadKey]);
+  }, [authHydrated, courseId, isLoggedIn, teacherPortal, reloadKey, router]);
 
   useEffect(() => {
     if (!dashboard?.course) return;
@@ -257,7 +262,7 @@ export default function CourseDetailPageClient() {
     };
   }, [dashboard?.problems]);
 
-  if (!authHydrated || !isLoggedIn || portalRole !== 'STUDENT' || (loading && !dashboard)) {
+  if (!authHydrated || !isLoggedIn || teacherPortal || (loading && !dashboard)) {
     return <StudentCoursePageFrame courseId={courseId} active="dashboard" />;
   }
 

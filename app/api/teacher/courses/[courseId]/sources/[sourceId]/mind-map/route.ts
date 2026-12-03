@@ -14,8 +14,7 @@ import { prisma } from '@/lib/server/prisma';
 import { toPrismaJson } from '@/lib/server/prisma-json';
 import { withRequestContext } from '@/lib/server/request-context';
 import { resolveOpenAIResponsesModelFromHeaders } from '@/lib/server/resolve-model';
-import { requireTeacher } from '@/lib/server/teacher-auth';
-import { teacherCourseAccessWhere } from '@/lib/server/external-course-access';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 import { courseSourceFileKind } from '@/lib/uploads/course-source-policy';
 
 export const runtime = 'nodejs';
@@ -69,7 +68,7 @@ function previewTitle(sourceTitle: string) {
 }
 
 async function runMindMapGeneration(args: {
-  ownerId: string;
+  userId: string;
   courseId: string;
   taskId: string;
   requestUrl: string;
@@ -107,7 +106,7 @@ async function runMindMapGeneration(args: {
     }
     const preview = await withRequestContext(
       {
-        userId: args.ownerId,
+        userId: args.userId,
         courseId: args.courseId,
         courseName: args.course.name,
         notebookId: args.notebook.id,
@@ -143,7 +142,7 @@ async function runMindMapGeneration(args: {
         'content-type': 'application/json',
         'x-image-provider': 'openai-image',
         'x-image-model': 'gpt-image-2.5-flare',
-        'x-user-id': args.ownerId,
+        'x-user-id': args.userId,
         'x-usage-source': 'teacher-mind-map-image',
       }),
     );
@@ -257,20 +256,20 @@ export async function POST(
   context: { params: Promise<{ courseId: string; sourceId: string }> },
 ) {
   try {
-    const teacher = await requireTeacher();
-    if ('response' in teacher) return teacher.response;
     const { courseId, sourceId } = await context.params;
+    const teacher = await requireCourseTeacher(courseId);
+    if ('response' in teacher) return teacher.response;
     const payload = requestSchema.parse(await request.json());
     const [course, source, notebook] = await Promise.all([
       prisma.course.findFirst({
-        where: { id: courseId, ...teacherCourseAccessWhere(teacher.userId) },
+        where: { id: courseId },
         select: { id: true, name: true, courseCode: true },
       }),
       prisma.courseSource.findFirst({
-        where: { id: sourceId, courseId, ownerId: teacher.userId, kind: 'teacher_upload' },
+        where: { id: sourceId, courseId, ownerId: teacher.contentOwnerId, kind: 'teacher_upload' },
       }),
       prisma.notebook.findFirst({
-        where: { id: payload.notebookId, courseId, ownerId: teacher.userId },
+        where: { id: payload.notebookId, courseId, ownerId: teacher.contentOwnerId },
         select: { id: true, name: true, coverSlideJson: true, mindMapData: true },
       }),
     ]);
@@ -331,7 +330,7 @@ export async function POST(
       where: { id: taskId },
       create: {
         id: taskId,
-        ownerId: teacher.userId,
+        ownerId: teacher.contentOwnerId,
         courseId,
         notebookId: notebook.id,
         taskType: 'teacher_mind_map_generation',
@@ -354,7 +353,7 @@ export async function POST(
     });
     after(() =>
       runMindMapGeneration({
-        ownerId: teacher.userId,
+        userId: teacher.userId,
         courseId,
         taskId,
         requestUrl: request.url,

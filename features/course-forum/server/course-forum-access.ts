@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/server/prisma';
 import { requireUserId } from '@/lib/server/api-auth';
 import {
-  findCourseAccessRole,
+  findCourseInstructionRole,
   type CourseAccessRole,
 } from '@/lib/server/repositories/course-enrollment-repository';
 import { reconcileSpeedupCourseMembershipsIfAvailable } from '@/lib/server/speedup-course-provisioning';
@@ -49,7 +49,7 @@ export async function requireCourseForumAccess(courseId: string): Promise<Course
   if (auth.response) return { ok: false, response: auth.response };
 
   await reconcileSpeedupCourseMembershipsIfAvailable(auth.userId, { maxAgeMs: 15_000 });
-  const accessRole = await findCourseAccessRole(prisma, auth.userId, courseId);
+  const accessRole = await findCourseInstructionRole(prisma, auth.userId, courseId);
   if (!accessRole) {
     return {
       ok: false,

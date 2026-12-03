@@ -49,6 +49,7 @@ function harness({
   const calls = { transactions: 0, progress: 0, jobs: 0, grades: 0, gamePoints: 0 };
   const rewarded = new Set();
   const tx = {
+    $executeRaw: async () => 1,
     notebookProblemAttempt: {
       findFirst: async ({ where }) =>
         [...rows.values()].find(
@@ -130,7 +131,7 @@ function harness({
     '@/lib/server/prisma-json': { toPrismaJson: (value) => value },
     '@/lib/problem-bank': schemas,
     '@/lib/server/repositories/course-enrollment-repository': {
-      findCourseAccessRole: async () => (claimedTeacher ? 'owner' : 'enrolled'),
+      findCourseInstructionRole: async () => (claimedTeacher ? 'owner' : 'enrolled'),
     },
     '@/lib/server/store-course-layers': { problemLayerWhere: async () => ({}) },
     '@/lib/server/problem-attempt-memory-signals': {

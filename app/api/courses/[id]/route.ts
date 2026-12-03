@@ -8,7 +8,7 @@ import { pickStableCourseAvatarUrl } from '@/lib/constants/course-avatars';
 import { getCoursePublishBlockReasonFromFlags } from '@/lib/utils/course-publish';
 import {
   type CourseAccessRole,
-  findCourseAccessRole,
+  findCourseAccess,
   withCourseEnrollmentSchemaFallback,
 } from '@/lib/server/repositories/course-enrollment-repository';
 import {
@@ -57,6 +57,7 @@ type CourseDetailRow = {
   ownerName: string | null;
   ownerEmail: string | null;
   accessRole: CourseAccessRole | null;
+  assistant: boolean;
 };
 
 declare global {
@@ -69,8 +70,8 @@ function courseDetailFlights() {
 }
 
 async function readCourseDetail(userId: string, courseId: string): Promise<CourseDetailRow | null> {
-  const accessRole = await findCourseAccessRole(prisma, userId, courseId);
-  if (!accessRole) return null;
+  const access = await findCourseAccess(prisma, userId, courseId);
+  if (!access) return null;
   // Resolve Speedup-backed access first so inactive external memberships cannot
   // use a stale enrollment or historical owner id to reopen the course.
   const rows = await withCourseEnrollmentSchemaFallback(
@@ -81,7 +82,8 @@ async function readCourseDetail(userId: string, courseId: string): Promise<Cours
           course.*,
           owner."name" AS "ownerName",
           owner."email" AS "ownerEmail",
-          ${accessRole}::text AS "accessRole"
+          ${access.role}::text AS "accessRole",
+          ${access.assistant}::boolean AS "assistant"
         FROM "Course" AS course
         INNER JOIN "User" AS owner ON owner."id" = course."ownerId"
         WHERE course."id" = ${courseId}

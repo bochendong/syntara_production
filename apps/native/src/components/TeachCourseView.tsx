@@ -36,11 +36,13 @@ type Tab = ManagedContentKind | 'rules' | 'students' | 'assistants' | 'applicati
 export function TeachCourseView({
   courseId,
   initialTab = 'notes',
+  managesAssistants = true,
   onBack,
   onCourseChanged,
 }: {
   courseId: string;
   initialTab?: Tab;
+  managesAssistants?: boolean;
   onBack: () => void;
   onCourseChanged?: () => Promise<void> | void;
 }) {
@@ -104,6 +106,7 @@ export function TeachCourseView({
   const current = loaded?.filter === filter ? loaded : null;
   const publication = loaded?.publication;
   const pending = loaded?.applications?.total;
+  const canManageContent = publication?.canManageContent ?? Boolean(publication?.canEditProfile);
 
   useEffect(() => {
     let cancelled = false;
@@ -136,8 +139,8 @@ export function TeachCourseView({
         .catch(() => {});
   }, [courseId]);
   useEffect(() => {
-    if (publication?.canEditProfile) loadCounts();
-  }, [publication?.canEditProfile, loadCounts]);
+    if (canManageContent) loadCounts();
+  }, [canManageContent, loadCounts]);
 
   const review = async (id: string, decision: 'approved' | 'rejected') => {
     if (busy) return;
@@ -157,7 +160,6 @@ export function TeachCourseView({
     }
   };
 
-  const canManageContent = Boolean(publication?.canEditProfile);
   const activeTab: Tab = canManageContent || tab === 'students' ? tab : 'applications';
   const tabs: Array<{ id: Tab; label: string; count?: number }> = [
     ...(canManageContent
@@ -165,7 +167,7 @@ export function TeachCourseView({
           { id: 'notes' as const, label: '笔记', count: counts.notes },
           { id: 'problems' as const, label: '题库', count: counts.problems },
           { id: 'rules' as const, label: 'AI 规则' },
-          { id: 'assistants' as const, label: '课程助教' },
+          ...(managesAssistants ? [{ id: 'assistants' as const, label: '课程助教' }] : []),
         ]
       : []),
     { id: 'students', label: '课程学生' },
@@ -249,47 +251,49 @@ export function TeachCourseView({
                   上传
                 </button>
               ) : null}
-              <div className="tcv-menu" ref={menuRef}>
-                <button
-                  type="button"
-                  className="tcv-ghost tcv-icon-button"
-                  aria-label="更多"
-                  aria-expanded={menuOpen}
-                  onClick={() => setMenuOpen(!menuOpen)}
-                >
-                  <MoreHorizontal size={18} aria-hidden />
-                </button>
-                {menuOpen ? (
-                  <div className="tcv-menu-list" role="menu">
-                    {publication.canEditProfile ? (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setMenuOpen(false);
-                          setEditingProfile(true);
-                        }}
-                      >
-                        <UserRoundPen size={16} aria-hidden />
-                        编辑课程资料
-                      </button>
-                    ) : null}
-                    {publication.canPublish ? (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setMenuOpen(false);
-                          setPublishing(true);
-                        }}
-                      >
-                        <Store size={16} aria-hidden />
-                        {publication.listed ? '商城与加入设置' : '上架到商城'}
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
+              {(publication.canEditProfile || publication.canPublish) && (
+                <div className="tcv-menu" ref={menuRef}>
+                  <button
+                    type="button"
+                    className="tcv-ghost tcv-icon-button"
+                    aria-label="更多"
+                    aria-expanded={menuOpen}
+                    onClick={() => setMenuOpen(!menuOpen)}
+                  >
+                    <MoreHorizontal size={18} aria-hidden />
+                  </button>
+                  {menuOpen ? (
+                    <div className="tcv-menu-list" role="menu">
+                      {publication.canEditProfile ? (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            setEditingProfile(true);
+                          }}
+                        >
+                          <UserRoundPen size={16} aria-hidden />
+                          编辑课程资料
+                        </button>
+                      ) : null}
+                      {publication.canPublish ? (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            setPublishing(true);
+                          }}
+                        >
+                          <Store size={16} aria-hidden />
+                          {publication.listed ? '商城与加入设置' : '上架到商城'}
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </div>
           ) : null}
         </header>

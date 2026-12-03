@@ -416,7 +416,7 @@ function courseAgentInstructions(args: {
   return [
     isStudent
       ? `你是 ${args.access.course.name} 的学生课程助理。当前用户是已选修这门课的学生。`
-      : `你是 ${args.access.course.name} 的教师端课程助理。当前用户是这门课的课程 owner。`,
+      : `你是 ${args.access.course.name} 的教师端课程助理。当前用户有这门课的教学权限。`,
     '',
     isStudent
       ? '你的职责：结合老师已开放的课程笔记本和当前学生自己的学习记录，提供清晰、耐心、因材施教的中文辅导。可以讲概念、步骤和例子，也可以帮助学生查看自己的近期提问、学习状态与日历。'

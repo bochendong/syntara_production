@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireUserId } from '@/lib/server/api-auth';
 import { safeRoute } from '@/lib/server/json-error-response';
 import { prisma } from '@/lib/server/prisma';
-import { findCourseAccessRole } from '@/lib/server/repositories/course-enrollment-repository';
-import { requireTeacher } from '@/lib/server/teacher-auth';
+import { findCourseInstructionRole } from '@/lib/server/repositories/course-enrollment-repository';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 import { extractAssignmentFile } from '@/lib/server/course-assignment-review';
 
 export const runtime = 'nodejs';
@@ -14,7 +14,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     const auth = await requireUserId({ ensureFallbackUser: false });
     if ('response' in auth) return auth.response;
     const { id: courseId } = await context.params;
-    const role = await findCourseAccessRole(prisma, auth.userId, courseId);
+    const role = await findCourseInstructionRole(prisma, auth.userId, courseId);
     if (!role) return NextResponse.json({ error: 'Course not found' }, { status: 404 });
     const [course, assignments] = await Promise.all([
       prisma.course.findUnique({
@@ -81,10 +81,10 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   return safeRoute(async () => {
-    const auth = await requireTeacher();
-    if ('response' in auth) return auth.response;
     const { id: courseId } = await context.params;
-    if ((await findCourseAccessRole(prisma, auth.userId, courseId)) !== 'owner') {
+    const auth = await requireCourseTeacher(courseId);
+    if ('response' in auth) return auth.response;
+    if ((await findCourseInstructionRole(prisma, auth.userId, courseId)) !== 'owner') {
       return NextResponse.json({ error: 'Course not found' }, { status: 404 });
     }
     const form = await request.formData();

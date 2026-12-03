@@ -4,8 +4,7 @@ import { z } from 'zod';
 
 import { safeRoute } from '@/lib/server/json-error-response';
 import { prisma } from '@/lib/server/prisma';
-import { requireTeacher } from '@/lib/server/teacher-auth';
-import { teacherCourseAccessWhere } from '@/lib/server/external-course-access';
+import { requireCourseTeacher } from '@/lib/server/teacher-auth';
 import { phoneLastFour } from '@/lib/profile/phone';
 
 const updateProgressLimitSchema = z.object({
@@ -15,11 +14,11 @@ const updateProgressLimitSchema = z.object({
 
 export async function GET(_request: Request, context: { params: Promise<{ courseId: string }> }) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher();
-    if ('response' in teacher) return teacher.response;
     const { courseId } = await context.params;
+    const teacher = await requireCourseTeacher(courseId);
+    if ('response' in teacher) return teacher.response;
     const course = await prisma.course.findFirst({
-      where: { id: courseId, ...teacherCourseAccessWhere(teacher.userId) },
+      where: { id: courseId },
       select: {
         id: true,
         name: true,
@@ -82,15 +81,15 @@ export async function GET(_request: Request, context: { params: Promise<{ course
 
 export async function PATCH(request: Request, context: { params: Promise<{ courseId: string }> }) {
   return safeRoute(async () => {
-    const teacher = await requireTeacher();
-    if ('response' in teacher) return teacher.response;
     const { courseId } = await context.params;
+    const teacher = await requireCourseTeacher(courseId);
+    if ('response' in teacher) return teacher.response;
     const parsed = updateProgressLimitSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json({ error: 'Invalid progress limit' }, { status: 400 });
     }
     const course = await prisma.course.findFirst({
-      where: { id: courseId, ...teacherCourseAccessWhere(teacher.userId) },
+      where: { id: courseId },
       select: {
         id: true,
         externalBinding: { select: { id: true } },
