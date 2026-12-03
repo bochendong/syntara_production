@@ -82,12 +82,10 @@ type View =
 export function TeachPage({
   onBack,
   mode = 'teaching',
-  onJoinClass,
   onCourseChanged,
 }: {
   onBack: () => void;
   mode?: 'teaching' | 'classroom';
-  onJoinClass?: () => void;
   onCourseChanged?: () => Promise<void> | void;
 }) {
   const [view, setView] = useState<View>({ kind: 'home' });
@@ -131,7 +129,6 @@ export function TeachPage({
     return (
       <ClassroomHomeView
         onBack={onBack}
-        onJoinClass={onJoinClass}
         onOpenClass={(classId) => setView({ kind: 'class', classId })}
       />
     );
@@ -140,7 +137,6 @@ export function TeachPage({
       onBack={onBack}
       onOpenCourse={(courseId, initialTab) => setView({ kind: 'course', courseId, initialTab })}
       onOpenClaim={() => setView({ kind: 'claim' })}
-      onOpenClass={(classId) => setView({ kind: 'class', classId })}
       onCourseChanged={onCourseChanged}
     />
   );
@@ -153,13 +149,11 @@ function TeachHomeView({
   onBack,
   onOpenCourse,
   onOpenClaim,
-  onOpenClass,
   onCourseChanged,
 }: {
   onBack: () => void;
   onOpenCourse: (courseId: string, initialTab?: 'students') => void;
   onOpenClaim: () => void;
-  onOpenClass: (classId: string) => void;
   onCourseChanged?: () => Promise<void> | void;
 }) {
   const { data, error, reload } = usePolled<TeachHome>(getTeachHome, 30_000);
@@ -167,8 +161,6 @@ function TeachHomeView({
   const [releasing, setReleasing] = useState<TeachHome['courses'][number] | null>(null);
   const [releaseBusy, setReleaseBusy] = useState(false);
   const [releaseError, setReleaseError] = useState('');
-  const [openingClass, setOpeningClass] = useState<string | null>(null);
-  const [classError, setClassError] = useState('');
   const [courseSettings, setCourseSettings] = useState<{
     course: TeachHome['courses'][number];
     anchor: HTMLButtonElement;
@@ -189,21 +181,6 @@ function TeachHomeView({
       setReleaseBusy(false);
     }
   };
-  const enterClass = async (course: TeachHome['courses'][number]) => {
-    setClassError('');
-    if (course.currentClass?.mine) {
-      onOpenClass(course.currentClass.id);
-      return;
-    }
-    setOpeningClass(course.id);
-    try {
-      onOpenClass((await openTeachClass(course.id)).classId);
-    } catch (cause) {
-      setClassError(cause instanceof Error ? cause.message : '打开班级失败');
-    } finally {
-      setOpeningClass(null);
-    }
-  };
   useEffect(() => {
     if (!data || data.courses.length || autoClaimShown) return;
     autoClaimShown = true;
@@ -221,9 +198,9 @@ function TeachHomeView({
           </button>
         </header>
         {error ? <p className="phone-page-error">{error}</p> : null}
-        {releaseError || classError ? (
+        {releaseError ? (
           <p className="phone-page-error" role="alert">
-            {releaseError || classError}
+            {releaseError}
           </p>
         ) : null}
         {!data && !error ? <GlassSkeletonRows rows={4} height={54} /> : null}
@@ -249,16 +226,6 @@ function TeachHomeView({
                   course.avatarUrl,
                 );
                 const scene = profileThemeForAvatar(avatar)?.backgroundUrl;
-                const current = course.currentClass;
-                const canEnterClass = current ? current.mine : course.listed;
-                const classHint =
-                  current && !current.mine
-                    ? '本学期由其他老师带'
-                    : !current && !course.listed
-                      ? '发布课程后可上课'
-                      : current
-                        ? '打开本学期班级'
-                        : '开设本学期班级';
                 return (
                   <article
                     key={course.id}
@@ -360,17 +327,6 @@ function TeachHomeView({
                             管理
                             <ChevronRight size={15} aria-hidden />
                           </button>
-                          <button
-                            type="button"
-                            className="tp-course-card-open tp-course-card-classroom"
-                            aria-label={`上课：${courseLabel(course)}`}
-                            title={classHint}
-                            disabled={!canEnterClass || Boolean(openingClass)}
-                            onClick={() => void enterClass(course)}
-                          >
-                            <Radio size={14} aria-hidden />
-                            {openingClass === course.id ? '正在打开…' : '上课'}
-                          </button>
                         </div>
                       </div>
                     </div>
@@ -446,17 +402,14 @@ function TeachHomeView({
 
 function ClassroomHomeView({
   onBack,
-  onJoinClass,
   onOpenClass,
 }: {
   onBack: () => void;
-  onJoinClass?: () => void;
   onOpenClass: (classId: string) => void;
 }) {
   const { data, error } = usePolled<TeachHome>(getTeachHome, 30_000);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
-  const publishedCourses = data?.courses.filter((course) => course.listed) ?? [];
   return (
     <PhonePage title="上课" overlay largeTitle onBack={onBack}>
       <div className="tp-page">
@@ -466,11 +419,6 @@ function ClassroomHomeView({
         </header>
         <div className="tp-courses-heading">
           <h2>我的班级</h2>
-          {onJoinClass ? (
-            <button type="button" className="tp-course-card-publish" onClick={onJoinClass}>
-              输入课堂码 / 班级码
-            </button>
-          ) : null}
         </div>
         {error || actionError ? (
           <p className="phone-page-error" role="alert">
@@ -478,16 +426,16 @@ function ClassroomHomeView({
           </p>
         ) : null}
         {!data && !error ? <GlassSkeletonRows rows={4} height={54} /> : null}
-        {data && !publishedCourses.length ? (
+        {data && !data.courses.length ? (
           <PhoneEmpty
             title="暂无可开班的课程"
             hint="发布课程或由管理员分配已发布的课程后，可以在这里开班。"
           />
         ) : null}
         <div className="tp-course-grid">
-          {publishedCourses.map((course) => {
+          {data?.courses.map((course) => {
             const current = course.currentClass;
-            const blocked = Boolean(current && !current.mine);
+            const canOpen = current ? current.mine : course.listed;
             return (
               <article key={course.id} className="tp-course-card" aria-label={courseLabel(course)}>
                 <div className="tp-course-card-head">
@@ -505,17 +453,23 @@ function ClassroomHomeView({
                   <span className={current?.mine ? 'tp-course-state is-ready' : 'tp-course-state'}>
                     {current?.liveSessionId && current.mine
                       ? '上课中'
-                      : blocked
+                      : current && !current.mine
                         ? '本学期由其他老师带'
                         : current
                           ? '本学期已开班'
-                          : '本学期未开班'}
+                          : course.listed
+                            ? '本学期未开班'
+                            : '发布课程后可开班'}
                   </span>
                   <button
                     type="button"
                     className="tp-course-card-open"
-                    disabled={blocked || Boolean(busy)}
+                    disabled={!canOpen || Boolean(busy)}
                     onClick={async () => {
+                      if (current) {
+                        onOpenClass(current.id);
+                        return;
+                      }
                       setBusy(course.id);
                       setActionError('');
                       try {

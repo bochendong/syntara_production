@@ -134,12 +134,12 @@ function AuthenticatedApp({
     | 'profile'
     | 'store'
     | 'teach'
-    | 'student-classroom'
+    | 'classroom'
     | 'admin'
     | 'game'
     | null
   >(null);
-  const classroom = useClassroomState(studentClassroomEnabled, globalPage === 'student-classroom');
+  const classroom = useClassroomState(studentClassroomEnabled, globalPage === 'classroom');
   const refreshClassroom = classroom.refresh;
   const [dismissedClassroomId, setDismissedClassroomId] = useState<string | null>(null);
   // 从「上课中」胶囊进来时直接打开那节课。
@@ -489,7 +489,7 @@ function AuthenticatedApp({
       if (selectedCourseId !== courseId || surface === 'launch' || surface === 'general') {
         openCourse(courseId);
         // 做题弹窗盖在课堂页上，关掉要回到课堂页。
-        setGlobalPage('student-classroom');
+        setGlobalPage('classroom');
       }
       setWorkspace(loaded);
       startPractice(
@@ -503,7 +503,7 @@ function AuthenticatedApp({
   const minimizePractice = () => {
     setPracticeMinimized(true);
     practiceSession?.onReturn?.();
-    if (globalPage === 'student-classroom') void refreshClassroom();
+    if (globalPage === 'classroom') void refreshClassroom();
   };
   const practiceExpanded = practiceSession !== null && !practiceMinimized;
 
@@ -720,9 +720,7 @@ function AuthenticatedApp({
     active:
       globalPage === 'profile'
         ? 'settings'
-        : globalPage === 'student-classroom'
-          ? 'classroom'
-          : (globalPage ?? (showingBank ? 'problem-banks' : 'chat')),
+        : (globalPage ?? (showingBank ? 'problem-banks' : 'chat')),
     onOpenProblemBanks: () => {
       cancelPendingNavigation();
       setGlobalPage('problem-banks');
@@ -734,11 +732,11 @@ function AuthenticatedApp({
     onOpenGame: phoneLayout ? undefined : openGame,
     gameHint: gameStudy.hint,
     onOpenSettings: () => setGlobalPage('profile'),
-    // 老师从「教学」卡片进入班级；学生保留独立的上课入口。
-    onOpenClassroom: studentClassroomEnabled
+    onOpenClassroom: classroomEnabled
       ? () => {
+          cancelPendingNavigation();
           setClassroomTarget(null);
-          setGlobalPage('student-classroom');
+          setGlobalPage('classroom');
         }
       : undefined,
     onOpenTeach:
@@ -945,7 +943,9 @@ function AuthenticatedApp({
                   await refreshWorkspace();
                 }}
               />
-            ) : globalPage === 'student-classroom' ? (
+            ) : globalPage === 'classroom' && canTeach ? (
+              <TeachPage key="classroom" mode="classroom" onBack={() => setGlobalPage(null)} />
+            ) : globalPage === 'classroom' ? (
               <StudentClassroomPage
                 courses={launchCourses}
                 state={classroom.state}
@@ -1003,7 +1003,7 @@ function AuthenticatedApp({
         ) : null}
 
         {studentClassroomEnabled &&
-        globalPage !== 'student-classroom' &&
+        globalPage !== 'classroom' &&
         !practiceExpanded &&
         classroom.state.sessions[0]?.id !== dismissedClassroomId ? (
           <ClassroomLiveBadge
@@ -1012,7 +1012,7 @@ function AuthenticatedApp({
             onDismiss={() => setDismissedClassroomId(classroom.state.sessions[0]?.id ?? null)}
             onOpen={() => {
               setClassroomTarget(classroom.state.sessions[0]?.id ?? null);
-              setGlobalPage('student-classroom');
+              setGlobalPage('classroom');
             }}
           />
         ) : null}

@@ -103,7 +103,7 @@ export function AppNavigationRail({
         <button
           type="button"
           aria-label="上课"
-          title="上课和加入课堂"
+          title="上课"
           aria-current={active === 'classroom' ? 'page' : undefined}
           onClick={onOpenClassroom}
         >

@@ -24,7 +24,7 @@ export type AppNavigation = {
   /** 提示过「去玩一把」但还没去：游戏入口上留一个小点。 */
   gameHint?: boolean;
   onOpenSettings: () => void;
-  /** 输课堂码 / 班级码。手机上没有（undefined）。 */
+  /** 老师打开班级，学生进入课堂。手机上没有（undefined）。 */
   onOpenClassroom?: () => void;
   /** 老师的「教学」页。不能开班的账号和手机上没有（undefined）。 */
   onOpenTeach?: () => void;
