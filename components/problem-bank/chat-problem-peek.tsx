@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ReadonlyCodeTemplate } from '@/lib/problem-bank/readonly-code-template';
+import { highlightCode } from './code-answer-editor';
 import { Loader2 } from 'lucide-react';
 import { CodeProblemStatement } from '@/components/problem-bank/code-problem-statement';
 import { renderProblemContentStem } from '@/components/problem-bank/course-problem-bank-helpers';
@@ -37,7 +39,6 @@ const noop = () => undefined;
 
 /** 只读题面：题干、选项、表格、代码要求、图。大题逐问展开。 */
 function ReadonlyStatement({ content }: { content: PeekContent }) {
-  const starterCode = content.type === 'code' ? content.template || content.starterCode : null;
   if (content.type === 'multipart') {
     return (
       <div className="grid gap-3">
@@ -72,13 +73,8 @@ function ReadonlyStatement({ content }: { content: PeekContent }) {
           }
         />
       )}
-      {starterCode?.trim() ? (
-        <pre
-          aria-label="题目给定代码"
-          className="min-w-0 max-w-full overflow-x-auto rounded-lg bg-slate-50 p-3 text-xs dark:bg-slate-800"
-        >
-          <code>{starterCode}</code>
-        </pre>
+      {content.type === 'code' ? (
+        <ReadonlyCodeTemplate content={content} highlight={highlightCode} />
       ) : null}
       {content.type === 'choice' ? (
         <ol className="grid gap-1.5">

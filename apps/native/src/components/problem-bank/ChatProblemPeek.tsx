@@ -2,7 +2,12 @@ import type { LocalProblem } from '../../domain/models';
 import { NativeTableAnswer } from './native-table-answer';
 import { ProblemChoices, ProblemStatement } from './problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
-import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
+import { ReadonlyCodeTemplate } from '../../../../../lib/problem-bank/readonly-code-template';
+import { highlightCode } from './code-answer-editor';
+import type {
+  NotebookProblemPublicCode,
+  NotebookProblemPublicTable,
+} from '../../../../../lib/problem-bank/schema';
 import type { NotebookProblemPublicContent } from './types';
 import './chat-problem-peek.css';
 
@@ -16,14 +21,14 @@ const noop = () => undefined;
 /** 一份题面（整题或大题里的一问）：题干、选项、表格、代码要求、图。 */
 function ReadonlyContent({ problem, content }: { problem: LocalProblem; content: ContentRecord }) {
   const options = records(content.options);
-  const starterCode = content.type === 'code' ? content.template || content.starterCode : null;
   return (
     <>
       <ProblemStatement content={content} />
-      {typeof starterCode === 'string' && starterCode.trim() ? (
-        <pre aria-label="题目给定代码">
-          <code>{starterCode}</code>
-        </pre>
+      {content.type === 'code' ? (
+        <ReadonlyCodeTemplate
+          content={content as unknown as NotebookProblemPublicCode}
+          highlight={highlightCode}
+        />
       ) : null}
       {content.type === 'table' ? (
         <NativeTableAnswer

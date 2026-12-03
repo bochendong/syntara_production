@@ -293,7 +293,7 @@
 
   .course-workspace.is-split:has(> .conversation-workspace .problem-chat-card) {
     --learning-rail-width: 0px;
-    --chat-reading-width: 1000px;
+    --question-reading-width: 1000px;
   }
 
   .course-workspace.is-split:has(> .conversation-workspace .problem-chat-card)
@@ -316,7 +316,7 @@
   }
 
   .course-workspace.is-split.is-split .message-stream {
-    width: min(var(--chat-reading-width), calc(100% - 48px));
+    width: min(var(--question-reading-width, var(--chat-reading-width)), calc(100% - 48px));
   }
 
   .course-workspace.is-split.is-split .conversation-composer-footer > * {
