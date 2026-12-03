@@ -687,7 +687,7 @@ function TeachClassView({
 }) {
   const load = useCallback(() => getTeachClass(classId), [classId]);
   const { data, setData, error, setError } = usePolled<TeachClass>(load, 20_000);
-  const [tab, setTab] = useState<ClassTab>('answers');
+  const [tab, setTab] = useState<ClassTab>('sessions');
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState('');
   const [importing, setImporting] = useState(false);
@@ -787,9 +787,9 @@ function TeachClassView({
   };
 
   const tabs: Array<{ id: ClassTab; label: string; count: number }> = [
+    { id: 'sessions', label: '课堂', count: data?.sessions.length ?? 0 },
     { id: 'answers', label: '答题', count: data?.problems.length ?? 0 },
     { id: 'people', label: '学生', count: roster.length },
-    { id: 'sessions', label: '课堂', count: data?.sessions.length ?? 0 },
   ];
 
   return (
