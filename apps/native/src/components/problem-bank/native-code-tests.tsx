@@ -3,7 +3,10 @@ import { createPortal } from 'react-dom';
 import { Check, Loader2, Play, X } from 'lucide-react';
 import type { NotebookCodeFile } from '../../../../../lib/problem-bank/schema';
 import { runPythonRowsInBrowser } from '../../../../../lib/client/browser-python';
-import { visibleCodeTests } from '../../../../../lib/problem-bank/visible-code-tests';
+import {
+  findServerTestCase,
+  visibleCodeTests,
+} from '../../../../../lib/problem-bank/visible-code-tests';
 import { highlightCode } from './code-answer-editor';
 import './native-code-tests.css';
 import { allPublicTestsPassed } from '../../data/public-test-gate';
@@ -76,11 +79,12 @@ export function NativeCodeTests({
         if (!result) throw new Error(`${label}暂时无法运行，请重试。`);
         const updates: Record<string, CaseResult> = {};
         for (const test of cases) {
-          const index = tests.indexOf(test) + 1;
-          const item = result.cases.find(
-            (value) => value.id === test.id || value.id.endsWith(`.test_visible_${index}`),
-          );
-          if (!item) throw new Error(result.feedback || `没有返回这项${label}的结果。`);
+          const item = findServerTestCase(result.cases, tests, tests.indexOf(test));
+          if (!item) {
+            throw new Error(
+              (!result.cases.length && result.feedback) || `无法匹配这项${label}的运行结果。`,
+            );
+          }
           updates[test.id] = {
             passed: item.passed,
             actual: item.detail ?? '',
@@ -121,11 +125,12 @@ export function NativeCodeTests({
       finished(updates);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);
-      report(
-        Object.fromEntries(
-          cases.map((test) => [test.id, { code: submittedCode, passed: false, actual: message }]),
-        ),
-      );
+      setResults((previous) => {
+        const next = { ...previous };
+        for (const test of cases) delete next[test.id];
+        return next;
+      });
+      onPublicTestResult?.(submittedCode, false);
       setError(message);
     } finally {
       setRunning([]);
