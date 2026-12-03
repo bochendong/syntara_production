@@ -207,9 +207,8 @@ export function SyntaraWorldLanding({
   googleTest?: boolean;
   onFallback: () => void;
 }) {
-  const loginHref = googleTest ? '/test?as=student' : '/login';
-  const teacherLoginHref = googleTest ? '/test?as=teacher' : null;
-  const loginLabel = googleTest ? '学生登录' : '开始学习';
+  const loginHref = googleTest ? '/test' : '/login';
+  const loginLabel = googleTest ? '登录 Syntara' : '开始学习';
   const loginHint = googleTest
     ? '测试版用 Google 账号登录。老师可在「教学」里认领课程。'
     : '用 SpeedUp 账号登录，再从课程页进入 Syntara。';
@@ -539,13 +538,8 @@ export function SyntaraWorldLanding({
             下载桌面版
           </Link>
           <Link href={loginHref} className={landing.navLogin}>
-            {teacherLoginHref ? '学生登录' : '登录'}
+            登录
           </Link>
-          {teacherLoginHref ? (
-            <Link href={teacherLoginHref} className={`${landing.navLogin} ${s.hideNarrow}`}>
-              老师登录
-            </Link>
-          ) : null}
         </div>
       </header>
 
@@ -576,15 +570,9 @@ export function SyntaraWorldLanding({
               <Link href={loginHref} className={landing.primary}>
                 {loginLabel}
               </Link>
-              {teacherLoginHref ? (
-                <Link href={teacherLoginHref} className={landing.ghost}>
-                  老师登录
-                </Link>
-              ) : (
-                <button type="button" className={landing.ghost} onClick={() => goTo(1)}>
-                  先看看
-                </button>
-              )}
+              <button type="button" className={landing.ghost} onClick={() => goTo(1)}>
+                先看看
+              </button>
             </div>
             <p className={landing.loginHint}>{loginHint}</p>
           </div>
@@ -696,11 +684,6 @@ export function SyntaraWorldLanding({
               <Link href={loginHref} className={landing.primary}>
                 {loginLabel}
               </Link>
-              {teacherLoginHref ? (
-                <Link href={teacherLoginHref} className={landing.ghost}>
-                  老师登录
-                </Link>
-              ) : null}
             </div>
             <p className={landing.loginHint}>{loginHint}</p>
           </div>

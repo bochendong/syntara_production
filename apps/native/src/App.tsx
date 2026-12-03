@@ -5,11 +5,7 @@ import { syncCourseCalendar } from './data/calendar-sync';
 import { AppNavigationRail } from './components/AppNavigationRail';
 import { AppNavigationContext, type AppNavigation } from './components/app-navigation-context';
 import { browserApp, platformAvailable } from './data/browser-runtime';
-import {
-  loadNativeAuthSession,
-  subscribeNativeAuth,
-  type NativeAuthSession,
-} from './data/native-auth';
+import type { NativeAuthSession } from './data/native-auth';
 import { CreateCourseDialog } from './components/CreateCourseDialog';
 import { CoursePublishDialog } from './components/CoursePublishDialog';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -55,15 +51,9 @@ import { GameNudge, useGameStudy } from './components/GameNudge';
 import { gameStreakHint } from './lib/game-nudge';
 import { OnboardingCoach } from './components/OnboardingCoach';
 import { SpeedupPhoneDialog } from './components/SpeedupPhoneDialog';
-import { readLoginIntent } from './lib/login-intent';
 import { completeOnboardingStep, PLATFORM_TUTORIAL_COURSE_ID } from './lib/onboarding';
 import { guideCourseCreated } from './lib/onboarding-guide';
-import {
-  deleteNativeCourse,
-  editNativeCourse,
-  getTeachHome,
-  isAdminAccount,
-} from './data/platform-api-client';
+import { deleteNativeCourse, editNativeCourse } from './data/platform-api-client';
 import { readPlatformCourseMeta } from './lib/platform-course-meta';
 import { resolveNativeCourseAvatar } from './assets';
 import { marbleImages } from './lib/learning-action-marbles';
@@ -96,7 +86,11 @@ function courseMetaFor(courseId: string) {
   return readPlatformCourseMeta()[courseId];
 }
 
-function AuthenticatedApp() {
+function AuthenticatedApp({
+  accountRole,
+}: {
+  accountRole: NativeAuthSession['user']['role'] | null;
+}) {
   const avatarTheme = useAvatarTheme();
   const [creatingCourse, setCreatingCourse] = useState(false);
   const [managedCourse, setManagedCourse] = useState<{
@@ -130,49 +124,9 @@ function AuthenticatedApp() {
   const phoneLayout = usePhoneLayout();
   // 老师上课的课堂码入口：网页版、iPad、电脑 App 有，手机没有（手机不做题）。
   const classroomEnabled = classroomAvailable(phoneLayout);
-  // 「教学」入口只给能开班的账号（认领了课的老师、课程所属机构的成员等），手机上没有。
-  // 从「老师登录」进来的账号即使还没认领课也有入口，好去认领。
-  const teacherLogin = readLoginIntent() === 'teacher';
-  const [accountRole, setAccountRole] = useState<NativeAuthSession['user']['role'] | null>(null);
-  useEffect(() => {
-    let active = true;
-    const updateRole = (session: NativeAuthSession | null) => {
-      if (active) setAccountRole(session?.user.role ?? null);
-    };
-    const unsubscribe = subscribeNativeAuth(updateRole);
-    void loadNativeAuthSession()
-      .then(updateRole)
-      .catch(() => undefined);
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
-  const [canTeach, setCanTeach] = useState(false);
-  useEffect(() => {
-    if (!classroomEnabled) return;
-    let cancelled = false;
-    const unsubscribe = subscribeVisibleRefresh(async () => {
-      const home = await getTeachHome();
-      if (!cancelled) setCanTeach(teacherLogin || home.courses.length > 0);
-    });
-    return () => {
-      cancelled = true;
-      unsubscribe();
-    };
-  }, [classroomEnabled, teacherLogin]);
-  // 「管理」入口（测试服管理员控制台）只给管理员账号。
-  const [canAdmin, setCanAdmin] = useState(false);
-  useEffect(() => {
-    if (!platformAvailable()) return;
-    let cancelled = false;
-    void isAdminAccount().then((admin) => {
-      if (!cancelled) setCanAdmin(admin);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const canAdmin = accountRole === 'ADMIN';
+  const canTeach = accountRole === 'TEACHER' || canAdmin;
+  const studentClassroomEnabled = classroomEnabled && !canTeach;
   const compactLayout = useCompactLayout();
   const [globalPage, setGlobalPage] = useState<
     | 'problem-banks'
@@ -180,13 +134,12 @@ function AuthenticatedApp() {
     | 'profile'
     | 'store'
     | 'teach'
-    | 'classroom'
     | 'student-classroom'
     | 'admin'
     | 'game'
     | null
   >(null);
-  const classroom = useClassroomState(classroomEnabled, globalPage === 'student-classroom');
+  const classroom = useClassroomState(studentClassroomEnabled, globalPage === 'student-classroom');
   const refreshClassroom = classroom.refresh;
   const [dismissedClassroomId, setDismissedClassroomId] = useState<string | null>(null);
   // 从「上课中」胶囊进来时直接打开那节课。
@@ -355,7 +308,7 @@ function AuthenticatedApp() {
 
   const openRecentChat = async (courseId: string | null, conversationId: string) => {
     if (!courseId) {
-      if (browserApp || teacherLogin) openGeneralChat('', conversationId);
+      if (browserApp || canTeach) openGeneralChat('', conversationId);
       return;
     }
     if (!launchCourses.some((course) => course.id === courseId)) return;
@@ -516,16 +469,8 @@ function AuthenticatedApp() {
         course.id,
         requested && entry?.get('page') === 'notes' ? { page: 'notes' } : undefined,
       );
-    else if (browserApp || teacherLogin) setSurface('general');
-  }, [
-    loading,
-    surface,
-    launchCourses,
-    openRecentCourse,
-    openLinkedPractice,
-    teacherLogin,
-    globalPage,
-  ]);
+    else if (browserApp || canTeach) setSurface('general');
+  }, [loading, surface, launchCourses, openRecentCourse, openLinkedPractice, canTeach, globalPage]);
 
   // 老师在课上发的题：先把这门课和题同步到本机，再打开平常的做题弹窗。
   const openClassroomProblem = useCallback<ClassroomOpenProblem>(
@@ -563,12 +508,7 @@ function AuthenticatedApp() {
   const practiceExpanded = practiceSession !== null && !practiceMinimized;
 
   // 「去玩一把」：手机没有游戏，老师不提示；做题、上课和别的整页功能打开时先不打扰。
-  const gameAvailable =
-    !phoneLayout &&
-    !teacherLogin &&
-    accountRole !== 'TEACHER' &&
-    accountRole !== 'ADMIN' &&
-    (!browserApp || accountRole !== null);
+  const gameAvailable = !phoneLayout && !canTeach && (!browserApp || accountRole !== null);
   const gameNudgeBlocked =
     loading || practiceExpanded || globalPage !== null || classroom.state.sessions.length > 0;
   // 做完题、从游戏回来后重新问一次：连续学习天数、能领的限定奖励、免费单抽、待领积分。
@@ -795,13 +735,12 @@ function AuthenticatedApp() {
     gameHint: gameStudy.hint,
     onOpenSettings: () => setGlobalPage('profile'),
     // 老师从「教学」卡片进入班级；学生保留独立的上课入口。
-    onOpenClassroom:
-      classroomEnabled && !teacherLogin
-        ? () => {
-            setClassroomTarget(null);
-            setGlobalPage('student-classroom');
-          }
-        : undefined,
+    onOpenClassroom: studentClassroomEnabled
+      ? () => {
+          setClassroomTarget(null);
+          setGlobalPage('student-classroom');
+        }
+      : undefined,
     onOpenTeach:
       classroomEnabled && canTeach
         ? () => {
@@ -1006,16 +945,6 @@ function AuthenticatedApp() {
                   await refreshWorkspace();
                 }}
               />
-            ) : globalPage === 'classroom' ? (
-              <TeachPage
-                key="classroom"
-                mode="classroom"
-                onBack={() => setGlobalPage(null)}
-                onJoinClass={() => {
-                  setClassroomTarget(null);
-                  setGlobalPage('student-classroom');
-                }}
-              />
             ) : globalPage === 'student-classroom' ? (
               <StudentClassroomPage
                 courses={launchCourses}
@@ -1073,7 +1002,7 @@ function AuthenticatedApp() {
           </div>
         ) : null}
 
-        {classroomEnabled &&
+        {studentClassroomEnabled &&
         globalPage !== 'student-classroom' &&
         !practiceExpanded &&
         classroom.state.sessions[0]?.id !== dismissedClassroomId ? (
@@ -1099,8 +1028,12 @@ function AuthenticatedApp() {
           />
         ) : null}
 
-        {teacherLogin ? null : <OnboardingCoach courses={courses} />}
-        <SpeedupPhoneDialog courseCount={courses.length} />
+        {!canTeach && (
+          <>
+            <OnboardingCoach courses={courses} />
+            <SpeedupPhoneDialog courseCount={courses.length} />
+          </>
+        )}
 
         {toast ? <NativeToast title={toast} /> : null}
       </main>
@@ -1113,7 +1046,12 @@ function App() {
     <>
       <div className="native-window-drag-region" data-tauri-drag-region aria-hidden />
       <NativeAuthGate>
-        <AuthenticatedApp />
+        {(user) => (
+          <AuthenticatedApp
+            key={user ? `${user.id}:${user.role}` : 'preview'}
+            accountRole={user?.role ?? null}
+          />
+        )}
       </NativeAuthGate>
     </>
   );

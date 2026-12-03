@@ -58,7 +58,7 @@ if (
       if (real)
         line('运行完整 App；读取现有设备账号的测试服数据，保存、开课、提交及 AI 请求均被阻止。');
       for (const [label, href] of [
-        ['完整 App', '/test/app?as=teacher'],
+        ['完整 App', '/test/app'],
         ['打开测试服', `${status.stagingOrigin}/test/app`],
       ]) {
         const a = document.createElement('a');

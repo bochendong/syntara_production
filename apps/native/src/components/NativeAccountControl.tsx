@@ -42,7 +42,11 @@ function errorMessage(error: unknown): string {
   return String(error);
 }
 
-export function NativeAuthGate({ children }: { children: ReactNode }) {
+export function NativeAuthGate({
+  children,
+}: {
+  children: (user: NativeAuthSession['user'] | null) => ReactNode;
+}) {
   const [session, setSession] = useState<NativeAuthSession | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [sessionCheck, setSessionCheck] = useState(0);
@@ -202,7 +206,7 @@ export function NativeAuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (session || browserPreviewUnlocked) return children;
+  if (session || browserPreviewUnlocked) return children(session?.user ?? null);
 
   if (browserApp && error) {
     return (

@@ -3,12 +3,7 @@ import { NativeTestLogin } from './test-login';
 
 export const dynamic = 'force-dynamic';
 
-export default async function NativeTestPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ as?: string }>;
-}) {
+export default function NativeTestPage() {
   if (process.env.SYNTARA_APP_ENV !== 'staging') notFound();
-  const as = (await searchParams).as === 'teacher' ? 'teacher' : 'student';
-  return <NativeTestLogin initialAs={as} />;
+  return <NativeTestLogin />;
 }

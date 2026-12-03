@@ -43,7 +43,7 @@ try {
       ? 'UI 源码一致。'
       : `UI 有本地改动：${status.changedFiles.length} 个文件。请核对预览面板。`,
   );
-  console.log('完整 App（测试服数据，只读）：http://127.0.0.1:1422/test/app?as=teacher');
+  console.log('完整 App（测试服数据，只读）：http://127.0.0.1:1422/test/app');
   const child = spawn(
     'pnpm',
     ['exec', 'vite', '--host', '127.0.0.1', '--port', '1422', '--strictPort'],

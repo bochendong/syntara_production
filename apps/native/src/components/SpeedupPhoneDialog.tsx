@@ -5,7 +5,6 @@ import {
   saveSpeedupPhoneLast4,
   type SpeedupPhoneState,
 } from '../data/platform-api-client';
-import { readLoginIntent } from '../lib/login-intent';
 import { GlassSpinner } from './GlassLoadMore';
 import './speedup-phone.css';
 
@@ -24,7 +23,6 @@ export function SpeedupPhoneDialog({ courseCount }: { courseCount: number }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (readLoginIntent() === 'teacher') return;
     try {
       if (sessionStorage.getItem(LATER_KEY)) return;
     } catch {

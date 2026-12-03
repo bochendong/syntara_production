@@ -49,7 +49,6 @@ import {
   type TeachHome,
   type TeachImportClass,
 } from '../data/platform-api-client';
-import { readLoginIntent } from '../lib/login-intent';
 import { GlassSkeletonRows } from './GlassLoadMore';
 import { PhoneConfirm, PhoneEmpty, PhonePage } from './PhonePages';
 import { classSessionLabel } from '../lib/class-session-label';
@@ -206,7 +205,7 @@ function TeachHomeView({
     }
   };
   useEffect(() => {
-    if (!data || data.courses.length || autoClaimShown || readLoginIntent() !== 'teacher') return;
+    if (!data || data.courses.length || autoClaimShown) return;
     autoClaimShown = true;
     onOpenClaim();
   }, [data, onOpenClaim]);

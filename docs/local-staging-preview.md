@@ -6,7 +6,7 @@
 pnpm staging:preview
 ```
 
-固定入口：<http://127.0.0.1:1422/test/app?as=teacher>。运行的入口是测试服同一个
+固定入口：<http://127.0.0.1:1422/test/app>。运行的入口是测试服同一个
 `apps/native/src/App.tsx`，使用 `VITE_SYNTARA_WEB_APP=1` 和 staging channel；
 不安装演示课程，不替换课堂响应。前端改动可以通过 Vite 热更新查看。
 
@@ -27,7 +27,7 @@ SYNTARA_STAGING_PREVIEW_HOME_URL=http://localhost:3044/ pnpm staging:preview
 `src`、`public` 和 `index.html`，包括未提交及未跟踪文件；这不是完整构建哈希证明。
 每 30 秒及返回标签页时重新核对。部署变化或核对失败会明确提示。
 真实数据入口和 QA 演示使用各自页面，但**共享 localhost 的浏览器缓存**，不要把 QA
-数据导入完整 App。与远端测试服的 IndexedDB、界面偏好和登录意图各自独立。
+数据导入完整 App。与远端测试服的 IndexedDB 和界面偏好各自独立。
 
 ## 数据与写操作
 
