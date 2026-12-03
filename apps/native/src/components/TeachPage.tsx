@@ -57,15 +57,7 @@ import { TeachCourseView } from './TeachCourseView';
 import { SessionNameEditor, TeachSessionView } from './TeachSessionView';
 import { CoursePublishDialog } from './CoursePublishDialog';
 import { GlassMenu } from './CourseToolsMenu';
-import {
-  clock,
-  courseLabel,
-  Legend,
-  Marble,
-  problemName,
-  teachResultStatus,
-  usePolled,
-} from './teach-shared';
+import { clock, courseLabel, usePolled } from './teach-shared';
 
 /**
  * 「教学」页（网页版、iPad、电脑 App；手机没有）：老师的班级和上课。
@@ -610,7 +602,7 @@ function TeachClaimView({
   );
 }
 
-type ClassTab = 'answers' | 'people' | 'sessions';
+type ClassTab = 'people' | 'sessions';
 
 /** 学生头像：账号上有弹珠头像就用，没有就按 userId 固定挑一颗。 */
 function personAvatar(person: { userId: string; avatarUrl: string | null }) {
@@ -645,7 +637,6 @@ function TeachClassView({
   const [busy, setBusy] = useState('');
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState<TeachClass['sessions'][number] | null>(null);
-  const [chapterId, setChapterId] = useState('all');
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -661,20 +652,6 @@ function TeachClassView({
     }
   };
 
-  const chapters = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const problem of data?.problems ?? []) {
-      if (problem.chapter) map.set(problem.chapter.id, problem.chapter.name);
-    }
-    return [...map.entries()];
-  }, [data?.problems]);
-  const problems = useMemo(
-    () =>
-      (data?.problems ?? []).filter(
-        (problem) => chapterId === 'all' || problem.chapter?.id === chapterId,
-      ),
-    [chapterId, data?.problems],
-  );
   const progress = useMemo(
     () => new Map((data?.progress ?? []).map((row) => [`${row.userId}:${row.problemId}`, row])),
     [data?.progress],
@@ -765,7 +742,6 @@ function TeachClassView({
 
   const tabs: Array<{ id: ClassTab; label: string; count: number }> = [
     { id: 'sessions', label: '课堂', count: data?.sessions.length ?? 0 },
-    { id: 'answers', label: '答题', count: data?.problems.length ?? 0 },
     { id: 'people', label: '学生', count: students.length },
   ];
 
@@ -780,15 +756,15 @@ function TeachClassView({
     >
       <div className="tp-page tc-page">
         <header className="phone-large-head tc-head">
-          {data ? (
-            <img
-              className="tc-head-marble"
-              src={resolveNativeCourseAvatar(data.class.course.id, data.class.course.courseCode)}
-              alt=""
-            />
-          ) : null}
           <div className="tc-head-copy">
             <h1>{data ? courseLabel(data.class.course) : '班级'}</h1>
+            {data ? (
+              <img
+                className="tc-head-marble"
+                src={resolveNativeCourseAvatar(data.class.course.id, data.class.course.courseCode)}
+                alt=""
+              />
+            ) : null}
             {data ? (
               <span>
                 {data.class.course.courseCode ? `${data.class.course.name} · ` : ''}
@@ -865,7 +841,7 @@ function TeachClassView({
                 <strong>{students.length}</strong>
                 <small>学生</small>
               </button>
-              <button type="button" className="tc-stat" onClick={() => setTab('answers')}>
+              <div className="tc-stat">
                 <span className="tc-tube" aria-hidden>
                   <i style={{ width: `${summary.done}%` }} />
                 </span>
@@ -874,7 +850,7 @@ function TeachClassView({
                   <em>%</em>
                 </strong>
                 <small>完成 · 对 {summary.passed}%</small>
-              </button>
+              </div>
               <button type="button" className="tc-stat" onClick={() => setTab('sessions')}>
                 <span className="tc-stat-icon" aria-hidden>
                   {live ? <span className="tc-live-dot" /> : <Radio size={16} />}
@@ -898,122 +874,6 @@ function TeachClassView({
                 </button>
               ))}
             </div>
-
-            {tab === 'answers' ? (
-              <section role="tabpanel" aria-label="答题">
-                {students.length && chapters.length ? (
-                  <div className="tc-chips">
-                    <button
-                      type="button"
-                      aria-pressed={chapterId === 'all'}
-                      onClick={() => setChapterId('all')}
-                    >
-                      全部
-                    </button>
-                    {chapters.map(([id, name]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={chapterId === id}
-                        onClick={() => setChapterId(id)}
-                      >
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-                {students.length && problems.length ? (
-                  <div className="tc-card tc-grid-card">
-                    <div className="tc-grid-scroll">
-                      <table className="tc-grid">
-                        <thead>
-                          <tr>
-                            <th className="tc-grid-name">
-                              <span>{students.length} 人</span>
-                            </th>
-                            {problems.map((problem) => {
-                              const passed = students.filter(
-                                (person) =>
-                                  progress.get(`${person.userId}:${problem.id}`)?.status ===
-                                  'passed',
-                              ).length;
-                              const rate = percent(passed, students.length);
-                              return (
-                                <th
-                                  key={problem.id}
-                                  title={`${problemName(problem)} · 做对 ${passed}/${students.length}`}
-                                >
-                                  <span className="tc-col-num">{problem.number ?? '·'}</span>
-                                  <span className="tc-col-rate" aria-hidden>
-                                    <i style={{ height: `${Math.max(rate, passed ? 8 : 0)}%` }} />
-                                  </span>
-                                </th>
-                              );
-                            })}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {students.map((student) => {
-                            const done = problems.filter((problem) =>
-                              progress.has(`${student.userId}:${problem.id}`),
-                            ).length;
-                            return (
-                              <tr key={student.userId}>
-                                <th className="tc-grid-name">
-                                  <span className="tc-person">
-                                    <img src={personAvatar(student)} alt="" />
-                                    <span>
-                                      <strong>{student.name}</strong>
-                                      <small>
-                                        {done}/{problems.length}
-                                      </small>
-                                    </span>
-                                  </span>
-                                </th>
-                                {problems.map((problem) => {
-                                  const row = progress.get(`${student.userId}:${problem.id}`);
-                                  const status = row?.status ?? 'none';
-                                  const previouslyIncorrect =
-                                    problem.type === 'multipart'
-                                      ? (row?.hasIncorrectAttempt ?? false)
-                                      : undefined;
-                                  return (
-                                    <td
-                                      key={problem.id}
-                                      title={`${problemName(problem)} · ${teachResultStatus(status, row?.attemptedCount, false, previouslyIncorrect).label}${
-                                        row ? ` · ${row.attemptedCount} 次` : ''
-                                      }`}
-                                    >
-                                      <Marble
-                                        status={status}
-                                        attempts={row?.attemptedCount}
-                                        previouslyIncorrect={previouslyIncorrect}
-                                        size={22}
-                                      />
-                                    </td>
-                                  );
-                                })}
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                    <Legend />
-                  </div>
-                ) : students.length ? (
-                  <PhoneEmpty
-                    title="这门课还没有题"
-                    hint="在课程的题库里加题后，这里按人按题显示。"
-                  />
-                ) : (
-                  <PhoneEmpty
-                    title="名单还是空的"
-                    hint="学生可以用课堂码进课，也可以用班级码进班。"
-                  />
-                )}
-              </section>
-            ) : null}
 
             {tab === 'people' ? (
               <section role="tabpanel" aria-label="学生">

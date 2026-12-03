@@ -899,7 +899,8 @@
   --tc-shadow: 0 1px 0 rgb(255 255 255 / 90%) inset, 0 12px 32px rgb(15 23 42 / 6%);
 }
 
-.tc-head {
+.phone-large-head.tc-head {
+  padding-left: 0;
   flex-wrap: nowrap;
   margin-bottom: 18px;
 }
@@ -916,7 +917,6 @@
 .tc-head-copy {
   display: flex;
   min-width: 0;
-  flex: 1;
   flex-direction: column;
   gap: 2px;
 }
@@ -934,6 +934,7 @@
 }
 
 .tc-start {
+  margin-left: auto;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -1102,11 +1103,14 @@
   color: var(--tp-ink);
   font: inherit;
   text-align: left;
+}
+
+button.tc-stat {
   cursor: pointer;
   transition: transform 160ms ease;
 }
 
-.tc-stat:hover {
+button.tc-stat:hover {
   transform: translateY(-1px);
 }
 
@@ -1218,134 +1222,12 @@
   box-shadow: 0 2px 8px rgb(15 23 42 / 10%);
 }
 
-/* 章节筛选 */
-.tc-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.tc-chips button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 32px;
-  border: 1px solid rgb(255 255 255 / 90%);
-  border-radius: 999px;
-  padding: 0 14px;
-  background: rgb(255 255 255 / 70%);
-  color: var(--tp-muted);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.tc-chips button[aria-pressed='true'] {
-  border-color: transparent;
-  background: #0f172a;
-  color: #fff;
-}
-
 .tc-card {
   overflow: hidden;
   margin-bottom: 20px;
   border-radius: var(--radius-lg);
 }
 
-/* 名单 × 题目 */
-.tc-grid-card {
-  padding-bottom: 12px;
-}
-
-.tc-grid-scroll {
-  max-height: 64vh;
-  overflow: auto;
-}
-
-.tc-grid {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 12px;
-}
-
-.tc-grid thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 12px 4px 8px;
-  background: rgb(255 255 255 / 94%);
-  color: var(--tp-muted);
-  font-weight: 600;
-  text-align: center;
-  backdrop-filter: blur(var(--glass-blur-sm));
-  -webkit-backdrop-filter: blur(var(--glass-blur-sm));
-}
-
-.tc-col-num {
-  display: block;
-  margin-bottom: 6px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* 每题一根竖着的小玻璃管：做对的比例 */
-.tc-col-rate {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  width: 8px;
-  height: 22px;
-  margin: 0 auto;
-  border-radius: 999px;
-  background: rgb(118 118 128 / 12%);
-}
-
-.tc-col-rate i {
-  position: absolute;
-  inset: auto 0 0;
-  border-radius: inherit;
-  background: var(--marble-green-mid);
-}
-
-.tc-grid td {
-  min-width: 34px;
-  padding: 6px 4px;
-  text-align: center;
-}
-
-.tc-grid tbody tr > * {
-  border-top: 1px solid rgb(15 23 42 / 5%);
-}
-
-.tc-grid tbody tr:hover > * {
-  background: rgb(var(--marble-blue-rgb) / 7%);
-}
-
-.tc-grid .tc-grid-name {
-  position: sticky;
-  left: 0;
-  z-index: 2;
-  width: 1%;
-  min-width: 170px;
-  padding: 6px 12px 6px 16px;
-  background: rgb(255 255 255 / 96%);
-  text-align: left;
-}
-
-.tc-grid thead .tc-grid-name {
-  z-index: 3;
-  vertical-align: bottom;
-  font-weight: 500;
-}
-
-.tc-person {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.tc-person img,
 .tc-person-row img {
   flex: none;
   width: 30px;
@@ -1355,7 +1237,6 @@
   filter: drop-shadow(0 2px 4px rgb(15 23 42 / 12%));
 }
 
-.tc-person > span,
 .tc-person-copy {
   display: flex;
   min-width: 0;
@@ -1363,7 +1244,6 @@
   gap: 1px;
 }
 
-.tc-person strong,
 .tc-person-copy strong {
   overflow: hidden;
   color: var(--tp-ink);
@@ -1373,7 +1253,6 @@
   white-space: nowrap;
 }
 
-.tc-person small,
 .tc-person-copy small {
   overflow: hidden;
   color: var(--tp-muted);
@@ -1381,10 +1260,6 @@
   font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.tc-grid-card .tp-legend {
-  padding-top: 12px;
 }
 
 /* 学生 */
@@ -1630,8 +1505,14 @@
   }
 }
 
+@media (max-width: 1279px) {
+  .phone-large-head.tc-head {
+    padding-top: 52px;
+  }
+}
+
 @media (max-width: 640px) {
-  .tc-head {
+  .phone-large-head.tc-head {
     flex-wrap: wrap;
   }
 
