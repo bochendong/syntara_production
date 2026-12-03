@@ -291,6 +291,16 @@
     --chat-reading-width: min(49vw, 800px);
   }
 
+  .course-workspace.is-split:has(> .conversation-workspace .chat-problem-peek-body) {
+    --learning-rail-width: 0px;
+    --chat-reading-width: 1000px;
+  }
+
+  .course-workspace.is-split:has(> .conversation-workspace .chat-problem-peek-body)
+    > .learning-float-stack {
+    display: none;
+  }
+
   .course-workspace.is-split:has(> .learning-float-stack):not(.is-learning-active)
     > .conversation-workspace
     > .conversation-content {

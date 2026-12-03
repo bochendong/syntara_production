@@ -1,9 +1,15 @@
+.chat-message-user:has(.chat-problem-peek-body),
+.chat-message-user:has(.chat-problem-peek-body) > div {
+  width: 100%;
+  max-width: 100%;
+}
+
 .chat-problem-peek-body {
   display: grid;
-  max-height: min(46vh, 460px);
+  max-height: min(62dvh, 640px);
   gap: 10px;
   overflow-y: auto;
-  padding: 10px 12px;
+  padding: 14px 16px;
   overflow-wrap: anywhere;
   text-align: left;
   min-width: 0;
