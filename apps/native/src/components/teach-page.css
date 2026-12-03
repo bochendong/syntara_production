@@ -981,6 +981,7 @@
 /* 概览：班级码 + 三个数 */
 .tc-overview {
   display: grid;
+  grid-auto-rows: 1fr;
   grid-template-columns: minmax(360px, 2.2fr) repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 20px;
