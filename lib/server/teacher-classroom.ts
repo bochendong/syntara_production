@@ -226,6 +226,7 @@ export async function listTeachableCourses(viewer: ClassroomViewer, db: DbClient
     : [];
   const statisticsByCourse = new Map(statistics.map((item) => [item.id, item]));
   return {
+    memberCountsIncludeAttendees: true,
     currentPeriod: {
       ...period,
       label: academicTermLabel(period.academicYear, period.academicTerm),

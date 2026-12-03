@@ -683,6 +683,7 @@ export function nativeClassroomAction(
 export type TeachAttemptStatus = 'pending' | 'passed' | 'failed' | 'partial' | 'error';
 
 export type TeachHome = {
+  memberCountsIncludeAttendees?: boolean;
   currentPeriod: { label: string };
   courses: Array<{
     id: string;

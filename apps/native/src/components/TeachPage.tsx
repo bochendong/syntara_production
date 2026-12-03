@@ -392,6 +392,30 @@ function TeachHomeView({
   );
 }
 
+function classStudents(roster: TeachClass['roster'], visitors: TeachClass['visitors']) {
+  const students = [
+    ...roster,
+    ...visitors.map((person) => ({ ...person, source: 'legacy-session' })),
+  ];
+  const ids = new Set<string>();
+  return students.filter(({ userId }) => {
+    if (ids.has(userId)) return false;
+    ids.add(userId);
+    return true;
+  });
+}
+
+/** Older servers only include classroom-code attendees in the class detail response. */
+function LegacyClassStudentCount({ classId }: { classId: string }) {
+  const load = useCallback(async () => {
+    const { roster, visitors } = await getTeachClass(classId);
+    return classStudents(roster, visitors ?? []).length;
+  }, [classId]);
+  const { data: count, error } = usePolled(load, 300_000);
+  if (count === null) return error ? '人数暂不可用' : '正在读取人数…';
+  return `${count} 位学生`;
+}
+
 function ClassroomHomeView({
   onBack,
   onOpenClass,
@@ -438,7 +462,15 @@ function ClassroomHomeView({
                   />
                   <div className="tp-course-card-title">
                     <h3>{courseLabel(course)}</h3>
-                    <p>{current ? `${current.memberCount} 位学生` : '课程班级'}</p>
+                    <p>
+                      {current && data.memberCountsIncludeAttendees ? (
+                        `${current.memberCount} 位学生`
+                      ) : current?.mine ? (
+                        <LegacyClassStudentCount key={current.id} classId={current.id} />
+                      ) : (
+                        '课程班级'
+                      )}
+                    </p>
                   </div>
                 </div>
                 <div className="tp-course-card-footer">
@@ -480,7 +512,13 @@ function ClassroomHomeView({
                   <div className="tp-past">
                     {course.pastClasses.map((past) => (
                       <button key={past.id} type="button" onClick={() => onOpenClass(past.id)}>
-                        {past.label} · {past.memberCount} 人<ChevronRight size={12} aria-hidden />
+                        {past.label} ·{' '}
+                        {data.memberCountsIncludeAttendees ? (
+                          `${past.memberCount} 位学生`
+                        ) : (
+                          <LegacyClassStudentCount classId={past.id} />
+                        )}
+                        <ChevronRight size={12} aria-hidden />
                       </button>
                     ))}
                   </div>
@@ -656,12 +694,8 @@ function TeachClassView({
     () => new Map((data?.progress ?? []).map((row) => [`${row.userId}:${row.problemId}`, row])),
     [data?.progress],
   );
-  // Older servers return classroom-code attendees separately from class members.
   const students = useMemo(
-    () => [
-      ...(data?.roster ?? []),
-      ...(data?.visitors ?? []).map((person) => ({ ...person, source: 'legacy-session' })),
-    ],
+    () => classStudents(data?.roster ?? [], data?.visitors ?? []),
     [data?.roster, data?.visitors],
   );
   const live = data?.sessions.find((session) => session.status === 'live');
