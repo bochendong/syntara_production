@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, X } from 'lucide-react';
 import { LANDING_MARBLE_ART } from '@/components/home/landing/marble-art';
 import { PROBLEM_COACH_CHIPS, type ProblemCoachMove } from '@/lib/problem-bank/problem-coach';
+import { ChatProblemPeek } from './chat-problem-peek';
 import { cn } from '@/lib/utils';
 
 type CoachLocale = 'zh-CN' | 'en-US';
@@ -197,24 +198,26 @@ export function ProblemAiAskMenu({
   );
 }
 
-/** 主聊天里的题目小卡：输入框上方可移除，用户消息上方只展示；onOpen 时点一下看原题。 */
 export function ProblemChatCard({
   title,
   onRemove,
-  onOpen,
+  courseId,
+  problemId,
   className,
 }: {
   title: string;
   onRemove?: () => void;
-  onOpen?: () => void;
+  courseId?: string;
+  problemId: string;
   className?: string;
 }) {
+  const [open, setOpen] = useState(false);
   const body = (
     <>
       <img src={LANDING_MARBLE_ART.purple.src} alt="" className="size-6 shrink-0 rounded-full" />
       <span className="grid min-w-0 pr-1 text-left">
         <small className="text-[10.5px] leading-tight font-semibold text-violet-600 dark:text-violet-300">
-          {onOpen ? '正在做的题 · 点开看原题' : '正在做的题'}
+          {courseId ? (open ? '收起原题' : '正在做的题 · 点开看原题') : '正在做的题'}
         </small>
         <strong className="truncate text-[13px] leading-snug font-semibold text-slate-900 dark:text-slate-50">
           {title}
@@ -223,36 +226,37 @@ export function ProblemChatCard({
     </>
   );
   return (
-    <span
-      title={title}
-      className={cn(
-        'inline-flex max-w-full min-w-0 items-center gap-2 rounded-xl border border-violet-200/80 bg-white/80 py-1 pr-1.5 pl-1 text-left shadow-[0_6px_18px_rgba(15,23,42,0.06)] backdrop-blur-xl dark:border-violet-300/25 dark:bg-slate-900/70',
-        className,
-      )}
-    >
-      {onOpen ? (
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label={`看原题 ${title}`}
-          className="inline-flex min-w-0 items-center gap-2 rounded-lg transition hover:opacity-80"
-        >
-          {body}
-        </button>
-      ) : (
-        body
-      )}
-      {onRemove ? (
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={`移除题目 ${title}`}
-          className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full bg-slate-900/5 px-2 text-xs font-medium text-slate-600 hover:bg-slate-900/10 hover:text-slate-900 dark:bg-white/10 dark:text-slate-300"
-        >
-          <X className="size-3" />
-          移除
-        </button>
-      ) : null}
-    </span>
+    <div className={cn('min-w-0 max-w-full', className)}>
+      <span
+        title={title}
+        className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-xl border border-violet-200/80 bg-white/80 py-1 pr-1.5 pl-1 text-left shadow-[0_6px_18px_rgba(15,23,42,0.06)] backdrop-blur-xl dark:border-violet-300/25 dark:bg-slate-900/70"
+      >
+        {courseId ? (
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-label={`${open ? '收起原题' : '看原题'} ${title}`}
+            className="inline-flex min-w-0 items-center gap-2 rounded-lg transition hover:opacity-80"
+          >
+            {body}
+          </button>
+        ) : (
+          body
+        )}
+        {onRemove ? (
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`移除题目 ${title}`}
+            className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full bg-slate-900/5 px-2 text-xs font-medium text-slate-600 hover:bg-slate-900/10 hover:text-slate-900 dark:bg-white/10 dark:text-slate-300"
+          >
+            <X className="size-3" />
+            移除
+          </button>
+        ) : null}
+      </span>
+      {open && courseId ? <ChatProblemPeek courseId={courseId} problemId={problemId} /> : null}
+    </div>
   );
 }

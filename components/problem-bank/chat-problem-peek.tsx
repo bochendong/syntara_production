@@ -1,15 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronDown, Loader2 } from 'lucide-react';
-import { LANDING_MARBLE_ART } from '@/components/home/landing/marble-art';
+import { Loader2 } from 'lucide-react';
 import { CodeProblemStatement } from '@/components/problem-bank/code-problem-statement';
 import { renderProblemContentStem } from '@/components/problem-bank/course-problem-bank-helpers';
-import {
-  ProblemImageAssets,
-  ProblemRichText,
-  ProblemTitleText,
-} from '@/components/problem-bank/problem-rich-text';
+import { ProblemImageAssets, ProblemRichText } from '@/components/problem-bank/problem-rich-text';
 import { TableAnswerPanel } from '@/components/problem-bank/table-answer-panel';
 import {
   formatPartLabel,
@@ -21,7 +16,6 @@ import {
   getCourseProblem,
   type NotebookProblemClientRecord,
 } from '@/lib/utils/notebook-problem-api';
-import { cn } from '@/lib/utils';
 
 type PeekContent = NotebookProblemPublicContent | NotebookProblemPartPublicContent;
 
@@ -43,6 +37,7 @@ const noop = () => undefined;
 
 /** 只读题面：题干、选项、表格、代码要求、图。大题逐问展开。 */
 function ReadonlyStatement({ content }: { content: PeekContent }) {
+  const starterCode = content.type === 'code' ? content.template || content.starterCode : null;
   if (content.type === 'multipart') {
     return (
       <div className="grid gap-3">
@@ -77,6 +72,14 @@ function ReadonlyStatement({ content }: { content: PeekContent }) {
           }
         />
       )}
+      {starterCode?.trim() ? (
+        <pre
+          aria-label="题目给定代码"
+          className="min-w-0 max-w-full overflow-x-auto rounded-lg bg-slate-50 p-3 text-xs dark:bg-slate-800"
+        >
+          <code>{starterCode}</code>
+        </pre>
+      ) : null}
       {content.type === 'choice' ? (
         <ol className="grid gap-1.5">
           {content.options.map((option) => (
@@ -95,25 +98,7 @@ function ReadonlyStatement({ content }: { content: PeekContent }) {
   );
 }
 
-/**
- * 聊天顶上的「原题」条：学生问完以后不用翻回去找题，点开就是原题。
- * 题目卡片（输入框上、用户消息上）点一下也会展开这里。
- */
-export function ChatProblemPeek({
-  courseId,
-  problemId,
-  title,
-  open,
-  onOpenChange,
-  className,
-}: {
-  courseId: string;
-  problemId: string;
-  title: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  className?: string;
-}) {
+export function ChatProblemPeek({ courseId, problemId }: { courseId: string; problemId: string }) {
   const [state, setState] = useState<{
     key: string;
     problem?: NotebookProblemClientRecord;
@@ -123,7 +108,6 @@ export function ChatProblemPeek({
   const current = state?.key === key ? state : null;
 
   useEffect(() => {
-    if (!open || current?.problem) return;
     let cancelled = false;
     loadProblem(courseId, problemId).then(
       (problem) => !cancelled && setState({ key, problem }),
@@ -132,51 +116,20 @@ export function ChatProblemPeek({
     return () => {
       cancelled = true;
     };
-  }, [courseId, current?.problem, key, open, problemId]);
+  }, [courseId, key, problemId]);
 
   return (
-    <div
-      className={cn(
-        'shrink-0 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/85',
-        className,
+    <div className="mt-1 max-h-[45vh] min-w-0 max-w-full overflow-auto rounded-lg bg-white p-3 text-left text-sm leading-6 text-slate-800 dark:bg-slate-900 dark:text-slate-100">
+      {current?.problem ? (
+        <ReadonlyStatement content={current.problem.publicContent} />
+      ) : current?.error ? (
+        <p className="text-xs text-slate-500">原题读取失败，稍后再点开试试。</p>
+      ) : (
+        <p className="flex items-center gap-1.5 text-xs text-slate-500">
+          <Loader2 className="size-3.5 animate-spin" />
+          正在读取原题…
+        </p>
       )}
-    >
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => onOpenChange(!open)}
-        className="mx-auto flex w-full max-w-3xl items-center gap-2 px-6 py-2 text-left"
-      >
-        <img src={LANDING_MARBLE_ART.purple.src} alt="" className="size-5 shrink-0 rounded-full" />
-        <span className="shrink-0 text-[11px] font-semibold text-violet-600 dark:text-violet-300">
-          原题
-        </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-800 dark:text-slate-100">
-          {title}
-        </span>
-        <ChevronDown
-          className={cn('size-4 shrink-0 text-slate-400 transition', open && 'rotate-180')}
-        />
-      </button>
-      {open ? (
-        <div className="mx-auto max-h-[45vh] w-full max-w-3xl overflow-y-auto px-6 pb-4 text-sm leading-6 text-slate-800 dark:text-slate-100">
-          {current?.problem ? (
-            <>
-              <h3 className="mb-2 text-sm font-semibold">
-                <ProblemTitleText content={current.problem.title} />
-              </h3>
-              <ReadonlyStatement content={current.problem.publicContent} />
-            </>
-          ) : current?.error ? (
-            <p className="text-xs text-slate-500">原题读取失败，稍后再点开试试。</p>
-          ) : (
-            <p className="flex items-center gap-1.5 text-xs text-slate-500">
-              <Loader2 className="size-3.5 animate-spin" />
-              正在读取原题…
-            </p>
-          )}
-        </div>
-      ) : null}
     </div>
   );
 }

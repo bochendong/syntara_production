@@ -316,13 +316,12 @@ function ChatMessageContent({
   message,
   onOpenNotebookId,
   onOpenMemoryId,
-  onOpenProblem,
+  findProblem,
 }: {
   message: LocalMessage;
   onOpenNotebookId?: (notebookId: string) => void;
   onOpenMemoryId?: (memoryId: string) => void;
-  /** 点用户消息上的题目小卡：在聊天顶上展开原题。 */
-  onOpenProblem?: (problemId: string) => void;
+  findProblem?: (id: string) => LocalProblem | undefined;
 }) {
   if (message.role === 'user') {
     const images = chatImageThumbnails(message.metadata);
@@ -333,7 +332,8 @@ function ChatMessageContent({
         {problemCard ? (
           <ProblemChatCardChip
             title={problemCard.title}
-            onOpen={onOpenProblem ? () => onOpenProblem(problemCard.id) : undefined}
+            problemId={problemCard.id}
+            findProblem={findProblem}
           />
         ) : null}
         {images.length ? (
@@ -365,30 +365,46 @@ function ChatMessageContent({
 }
 
 /** 用户消息附带的练习题。 */
-function ProblemChatCardChip({ title, onOpen }: { title: string; onOpen?: () => void }) {
+function ProblemChatCardChip({
+  title,
+  problemId,
+  findProblem,
+}: {
+  title: string;
+  problemId: string;
+  findProblem?: (id: string) => LocalProblem | undefined;
+}) {
+  const [open, setOpen] = useState(false);
   const body = (
     <>
       <img src={marbleImages.purple} alt="" />
       <span className="problem-chat-card-text">
-        <small>{onOpen ? '正在做的题 · 点开看原题' : '正在做的题'}</small>
+        <small>
+          {findProblem ? (open ? '收起原题' : '正在做的题 · 点开看原题') : '正在做的题'}
+        </small>
         <strong>{title}</strong>
       </span>
     </>
   );
-  return onOpen ? (
-    <button
-      type="button"
-      className="problem-chat-card"
-      title={title}
-      aria-label={`看原题 ${title}`}
-      onClick={onOpen}
-    >
-      {body}
-    </button>
-  ) : (
-    <span className="problem-chat-card" title={title}>
-      {body}
-    </span>
+  if (!findProblem)
+    return (
+      <span className="problem-chat-card" title={title}>
+        {body}
+      </span>
+    );
+  return (
+    <div className="problem-chat-disclosure">
+      <button
+        type="button"
+        className="problem-chat-card"
+        aria-expanded={open}
+        aria-label={`${open ? '收起原题' : '看原题'} ${title}`}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {body}
+      </button>
+      {open ? <ChatProblemPeek problem={findProblem(problemId) ?? null} /> : null}
+    </div>
   );
 }
 
@@ -4833,30 +4849,10 @@ export function CourseWorkspace({
   const composerFormRef = useRef<HTMLFormElement | null>(null);
   const [autoSendTick, setAutoSendTick] = useState(0);
   const [attachedProblem, setAttachedProblem] = useState<ProblemChatAttachment | null>(null);
-  /** 聊天顶上「原题」条：展开没有、学生点开的是哪道题。 */
-  const [problemPeekOpen, setProblemPeekOpen] = useState(false);
-  const [problemPeekId, setProblemPeekId] = useState<string | null>(null);
-  // 原题条显示哪道题：学生点开的那道，否则是挂着的题，否则是这段对话里最后问过的题。
-  const chatPeekProblem = useMemo(() => {
-    const cards = messages.flatMap((message) => {
-      const card = message.role === 'user' ? problemChatCard(message.metadata) : null;
-      return card ? [card] : [];
-    });
-    const attached =
-      attachedProblem?.courseId === workspace.course.id
-        ? { id: attachedProblem.problemId, title: attachedProblem.title }
-        : null;
-    const picked = problemPeekId
-      ? attached?.id === problemPeekId
-        ? attached
-        : cards.filter((card) => card.id === problemPeekId).at(-1)
-      : null;
-    return picked ?? attached ?? cards.at(-1) ?? null;
-  }, [attachedProblem, messages, problemPeekId, workspace.course.id]);
-  const openProblemPeek = useCallback((problemId: string) => {
-    setProblemPeekId(problemId);
-    setProblemPeekOpen(true);
-  }, []);
+  const findProblem = useCallback(
+    (id: string) => workspace.problems.find((problem) => problem.id === id),
+    [workspace.problems],
+  );
   const handledProblemChatRequestRef = useRef<ProblemChatRequest | null>(null);
   // 下一次发送用的提问方式（快捷提问）；手动打字发送就是 ask。
   const problemMoveRef = useRef<ProblemCoachMove>('ask');
@@ -4877,7 +4873,6 @@ export function CourseWorkspace({
     if (!sameProblem && selectedConversationId) createConversation();
     else setPhonePage(null);
     setAttachedProblem(attachment);
-    setProblemPeekId(null);
     setError(null);
     problemMoveRef.current = move;
     if (move === 'ask') {
@@ -5885,14 +5880,6 @@ export function CourseWorkspace({
           </button>
         </header>
 
-        {chatPeekProblem && !phoneLayout && !phonePage ? (
-          <ChatProblemPeek
-            problem={workspace.problems.find((item) => item.id === chatPeekProblem.id) ?? null}
-            title={chatPeekProblem.title}
-            open={problemPeekOpen}
-            onOpenChange={setProblemPeekOpen}
-          />
-        ) : null}
         <div
           ref={conversationContentRef}
           className="conversation-content"
@@ -5970,7 +5957,7 @@ export function CourseWorkspace({
                           message={message}
                           onOpenNotebookId={openNotebookById}
                           onOpenMemoryId={openMemoryDialog}
-                          onOpenProblem={phoneLayout ? undefined : openProblemPeek}
+                          findProblem={phoneLayout ? undefined : findProblem}
                         />
                       )}
                       {message.metadata?.reviewPlan && !phoneLayout ? (
@@ -6018,6 +6005,20 @@ export function CourseWorkspace({
         </div>
 
         <footer className="conversation-composer-footer">
+          {!phoneLayout &&
+          attachedProblem?.courseId === workspace.course.id &&
+          !messages.some(
+            (message) =>
+              message.role === 'user' &&
+              problemChatCard(message.metadata)?.id === attachedProblem.problemId,
+          ) ? (
+            <ProblemChatCardChip
+              key={attachedProblem.problemId}
+              title={attachedProblem.title}
+              problemId={attachedProblem.problemId}
+              findProblem={findProblem}
+            />
+          ) : null}
           {pendingImages.length || pendingFiles.length ? (
             <div className="composer-image-strip" aria-label="待发送的附件">
               {pendingImages.map((image) => (
