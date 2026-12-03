@@ -14,6 +14,8 @@ import {
 } from '../problem-bank/memory-diagram';
 import type { Prisma, PrismaClient } from './generated-prisma';
 import { courseProblemRevision } from './admin-course-problem-upload';
+import { lockAdmissionCourse } from './course-admissions';
+import { problemFingerprintSql } from './store-course-layers';
 import { problemContentReadinessErrors } from '../problem-bank/content-readiness';
 import { verifyCodePreflight } from './course-code-preflight';
 
@@ -319,7 +321,10 @@ function updateMemoryDiagram(
   return next;
 }
 
-function validateChoice({ publicContent, grading }: z.infer<typeof choice>) {
+function validateChoice({
+  publicContent,
+  grading,
+}: Pick<z.infer<typeof choice>, 'publicContent' | 'grading'>) {
   const ids = publicContent.options.map(({ id }) => id);
   const answers = grading.correctOptionIds;
   requireMatch(
@@ -350,8 +355,15 @@ export async function reviseCourseProblems(
   const data = schema.parse(input);
   return db.$transaction(
     async (tx) => {
+      const ids = data.changes.map((change) => change.id);
+      await lockAdmissionCourse(tx, courseId);
+      const pending = await tx.courseContentDraft.findFirst({
+        where: { courseId, kind: 'problems', targetId: { in: ids } },
+        select: { targetId: true },
+      });
+      requireMatch(!pending, 'A reviewed question has an unpublished change.');
       const rows = await tx.notebookProblem.findMany({
-        where: { courseId, ownerId: null, id: { in: data.changes.map(({ id }) => id) } },
+        where: { courseId, ownerId: null, id: { in: ids } },
         select: {
           id: true,
           courseId: true,
@@ -411,15 +423,33 @@ export async function reviseCourseProblems(
             'A reviewed replacement must identify the published question in its current chapter.',
           );
           requireMatch(
-            (row.type === draft.type || (row.type === 'choice' && draft.type === 'fill_blank')) &&
+            (row.type === draft.type ||
+              (draft.type === 'fill_blank' &&
+                (row.type === 'choice' || row.type === 'short_answer')) ||
+              (row.type === 'table' && draft.type === 'multipart')) &&
               draft.type === draft.publicContent.type &&
               draft.type === draft.grading.type &&
-              draft.type !== 'multipart' &&
               !draft.validationErrors.length,
-            'Only matched question types or choice-to-fill-blank conversions are supported.',
+            'Unsupported reviewed question conversion.',
           );
           const readiness = problemContentReadinessErrors(draft);
           requireMatch(!readiness.length, readiness.join(' '));
+          if (draft.publicContent.type === 'multipart' && draft.grading.type === 'multipart') {
+            const grades = new Map(draft.grading.parts.map((part) => [part.label, part.grading]));
+            requireMatch(
+              grades.size === draft.grading.parts.length &&
+                grades.size === draft.publicContent.parts.length,
+              'Every part must have one matching answer key.',
+            );
+            for (const part of draft.publicContent.parts) {
+              const grading = grades.get(part.label);
+              requireMatch(
+                part.content.type === 'choice' && grading?.type === 'choice',
+                'Only table-to-choice-part conversions are supported.',
+              );
+              validateChoice({ publicContent: part.content, grading });
+            }
+          }
           if (draft.type === 'code') {
             requireMatch(
               change.codePreflight &&
@@ -450,6 +480,10 @@ export async function reviseCourseProblems(
             stable(row.gradingJson) === stable(draft.grading) &&
             stable(row.secret?.secretJudgeJson ?? null) === stable(draft.secretJudge ?? null) &&
             stable(row.sourceMeta) === stable(sourceMeta);
+          requireMatch(
+            row.type !== 'multipart' || unchanged,
+            'An existing multipart question can only replay its reviewed conversion.',
+          );
           patch = {
             title: draft.title,
             type: draft.type,
@@ -504,10 +538,18 @@ export async function reviseCourseProblems(
           updated++;
         }
         if (updated) {
-          await tx.course.update({
+          const { contentVersion } = await tx.course.update({
             where: { id: courseId },
-            data: { contentVersion: { increment: 1 } },
+            data: { contentVersion: { increment: 1 }, lastReleasedAt: new Date() },
+            select: { contentVersion: true },
           });
+          const updatedIds = planned.filter((item) => !item.unchanged).map((item) => item.row.id);
+          await tx.$executeRaw`
+            UPDATE "NotebookProblem" SET "releaseUpdatedIn" = ${contentVersion},
+              "releaseAddedIn" = COALESCE("releaseAddedIn", 0), "releasedHash" = ${problemFingerprintSql}
+            WHERE "courseId" = ${courseId} AND "id" = ANY(${updatedIds}::text[])
+              AND "ownerId" IS NULL AND "status"::text = 'published'
+          `;
         }
       }
       return {

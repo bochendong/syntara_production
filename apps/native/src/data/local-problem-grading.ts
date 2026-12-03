@@ -228,6 +228,36 @@ export function emptyAnswerForProblem(problem: LocalProblem): LocalProblemAnswer
   return { kind: 'text', text: '' };
 }
 
+/** Restore a draft for the current editor. Previously submitted answers stay in history when a question changes type. */
+export function restoreProblemAnswer(problem: LocalProblem, saved: unknown): LocalProblemAnswer {
+  const empty = emptyAnswerForProblem(problem);
+  const record = asRecord(saved);
+  // Early fill-in-the-blank attempts have a blanks map but no kind discriminant.
+  if (record.kind !== empty.kind && !(empty.kind === 'blanks' && record.kind === undefined))
+    return empty;
+  switch (empty.kind) {
+    case 'choice':
+      return { kind: 'choice', selectedOptionIds: asStringArray(record.selectedOptionIds) };
+    case 'parts':
+      return { kind: 'parts', parts: asRecord(record.parts) as typeof empty.parts };
+    case 'blanks':
+      return { kind: 'blanks', blanks: asRecord(record.blanks) as typeof empty.blanks };
+    case 'table':
+      return {
+        kind: 'table',
+        cells: asRecord(record.cells) as typeof empty.cells,
+        ...(typeof record.sourceCode === 'string' ? { sourceCode: record.sourceCode } : {}),
+      };
+    case 'code':
+      return typeof record.code === 'string' ? { kind: 'code', code: record.code } : empty;
+    case 'text':
+      // Submitted images remain in history; photo answers are submitted directly.
+      return typeof record.text === 'string'
+        ? { kind: 'text', text: record.text, images: [] }
+        : empty;
+  }
+}
+
 export function answerHasContent(answer: LocalProblemAnswer | null | undefined): boolean {
   if (!answer) return false;
   if (answer.kind === 'choice') return answer.selectedOptionIds.length > 0;

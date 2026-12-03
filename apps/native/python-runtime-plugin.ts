@@ -6,6 +6,7 @@ import type { Plugin } from 'vite';
 const runtimeRoot = dirname(createRequire(import.meta.url).resolve('pyodide/package.json'));
 const files = new Map([
   ['pyodide.mjs', 'application/javascript'],
+  ['pyodide.js', 'application/javascript'],
   ['pyodide.asm.js', 'application/javascript'],
   ['pyodide.asm.wasm', 'application/wasm'],
   ['python_stdlib.zip', 'application/zip'],
@@ -16,6 +17,15 @@ const files = new Map([
 export function pythonRuntimePlugin(): Plugin {
   return {
     name: 'syntara-python-runtime',
+    config(config) {
+      return {
+        define: {
+          __NATIVE_PYTHON_RUNTIME__: JSON.stringify(
+            `${(config.base ?? '/').replace(/\/?$/, '/')}python-runtime/`,
+          ),
+        },
+      };
+    },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const prefix = `${server.config.base}python-runtime/`;

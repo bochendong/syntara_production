@@ -157,3 +157,74 @@ const inputResult = await judgeNotebookCodeProblem({
 assert.equal(inputResult.status, 'passed', inputResult.result.feedback);
 assert.equal(inputResult.result.publicSummary.passed, 2);
 console.log('PASS stdin and input file in both public and hidden tests');
+
+const { evaluateNotebookTableProblem } = loadSource(
+  'lib/server/notebook-problems/table-evaluate.ts',
+);
+const testDesign = {
+  id: 'cmx6sxmnf00lqph01oqn557e3',
+  points: 6,
+  publicContent: { type: 'table', tablePracticeMode: 'python_test_design' },
+  grading: {
+    type: 'table',
+    cells: ['given', 'pass', 'fail'].map((rowId, index) => ({
+      rowId,
+      colId: 'ans',
+      matcher: 'output',
+      acceptedAnswers: ['original'],
+      points: index + 1,
+    })),
+  },
+};
+const acceptedTest = 'assert get_in_betweens([3], 1, 4) == [3]';
+const rejectedTest = 'assert get_in_betweens([1], 1, 4) == []';
+async function gradeTestDesign(cells, record = testDesign) {
+  return evaluateNotebookTableProblem({
+    problem: record,
+    answer: { cells },
+    language: 'en-US',
+  });
+}
+const correctDesign = { 'given:ans': '[2]', 'pass:ans': acceptedTest, 'fail:ans': rejectedTest };
+const newTests = await gradeTestDesign(correctDesign);
+assert.equal(newTests.status, 'passed', newTests.result.feedback);
+assert.equal(newTests.score, 6);
+const legacyTests = await gradeTestDesign({
+  'given:ans': '[2]',
+  'pass:ans': '([3], 1, 4, [3], [3])',
+  'fail:ans': '([1], 1, 4, [], [1])',
+});
+assert.equal(legacyTests.status, 'passed', legacyTests.result.feedback);
+const mixedTests = await gradeTestDesign({
+  'given:ans': '[3]',
+  'pass:ans': '([3], 1, 4, [3], [3])',
+  'fail:ans': rejectedTest,
+});
+assert.equal(mixedTests.status, 'partial', mixedTests.result.feedback);
+assert.equal(mixedTests.score, 5);
+assert.deepEqual(
+  mixedTests.result.cells.map((cell) => cell.correct),
+  [false, true, true],
+);
+const incorrectTests = await gradeTestDesign({
+  'given:ans': '[]',
+  'pass:ans': rejectedTest,
+  'fail:ans': acceptedTest,
+});
+assert.equal(incorrectTests.status, 'failed', incorrectTests.result.feedback);
+const incorrectExpected = await gradeTestDesign({
+  ...correctDesign,
+  'fail:ans': 'assert get_in_betweens([1], 1, 4) == [3]',
+});
+assert.equal(incorrectExpected.status, 'partial', incorrectExpected.result.feedback);
+assert.equal(incorrectExpected.score, 3);
+for (const ordinary of [
+  { ...testDesign, id: 'ordinary' },
+  { ...testDesign, publicContent: { type: 'table' } },
+]) {
+  const graded = await gradeTestDesign(correctDesign, ordinary);
+  assert.equal(graded.status, 'failed', graded.result.feedback);
+}
+console.log(
+  'PASS Q9a server grading of assertions and legacy tuples, weighted partial credit, and ordinary tables',
+);

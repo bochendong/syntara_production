@@ -181,7 +181,7 @@ export function ProblemReferenceAnswer({
   notice?: string | null;
   locale?: ProblemContentLanguage;
 }) {
-  const solution = problemSolution(problem);
+  const solution = problemSolution(problem, locale);
   const memoryReference = memoryModelReference(problem);
   const parts =
     problem.type === 'multipart' && Array.isArray(problem.publicContent.parts)

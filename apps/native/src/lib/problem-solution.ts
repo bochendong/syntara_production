@@ -1,3 +1,4 @@
+import { isCsc108TestDesign } from '../../../../lib/problem-bank/csc108-test-design';
 import type { LocalProblem } from '../domain/models';
 import { problemOptions } from '../data/local-problem-grading';
 
@@ -5,11 +6,56 @@ export type ProblemSolution = { answer: string; explanation: string; code: strin
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
 /** Read only stored reference material; never infer an answer from the learner's attempt. */
-export function problemSolution(problem: LocalProblem): ProblemSolution {
+export function problemSolution(
+  problem: LocalProblem,
+  locale: 'zh-CN' | 'en-US' = 'en-US',
+): ProblemSolution {
   const grading = problem.grading;
   let answer = '';
   let code = '';
   const explanation = text(grading.analysis) || text(problem.publicContent.explanation);
+  if (isCsc108TestDesign(problem) && Array.isArray(grading.cells)) {
+    const zh = locale === 'zh-CN';
+    const reference = grading.cells.flatMap((cell) => {
+      const value = text(cell.acceptedAnswers?.[0]);
+      if (!value || cell.colId !== 'ans') return [];
+      if (cell.rowId === 'given') {
+        return [
+          (zh ? '**给定用例的返回值**' : '**Result of the given call**') + '\n\n`' + value + '`',
+        ];
+      }
+      if (cell.rowId !== 'pass' && cell.rowId !== 'fail') return [];
+      // The published reference stores (nums, low, high, expected, actual).
+      const tuple =
+        /^\(\s*(\[[\d\s,+-]*\])\s*,\s*([+-]?\d+)\s*,\s*([+-]?\d+)\s*,\s*(\[[\d\s,+-]*\])\s*,\s*\[[\d\s,+-]*\]\s*,?\s*\)$/.exec(
+          value,
+        );
+      if (!tuple) return [];
+      const [, nums, low, high, expected] = tuple;
+      const title =
+        cell.rowId === 'pass'
+          ? zh
+            ? '**在两种实现上均通过的测试示例**'
+            : '**A test that passes on both implementations**'
+          : zh
+            ? '**能暴露错误的测试示例**'
+            : '**A test that exposes the bug**';
+      return [
+        title +
+          '\n\n```python\n' +
+          `assert get_in_betweens(${nums}, ${low}, ${high}) == ${expected}` +
+          '\n```',
+      ];
+    });
+    return {
+      answer: reference.join('\n\n'),
+      explanation:
+        zh && explanation
+          ? '当 `low < high` 时，每个整数都至少满足 `or` 的一个条件。因此有缺陷的实现会把所有输入元素都加入结果。'
+          : explanation,
+      code: '',
+    };
+  }
   if (problem.type === 'multipart' && Array.isArray(problem.publicContent.parts)) {
     const grades = Array.isArray(grading.parts)
       ? (grading.parts as Array<{ label: string; grading: Record<string, unknown> }>)

@@ -3,6 +3,8 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { runPythonJson } from '@/lib/server/python-runner';
+import { CSC108_TEST_DESIGN_KEYS } from '@/lib/problem-bank/csc108-test-design';
+import { CSC108_TEST_DESIGN_RUNNER } from '@/lib/problem-bank/csc108-test-design-runner';
 import { CS103_PYTHON_SOURCE, usesCs103 } from '@/lib/problem-bank/cs103-python';
 import { PYTHON_RECIPE_DRIVER } from '@/lib/server/python-recipe-driver';
 import { designedFunctionsEdited } from '@/lib/problem-bank/function-bodies';
@@ -645,6 +647,28 @@ async function executeCodeCases(
   args: Parameters<typeof executePythonCases>[0],
 ): Promise<RawRunnerCaseResult[]> {
   return (await executeCodePayload(runtime, args)).cases ?? [];
+}
+
+/** Judge the same assertions (or legacy tuples) as the native editor during web submissions and reward verification. */
+export async function runCsc108TestDesignChecks(
+  answers: Record<string, string>,
+): Promise<Map<string, boolean>> {
+  const result = await executePythonPayload({
+    mode: 'script',
+    code: CSC108_TEST_DESIGN_RUNNER,
+    stdin: JSON.stringify(CSC108_TEST_DESIGN_KEYS.map((key) => answers[key] ?? '')),
+    testCases: [],
+    timeoutMs: DEFAULT_TIMEOUT_MS,
+  });
+  if (result.moduleError) throw new Error(result.moduleError);
+  const statuses: unknown = JSON.parse(result.moduleStdout ?? 'null');
+  if (
+    !Array.isArray(statuses) ||
+    statuses.length !== CSC108_TEST_DESIGN_KEYS.length ||
+    !statuses.every((status) => typeof status === 'string')
+  )
+    throw new Error('Incomplete Python test-design report.');
+  return new Map(CSC108_TEST_DESIGN_KEYS.map((key, i) => [key, statuses[i] === 'ok']));
 }
 
 /** 表格题里需要 Python 才能判的格子（python_value / run_check）。 */

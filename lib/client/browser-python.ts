@@ -8,6 +8,7 @@
 
 import { CS103_PYTHON_SOURCE } from '../problem-bank/cs103-python';
 
+declare const __NATIVE_PYTHON_RUNTIME__: string | undefined;
 const PYODIDE_INDEX_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.3/full/';
 const DEFAULT_TIMEOUT_MS = 5000;
 const LOAD_TIMEOUT_MS = 60_000;
@@ -226,7 +227,11 @@ function runOnce<T>(payload: Record<string, unknown>, timeoutMs: number): Promis
     }
     worker.addEventListener('message', onMessage);
     worker.addEventListener('error', onError);
-    worker.postMessage({ id, indexURL: PYODIDE_INDEX_URL, runner: RUNNER, payload });
+    const indexURL =
+      typeof __NATIVE_PYTHON_RUNTIME__ === 'string'
+        ? new URL(__NATIVE_PYTHON_RUNTIME__, window.location.href).href
+        : PYODIDE_INDEX_URL;
+    worker.postMessage({ id, indexURL, runner: RUNNER, payload });
   });
 }
 

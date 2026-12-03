@@ -73,6 +73,7 @@ import {
   answerHasContent,
   difficultyLabel,
   emptyAnswerForProblem,
+  restoreProblemAnswer,
   gradeLocalProblem,
   problemIsCode,
   problemPublicContent,
@@ -131,6 +132,16 @@ import type { BrowserScriptResult } from '../../../../lib/client/browser-python'
 import { NativeCodeSlots } from './problem-bank/native-code-slots';
 import { NativeCodePlayground } from './problem-bank/native-code-playground';
 import { WorksheetChecklist } from './problem-bank/worksheet-checklist';
+import {
+  PythonShellTrace,
+  isPythonShellTrace,
+  pythonShellTraceStem,
+} from './problem-bank/python-shell-trace';
+import { Csc108TestDesignAnswer, gradeCsc108TestDesign } from './problem-bank/csc108-test-design';
+import {
+  csc108TestDesignStem,
+  isCsc108TestDesign,
+} from '../../../../lib/problem-bank/csc108-test-design';
 import { NativeTableAnswer } from './problem-bank/native-table-answer';
 import { NativeRacketAnswer } from './problem-bank/native-racket-answer';
 import {
@@ -300,49 +311,6 @@ function recordValue(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
-}
-
-function restoreAnswerFromAttempt(
-  problem: LocalProblem,
-  document: LocalProblemDocument | null,
-): LocalProblemAnswer {
-  const latest = document?.attempts[0];
-  const raw = latest?.answer;
-  if (!raw || typeof raw !== 'object') return emptyAnswerForProblem(problem);
-  const record = raw as Record<string, unknown>;
-  if (record.kind === 'choice' && Array.isArray(record.selectedOptionIds)) {
-    return {
-      kind: 'choice',
-      selectedOptionIds: record.selectedOptionIds.filter(
-        (item): item is string => typeof item === 'string',
-      ),
-    };
-  }
-  if (record.kind === 'parts')
-    return { kind: 'parts', parts: recordValue(record.parts) as Record<string, LocalPartAnswer> };
-  if (problem.type === 'fill_blank') {
-    return record.blanks && typeof record.blanks === 'object'
-      ? { kind: 'blanks', blanks: record.blanks as Record<string, string> }
-      : emptyAnswerForProblem(problem);
-  }
-  if (record.kind === 'table' && record.cells && typeof record.cells === 'object')
-    return {
-      kind: 'table',
-      cells: record.cells as Record<string, string>,
-      ...(typeof record.sourceCode === 'string' ? { sourceCode: record.sourceCode } : {}),
-    };
-  if (record.kind === 'code' && typeof record.code === 'string') {
-    return { kind: 'code', code: record.code };
-  }
-  if (record.kind === 'text' && typeof record.text === 'string') {
-    return {
-      kind: 'text',
-      text: record.text,
-      // Submitted images remain in history; photo answers are submitted directly.
-      images: [],
-    };
-  }
-  return emptyAnswerForProblem(problem);
 }
 
 /** 一组题都做过了：每题一颗弹珠落进玻璃罐，颜色就是结果。 */
@@ -667,6 +635,13 @@ export function ProblemPracticePage({
       })
     : null;
   const rawStem = displayedProblem ? problemStem(displayedProblem) : '';
+  const isTestDesign = isCsc108TestDesign(currentProblem);
+  const isTrace = isPythonShellTrace(currentId, rawStem);
+  const TableInput = isTestDesign
+    ? Csc108TestDesignAnswer
+    : isTrace
+      ? PythonShellTrace
+      : NativeTableAnswer;
   const memoryModel = useMemo(() => readProblemMemoryDiagram(publicContent), [publicContent]);
   const stem =
     displayedProblem?.type === 'fill_blank'
@@ -676,7 +651,11 @@ export function ProblemPracticePage({
             ? publicContent.blanks.map((blank) => (blank as { id: string }).id)
             : [],
         )
-      : rawStem;
+      : isTestDesign
+        ? csc108TestDesignStem(rawStem, language)
+        : isTrace
+          ? pythonShellTraceStem(currentId, rawStem, language)
+          : rawStem;
   const isMultipart = currentProblem ? isMultipartProblem(currentProblem) : false;
   const parts = useMemo(
     () => (displayedProblem && isMultipart ? multipartParts(displayedProblem) : []),
@@ -738,8 +717,8 @@ export function ProblemPracticePage({
     },
   });
   const solution = useMemo(
-    () => (displayedProblem ? problemSolution(displayedProblem) : null),
-    [displayedProblem],
+    () => (displayedProblem ? problemSolution(displayedProblem, language) : null),
+    [displayedProblem, language],
   );
 
   useEffect(() => {
@@ -906,7 +885,7 @@ export function ProblemPracticePage({
       nextDocument: LocalProblemDocument | null,
       expectedAnswer?: LocalProblemAnswer,
     ) => {
-      let next = restoreAnswerFromAttempt(currentProblem, nextDocument);
+      let next = restoreProblemAnswer(currentProblem, nextDocument?.attempts[0]?.answer);
       if (next.kind === 'code') {
         try {
           const draft = readProblemCodeDraftRecord(window.localStorage, draftKey);
@@ -1215,11 +1194,20 @@ export function ProblemPracticePage({
             );
             submittedAnswer = { ...submittedAnswer, cells: parsed.cells };
           }
-          const tableResult = await gradeNativeTable(
-            currentProblem.publicContent as NotebookProblemPublicTable,
-            currentProblem.grading as NotebookProblemGradingTable,
-            submittedAnswer.cells,
-          );
+          const tableResult = isTestDesign
+            ? await gradeCsc108TestDesign(submittedAnswer.cells, language)
+            : await gradeNativeTable(
+                currentProblem.publicContent as NotebookProblemPublicTable,
+                currentProblem.grading as NotebookProblemGradingTable,
+                submittedAnswer.cells,
+              );
+          if (isTrace) {
+            const count = tableResult.cells.filter((cell) => cell.correct).length;
+            tableResult.feedback =
+              language === 'zh-CN'
+                ? `答对 ${count}/${tableResult.cells.length} 项。`
+                : `${count}/${tableResult.cells.length} parts correct.`;
+          }
           grade = tableResult;
           tableCells = tableResult.cells;
           if (
@@ -1321,9 +1309,11 @@ export function ProblemPracticePage({
                   ...(serverCodeId ? { serverCodeId, serverCodeResult } : {}),
                   gradingProvider: structuredRacket
                     ? 'racket-structured'
-                    : grade.autoGraded
-                      ? 'syntara-platform-ai'
-                      : 'local',
+                    : isTestDesign || isTrace
+                      ? 'local'
+                      : grade.autoGraded
+                        ? 'syntara-platform-ai'
+                        : 'local',
                   aiGradingError,
                 },
               });
@@ -1381,6 +1371,8 @@ export function ProblemPracticePage({
       language,
       stem,
       publicContent,
+      isTestDesign,
+      isTrace,
       usesWorksheetChecklist,
       structuredRacket,
       launch.classSessionId,
@@ -2359,7 +2351,17 @@ export function ProblemPracticePage({
               <header className="pp-pane-head">
                 <img src={marbleImages[DIFFICULTY_MARBLES[currentProblem.difficulty]]} alt="" />
                 <span>
-                  {structuredRacket ? 'Racket 作答' : problemTypeLabel(currentProblem.type)}
+                  {isTestDesign
+                    ? language === 'zh-CN'
+                      ? '测试设计'
+                      : 'Test design'
+                    : isTrace
+                      ? language === 'zh-CN'
+                        ? '代码填空与单选'
+                        : 'Code blanks + choice'
+                      : structuredRacket
+                        ? 'Racket 作答'
+                        : problemTypeLabel(currentProblem.type)}
                 </span>
                 <small>{difficultyLabel(currentProblem.difficulty)}</small>
                 {isMultipart ? (
@@ -2939,7 +2941,8 @@ export function ProblemPracticePage({
                   {!structuredRacket &&
                   currentProblem.type === 'table' &&
                   answer?.kind === 'table' ? (
-                    <NativeTableAnswer
+                    <TableInput
+                      problemId={currentProblem.id}
                       content={publicContent as NotebookProblemPublicTable}
                       locale={language}
                       values={answer.cells}

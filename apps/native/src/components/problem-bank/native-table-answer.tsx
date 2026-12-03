@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy, Play, X } from 'lucide-react';
+import { AnswerSelect } from './answer-select';
+import { ProblemRichText } from './problem-rich-text';
 import { highlightPython } from './code-answer-editor';
 import {
   tableAnswerColumns,
@@ -11,6 +13,18 @@ import {
 import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
 import { runPythonRowsInBrowser } from '../../../../../lib/client/browser-python';
 import './native-table-answer.css';
+
+const chineseOptions: Record<string, string> = {
+  constant: '常数',
+  linear: '线性',
+  quadratic: '二次',
+  other: '其他',
+  'slower than quadratic': '比二次更慢',
+  yes: '是',
+  no: '否',
+  run: '正常运行',
+  error: '报错',
+};
 
 export function NativeTableAnswer({
   content,
@@ -113,40 +127,63 @@ export function NativeTableAnswer({
                 {content.columns.map((column) =>
                   column.role === 'given' ? (
                     <td key={column.id} className="native-table-given" data-kind={column.cellKind}>
-                      <pre>
-                        {column.cellKind === 'code'
-                          ? highlightPython(row.cells[column.id] ?? '')
-                          : (row.cells[column.id] ?? '')}
-                      </pre>
+                      {column.cellKind === 'text' && row.cells[column.id]?.includes('`') ? (
+                        <ProblemRichText content={row.cells[column.id]} />
+                      ) : (
+                        <pre>
+                          {column.cellKind === 'code'
+                            ? highlightPython(row.cells[column.id] ?? '')
+                            : (row.cells[column.id] ?? '')}
+                        </pre>
+                      )}
                     </td>
                   ) : (
                     <td key={column.id} className="native-table-answer-cell">
                       <div className="native-table-input-wrap">
-                        <textarea
-                          aria-label={`${index + 1} ${column.header}`}
-                          data-kind={column.cellKind}
-                          disabled={disabled}
-                          value={values[tableCellKey(row.id, column.id)] ?? ''}
-                          onChange={(event) =>
-                            onChange({
-                              ...values,
-                              [tableCellKey(row.id, column.id)]: event.target.value,
-                            })
-                          }
-                          placeholder={zh ? '填写答案…' : 'Enter answer…'}
-                          spellCheck={false}
-                          autoCapitalize="off"
-                          autoCorrect="off"
-                          rows={Math.min(
-                            8,
-                            Math.max(
-                              column.cellKind === 'output' ? 3 : 1,
-                              (values[tableCellKey(row.id, column.id)] ?? '').split('\n').length,
-                            ),
-                          )}
-                        />
+                        {content.answerOptions?.[tableCellKey(row.id, column.id)] ? (
+                          <AnswerSelect
+                            label={`${index + 1} · ${column.header}`}
+                            options={content.answerOptions[tableCellKey(row.id, column.id)].map(
+                              (value) => ({
+                                value,
+                                label: zh ? (chineseOptions[value.toLowerCase()] ?? value) : value,
+                              }),
+                            )}
+                            placeholder={zh ? '请选择…' : 'Choose an answer…'}
+                            disabled={disabled}
+                            value={values[tableCellKey(row.id, column.id)] ?? ''}
+                            onChange={(value) =>
+                              onChange({ ...values, [tableCellKey(row.id, column.id)]: value })
+                            }
+                          />
+                        ) : (
+                          <textarea
+                            aria-label={`${index + 1} ${column.header}`}
+                            data-kind={column.cellKind}
+                            disabled={disabled}
+                            value={values[tableCellKey(row.id, column.id)] ?? ''}
+                            onChange={(event) =>
+                              onChange({
+                                ...values,
+                                [tableCellKey(row.id, column.id)]: event.target.value,
+                              })
+                            }
+                            placeholder={zh ? '填写答案…' : 'Enter answer…'}
+                            spellCheck={false}
+                            autoCapitalize="off"
+                            autoCorrect="off"
+                            rows={Math.min(
+                              8,
+                              Math.max(
+                                column.cellKind === 'output' ? 3 : 1,
+                                (values[tableCellKey(row.id, column.id)] ?? '').split('\n').length,
+                              ),
+                            )}
+                          />
+                        )}
                         <div className="native-table-quick-answers">
-                          {(column.cellKind === 'output'
+                          {(column.cellKind === 'output' &&
+                          !content.answerOptions?.[tableCellKey(row.id, column.id)]
                             ? (content.quickAnswers ?? ['ERROR', 'NOTHING'])
                             : []
                           ).map((answer) => (

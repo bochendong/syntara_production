@@ -4,7 +4,11 @@ import type {
   NotebookTableProblemRecord,
 } from '@/lib/problem-bank';
 import { matchTableCellLocally, scoreTableAnswers, tableCellKey } from '@/lib/problem-bank';
-import { runTableCellChecks } from '@/lib/server/notebook-problems/judge';
+import { isCsc108TestDesign } from '@/lib/problem-bank/csc108-test-design';
+import {
+  runCsc108TestDesignChecks,
+  runTableCellChecks,
+} from '@/lib/server/notebook-problems/judge';
 
 /** 表格题逐格判分：能直接比的格子当场比，python_value / run_check 交给 Python 运行。 */
 export async function evaluateNotebookTableProblem(args: {
@@ -45,31 +49,11 @@ export async function evaluateNotebookTableProblem(args: {
     };
   }
 
-  const verdicts = new Map<string, boolean>();
-  const pythonItems: Parameters<typeof runTableCellChecks>[0]['items'] = [];
-  for (const cell of graded) {
-    const key = tableCellKey(cell.rowId, cell.colId);
-    const answer = filled[key] ?? '';
-    const local = matchTableCellLocally(cell, answer);
-    if (local !== null) {
-      verdicts.set(key, local);
-    } else if (cell.matcher === 'python_value' || cell.matcher === 'run_check') {
-      pythonItems.push({
-        key,
-        matcher: cell.matcher,
-        answer,
-        accepted: cell.acceptedAnswers,
-        check: cell.check,
-      });
-    }
-  }
+  let verdicts: Map<string, boolean>;
   try {
-    const checked = await runTableCellChecks({
-      items: pythonItems,
-      setup: problem.publicContent.setupCode,
-      files: problem.publicContent.files,
-    });
-    for (const item of pythonItems) verdicts.set(item.key, checked.get(item.key) ?? false);
+    verdicts = isCsc108TestDesign(problem)
+      ? await runCsc108TestDesignChecks(filled)
+      : await evaluateTableCells(problem, filled);
   } catch (error) {
     return {
       status: 'error',
@@ -109,4 +93,35 @@ export async function evaluateNotebookTableProblem(args: {
       }),
     },
   };
+}
+
+async function evaluateTableCells(
+  problem: NotebookTableProblemRecord,
+  filled: Record<string, string>,
+) {
+  const verdicts = new Map<string, boolean>();
+  const pythonItems: Parameters<typeof runTableCellChecks>[0]['items'] = [];
+  for (const cell of problem.grading.cells) {
+    const key = tableCellKey(cell.rowId, cell.colId);
+    const answer = filled[key] ?? '';
+    const local = matchTableCellLocally(cell, answer);
+    if (local !== null) {
+      verdicts.set(key, local);
+    } else if (cell.matcher === 'python_value' || cell.matcher === 'run_check') {
+      pythonItems.push({
+        key,
+        matcher: cell.matcher,
+        answer,
+        accepted: cell.acceptedAnswers,
+        check: cell.check,
+      });
+    }
+  }
+  const checked = await runTableCellChecks({
+    items: pythonItems,
+    setup: problem.publicContent.setupCode,
+    files: problem.publicContent.files,
+  });
+  for (const item of pythonItems) verdicts.set(item.key, checked.get(item.key) ?? false);
+  return verdicts;
 }

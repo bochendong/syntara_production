@@ -305,12 +305,16 @@ export const notebookProblemPublicTableSchema = notebookProblemPublicBaseSchema.
   type: z.literal('table'),
   taskKind: notebookProblemTaskKindSchema.optional(),
   responseKind: z.literal('table_cells').optional(),
+  tablePracticeMode: z.literal('python_test_design').optional(),
   stem: z.string().trim().min(1).max(16000),
   /// 每行运行前先跑的共享代码（表格上方给的代码）
   setupCode: z.string().max(40000).optional(),
   files: z.array(notebookCodeFileSchema).max(8).optional(),
   columns: z.array(notebookTableColumnSchema).min(2).max(8),
   rows: z.array(notebookTableRowSchema).min(1).max(40),
+  answerOptions: z
+    .record(z.string(), z.array(z.string().trim().min(1).max(120)).min(1).max(24))
+    .optional(),
   /// 一点就填的常用答案，如 ERROR / NOTHING
   quickAnswers: z.array(z.string().trim().min(1).max(40)).max(6).optional(),
   /// 每行的 code 格可以真跑（提交后可用来看真实输出）

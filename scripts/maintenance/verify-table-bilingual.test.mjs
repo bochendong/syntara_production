@@ -17,6 +17,7 @@ function fixture() {
     type: 'table',
     stem: 'Complete the table',
     setupCode: 'x = 3',
+    answerOptions: { 'first:answer': ['linear', 'constant'] },
     columns: [
       { id: 'question', header: 'Description', role: 'given', cellKind: 'text' },
       { id: 'code', header: 'print(x)', role: 'given', cellKind: 'code' },
@@ -129,7 +130,14 @@ test('schema parsed service input survives mock persistence and real native seri
   const stored = JSON.parse(JSON.stringify(serviceInput)); // disposable in-memory persistence, not a database
   const now = new Date('2026-01-01T00:00:00Z');
   const mock = {
-    course: { findUnique: async () => ({ ownerId: 'owner', externalBinding: null, managers: [] }) },
+    course: {
+      findUnique: async () => ({
+        ownerId: 'owner',
+        externalBinding: null,
+        managers: [],
+        teachingAssistants: [],
+      }),
+    },
     notebook: { findMany: async () => [] },
     notebookProblem: {
       findMany: async ({ select }) =>

@@ -75,7 +75,7 @@ function sectionIcon(kind?: CodeStatementKind) {
   return SECTION_ICONS[kind ?? 'overview'] ?? Type;
 }
 
-function CodeProblemStatementHeading({
+export function CodeProblemStatementHeading({
   icon: Icon,
   label,
   kind,

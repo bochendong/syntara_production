@@ -1,0 +1,70 @@
+.python-shell-trace .python-shell-trace-sheet {
+  container-type: inline-size;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 3px #0f172a12;
+}
+
+.python-shell-trace .native-slot-source {
+  box-sizing: border-box;
+  width: 100%;
+  color: #0f172a;
+}
+
+.python-shell-trace-line {
+  display: flex;
+  align-items: baseline;
+}
+
+.python-shell-trace-line > span {
+  flex: none;
+}
+
+.python-shell-trace-line > .python-shell-trace-blank {
+  flex: 0 1 auto;
+  position: relative;
+  display: inline-grid;
+  min-width: calc(2em + 1ch + 12px);
+  overflow: hidden;
+  vertical-align: baseline;
+}
+
+.python-shell-trace-measure {
+  visibility: hidden;
+  white-space: pre;
+  padding: 0 6px;
+  pointer-events: none;
+}
+
+.python-shell-trace .native-slot-source input {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  inset-inline-start: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 22px;
+  border-radius: 4px;
+  padding: 0 4px;
+  font: inherit;
+  line-height: 20px;
+}
+
+.python-shell-trace .native-slot-source input::placeholder {
+  color: #64748b;
+}
+
+@container (max-width: 26rem) {
+  .python-shell-trace-line:has(.python-shell-trace-comment) {
+    flex-wrap: wrap;
+  }
+  .python-shell-trace-line:has(.python-shell-trace-comment) > .python-shell-trace-blank {
+    max-width: calc(100% - 10ch);
+  }
+  .python-shell-trace-comment {
+    flex-basis: 100% !important;
+    white-space: normal;
+  }
+}

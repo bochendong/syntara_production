@@ -32,7 +32,9 @@ const codeSlots = await jiti.import('../../lib/problem-bank/code-slots.ts');
 const grading = load('apps/native/src/data/local-problem-grading.ts', {
   '../../../../lib/problem-bank/code-slots': codeSlots,
 });
+const testDesign = await jiti.import('../../lib/problem-bank/csc108-test-design.ts');
 const { problemSolution } = load('apps/native/src/lib/problem-solution.ts', {
+  '../../../../lib/problem-bank/csc108-test-design': testDesign,
   '../data/local-problem-grading': grading,
 });
 const learning = load('apps/native/src/data/problem-learning-snapshot.ts');
@@ -632,4 +634,51 @@ test('multipart reference answers include the actual code solution for each code
   assert.match(result.answer, /```python\ndef f\(x\):\n    return x \+ 1\n```/);
   assert.match(result.answer, /The result is one greater/);
   assert.match(result.answer, /Increment once/);
+});
+
+test('restoring an old attempt uses the current editor without changing history', () => {
+  const oldTable = { kind: 'table', cells: { 'r1:answer': 'False' } };
+  const oldText = { kind: 'text', text: 'False' };
+  assert.deepEqual(grading.restoreProblemAnswer({ ...base, type: 'multipart' }, oldTable), {
+    kind: 'parts',
+    parts: {},
+  });
+  assert.deepEqual(grading.restoreProblemAnswer({ ...base, type: 'fill_blank' }, oldText), {
+    kind: 'blanks',
+    blanks: {},
+  });
+  assert.deepEqual(grading.restoreProblemAnswer({ ...base, type: 'table' }, oldTable), oldTable);
+  assert.deepEqual(
+    grading.restoreProblemAnswer({ ...base, type: 'fill_blank' }, { blanks: { first: '0' } }),
+    { kind: 'blanks', blanks: { first: '0' } },
+  );
+  assert.deepEqual(oldTable.cells, { 'r1:answer': 'False' });
+});
+
+test('the marked CSC108 test design shows assertions from its stored references in both languages', () => {
+  const p = {
+    ...base,
+    id: 'cmx6sxmnf00lqph01oqn557e3',
+    type: 'table',
+    publicContent: { type: 'table', tablePracticeMode: 'python_test_design' },
+    grading: {
+      type: 'table',
+      cells: [
+        { rowId: 'given', colId: 'ans', acceptedAnswers: ['[2]'] },
+        { rowId: 'pass', colId: 'ans', acceptedAnswers: ['([3],1,4,[3],[3])'] },
+        { rowId: 'fail', colId: 'ans', acceptedAnswers: ['([1],1,4,[],[1])'] },
+      ],
+    },
+  };
+  for (const locale of ['en-US', 'zh-CN']) {
+    const { answer } = problemSolution(p, locale);
+    assert.ok(answer.includes('assert get_in_betweens([3], 1, 4) == [3]'));
+    assert.ok(answer.includes('assert get_in_betweens([1], 1, 4) == []'));
+    assert.ok(answer.includes(locale === 'zh-CN' ? '给定用例' : 'given call'));
+  }
+  assert.doesNotMatch(
+    problemSolution({ ...p, publicContent: { type: 'table' } }).answer,
+    /assert /,
+  );
+  assert.equal(problemSolution({ ...p, grading: { cells: [] } }).answer, '');
 });

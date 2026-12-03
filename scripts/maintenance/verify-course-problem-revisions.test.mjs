@@ -53,15 +53,42 @@ const convert = (problem) => ({
 
 function fixture(...rows) {
   let version = 1;
+  const pending = new Set();
   const state = new Map(rows.map((item) => [item.id, structuredClone(item)]));
   return {
     state,
+    pending,
     version: () => version,
     db: {
       async $transaction(work) {
         const next = structuredClone(state);
         let revision = version;
         const result = await work({
+          $queryRaw: async (query, courseId) => {
+            assert.match(query.join('?'), /"Course".*FOR UPDATE/);
+            assert.equal(courseId, 'course');
+            return [];
+          },
+          $executeRaw: async (query, version, _fingerprint, courseId, ids) => {
+            assert.match(query.join('?'), /"releaseUpdatedIn"/);
+            assert.equal(courseId, 'course');
+            for (const id of ids) {
+              const row = next.get(id);
+              if (row.status === 'published')
+                Object.assign(row, {
+                  releaseUpdatedIn: version,
+                  releaseAddedIn: row.releaseAddedIn ?? 0,
+                });
+            }
+          },
+          courseContentDraft: {
+            findFirst: async ({ where }) => {
+              assert.equal(where.courseId, 'course');
+              assert.equal(where.kind, 'problems');
+              const targetId = where.targetId.in.find((id) => pending.has(id));
+              return targetId ? { targetId } : null;
+            },
+          },
           notebookProblem: {
             findMany: async ({ where }) =>
               [...next.values()].filter(
@@ -82,6 +109,8 @@ function fixture(...rows) {
           course: {
             update: async ({ data }) => {
               revision += data.contentVersion.increment;
+              assert(data.lastReleasedAt instanceof Date);
+              return { contentVersion: revision };
             },
           },
         });
@@ -146,6 +175,100 @@ test('a reviewed staging revision changes choice to separate answer fields witho
   assert.equal(saved.chapterId, original.chapterId);
   assert.equal(saved.order, original.order);
   assert.deepEqual(saved.sourceMeta, original.sourceMeta);
+});
+
+test('reviewed table and short-answer conversions keep their IDs and pending unrelated edits', async (context) => {
+  const original = { ...row('source-table', 'table'), chapterId: 'chapter', order: 6 };
+  const shortAnswer = { ...row('source-short'), chapterId: 'chapter', order: 7 };
+  const { db, state, pending, version } = fixture(original, shortAnswer);
+  const chooser = convert(original);
+  const parts = ['1', '2'];
+  const changes = [
+    {
+      ...target(original),
+      action: 'replace-reviewed',
+      chapterId: 'chapter',
+      draft: {
+        draftId: original.id,
+        title: original.title,
+        type: 'multipart',
+        status: 'published',
+        publicContent: {
+          type: 'multipart',
+          stem: 'Judge the statements.',
+          parts: parts.map((label) => ({ label, points: 1, content: chooser.publicContent })),
+        },
+        grading: {
+          type: 'multipart',
+          parts: parts.map((label) => ({ label, grading: chooser.grading })),
+        },
+      },
+    },
+    {
+      ...target(shortAnswer),
+      action: 'replace-reviewed',
+      chapterId: 'chapter',
+      draft: {
+        draftId: shortAnswer.id,
+        title: shortAnswer.title,
+        type: 'fill_blank',
+        status: 'published',
+        publicContent: {
+          type: 'fill_blank',
+          blankLayout: 'fields',
+          stemTemplate: 'Give the output.',
+          blanks: [{ id: 'value', answerKind: 'text' }],
+        },
+        grading: { type: 'fill_blank', blanks: [{ id: 'value', acceptedAnswers: ['answer'] }] },
+      },
+    },
+  ];
+  const actor = { userId: 'admin', keyId: 'device' };
+  const prior = process.env.SYNTARA_APP_ENV;
+  context.after(() => {
+    if (prior === undefined) delete process.env.SYNTARA_APP_ENV;
+    else process.env.SYNTARA_APP_ENV = prior;
+  });
+  process.env.SYNTARA_APP_ENV = 'staging';
+  const revise = (edits, apply = true) =>
+    reviseCourseProblems(db, 'course', { changes: edits, apply }, actor);
+  const unsupported = structuredClone(changes[0]);
+  unsupported.draft.publicContent.parts[0].content = { type: 'short_answer', stem: 'Explain.' };
+  unsupported.draft.grading.parts[0].grading = {
+    type: 'short_answer',
+    referenceAnswer: 'A reason',
+  };
+  await assert.rejects(revise([unsupported]), /choice-part/);
+  const badKey = structuredClone(changes[0]);
+  badKey.draft.grading.parts[0].grading.correctOptionIds = ['missing'];
+  await assert.rejects(revise([badKey]), /correct option/);
+  const stale = { ...changes[1], expectedRevision: '0'.repeat(64) };
+  await assert.rejects(revise([changes[0], stale]), /changed after review/);
+  pending.add(shortAnswer.id);
+  await assert.rejects(revise(changes), /unpublished change/);
+  assert.equal(version(), 1);
+  assert.deepEqual(state.get(original.id), original);
+  pending.clear();
+  pending.add('unrelated-deletion');
+  assert.equal((await revise(changes, false)).updated, 0);
+  assert.equal((await revise(changes)).updated, 2);
+  assert.equal((await revise(changes)).unchanged, 2);
+  assert.deepEqual([...pending], ['unrelated-deletion']);
+  assert.equal(version(), 2);
+  for (const previous of [original, shortAnswer]) {
+    const updated = state.get(previous.id);
+    assert.equal(updated.order, previous.order);
+    assert.equal(updated.chapterId, previous.chapterId);
+    assert.deepEqual(updated.sourceMeta, previous.sourceMeta);
+    assert(updated.contentUpdatedAt instanceof Date);
+    assert.equal(updated.releaseUpdatedIn, 2);
+    assert.equal(updated.releaseAddedIn, 0);
+  }
+  const newMultipart = state.get(original.id);
+  const overwrite = structuredClone(changes[0]);
+  overwrite.expectedRevision = courseProblemRevision(newMultipart);
+  overwrite.draft.grading.parts[0].grading.correctOptionIds = ['a'];
+  await assert.rejects(revise([overwrite]), /only replay/);
 });
 
 test('previews then converts, archives and updates presentation on the same question IDs', async () => {
