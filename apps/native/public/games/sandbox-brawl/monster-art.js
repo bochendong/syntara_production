@@ -1,3 +1,4 @@
+import { finishInstances, uploadAttributeRange } from './render-batches.js';
 import * as THREE from './vendor/three.module.js';
 
 // Crop bounds and ground anchors measured against the original combat camera.
@@ -118,10 +119,8 @@ export function createMonsterArt(scene) {
     },
     end() {
       for (const { mesh, flash } of batches.values()) {
-        if (!mesh.count) continue;
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.instanceColor.needsUpdate = true;
-        flash.needsUpdate = true;
+        finishInstances(mesh, mesh.count);
+        uploadAttributeRange(flash, 0, mesh.count);
       }
     },
   };

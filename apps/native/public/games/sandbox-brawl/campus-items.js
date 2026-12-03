@@ -1,3 +1,4 @@
+import { finishInstances } from './render-batches.js';
 import * as T from './vendor/three.module.js';
 import { campusElevation } from './campus-map-plan.js';
 import { InkMesh, forms as f } from './campus-mesh.js';
@@ -163,13 +164,7 @@ export function createCampusItems(scene) {
       mesh.setColorAt(mesh.count++, color);
     },
     end() {
-      for (const mesh of batches) {
-        mesh.visible = mesh.count > 0;
-        if (mesh.count) {
-          mesh.instanceMatrix.needsUpdate = true;
-          mesh.instanceColor.needsUpdate = true;
-        }
-      }
+      for (const mesh of batches) finishInstances(mesh, mesh.count);
     },
   };
 }

@@ -1,3 +1,4 @@
+import { finishInstances, uploadAttributeRange } from './render-batches.js';
 import { makeCombatElementArt } from './combat-element-art.js';
 import { ALT, BOSSES, WEAPONS } from './combat-catalog.js';
 import { loadRosterMatchArt, makeRosterGround, ROSTER_MONSTERS } from './roster-match-art.js';
@@ -8,8 +9,8 @@ import { CLASSES } from './classmates.js';
 import { studentCardGeometry, poseChibi, studentIcon, studentTexture, useStudentCells } from './student-chibi.js?v=ghost-grey';
 import { buildInkPortal, buildPortraitRoom } from './campus-models.js?v=painted-court';
 import { castShadowMatrix } from './campus-mesh.js';
-import { createCampusItems, ITEM } from './campus-items.js?v=bar-magnet';
-import { createMonsterArt, monsterIllustration } from './monster-art.js';
+import { createCampusItems, ITEM } from './campus-items.js?v=active-batches';
+import { createMonsterArt, monsterIllustration } from './monster-art.js?v=active-batches';
 import { createCampus, floorPoint, campusElevation, campusStudentDrawScale, campusStudentScale, campusStudentRadius, taskSites, encounterSites, portalSites, insideCampusObstacle, resolveCampusObstacles } from './campus.js?v=eight-portals';
 import { createGachaTheater, spinTurns, CAST_TIME, CONTACT_TIME, CARD_TIME } from './gacha-theater.js';
 import { createGameAudio } from './game-audio.js?v=pickup-audio';
@@ -321,7 +322,8 @@ const ET = {
 };
 
 /* ================= 渲染器、灯光、后期 ================= */
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: staticMatchPreview });
+// The scene is multisampled in the composer. The canvas only receives its full-screen output.
+const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance', preserveDrawingBuffer: staticMatchPreview });
 renderer.setPixelRatio(rosterMatchMode ? 1 : Math.min(devicePixelRatio, 2));
 $('stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -683,7 +685,14 @@ class Rig {
     }
   }
   end() {
-    for (const P of this.parts) { P.m.count = this.n; P.m.instanceMatrix.needsUpdate = true; if (P.m.instanceColor) P.m.instanceColor.needsUpdate = true; if (P.ol) { P.ol.count = this.n; P.ol.instanceMatrix.needsUpdate = true; } const sm = P.m.userData.shadow; if (sm) { P.cells.needsUpdate = true; sm.count = this.n; sm.instanceMatrix.needsUpdate = true; } }
+    for (const P of this.parts) {
+      finishInstances(P.m, this.n);
+      if (P.ol) finishInstances(P.ol, this.n);
+      if (P.cells) {
+        uploadAttributeRange(P.cells, 0, this.n);
+        finishInstances(P.m.userData.shadow, this.n);
+      }
+    }
     this.n = 0;
   }
 }
@@ -777,7 +786,7 @@ function shadow(x, z, r) { if (shN >= 1400) return; shadowMesh.setMatrixAt(shN++
 const FX_BLEND = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 function makeParticles(N, additive) {
   const geo = new THREE.BufferGeometry();
-  const P = { N, head: 0, pos: new Float32Array(N * 3), col: new Float32Array(N * 3), size: new Float32Array(N), a: new Float32Array(N), vel: new Float32Array(N * 3), life: new Float32Array(N), max: new Float32Array(N), grav: new Float32Array(N), geo };
+  const P = { N, head: 0, first: N, end: 0, pos: new Float32Array(N * 3), col: new Float32Array(N * 3), size: new Float32Array(N), a: new Float32Array(N), vel: new Float32Array(N * 3), life: new Float32Array(N), max: new Float32Array(N), grav: new Float32Array(N), geo };
   geo.setAttribute('position', new THREE.BufferAttribute(P.pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('aColor', new THREE.BufferAttribute(P.col, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('aSize', new THREE.BufferAttribute(P.size, 1).setUsage(THREE.DynamicDrawUsage));
@@ -797,7 +806,10 @@ const PART = makeParticles(2400, false), GLOW = makeParticles(2600, true);
 function emit(S, x, y, z, color, n, spd, size, life, grav, mul = 1, up = 1) {
   tC2.set(color).multiplyScalar(mul);
   for (let k = 0; k < n; k++) {
-    const i = S.head; S.head = (S.head + 1) % S.N; const a = Math.random() * TAU, s = spd * rnd(0.3, 1);
+    const i = S.head; S.head = (S.head + 1) % S.N;
+    S.first = Math.min(S.first, i);
+    S.end = Math.max(S.end, i + 1);
+    const a = Math.random() * TAU, s = spd * rnd(0.3, 1);
     S.pos[i * 3] = x; S.pos[i * 3 + 1] = y; S.pos[i * 3 + 2] = z;
     S.vel[i * 3] = Math.cos(a) * s; S.vel[i * 3 + 1] = (rnd(0.2, 1) * s * 0.9 + 1.5) * up; S.vel[i * 3 + 2] = Math.sin(a) * s;
     S.col[i * 3] = tC2.r; S.col[i * 3 + 1] = tC2.g; S.col[i * 3 + 2] = tC2.b; S.size[i] = size * rnd(0.5, 1.3); S.life[i] = S.max[i] = life * rnd(0.6, 1.2); S.grav[i] = grav;
@@ -807,14 +819,25 @@ const burst = (x, y, z, c, n, spd = 5, size = 0.3, life = 0.6, grav = 9) => emit
 const spark = (x, y, z, c, n, spd = 5, size = 0.35, life = 0.5, grav = 4, up = 1) => emit(GLOW, x, y, z, c, n, spd, size, life, grav, 1, up);
 const dust = (x, z, n = 10, s = 3) => burst(x, 0.2, z, 0x8a6a48, n, s, 0.45, 0.6, 3);
 function stepParticles(S, dt) {
-  for (let i = 0; i < S.N; i++) {
+  let first = S.N, end = 0;
+  for (let i = S.first; i < S.end; i++) {
     if (S.life[i] <= 0) { S.a[i] = 0; continue; }
     S.life[i] -= dt; const k = i * 3; S.vel[k + 1] -= S.grav[i] * dt;
     S.pos[k] += S.vel[k] * dt; S.pos[k + 1] += S.vel[k + 1] * dt; S.pos[k + 2] += S.vel[k + 2] * dt;
     if (S.pos[k + 1] < 0.05) { S.pos[k + 1] = 0.05; S.vel[k + 1] *= -0.35; S.vel[k] *= 0.6; S.vel[k + 2] *= 0.6; }
     S.a[i] = Math.max(0, S.life[i] / S.max[i]);
+    if (S.life[i] > 0) {
+      first = Math.min(first, i);
+      end = i + 1;
+    }
   }
-  const at = S.geo.attributes; at.position.needsUpdate = at.aAlpha.needsUpdate = at.aColor.needsUpdate = at.aSize.needsUpdate = true;
+  S.first = first;
+  S.end = end;
+  S.pts.visible = end > first;
+  if (!S.pts.visible) return;
+  const count = end - first;
+  S.geo.setDrawRange(first, count);
+  for (const attribute of Object.values(S.geo.attributes)) uploadAttributeRange(attribute, first, count);
 }
 
 /* 闪电/光束 */
@@ -910,10 +933,15 @@ function drawFx(dt) {
   let n = 0;
   for (const h of hitFx) { h.t += dt / 0.2; if (h.t >= 1) continue; const k = 1 - (1 - h.t) ** 3; starMesh.setMatrixAt(n, worldM(h.x, h.y, h.z, h.a + h.t * 0.6, h.s * (0.7 + 1.9 * k))); starMesh.setColorAt(n++, fxC.set(h.c).multiplyScalar(Math.min(1.5, (1 - h.t) * 2.6))); }
   for (let i = hitFx.length - 1; i >= 0; i--) if (hitFx[i].t >= 1) hitFx.splice(i, 1);
-  starMesh.count = n; starMesh.instanceMatrix.needsUpdate = true; if (starMesh.instanceColor) starMesh.instanceColor.needsUpdate = true;
-  streakMesh.count = streakN; streakMesh.instanceMatrix.needsUpdate = true; if (streakMesh.instanceColor) streakMesh.instanceColor.needsUpdate = true; streakN = 0;
-  beamMesh.count = beamN; beamMesh.instanceMatrix.needsUpdate = true; if (beamMesh.instanceColor) beamMesh.instanceColor.needsUpdate = true; beamN = 0;
-  for (const k in SPR) { const S = SPR[k]; S.m.count = S.n; S.m.instanceMatrix.needsUpdate = true; if (S.m.instanceColor) S.m.instanceColor.needsUpdate = true; S.n = 0; }
+  finishInstances(starMesh, n);
+  finishInstances(streakMesh, streakN);
+  finishInstances(beamMesh, beamN);
+  streakN = beamN = 0;
+  for (const k in SPR) {
+    const sprite = SPR[k];
+    finishInstances(sprite.m, sprite.n);
+    sprite.n = 0;
+  }
 }
 /* 地上的法阵（咖啡海 / 电咖啡） */
 const POOL_MAX = 10, pools = []; let cups = [];
@@ -930,7 +958,7 @@ function drawWet() {
   let n = 0;
   for (const w of wet) { if (n >= 64) break; const k = Math.min(1, (w.max - w.life) * 5 + 0.15, w.life * 1.6) * w.r * (1 + 0.04 * Math.sin(realTime * 3 + w.rot));
     wetE.set(-HP_, 0, w.rot); wetQ.setFromEuler(wetE); wetP.set(w.x, 0.035 + n * 0.0004, w.z); wetS.set(k, k, 1); wetM.compose(wetP, wetQ, wetS); wetMesh.setMatrixAt(n, wetM); { const ec = elT('mop', n); wetMesh.setColorAt(n, ec ? wetC.copy(ec).lerp(WET_C, 0.3) : WET_C); } n++; }
-  wetMesh.count = state === 'title' ? 0 : n; wetMesh.instanceMatrix.needsUpdate = true; if (wetMesh.instanceColor) wetMesh.instanceColor.needsUpdate = true;
+  finishInstances(wetMesh, state === 'title' ? 0 : n);
 }
 const coffeeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.translate(128, 128);
   const rg = g.createRadialGradient(0, 0, 4, 0, 0, 126); rg.addColorStop(0, '#1e0f05'); rg.addColorStop(0.5, '#5a3418'); rg.addColorStop(0.86, 'rgba(122,74,36,.9)'); rg.addColorStop(1, 'rgba(122,74,36,0)'); g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 127, 0, TAU); g.fill();
@@ -5760,7 +5788,7 @@ function draw(dt) {
   for (const id in RIGS) RIGS[id].end();
   drawImpacts(dt);
   drawFx(dt);
-  shadowMesh.count = shN; shadowMesh.instanceMatrix.needsUpdate = true;
+  finishInstances(shadowMesh, shN);
   // 法阵
   poolMeshes.forEach((m, i) => { const p = pools[i]; m.visible = !!p; if (!p) return; const grow = Math.min(1, ((p.max || 3) - p.life) * 5 + 0.2); m.position.set(p.x, 0.045, p.z); m.scale.setScalar(p.rad * grow); m.rotation.z -= dt * 6; m.material.color.set(p.zap ? 0x9fd0ff : 0xffffff); { const pc = EC('coffee'); if (pc != null) m.material.color.set(pc).lerp(WHITE_C, 0.35); } m.material.opacity = Math.min(0.9, p.life * 1.5);
     if (Math.random() < dt * 14) { const a = rnd(0, TAU), r = rnd(0.3, 1) * p.rad; spark(p.x + Math.cos(a) * r, 0.25, p.z + Math.sin(a) * r, ecRand('coffee') ?? (Math.random() < 0.5 ? 0xf2e0c0 : 0x8a5a2b), 1, 1.2, 0.36, 0.45, -3); }
@@ -5807,7 +5835,11 @@ function draw(dt) {
       for (let q = 1; q <= seg && li < LMAX - 2; q++) { const t = q / seg, j = q === seg ? 0 : b.jit; const nx = p0.x + (p1.x - p0.x) * t + rnd(-j, j), ny = p0.y + oy + (p1.y - p0.y) * t + rnd(-j, j) * 0.5, nz = p0.z + (p1.z - p0.z) * t + rnd(-j, j); lPos.set([px, py, pz, nx, ny, nz], li * 3); const r = b.color.r * a, g = b.color.g * a, bb = b.color.b * a; lCol.set([r, g, bb, r, g, bb], li * 3); li += 2; if (w < 2) { const wd = (b.w > 1 ? 1 : 0.55) * (0.5 + 0.5 * a); if (w === 0) boltSeg(px, py, pz, nx, ny, nz, 0.62 * wd, b.color, 0.42 * Math.min(1, a * 2)); else boltSeg(px, py + 0.02, pz, nx, ny + 0.02, nz, 0.2 * wd, WHITE, 1.6 * Math.min(1, a * 2)); } px = nx; py = ny; pz = nz; }
     }
   }
-  bolts = bolts.filter((b) => b.life > 0); lGeo.setDrawRange(0, li); lGeo.attributes.position.needsUpdate = lGeo.attributes.color.needsUpdate = true;
+  bolts = bolts.filter((b) => b.life > 0);
+  lines.visible = li > 0;
+  lGeo.setDrawRange(0, li);
+  uploadAttributeRange(lGeo.attributes.position, 0, li);
+  uploadAttributeRange(lGeo.attributes.color, 0, li);
   for (const r of rings) { if (r.t >= 1) { r.m.visible = false; continue; } r.t += dt / r.dur; const e = 1 - Math.pow(1 - Math.min(r.t, 1), 3); r.m.scale.setScalar(0.2 + e * r.rad); r.m.material.opacity = (1 - r.t) * r.op; }
   for (const s of slashes) { if (s.t >= 1.6) { s.m.visible = false; continue; } s.t += dt / s.dur; const u = s.m.material.uniforms; u.uProg.value = Math.min(1, s.t); u.uFade.value = s.t < 1 ? 1 : Math.max(0, 1 - (s.t - 1) / 0.6); s.m.position.set(player.x, 0.55, player.z); }
   fadeClock += dt; if (fadeClock > 0.4) { fadeClock = 0; mctx.globalCompositeOperation = 'destination-out'; mctx.fillStyle = 'rgba(0,0,0,.025)'; mctx.fillRect(0, 0, 1024, 1024); mctx.globalCompositeOperation = 'source-over'; marksDirty = true; }
