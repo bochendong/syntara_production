@@ -477,12 +477,14 @@ export function TeachSessionView({
   );
 }
 
-function SessionNameEditor({
+export function SessionNameEditor({
+  compact = false,
   session,
   busy,
   onSave,
 }: {
-  session: TeachSession['session'];
+  compact?: boolean;
+  session: Pick<TeachSession['session'], 'name' | 'number'>;
   busy: boolean;
   onSave: (name: string) => Promise<boolean>;
 }) {
@@ -497,59 +499,70 @@ function SessionNameEditor({
     else if (hasEdited.current) buttonRef.current?.focus();
   }, [editing]);
 
-  return editing ? (
-    <form
-      className="ts-name-form"
-      aria-label="修改课堂名称"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (busy || !name.trim()) return;
-        if (name.trim() === label || (await onSave(name.trim()))) setEditing(false);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault();
-        if (event.key === 'Escape' && !busy) {
+  if (editing)
+    return (
+      <form
+        className="ts-name-form"
+        aria-label="修改课堂名称"
+        onSubmit={async (event) => {
           event.preventDefault();
-          setEditing(false);
-        }
-      }}
-    >
-      <input
-        ref={inputRef}
-        aria-label="课堂名称"
-        value={name}
-        maxLength={80}
-        required
-        disabled={busy}
-        onChange={(event) => setName(event.target.value)}
-      />
-      <button type="submit" className="ts-pill is-primary" disabled={busy || !name.trim()}>
-        {busy ? '保存中…' : '保存'}
-      </button>
-      <button type="button" className="ts-pill" disabled={busy} onClick={() => setEditing(false)}>
-        取消
-      </button>
-    </form>
-  ) : (
-    <h1 className="ts-session-title">
-      <button
-        ref={buttonRef}
-        type="button"
-        className="ts-name-button"
-        aria-label={`修改课堂名称：${label}`}
-        title="修改课堂名称"
-        disabled={busy}
-        onClick={() => {
-          hasEdited.current = true;
-          setName(label);
-          setEditing(true);
+          if (busy || !name.trim()) return;
+          if (name.trim() === label || (await onSave(name.trim()))) setEditing(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault();
+          if (event.key === 'Escape' && !busy) {
+            event.preventDefault();
+            setEditing(false);
+          }
         }}
       >
-        <span>{label}</span>
-        <Pencil size={18} aria-hidden />
-      </button>
-    </h1>
+        <input
+          ref={inputRef}
+          aria-label="课堂名称"
+          value={name}
+          maxLength={80}
+          required
+          disabled={busy}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <button type="submit" className="ts-pill is-primary" disabled={busy || !name.trim()}>
+          {busy ? '保存中…' : '保存'}
+        </button>
+        <button type="button" className="ts-pill" disabled={busy} onClick={() => setEditing(false)}>
+          取消
+        </button>
+      </form>
+    );
+
+  const button = (
+    <button
+      ref={buttonRef}
+      type="button"
+      className={compact ? 'ts-pill' : 'ts-name-button'}
+      aria-label={`修改课堂名称：${label}`}
+      title="修改课堂名称"
+      disabled={busy}
+      onClick={() => {
+        hasEdited.current = true;
+        setName(label);
+        setEditing(true);
+      }}
+    >
+      {compact ? (
+        <>
+          <Pencil size={14} aria-hidden />
+          编辑
+        </>
+      ) : (
+        <>
+          <span>{label}</span>
+          <Pencil size={18} aria-hidden />
+        </>
+      )}
+    </button>
   );
+  return compact ? button : <h1 className="ts-session-title">{button}</h1>;
 }
 
 function SessionProblemPreview({

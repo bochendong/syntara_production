@@ -45,6 +45,7 @@ import {
   openTeachClass,
   startTeachSession,
   teachClassAction,
+  teachSessionAction,
   type TeachClass,
   type TeachHome,
   type TeachImportClass,
@@ -55,7 +56,7 @@ import { PhoneConfirm, PhoneEmpty, PhonePage } from './PhonePages';
 import { classSessionLabel } from '../lib/class-session-label';
 import './teach-page.css';
 import { TeachCourseView } from './TeachCourseView';
-import { TeachSessionView } from './TeachSessionView';
+import { SessionNameEditor, TeachSessionView } from './TeachSessionView';
 import { CoursePublishDialog } from './CoursePublishDialog';
 import { GlassMenu } from './CourseToolsMenu';
 import {
@@ -786,6 +787,29 @@ function TeachClassView({
     window.setTimeout(() => setCopied(false), 1400);
   };
 
+  async function renameSession(sessionId: string, name: string) {
+    setBusy(`rename:${sessionId}`);
+    setError('');
+    try {
+      const updated = await teachSessionAction({ action: 'rename', sessionId, name });
+      setData(
+        (current) =>
+          current && {
+            ...current,
+            sessions: current.sessions.map((session) =>
+              session.id === sessionId ? { ...session, name: updated.session.name } : session,
+            ),
+          },
+      );
+      return true;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '修改课堂名称失败');
+      return false;
+    } finally {
+      setBusy('');
+    }
+  }
+
   const tabs: Array<{ id: ClassTab; label: string; count: number }> = [
     { id: 'sessions', label: '课堂', count: data?.sessions.length ?? 0 },
     { id: 'answers', label: '答题', count: data?.problems.length ?? 0 },
@@ -1250,6 +1274,12 @@ function TeachClassView({
                           </span>
                           <ChevronRight size={16} className="tp-chevron" aria-hidden />
                         </button>
+                        <SessionNameEditor
+                          compact
+                          session={session}
+                          busy={Boolean(busy)}
+                          onSave={(name) => renameSession(session.id, name)}
+                        />
                         <button
                           type="button"
                           className="ts-pill tp-session-delete"

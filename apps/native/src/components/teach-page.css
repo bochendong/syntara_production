@@ -692,6 +692,7 @@
   border-top: 1px solid rgb(15 23 42 / 5%);
 }
 
+.tp-session-row .tc-session-row,
 .tp-session-row .phone-row {
   min-width: 0;
   flex: 1;
@@ -701,6 +702,24 @@
   min-height: 32px;
   padding: 0 14px;
   font-size: 13px;
+}
+
+.tp-session-row > .ts-pill {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.tp-session-row:has(> .ts-name-form) > :is(.tc-session-row, .tp-session-delete) {
+  display: none;
+}
+
+.tp-session-row > .ts-name-form {
+  min-height: 64px;
+  padding: 8px 0 8px 16px;
+}
+
+.tp-session-row .ts-name-form input {
+  font-size: 16px;
 }
 
 .tp-session-row .tp-session-delete {
