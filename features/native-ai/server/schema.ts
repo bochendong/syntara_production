@@ -142,6 +142,8 @@ export const nativeChatRequestSchema = z.object({
           title: shortText(300),
           problem: z.string().max(12_000),
           move: z.enum(['hint', 'next', 'check', 'solution', 'ask']),
+          /** 这一轮没挂题，是接着前几轮问过的题追问（App 从历史里的题卡找回来的）。 */
+          carried: z.boolean().optional(),
         })
         .optional(),
     })

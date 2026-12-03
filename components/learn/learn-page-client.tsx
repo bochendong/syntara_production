@@ -153,6 +153,7 @@ import {
   cleanupCourseChatAttachments,
   prepareCourseChatAttachmentsForModel,
 } from '@/lib/chat/ephemeral-course-chat-attachments';
+import { ChatProblemPeek } from '@/components/problem-bank/chat-problem-peek';
 import {
   ProblemAiAskMenu,
   ProblemChatCard,
@@ -160,7 +161,11 @@ import {
   type AttachedChatProblem,
   type ProblemChatHandoff,
 } from '@/components/problem-bank/problem-ai-coach';
-import { problemCoachUserText, type ProblemCoachMove } from '@/lib/problem-bank/problem-coach';
+import {
+  carriedProblemCard,
+  problemCoachUserText,
+  type ProblemCoachMove,
+} from '@/lib/problem-bank/problem-coach';
 import { createLearnActionExecutionResult } from '@/features/learn-core/client-actions';
 import {
   applyLearningCalendarDelete,
@@ -6097,6 +6102,11 @@ export function LearnPageClient() {
     move: ProblemCoachMove;
   } | null>(null);
   const [attachedProblem, setAttachedProblem] = useState<AttachedChatProblem | null>(null);
+  /** 学生移除题目卡片那一刻的最后一条消息：之后的追问不再自动带上之前的题。 */
+  const problemCarryFloorRef = useRef<string | null>(null);
+  /** 聊天顶上「原题」条现在展开的是哪道题。 */
+  const [problemPeekOpen, setProblemPeekOpen] = useState(false);
+  const [problemPeekId, setProblemPeekId] = useState<string | null>(null);
   const [syllabusImportMessage, setSyllabusImportMessage] = useState<string | null>(null);
   const [syllabusDialogOpen, setSyllabusDialogOpen] = useState(false);
   const [courseFilesDialogOpen, setCourseFilesDialogOpen] = useState(false);
@@ -6863,6 +6873,28 @@ export function LearnPageClient() {
     () => courses.find((course) => course.id === activeCourseId) || null,
     [activeCourseId, courses],
   );
+  // 聊天顶上「原题」条：学生点开的那道题，否则是挂着的题，否则是这段对话里最后问过的题。
+  const chatPeekProblem = useMemo(() => {
+    const cards = visibleMessages.flatMap((message) =>
+      message.role === 'user' && message.problemCard ? [message.problemCard] : [],
+    );
+    const attached =
+      attachedProblem && attachedProblem.courseId === activeCourse?.id
+        ? { id: attachedProblem.problemId, title: attachedProblem.title }
+        : null;
+    if (problemPeekId) {
+      const picked =
+        attached?.id === problemPeekId
+          ? attached
+          : cards.findLast((card) => card.id === problemPeekId);
+      if (picked) return picked;
+    }
+    return attached ?? cards.at(-1) ?? null;
+  }, [activeCourse?.id, attachedProblem, problemPeekId, visibleMessages]);
+  const openProblemPeek = useCallback((problemId: string) => {
+    setProblemPeekId(problemId);
+    setProblemPeekOpen(true);
+  }, []);
   const activeCourseCanLoadResources = Boolean(
     activeCourse &&
     initialBootSettled &&
@@ -12284,6 +12316,10 @@ export function LearnPageClient() {
         problemOverride?.problem ??
         (attachedProblem?.courseId === activeCourse?.id ? attachedProblem : null);
       const problemMove: ProblemCoachMove = problemOverride?.move ?? 'ask';
+      // 输入框上没挂题，但前几轮在问某道题（刷新后、移除卡片前问过）：接着带上那道题。
+      const carriedProblem = chatProblem
+        ? null
+        : carriedProblemCard(messages, problemCarryFloorRef.current);
       const outgoingAttachments = attachmentOverride ?? attachments;
       const hasAttachments = outgoingAttachments.length > 0;
       const hasImageAttachments = outgoingAttachments.some((attachment) =>
@@ -12472,8 +12508,17 @@ export function LearnPageClient() {
                   problemId: chatProblem.problemId,
                   problem: chatProblem.problem,
                   move: problemMove,
+                  withImages: !selectedKnownNoVision,
                 }
-              : undefined,
+              : carriedProblem
+                ? {
+                    problemId: carriedProblem.id,
+                    problem: '',
+                    move: 'ask',
+                    carried: true,
+                    withImages: !selectedKnownNoVision,
+                  }
+                : undefined,
             signal: controller.signal,
             onContextUsage: (usage) => {
               if (!canCommitTurn()) return;
@@ -12640,6 +12685,7 @@ export function LearnPageClient() {
       const { move, ...problem } = handoff;
       if (practicePopupSessionId) handlePracticePopupOpenChange(false);
       setAttachedProblem(problem);
+      setProblemPeekId(null);
       if (move === 'ask' || sending) {
         if (move !== 'ask') updateComposerDraft(problemCoachUserText(move, 'zh-CN'));
         window.requestAnimationFrame(() => draftTextareaRef.current?.focus());
@@ -16209,6 +16255,15 @@ export function LearnPageClient() {
               </div>
             ) : null}
 
+            {chatPeekProblem && activeCourse ? (
+              <ChatProblemPeek
+                courseId={activeCourse.id}
+                problemId={chatPeekProblem.id}
+                title={chatPeekProblem.title}
+                open={problemPeekOpen}
+                onOpenChange={setProblemPeekOpen}
+              />
+            ) : null}
             <div
               ref={conversationScrollContainerRef}
               onScroll={handleConversationScroll}
@@ -16362,6 +16417,7 @@ export function LearnPageClient() {
                                 <ProblemChatCard
                                   title={message.problemCard.title}
                                   className="mb-2 flex w-fit"
+                                  onOpen={() => openProblemPeek(message.problemCard!.id)}
                                 />
                               ) : null}
                               {message.attachments?.length ? (
@@ -16608,7 +16664,11 @@ export function LearnPageClient() {
                     <div className="mb-2 flex px-1">
                       <ProblemChatCard
                         title={attachedProblem.title}
-                        onRemove={() => setAttachedProblem(null)}
+                        onOpen={() => openProblemPeek(attachedProblem.problemId)}
+                        onRemove={() => {
+                          problemCarryFloorRef.current = messages.at(-1)?.id ?? null;
+                          setAttachedProblem(null);
+                        }}
                       />
                     </div>
                   ) : null}

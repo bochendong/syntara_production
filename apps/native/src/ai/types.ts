@@ -44,6 +44,8 @@ export interface NativeChatContext {
     title: string;
     problem: string;
     move: 'hint' | 'next' | 'check' | 'solution' | 'ask';
+    /** 接着前几轮问过的题追问（这一轮没挂题）。 */
+    carried?: boolean;
   };
 }
 
