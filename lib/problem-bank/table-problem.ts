@@ -1,5 +1,6 @@
 import type {
   NotebookProblemPublicTable,
+  NotebookProblemGradingTable,
   NotebookTableCellGrading,
   NotebookTableColumn,
 } from './schema';
@@ -7,6 +8,33 @@ import type {
 /** 表格题的格子 key：answer.cells / result.cells 都用它。 */
 export function tableCellKey(rowId: string, colId: string): string {
   return `${rowId}:${colId}`;
+}
+
+export function scoreTableAnswers(
+  grading: NotebookProblemGradingTable,
+  verdicts: ReadonlyMap<string, boolean>,
+) {
+  const completeRows = grading.scoring === 'complete_rows';
+  const units = new Map<string | number, { correct: boolean; weight: number }>();
+  for (const [index, cell] of grading.cells.entries()) {
+    const key = tableCellKey(cell.rowId, cell.colId);
+    const unit = completeRows ? cell.rowId : index;
+    units.set(unit, {
+      correct: (units.get(unit)?.correct ?? true) && verdicts.get(key) === true,
+      weight: completeRows ? 1 : cell.points && cell.points > 0 ? cell.points : 1,
+    });
+  }
+  let correct = 0;
+  let points = 0;
+  let available = 0;
+  for (const unit of units.values()) {
+    available += unit.weight;
+    if (unit.correct) {
+      correct += 1;
+      points += unit.weight;
+    }
+  }
+  return { correct, total: units.size, fraction: available > 0 ? points / available : 0 };
 }
 
 export function tableAnswerColumns(content: NotebookProblemPublicTable): NotebookTableColumn[] {

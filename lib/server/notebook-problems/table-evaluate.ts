@@ -3,7 +3,7 @@ import type {
   NotebookProblemAttemptResult,
   NotebookTableProblemRecord,
 } from '@/lib/problem-bank';
-import { matchTableCellLocally, tableCellKey } from '@/lib/problem-bank';
+import { matchTableCellLocally, scoreTableAnswers, tableCellKey } from '@/lib/problem-bank';
 import { runTableCellChecks } from '@/lib/server/notebook-problems/judge';
 
 /** 表格题逐格判分：能直接比的格子当场比，python_value / run_check 交给 Python 运行。 */
@@ -88,27 +88,18 @@ export async function evaluateNotebookTableProblem(args: {
     };
   }
 
-  const weights = graded.map((cell) => (cell.points && cell.points > 0 ? cell.points : 1));
-  const totalWeight = weights.reduce((acc, weight) => acc + weight, 0);
-  const earnedWeight = graded.reduce(
-    (acc, cell, index) =>
-      acc + (verdicts.get(tableCellKey(cell.rowId, cell.colId)) ? weights[index] : 0),
-    0,
-  );
-  const score = Math.round(((problem.points * earnedWeight) / totalWeight) * 100) / 100;
-  const correctCount = graded.filter((cell) =>
-    verdicts.get(tableCellKey(cell.rowId, cell.colId)),
-  ).length;
-  const status =
-    correctCount === graded.length ? 'passed' : correctCount === 0 ? 'failed' : 'partial';
+  const { correct, total, fraction } = scoreTableAnswers(problem.grading, verdicts);
+  const score = Math.round(problem.points * fraction * 100) / 100;
+  const status = correct === total ? 'passed' : correct === 0 ? 'failed' : 'partial';
+  const completeRows = problem.grading.scoring === 'complete_rows';
   return {
     status,
     score,
     result: {
       correct: status === 'passed',
       feedback: zh
-        ? `答对 ${correctCount}/${graded.length} 格。`
-        : `${correctCount}/${graded.length} cells correct.`,
+        ? `答对 ${correct}/${total} ${completeRows ? '行' : '格'}。`
+        : `${correct}/${total} ${completeRows ? 'rows' : 'cells'} correct.`,
       analysis: problem.grading.analysis,
       earnedPoints: score,
       publicCases: [],

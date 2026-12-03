@@ -1,4 +1,7 @@
-import { countCorrectBlankAnswers } from '@/lib/problem-bank/blank-answer-variants';
+import {
+  countCorrectBlankAnswers,
+  samePythonFragment,
+} from '@/lib/problem-bank/blank-answer-variants';
 import type { LanguageModel } from 'ai';
 import { callLLM } from '@/lib/ai/llm';
 import type {
@@ -282,6 +285,7 @@ export async function evaluateNotebookNonCodeProblem(args: {
       problem.grading,
       filled,
       (blank, userValue, candidate) => {
+        if (blank.matcher === 'python_tokens') return samePythonFragment(userValue, candidate);
         if (blank.matcher === 'numeric_tolerance') {
           const actual = parseNumericScalar(userValue);
           const expected = parseNumericScalar(candidate);

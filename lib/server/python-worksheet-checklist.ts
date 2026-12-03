@@ -82,6 +82,45 @@ def worksheet_uses_same_helper_for_both_inputs(fn, helpers):
     return len(params) == 2 and any(params <= inputs for inputs in calls.values())
 
 
+def worksheet_compares_two_series(fn, helpers):
+    # Follow named intermediates into the return value or the decision selecting it.
+    series = {arg.arg for arg in fn.args.args[:2]}
+    if len(series) != 2:
+        return False
+    bindings = {}
+    def dependencies(expr):
+        nodes = set(ast.walk(expr))
+        for node in tuple(nodes):
+            if isinstance(node, ast.Name):
+                nodes.update(bindings.get(node.id, ()))
+        return nodes
+
+    relevant = set()
+    for statement in fn.body:
+        if isinstance(statement, (ast.Assign, ast.AnnAssign)) and statement.value is not None:
+            value = dependencies(statement.value)
+            targets = statement.targets if isinstance(statement, ast.Assign) else [statement.target]
+            for target in targets:
+                if isinstance(target, ast.Name):
+                    bindings[target.id] = value
+        if isinstance(statement, (ast.Return, ast.If)):
+            relevant.update(dependencies(statement))
+
+    calls = {node for node in relevant if isinstance(node, ast.Call) and
+             isinstance(node.func, ast.Name) and node.func.id in helpers}
+    scored = {}
+    for call in calls:
+        inputs = set()
+        for arg in [*call.args, *(kw.value for kw in call.keywords)]:
+            sources = dependencies(arg)
+            if any(other in sources and other.func.id != call.func.id for other in calls):
+                return True
+            inputs.update(n.id for n in sources if isinstance(n, ast.Name) and n.id in series)
+        if len(inputs) == 1:
+            scored.setdefault(call.func.id, set()).update(inputs)
+    return any(used == series for used in scored.values())
+
+
 def worksheet_call_names(fn):
     return [node.func.id for node in ast.walk(fn)
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)] if fn else []
@@ -189,6 +228,9 @@ def public_worksheet_checklist(student, reference, starter, rules):
             if rule.get("composition") == "same_helper_for_both_inputs":
                 item("composition", name, worksheet_uses_same_helper_for_both_inputs(fn, helpers),
                      "Use the same helper to compute the total for each input list.")
+            elif rule.get("composition") == "compare_two_series":
+                item("composition", name, worksheet_compares_two_series(fn, helpers),
+                     "Compose helper results, or apply a shared scoring helper to both series.")
             elif rule.get("composition"):
                 item("composition", name, worksheet_composes(fn, helpers),
                      "Pass the result of one helper into a different helper.")

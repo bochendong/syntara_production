@@ -1,5 +1,8 @@
 import { handwritingHasContent, type HandwritingAnswer } from './handwriting-draft';
-import { countCorrectBlankAnswers } from '../../../../lib/problem-bank/blank-answer-variants';
+import {
+  countCorrectBlankAnswers,
+  samePythonFragment,
+} from '../../../../lib/problem-bank/blank-answer-variants';
 import type { NotebookProblemGradingFillBlank } from '../../../../lib/problem-bank/schema';
 import type { LocalProblem } from '../domain/models';
 import {
@@ -187,7 +190,10 @@ export function gradeLocalPart(
     const right = countCorrectBlankAnswers(
       part.grading as unknown as NotebookProblemGradingFillBlank,
       answer.blanks ?? {},
-      (_blank, actual, expected) => normalize(actual) === normalize(expected),
+      (blank, actual, expected) =>
+        blank.matcher === 'python_tokens'
+          ? samePythonFragment(actual, expected)
+          : normalize(actual) === normalize(expected),
     );
     const score = right / blanks.length;
     return {

@@ -506,7 +506,9 @@ export const notebookProblemGradingFillBlankSchema = z.object({
         id: z.string().trim().min(1).max(64),
         acceptedAnswers: z.array(z.string().trim().min(1).max(1000)).min(1).max(16),
         caseSensitive: z.boolean().default(false),
-        matcher: z.enum(['exact', 'normalized_exact', 'numeric_tolerance']).optional(),
+        matcher: z
+          .enum(['exact', 'normalized_exact', 'numeric_tolerance', 'python_tokens'])
+          .optional(),
         tolerance: z.number().nonnegative().optional(),
       }),
     )
@@ -549,6 +551,7 @@ export const notebookTableCellGradingSchema = z.object({
 export const notebookProblemGradingTableSchema = z.object({
   type: z.literal('table'),
   graderKind: z.literal('table_match').optional(),
+  scoring: z.literal('complete_rows').optional(),
   cells: z.array(notebookTableCellGradingSchema).max(160).default([]),
   analysis: z.string().trim().min(1).max(12000).optional(),
 });
@@ -631,7 +634,9 @@ const worksheetRulesSchema = z
         .object({
           parameterNames: z.array(pythonIdentifier).max(12).optional(),
           accumulator: z.boolean().optional(),
-          composition: z.union([z.boolean(), z.literal('same_helper_for_both_inputs')]).optional(),
+          composition: z
+            .union([z.boolean(), z.enum(['same_helper_for_both_inputs', 'compare_two_series'])])
+            .optional(),
           tests: z
             .object({
               minimum: z.number().int().min(1).max(24).optional(),

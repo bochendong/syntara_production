@@ -1,4 +1,8 @@
-import { matchTableCellLocally, tableCellKey } from '../../../../lib/problem-bank/table-problem';
+import {
+  matchTableCellLocally,
+  scoreTableAnswers,
+  tableCellKey,
+} from '../../../../lib/problem-bank/table-problem';
 import type {
   NotebookProblemPublicTable,
   NotebookProblemGradingTable,
@@ -37,19 +41,15 @@ export async function gradeNativeTable(
     if (runs.length !== rows.length) throw new Error('表格批改未完成，请重试。');
     for (const run of runs) verdicts.set(run.id, !run.errorType && run.stdout.trim() === 'True');
   }
-  const weights = grading.cells.map((cell) => (cell.points && cell.points > 0 ? cell.points : 1));
-  const total = weights.reduce((a, b) => a + b, 0);
   const result = grading.cells.map((cell) => ({
     key: tableCellKey(cell.rowId, cell.colId),
     correct: verdicts.get(tableCellKey(cell.rowId, cell.colId)) === true,
   }));
-  const score =
-    result.reduce((sum, cell, index) => sum + (cell.correct ? weights[index] : 0), 0) / total;
-  const count = result.filter((cell) => cell.correct).length;
+  const { correct, total, fraction } = scoreTableAnswers(grading, verdicts);
   return {
-    status: count === result.length ? 'passed' : count ? 'partial' : 'failed',
-    score,
-    feedback: `答对 ${count}/${result.length} 格。`,
+    status: correct === total ? 'passed' : correct > 0 ? 'partial' : 'failed',
+    score: fraction,
+    feedback: `答对 ${correct}/${total} ${grading.scoring === 'complete_rows' ? '行' : '格'}。`,
     autoGraded: true,
     cells: result,
   };

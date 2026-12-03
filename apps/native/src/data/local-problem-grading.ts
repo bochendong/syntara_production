@@ -1,7 +1,10 @@
 import { handwritingHasContent, type HandwritingAnswer } from './handwriting-draft';
 import { parseNumericScalar } from '../../../../lib/problem-bank/numeric-answer';
 import { calculationNumericMatches } from '../../../../lib/problem-bank/calculation-numeric-match';
-import { countCorrectBlankAnswers } from '../../../../lib/problem-bank/blank-answer-variants';
+import {
+  countCorrectBlankAnswers,
+  samePythonFragment,
+} from '../../../../lib/problem-bank/blank-answer-variants';
 import type { NotebookProblemGradingFillBlank } from '../../../../lib/problem-bank/schema';
 import type { LocalProblem } from '../domain/models';
 import { defaultCodeAnswerFor } from '../../../../lib/problem-bank/code-slots';
@@ -265,6 +268,7 @@ export function gradeLocalProblem(
         autoGraded: false,
       };
     const right = countCorrectBlankAnswers(spec, answer.blanks, (blank, actual, expected) => {
+      if (blank.matcher === 'python_tokens') return samePythonFragment(actual, expected);
       if (blank.matcher === 'numeric_tolerance') {
         const a = parseNumericScalar(actual),
           b = parseNumericScalar(expected);
