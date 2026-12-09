@@ -293,13 +293,25 @@ export function editableCodeDocument(
 export function editCodeDocument(
   document: EditableCodeDocument,
   text: string,
+  caretAfterEdit?: number,
 ): EditableCodeDocument | null {
   const before = document.text;
-  let start = 0;
-  while (start < before.length && start < text.length && before[start] === text[start]) start++;
   if (before === text) return document;
   let oldEnd = before.length;
   let newEnd = text.length;
+  // A newline plus indentation can be identical to the start of the locked footer.
+  // Anchor the diff at the caret so identical characters stay on the side actually edited.
+  const endBeforeEdit = (caretAfterEdit ?? text.length) - (text.length - before.length);
+  const anchored =
+    caretAfterEdit !== undefined &&
+    endBeforeEdit >= 0 &&
+    before.slice(endBeforeEdit) === text.slice(caretAfterEdit);
+  if (anchored) {
+    oldEnd = endBeforeEdit;
+    newEnd = caretAfterEdit;
+  }
+  let start = 0;
+  while (start < oldEnd && start < newEnd && before[start] === text[start]) start++;
   while (oldEnd > start && newEnd > start && before[oldEnd - 1] === text[newEnd - 1]) {
     oldEnd--;
     newEnd--;

@@ -117,8 +117,8 @@ function BlockCodeSlots({ template, value, onChange, disabled, className, locale
           text: locale === 'zh-CN' ? '在这里写代码' : 'Write code here',
         }))}
       className={`native-unified-code ${className ?? ''}`}
-      onChange={(text) => {
-        const document = editCodeDocument(current.document, text);
+      onChange={(text, caretAfterEdit) => {
+        const document = editCodeDocument(current.document, text, caretAfterEdit);
         if (!document) return false;
         const values = Object.fromEntries(
           document.ranges.map((range) => [range.id, text.slice(range.start, range.end)]),

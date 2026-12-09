@@ -341,7 +341,7 @@ export function CodeAnswerEditor({
   language,
 }: {
   value: string;
-  onChange: (value: string) => void | boolean;
+  onChange: (value: string, caretAfterEdit?: number) => void | boolean;
   disabled?: boolean;
   placeholder?: string;
   locale: 'zh-CN' | 'en-US';
@@ -405,7 +405,7 @@ export function CodeAnswerEditor({
         target.selectionStart,
         target.selectionEnd,
       );
-      if (onChange(edit.value) === false) return;
+      if (onChange(edit.value, edit.caret) === false) return;
       updateSelection(target, edit.caret);
       requestAnimationFrame(() => {
         const style = getComputedStyle(target);
@@ -432,7 +432,13 @@ export function CodeAnswerEditor({
     const end = target.selectionEnd;
 
     if (start === end && !event.shiftKey) {
-      if (onChange(`${value.slice(0, start)}${indentUnit}${value.slice(end)}`) === false) return;
+      if (
+        onChange(
+          `${value.slice(0, start)}${indentUnit}${value.slice(end)}`,
+          start + indentUnit.length,
+        ) === false
+      )
+        return;
       updateSelection(target, start + indentUnit.length);
       return;
     }
@@ -540,7 +546,10 @@ export function CodeAnswerEditor({
               };
             }}
             onChange={(event) => {
-              if (onChange(event.target.value) === false) {
+              const target = event.currentTarget;
+              const caret =
+                target.selectionStart === target.selectionEnd ? target.selectionEnd : undefined;
+              if (onChange(target.value, caret) === false) {
                 event.target.value = value;
                 event.target.setSelectionRange(
                   selectionRef.current.start,
