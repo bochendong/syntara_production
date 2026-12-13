@@ -2232,7 +2232,7 @@ function CourseMemorySearchPanel({
                 AI/RAG 自然语言搜索
               </h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                聊天 AI 会用这条链路搜索概念原文、题目原文、学习情况和学生历史。
+                Agent 会用这条链路搜索概念原文、题目原文、学习情况和学生历史。
               </p>
             </div>
           </div>
@@ -2282,7 +2282,7 @@ function CourseMemorySearchPanel({
                   </span>
                   <div className="min-w-0">
                     <h3 className="text-sm font-semibold text-slate-950 dark:text-white">
-                      AI 回复
+                      Agent 回复
                     </h3>
                     <p className="mt-0.5 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
                       已按课程范围、结构事实优先级和题库进度过滤整理。

@@ -552,7 +552,7 @@ async function recentConversationEvidence(args: {
       sourceType: 'conversation',
       sourceId: row.id,
       title: row.conversationTitle || (row.role === 'user' ? '最近提问' : '最近回答'),
-      excerpt: compact(`${row.role === 'user' ? '学生' : '助教'}：${row.plainText}`, 900),
+      excerpt: compact(`${row.role === 'user' ? '学生' : 'Agent'}：${row.plainText}`, 900),
       reason:
         row.role === 'user'
           ? '这是正式课程对话里最近的学生提问，可用于判断仍在追问或混淆的知识点。'

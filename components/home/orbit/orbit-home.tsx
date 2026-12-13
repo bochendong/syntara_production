@@ -318,7 +318,7 @@ export function OrbitHome() {
         <div className={s.intro}>
           <div className={s.eyebrow}>
             <Sparkles size={17} fill="currentColor" strokeWidth={1.4} />
-            AI 课程学习助手
+            课程 Agent
           </div>
           <h1>
             学过的，

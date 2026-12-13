@@ -28,8 +28,11 @@ db.version(2).stores({ cloud: '[scope+bucket+id], scope' });
 export { db as temporaryDB };
 const files: Table<TemporaryFile, Key> = db.table('files');
 const content: Table<Content, Key> = db.table('content');
+export function listChatFiles(scope: string) {
+  return files.where('scope').equals(scope).reverse().sortBy('savedAt');
+}
 export function watchChatFiles(scope: string) {
-  return liveQuery(() => files.where('scope').equals(scope).reverse().sortBy('savedAt'));
+  return liveQuery(() => listChatFiles(scope));
 }
 
 export async function saveSubmittedFiles(
@@ -109,9 +112,14 @@ export async function saveChatLecture(
 }
 export async function readChatFile(scope: string, row: TemporaryFile) {
   if (row.kind === 'lecture') throw Error('请在课堂讲解中打开。');
-  const value = await content.get([scope, row.id]);
-  if (!value) throw Error('本机找不到这份临时文件。');
-  return new File([value.bytes], row.name, { type: row.mimeType });
+  if (row.scope !== scope) throw Error('临时文件不可用。');
+  return db.transaction('r', files, content, async () => {
+    const key: Key = [scope, row.id];
+    const [meta, value] = await Promise.all([files.get(key), content.get(key)]);
+    if (!meta || !value) throw Error('本机找不到这份临时文件。');
+    if (meta.savedAt !== row.savedAt) throw Error('临时文件版本已更改，请重新打开。');
+    return new File([value.bytes], row.name, { type: row.mimeType });
+  });
 }
 
 export async function forgetChatFiles(scope: string, conversation: string) {

@@ -1047,7 +1047,7 @@ export function SceneSidebar({
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-sky-700 dark:text-sky-300">
                             <span className="truncate">
-                              {askSpeakerName || t('chat.sidebarAskAiLabel')}
+                              {askSpeakerName || t('chat.sidebarAskAgentLabel')}
                             </span>
                             <span className="rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] tracking-[0.08em] text-sky-700 dark:text-sky-200">
                               {askThinking ? '思考中' : askPaused ? '已暂停' : '正在回答'}
@@ -1134,7 +1134,7 @@ export function SceneSidebar({
                                     askSpeakerAvatar.startsWith('data:')) ? (
                                     <AvatarImage
                                       src={askSpeakerAvatar}
-                                      alt={askSpeakerName || t('chat.sidebarAskAiLabel')}
+                                      alt={askSpeakerName || t('chat.sidebarAskAgentLabel')}
                                     />
                                   ) : null}
                                   <AvatarFallback
@@ -1147,7 +1147,7 @@ export function SceneSidebar({
                                     {askSpeakerAvatar || (askSpeakerName || 'AI').slice(0, 1)}
                                   </AvatarFallback>
                                 </Avatar>
-                                <span>{askSpeakerName || t('chat.sidebarAskAiLabel')}</span>
+                                <span>{askSpeakerName || t('chat.sidebarAskAgentLabel')}</span>
                                 {message.pending ? (
                                   <Loader2 className="size-3 shrink-0 animate-spin" />
                                 ) : null}

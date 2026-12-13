@@ -3,7 +3,7 @@ import { marbleImages, memoryMarble } from '../lib/learning-action-marbles';
 import { MarbleThinking } from './GlassMarbles';
 import './recall-thinking.css';
 
-/** 这次发给 AI 的学习记忆（按类型）和笔记片段数量，发消息前在本机就挑好了。 */
+/** 这次发给 Agent 的学习记忆（按类型）和笔记片段数量，发消息前在本机就挑好了。 */
 export interface ThinkingRecall {
   memoryKinds: string[];
   noteCount: number;

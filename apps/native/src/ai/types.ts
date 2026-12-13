@@ -1,10 +1,13 @@
+import type { WorkspaceRequest, WorkspaceLocation } from '../../../../lib/workspace-read';
+
 /** 和服务端 features/native-ai/server/schema.ts 的请求同形。 */
 
 export type NativeChatSurface = 'phone' | 'tablet' | 'desktop';
 
-export type WorkspaceAccess = 'read' | 'confirm';
+export type WorkspaceAgentAccess = 'read' | 'confirm';
 export type WorkspaceResult = {
-  folder: '讲义' | '笔记' | '题库' | '错题本' | '记忆' | '课堂' | '聊天';
+  folder: WorkspaceRequest['folder'];
+  location?: WorkspaceLocation;
   title: string;
   text: string;
   unavailable?: boolean;
@@ -12,14 +15,36 @@ export type WorkspaceResult = {
 };
 // Keep navigation targets on the device. Only the numbered text goes to the model.
 export type WorkspaceMatch = WorkspaceResult & {
-  target?: { kind: 'notebook' | 'file' | 'problem' | 'memory' | 'chat' | 'session'; id: string };
+  target?: {
+    kind:
+      | 'notebook'
+      | 'file'
+      | 'problem'
+      | 'memory'
+      | 'chat'
+      | 'session'
+      | 'studentQuestions'
+      | 'temporary'
+      | 'directory';
+    id: string;
+  };
 };
 export type WorkspaceResponse = {
   results: WorkspaceMatch[];
   images: NonNullable<NativeChatPayload['images']>;
 };
 export interface NativeChatContext {
-  workspace?: { access: WorkspaceAccess; active?: string; results?: WorkspaceResult[] };
+  workspace?: {
+    access: WorkspaceAgentAccess;
+    active?: string;
+    readsLeft?: number;
+    indexed?: boolean;
+    profiles?: boolean;
+    studentQuestions?: boolean;
+    editing?: boolean;
+    earlier?: string;
+    results?: WorkspaceResult[];
+  };
   today?: string;
   progress?: {
     completedNotebooks: number;
@@ -53,9 +78,9 @@ export interface NativeChatContext {
     excerpt?: string;
     status?: string | null;
   }>;
-  /** 学生在聊天里点名的那道题：题面原文 + 参考答案（只给助教判断用）。 */
+  /** 学生在聊天里点名的那道题：题面原文 + 参考答案（只给 Agent 判断用）。 */
   focusProblem?: { id: string; title: string; text: string };
-  /** 做题页「问 AI」挂在主聊天上的题（题面、作答、测试结果）；参考答案由服务端按 id 读。 */
+  /** 做题页「问 Agent」挂在主聊天上的题（题面、作答、测试结果）；参考答案由服务端按 id 读。 */
   problemCoach?: {
     problemId: string;
     title: string;

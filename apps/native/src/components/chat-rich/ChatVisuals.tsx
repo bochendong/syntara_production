@@ -440,7 +440,7 @@ export function ChatVisuals({
   report,
 }: Reporter & { kind: string; data: Record<string, unknown> }) {
   const model = visualModel(kind, data);
-  if (!model) return <span role="status">这组参数无法显示，请让助教重新生成。</span>;
+  if (!model) return <span role="status">这组参数无法显示，请让 Agent 重新生成。</span>;
   switch (model.kind) {
     case 'plot':
       return <FunctionPlot initial={model} report={report} />;

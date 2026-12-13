@@ -154,12 +154,12 @@ import {
   prepareCourseChatAttachmentsForModel,
 } from '@/lib/chat/ephemeral-course-chat-attachments';
 import {
-  ProblemAiAskMenu,
+  ProblemAgentAskMenu,
   ProblemChatCard,
   takeProblemChatHandoff,
   type AttachedChatProblem,
   type ProblemChatHandoff,
-} from '@/components/problem-bank/problem-ai-coach';
+} from '@/components/problem-bank/problem-agent-coach';
 import {
   carriedProblemCard,
   problemCoachUserText,
@@ -508,7 +508,7 @@ type LearnMessage = {
   artifacts?: LearnArtifact[];
   publicTrace?: LearnPublicTraceStep[];
   contextCompression?: ChatContextCompression;
-  /** 做题页「问 AI」带来的题目小卡，显示在用户消息上方。 */
+  /** 做题页「问 Agent」带来的题目小卡，显示在用户消息上方。 */
   problemCard?: { id: string; title: string };
   transient?: boolean;
 };
@@ -3034,7 +3034,7 @@ function learnMessagesForCourseAnswerer(
       role: message.role,
       parts,
       metadata: {
-        senderName: message.role === 'user' ? '你' : '课程老师',
+        senderName: message.role === 'user' ? '你' : 'Agent',
         originalRole: message.role === 'user' ? 'user' : 'agent',
         createdAt: message.createdAt,
         attachments: message.attachments?.map((attachment) => ({
@@ -3294,7 +3294,7 @@ function pendingPublicTraceForQuestion(question: string): LearnPublicTraceStep[]
     makePublicTraceStep(
       'student-answer',
       '组织课程回复',
-      '课程学习助理会在同一个回合中依据工具结果完成回答；只有日历变更会等待确认。',
+      'Agent 会在同一个回合中依据工具结果完成回答；只有日历变更会等待确认。',
       undefined,
       'waiting',
     ),
@@ -4969,7 +4969,7 @@ export function LearnLearningActionCards({
 }) {
   if (!actions?.length) return null;
   return (
-    <div className="mt-3 space-y-3" aria-label="助教建议的下一步">
+    <div className="mt-3 space-y-3" aria-label="Agent 建议的下一步">
       {actions.map((action) => {
         const completed = ['completed', 'confirmed', 'cancelled'].includes(
           action.status ?? 'proposed',
@@ -5867,7 +5867,7 @@ function memoryActionTitle(action: LearningAction): string {
     payloadString(payload.title) ||
     payloadString(payload.label) ||
     action.label ||
-    'AI 确认的学习记忆'
+    '已确认的学习记忆'
   ).slice(0, 120);
 }
 
@@ -6095,8 +6095,8 @@ export function LearnPageClient() {
   const [practicePopupSessionId, setPracticePopupSessionId] = useState<string | null>(null);
   const [practiceHeaderState, setPracticeHeaderState] =
     useState<CourseProblemPracticeHeaderState | null>(null);
-  // 做题弹窗顶栏的「问 AI」：交给弹窗里的题库视图拼好这道题，再交回主聊天。
-  const [practiceAiAskRequest, setPracticeAiAskRequest] = useState<{
+  // 做题弹窗顶栏的「问 Agent」：交给弹窗里的题库视图拼好这道题，再交回主聊天。
+  const [practiceAgentAskRequest, setPracticeAgentAskRequest] = useState<{
     id: number;
     move: ProblemCoachMove;
   } | null>(null);
@@ -10543,7 +10543,7 @@ export function LearnPageClient() {
       }
       syncPracticeSessionState(session);
       setPracticeHeaderState(null);
-      setPracticeAiAskRequest(null);
+      setPracticeAgentAskRequest(null);
       setPracticePopupSessionId(session.id);
     },
     [activeCourseId, localUserId, syncPracticeSessionState],
@@ -10570,7 +10570,7 @@ export function LearnPageClient() {
         syncPracticeSessionState(pausePracticeSession(practicePopupSessionId));
       }
       setPracticeHeaderState(null);
-      setPracticeAiAskRequest(null);
+      setPracticeAgentAskRequest(null);
       setPracticePopupSessionId(null);
       refreshPracticeSessions();
     },
@@ -10772,7 +10772,7 @@ export function LearnPageClient() {
         const answer = streamedCourseAnswerFromMessages(result.messages, historicalMessageIds);
         const text = answer?.text.trim() || '';
         if (!text && !answer?.learningActions?.length) {
-          throw new Error('课程学习助理没有返回可展示的活动执行内容。');
+          throw new Error('Agent 没有返回可展示的活动执行内容。');
         }
         setMessages((current) => [
           ...current,
@@ -11693,7 +11693,7 @@ export function LearnPageClient() {
           if (!actionStillBelongsToVisibleSession()) return;
           const focusEvent =
             updatedEvents.find((event) => event.id === updateResult.updated.id) || updatedEvents[0];
-          setSyllabusImportMessage('AI 建议的日历调整已同步，请在学习日历中检查。');
+          setSyllabusImportMessage('Agent 建议的日历调整已同步，请在学习日历中检查。');
           setRightRailCollapsed(false);
           setRightRailView('calendar');
           setCalendarReferenceDate(new Date(`${focusEvent.date}T12:00:00`));
@@ -12113,7 +12113,7 @@ export function LearnPageClient() {
             {
               id: makeClientId('assistant-plan-empty'),
               role: 'assistant',
-              text: '进度已经更新，但 AI 没有返回可用的练习计划。我没有使用本地计划兜底，请重试一次或换一个模型。',
+              text: '进度已经更新，但 Agent 没有返回可用的练习计划。我没有使用本地计划兜底，请重试一次或换一个模型。',
               createdAt: Date.now(),
             },
           ]);
@@ -12144,7 +12144,7 @@ export function LearnPageClient() {
         const answer = streamedCourseAnswerFromMessages(result.messages, historicalMessageIds);
         const text = answer?.text.trim() || '';
         if (!text && !answer?.learningActions?.length) {
-          throw new Error('课程学习助理没有返回可展示的计划草稿。');
+          throw new Error('Agent 没有返回可展示的计划草稿。');
         }
         setMessages((current) => [
           ...current,
@@ -12161,7 +12161,7 @@ export function LearnPageClient() {
         refreshLearnerSnapshot();
       } catch (error) {
         if (activeMessageStoreKeyRef.current !== pendingStoreKey) return;
-        const message = error instanceof Error ? error.message : '课程学习助理没有完成计划草稿';
+        const message = error instanceof Error ? error.message : 'Agent 没有完成计划草稿';
         setMessages((current) => [
           ...current,
           {
@@ -12289,7 +12289,7 @@ export function LearnPageClient() {
       problemOverride?: { problem: AttachedChatProblem; move: ProblemCoachMove },
     ) => {
       const text = (textOverride ?? draft).trim();
-      // 做题页「问 AI」挂着的题：这一轮带上题面和作答，服务端读参考答案、按提示梯子引导。
+      // 做题页「问 Agent」挂着的题：这一轮带上题面和作答，服务端读参考答案、按提示梯子引导。
       const chatProblem =
         problemOverride?.problem ??
         (attachedProblem?.courseId === activeCourse?.id ? attachedProblem : null);
@@ -12546,7 +12546,7 @@ export function LearnPageClient() {
             !currentTurnAnswer?.learningActions?.length &&
             !currentTurnAnswer?.plan
           ) {
-            throw new Error('教师课程助理没有返回新的内容');
+            throw new Error('Agent 没有返回新的内容');
           }
           const answerMessage: LearnMessage = {
             id: pendingWorkflowMessageId,
@@ -12656,7 +12656,7 @@ export function LearnPageClient() {
     ],
   );
 
-  // 做题「问 AI」交过来的题：关掉做题弹窗（进度保留，可继续），题目卡片挂到输入框上方；
+  // 做题「问 Agent」交过来的题：关掉做题弹窗（进度保留，可继续），题目卡片挂到输入框上方；
   // 快捷提问立刻发出，「在聊天里问」只聚焦输入框。
   const handleProblemChatHandoff = useCallback(
     (handoff: ProblemChatHandoff) => {
@@ -12679,7 +12679,7 @@ export function LearnPageClient() {
     ],
   );
 
-  // 独立题库页点「问 AI」会先跳到这里：会话恢复好后取走那道题。
+  // 独立题库页点「问 Agent」会先跳到这里：会话恢复好后取走那道题。
   useEffect(() => {
     if (!activeCourse || !activeMessageStoreKey) return;
     if (localConversationReadyKey !== activeMessageStoreKey) return;
@@ -13450,7 +13450,7 @@ export function LearnPageClient() {
           key: 'student-agent',
           label: '智能体',
           status: 'ready',
-          statusLabel: '课程助理已就绪',
+          statusLabel: 'Agent 已就绪',
           detail: '只读取当前进度开放的笔记本和 Hard Rule；日历变更必须经你确认。',
         },
   ];
@@ -13743,11 +13743,11 @@ export function LearnPageClient() {
               </DialogDescription>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <ProblemAiAskMenu
+              <ProblemAgentAskMenu
                 locale="zh-CN"
                 disabled={!practiceHeaderState?.problemContent}
                 onAsk={(move) =>
-                  setPracticeAiAskRequest((previous) => ({ id: (previous?.id ?? 0) + 1, move }))
+                  setPracticeAgentAskRequest((previous) => ({ id: (previous?.id ?? 0) + 1, move }))
                 }
               />
               <div className="flex items-center gap-1 rounded-full border border-border bg-background p-1 shadow-sm">
@@ -13803,8 +13803,8 @@ export function LearnPageClient() {
               onPracticeProblemChange={handlePracticeProblemChange}
               onPracticeAnswerDraftChange={handlePracticeAnswerDraftChange}
               onPracticeAttemptResolved={handlePracticeAttemptResolved}
-              aiAskRequest={practiceAiAskRequest}
-              onAskAi={handleProblemChatHandoff}
+              agentAskRequest={practiceAgentAskRequest}
+              onAskAgent={handleProblemChatHandoff}
             />
           ) : null}
         </div>
@@ -15933,7 +15933,8 @@ export function LearnPageClient() {
                     </span>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" align="end" className="max-w-72 leading-5">
-                    当前会话送入课程助理的有效历史（估算）。达到预算后会自动整理较早对话，完整聊天记录不会被删除。
+                    当前会话送入 Agent
+                    的有效历史（估算）。达到预算后会自动整理较早对话，完整聊天记录不会被删除。
                   </TooltipContent>
                 </Tooltip>
 

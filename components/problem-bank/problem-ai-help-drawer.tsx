@@ -257,7 +257,7 @@ export function ProblemAiHelpButton({
         ) : (
           <AgentAvatar avatarUrl={notebook?.avatarUrl} label={targetNotebookName} compact />
         )}
-        {locale === 'zh-CN' ? 'AI 讲题' : 'Explain'}
+        {locale === 'zh-CN' ? 'Agent 讲题' : 'Explain'}
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -270,7 +270,7 @@ export function ProblemAiHelpButton({
             <div className="min-w-0 flex-1">
               <DialogTitle className="flex items-center gap-1.5 text-sm font-semibold text-slate-950 dark:text-white">
                 <Sparkles className="size-4 text-sky-600 dark:text-sky-300" />
-                {locale === 'zh-CN' ? '课程 AI 讲题' : 'Course AI'}
+                {locale === 'zh-CN' ? '课程 Agent 讲题' : 'Course Agent'}
               </DialogTitle>
               <p className="truncate text-xs text-muted-foreground">{targetNotebookName}</p>
             </div>

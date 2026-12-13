@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { workspaceLocation, workspaceFolder } from '../../../lib/workspace-read';
 
 /** 手机 / iPad / 桌面三种界面；只有手机不提供题库。 */
 export const nativeChatSurfaceSchema = z.enum(['phone', 'tablet', 'desktop']);
@@ -6,10 +7,8 @@ export type NativeChatSurface = z.infer<typeof nativeChatSurfaceSchema>;
 
 const shortText = (max: number) => z.string().trim().max(max);
 
-const workspaceFolder = z.enum(['讲义', '笔记', '题库', '错题本', '记忆', '课堂', '聊天']);
-
 export const workspaceReadSchema = z.object({
-  folder: workspaceFolder,
+  folder: workspaceFolder.exclude(['临时文件']),
   query: shortText(160).describe(
     '文件名、题号、主题关键词或聊天标题。留空查当前打开的资料或最近的记录',
   ),
@@ -67,11 +66,18 @@ export const nativeChatRequestSchema = z.object({
         .object({
           access: z.enum(['read', 'confirm']),
           active: shortText(300).optional(),
+          readsLeft: z.number().int().min(0).max(5).optional(),
+          indexed: z.boolean().optional(),
+          profiles: z.boolean().optional(),
+          studentQuestions: z.boolean().optional(),
+          editing: z.boolean().optional(),
+          earlier: z.string().max(1600).optional(),
           // Only a bounded set of matches is returned from the device, never the file tree.
           results: z
             .array(
               z.object({
-                folder: workspaceFolder,
+                folder: workspaceFolder.or(z.literal('学生')),
+                location: workspaceLocation.optional(),
                 title: shortText(300),
                 text: z.string().max(5000),
                 unavailable: z.boolean().optional(),
@@ -169,8 +175,8 @@ export const nativeChatRequestSchema = z.object({
         })
         .optional(),
       /**
-       * 做题页「问 AI」交到课程主聊天：学生正在做的这道题（App 拼好的题面、作答、测试结果）。
-       * 参考答案不由 App 发，服务端按 problemId 从题库读。有它时助教按提示梯子引导。
+       * 做题页「问 Agent」交到课程主聊天：学生正在做的这道题（App 拼好的题面、作答、测试结果）。
+       * 参考答案不由 App 发，服务端按 problemId 从题库读。有它时 Agent 按提示梯子引导。
        */
       problemCoach: z
         .object({

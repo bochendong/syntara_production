@@ -63,7 +63,7 @@ async function createPlatformTutorial(prisma: PrismaClient) {
       name: 'Syntara 演示课程',
       courseCode: null,
       description:
-        '从这里认识平台：资料、AI 聊天、练习、记忆球和复习安排。内含可以点开的示例记忆。',
+        '从这里认识平台：资料、Agent 聊天、练习、记忆球和复习安排。内含可以点开的示例记忆。',
       tags: ['平台入门', '记忆球', TUTORIAL_REVISION],
       listedInCourseStore: true,
       notebookCount: 1,

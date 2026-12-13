@@ -1,9 +1,16 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type MouseEvent,
+} from 'react';
 import {
   Download,
   ArrowUpRight,
   ChevronRight,
-  Ellipsis,
   FilePlus2,
   NotebookPen,
   FolderOpen,
@@ -63,6 +70,16 @@ import { useListWindow, type LoadMoreState } from './GlassLoadMore';
 import { useCourseFileActions } from './useCourseFileActions';
 import { CourseFileHeader, CourseFilePath, FileItem, useFileActivation } from './CourseFileHeader';
 import type { Preview } from './CoursePreview';
+import type { Source } from './WorkspaceFrame';
+import type { WorkspaceChat } from '../lib/use-chat-file-drop';
+import { problemStatement } from '../ai/problem-focus';
+import {
+  conversationFiles,
+  markdownFile,
+  notebookFiles,
+  savedFiles,
+  temporaryFiles,
+} from '../data/workspace-chat-files';
 
 export type StudentRecords = { state: NativeClassroomState; openSession: (id: string) => void };
 export type CourseFilesProps = {
@@ -81,11 +98,13 @@ export type CourseFilesProps = {
   wordScope: string;
   layered: boolean;
   questions: ProblemChatCard[];
-  attachments: { digest: string; item: ChatAttachment }[];
+  attachments: { digest: string; item: ChatAttachment; file: File }[];
+  chatFiles: WorkspaceChat;
   onOpenPractice: (item: PracticeCopy) => void;
   onOpenChatLecture: (id: string) => void;
   studentRecords?: StudentRecords;
   teacherOwner: boolean;
+  canBrowseStudents: boolean;
   canManageHandouts?: boolean;
   fileLabels?: ReadonlyMap<string, string>;
   chatLabels?: ReadonlyMap<string, string>;
@@ -114,17 +133,42 @@ export async function openSavedFile(preview: Preview, wordScope: string, item: W
   preview.show({ kind: item.kind, id: item.id, name: item.name, file });
 }
 
+export async function openTemporaryFile(
+  preview: Preview,
+  wordScope: string,
+  row: TemporaryFile,
+  onOpenChatLecture: CourseFilesProps['onOpenChatLecture'],
+  onOpenPractice: CourseFilesProps['onOpenPractice'],
+) {
+  if (row.kind === 'lecture') return onOpenChatLecture(row.deckId);
+
+  if (row.kind === 'practice') return onOpenPractice(await readPractice(wordScope, row));
+  const file = await readChatFile(wordScope, row);
+  if (row.kind === 'image')
+    preview.openAttachment({ ...(await prepareChatImage(file)), id: row.id });
+  else
+    preview.show({
+      kind: row.kind,
+      id: row.kind === 'doc' ? crypto.randomUUID() : row.id,
+      temporaryId: row.id,
+      file,
+      name: row.name,
+    });
+}
+
 export function CourseFiles({
   preview,
+  layered,
   workspace,
   chat,
   wordScope,
   questions,
   attachments,
+  chatFiles,
   onOpenChatLecture,
   onOpenPractice,
   studentRecords,
-  teacherOwner,
+  canBrowseStudents,
   canManageHandouts,
   fileLabels,
   chatLabels,
@@ -137,8 +181,39 @@ export function CourseFiles({
   const input = useRef<HTMLInputElement>(null);
   const [saved, setSaved] = useState<WorkspaceRecord[]>([]);
   const [local, setLocal] = useState<LocalFolder[]>([]);
-  const actions = useCourseFileActions(preview, wordScope, local, saved);
-  const { error, setError } = actions;
+  const actions = useCourseFileActions(preview, wordScope, local, saved, chatFiles);
+  const { error, setError, fileItem } = actions;
+  function readSaved(row: WorkspaceRecord) {
+    if (preview.dirty.has(row.id))
+      throw new Error('请先保存“' + row.name + '”的修改再添加到聊天。');
+    return savedFiles(wordScope, row);
+  }
+  async function readProblem(id: string) {
+    const problem = problems.find((p) => p.id === id && p.courseId === course.id);
+    if (!problem) throw new Error('找不到这道题。');
+    return markdownFile(problem.title, problemStatement(problem));
+  }
+  async function readTab(tab: Source) {
+    if (tab.kind === 'note') return notebookFiles(course.id, tab.id);
+    if (tab.kind === 'problem') return readProblem(tab.problemId);
+    if (tab.kind === 'memory') {
+      const memory = memories.find((m) => m.id === tab.memoryId);
+      return markdownFile(tab.name, memory?.text ?? '');
+    }
+    const row = saved.find((item) => item.id === tab.id);
+    if (row) return readSaved(row);
+    if (preview.dirty.has(tab.id)) throw new Error('请先保存修改再添加到聊天。');
+    const upload = attachments.find(({ item }) => item.id === tab.id);
+    if (upload) return [upload.file];
+    const archived = temporary.find((item) => item.id === tab.id);
+    if (archived) return temporaryFiles(wordScope, archived);
+    if (tab.kind === 'image') {
+      const bytes = Uint8Array.from(atob(tab.src.split(',')[1]), (char) => char.charCodeAt(0));
+      return [new File([bytes], tab.name, { type: 'image/jpeg' })];
+    }
+    if (tab.file) return [tab.file];
+    throw new Error('请先保存这份文档再添加到聊天。');
+  }
   useEffect(() => {
     const subscription = watchDirectory(wordScope).subscribe({
       next: ({ documents, folders }) => {
@@ -158,19 +233,8 @@ export function CourseFiles({
     return () => subscription.unsubscribe();
   }, [wordScope, setError]);
   async function openTemporary(row: TemporaryFile) {
-    if (row.kind === 'lecture') return onOpenChatLecture(row.deckId);
     try {
-      if (row.kind === 'practice') return onOpenPractice(await readPractice(wordScope, row));
-      const file = await readChatFile(wordScope, row);
-      if (row.kind === 'image')
-        preview.openAttachment({ ...(await prepareChatImage(file)), id: row.id });
-      else
-        preview.show({
-          kind: row.kind,
-          id: row.kind === 'doc' ? crypto.randomUUID() : row.id,
-          file,
-          name: row.name,
-        });
+      await openTemporaryFile(preview, wordScope, row, onOpenChatLecture, onOpenPractice);
     } catch {
       setError('无法打开这份临时文件。');
     }
@@ -275,9 +339,7 @@ export function CourseFiles({
     [course.id, studentRecords?.state],
   );
   const originals = new Set(temporary.map((row) => row.id));
-  const files = attachments
-    .filter((entry) => !originals.has('upload:' + entry.digest))
-    .map((entry) => entry.item);
+  const files = attachments.filter((entry) => !originals.has('upload:' + entry.digest));
   // Chat-created Word notes stay in their chosen location. Reference the same document here.
   const chatNotes = saved.filter((row) => row.id.startsWith('agent-'));
   const library = useMemo(
@@ -309,7 +371,7 @@ export function CourseFiles({
     const docs = saved.filter((item) => item.folder === name).length;
     if (name === '讲义' || name === '笔记') return counts[name] + docs + nested + ' 项';
     const native =
-      name === '课堂' && !studentRecords ? 'AI 讲解' : counts[name] + ' ' + folderUnits[name];
+      name === '课堂' && !studentRecords ? 'Agent 讲解' : counts[name] + ' ' + folderUnits[name];
     return [native, nested && nested + ' 个文件夹', docs && docs + ' 份文档']
       .filter(Boolean)
       .join(' · ');
@@ -331,10 +393,10 @@ export function CourseFiles({
   const handouts = show('讲义') ? library.handouts.filter((item) => matches(item.name)) : [];
   const archived = show('临时文件') ? temporary.filter((row) => matches(row.name)) : [];
   const generated = folder === '临时文件' ? chatNotes.filter((row) => matches(row.name)) : [];
-  const uploads = show('临时文件') ? files.filter((item) => matches(attachmentName(item))) : [];
+  const uploads = show('临时文件') ? files.filter(({ item }) => matches(attachmentName(item))) : [];
   const exercises = !folder && needle ? bank.filter((item) => matches(item.title)) : [];
   const directories = root
-    ? courseRootFolders(teacherOwner)
+    ? courseRootFolders(canBrowseStudents)
     : folder === '题库'
       ? bankFolders.filter(matches)
       : [];
@@ -487,6 +549,17 @@ export function CourseFiles({
         )}
       </CourseFileHeader>
       <div className="cf-scroll" key={folder} onContextMenu={blankMenu} tabIndex={-1}>
+        {folder === '聊天' && layered && (
+          <div className="cf-scope">
+            本课程教师可查看已同步的课程对话。与课程无关的内容可使用通用聊天。
+          </div>
+        )}
+        {folder === '课堂' && studentRecords && (
+          <div className="cf-scope">任课教师和课程助教可查看课堂作答。</div>
+        )}
+        {folder === '题库' && layered && (
+          <div className="cf-scope">任课教师可查看公共题库的作答记录，帮你分析错因。</div>
+        )}
         {progress && <p role="status">{progress}</p>}
         {error && <p role="alert">{error}</p>}
         {(directories.length > 0 || children.length > 0) && (
@@ -520,7 +593,12 @@ export function CourseFiles({
               {preview.tabs.map((tab) => (
                 <FileItem
                   key={tab.id}
-                  {...actions.item(tab.name, () => preview.show(tab), actions.tabActions(tab))}
+                  {...fileItem(
+                    tab.name,
+                    () => preview.show(tab),
+                    () => readTab(tab),
+                    actions.tabActions(tab),
+                  )}
                   icon={
                     tab.kind === 'problem' ? (
                       questionIcon
@@ -560,7 +638,11 @@ export function CourseFiles({
                   {items.slice(0, limit).map((note) => (
                     <FileItem
                       key={note.id}
-                      {...actions.item(note.name, () => preview.openNote(note))}
+                      {...fileItem(
+                        note.name,
+                        () => preview.openNote(note),
+                        () => notebookFiles(course.id, note.id),
+                      )}
                       icon={
                         note.kind === 'markdown' ? (
                           <FileVisual kind="markdown" name={note.name} />
@@ -578,41 +660,26 @@ export function CourseFiles({
           <>
             <h3>课程文件</h3>
             <div className="cf-items">
-              {docs.slice(0, limit).map((item) => {
-                const props = actions.item(
-                  item.name,
-                  () => void openSaved(item),
-                  item.folder === '讲义' && !canManageHandouts ? [] : actions.documentActions(item),
-                );
-                return (
-                  <div className="cp-saved" key={item.id}>
-                    <FileItem
-                      {...props}
-                      icon={
-                        item.kind === 'ink' ? (
-                          inkIcon
-                        ) : (
-                          <FileVisual kind={item.kind} name={item.name} />
-                        )
-                      }
-                      syncLabel={fileLabels?.get(item.id)}
-                      detail={folderTrail(item.folder, local)
-                        .map((part) => part.name)
-                        .join(' / ')}
-                    />
-                    <button
-                      type="button"
-                      className="cf-item-more"
-                      aria-label={'更多操作 ' + item.name}
-                      aria-haspopup="menu"
-                      onContextMenu={props.onContextMenu}
-                      onClick={props.onContextMenu}
-                    >
-                      <Ellipsis />
-                    </button>
-                  </div>
-                );
-              })}
+              {docs.slice(0, limit).map((item) => (
+                <FileItem
+                  key={item.id}
+                  {...fileItem(
+                    item.name,
+                    () => void openSaved(item),
+                    () => readSaved(item),
+                    item.folder === '讲义' && !canManageHandouts
+                      ? []
+                      : actions.documentActions(item),
+                  )}
+                  icon={
+                    item.kind === 'ink' ? inkIcon : <FileVisual kind={item.kind} name={item.name} />
+                  }
+                  syncLabel={fileLabels?.get(item.id)}
+                  detail={folderTrail(item.folder, local)
+                    .map((part) => part.name)
+                    .join(' / ')}
+                />
+              ))}
             </div>
           </>
         )}
@@ -623,9 +690,10 @@ export function CourseFiles({
               {archived.slice(0, limit).map((row) => (
                 <FileItem
                   key={row.id}
-                  {...actions.item(
+                  {...fileItem(
                     row.name,
                     () => void openTemporary(row),
+                    () => temporaryFiles(wordScope, row),
                     row.kind === 'lecture' || row.kind === 'practice'
                       ? []
                       : [{ icon: Download, label: '下载原件', run: () => downloadOriginal(row) }],
@@ -661,7 +729,11 @@ export function CourseFiles({
               {generated.slice(0, limit).map((doc) => (
                 <FileItem
                   key={doc.id}
-                  {...actions.item(doc.name, () => void openSaved(doc))}
+                  {...fileItem(
+                    doc.name,
+                    () => void openSaved(doc),
+                    () => readSaved(doc),
+                  )}
                   icon={<FileVisual name={doc.name} kind="doc" />}
                   detail={'笔记 · ' + chatTime.format(doc.savedAt)}
                 />
@@ -673,10 +745,14 @@ export function CourseFiles({
           <>
             <h3>待发送</h3>
             <div className="cf-items">
-              {uploads.slice(0, limit).map((file) => (
+              {uploads.slice(0, limit).map(({ item: file, file: original }) => (
                 <FileItem
                   key={file.id}
-                  {...actions.item(attachmentName(file), () => preview.openAttachment(file))}
+                  {...fileItem(
+                    attachmentName(file),
+                    () => preview.openAttachment(file),
+                    async () => [original],
+                  )}
                   icon={
                     <FileVisual
                       name={file.name}
@@ -696,7 +772,11 @@ export function CourseFiles({
               {exercises.slice(0, limit).map((question) => (
                 <FileItem
                   key={question.id}
-                  {...actions.item(question.title, () => preview.openQuestion(question))}
+                  {...fileItem(
+                    question.title,
+                    () => preview.openQuestion(question),
+                    () => readProblem(question.id),
+                  )}
                   icon={questionIcon}
                 />
               ))}
@@ -713,7 +793,7 @@ export function CourseFiles({
                     ? '示例 · '
                     : '') + (memory.title || memory.text);
                 const id = 'memory:' + memory.id;
-                const props = actions.item(
+                const props = fileItem(
                   name,
                   () =>
                     preview.show({
@@ -722,6 +802,7 @@ export function CourseFiles({
                       name,
                       memoryId: memory.id,
                     }),
+                  async () => markdownFile(name, memory.text),
                   [
                     {
                       label: '删除记忆…',
@@ -745,23 +826,13 @@ export function CourseFiles({
                   ],
                 );
                 return (
-                  <div className="cp-saved" key={memory.id}>
-                    <FileItem
-                      {...props}
-                      singleClick
-                      icon={<FileVisual kind="memory" name={name} />}
-                      detail={memory.title ? memory.text : undefined}
-                    />
-                    <button
-                      className="cf-item-more"
-                      type="button"
-                      aria-label={'更多操作 ' + name}
-                      aria-haspopup="menu"
-                      onClick={props.onContextMenu}
-                    >
-                      <Ellipsis />
-                    </button>
-                  </div>
+                  <FileItem
+                    key={memory.id}
+                    {...props}
+                    singleClick
+                    icon={<FileVisual kind="memory" name={name} />}
+                    detail={memory.title ? memory.text : undefined}
+                  />
                 );
               })}
             </div>
@@ -776,11 +847,24 @@ export function CourseFiles({
                   key={session.id}
                   session={session}
                   open={studentRecords.openSession}
-                  onContextMenu={
-                    actions.item(classSessionLabel(session), () =>
-                      studentRecords.openSession(session.id),
-                    ).onContextMenu
-                  }
+                  {...fileItem(
+                    classSessionLabel(session),
+                    () => studentRecords.openSession(session.id),
+                    async () =>
+                      markdownFile(
+                        classSessionLabel(session),
+                        [
+                          classSessionLabel(session),
+                          sessionProgress(session),
+                          ...session.items.map(
+                            (item) =>
+                              item.title +
+                              ' · ' +
+                              (item.myStatus ? statuses[item.myStatus] : '未作答'),
+                          ),
+                        ].join('\n\n'),
+                      ),
+                  )}
                 />
               ))}
             </div>
@@ -793,40 +877,28 @@ export function CourseFiles({
               {chats.slice(0, limit).map((conversation) => {
                 const title = conversation.title.trim() || '未命名聊天';
                 const time = chatTime.format(conversation.updatedAt);
-                const props = actions.item(title, () => chat.open(conversation.id), [
-                  {
-                    label: '删除聊天…',
-                    icon: Trash2,
-                    divider: true,
-                    run: () => chat.remove(conversation),
-                  },
-                ]);
+                const props = fileItem(
+                  title,
+                  () => chat.open(conversation.id),
+                  () => conversationFiles(conversation.id, title),
+                  [
+                    {
+                      label: '删除聊天…',
+                      icon: Trash2,
+                      divider: true,
+                      run: () => chat.remove(conversation),
+                    },
+                  ],
+                );
                 return (
-                  <div className="cp-saved" key={conversation.id}>
-                    <button
-                      type="button"
-                      className="cf-item"
-                      title={title}
-                      aria-current={chat.activeId === conversation.id ? 'true' : undefined}
-                      onClick={props.onOpen}
-                      onContextMenu={props.onContextMenu}
-                    >
-                      <FileVisual kind="chat" name={title} />
-                      <span className="cf-label">
-                        <span>{title}</span>
-                        <small>{time}</small>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="cf-item-more"
-                      aria-label={'更多操作 ' + title}
-                      aria-haspopup="menu"
-                      onClick={props.onContextMenu}
-                    >
-                      <Ellipsis />
-                    </button>
-                  </div>
+                  <FileItem
+                    key={conversation.id}
+                    {...props}
+                    singleClick
+                    current={chat.activeId === conversation.id}
+                    icon={<FileVisual kind="chat" name={title} />}
+                    detail={time}
+                  />
                 );
               })}
             </div>
@@ -879,7 +951,7 @@ export function CourseFiles({
         )}
         {folder === '课堂' && !needle && (
           <button className="cf-link" type="button" onClick={() => onOpenPage('classroom')}>
-            查看 AI 课堂讲解
+            查看 Agent 课堂讲解
             <ArrowUpRight />
           </button>
         )}
@@ -908,7 +980,9 @@ function SessionRecord({
   session,
   open,
   onContextMenu,
+  onDragStart,
 }: {
+  onDragStart?: (event: DragEvent<HTMLElement>) => void;
   onContextMenu: (e: MouseEvent<HTMLElement>) => void;
   session: NativeClassroomSession;
   open: StudentRecords['openSession'];
@@ -919,8 +993,8 @@ function SessionRecord({
   });
   return (
     <details ref={record} className="cf-record" onContextMenu={onContextMenu}>
-      <summary {...activation}>
-        <img alt="" src={classroomIcon} />
+      <summary {...activation} draggable={!!onDragStart} onDragStart={onDragStart}>
+        <img alt="" src={classroomIcon} draggable={false} />
         <span className="cf-label">
           {classSessionLabel(session)}
           <small>
@@ -946,6 +1020,9 @@ function SessionRecord({
         <button className="cf-link" type="button" onClick={() => open(session.id)}>
           打开课堂
           <ArrowUpRight />
+        </button>
+        <button className="cf-link" type="button" aria-haspopup="menu" onClick={onContextMenu}>
+          更多操作
         </button>
       </div>
     </details>

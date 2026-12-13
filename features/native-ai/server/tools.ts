@@ -2,6 +2,16 @@ import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
 
 import { workspaceReadSchema, type NativeChatRequest } from './schema';
+import {
+  workspaceRequest,
+  indexedRequest,
+  profileRequest,
+  teachingRequest,
+  workspaceMoves,
+  workspaceEdit,
+  workspaceRename,
+  type WorkspaceRequest,
+} from '../../../lib/workspace-read';
 
 /** 和 apps/native/src/domain/teaching.ts 的 NativeLearningAction 同形。 */
 export interface NativeChatAction {
@@ -37,7 +47,9 @@ export interface NativeChatProblemSelection {
 
 /** 这一轮里模型提出的卡片，回答结束后一起放进消息 metadata。 */
 export interface NativeChatProposals {
-  reads?: z.infer<typeof workspaceReadSchema>[];
+  change?: z.infer<typeof workspaceEdit> | z.infer<typeof workspaceRename>;
+  moves?: z.infer<typeof workspaceMoves>;
+  reads?: WorkspaceRequest[];
   actions: NativeChatAction[];
   classroom: { title: string; reason: string } | null;
   problemSelection: NativeChatProblemSelection | null;
@@ -193,16 +205,36 @@ export function createNativeChatTools(
     delete tools.propose_calendar;
   }
   if (workspace && input.course.id) {
-    if (!workspace.results) {
+    const explore = workspace.readsLeft !== undefined;
+    const slots = 16 - (workspace.results?.length ?? 0);
+    const modernRequest = workspace.studentQuestions
+      ? teachingRequest
+      : workspace.profiles
+        ? profileRequest
+        : workspace.indexed
+          ? indexedRequest
+          : workspaceRequest;
+    if (explore ? (workspace.readsLeft ?? 0) > 0 && slots > 0 : !workspace.results) {
       tools.read_workspace = tool({
-        description:
-          '只读查阅当前课程。一次列全所需检索，每项一个短关键词，可跨文件夹。题库同时查本人作答和正误。不能读取其他用户或课程。',
-        inputSchema: z.object({ requests: z.array(workspaceReadSchema).min(1).max(4) }),
+        // Responses can otherwise require every optional field and invent an ID even
+        // before the first listing. Zod still validates both sides of the device boundary.
+        strict: false,
+        description: explore
+          ? '只读查阅当前课程，每批最多四项。首次查询仅传 folder 和 query；列目录加 list=true，全文搜索加 related。省略不适用的参数。id 只能照抄之前返回的编号，page 仅用于指定页码，offset 仅用于翻页。题库和错题本等仅传 folder、query。'
+          : '只读查阅当前课程。一次列全所需检索，每项一个短关键词，可跨文件夹。题库同时查本人作答和正误。不能读取其他用户或课程。',
+        inputSchema: z.object({
+          requests: z
+            .array(explore ? modernRequest : workspaceReadSchema)
+            .min(1)
+            .max(Math.min(4, slots)),
+        }),
         execute: async ({ requests }) => {
-          if (proposals.reads) return { ok: false };
-          const allowed = requests.filter(
-            ({ folder }) =>
-              input.surface !== 'phone' || !['题库', '错题本', '课堂'].includes(folder),
+          if (proposals.reads || proposals.moves || proposals.change || proposals.actions.length)
+            return { ok: false };
+          const allowed = requests.filter(({ folder }) =>
+            folder === '学生'
+              ? !!workspace.studentQuestions && explore
+              : input.surface !== 'phone' || !['题库', '错题本', '课堂'].includes(folder),
           );
           if (!allowed.length) return { ok: false, note: '本设备不可查阅这些资料。' };
           proposals.reads = allowed;
@@ -211,7 +243,78 @@ export function createNativeChatTools(
       });
     }
     if (workspace.access === 'confirm') {
+      const movable = new Set(
+        workspace.results?.flatMap((row) =>
+          row.folder === '笔记' && !row.unavailable ? (row.location?.movable ?? []) : [],
+        ),
+      );
+      const fileBusy = () =>
+        Boolean(
+          proposals.moves ||
+          proposals.reads ||
+          proposals.change ||
+          proposals.actions.some((a) => a.kind === 'note.propose_write'),
+        );
+      if (workspace.editing && movable.size) {
+        tools.propose_rename = tool({
+          description:
+            '仅应学生要求预览重命名。指定 movable 中的个人文件编号及包含原后缀的新名称。确认后才生效。',
+          inputSchema: workspaceRename,
+          execute: async (change) => {
+            if (fileBusy() || !movable.has(change.id)) return { ok: false };
+            proposals.change = change;
+            return ACCEPTED;
+          },
+        });
+        const editable = workspace.results?.filter(
+          (row) =>
+            row.folder === '笔记' &&
+            !row.unavailable &&
+            row.location?.editable &&
+            row.location.id &&
+            movable.has(row.location.id),
+        );
+        if (editable?.length)
+          tools.propose_edit = tool({
+            description:
+              '仅应学生要求局部替换已读个人文件的一处原文。使用 editable 结果的文件 id。原文须唯一、逐字匹配，Word 不跨段。提交预览等待确认。',
+            inputSchema: workspaceEdit,
+            execute: async (change) => {
+              const row = editable.find(
+                (item) => item.location?.id === change.id && item.text.includes(change.original),
+              );
+              if (
+                fileBusy() ||
+                !row ||
+                change.original === change.replacement ||
+                (row.location?.editable === 'doc' &&
+                  /[\r\n\t]/.test(change.original + change.replacement))
+              )
+                return { ok: false, note: '请核对文件编号和正文原文，每轮只提交一次文件更改。' };
+              proposals.change = change;
+              return ACCEPTED;
+            },
+          });
+      }
+      if (workspace.indexed && movable.size) {
+        tools.propose_organization = tool({
+          description:
+            '仅应学生整理文件的请求，预览将个人文件移至笔记下的文件夹。只用本次查阅结果 movable 中的编号。目录名优先照录现有路径或学生引号内的名字。未指定完整名字时，“文件夹”“目录”是类别词，不要附加到名字中。须等学生确认。',
+          inputSchema: z.object({ moves: workspaceMoves }),
+          execute: async ({ moves }) => {
+            if (
+              fileBusy() ||
+              new Set(moves.map((m) => m.id)).size !== moves.length ||
+              moves.some((m) => !movable.has(m.id))
+            )
+              return { ok: false, note: '请核对待移动的文件编号，每份文件只选一次。' };
+            proposals.moves = moves;
+            return ACCEPTED;
+          },
+        });
+      }
       tools.propose_note = tool({
+        strict: false,
         description:
           '学生要求整理到个人笔记时提议新建 Word 笔记，或追加到本轮已查阅的个人 Word 文档。只提交预览，学生确认才执行。',
         inputSchema: z.object({
@@ -226,8 +329,7 @@ export function createNativeChatTools(
             .describe('追加时必填，工作空间返回的来源序号；新建时省略'),
         }),
         execute: async ({ title, text, appendTo }) => {
-          if (proposals.actions.some((a) => a.kind === 'note.propose_write'))
-            return { ok: false, note: '每轮仅一条笔记提案。' };
+          if (fileBusy()) return { ok: false, note: '每轮仅一条笔记提案。' };
           const row = appendTo ? workspace.results?.[appendTo - 1] : undefined;
           if (appendTo && (row?.folder !== '笔记' || !row.document || row.unavailable))
             return { ok: false, note: '仅能追加到已查阅的个人 Word 笔记。' };

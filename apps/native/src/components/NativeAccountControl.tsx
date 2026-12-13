@@ -285,7 +285,7 @@ export function NativeAuthGate({
           <h2 id="native-auth-title">{browserPreview ? '本机预览模式' : '登录后继续'}</h2>
           <p className="native-account-copy">
             {previewChat
-              ? '进入预览即可用本机题库测试 AI 聊天。聊天请求由测试服处理，对话保存在本机。'
+              ? '进入预览即可用本机题库测试 Agent 聊天。聊天请求由测试服处理，对话保存在本机。'
               : browserPreview
                 ? '当前是浏览器预览，无法使用平台登录与平台 AI。可先进入本机预览改界面；正式登录请打开 macOS 开发版窗口。'
                 : browserApp

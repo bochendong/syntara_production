@@ -11,8 +11,8 @@ import {
 } from '@/lib/server/course-hard-rules';
 
 /**
- * 课程的 AI 规则包：老师在 App「管理课程 → AI 规则」里维护的一组规则（存在 CourseHardRule，
- * 和网页老师端的 Hard Rule 是同一张表）。App 的课程助教每次回答都会带上。
+ * 课程的 Agent 规则包：老师在 App「管理课程 → Agent 规则」里维护的一组规则（存在 CourseHardRule，
+ * 和网页老师端的 Hard Rule 是同一张表）。App 的课程 Agent 每次回答都会带上。
  */
 export type CourseAiRule = { id: string; content: string; updatedAt: string };
 

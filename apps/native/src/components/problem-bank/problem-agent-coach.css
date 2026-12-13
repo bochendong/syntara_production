@@ -1,5 +1,6 @@
-/* 做题页「问 AI」：顶栏弹珠按钮 + 一排快捷提问（交给课程主聊天）。 */
+/* 做题页「问 Agent」：顶栏弹珠按钮 + 一排快捷提问（交给课程主聊天）。 */
 .pac-trigger {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 6px;

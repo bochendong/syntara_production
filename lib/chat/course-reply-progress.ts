@@ -95,7 +95,7 @@ export function dispatchCourseReplyProgress(detail: CourseReplyProgressEventDeta
 }
 
 function progressLine(phase: CourseReplyProgressPhase, agentName?: string) {
-  const name = agentName || '课程老师';
+  const name = agentName || 'Agent';
   if (phase === 'queued') return '我先看一下课程上下文。';
   if (phase === 'director') return '我在判断这题该走哪条回答路径。';
   if (phase === 'agent_loading') return `${name} 正在接手这个问题。`;

@@ -1,3 +1,5 @@
+import { AGENT_NAME } from '../chat/agent-identity';
+
 export const settingsZhCN = {
   settings: {
     title: '设置',
@@ -13,7 +15,7 @@ export const settingsZhCN = {
     live2dPresenterVisibilityDesc: '关闭后，右下角伴学角色和课堂虚拟讲师都不会显示。',
     notebookChatWrites: '允许后台更新私有记忆',
     notebookChatWritesDesc:
-      '在笔记本对话中，允许 AI 偶尔把长期有用的补充点写入你的私有记忆。不会自动插入或改写页面。',
+      '在笔记本对话中，允许 Agent 偶尔把长期有用的补充点写入你的私有记忆。不会自动插入或改写页面。',
     themeOptions: {
       light: '浅色',
       dark: '深色',
@@ -89,7 +91,7 @@ export const settingsZhCN = {
     required: '必选',
     agentNames: {
       'default-1': 'AI教师',
-      'default-2': 'AI助教',
+      'default-2': AGENT_NAME,
       'default-3': '显眼包',
       'default-4': '好奇宝宝',
       'default-5': '笔记员',
@@ -97,7 +99,7 @@ export const settingsZhCN = {
     },
     agentRoles: {
       teacher: '教师',
-      assistant: '助教',
+      assistant: AGENT_NAME,
       student: '学生',
     },
     agentDescriptions: {
@@ -217,7 +219,7 @@ export const settingsZhCN = {
     step2SelectModel: '在下方"使用模型"中选择要使用的模型',
     step3StartUsing: '保存设置后，系统将使用您选择的模型',
     activeModel: '使用模型',
-    activeModelDescription: '选择当前用于 AI 对话和内容生成的模型',
+    activeModelDescription: '选择当前用于 Agent 对话和内容生成的模型',
     selectModel: '选择模型',
     searchModels: '搜索模型',
     noModelsFound: '未找到匹配的模型',
@@ -659,7 +661,7 @@ export const settingsEnUS = {
       'When off, the lower-right study companion and classroom presenter are hidden.',
     notebookChatWrites: 'Allow background private memory',
     notebookChatWritesDesc:
-      'In notebook chat, let the AI occasionally save durable learning notes to your private memory. It will not auto-insert or rewrite pages.',
+      'In notebook chat, let the Agent occasionally save durable learning notes to your private memory. It will not auto-insert or rewrite pages.',
     themeOptions: {
       light: 'Light',
       dark: 'Dark',
@@ -737,7 +739,7 @@ export const settingsEnUS = {
     required: 'Required',
     agentNames: {
       'default-1': 'AI Teacher',
-      'default-2': 'AI Assistant',
+      'default-2': AGENT_NAME,
       'default-3': 'Class Clown',
       'default-4': 'Curious Mind',
       'default-5': 'Note Taker',
@@ -745,7 +747,7 @@ export const settingsEnUS = {
     },
     agentRoles: {
       teacher: 'Teacher',
-      assistant: 'Assistant',
+      assistant: AGENT_NAME,
       student: 'Student',
     },
     agentDescriptions: {
@@ -866,7 +868,7 @@ export const settingsEnUS = {
     step2SelectModel: 'Select the model you want to use in "Active Model" below',
     step3StartUsing: 'After saving, the system will use your selected model',
     activeModel: 'Active Model',
-    activeModelDescription: 'Select the model for AI conversations and content generation',
+    activeModelDescription: 'Select the model for Agent conversations and content generation',
     selectModel: 'Select Model',
     searchModels: 'Search models',
     noModelsFound: 'No matching models found',

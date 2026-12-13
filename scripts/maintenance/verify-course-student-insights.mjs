@@ -7,6 +7,9 @@ import { PrismaClient } from '@prisma/client';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const jiti = createJiti(import.meta.url, { alias: { '@': root } });
+const { studentChatPage, studentQuestions, studentQuestionReply } = await jiti.import(
+  `${root}/lib/server/student-chat-files.ts`,
+);
 const { listManagedCourseStudents, getManagedCourseStudent, getManagedCourseStudentAttempts } =
   await jiti.import(`${root}/lib/server/course-content-management.ts`);
 const url = process.env.COURSE_INSIGHTS_TEST_DATABASE_URL;
@@ -23,6 +26,7 @@ try {
         for (const [name, role] of Object.entries({
           owner: 'USER',
           teacher: 'TEACHER',
+          assistant: 'TEACHING_ASSISTANT',
           admin: 'ADMIN',
           claimed: 'STUDENT',
           student: 'STUDENT',
@@ -121,8 +125,77 @@ try {
             },
           });
         }
+        await tx.courseTeachingAssistant.create({
+          data: { courseId: course.id, userId: users.assistant.id },
+        });
+        const chat = (name, query = {}, target = users.student.id) =>
+          studentChatPage(tx, users[name].id, course.id, target, new URLSearchParams(query));
+        const week = (name) => studentQuestions(tx, users[name].id, course.id);
+        for (const name of [
+          'owner',
+          'claimed',
+          'assistant',
+          'student',
+          'admin',
+          'outsider',
+          'orgMember',
+        ]) {
+          await assert.rejects(chat(name), { status: 403 });
+          await assert.rejects(week(name), { status: 403 });
+        }
+        const list = await chat('teacher');
+        assert.equal(list.threads.length, 1);
+        const thread = list.threads[0].id;
+        const otherThread = await tx.courseConversation.findFirstOrThrow({
+          where: { courseId: other.id },
+        });
+        await assert.rejects(chat('teacher', { thread: otherThread.id }), { status: 404 });
+        await assert.rejects(chat('teacher', { thread }, users.outsider.id), { status: 404 });
+        await assert.rejects(chat('teacher', { thread, page: '0' }), { status: 400 });
+        await tx.courseConversationMessage.createMany({
+          data: Array.from({ length: 32 }, (_, index) => ({
+            id: randomUUID(),
+            conversationId: thread,
+            ownerId: users.student.id,
+            courseId: course.id,
+            sequence: BigInt(index + 2),
+            role: index === 31 ? 'user' : 'assistant',
+            plainText: 'Response ' + index,
+            content: { hidden: 'NEVER EXPOSE' },
+            deletedAt: index === 31 ? new Date() : null,
+          })),
+        });
+        const latest = await chat('teacher', { thread });
+        assert.equal(latest.messages.length, 30);
+        assert.equal(latest.more, true);
+        assert.equal(latest.messages.at(-1).text, 'Response 30');
+        assert.doesNotMatch(JSON.stringify(latest), /NEVER EXPOSE|Response 31/);
+        const earlier = await chat('teacher', { thread, page: '2' });
+        assert.deepEqual(
+          earlier.messages.map((m) => m.text),
+          ['Course question', 'Response 0'],
+        );
+        const questions = await week('teacher');
+        assert.deepEqual(
+          questions.questions.map((q) => q.text),
+          ['Course question'],
+        );
+        assert.doesNotMatch(JSON.stringify(questions), new RegExp(users.student.id));
+        const reply = (name) =>
+          studentQuestionReply(tx, users[name].id, course.id, questions.questions[0].id);
+        assert.deepEqual(await reply('teacher'), {
+          question: 'Course question',
+          answer: 'Response 0',
+        });
+        await assert.rejects(reply('assistant'), { status: 403 });
+        await tx.courseConversationMessage.updateMany({
+          where: { conversationId: thread, sequence: 2n },
+          data: { deletedAt: new Date() },
+        });
+        assert.equal((await reply('teacher')).answer, null);
         for (const name of ['owner', 'teacher', 'admin', 'claimed']) {
           const roster = await listManagedCourseStudents(tx, users[name].id, course.id);
+          assert.equal(roster.canReadChats, name === 'teacher');
           assert.equal(roster.total, 1, name);
           const detail = await getManagedCourseStudent(
             tx,
@@ -296,6 +369,8 @@ try {
           where: { courseId_userId: { courseId: course.id, userId: users.teacher.id } },
         });
         await denied(users.teacher.id);
+        await assert.rejects(chat('teacher', { thread }), { status: 403 });
+        await assert.rejects(week('teacher'), { status: 403 });
         await tx.course.update({ where: { id: course.id }, data: { claimedTeacherId: null } });
         await denied(users.claimed.id);
         await tx.user.update({ where: { id: users.admin.id }, data: { isActive: false } });

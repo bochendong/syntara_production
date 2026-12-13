@@ -273,7 +273,7 @@ assert.equal(
 const cardWire = [
   {
     type: 'agent_start',
-    data: { messageId: 'practice-answer', agentId: 'student-helper', agentName: '课程助理' },
+    data: { messageId: 'practice-answer', agentId: 'student-helper', agentName: 'Agent' },
   },
   { type: 'practice_plan', data: { messageId: 'practice-answer', plan } },
 ]
@@ -365,9 +365,7 @@ const openPlan = evaluate(`return (${openNode.getText(learnAst)});`, {
   },
   syncPracticeSessionState: () => {},
   setPracticeHeaderState: () => {},
-  setPracticeProblemHelp: () => {},
-  setPracticeProblemHelpTabProblemId: () => {},
-  setPracticeProblemHelpTabActive: () => {},
+  setPracticeAgentAskRequest: (request) => assert.equal(request, null),
   setPracticePopupSessionId: (id) => {
     popup = id;
   },

@@ -1,4 +1,13 @@
 import { z } from 'zod';
+import { teachingRequest } from '../../../../lib/workspace-read';
+import {
+  questionFile,
+  questionPath,
+  questionText,
+  type StudentQuestions,
+} from '../../../../lib/student-chat-files';
+import type { WorkspaceHandles } from './workspace-directory';
+import { exploreFiles } from './workspace-reader';
 import type { LocalCourseWorkspace, LocalProblem, LocalProblemAttempt } from '../domain/models';
 import type { LocalRepository } from '../data/repository';
 import type { NativeClassroomState, NativeNotebookArchive } from '../data/platform-api-client';
@@ -6,25 +15,13 @@ import type { CourseLayerState } from '../lib/course-layers';
 import { courseChats, studentAnswers, studentSessions, sessionProgress } from '../lib/course-files';
 import { visibleBankProblems } from '../data/problem-bank-filters';
 import { readRemovedMistakes, sortMistakes } from '../data/mistake-book';
-import { listWorkspaceFiles, loadWorkspaceFile } from '../data/workspace-files';
+import { listWorkspaceFiles, loadWorkspaceFile, type readDirectory } from '../data/workspace-files';
 import { chunksOf, notebookChunks, searchTerms, safeText } from './context';
 import { examKey, findFocusedProblem } from './problem-focus';
 import type { WorkspaceResponse, WorkspaceMatch } from './types';
 
 type Folder = WorkspaceMatch['folder'];
-const reads = z
-  .array(
-    z
-      .object({
-        folder: z.enum(['讲义', '笔记', '题库', '错题本', '记忆', '课堂', '聊天']),
-        query: z.string().trim().max(160),
-        list: z.boolean().optional(),
-        page: z.number().int().min(1).max(10000).optional(),
-      })
-      .strict(),
-  )
-  .min(1)
-  .max(4);
+const reads = z.array(teachingRequest).min(1).max(4);
 
 export function visibleWorkspace(workspace: LocalCourseWorkspace, layers: CourseLayerState) {
   const id = workspace.course.id;
@@ -51,7 +48,10 @@ export function visibleWorkspace(workspace: LocalCourseWorkspace, layers: Course
   };
 }
 
-type ReadContext = {
+export type ReadContext = {
+  storage?: { readDirectory: typeof readDirectory; loadWorkspaceFile: typeof loadWorkspaceFile };
+  handles?: WorkspaceHandles;
+  resultSlots?: number;
   repository: LocalRepository;
   workspace: LocalCourseWorkspace;
   layers: CourseLayerState;
@@ -59,9 +59,10 @@ type ReadContext = {
   phone: boolean;
   resetTimes: Record<string, number>;
   activeProblemId?: string;
-  activeNote?: { id: string; folder: '笔记' | '讲义' };
+  activeNote?: { id: string; folder: '笔记' | '讲义' | '临时文件' };
   syncedNotebook?: (id: string) => Promise<NativeNotebookArchive | null>;
   currentConversation?: string;
+  studentQuestions?: () => Promise<StudentQuestions>;
   classroom?: NativeClassroomState;
   imageSlots: number;
   // Always the authenticated learner's attempts; the model cannot supply an ID.
@@ -196,6 +197,7 @@ async function bankRows(ctx: ReadContext, folder: Folder, query: string) {
       }
     }
     const record = progress.get(p.id);
+    const linked = workspace.notebooks.find((n) => n.id === p.notebookId);
     const status =
       record?.attemptedCount &&
       (!answers.length || (record.lastAttemptAt ?? 0) > answers[0].createdAt)
@@ -207,6 +209,11 @@ async function bankRows(ctx: ReadContext, folder: Folder, query: string) {
       target: { kind: 'problem', id: p.id },
       text: [
         source + '（最近三次，时间从新到旧）',
+        linked
+          ? '关联资料 ' +
+            (ctx.layers.privateNotebookIds.includes(linked.id) ? '笔记/' : '讲义/') +
+            linked.name
+          : '',
         status,
         ...answers.slice(0, 3).map(answerText),
         answers.length ? '' : '未查到具体作答',
@@ -377,6 +384,35 @@ async function search(
 ): Promise<WorkspaceMatch[]> {
   const { folder, query } = request;
   const { workspace } = ctx;
+  if (folder === '学生') {
+    if (!ctx.studentQuestions || request.id || request.page || request.list) return [];
+    const body = questionText(await ctx.studentQuestions(), query === questionFile ? '' : query);
+    const offset = request.offset ?? 0;
+    if (offset >= body.length) return [];
+    const next = offset + 4500;
+    return [
+      {
+        folder,
+        title: questionFile,
+        text: body.slice(offset, next) + (next < body.length ? '\n（节选，可续读）' : ''),
+        target: { kind: 'studentQuestions', id: questionPath },
+        location: {
+          path: '学生/' + questionFile + '.md',
+          offset,
+          ...(next < body.length ? { nextOffset: next } : {}),
+        },
+      },
+    ];
+  }
+  if (folder === '讲义' || folder === '笔记' || folder === '临时文件') {
+    if (ctx.handles)
+      return exploreFiles(ctx, ctx.handles, folder, request, images, () =>
+        noteRows(ctx, folder, request, images),
+      );
+    if (request.id || request.offset || folder === '临时文件') return [];
+  } else if (request.id || request.offset || request.list || request.page) return [];
+  // A mixed batch may request overviews and synonyms on all items. Only file
+  // roots use these hints. Structured records still use the exact scoped query.
   switch (folder) {
     case '讲义':
     case '笔记':
@@ -458,12 +494,15 @@ export async function readWorkspace(
       ? async (id) => (remaining-- > 0 ? fetchNotebook(id) : null)
       : undefined,
   };
-  for (const request of reads.parse(requests)) {
+  const batch = reads.parse(requests);
+  const slots = Math.min(16, ctx.resultSlots ?? 16);
+  if (batch.length > slots) throw new Error('本轮查阅结果已达上限。');
+  for (const [index, request] of batch.entries()) {
     const { folder, query } = request;
     try {
       const rows = await search(input, request, images);
       if (rows.length) {
-        for (const row of rows)
+        for (const row of rows.slice(0, slots - results.length - (batch.length - index - 1)))
           results.push({
             ...row,
             title: row.title.slice(0, 300),

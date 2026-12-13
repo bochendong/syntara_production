@@ -60,7 +60,7 @@ function formatAttemptAnswerForPrompt(answer: PromptAnswer | null | undefined): 
   if (answer.selectedOptionIds?.length) {
     lines.push(`选择：${answer.selectedOptionIds.join('、')}`);
   }
-  // 填空题、代码空位：每个空填了什么。以前没发，助教只能让学生再贴一遍。
+  // 填空题、代码空位：每个空填了什么。以前没发，Agent 只能让学生再贴一遍。
   const blanks = Object.entries(answer.blanks ?? {}).filter(([, value]) => value.trim());
   if (blanks.length) {
     lines.push(
@@ -299,7 +299,7 @@ export function formatProblemContentForPrompt(content: NotebookProblemPublicCont
   return lines.filter(Boolean).join('\n');
 }
 
-/** 参考答案 / 解析的提示词文本（只给 AI 判断用）。 */
+/** 参考答案 / 解析的提示词文本（只给 Agent 判断用）。 */
 export function formatGradingForPrompt(grading: NotebookProblemGrading): string {
   switch (grading.type) {
     case 'choice':
@@ -406,7 +406,7 @@ export function buildProblemExplainPrompt(args: {
   return clipPromptText(
     [
       '学生意图：讲解这道已经提供的题，重点是辅导学生理解和完成，不是查找题目或复述题面。',
-      `学生正在做《${args.notebookName}》中的一道题，不会做。请作为这个章节的 AI 老师，完整讲解整道题。`,
+      `学生正在做《${args.notebookName}》中的一道题，不会做。请作为这个章节的 Agent，完整讲解整道题。`,
       [
         '讲解要求：不要以“题目原文：”开头，也不要大段复述题面。',
         '先用 1-2 句中文解释这题到底要做什么和突破口，再讲考点、步骤、答案/代码和易错点。',
@@ -430,7 +430,7 @@ export function buildProblemExplainPrompt(args: {
 }
 
 /**
- * 「问 AI」挂到课程主聊天的题目上下文：题目、学生当前作答与测试结果。
+ * 「问 Agent」挂到课程主聊天的题目上下文：题目、学生当前作答与测试结果。
  * 不含参考答案：服务端按题目 id 从题库读。规则和每轮要做的事见 lib/problem-bank/problem-coach.ts。
  */
 export function buildProblemCoachContext(args: {

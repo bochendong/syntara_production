@@ -50,7 +50,7 @@ export function partPointShares(parts: Array<Pick<NotebookProblemPart, 'points'>
 
 /**
  * 整道大题的纯文本/Markdown：共享题干 + 每问问法（选择题带选项）。
- * 给 AI 讲题、去重、搜索、预览这些只需要「整题文字」的地方用。
+ * 给 Agent 讲题、去重、搜索、预览这些只需要「整题文字」的地方用。
  */
 export function multipartStatementMarkdown(content: NotebookProblemPublicMultipart): string {
   const parts = content.parts.map((part) => {

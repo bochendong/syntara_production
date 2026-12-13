@@ -132,10 +132,8 @@ assert.equal(seen.size, 107);
 const wrongCursor = request('GET', 'bob');
 wrongCursor.nextUrl.searchParams.set('cursor', conversation.id);
 assert.equal((await GET(wrongCursor)).status, 400);
-const { nativeChatRequestSchema } = await load('features/native-ai/server/schema.ts', {
-  zod: pathToFileURL(require.resolve('zod')).href,
-});
 const jiti = createJiti(import.meta.url, { alias: { '@': fileURLToPath(root) } });
+const { nativeChatRequestSchema } = await jiti.import('../../features/native-ai/server/schema.ts');
 const { buildNativeChatSystemPrompt } = await jiti.import(
   '../../features/native-ai/server/prompt.ts',
 );

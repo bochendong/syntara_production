@@ -1084,10 +1084,10 @@ export function CourseForumPageClient({
                             variant="outline"
                             className="rounded-xl"
                             disabled
-                            title="AI 回复功能待开放"
+                            title="Agent 回复功能待开放"
                           >
                             <Sparkles className="mr-1.5 size-4" />
-                            生成 AI 回复
+                            生成 Agent 回复
                           </Button>
                         ) : null}
                         <Button

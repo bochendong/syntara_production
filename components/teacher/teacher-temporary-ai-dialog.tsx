@@ -25,9 +25,10 @@ type TemporaryMessage = {
 };
 
 const QUICK_QUESTIONS = [
+  '最近一周，学生主要在问什么？请按主题归纳，不列出学生姓名。',
   '哪些学生最近需要我重点关注？',
   '总结班级最近一周的薄弱知识点',
-  '根据最近提交，建议我下一节课先讲什么？',
+  '根据最近作答，建议我下一节课先讲什么？',
 ];
 
 export function TeacherTemporaryAiDialog(props: {
@@ -163,7 +164,8 @@ export function TeacherTemporaryAiDialog(props: {
                 {props.introTitle || '想先了解班级的哪件事？'}
               </h3>
               <p className="mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">
-                {props.introDescription || 'AI 会结合这门课的学生学习信号、题库与近期作答来回答。'}
+                {props.introDescription ||
+                  'Agent 会结合这门课的学生学习信号、题库与近期作答来回答。'}
               </p>
               <div className="mt-5 flex max-w-lg flex-wrap justify-center gap-2">
                 {quickQuestions.map((item) => (

@@ -178,7 +178,7 @@ function CodeFrame({
                       type="button"
                       className="chat-code-number cpy-line"
                       aria-label={'选择第 ' + (index + 1) + ' 行'}
-                      title="选择此行向助教提问"
+                      title="选择此行向 Agent 提问"
                       data-line={index + 1}
                       onClick={() => lab.selectLine(index + 1)}
                     />

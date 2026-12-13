@@ -1,5 +1,12 @@
-import { Fragment, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, LayoutGrid, List, Search } from 'lucide-react';
+import {
+  Fragment,
+  useRef,
+  type DragEventHandler,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
+import { ChevronLeft, ChevronRight, Ellipsis, LayoutGrid, List, Search } from 'lucide-react';
 import folderIcon from '../assets/course-files/folder.png?url';
 import type { WorkspaceFolder } from '../lib/course-files';
 
@@ -156,7 +163,11 @@ export function FileItem({
   singleClick,
   onOpen,
   onContextMenu,
+  onDragStart,
+  current,
 }: {
+  onDragStart?: DragEventHandler<HTMLElement>;
+  current?: boolean;
   onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
   name: string;
   icon: ReactNode;
@@ -167,15 +178,18 @@ export function FileItem({
   onOpen: () => void;
 }) {
   const activation = useFileActivation(onOpen);
-  return (
+  const item = (
     <button
       type="button"
       className="cf-item"
+      aria-current={current}
+      draggable={!!onDragStart}
+      onDragStart={onDragStart}
       title={syncLabel ? name + ' · ' + syncLabel : name}
       onContextMenu={onContextMenu}
       {...(singleClick ? { onClick: onOpen } : activation)}
     >
-      {typeof icon === 'string' ? <img src={icon} alt="" /> : icon}
+      {typeof icon === 'string' ? <img src={icon} alt="" draggable={false} /> : icon}
       <span className="cf-label">
         <span>{name}</span>
         {detail && (
@@ -190,5 +204,21 @@ export function FileItem({
       </span>
       {dirty && <i className="cp-unsaved" aria-label="未保存" />}
     </button>
+  );
+  if (!onDragStart || !onContextMenu) return item;
+  return (
+    <div className="cp-saved">
+      {item}
+      <button
+        type="button"
+        className="cf-item-more"
+        aria-label={'更多操作 ' + name}
+        aria-haspopup="menu"
+        onContextMenu={onContextMenu}
+        onClick={onContextMenu}
+      >
+        <Ellipsis />
+      </button>
+    </div>
   );
 }

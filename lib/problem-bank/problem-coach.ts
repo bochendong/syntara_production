@@ -1,5 +1,5 @@
 /**
- * 做题时「问 AI」：网页和 iPad/桌面 App 共用的提示梯子。
+ * 做题时「问 Agent」：网页和 iPad/桌面 App 共用的提示梯子。
  * 默认只给提示，学生主动要「完整解答」才把整道题讲完。
  */
 
@@ -34,7 +34,7 @@ export function problemCoachRules(
   traceBlock = false,
 ): string {
   return [
-    '你是学生做题时旁边的 AI 助教。学生卡住了，点了「问 AI」。',
+    '你是学生做题时旁边的 Agent。学生卡住了，点了「问 Agent」。',
     locale === 'en-US' ? 'Reply in English.' : '用简体中文回答，术语可以保留英文。',
     '规则：',
     '1. 默认只引导，不直接给最终答案、完整证明或可直接提交的完整代码。学生明确要「完整解答」时才完整讲。',
@@ -48,7 +48,7 @@ export function problemCoachRules(
 }
 
 /** 每一轮附在学生消息后面、告诉模型这次要做什么。 */
-/** 做题「问 AI」里哪些问法可以建议讲题课堂：课堂会讲出完整解法，提示类的不给。 */
+/** 做题「问 Agent」里哪些问法可以建议讲题课堂：课堂会讲出完整解法，提示类的不给。 */
 export function coachAllowsClassroom(move: ProblemCoachMove): boolean {
   return move === 'solution' || move === 'ask';
 }

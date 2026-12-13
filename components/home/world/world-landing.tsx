@@ -74,7 +74,7 @@ const FEATURES: {
     windowTitle: 'CSC148 · 学习记忆',
     title: '做错过什么，\n它都记着',
     body: '错题、没弄懂的概念、你喜欢的讲法，各存成一颗弹珠，按章节连成星图。几天不复习，弹珠会起雾。',
-    points: ['按章节连成星图', '不复习会起雾', '问 AI 时先翻这些'],
+    points: ['按章节连成星图', '不复习会起雾', '问 Agent 时先翻这些'],
   },
   {
     key: 'calendar',
@@ -90,7 +90,7 @@ const FEATURES: {
 const RAIL: { label: string; color: WorldColor }[] = [
   { label: '首页', color: 'purple' },
   { label: '很多门课', color: 'blue' },
-  { label: 'AI 助手', color: 'green' },
+  { label: 'Agent', color: 'green' },
   ...FEATURES.map((f) => ({ label: f.label, color: f.color })),
   { label: '开始', color: 'purple' },
 ];
@@ -555,7 +555,7 @@ export function SyntaraWorldLanding({
           <div className={s.copy}>
             <span className={s.kicker} data-color="purple">
               <i className={s.dotMarble} />
-              课程 AI 学习助手
+              课程 Agent
             </span>
             <Headline
               as="h1"
@@ -607,7 +607,7 @@ export function SyntaraWorldLanding({
           <div className={s.copy}>
             <span className={s.kicker} data-color="green">
               <i className={s.dotMarble} />
-              AI 助手
+              Agent
             </span>
             <Headline as="h2" id="world-agents" text={'五个 AI，\n一起陪你学'} className={s.h2} />
             <ul className={s.agentList}>

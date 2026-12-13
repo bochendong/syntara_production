@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { recentCourseQuestions } from './student-chat-files';
+import { questionLimit } from '../student-chat-files';
 import type { Prisma, PrismaClient } from '@/lib/server/generated-prisma';
 import {
   buildLearnerAnalytics,
@@ -303,24 +305,10 @@ export async function loadTeacherClassOverview(args: {
   const students = await enrolledStudents(args.prisma, args.courseId);
   const userIds = students.map((student) => student.userId);
   const since = sinceForScope(args.timeScope, course.createdAt);
-  const questionLimit = 120;
   const attemptLimit = 160;
   const memoryLimit = 80;
   const [questions, attempts, memories] = await Promise.all([
-    args.prisma.courseConversationMessage.findMany({
-      where: {
-        courseId: args.courseId,
-        ownerId: { in: userIds },
-        role: 'user',
-        deletedAt: null,
-        plainText: { not: null },
-        ...(since ? { createdAt: { gte: since } } : {}),
-        conversation: { deletedAt: null },
-      },
-      select: { ownerId: true, plainText: true, createdAt: true },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: questionLimit,
-    }),
+    recentCourseQuestions(args.prisma, args.courseId, userIds, since),
     args.prisma.notebookProblemAttempt.findMany({
       where: {
         userId: { in: userIds },

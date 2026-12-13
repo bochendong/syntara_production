@@ -1,3 +1,4 @@
+import type { StudentQuestions, StudentChatPage } from '../../../../lib/student-chat-files';
 import type {
   BankComparison,
   BankComparisonGroup,
@@ -232,7 +233,7 @@ async function runStreamingTurn<TPayload>(
   }
 }
 
-/** 手机 / 桌面端独立的助教聊天（/api/native/v2/chat，SSE 流式）。 */
+/** 手机 / 桌面端独立的 Agent 聊天（/api/native/v2/chat，SSE 流式）。 */
 export function runNativeChatTurn<TPayload>(
   request: PlatformJsonCommandRequest<TPayload>,
   onEvent?: (event: NativePlatformStreamEvent) => void,
@@ -1605,6 +1606,7 @@ export function getManagedProblemGroups(courseId: string): Promise<ManagedProble
   return invokeQuery('native_get_store', { problemGroupsOf: courseId });
 }
 export type ManagedCourseStudents = {
+  canReadChats?: boolean;
   total: number;
   /** 机构课程才有学情（最近活跃、做题、提问）；私有课程为 false。 */
   insights: boolean;
@@ -1670,6 +1672,29 @@ export function getManagedCourseStudent(
   userId: string,
 ): Promise<ManagedCourseStudent> {
   return invokeQuery('native_get_store', { studentOf: courseId, userId });
+}
+export function getStudentQuestionReply(
+  courseId: string,
+  questionId: string,
+): Promise<{ question: string | null; answer: string | null }> {
+  return invokeQuery('native_get_store', { studentFilesOf: courseId, folder: 'reply', questionId });
+}
+export function getStudentQuestions(courseId: string): Promise<StudentQuestions> {
+  return invokeQuery('native_get_store', { studentFilesOf: courseId, folder: 'questions' });
+}
+export function getStudentChatPage(
+  courseId: string,
+  userId: string,
+  page: number,
+  thread?: string,
+): Promise<StudentChatPage> {
+  return invokeQuery('native_get_store', {
+    studentFilesOf: courseId,
+    userId,
+    folder: 'chats',
+    page,
+    thread,
+  });
 }
 export type StudentWorkspaceMemory = {
   id: string;
@@ -1819,7 +1844,7 @@ export function updateManagedCourseProblem(
 }
 export type CourseAiRule = { id: string; content: string; updatedAt: string };
 export type CourseAiRulePack = { rules: CourseAiRule[]; limit: number; maxChars: number };
-/** 课程管理「AI 规则」：老师给这门课助教定的作答规则（课程主人和管理员可见）。 */
+/** 课程管理「Agent 规则」：老师给这门课 Agent 定的作答规则（课程主人和管理员可见）。 */
 export function getCourseAiRules(courseId: string): Promise<CourseAiRulePack> {
   return invokeQuery('native_get_store', { aiRulesOf: courseId });
 }

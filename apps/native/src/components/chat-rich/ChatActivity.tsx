@@ -71,8 +71,7 @@ function Card({ activity }: { activity: NonNullable<ReturnType<typeof readActivi
               ask('请结合我刚才在「' + title + '」中的操作，讲解关键步骤和需要留意的地方。');
             }}
           >
-            <MessageCircleQuestion size={15} />
-            请助教讲解
+            <MessageCircleQuestion size={15} />请 Agent 讲解
           </button>
         </div>
       )}
@@ -84,7 +83,7 @@ export function ChatActivity({ body, streaming }: { body: string; streaming: boo
   if (!activity)
     return (
       <div className="chat-activity" role="status">
-        {streaming ? '正在生成互动练习…' : '练习格式不完整，请让助教重新生成。'}
+        {streaming ? '正在生成互动练习…' : '练习格式不完整，请让 Agent 重新生成。'}
       </div>
     );
   return <Card key={body} activity={activity} />;

@@ -29,7 +29,7 @@ export type ChatContextCompressionTrigger = 'token_budget' | 'message_count';
 export type CourseChatTeachingMode = 'reply' | 'guided';
 
 export interface CourseChatContextUsage {
-  /** Effective rolling conversation history sent into the course assistant. */
+  /** Effective rolling conversation history sent into the course Agent. */
   usedTokens: number;
   /** Product-level conversation-history budget before rolling compression. */
   limitTokens: number;
@@ -901,7 +901,7 @@ export interface StatelessChatRequest {
     /** Server-approved model tier; callers cannot provide an arbitrary model ID. */
     responseStrength?: ChatResponseStrength;
     /**
-     * 做题页「问 AI」交到课程主聊天的那道题：题面和学生当前作答（浏览器拼好），
+     * 做题页「问 Agent」交到课程主聊天的那道题：题面和学生当前作答（浏览器拼好），
      * 参考答案由服务端按 problemId 从题库读，浏览器不发。
      */
     problemCoach?: CourseChatProblemCoach;

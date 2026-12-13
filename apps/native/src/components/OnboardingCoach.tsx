@@ -186,7 +186,7 @@ function featureTips(kind: FeatureTour): FeatureTip[] {
     {
       selector: `${page} .phone-progress-summary`,
       title: '这里显示你已经学到哪里。',
-      text: '百分比和弹珠表示已学完的笔记数量。AI 会参考你标记的学习位置和对应记忆，调整讲解与复习建议。',
+      text: '百分比和弹珠表示已学完的笔记数量。Agent 会参考你标记的学习位置和对应记忆，调整讲解与复习建议。',
     },
     {
       selector: `${page} .phone-progress-row`,
@@ -444,8 +444,8 @@ function GuidedCoach({ userId }: { userId: string }) {
                   {
                     selector: '[data-onboarding="materials-drop"]',
                     text: compact
-                      ? '点击「笔记」选择课程资料。上传并整理完成后，AI 就能结合这门课里的资料回答你的问题。之后随时从课程菜单的「上传」回到这里。'
-                      : '把讲义、课件或课堂笔记拖进来，也可以点击选择文件。上传并整理完成后，AI 就能结合这门课里的资料回答你的问题。之后随时从课程菜单的「上传」回到这里。',
+                      ? '点击「笔记」选择课程资料。上传并整理完成后，Agent 就能结合这门课里的资料回答你的问题。之后随时从课程菜单的「上传」回到这里。'
+                      : '把讲义、课件或课堂笔记拖进来，也可以点击选择文件。上传并整理完成后，Agent 就能结合这门课里的资料回答你的问题。之后随时从课程菜单的「上传」回到这里。',
                   },
                   {
                     selector: '.learning-float-stack button[aria-label="上传资料"]',
@@ -735,7 +735,7 @@ function GuidedCoach({ userId }: { userId: string }) {
             <p>
               {message ||
                 (step === 'welcome'
-                  ? spot?.text || '去商城添加演示课程，体验资料、AI 聊天和记忆球。'
+                  ? spot?.text || '去商城添加演示课程，体验资料、Agent 聊天和记忆球。'
                   : step === 'prepare' || step === 'create-course'
                     ? spot?.text || '选一门课程，或创建自己的课程。'
                     : step === 'upload' ||

@@ -33,7 +33,7 @@
 | `NotebookPageAsset` | `page_assets` | 保留页面、资源、角色和顺序 |
 | 归档生成的笔记本资源索引 | `notebook_assets` | 避免打开一本笔记时读取其他课程的资源 |
 | 课程日程 / syllabus 日期 / 复习计划 | `course_events` | 日期型课程事项进入 SQLite；不再把 localStorage 作为真实来源 |
-| 课堂讲解 | `lecture_decks` + `lecture_pages` | deck 关联助教消息；页面保存语义区域和动作，图片/语音通过 `assets` 引用 |
+| 课堂讲解 | `lecture_decks` + `lecture_pages` | deck 关联 Agent 消息；页面保存语义区域和动作，图片/语音通过 `assets` 引用 |
 
 旧版 `assets.data_base64` 记录会在启动时分批搬到 App Data，成功落盘后清空 SQLite
 大字段。阅读器只在当前页面真正渲染图片时通过受限原生命令读取对应文件。

@@ -876,7 +876,7 @@ export async function POST(req: NextRequest) {
         notebookName: body.notebook.name?.trim() || undefined,
         courseName: body.course?.name?.trim() || undefined,
         operationCode: 'notebook_chat',
-        chargeReason: '笔记本助手对话',
+        chargeReason: '笔记本 Agent 对话',
       } as const;
 
       const allowWrite = false;
@@ -968,7 +968,7 @@ export async function POST(req: NextRequest) {
               notebookName: body.notebook.name,
               courseName: body.course?.name,
               operationCode: 'notebook_prerequisite_search',
-              chargeReason: '笔记本助手补充前置知识检索',
+              chargeReason: '笔记本 Agent 补充前置知识检索',
               serviceLabel: 'Tavily Web Search',
             });
           }

@@ -767,6 +767,39 @@
   padding: 5px 12px 18px;
   scrollbar-width: thin;
 }
+.cf-week details {
+  border-top: var(--cp-line);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.cf-week summary {
+  padding: 12px 6px;
+  cursor: pointer;
+}
+.cf-week summary small {
+  color: #68788c;
+  margin-right: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.cf-week details > div {
+  white-space: pre-wrap;
+  margin: 0 6px 12px;
+  padding: 10px 14px;
+  background: #eef4fd;
+  border-radius: 10px;
+}
+.cf-week b {
+  display: block;
+  color: #22559b;
+  font-size: 12px;
+}
+.cf-scroll .cf-scope {
+  font-size: 12px;
+  color: #667085;
+  line-height: 1.6;
+  margin: 0 5px 12px;
+}
 .cf-scroll h3 {
   font-size: 12px;
   font-weight: 550;
@@ -861,6 +894,12 @@
 .cp-saved {
   position: relative;
   min-width: 0;
+}
+.cf-items .cf-item[draggable='true'] {
+  cursor: grab;
+}
+.cf-items .cf-item[draggable='true']:active {
+  cursor: grabbing;
 }
 .cp-saved .cf-item-more {
   position: absolute;
@@ -1241,7 +1280,6 @@
 
 .cp-agent-access {
   flex: none;
-  max-width: 35%;
   padding: 5px 7px;
   border: 1px solid var(--cp-line-color, rgb(15 23 42 / 9%));
   border-radius: 10px;
@@ -1250,6 +1288,18 @@
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+
+@container preview (width < 380px) {
+  .cp-tabs:has(.cp-agent-access) .cp-workspace {
+    font-size: 0;
+    gap: 0;
+  }
+  .cp-tabs:has(.cp-agent-access) .cp-hide {
+    font-size: 0;
+    gap: 0;
+    padding-inline: 6px;
+  }
 }
 
 .workspace-sources,
@@ -1271,6 +1321,31 @@
   max-height: 240px;
   overflow: auto;
   white-space: pre-wrap;
+}
+
+.workspace-diff del,
+.workspace-diff ins {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 7px 10px;
+  margin-top: 5px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: #893944;
+  background: #fff1f2;
+}
+.workspace-diff ins {
+  color: #13614c;
+  background: #e5f8f1;
+}
+.workspace-diff b {
+  display: block;
+  font-size: 11px;
+}
+.native-learning-actions.is-compact article:has(.workspace-diff) button {
+  width: auto;
+  padding-inline: 12px;
 }
 
 .cp-chat-image {

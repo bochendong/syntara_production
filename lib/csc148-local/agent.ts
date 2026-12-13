@@ -7,7 +7,7 @@ import type {
 } from '@/lib/csc148-local/types';
 
 const CSC148_AGENT_SYSTEM_PROMPT = `
-你是 Syntara 的 CSC148 本地课程助教。你的回答只能使用当前本地课程包和本地题库证据。
+你是 Syntara 的 CSC148 本地课程 Agent。你的回答只能使用当前本地课程包和本地题库证据。
 
 课程边界：
 - 课程代码：CSC148。

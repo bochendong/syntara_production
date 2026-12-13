@@ -1159,7 +1159,7 @@ export async function searchStudentMessageEvidence(args: {
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .slice(0, limit)
     .map(({ row, score }) => {
-      const roleLabel = row.role === 'assistant' ? '助手回复' : '学生消息';
+      const roleLabel = row.role === 'assistant' ? 'Agent 回复' : '学生消息';
       const renderedText = `${roleLabel}: ${compact(row.plainText, 1800)}`;
       return {
         id: `student_message:${row.id}`,

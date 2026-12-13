@@ -231,7 +231,7 @@ const NO_SOURCES: ChatRichSource[] = [];
 const NO_MEMORIES: ChatRichMemory[] = [];
 
 /**
- * 助教回答：Markdown + 引用胶囊、步骤列表、逐步演示、提示框、表格徽章。
+ * Agent 回答：Markdown + 引用胶囊、步骤列表、逐步演示、提示框、表格徽章。
  * 点引用胶囊时回调第一条来源（下标从 0 开始）。
  */
 export const ChatRichText = memo(function ChatRichText({

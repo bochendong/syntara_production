@@ -90,10 +90,10 @@ Tauri 的 macOS/iOS 产物仍是平台应用包；Rust 核心负责文件、SQLi
 - 图片/音频二进制从 SQLite 分离到 App Data 内容寻址文件库
 - 笔记本、题库和学习记忆进入 FTS5 本机索引，并可从资料库直接搜索
 
-### Phase 2：AI 对话本地运行时（纵向切片已完成）
+### Phase 2：Agent 对话本地运行时（纵向切片已完成）
 
 - 已完成 Rust 侧 OpenAI Responses transport、SSE 流与 Apple Keychain
-- 已完成用户消息先落 SQLite、助教回复完成后再落 SQLite
+- 已完成用户消息先落 SQLite、Agent 回复完成后再落 SQLite
 - 已完成断网/模型失败不回滚用户消息，界面显示可读错误
 - 待完成：抽取完整教学决策和 tool contract
 - 待确认隐私授权后：按当前问题从本地记忆、题库和笔记本拼装证据；默认不会把

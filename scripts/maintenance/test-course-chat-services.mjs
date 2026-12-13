@@ -11,7 +11,7 @@ const DEFAULT_MODEL =
   process.env.COURSE_CHAT_TEST_MODEL || process.env.DEFAULT_MODEL || 'openai:gpt-5.6-sol';
 
 const COURSE_ORCHESTRATOR_ID = 'course-orchestrator';
-const COURSE_ORCHESTRATOR_NAME = '课程总控Agent';
+const COURSE_ORCHESTRATOR_NAME = 'Agent';
 const MOCK_COURSE_CHAT_ID = 'syntara-mock-course-chat';
 const MOCK_COURSE_CHAT_NAME = 'Mock 课程聊天测试';
 
@@ -1517,7 +1517,7 @@ function memoryWriteCandidateFromAction(serviceId, action, step) {
     String(payload.summary || payload.reason || action.payload?.summary || action.label || '')
       .trim()
       .slice(0, 12000) || 'Confirmed learner memory from course chat.';
-  const title = String(payload.title || payload.label || action.label || 'AI 确认的学习记忆')
+  const title = String(payload.title || payload.label || action.label || '已确认的学习记忆')
     .trim()
     .slice(0, 120);
   const contentType =

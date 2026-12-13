@@ -8,7 +8,7 @@ import {
 import { WorkspaceFrame, useCoursePreview, type Source } from '../src/components/WorkspaceFrame';
 import { LiveFiles, openSample, sampleScope, sampleMaterial } from './live-workspace';
 import { FolderOpen } from 'lucide-react';
-import type { WorkspaceAccess } from '../src/ai/types';
+import type { WorkspaceAgentAccess } from '../src/ai/types';
 import {
   ChatInteraction,
   useInteractionLog,
@@ -51,7 +51,7 @@ function LiveChat({ sample }: { sample: Turn | null }) {
         ...sample.answer,
       }).catch(() => setError('练习未能写入本机。'));
   }, [sample]);
-  const [access, setAccess] = useState<WorkspaceAccess>('confirm');
+  const [access, setAccess] = useState<WorkspaceAgentAccess>('confirm');
   const [details, setDetails] = useState(false);
   const [compact, setCompact] = useState(() => window.innerWidth < 860);
   const [generating, setGenerating] = useState(false);
@@ -358,7 +358,7 @@ function LiveChat({ sample }: { sample: Turn | null }) {
                   </details>
                 </>
               )}
-              <p>本地运行课程助教。仅发送本页对话和主动选取的资料。每次发送都会使用 API 额度。</p>
+              <p>本地运行课程 Agent。仅发送本页对话和主动选取的资料。每次发送都会使用 API 额度。</p>
             </aside>
             <section>
               <StudyContext.Provider value={study}>

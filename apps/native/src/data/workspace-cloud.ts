@@ -1,6 +1,6 @@
 import { liveQuery, type Dexie } from 'dexie';
 import { fileDigest } from '../lib/file-digest';
-import { workspaceDB } from './workspace-files';
+import { workspaceDB, forgetFileHistory } from './workspace-files';
 import { temporaryDB } from './chat-temporary-files';
 import { browserApp, browserAccountId, platformAvailable } from './browser-runtime';
 import { browserRequest } from './browser-platform';
@@ -164,50 +164,56 @@ async function install(
   const content = db.table('content');
   const stamps = db.table<SyncStamp>('cloud');
   const stampId = [scope, bucket, id];
-  return db.transaction('rw', [rows, content, stamps], async () => {
-    const stored = await stamps.get(stampId);
-    if (stored?.revision !== entry.stamp?.revision) throw Error('同步版本已变更');
-    const local = await rows.get([scope, id]);
-    if (signature(details(local)) !== signature(entry.local)) throw Error('本机文件已变更');
-    // Keep the student's unsynced bytes before applying the other device's newer
-    // version or deletion. Never publish a conflict copy to the whole course.
-    if (duplicate && local) {
-      const copyId = (bucket === 'folder' ? 'local:' : '') + crypto.randomUUID();
-      const copy: Local = { ...local, id: copyId, name: '冲突副本 · ' + local.name };
-      if (bucket === 'handout') {
-        delete copy.sharedHandout;
-        delete copy.localHandout;
-        copy.folder = '笔记';
+  const clearHistory = db === workspaceDB && bucket === 'file' && next?.deleted;
+  return db.transaction(
+    'rw',
+    [rows, content, stamps, ...(clearHistory ? [db.table('changes'), db.table('backups')] : [])],
+    async () => {
+      const stored = await stamps.get(stampId);
+      if (stored?.revision !== entry.stamp?.revision) throw Error('同步版本已变更');
+      const local = await rows.get([scope, id]);
+      if (signature(details(local)) !== signature(entry.local)) throw Error('本机文件已变更');
+      // Keep the student's unsynced bytes before applying the other device's newer
+      // version or deletion. Never publish a conflict copy to the whole course.
+      if (duplicate && local) {
+        const copyId = (bucket === 'folder' ? 'local:' : '') + crypto.randomUUID();
+        const copy: Local = { ...local, id: copyId, name: '冲突副本 · ' + local.name };
+        if (bucket === 'handout') {
+          delete copy.sharedHandout;
+          delete copy.localHandout;
+          copy.folder = '笔记';
+        }
+        await rows.add(copy);
+        if (bucket !== 'folder') await content.add({ scope, id: copyId, bytes: duplicate });
       }
-      await rows.add(copy);
-      if (bucket !== 'folder') await content.add({ scope, id: copyId, bytes: duplicate });
-    }
-    if (!next) {
-      // Teacher rights were revoked before a newly created handout ever reached
-      // the course. Keep the private copy above, without inventing a remote revision.
-      if (!duplicate || bucket !== 'handout' || stored) throw Error('文件版本不匹配');
-      await rows.delete([scope, id]);
-      await content.delete([scope, id]);
-      return;
-    }
-    if (next.deleted) {
-      if (local) await rows.delete([scope, id]);
-      if (bucket !== 'folder') await content.delete([scope, id]);
-    } else {
-      await rows.put({ ...next.metadata, scope, id });
-      if (bucket !== 'folder') {
-        if (!download) throw Error('缺少下载文件');
-        await content.put({ scope, id, bytes: download });
+      if (!next) {
+        // Teacher rights were revoked before a newly created handout ever reached
+        // the course. Keep the private copy above, without inventing a remote revision.
+        if (!duplicate || bucket !== 'handout' || stored) throw Error('文件版本不匹配');
+        await rows.delete([scope, id]);
+        await content.delete([scope, id]);
+        return;
       }
-    }
-    await stamps.put({
-      scope,
-      bucket,
-      id,
-      revision: next.revision,
-      local: next.deleted ? null : signature(next.metadata),
-    });
-  });
+      if (next.deleted) {
+        if (clearHistory) await forgetFileHistory(scope, id);
+        if (local) await rows.delete([scope, id]);
+        if (bucket !== 'folder') await content.delete([scope, id]);
+      } else {
+        await rows.put({ ...next.metadata, scope, id });
+        if (bucket !== 'folder') {
+          if (!download) throw Error('缺少下载文件');
+          await content.put({ scope, id, bytes: download });
+        }
+      }
+      await stamps.put({
+        scope,
+        bucket,
+        id,
+        revision: next.revision,
+        local: next.deleted ? null : signature(next.metadata),
+      });
+    },
+  );
 }
 
 async function acknowledge(scope: string, entry: SyncEntry, item: RemoteFile) {

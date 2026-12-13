@@ -231,7 +231,7 @@ export function CourseLearningProgressPanel({
       ) : (
         <>
           <p className="mt-2 text-[11px] leading-5 text-slate-500">
-            进度只由你手动调整；AI 只读取蓝色进度点之前的笔记本内容与对应记忆。
+            进度只由你手动调整；Agent 只读取蓝色进度点之前的笔记本内容与对应记忆。
           </p>
           <div className="mt-3 grid min-w-0 grid-cols-[14px_minmax(0,1fr)] items-stretch gap-2.5">
             <div

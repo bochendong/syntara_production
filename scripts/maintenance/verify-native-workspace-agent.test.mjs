@@ -15,6 +15,10 @@ const { nativeChatRequestSchema: schema } = await jiti.import(
 );
 const tools = await jiti.import('../../features/native-ai/server/tools.ts');
 const prompt = await jiti.import('../../features/native-ai/server/prompt.ts');
+const { WorkspaceHandles, directoryEntries, listDirectory } = await jiti.import(
+  '../../apps/native/src/ai/workspace-directory.ts',
+);
+const { textRange } = await jiti.import('../../apps/native/src/ai/workspace-reader.ts');
 
 const problem = {
   courseId: 'a',
@@ -77,6 +81,43 @@ const payload = {
   messages: [{ role: 'user', text: '我的循环笔记讲了什么？' }],
   context: { workspace: { access: 'read' } },
 };
+test('teacher workspace retrieves a read-only, citable question file, never arbitrary student IDs', async () => {
+  const ctx = fixture();
+  const request = { folder: '学生', query: '' };
+  const normal = schema.parse({
+    ...payload,
+    context: { workspace: { access: 'read', readsLeft: 3, profiles: true } },
+  });
+  const tool = () => tools.createNativeChatTools(normal, { actions: [] }).read_workspace;
+  assert.equal(tool().inputSchema.safeParse({ requests: [request] }).success, false);
+  assert.equal((await readWorkspace(ctx, [request])).results[0].unavailable, true);
+  normal.context.workspace.studentQuestions = true;
+  assert.equal(tool().inputSchema.safeParse({ requests: [request] }).success, true);
+  assert.equal(
+    tool().inputSchema.safeParse({ requests: [{ ...request, userId: 'other' }] }).success,
+    false,
+  );
+  ctx.studentQuestions = async () => ({
+    sampled: false,
+    questions: [
+      { text: 'Python loop', date: '2026-12-12' },
+      ...Array.from({ length: 12 }, () => ({ text: 'x'.repeat(530), date: '2026-12-13' })),
+    ],
+  });
+  const [first] = (await readWorkspace(ctx, [request])).results;
+  assert.deepEqual(first.target, { kind: 'studentQuestions', id: 'students:week' });
+  assert.equal(first.location.movable, undefined);
+  assert.equal(first.location.editable, undefined);
+  assert.ok(first.location.nextOffset);
+  const [next] = (await readWorkspace(ctx, [{ ...request, offset: first.location.nextOffset }]))
+    .results;
+  assert.equal(next.location.nextOffset, undefined);
+  const [match] = (await readWorkspace(ctx, [{ ...request, query: 'python' }])).results;
+  assert.match(match.text, /Python loop/);
+  assert.doesNotMatch(match.text, /xxxx/);
+  assert.equal((await readWorkspace(ctx, [{ ...request, id: 'f1' }])).results[0].unavailable, true);
+});
+
 test('limits each lookup to visible resources in the current course and account', async () => {
   const ctx = fixture();
   const visible = visibleWorkspace(ctx.workspace, ctx.layers);
@@ -283,6 +324,8 @@ test('a course turn asks once, reads on device, and returns only real sources wi
     '@/lib/chat/problem-prompt-images': { appendProblemImages: (msg) => msg },
     '@/lib/ai/llm': {
       streamLLM: async (opts) => {
+        assert.match(opts.messages.at(-1).content, /仅作历史参考.*\n.*复习偏好/);
+        assert.doesNotMatch(opts.system, /复习偏好/);
         if (requests.length === 1) {
           await opts.tools.read_workspace.execute({
             requests: [
@@ -322,7 +365,7 @@ test('a course turn asks once, reads on device, and returns only real sources wi
     },
   });
   const answer = await streamNativeChat(
-    schema.parse(payload),
+    schema.parse({ ...payload, context: { workspace: { access: 'read', earlier: '复习偏好' } } }),
     { readWorkspace: (q) => readWorkspace(fixture(), q) },
     () => {},
   );
@@ -382,6 +425,600 @@ test('practice uses only the chosen source, cites it locally and fails closed if
   await assert.rejects(request({ ...source, id: 'missing' }), /没有读到当前资料/);
   assert.equal(turns.length, 1);
 });
+test('nested files with matching names have separate, revision-bound handles and paged listings', () => {
+  const handles = new WorkspaceHandles();
+  const scope = fixture().scope;
+  const folders = ['期中', '期末'].map((name, i) => ({ name, id: 'local:' + i, parent: '笔记' }));
+  const documents = folders.map(({ id }, i) => ({
+    folder: id,
+    name: 'Week 1.docx',
+    kind: 'doc',
+    id: 'internal-' + i,
+    savedAt: 3,
+  }));
+  const entries = () => directoryEntries('笔记', [], [], { documents, folders }, []);
+  const list = (query, dir, offset = 0) =>
+    listDirectory(scope, handles, entries(), { folder: '笔记', query, list: true, offset }, dir);
+  const root = list('');
+  assert.doesNotMatch(root.text, /Week|internal-|local:/);
+  const folderId = root.text
+    .split('\n')
+    .find((s) => s.includes('期中'))
+    .split(' ')[0];
+  const folder = handles.find(scope, entries(), folderId);
+  const dir = list('', folder);
+  assert.match(dir.text, /笔记\/期中\/Week 1/);
+  assert.doesNotMatch(dir.text, /期末/);
+  const fileId = dir.text.match(/f\d+/)[0];
+  assert.equal(handles.find(scope, entries(), fileId).row.id, 'internal-0');
+  assert.equal(handles.find('["other","a"]', entries(), fileId), undefined);
+  assert.equal(new WorkspaceHandles().find(scope, entries(), fileId), undefined);
+  assert.equal(list('Week').text.match(/\nf\d+/g).length, 2);
+  documents[0].savedAt++;
+  assert.equal(handles.find(scope, entries(), fileId), undefined);
+  for (let i = 0; i < 70; i++)
+    documents.push({ ...documents[0], id: 'doc-' + i, name: 'part-' + i });
+  const ids = new Set();
+  let offset = 0;
+  do {
+    const page = list('', folder, offset);
+    assert.ok(page.text.length <= 4800);
+    for (const line of page.text.split('\n').slice(1)) ids.add(line.split(' ')[0]);
+    offset = page.location.nextOffset;
+  } while (offset);
+  assert.equal(ids.size, 71);
+});
+
+test('continuing a document preserves emoji and has no missing or repeated characters', () => {
+  const text = 'a'.repeat(4399) + '😀中文' + 'b'.repeat(5000);
+  let found = '',
+    offset = 0;
+  do {
+    const chunk = textRange(text, offset);
+    assert.ok(chunk.text.isWellFormed());
+    found += chunk.text;
+    offset = chunk.nextOffset;
+  } while (offset);
+  assert.equal(found, text);
+  assert.throws(() => textRange(text, text.length + 1));
+});
+
+test('course chat discovers a file, reads it by handle, continues and cites the right numbered result', async () => {
+  const ctx = { ...fixture(), handles: new WorkspaceHandles() };
+  ctx.workspace.notebooks[0] = { ...handout, kind: 'markdown', updatedAt: 1 };
+  let loads = 0;
+  ctx.repository.loadNotebookDocument = async (id) => {
+    loads++;
+    assert.equal(id, handout.id);
+    return {
+      notebook: ctx.workspace.notebooks[0],
+      pages: [],
+      assets: [],
+      markdownSections: [
+        {
+          id: 'section',
+          notebookId: id,
+          courseId: 'a',
+          title: '循环',
+          markdown: 'A'.repeat(5000) + 'done',
+        },
+      ],
+    };
+  };
+  const turns = [];
+  const { streamNativeChat } = isolated('apps/native/src/ai/chat.ts', {
+    '../data/platform-api-client': {
+      runNativeChatTurn: async ({ payload: body }) => {
+        const input = schema.parse(body);
+        const { results = [], readsLeft } = input.context.workspace;
+        assert.equal(readsLeft, 3 - turns.length);
+        turns.push(body.requestId);
+        const proposals = { actions: [] };
+        const api = tools.createNativeChatTools(input, proposals);
+        assert.equal(api.propose_note, undefined);
+        if (results.length === 3) {
+          assert.equal(api.read_workspace, undefined);
+          assert.ok(results[2].text.endsWith('done'));
+          assert.equal(results[2].location.id, results[1].location.id);
+          return { text: '结束[^w3]', finalEvent: { assistantMessage: { metadata: {} } } };
+        }
+        if (results.length === 1) assert.equal(loads, 0);
+        const request = { folder: '讲义', query: '' };
+        if (!results.length) request.list = true;
+        else request.id = results[0].text.match(/f\d+/)[0];
+        if (results.length === 2) request.offset = results[1].location.nextOffset;
+        assert.ok(api.read_workspace.inputSchema.safeParse({ requests: [request] }).success);
+        await api.read_workspace.execute({ requests: [request] });
+        return {
+          text: 'reading',
+          finalEvent: { assistantMessage: { metadata: { workspaceReads: proposals.reads } } },
+        };
+      },
+    },
+  });
+  const answer = await streamNativeChat(
+    { ...schema.parse(payload), context: { workspace: { access: 'read', readsLeft: 3 } } },
+    { readWorkspace: (requests, budget) => readWorkspace({ ...ctx, ...budget }, requests) },
+    () => {},
+  );
+  assert.equal(new Set(turns).size, 4);
+  assert.equal(answer.metadata.evidence[2].sourceId, handout.id);
+  assert.equal(answer.metadata.evidence[2].metadata.workspaceNumber, 3);
+  assert.equal(answer.text, '结束[^w3]');
+  ctx.layers.hidden.push({ targetType: 'notebook', targetId: handout.id });
+  const gone = await readWorkspace(ctx, [{ folder: '讲义', query: '', id: 'f1' }]);
+  assert.ok(gone.results[0].unavailable);
+  assert.equal(loads, 1); // The second excerpt uses the visible, unchanged revision.
+});
+
+test('new lookup tools remain bounded and ignore attempts to switch accounts or supply raw paths', async () => {
+  const input = schema.parse(payload);
+  input.context.workspace.readsLeft = 3;
+  const api = tools.createNativeChatTools(input, { actions: [] });
+  for (const extra of [
+    { id: '../../x' },
+    { path: '/etc' },
+    { scope: 'other' },
+    { page: 0 },
+    { offset: -1 },
+  ]) {
+    const requests = [{ folder: '临时文件', query: '', ...extra }];
+    assert.equal(api.read_workspace.inputSchema.safeParse({ requests }).success, false);
+    await assert.rejects(readWorkspace(fixture(), requests));
+  }
+  input.context.workspace.results = Array(16).fill({ folder: '笔记', title: 'x', text: 'x' });
+  assert.equal(tools.createNativeChatTools(input, { actions: [] }).read_workspace, undefined);
+  input.context.workspace.results = [];
+  const phone = tools.createNativeChatTools({ ...input, surface: 'phone' }, { actions: [] });
+  assert.equal(
+    (await phone.read_workspace.execute({ requests: [{ folder: '题库', query: '' }] })).ok,
+    false,
+  );
+});
+
+test('full text ranking returns evidence for expanded concepts, refreshes only changed entries and isolates scopes', async () => {
+  const { WorkspaceIndex } = await jiti.import('../../apps/native/src/ai/workspace-index.ts');
+  const index = new WorkspaceIndex();
+  const entries = Array.from({ length: 42 }, (_, i) => ({
+    kind: 'file',
+    root: '笔记',
+    row: { id: 'f' + i, kind: 'text' },
+    version: 1,
+  }));
+  let reads = 0;
+  const find = (scope, rows = entries) =>
+    index.search(scope, rows, '原地排序', ['in-place sort'], async (entry) => {
+      reads++;
+      if (scope !== 'course' || entry.version !== 1) return { pages: ['different'] };
+      if (entry.row.id === 'f41')
+        return { pages: ['封面', 'in-place sort without another array'], total: 2 };
+      if (entry.row.id === 'f40') return { pages: ['a'.repeat(1196) + '原地排序需要注意边界'] };
+      return { pages: ['different'] };
+    });
+  const { hits } = await find('course');
+  assert.equal(hits.length, 2);
+  assert.match(hits.find((h) => h.entry.row.id === 'f40').passage.text, /原地排序/);
+  assert.equal(hits.find((h) => h.entry.row.id === 'f41').passage.page, 2);
+  assert.equal((await find('course', entries.slice(0, 40))).hits.length, 0);
+  assert.equal(reads, 42);
+  entries[41].version++;
+  assert.equal((await find('course')).hits.length, 1);
+  assert.equal(reads, 43);
+  assert.equal((await find('other')).hits.length, 0);
+  assert.equal(reads, 85);
+});
+
+test('topic search can resolve an English passage from a Chinese concept, continue and respect later hiding', async () => {
+  const ctx = { ...fixture(), handles: new WorkspaceHandles() };
+  const notebook = { ...handout, kind: 'markdown', updatedAt: 3 };
+  ctx.workspace.notebooks[0] = notebook;
+  ctx.repository.loadNotebookDocument = async () => ({
+    notebook,
+    pages: [],
+    assets: [],
+    markdownSections: [
+      {
+        id: 'sec',
+        notebookId: 'n',
+        courseId: 'a',
+        title: 'Intro',
+        markdown: 'example '.repeat(800) + 'binary search' + ' result'.repeat(300),
+      },
+    ],
+  });
+  const request = { folder: '讲义', query: '二分查找', related: ['binary search'] };
+  const row = (await readWorkspace(ctx, [request])).results[0];
+  assert.match(row.text, /binary search/);
+  assert.ok(row.location.offset > 4000);
+  assert.equal(row.location.movable, undefined);
+  const exact = (query) => readWorkspace(ctx, [{ ...request, query, related: [] }]);
+  assert.ok((await exact('binary tree')).results[0].unavailable);
+  assert.match((await exact('binary search')).results[0].text, /binary search/);
+  const next = (
+    await readWorkspace(ctx, [
+      { folder: '讲义', query: '', id: row.location.id, offset: row.location.nextOffset },
+    ])
+  ).results[0];
+  assert.match(next.text, /result/);
+  ctx.layers.hidden.push({ targetType: 'notebook', targetId: 'n' });
+  assert.ok((await readWorkspace(ctx, [request])).results[0].unavailable);
+});
+
+test('organization is opt-in, bound to listed personal files and only produces a confirmation preview', async () => {
+  const { organizationCard, organizationPreview, confirmOrganization } = await jiti.import(
+    '../../apps/native/src/ai/workspace-organize.ts',
+  );
+  const scope = fixture().scope;
+  const handles = new WorkspaceHandles();
+  const file = { id: 'saved', name: 'lab.py', folder: '笔记', kind: 'text', savedAt: 5 };
+  const entries = directoryEntries(
+    '笔记',
+    [handout],
+    [handout.id],
+    { folders: [], documents: [file] },
+    [],
+  );
+  const listing = listDirectory(scope, handles, entries, { folder: '笔记', query: '', list: true });
+  assert.equal(listing.location.movable.length, 1);
+  const [id] = listing.location.movable;
+  const moves = [{ id, folders: ['期末', '实验'] }];
+  const request = {
+    ...payload,
+    context: { workspace: { access: 'confirm', readsLeft: 2, indexed: true, results: [listing] } },
+  };
+  const input = schema.parse(request);
+  const proposals = { actions: [] };
+  const api = tools.createNativeChatTools(input, proposals);
+  const tool = api.propose_organization;
+  for (const folders of [['..'], ['a/b'], ['a\\b'], [' '], ['a\nb'], Array(7).fill('x')])
+    assert.equal(tool.inputSchema.safeParse({ moves: [{ id, folders }] }).success, false);
+  assert.equal((await tool.execute({ moves: [{ id: 'f999', folders: [] }] })).ok, false);
+  assert.equal((await tool.execute({ moves: [...moves, ...moves] })).ok, false);
+  assert.equal((await tool.execute({ moves })).ok, true);
+  assert.equal((await tool.execute({ moves })).ok, false);
+  const card = organizationCard(scope, handles, proposals.moves);
+  assert.equal(card.status, 'proposed');
+  assert.equal(card.confirmation, 'required');
+  assert.equal(card.payload.moves[0].savedAt, 5);
+  assert.equal(organizationPreview(card.payload), '笔记/lab.py\n→ 笔记/期末/实验/lab.py');
+  assert.throws(() => organizationCard(scope, new WorkspaceHandles(), moves));
+  assert.throws(() => organizationCard('["different","a"]', handles, moves));
+  await assert.rejects(confirmOrganization('["student","b"]', card.payload, []), /课程已切换/);
+  for (const override of [
+    { access: 'read' },
+    { indexed: false },
+    { results: [] },
+    { results: [{ ...listing, folder: '讲义' }] },
+  ]) {
+    const changed = {
+      ...input,
+      context: { ...input.context, workspace: { ...input.context.workspace, ...override } },
+    };
+    assert.equal(
+      tools.createNativeChatTools(changed, { actions: [] }).propose_organization,
+      undefined,
+    );
+  }
+});
+
+test('file overviews reuse the scoped text index, keep live practice facts fresh and omit hidden materials', async () => {
+  const ctx = { ...fixture(), handles: new WorkspaceHandles() };
+  const notebook = { ...handout, kind: 'markdown', tags: ['递归'], updatedAt: 5 };
+  ctx.workspace.notebooks[0] = notebook;
+  ctx.workspace.notebooks[1].name = '递归 hidden';
+  ctx.workspace.notebooks.push({ ...notebook, id: 'mine', name: '递归笔记' });
+  ctx.layers.privateNotebookIds = ['mine'];
+  ctx.workspace.problems[0].notebookId = notebook.id;
+  ctx.workspace.problems[2].notebookId = notebook.id;
+  let loads = 0,
+    verdict = 'failed',
+    progressReads = 0;
+  ctx.repository.loadNotebookDocument = async (id) => {
+    assert.equal(id, notebook.id);
+    loads++;
+    return {
+      notebook,
+      pages: [],
+      assets: [],
+      markdownSections: [
+        {
+          id: 's',
+          title: '函数调用',
+          notebookId: id,
+          courseId: 'a',
+          markdown: '先修知识：函数、参数\n核心概念：递归、终止条件\n递归每次处理更小的子问题。',
+        },
+      ],
+    };
+  };
+  ctx.repository.listProblemProgress = async () => {
+    progressReads++;
+    return [{ problemId: problem.id, status: verdict, attemptedCount: 1, lastAttemptAt: 11 }];
+  };
+  const read = async (fields) =>
+    (await readWorkspace(ctx, [{ folder: '讲义', query: '', ...fields }])).results[0];
+  const list = await read({ list: true });
+  assert.equal(loads, 0);
+  assert.equal(progressReads, 0);
+  assert.doesNotMatch(list.text, /profile|递归笔记/);
+  const listing = await read({ list: true, overview: true });
+  const id = listing.text.match(/f\d+/)[0];
+  const get = async () => JSON.parse((await read({ overview: true, id })).text);
+  const profile = await get();
+  assert.equal(profile.chapter, '第五章');
+  assert.match(profile.summary, /子问题/);
+  assert.ok(profile.concepts.includes('终止条件'));
+  assert.deepEqual(profile.prerequisites, ['函数', '参数']);
+  assert.deepEqual(profile.relatedFiles, ['笔记/递归笔记']);
+  assert.deepEqual(profile.exercises, [problem.title]);
+  assert.match(profile.practice, /1 道需复习/);
+  assert.doesNotMatch(listing.text, /hidden|secret|draft|other/);
+  verdict = 'passed';
+  assert.match((await get()).practice, /1 道正确/);
+  ctx.resetTimes.first = 12;
+  assert.match((await get()).practice, /暂无/);
+  const count = progressReads;
+  ctx.phone = true;
+  const mobile = await get();
+  assert.equal(mobile.practice, undefined);
+  assert.equal(mobile.exercises, undefined);
+  assert.equal(progressReads, count);
+  const found = await read({ overview: true, query: '递归 子问题', related: ['递归'] });
+  assert.match(found.text, /正文节选/);
+  assert.match(found.text, /递归笔记/);
+  assert.equal(found.target.id, notebook.id);
+  assert.equal(loads, 1);
+  notebook.updatedAt++;
+  assert.ok((await read({ id, overview: true })).unavailable);
+  await read({ list: true, overview: true });
+  assert.equal(loads, 2);
+});
+
+test('overview pagination only reads the selected files, and old clients do not receive this option', async () => {
+  const ctx = { ...fixture(), handles: new WorkspaceHandles() };
+  const rows = Array.from({ length: 8 }, (_, i) => ({
+    id: 'doc' + i,
+    kind: 'text',
+    folder: '笔记',
+    savedAt: 5,
+    name: 'part' + i,
+  }));
+  let opened = 0;
+  ctx.storage = {
+    readDirectory: async () => ({ documents: rows, folders: [] }),
+    loadWorkspaceFile: async (scope, id) => {
+      opened++;
+      assert.equal(scope, ctx.scope);
+      return new File(
+        ['Chapter 4\nPrerequisites: maps, lists\nFunctions map inputs to outputs.'],
+        id,
+      );
+    },
+  };
+  const request = { folder: '笔记', query: '', list: true, overview: true };
+  const first = (await readWorkspace(ctx, [request])).results[0];
+  assert.equal(opened, 6);
+  assert.equal(first.location.nextOffset, 6);
+  assert.match(first.text, /maps/);
+  assert.doesNotMatch(first.text, /part6/);
+  const last = (await readWorkspace(ctx, [{ ...request, offset: first.location.nextOffset }]))
+    .results[0];
+  assert.equal(opened, 8);
+  assert.equal(last.location.nextOffset, undefined);
+  assert.match(last.text, /part7/);
+  const input = schema.parse(payload);
+  Object.assign(input.context.workspace, { indexed: true, readsLeft: 2 });
+  const tool = () => tools.createNativeChatTools(input, { actions: [] }).read_workspace;
+  assert.equal(tool().inputSchema.safeParse({ requests: [request] }).success, false);
+  input.context.workspace.profiles = true;
+  assert.equal(tool().inputSchema.safeParse({ requests: [request] }).success, true);
+  assert.equal(tool().strict, false);
+});
+
+test('mixed file and mistake queries tolerate file hints without bypassing course, handle or phone restrictions', async () => {
+  const ctx = fixture();
+  ctx.workspace.problems[0].notebookId = handout.id;
+  ctx.repository.listProblemProgress = async () => [
+    {
+      problemId: 'first',
+      hasIncorrectAttempt: true,
+      status: 'failed',
+      attemptedCount: 1,
+      lastAttemptAt: 12,
+    },
+  ];
+  ctx.repository.loadProblemDocument = async () => ({
+    problem: ctx.workspace.problems[0],
+    attempts: [
+      {
+        id: 'a',
+        kind: 'submit',
+        problemId: 'first',
+        createdAt: 12,
+        status: 'failed',
+        answer: { text: 'wrong answer' },
+      },
+    ],
+  });
+  const request = { folder: '错题本', query: 'Test · Q1', overview: true, related: ['test'] };
+  const read = async (opts) => (await readWorkspace(ctx, [{ ...request, ...opts }])).results[0];
+  const record = await read({});
+  assert.match(record.text, /wrong answer/);
+  assert.match(record.text, /讲义\/第五章/);
+  assert.ok((await read({ id: 'f1' })).unavailable);
+  ctx.layers.hidden.push({ targetType: 'notebook', targetId: handout.id });
+  assert.doesNotMatch((await read({})).text, /第五章/);
+  ctx.phone = true;
+  assert.ok((await read({})).unavailable);
+});
+
+test('edit and rename require visible personal revisions, literal text and confirmation', async () => {
+  const { fileChangeCard, confirmFileChange, replaceTextFragment } = await jiti.import(
+    '../../apps/native/src/ai/workspace-edit.ts',
+  );
+  const ctx = { ...fixture(), handles: new WorkspaceHandles() };
+  let loads = 0;
+  const file = { id: 'saved', name: 'lab.py', savedAt: 1, kind: 'text', folder: '笔记' };
+  ctx.storage = {
+    readDirectory: async () => ({ folders: [], documents: [{ ...file }] }),
+    loadWorkspaceFile: async (scope, id, version) => {
+      loads++;
+      assert.deepEqual([scope, id, version], [ctx.scope, file.id, file.savedAt]);
+      return new File(['print(' + version + ')'], file.name);
+    },
+  };
+  const read = async (query, id) =>
+    (await readWorkspace(ctx, [{ folder: '笔记', query, id }])).results[0];
+  const row = await read(file.name);
+  assert.equal(row.location.editable, 'text');
+  const id = row.location.id;
+  assert.equal((await read('', id)).text, 'print(1)');
+  assert.equal(loads, 1);
+  const proposals = { actions: [] };
+  const api = (opts = {}) =>
+    tools.createNativeChatTools(
+      schema.parse({
+        ...payload,
+        context: {
+          workspace: { access: 'confirm', editing: true, readsLeft: 2, results: [row], ...opts },
+        },
+      }),
+      proposals,
+    );
+  for (const options of [
+    { access: 'read' },
+    { editing: false },
+    { results: [] },
+    { results: [{ ...row, folder: '讲义' }] },
+  ]) {
+    assert.equal(api(options).propose_edit, undefined);
+    assert.equal(api(options).propose_rename, undefined);
+  }
+  const edit = { id, original: 'print(1)', replacement: 'print(12)' };
+  const { propose_edit: tool, propose_rename: rename } = api();
+  assert.equal(tool.inputSchema.safeParse({ ...edit, replacement: ' ' }).success, false);
+  for (const override of [{ id: 'f55' }, { original: 'print(3)' }, { replacement: edit.original }])
+    assert.equal((await tool.execute({ ...edit, ...override })).ok, false);
+  assert.equal((await tool.execute(edit)).ok, true);
+  assert.equal((await rename.execute({ id, name: 'ok.py' })).ok, false);
+  const card = fileChangeCard(ctx.scope, ctx.handles, proposals.change);
+  assert.equal(card.confirmation, 'required');
+  assert.equal(card.status, 'proposed');
+  assert.equal(card.payload.savedAt, 1);
+  await assert.rejects(confirmFileChange(ctx.scope, card.id, card.payload, ['saved']), /关闭/);
+  await assert.rejects(confirmFileChange('["student","b"]', card.id, card.payload, []), /不能修改/);
+  assert.throws(() => fileChangeCard(ctx.scope, ctx.handles, { id, name: 'lab.txt' }));
+  assert.throws(() => fileChangeCard(ctx.scope, ctx.handles, { id, name: '../lab.py' }));
+  assert.equal(
+    fileChangeCard(ctx.scope, ctx.handles, { id, name: 'test.py' }).payload.change.name,
+    'test.py',
+  );
+  file.savedAt++;
+  assert.ok((await read('', id)).unavailable);
+  assert.equal((await read(file.name)).text, 'print(2)');
+  assert.equal(loads, 2);
+  const bytes = (s) => new TextEncoder().encode(s).buffer;
+  assert.throws(() => replaceTextFragment(bytes('abab'), 'ab', 'b'));
+  assert.throws(() => replaceTextFragment(new Uint8Array([0xff, 0x41]).buffer, 'A', 'B'));
+  assert.deepEqual(
+    replaceTextFragment(bytes('\uFEFFabc\r\n123'), 'bc\n1', 'cc\n2'),
+    bytes('\uFEFFacc\r\n223'),
+  );
+});
+
+test('compact history keeps this conversation and respects character, citation and role boundaries', async () => {
+  const { compactHistory } = await jiti.import('../../apps/native/src/ai/chat-history.ts');
+  let serial = 0;
+  const row = (text, role = 'user', conversationId = 'here') => ({
+    id: String(++serial),
+    role,
+    text,
+    conversationId,
+  });
+  const current = row('怎么复习循环？');
+  const goal = row('我想复习循环，请用中文 [^w4]');
+  const recent = Array.from({ length: 12 }, (_, i) =>
+    row('消息' + i, i % 2 ? 'assistant' : 'user'),
+  );
+  const past = [
+    goal,
+    goal,
+    row('请用 SECRET', 'user', 'elsewhere'),
+    row('请用 SECRET', 'system'),
+    ...recent,
+    current,
+  ];
+  const compact = compactHistory(past, current);
+  assert.equal(compact.messages.length, 12);
+  assert.equal(compact.messages.at(-1).text, current.text);
+  assert.equal(compact.earlier.match(/请用中文/g).length, 1);
+  assert.doesNotMatch(JSON.stringify(compact), /SECRET|\[\^w4\]/);
+  assert.ok(compact.earlier.length <= 1600);
+  assert.equal(compactHistory([goal], current).earlier, undefined);
+  const long = compactHistory(
+    [...past, row('👀'.repeat(5000))],
+    row('问' + '😀'.repeat(6000) + '完'),
+  );
+  assert.ok(long.messages.reduce((n, m) => n + m.text.length, 0) <= 12000);
+  assert.ok(long.messages.every((m) => m.text.length <= 6000 && m.text.isWellFormed()));
+  assert.ok(long.messages.at(-1).text.endsWith('完'));
+  assert.equal(
+    schema.safeParse({
+      ...payload,
+      context: { workspace: { access: 'read', earlier: 'a'.repeat(1601) } },
+    }).success,
+    false,
+  );
+});
+
+test('repeated lookups consume no duplicate slots and preserve later citations', async () => {
+  const { streamNativeChat } = isolated('apps/native/src/ai/chat.ts', {
+    '../data/platform-api-client': {},
+  });
+  const a = { folder: '笔记', query: 'a' },
+    b = { folder: '笔记', query: 'b' };
+  const batches = [
+    [a, a],
+    [{ offset: 0, query: 'a', folder: '笔记', list: false }, b],
+    [b, a],
+  ];
+  let step = 0;
+  const reads = [];
+  const first = { folder: '笔记', title: 'A', text: 'a', target: { id: 'a', kind: 'file' } };
+  const result = await streamNativeChat(
+    { ...payload, context: { workspace: { access: 'read', readsLeft: 5 } } },
+    {
+      readWorkspace: async (requests) => {
+        reads.push(requests);
+        return {
+          images: [],
+          results:
+            reads.length === 1
+              ? [first]
+              : [first, { ...first, title: 'B', text: 'b', target: { id: 'b', kind: 'file' } }],
+        };
+      },
+    },
+    () => {},
+    async ({ payload: body }) => {
+      if (step === 3) {
+        assert.equal(body.context.workspace.readsLeft, 0);
+        assert.deepEqual(
+          body.context.workspace.results.map((r) => r.text),
+          ['a', 'b'],
+        );
+      }
+      return {
+        text: '[^w2]',
+        finalEvent: { assistantMessage: { metadata: { workspaceReads: batches[step++] } } },
+      };
+    },
+  );
+  assert.deepEqual(reads, [[a], [b]]);
+  assert.equal(result.metadata.evidence[1].sourceId, 'b');
+  assert.equal(result.metadata.evidence[1].metadata.workspaceNumber, 2);
+});
+
 test('study exports include sources and responses, excluding unrevealed quiz answers', async () => {
   const { describeStudy, studyText } = await jiti.import(
     '../../apps/native/src/components/chat-rich/study-records.ts',

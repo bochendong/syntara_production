@@ -1,7 +1,10 @@
-/** 聊天里附文件：PDF、Word、PPT 和纯文本原样发给平台，由服务端抽成文字交给助教。 */
+/** 聊天里附文件：PDF、Word、PPT 和纯文本原样发给平台，由服务端抽成文字交给 Agent。 */
 
 export const MAX_CHAT_FILES = 3;
 export const MAX_CHAT_FILE_BYTES = 10 * 1024 * 1024;
+
+export type WorkspaceFileReader = () => Promise<File[]>;
+export type ChatFileSource = File[] | WorkspaceFileReader;
 
 const TEXT_EXTENSIONS =
   'txt|md|markdown|csv|tsv|json|tex|py|js|jsx|ts|tsx|java|c|cc|cpp|h|hpp|cs|go|rs|rb|php|swift|kt|m|r|sql|html|css|xml|yaml|yml';

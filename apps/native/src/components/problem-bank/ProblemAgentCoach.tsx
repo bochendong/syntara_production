@@ -15,7 +15,7 @@ import {
   type ProblemCoachMove,
 } from '../../../../../lib/problem-bank/problem-coach';
 import { draftChangeNote, numberCodeLines } from '../../../../../lib/chat/explain-method';
-import './problem-ai-coach.css';
+import './problem-agent-coach.css';
 
 const CHIP_MARBLE: Record<Exclude<ProblemCoachMove, 'ask'>, MarbleColor> = {
   hint: 'amber',
@@ -109,7 +109,7 @@ const records = (value: unknown): ContentRecord[] =>
 
 /**
  * 一份题面里除了题干之外学生看得到的东西：选项、填空、表格每行给的代码、起始代码。
- * 以前只发题干，助教看不到表格题每一行的代码、小问的选项，只能请学生再贴一遍。
+ * 以前只发题干，Agent 看不到表格题每一行的代码、小问的选项，只能请学生再贴一遍。
  */
 export function problemContentDetails(content: ContentRecord, budget = 3000): string {
   const lines: string[] = [];
@@ -168,10 +168,10 @@ export function rawAnswerText(answer: LocalProblemAnswer | null): string {
   return formatAnswer(answer);
 }
 
-/** 每道题上次问 AI 时发出去的作答；只在这次打开 App 期间记着。 */
+/** 每道题上次问 Agent 时发出去的作答；只在这次打开 App 期间记着。 */
 const sentAnswers = new Map<string, string>();
 
-/** 发送「问 AI」那一刻调用：带上和上次相比的改动，并记下这次的作答。 */
+/** 发送「问 Agent」那一刻调用：带上和上次相比的改动，并记下这次的作答。 */
 export function problemCoachTextForSend(input: Parameters<typeof problemCoachText>[0]): string {
   const key = input.problem.id;
   const text = problemCoachText({ ...input, previousAnswer: sentAnswers.get(key) });
@@ -184,7 +184,7 @@ export function problemCoachText(input: {
   answer: LocalProblemAnswer | null;
   latestAttempt?: LocalProblemAttempt;
   runOutput?: string;
-  /** 上次问 AI 时发出去的作答（rawAnswerText），用来列出这次改了哪些行。 */
+  /** 上次问 Agent 时发出去的作答（rawAnswerText），用来列出这次改了哪些行。 */
   previousAnswer?: string;
 }): string {
   const { problem } = input;
@@ -206,7 +206,7 @@ export function problemCoachText(input: {
     input.previousAnswer === undefined
       ? ''
       : input.previousAnswer === currentRaw
-        ? '【自上次问 AI 后的改动】作答没有改动。'
+        ? '【自上次问 Agent 后的改动】作答没有改动。'
         : draftChangeNote(input.previousAnswer, currentRaw);
   const sections = [
     `标题：${problem.title}`,
@@ -223,10 +223,10 @@ export function problemCoachText(input: {
 }
 
 /**
- * 做题顶栏的「问 AI」：点开是一排快捷提问。选一个就把这道题交给课程主聊天
+ * 做题顶栏的「问 Agent」：点开是一排快捷提问。选一个就把这道题交给课程主聊天
  * （做题页收成右下角的弹珠），「在聊天里问」只挂上题目卡片、聚焦输入框。
  */
-export function ProblemAiAskMenu({
+export function ProblemAgentAskMenu({
   disabled,
   onAsk,
 }: {
@@ -286,14 +286,14 @@ export function ProblemAiAskMenu({
         className={cn('pac-trigger', open && 'is-open')}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="问 AI 这道题"
+        aria-label="向 Agent 询问这道题"
         disabled={disabled}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        <img src={marbleImages.purple} alt="" />问 AI
+        <img src={marbleImages.purple} alt="" />问 Agent
       </button>
       {open ? (
-        <div className="pac-menu" role="menu" aria-label="问 AI">
+        <div className="pac-menu" role="menu" aria-label="问 Agent">
           {PROBLEM_COACH_CHIPS.map((chip) => {
             const confirming = chip.move === 'solution' && confirmSolution;
             return (

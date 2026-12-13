@@ -17,7 +17,7 @@ const MAX_JSON_RESPONSE_BYTES: usize = 96 * 1024 * 1024;
 const MAX_DOWNLOAD_BYTES: usize = 256 * 1024 * 1024;
 
 const CAPABILITIES_PATH: &str = "/api/native/v1/capabilities";
-/// 手机 / 桌面端独立的助教聊天（SSE）。
+/// 手机 / 桌面端独立的 Agent 聊天（SSE）。
 const CHAT_PATH: &str = "/api/native/v2/chat";
 const MINI_LECTURES_PATH: &str = "/api/native/v1/mini-lectures";
 const GRADE_PATH: &str = "/api/native/v1/grade";
@@ -666,7 +666,7 @@ fn chat_result_from_payload(
     let data = envelope_data(&payload);
     let text = response_text(data).unwrap_or_default();
     if text.trim().is_empty() {
-        return Err("平台没有返回助教回复。".to_string());
+        return Err("平台没有返回 Agent 回复。".to_string());
     }
     Ok(PlatformChatResult {
         request_id: request_id.to_string(),
@@ -806,7 +806,7 @@ async fn execute_streaming_turn(
         }
     }
     if output.trim().is_empty() {
-        return Err("平台没有返回助教回复。".to_string());
+        return Err("平台没有返回 Agent 回复。".to_string());
     }
     let metadata = envelope_data(&final_event);
     Ok(PlatformChatResult {

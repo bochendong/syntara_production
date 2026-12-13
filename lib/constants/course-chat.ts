@@ -4,7 +4,7 @@ import {
 } from '@/lib/constants/course-avatars';
 
 export const COURSE_ORCHESTRATOR_ID = 'course-orchestrator';
-export const COURSE_ORCHESTRATOR_NAME = '课程总控Agent';
+export { AGENT_NAME as COURSE_ORCHESTRATOR_NAME } from '../chat/agent-identity';
 
 export function createNotebookHref(courseId: string | null | undefined): string {
   const cid = courseId?.trim();

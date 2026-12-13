@@ -43,7 +43,7 @@ function turnText(args: {
     parts.push('## 用户原文', '', args.user.text.trim());
   }
   if (args.assistant) {
-    parts.push('## 助手原文', '', args.assistant.answer.trim());
+    parts.push('## Agent 原文', '', args.assistant.answer.trim());
     if (args.assistant.knowledgeGap) {
       parts.push('', '## 学习缺口', '', '本轮出现了可长期记住的学习缺口。');
     }
@@ -97,7 +97,7 @@ export function buildNotebookConversationTurns(
     const preview = compactConversationText(
       [
         question ? `用户：${question}` : '',
-        answer ? `助手：${answer}` : '',
+        answer ? `Agent：${answer}` : '',
         bucket.assistant?.knowledgeGap ? '学习缺口：本轮出现了可长期记住的学习缺口。' : '',
       ]
         .filter(Boolean)

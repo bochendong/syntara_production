@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
     const answerGeneration = await generateText({
       model,
       system: [
-        '你是一个会遵从用户课程记忆的 CSC148 教学助手。',
+        '你是 CSC148 的 Agent，回答时参考用户的课程记忆。',
         '回答阶段只能看到检索阶段选中的本地笔记本；你不能访问数据库或其他隐藏资料。',
         '凡是声称“本课程、老师、提交格式要求”的规则，都必须能由选中的笔记本支持。',
         '不要机械复述记忆；要把课程规则真正应用到解释、代码生成或代码 review 中。',

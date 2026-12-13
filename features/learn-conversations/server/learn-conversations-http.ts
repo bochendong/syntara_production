@@ -150,7 +150,7 @@ const learnMessageSchema = z.object({
   artifacts: z.unknown().optional(),
   publicTrace: z.unknown().optional(),
   contextCompression: contextCompressionSchema.optional(),
-  /** 做题页「问 AI」带来的题目小卡（显示在用户消息上方）。 */
+  /** 做题页「问 Agent」带来的题目小卡（显示在用户消息上方）。 */
   problemCard: z
     .object({ id: z.string().trim().min(1).max(200), title: z.string().trim().max(300) })
     .optional(),

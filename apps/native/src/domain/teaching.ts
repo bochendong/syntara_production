@@ -42,6 +42,8 @@ export type NativeLearningActionKind =
   | 'classroom.propose_temporary_explanation'
   | 'image.propose_generation'
   | 'note.propose_write'
+  | 'workspace.propose_move'
+  | 'workspace.propose_edit'
   | 'memory.propose_write';
 
 export type NativeLearningActionStatus =

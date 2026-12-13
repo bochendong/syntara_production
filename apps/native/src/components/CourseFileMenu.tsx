@@ -1,7 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { Check, type LucideIcon } from 'lucide-react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type MouseEvent,
+} from 'react';
+import { ArrowUpRightSquare, Check, Copy, MessageSquarePlus, type LucideIcon } from 'lucide-react';
+import type { WorkspaceChat } from '../lib/use-chat-file-drop';
+import type { WorkspaceFileReader } from '../data/chat-files';
 import { WorkspaceError } from '../data/workspace-files';
-import type { CourseFolder } from '../lib/course-files';
 import folderIcon from '../assets/course-files/folder.png?url';
 import './course-file-menu.css';
 
@@ -19,7 +27,8 @@ type Options = {
   confirm: string;
   initial?: string;
   suffix?: string;
-  locations?: { id: CourseFolder; name: string }[];
+  locations?: { id: string; name: string }[];
+  versions?: boolean;
   destructive?: boolean;
   submit: (value: string) => void | Promise<void>;
 };
@@ -28,7 +37,7 @@ function failure(error: unknown) {
   return error instanceof WorkspaceError ? error.message : '操作失败，请重试。';
 }
 
-export function useFileMenu() {
+export function useFileMenu(chatFiles?: WorkspaceChat) {
   const [menu, setMenu] = useState<Menu | null>(null);
   const [dialog, prompt] = useState<Options | null>(null);
   const [error, setError] = useState('');
@@ -47,7 +56,41 @@ export function useFileMenu() {
       items,
     });
   }
+  function item(name: string, onOpen: () => void, extra: FileAction[] = []) {
+    return {
+      name,
+      onOpen,
+      onContextMenu: (event: MouseEvent<HTMLElement>) =>
+        open(event, [
+          { label: '打开', icon: ArrowUpRightSquare, run: onOpen },
+          ...extra,
+          {
+            label: '拷贝名称',
+            icon: Copy,
+            divider: true,
+            run: () => navigator.clipboard.writeText(name),
+          },
+        ]),
+    };
+  }
+  function fileItem(
+    name: string,
+    onOpen: () => void,
+    read: WorkspaceFileReader,
+    extra: FileAction[] = [],
+  ) {
+    if (!chatFiles) return item(name, onOpen, extra);
+    return {
+      ...item(name, onOpen, [
+        { label: '添加到聊天', icon: MessageSquarePlus, run: () => chatFiles.add(read) },
+        ...extra,
+      ]),
+      onDragStart: (event: DragEvent<HTMLElement>) => chatFiles.startDrag(event.dataTransfer, read),
+    };
+  }
   return {
+    item,
+    fileItem,
     open,
     prompt,
     error,
@@ -204,7 +247,11 @@ function ActionDialog({ options, close }: { options: Options; close: () => void 
         <h3>{options.title}</h3>
         {options.description && <p>{options.description}</p>}
         {options.locations ? (
-          <div className="cf-destinations" role="radiogroup" aria-label="目标文件夹">
+          <div
+            className="cf-destinations"
+            role="radiogroup"
+            aria-label={options.versions ? '历史版本' : '目标文件夹'}
+          >
             {options.locations.map(({ id, name }) => (
               <label key={id}>
                 <input
@@ -214,7 +261,7 @@ function ActionDialog({ options, close }: { options: Options; close: () => void 
                   disabled={busy}
                   onChange={() => setValue(id)}
                 />
-                <img width="24" src={folderIcon} alt="" />
+                {!options.versions && <img width="24" src={folderIcon} alt="" />}
                 <span>{name}</span>
                 {value === id && <Check />}
               </label>

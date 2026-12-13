@@ -1514,7 +1514,7 @@ export function NotebookMemoryPageClient({ notebookId, backHref }: NotebookMemor
     tab === 'working'
       ? '后台任务写入的当前学习状态，会被新任务覆盖。'
       : tab === 'recent'
-        ? '最近几轮用户和助手的完整原文，只用于查看上下文。'
+        ? '最近几轮用户和 Agent 的完整原文，只用于查看上下文。'
         : '稳定的个人学习习惯、待复习弱点和长期私有记录。';
   const privatePanelCount =
     tab === 'working'

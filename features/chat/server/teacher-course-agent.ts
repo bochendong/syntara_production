@@ -1,4 +1,5 @@
 import { readCourseNotes, readConversationRecall } from './context-notes';
+import { AGENT_IDENTITY_RULE, AGENT_NAME } from '@/lib/chat/agent-identity';
 import { practiceCardFromSearch } from './practice-card';
 import { randomUUID } from 'node:crypto';
 import { openai } from '@ai-sdk/openai';
@@ -414,9 +415,9 @@ function courseAgentInstructions(args: {
           '直接、完整地回答用户的问题；涉及题目时给出必要步骤、结论与易错点，不要故意把关键答案留到下一轮。',
         ];
   return [
-    isStudent
-      ? `你是 ${args.access.course.name} 的学生课程助理。当前用户是已选修这门课的学生。`
-      : `你是 ${args.access.course.name} 的教师端课程助理。当前用户有这门课的教学权限。`,
+    AGENT_IDENTITY_RULE,
+    `当前课程为「${args.access.course.name}」。`,
+    isStudent ? '当前用户是已选修这门课的学生。' : '当前用户有这门课的教学权限。',
     '',
     isStudent
       ? '你的职责：结合老师已开放的课程笔记本和当前学生自己的学习记录，提供清晰、耐心、因材施教的中文辅导。可以讲概念、步骤和例子，也可以帮助学生查看自己的近期提问、学习状态与日历。'
@@ -511,9 +512,9 @@ const PROBLEM_COACH_MOVES = new Set(['hint', 'next', 'check', 'solution', 'ask']
 type ProblemCoachPrompt = { text: string; images: ProblemPromptImage[] };
 
 /**
- * 学生在做题页点「问 AI」，题目挂在主聊天上：浏览器只发题面和作答，
+ * 学生在做题页点「问 Agent」，题目挂在主聊天上：浏览器只发题面和作答，
  * 参考答案按 problemId 从题库读，按提示梯子引导。
- * 读不到参考答案时照样带上题面（以前会把整道题丢掉，助教就看不见题）；
+ * 读不到参考答案时照样带上题面（以前会把整道题丢掉，Agent 就看不见题）；
  * 浏览器没发题面时（接着前面的题追问）从题库读题面。
  */
 async function problemCoachPrompt(
@@ -554,8 +555,8 @@ async function problemCoachPrompt(
   const locale = access.course.language === 'en-US' ? 'en-US' : 'zh-CN';
   const text = [
     coach.carried
-      ? '学生前几轮在问这道题（做题页「问 AI」带过来的）。这一轮如果明显在问别的，就按普通问题回答，不要硬扯回这道题。'
-      : '学生正在做的题（做题页「问 AI」带过来的）：',
+      ? '学生前几轮在问这道题（做题页「问 Agent」带过来的）。这一轮如果明显在问别的，就按普通问题回答，不要硬扯回这道题。'
+      : '学生正在做的题（做题页「问 Agent」带过来的）：',
     problemCoachRules(locale),
     '这一段在讲这道题：不要另外选题或推荐练习卡片；可以照常查课程笔记并注明出处。',
     compactText(problemText, 12_000),
@@ -766,7 +767,7 @@ export async function runCourseTurn(
   const db = args.db ?? prisma;
   const isStudent = args.mode === 'student';
   const agentId = isStudent ? 'student-course-agent' : 'teacher-course-agent';
-  const agentName = isStudent ? '课程学习助理' : '课程助理';
+  const agentName = AGENT_NAME;
   const messageId = `${agentId}-answer-${randomUUID()}`;
   let practicePlanEmitted = false;
   const emitProgress = async (line: string, steps: PublicReplyProgressStep[]) => {
@@ -1367,7 +1368,7 @@ export async function runCourseTurn(
       courseName: args.access.course.name,
       operationCode: isStudent ? 'student_course_chat' : 'teacher_course_chat',
       chargeReason: isStudent ? '学生课程聊天' : '教师课程聊天',
-      serviceLabel: isStudent ? '学生课程学习助理' : '教师端课程助理',
+      serviceLabel: isStudent ? '学生端 Agent' : '教师端 Agent',
     });
   }
 
@@ -1377,7 +1378,7 @@ export async function runCourseTurn(
     !calendarProposalEmitted &&
     !practicePlanEmitted
   ) {
-    throw new Error(`${agentName}没有返回可展示的回答。`);
+    throw new Error(`${agentName} 没有返回可展示的回答。`);
   }
   if (!args.signal.aborted) {
     await args.onEvent({

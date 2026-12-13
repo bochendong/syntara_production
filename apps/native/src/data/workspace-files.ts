@@ -30,6 +30,9 @@ const database = new Dexie('syntara-word-local');
 database.version(1).stores({ files: '[scope+id], scope', content: '[scope+id]' });
 database.version(2).stores({ directories: '[scope+id], scope' });
 database.version(3).stores({ cloud: '[scope+bucket+id], scope' });
+database
+  .version(4)
+  .stores({ changes: '[scope+action],scope', backups: '[scope+action+id],[scope+id]' });
 export { database as workspaceDB };
 const directories: Table<LocalFolder & { scope: string }, DocumentKey> =
   database.table('directories');
@@ -149,11 +152,12 @@ export async function saveWorkspaceFile(
     });
   });
 }
-export async function loadWorkspaceFile(scope: string, id: string) {
+export async function loadWorkspaceFile(scope: string, id: string, expected?: number) {
   return database.transaction('r', files, content, async () => {
     const key: DocumentKey = [scope, id];
     const [meta, data] = await Promise.all([files.get(key), content.get(key)]);
     if (!meta || !data) throw new Error('文件不存在');
+    if (expected !== undefined && meta.savedAt !== expected) throw new Error('文件版本已更改');
     return new File([data.bytes], meta.name, {
       type:
         meta.mimeType ||
@@ -166,10 +170,32 @@ export async function loadWorkspaceFile(scope: string, id: string) {
   });
 }
 export async function removeWorkspaceFile(scope: string, id: string) {
-  await database.transaction('rw', files, content, async () => {
-    await files.delete([scope, id]);
-    await content.delete([scope, id]);
-  });
+  await database.transaction(
+    'rw',
+    files,
+    content,
+    database.table('backups'),
+    database.table('changes'),
+    async () => {
+      await files.delete([scope, id]);
+      await content.delete([scope, id]);
+      await forgetFileHistory(scope, id);
+    },
+  );
+}
+
+// A batch can no longer be undone as a whole once a member was deleted.
+export async function forgetFileHistory(scope: string, id: string) {
+  await database.table('backups').where('[scope+id]').equals([scope, id]).delete();
+  await database
+    .table('changes')
+    .where('scope')
+    .equals(scope)
+    .modify((row) => {
+      if (!row.items.some((item: { id: string }) => item.id === id)) return;
+      row.items = row.items.filter((item: { id: string }) => item.id !== id);
+      row.invalid = true;
+    });
 }
 
 export async function listWorkspaceFolders(scope: string): Promise<LocalFolder[]> {
@@ -177,13 +203,15 @@ export async function listWorkspaceFolders(scope: string): Promise<LocalFolder[]
   return rows.map((row) => ({ ...row, parent: personalFolder(row.parent) }));
 }
 
+export function readDirectory(scope: string) {
+  return database.transaction('r', files, directories, async () => ({
+    documents: await listWorkspaceFiles(scope),
+    folders: await listWorkspaceFolders(scope),
+  }));
+}
+
 export function watchDirectory(scope: string) {
-  return liveQuery(() =>
-    database.transaction('r', files, directories, async () => ({
-      documents: await listWorkspaceFiles(scope),
-      folders: await listWorkspaceFolders(scope),
-    })),
-  );
+  return liveQuery(() => readDirectory(scope));
 }
 
 export class WorkspaceError extends Error {}
@@ -247,11 +275,12 @@ export async function updateWorkspaceFile(
     if ('folder' in changes && id.startsWith('handout:'))
       throw new WorkspaceError('讲义不能移动。');
     if ('folder' in changes) await checkFolder(scope, changes.folder);
+    const old = await files.get([scope, id]);
     if (
       !(await files.update([scope, id], {
         ...changes,
         ...('folder' in changes ? { localHandout: false } : {}),
-        savedAt: Date.now(),
+        savedAt: Math.max(Date.now(), (old?.savedAt ?? 0) + 1),
       }))
     )
       throw new WorkspaceError('文件已不存在。');

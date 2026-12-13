@@ -447,7 +447,7 @@ export function TeacherCourseStudentsClient({
                   班级总览
                 </h2>
                 <Button size="sm" onClick={() => setTemporaryAiOpen(true)}>
-                  <Bot className="mr-1.5 size-4" />问 AI
+                  <Bot className="mr-1.5 size-4" />问 Agent
                 </Button>
               </div>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

@@ -19,7 +19,7 @@ function truncate(s: string, max: number): string {
   return `${t.slice(0, max - 1)}…`;
 }
 
-/** 取线程中最后一条用户或助手消息的摘要（快照内按时间顺序排列），用于侧栏列表 */
+/** 取线程中最后一条用户或 Agent 消息的摘要（快照内按时间顺序排列），用于侧栏列表 */
 export function lastNotebookChatPreview(
   messages: NotebookContactChatMessage[],
   maxLen = 72,

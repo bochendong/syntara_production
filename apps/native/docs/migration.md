@@ -27,7 +27,7 @@ pnpm native:archive:export -- --email your@email.com --output ~/Downloads/syntar
 迁移包不会包含登录凭据、OAuth 会话、API Key、支付记录、题目私密判题配置或管理员
 数据。
 
-OpenAI API Key 不属于课程数据迁移范围。首次在新设备使用助教时，请在“课程工具 → 设置”
+OpenAI API Key 不属于课程数据迁移范围。首次在新设备使用 Agent 时，请在“课程工具 → 设置”
 中单独保存到该设备的 Apple Keychain。
 
 ## 2. 导入 macOS / iPadOS 应用

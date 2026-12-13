@@ -23,7 +23,7 @@ import {
   Download,
   List,
 } from 'lucide-react';
-import type { WorkspaceAccess } from '../ai/types';
+import type { WorkspaceAgentAccess } from '../ai/types';
 import { getLocalRepository } from '../data/repository';
 import { loadNotebookForReading } from '../data/course-sync';
 import type {
@@ -66,8 +66,8 @@ export function CoursePreview({
   syncEnabled?: boolean;
   problemBank: ReactNode;
   study?: StudyOptions;
-  agentAccess: WorkspaceAccess;
-  onAgentAccess: (value: WorkspaceAccess) => void;
+  agentAccess: WorkspaceAgentAccess;
+  onAgentAccess: (value: WorkspaceAgentAccess) => void;
   onRead: (note: LocalNotebook) => void;
   compact: boolean;
   onQuote: (name: string, text: string) => boolean;
@@ -105,10 +105,12 @@ export function CoursePreview({
       <Activity mode={active || preview.practice || !preview.shown ? 'hidden' : 'visible'}>
         {inBank ? (
           problemBank
-        ) : studentFolder(preview.folder) && files.teacherOwner ? (
+        ) : studentFolder(preview.folder) && files.canBrowseStudents ? (
           <Suspense fallback={<p role="status">正在打开学生目录…</p>}>
             <StudentFiles
+              teacherOwner={files.teacherOwner}
               key={wordScope}
+              chatFiles={files.chatFiles}
               preview={preview}
               folder={preview.folder}
               courseId={currentCourse.id}

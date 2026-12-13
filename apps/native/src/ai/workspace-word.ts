@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import { z } from 'zod';
 import { wordFilename } from '../lib/course-files';
 import { commitNoteProposal, loadWorkspaceFile } from '../data/workspace-files';
+import { recordChange } from '../data/workspace-history';
 
 const wordNS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const main = 'word/document.xml';
@@ -44,6 +45,46 @@ export async function wordText(file: Blob) {
     .trim();
 }
 
+export async function replaceWordFragment(file: Blob, original: string, replacement: string) {
+  if (/[\r\n\t]/.test(original + replacement)) throw Error('Word 修改仅支持单段普通文字。');
+  const { body, zip, doc } = await wordDocument(file);
+  const found: { nodes: Element[]; start: number }[] = [];
+  for (const paragraph of body.getElementsByTagNameNS(wordNS, 'p')) {
+    const nodes = Array.from(paragraph.getElementsByTagNameNS(wordNS, 't'));
+    const line = nodes.map((n) => n.textContent).join('');
+    const start = line.indexOf(original);
+    if (start < 0) continue;
+    if (start !== line.lastIndexOf(original) || found.length)
+      throw Error('原文出现多次，请指定更长的片段。');
+    if (
+      paragraph.parentElement !== body ||
+      Array.from(paragraph.children).some((n) => n.localName !== 'pPr' && n.localName !== 'r') ||
+      Array.from(paragraph.getElementsByTagNameNS(wordNS, 'r')).some((run) =>
+        Array.from(run.children).some((n) => n.localName !== 'rPr' && n.localName !== 't'),
+      )
+    )
+      throw Error('此段含表格、链接或特殊格式，请在编辑器中修改。');
+    found.push({ nodes, start });
+  }
+  if (!found.length) throw Error('未找到完全匹配的段落，请重新读取。');
+  const [{ nodes, start }] = found;
+  let offset = 0;
+  for (const node of nodes) {
+    const value = node.textContent ?? '';
+    const end = offset + value.length;
+    if (end > start && offset < start + original.length) {
+      node.textContent =
+        value.slice(0, Math.max(0, start - offset)) +
+        (offset <= start ? replacement : '') +
+        value.slice(Math.max(0, start + original.length - offset));
+      node.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+    }
+    offset = end;
+  }
+  zip.file(main, new XMLSerializer().serializeToString(doc));
+  return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
+}
+
 export async function writeParagraphs(text: string, file?: Blob) {
   const { doc, body, zip } = await wordDocument(file);
   const section =
@@ -79,19 +120,17 @@ export async function confirmWorkspaceNote(
   messageId: string,
   payload: unknown,
   openIds: string[],
+  actionId = messageId,
 ) {
   const input = proposal.parse(payload);
   if (input.courseId !== courseId) throw new Error('这条建议属于另一门课。');
   const target = input.document;
   if (target && openIds.includes(target.id))
     throw new Error('请先保存并关闭这份文档，再确认追加，以免覆盖编辑。');
-  const file = target ? await loadWorkspaceFile(scope, target.id) : undefined;
+  const file = target ? await loadWorkspaceFile(scope, target.id, target.savedAt) : undefined;
   const bytes = await writeParagraphs(input.text, file);
-  return commitNoteProposal(
-    scope,
-    target?.id ?? 'agent-' + messageId,
-    wordFilename(input.title),
-    bytes,
-    target?.savedAt,
+  const id = target?.id ?? 'agent-' + messageId;
+  return recordChange(scope, actionId, target ? '追加笔记' : '新建笔记', [id], true, () =>
+    commitNoteProposal(scope, id, wordFilename(input.title), bytes, target?.savedAt),
   );
 }

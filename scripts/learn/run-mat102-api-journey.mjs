@@ -12,7 +12,7 @@ const COURSE_CODE = 'MAT 102';
 const USER_ID = 'user-dongbochen1218-icloud-com';
 const USER_EMAIL = 'dongbochen1218@icloud.com';
 const ORCHESTRATOR_ID = 'course-orchestrator';
-const ORCHESTRATOR_NAME = '课程总控Agent';
+const ORCHESTRATOR_NAME = 'Agent';
 const DEFAULT_BASE_URL = process.env.MAT102_TEST_BASE_URL || 'http://localhost:3000';
 const DEFAULT_MODEL =
   process.env.MAT102_TEST_MODEL || process.env.DEFAULT_MODEL || 'openai:gpt-5.6-sol';

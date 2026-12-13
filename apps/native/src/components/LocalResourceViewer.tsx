@@ -18,8 +18,13 @@ import {
 } from 'lucide-react';
 
 import { readLocalAsset } from '../data/asset-storage';
+import {
+  assetResolver,
+  dataUrl,
+  pageImageSource,
+  type AssetImageSource,
+} from '../lib/notebook-images';
 import type {
-  LocalAsset,
   LocalNotebook,
   LocalNotebookDocument,
   LocalNotebookPage,
@@ -70,17 +75,9 @@ type LocalResourceViewerProps = {
   onClose: () => void;
 };
 
-type AssetImageSource = string | LocalAsset;
+export { assetResolver };
 
 const math = createMathPlugin({ singleDollarTextMath: true });
-
-function dataUrl(asset: LocalAsset): string | null {
-  return asset.dataBase64 ? `data:${asset.mimeType};base64,${asset.dataBase64}` : null;
-}
-
-function assetSource(asset: LocalAsset): AssetImageSource | null {
-  return dataUrl(asset) ?? (asset.storagePath ? asset : null);
-}
 
 function LocalAssetImage({
   source,
@@ -137,24 +134,6 @@ function LocalAssetImage({
   return <img className={className} src={resolvedSource} alt={alt} />;
 }
 
-function normalizedPath(value: string): string {
-  try {
-    return /^https?:\/\//i.test(value) ? new URL(value).pathname : value.split(/[?#]/, 1)[0];
-  } catch {
-    return value;
-  }
-}
-
-export function assetResolver(assets: LocalAsset[]): (source: string) => AssetImageSource | null {
-  const byPath = new Map<string, LocalAsset>();
-  for (const asset of assets) byPath.set(asset.path, asset);
-  return (source) => {
-    if (source.startsWith('data:')) return source;
-    const asset = byPath.get(source) ?? byPath.get(normalizedPath(source));
-    return asset ? assetSource(asset) : null;
-  };
-}
-
 function collectStrings(
   value: unknown,
   output: string[],
@@ -184,36 +163,6 @@ function collectStrings(
   }
   for (const [childKey, child] of Object.entries(value)) {
     collectStrings(child, output, childKey, visited);
-  }
-}
-
-function collectImageSources(
-  value: unknown,
-  output: string[],
-  key = '',
-  visited = new Set<unknown>(),
-): void {
-  if (typeof value === 'string') {
-    const normalizedKey = key.toLowerCase();
-    if (
-      normalizedKey === 'src' ||
-      normalizedKey === 'image' ||
-      normalizedKey === 'imageurl' ||
-      normalizedKey === 'imagepath'
-    ) {
-      const trimmed = value.trim();
-      if (trimmed && !output.includes(trimmed)) output.push(trimmed);
-    }
-    return;
-  }
-  if (!value || typeof value !== 'object' || visited.has(value)) return;
-  visited.add(value);
-  if (Array.isArray(value)) {
-    for (const item of value) collectImageSources(item, output, key, visited);
-    return;
-  }
-  for (const [childKey, child] of Object.entries(value)) {
-    collectImageSources(child, output, childKey, visited);
   }
 }
 
@@ -266,24 +215,7 @@ export function NotebookPageView({
   document: LocalNotebookDocument;
   resolveAsset: (source: string) => AssetImageSource | null;
 }) {
-  const assetById = new Map(document.assets.map((asset) => [asset.id, asset]));
-  const linkedSources = document.pageAssets
-    .filter((link) => link.pageId === page.id)
-    .sort((left, right) => left.order - right.order)
-    .flatMap((link) => {
-      const asset = assetById.get(link.assetId);
-      const source = asset ? assetSource(asset) : null;
-      return source ? [source] : [];
-    });
-  const embeddedSources: string[] = [];
-  collectImageSources(page.content, embeddedSources);
-  const imageSources = [
-    ...linkedSources,
-    ...embeddedSources.flatMap((source) => {
-      const resolved = resolveAsset(source);
-      return resolved ? [resolved] : [];
-    }),
-  ];
+  const image = pageImageSource(document, page, resolveAsset);
   const text: string[] = [];
   collectStrings(page.content, text);
   const speech = page.actions.flatMap((action) => {
@@ -294,8 +226,8 @@ export function NotebookPageView({
 
   return (
     <article className="local-page-view">
-      {imageSources[0] ? (
-        <LocalAssetImage className="local-page-image" source={imageSources[0]} alt={page.title} />
+      {image ? (
+        <LocalAssetImage className="local-page-image" source={image} alt={page.title} />
       ) : text.length ? (
         <div className="local-page-text">
           {text.map((paragraph) => (

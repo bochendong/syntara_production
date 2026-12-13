@@ -5,17 +5,21 @@ import {
   CheckCircle2,
   CircleHelp,
   FileQuestion,
+  FolderInput,
   Globe2,
   Image,
   Presentation,
   Search,
   Sparkles,
   TriangleAlert,
+  Undo2,
 } from 'lucide-react';
 
 import type { NativeLearningAction, NativeLearningActionKind } from '../domain/teaching';
 import { learningActionMarbles } from '../lib/learning-action-marbles';
 import { GlassSpinner } from './GlassLoadMore';
+import { organizationPreview } from '../ai/workspace-organize';
+import { fileChangePreview } from '../ai/workspace-edit';
 
 const ACTION_PRESENTATION: Record<
   NativeLearningActionKind,
@@ -47,6 +51,8 @@ const ACTION_PRESENTATION: Record<
   },
   'image.propose_generation': { verb: '生成讲解图片', short: '生成', Icon: Image },
   'note.propose_write': { verb: '确认写入笔记', short: '确认写入', Icon: NotebookPen },
+  'workspace.propose_move': { verb: '确认移动', short: '移动', Icon: FolderInput },
+  'workspace.propose_edit': { verb: '确认修改', short: '确认修改', Icon: NotebookPen },
   'memory.propose_write': { verb: '确认写入记忆', short: '记住', Icon: Brain },
 };
 
@@ -79,12 +85,14 @@ export function NativeLearningActions({
   busyActionId = null,
   compact = false,
   onExecute,
+  onUndo,
 }: {
   actions: NativeLearningAction[];
   busyActionId?: string | null;
   /** 手机：去掉说明文字，只留一行标题和一个短按钮。 */
   compact?: boolean;
   onExecute: (action: NativeLearningAction) => void;
+  onUndo?: (action: NativeLearningAction) => void;
 }) {
   const visibleActions = actions.filter((action) => action.status !== 'cancelled');
   if (!visibleActions.length) return null;
@@ -92,7 +100,7 @@ export function NativeLearningActions({
   return (
     <section
       className={`native-learning-actions${compact ? ' is-compact' : ''}`}
-      aria-label="助教建议的下一步"
+      aria-label="Agent 建议的下一步"
     >
       {compact ? null : (
         <header>
@@ -106,10 +114,23 @@ export function NativeLearningActions({
       <div>
         {visibleActions.map((action) => {
           const busy = busyActionId === action.id;
-          const state = actionState(action, busy, compact);
+          const canUndo =
+            onUndo &&
+            action.status === 'completed' &&
+            action.result?.output?.undoable === true &&
+            !action.result.output.undone;
+          const edit =
+            action.kind === 'workspace.propose_edit' ? fileChangePreview(action.payload) : null;
+          const state =
+            canUndo && !busy
+              ? { label: '撤销', Icon: Undo2, className: 'is-undo' }
+              : actionState(action, busy, compact);
           const disabled =
             busy ||
-            (action.status === 'completed' && action.kind !== 'practice.propose_generation');
+            (action.kind === 'workspace.propose_edit' && !edit) ||
+            (!canUndo &&
+              action.status === 'completed' &&
+              action.kind !== 'practice.propose_generation');
           const PresentationIcon = ACTION_PRESENTATION[action.kind].Icon;
           return (
             <article key={action.id} data-learning-action-id={action.id}>
@@ -126,26 +147,45 @@ export function NativeLearningActions({
               </span>
               <span>
                 <strong>{action.label}</strong>
-                {action.kind === 'note.propose_write' &&
-                typeof action.payload?.text === 'string' ? (
+                {edit ? (
+                  <details className="workspace-note-preview" open={action.status !== 'completed'}>
+                    <summary>{edit.path}</summary>
+                    <div className="workspace-diff">
+                      <del>
+                        <b>修改前</b>
+                        {'name' in edit.change ? edit.name : edit.change.original}
+                      </del>
+                      <ins>
+                        <b>修改后</b>
+                        {'name' in edit.change ? edit.change.name : edit.change.replacement}
+                      </ins>
+                    </div>
+                  </details>
+                ) : action.kind === 'workspace.propose_move' ? (
+                  <details className="workspace-note-preview" open={action.status !== 'completed'}>
+                    <summary>移动清单（自动创建缺少的文件夹）</summary>
+                    {organizationPreview(action.payload)}
+                  </details>
+                ) : action.kind === 'note.propose_write' &&
+                  typeof action.payload?.text === 'string' ? (
                   <details className="workspace-note-preview">
                     <summary>预览写入内容</summary>
                     {action.payload.text}
                   </details>
                 ) : compact ? null : (
-                  <small>{action.summary ?? '由你决定是否执行，助教不会暗中修改本机数据。'}</small>
+                  <small>{action.summary ?? '你确认后，Agent 才会执行这项操作。'}</small>
                 )}
               </span>
               <button
                 type="button"
                 className={state.className}
                 disabled={disabled}
-                onClick={() => onExecute(action)}
+                onClick={() => (canUndo ? onUndo?.(action) : onExecute(action))}
               >
                 {compact && !busy ? null : (
                   <state.Icon size={12} className={busy ? 'spin-icon' : undefined} />
                 )}
-                {state.label}
+                {action.result?.output?.undone ? '已撤销' : state.label}
               </button>
             </article>
           );

@@ -50,11 +50,22 @@ test('course and general prompts carry the Syntara identity rule', () => {
     context: { notes: [], memories: [], calendar: [], attempts: [], problems: [] },
   });
   for (const prompt of [course, general]) {
-    assert.match(prompt, /Syntara 的 AI 助教/);
+    assert.match(prompt, /Syntara 的 Agent/);
+    assert.match(prompt, /“助教”指真人课程成员/);
     assert.match(prompt, /不要自称 ChatGPT/);
   }
   assert.match(course, /只有这一轮真的调用了工具/);
   assert.match(course, /直接给出答案/);
+});
+
+test('the course chat and both locales name the default assistant Agent', async () => {
+  const { settingsZhCN, settingsEnUS } = await jiti.import('../../lib/i18n/settings.ts');
+  const { COURSE_ORCHESTRATOR_NAME } = await jiti.import('../../lib/constants/course-chat.ts');
+  assert.equal(COURSE_ORCHESTRATOR_NAME, 'Agent');
+  for (const { settings } of [settingsZhCN, settingsEnUS]) {
+    assert.equal(settings.agentNames['default-2'], 'Agent');
+    assert.equal(settings.agentRoles.assistant, 'Agent');
+  }
 });
 
 test('a truncated PDF says which page it stopped at', () => {

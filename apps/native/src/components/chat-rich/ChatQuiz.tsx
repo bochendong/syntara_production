@@ -347,7 +347,7 @@ export function ChatQuiz({ body, streaming }: { body: string; streaming: boolean
   if (!questions)
     return (
       <div className="chat-quiz cq-placeholder" role="status">
-        {streaming ? '正在生成小测…' : '小测格式不完整，请让助教重新出题。'}
+        {streaming ? '正在生成小测…' : '小测格式不完整，请让 Agent 重新出题。'}
       </div>
     );
   return <QuizDeck key={body} questions={questions} />;

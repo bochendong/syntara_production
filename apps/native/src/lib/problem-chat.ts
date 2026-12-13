@@ -1,7 +1,7 @@
 import type { ProblemCoachMove } from '../../../../lib/problem-bank/problem-coach';
 
 /**
- * 做题页「问 AI」交给课程主聊天的那道题。发送消息时附上题面和学生当前作答。
+ * 做题页「问 Agent」交给课程主聊天的那道题。发送消息时附上题面和学生当前作答。
  */
 export type ProblemChatAttachment = {
   problemId: string;

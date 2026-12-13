@@ -38,7 +38,7 @@ export function FileVisual({
   return (
     <span aria-hidden="true" className="file-visual" data-format={type}>
       {thumbnail ? (
-        <img alt="" src={thumbnail} />
+        <img alt="" src={thumbnail} draggable={false} />
       ) : (
         <svg viewBox="0 0 48 48" fill="none">
           <path

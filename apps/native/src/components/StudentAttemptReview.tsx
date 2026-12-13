@@ -273,10 +273,10 @@ function StudentAttemptPopup({
           </p>
         ) : !detail ? (
           <p role="status" className="ccp-muted">
-            正在读取这次提交…
+            正在读取这次作答…
           </p>
         ) : (
-          <AttemptDetail attempt={detail} language={detail.language} answerLabel="学生提交" />
+          <AttemptDetail attempt={detail} language={detail.language} answerLabel="学生作答" />
         )}
       </div>
     </dialog>,

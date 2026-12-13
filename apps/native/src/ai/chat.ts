@@ -25,6 +25,41 @@ function record(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+// related: [] requests exact full-text search, unlike an omitted related field.
+function freshReads(raw: unknown, seen: Set<string>) {
+  if (!Array.isArray(raw) || !raw.length || raw.length > 4) return raw;
+  const fresh = raw.filter((value) => {
+    const item = record(value);
+    if (!item) return true;
+    const {
+      folder,
+      query,
+      id,
+      list = false,
+      offset = 0,
+      page,
+      related,
+      overview = false,
+      ...rest
+    } = item;
+    const key = JSON.stringify([
+      folder,
+      query,
+      id,
+      list,
+      offset,
+      page,
+      Array.isArray(related) ? [...related].sort() : related,
+      overview,
+      rest,
+    ]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return fresh.length ? fresh : null;
+}
+
 function deltaOf(event: NativePlatformStreamEvent): string | null {
   if (event.event !== 'text_delta') return null;
   const delta = record(event.data)?.delta;
@@ -38,38 +73,112 @@ function metadataOf(finalEvent: unknown): NativeMessageMetadata | undefined {
   return metadata ? (metadata as NativeMessageMetadata) : undefined;
 }
 
-/** 手机 / 桌面端助教：流式拿回答，结束时拿到卡片（记忆、日历、课堂、练习）。 */
+/** 手机 / 桌面端 Agent：流式拿回答，结束时拿到卡片（记忆、日历、课堂、练习）。 */
 export async function streamNativeChat(
   payload: NativeChatPayload,
   options: {
     responseStrength?: ChatResponseStrength;
     model?: string;
-    readWorkspace?: (requests: unknown) => Promise<WorkspaceResponse>;
+    readWorkspace?: (
+      requests: unknown,
+      budget: { imageSlots: number; resultSlots: number },
+    ) => Promise<WorkspaceResponse>;
     onReading?: () => void;
-    practiceSource?: { id: string; folder: '题库' | '讲义' | '笔记' };
+    practiceSource?: { id: string; folder: '题库' | '讲义' | '笔记' | '临时文件' };
   },
   onDelta: (delta: string) => void,
+  runTurn = runNativeChatTurn,
 ): Promise<NativeChatResult> {
   const workspace = payload.context.workspace;
-  async function answerFromWorkspace({ results: matches, images }: WorkspaceResponse) {
-    if (!workspace || payload.scope === 'general') throw new Error('请先选择课程工作空间。');
-    const results = matches.map(({ target: _target, ...row }) => row);
-    // One bounded continuation. Reuse the original question, not the model's planning text.
-    const answer = await streamNativeChat(
-      {
-        ...payload,
-        requestId: crypto.randomUUID(),
-        context: { ...payload.context, workspace: { ...workspace, results } },
-        images: [...(payload.images ?? []), ...images].slice(0, 4),
-      },
-      { model: options.model, responseStrength: options.responseStrength },
-      onDelta,
+  const canRead =
+    options.readWorkspace && workspace && payload.scope !== 'general' && !workspace.results;
+  const matches: WorkspaceResponse['results'] = [];
+  const images = [...(payload.images ?? [])];
+  let remaining = canRead ? Math.min(5, workspace.readsLeft ?? 1) : 0;
+  const seen = new Set<string>();
+  const excerpts = new Set<string>();
+  const budget = () => ({ imageSlots: 4 - images.length, resultSlots: 16 - matches.length });
+  if (options.practiceSource) {
+    if (!canRead || !options.readWorkspace) throw new Error('请先选择课程工作空间。');
+    const { id, folder } = options.practiceSource;
+    options.onReading?.();
+    const source = await options.readWorkspace([{ folder, query: '' }], budget());
+    matches.push(
+      ...source.results.filter(
+        (row) => !row.unavailable && row.folder === folder && row.target?.id === id,
+      ),
     );
-    // Retain original numbering when a lookup missed. A citation can only point to
-    // a row retrieved for this turn, never to an ID supplied in generated text.
-    if (answer.metadata) {
+    if (!matches.length) throw new Error('没有读到当前资料，请先保存笔记或重新打开资料。');
+    if (folder !== '题库' && matches.length === source.results.length)
+      images.push(...source.images.slice(0, budget().imageSlots));
+    remaining = 0;
+  }
+
+  for (;;) {
+    // Only send numbered excerpts and turn-local handles. Keep navigation IDs on device.
+    const input =
+      matches.length && workspace
+        ? {
+            ...payload,
+            requestId: crypto.randomUUID(),
+            images: [...images],
+            context: {
+              ...payload.context,
+              workspace: {
+                ...workspace,
+                readsLeft: remaining,
+                results: matches.map(({ target: _target, ...row }) => row),
+              },
+            },
+          }
+        : payload;
+    const result = await runTurn(
+      {
+        requestId: input.requestId,
+        idempotencyKey: input.requestId,
+        model: options.responseStrength ? undefined : options.model,
+        responseStrength: options.responseStrength,
+        payload: input,
+      },
+      (event) => {
+        const delta = deltaOf(event);
+        if (delta) onDelta(delta);
+      },
+    );
+    const metadata = metadataOf(result.finalEvent);
+    if (metadata?.workspaceReads && remaining && options.readWorkspace) {
+      const requests = freshReads(metadata.workspaceReads, seen);
+      if (requests === null) {
+        remaining = 0;
+        continue;
+      }
+      options.onReading?.();
+      const limits = budget();
+      const response = await options.readWorkspace(requests, limits);
+      if (
+        !response.results.length ||
+        response.results.length > limits.resultSlots ||
+        response.images.length > limits.imageSlots
+      )
+        throw new Error('工作空间返回的资料数量异常，请重新提问。');
+      for (const row of response.results) {
+        const key = JSON.stringify({
+          ...row,
+          location: row.location && { ...row.location, query: undefined },
+        });
+        if (excerpts.has(key)) continue;
+        excerpts.add(key);
+        matches.push(row);
+      }
+      images.push(...response.images);
+      remaining--;
+      if (!budget().resultSlots) remaining = 0;
+      continue;
+    }
+    if (metadata && matches.length) {
+      // Keep numbering stable across batches and misses. Never trust a model-supplied link.
       const references: NativeTeachingEvidence[] = matches.flatMap(
-        ({ folder, title, target, unavailable }, index) =>
+        ({ folder, title, target, unavailable, location }, index) =>
           unavailable
             ? []
             : [
@@ -82,57 +191,18 @@ export async function streamNativeChat(
                     workspaceKind: target?.kind ?? 'folder',
                     workspaceNumber: index + 1,
                     courseId: payload.course.id,
+                    ...(location?.page ? { workspacePage: location.page } : {}),
                   },
                 },
               ],
       );
-      answer.metadata.evidence = [
+      metadata.evidence = [
         ...references,
-        ...(answer.metadata.evidence ?? []).filter(
+        ...(metadata.evidence ?? []).filter(
           (e) => e.sourceType !== 'source' || !e.metadata?.workspaceFolder,
         ),
       ];
     }
-    return answer;
+    return { text: result.text, model: result.model, metadata };
   }
-  if (options.practiceSource) {
-    if (!options.readWorkspace || !workspace || payload.scope === 'general')
-      throw new Error('请先选择课程工作空间。');
-    const { id, folder } = options.practiceSource;
-    options.onReading?.();
-    const source = await options.readWorkspace([{ folder, query: '' }]);
-    const results = source.results.filter(
-      (row) => !row.unavailable && row.folder === folder && row.target?.id === id,
-    );
-    if (!results.length) throw new Error('没有读到当前资料，请先保存笔记或重新打开资料。');
-    return answerFromWorkspace({
-      results,
-      images: folder === '笔记' && results.length === source.results.length ? source.images : [],
-    });
-  }
-  const result = await runNativeChatTurn(
-    {
-      requestId: payload.requestId,
-      idempotencyKey: payload.requestId,
-      model: options.responseStrength ? undefined : options.model,
-      responseStrength: options.responseStrength,
-      payload,
-    },
-    (event) => {
-      const delta = deltaOf(event);
-      if (delta) onDelta(delta);
-    },
-  );
-  const metadata = metadataOf(result.finalEvent);
-  if (
-    metadata?.workspaceReads &&
-    payload.scope !== 'general' &&
-    workspace &&
-    !workspace.results &&
-    options.readWorkspace
-  ) {
-    options.onReading?.();
-    return answerFromWorkspace(await options.readWorkspace(metadata.workspaceReads));
-  }
-  return { text: result.text, model: result.model, metadata };
 }

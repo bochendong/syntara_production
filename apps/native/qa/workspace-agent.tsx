@@ -356,12 +356,12 @@ function Demo({ restart }: { restart: () => void }) {
                   工作空间
                 </button>
                 <select
-                  aria-label="助教工作空间权限"
+                  aria-label="Agent 工作空间权限"
                   value={readOnly ? 'read' : 'confirm'}
                   onChange={(e) => setReadOnly(e.target.value === 'read')}
                 >
-                  <option value="confirm">修改需确认</option>
-                  <option value="read">只读</option>
+                  <option value="confirm">Agent · 修改需确认</option>
+                  <option value="read">Agent · 只读</option>
                 </select>
                 <button aria-label="发送" disabled={!draft.trim() || busy}>
                   <ArrowUp />

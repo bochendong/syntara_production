@@ -11,7 +11,7 @@ import {
   Minimize2,
   X,
 } from 'lucide-react';
-import type { WorkspaceAccess } from '../ai/types';
+import type { WorkspaceAgentAccess } from '../ai/types';
 import { FileVisual, attachmentName, type ChatAttachment } from './FileVisual';
 import type { LocalNotebook } from '../domain/models';
 import { problemChatTitle, type ProblemChatCard } from '../lib/problem-chat';
@@ -25,7 +25,7 @@ import {
   type LocalFolderId,
   type WorkspaceFileKind,
 } from '../lib/course-files';
-export type Source = { id: string; name: string } & (
+export type Source = { id: string; name: string; temporaryId?: string } & (
   | {
       kind: Extract<WorkspaceFileKind, 'doc' | 'ink' | 'slides'>;
       file?: File;
@@ -226,8 +226,8 @@ export function WorkspaceFrame({
   study?: StudyOptions;
   preview: Preview;
   compact: boolean;
-  agentAccess: WorkspaceAccess;
-  onAgentAccess: (value: WorkspaceAccess) => void;
+  agentAccess: WorkspaceAgentAccess;
+  onAgentAccess: (value: WorkspaceAgentAccess) => void;
   children: ReactNode;
 }) {
   const { tabs, active, show, close, browse, expanded, setExpanded, hide } = preview;
@@ -356,15 +356,15 @@ export function WorkspaceFrame({
         {!active && (
           <select
             className="cp-agent-access"
-            aria-label="助教工作空间权限"
-            title="讲义、题面和作答记录只读。修改个人笔记、记忆和日历需要逐次确认。"
+            aria-label="Agent 工作空间权限"
+            title="Agent 对讲义、题面和作答记录仅有读取权限。修改个人笔记、记忆和日历需要逐次确认。"
             value={agentAccess}
             onChange={(event) =>
               onAgentAccess(event.target.value === 'confirm' ? 'confirm' : 'read')
             }
           >
-            <option value="read">助教 · 只读</option>
-            <option value="confirm">助教 · 修改需确认</option>
+            <option value="read">Agent · 只读</option>
+            <option value="confirm">Agent · 修改需确认</option>
           </select>
         )}
         {!compact && (

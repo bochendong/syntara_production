@@ -6,6 +6,7 @@ import type { ChatSession, ChatMessageMetadata } from '@/lib/types/chat';
 import type { UIMessage } from 'ai';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/hooks/use-i18n';
+import { AGENT_NAME } from '@/lib/chat/agent-identity';
 import { CircleStop } from 'lucide-react';
 import { InlineActionTag } from './inline-action-tag';
 import { useUserProfileStore } from '@/lib/store/user-profile';
@@ -308,7 +309,7 @@ export function ChatSessionComponent({
               <div className={cn('flex-1 min-w-0', isUser && 'text-right')}>
                 <span
                   className={cn(
-                    'text-[9px] font-bold uppercase tracking-wider block mb-0.5',
+                    'text-[9px] font-bold tracking-wider block mb-0.5',
                     isUser
                       ? 'text-purple-500 dark:text-purple-400'
                       : isTeacher
@@ -318,6 +319,13 @@ export function ChatSessionComponent({
                 >
                   {(() => {
                     const agentId = message.metadata?.agentId;
+                    if (
+                      message.role === 'assistant' &&
+                      (agentId === 'student-course-agent' ||
+                        agentId === 'teacher-course-agent' ||
+                        agentId === 'course-orchestrator')
+                    )
+                      return AGENT_NAME;
                     if (agentId) {
                       const i18nName = t(`settings.agentNames.${agentId}`);
                       if (i18nName !== `settings.agentNames.${agentId}`) return i18nName;

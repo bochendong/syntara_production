@@ -965,7 +965,7 @@ export function PhoneProgressPage({
               </Suspense>
             )
           ) : null}
-          <small>AI 只会参考你已经学到的笔记和对应的学习记忆。</small>
+          <small>Agent 会优先参考学习进度内的笔记和记忆，也能按需查阅其他可见资料。</small>
         </div>
       ) : null}
 

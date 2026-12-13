@@ -211,10 +211,10 @@ import {
 } from '../data/problem-learning-snapshot';
 import { ProblemSolutionConfirmation } from './problem-bank/ProblemSolutionConfirmation';
 import {
-  ProblemAiAskMenu,
+  ProblemAgentAskMenu,
   problemCoachText,
   problemCoachTextForSend,
-} from './problem-bank/ProblemAiCoach';
+} from './problem-bank/ProblemAgentCoach';
 import type { ProblemChatAttachment } from '../lib/problem-chat';
 import type { ProblemCoachMove } from '../../../../lib/problem-bank/problem-coach';
 import {
@@ -229,8 +229,8 @@ type ProblemPracticePageProps = {
   launch: ProblemBankLaunch;
   onBack: () => void;
   onMinimize?: () => void;
-  /** iPad/桌面：「问 AI」把这道题交给课程主聊天。没有时不显示按钮。 */
-  onAskAi?: (attachment: ProblemChatAttachment, move: ProblemCoachMove) => void;
+  /** iPad/桌面：「问 Agent」把这道题交给课程主聊天。没有时不显示按钮。 */
+  onAskAgent?: (attachment: ProblemChatAttachment, move: ProblemCoachMove) => void;
   /**
    * 做题时的游戏通知：顶部积分条、每题「+N」、够抽了横幅、连续学习解锁弹窗，
    * 以及庆祝卡片上的「去玩一把」。手机、老师试做和上课做题时不传或不显示。
@@ -366,7 +366,7 @@ export function ProblemPracticePage({
   launch,
   onBack,
   onMinimize,
-  onAskAi,
+  onAskAgent,
   gameInvite,
   loadHiddenTests,
   teacherPracticeStore,
@@ -1779,7 +1779,7 @@ export function ProblemPracticePage({
       if (sequence === snapshotSequence.current) setSnapshotBusy(false);
     }
   };
-  // 「问 AI」交给主聊天：发送时现读最新的作答，完整解答答完才记求助。
+  // 「问 Agent」交给主聊天：发送时现读最新的作答，完整解答答完才记求助。
   const coachInputs = {
     problem: displayedProblem ?? currentProblem,
     answer: isMultipart
@@ -1794,12 +1794,12 @@ export function ProblemPracticePage({
   useEffect(() => {
     coachInputsRef.current = coachInputs;
   });
-  const askAi = (move: ProblemCoachMove) => {
+  const askAgent = (move: ProblemCoachMove) => {
     const problem = coachInputs.problem;
-    if (!onAskAi || !problem) return;
+    if (!onAskAgent || !problem) return;
     saveDraft();
     let snapshot = problemCoachText({ ...coachInputs, problem });
-    onAskAi(
+    onAskAgent(
       {
         problemId: problem.id,
         courseId: problem.courseId,
@@ -2156,7 +2156,9 @@ export function ProblemPracticePage({
           ) : null}
         </div>
         <div className="pp-header-tools">
-          {onAskAi && currentProblem ? <ProblemAiAskMenu disabled={loading} onAsk={askAi} /> : null}
+          {onAskAgent && currentProblem ? (
+            <ProblemAgentAskMenu disabled={loading} onAsk={askAgent} />
+          ) : null}
           {canSwitchLanguage ? (
             <ContentLanguageSwitch
               label="题目语言"

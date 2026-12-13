@@ -109,8 +109,7 @@ function summarySystemMessage(summary: string): ModelMessage {
 }
 
 function compactMessageForSummary(message: UIMessage<ChatMessageMetadata>, index: number): string {
-  const role =
-    message.role === 'user' ? '用户' : message.role === 'assistant' ? '课程助理' : '系统';
+  const role = message.role === 'user' ? '用户' : message.role === 'assistant' ? 'Agent' : '系统';
   const text = messageText(message)
     .replace(/\u0000/g, '')
     .trim();

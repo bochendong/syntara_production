@@ -1168,7 +1168,7 @@ function TeachClassView({
       {removing ? (
         <PhoneConfirm
           title={`把 ${removing.name} 移出班级？`}
-          message="之后你就看不到 TA 的答题了，TA 可以用班级码或新的课堂码重新加入。"
+          message="移除后你将无法查看这名学生的作答。学生可以用班级码或新的课堂码重新加入。"
           confirmLabel="移出"
           destructive
           busy={busy === 'remove'}

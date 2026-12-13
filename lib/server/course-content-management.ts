@@ -1,4 +1,5 @@
 import { STORE_SOURCES, storeEnrollmentTerm } from './store-enrollment-term';
+import { studentChatScope } from './student-chat-files';
 import { contentDrafts, summarizeContentDrafts } from './course-content-drafts';
 import { randomUUID } from 'node:crypto';
 import type { DbClient } from '@/lib/server/repositories/types';
@@ -428,6 +429,7 @@ export async function listManagedCourseStudents(db: DbClient, userId: string, co
   return {
     total: enrollments.length,
     insights,
+    canReadChats: !!(await studentChatScope(db, userId, courseId)),
     terms: [...groups.values()]
       .sort((a, b) => b.sort - a.sort)
       .map(({ sort: _sort, ...term }) => term),

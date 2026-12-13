@@ -256,7 +256,7 @@ const body: StatelessChatRequest = {
     target: {
       kind: 'orchestrator',
       id: 'teacher-course-agent',
-      name: '课程助理',
+      name: 'Agent',
       role: 'teacher',
     },
     notebooks: [],
@@ -501,7 +501,15 @@ await runStudentCourseTurn({
   access: { ...access, userId: 'student-calendar', role: 'enrolled' },
   db: {
     ...fakeDb,
-    course: { findUnique: async () => ({ ownerId, externalBinding: null }) },
+    course: {
+      findUnique: async () => ({
+        ownerId,
+        externalBinding: null,
+        managers: [],
+        teachingAssistants: [],
+      }),
+    },
+    courseContentHide: { findMany: async () => [] },
     $queryRaw: async () => [{ userId: 'student-calendar', notebookAccessLimit: null }],
   } as unknown as PrismaClient,
   onEvent: (event) => {

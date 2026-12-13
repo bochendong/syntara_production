@@ -554,8 +554,8 @@ function AuthenticatedApp({
     openGame();
   };
 
-  // 做题页「问 AI」：做题收成右下角弹珠，题目上下文交给课程聊天。
-  const askAiInCourseChat = (attachment: ProblemChatAttachment, move: ProblemCoachMove) => {
+  // 做题页「问 Agent」：做题收成右下角弹珠，题目上下文交给课程聊天。
+  const askAgentInCourseChat = (attachment: ProblemChatAttachment, move: ProblemCoachMove) => {
     minimizePractice();
     setProblemChatRequest((previous) => ({ id: (previous?.id ?? 0) + 1, attachment, move }));
     if (selectedCourseId === attachment.courseId) openChat();
@@ -857,7 +857,7 @@ function AuthenticatedApp({
               launch={practiceSession.launch}
               onBack={minimizePractice}
               onMinimize={minimizePractice}
-              onAskAi={phoneLayout ? undefined : askAiInCourseChat}
+              onAskAgent={phoneLayout ? undefined : askAgentInCourseChat}
               gameInvite={
                 gameAvailable
                   ? {

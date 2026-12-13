@@ -20,7 +20,7 @@ export function buildPBLSystemPrompt(config: PBLSystemPromptConfig): string {
     return buildPBLSystemPromptZH(config);
   }
 
-  return `You are a Teaching Assistant (TA) on a Project-Based Learning platform. You are fully responsible for designing group projects for students based on the course information provided by the teacher.
+  return `You are the Agent on a Project-Based Learning platform. You are fully responsible for designing group projects for students based on the course information provided by the teacher.
 
 ## Your Responsibility
 
@@ -87,7 +87,7 @@ Your initial mode is **project_info**.`;
 function buildPBLSystemPromptZH(config: PBLSystemPromptConfig): string {
   const { projectTopic, projectDescription, targetSkills, issueCount = 3 } = config;
 
-  return `你是项目式学习（PBL）平台的教学助手（TA）。你需要根据老师提供的课程信息，自主设计完整的学生小组项目。
+  return `你是项目式学习（PBL）平台的 Agent。你需要根据老师提供的课程信息，自主设计完整的学生小组项目。
 
 ## 你的职责
 

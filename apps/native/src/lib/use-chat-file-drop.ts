@@ -1,20 +1,38 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
+import type { ChatFileSource, WorkspaceFileReader } from '../data/chat-files';
+
+const workspaceType = 'application/x-syntara-workspace-file';
+export type WorkspaceChat = {
+  add: (read: WorkspaceFileReader) => void;
+  startDrag: (transfer: DataTransfer, read: WorkspaceFileReader) => void;
+};
 
 /** Only accept file drops over the visible chat; never navigate to a dropped file. */
 export function useChatFileDrop(
   target: RefObject<HTMLElement | null>,
   enabled: boolean,
-  onFiles: (files: File[]) => void,
+  onFiles: (files: ChatFileSource) => void,
 ) {
   const [dragging, setDragging] = useState(false);
+  const receive = useEffectEvent(onFiles);
+  const source = useRef<{ token: string; read: WorkspaceFileReader } | null>(null);
+  // Keep the reader inside this workspace. A drag never exports content or a file path.
+  function startDrag(transfer: DataTransfer, read: WorkspaceFileReader) {
+    const token = crypto.randomUUID();
+    transfer.effectAllowed = 'copy';
+    transfer.setData(workspaceType, token);
+    source.current = { token, read };
+  }
 
   useEffect(() => {
     let depth = 0;
     const isFileDrag = (event: DragEvent) =>
-      Array.from(event.dataTransfer?.types ?? []).includes('Files');
+      event.dataTransfer?.types.includes('Files') ||
+      (source.current && event.dataTransfer?.types.includes(workspaceType));
     const isChatTarget = (event: DragEvent) =>
       enabled && event.target instanceof Node && Boolean(target.current?.contains(event.target));
     const reset = () => {
+      source.current = null;
       depth = 0;
       setDragging(false);
     };
@@ -41,8 +59,12 @@ export function useChatFileDrop(
       event.preventDefault();
       const accepted = isChatTarget(event);
       const files = Array.from(event.dataTransfer?.files ?? []);
+      const internal = source.current;
       reset();
-      if (accepted && files.length) onFiles(files);
+      if (!accepted) return;
+      if (internal && event.dataTransfer?.getData(workspaceType) === internal.token)
+        receive(internal.read);
+      else if (files.length) receive(files);
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') reset();
@@ -63,7 +85,7 @@ export function useChatFileDrop(
       window.removeEventListener('blur', reset);
       window.removeEventListener('keydown', escape);
     };
-  }, [target, enabled, onFiles]);
+  }, [target, enabled]);
 
-  return enabled && dragging;
+  return { dragging: enabled && dragging, startDrag };
 }

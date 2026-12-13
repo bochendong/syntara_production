@@ -2,12 +2,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, MessageCircleQuestion, Search } from 'lucide-react';
 import { nativeAccountAvatarUrl } from '../assets';
 import {
+  getStudentChatPage,
   getManagedCourseStudent,
   getManagedCourseStudents,
   type ManagedCourseStudent,
   type ManagedCourseStudents,
 } from '../data/platform-api-client';
 import { StudentProblemAttempts } from './StudentAttemptReview';
+import { StudentChatReader } from '../../../../components/teacher/student-chat-reader';
 import { GlassSkeletonRows } from './GlassLoadMore';
 import { PhoneEmpty } from './PhonePages';
 
@@ -142,7 +144,8 @@ export function CourseStudentsView({ courseId }: { courseId: string }) {
       <section className="ccm-detail" aria-label="学生详情">
         {selected ? (
           <StudentDetail
-            key={selected.userId}
+            key={JSON.stringify([courseId, selected.userId])}
+            canReadChats={!!data.canReadChats}
             courseId={courseId}
             student={selected}
             onBack={() => setShowDetail(false)}
@@ -154,15 +157,18 @@ export function CourseStudentsView({ courseId }: { courseId: string }) {
 }
 
 function StudentDetail({
+  canReadChats,
   courseId,
   student,
   onBack,
 }: {
   courseId: string;
   student: Student;
+  canReadChats: boolean;
   onBack: () => void;
 }) {
   const [state, setState] = useState<{ data?: ManagedCourseStudent; error?: string } | null>(null);
+  const [showChats, setShowChats] = useState(false);
   useEffect(() => {
     let active = true;
     getManagedCourseStudent(courseId, student.userId)
@@ -212,7 +218,27 @@ function StudentDetail({
             ))}
           </dl>
         ) : null}
-        {detail && !insights ? (
+        {detail && canReadChats && (
+          <section className="csv-card">
+            <button
+              type="button"
+              aria-expanded={showChats}
+              className="ccm-row"
+              onClick={() => setShowChats(!showChats)}
+            >
+              <MessageCircleQuestion size={16} />
+              课程对话 · 只读 {showChats ? '▴' : '▾'}
+            </button>
+            {showChats && (
+              <StudentChatReader
+                courseId={courseId}
+                studentId={student.userId}
+                load={getStudentChatPage}
+              />
+            )}
+          </section>
+        )}
+        {detail && !insights && !canReadChats ? (
           <p className="ccp-muted csv-private">私有课程不显示学生的做题和提问。</p>
         ) : null}
         {insights ? (
@@ -224,7 +250,7 @@ function StudentDetail({
                   {insights.attempted}
                   <em>道</em>
                 </strong>
-                <span>共提交 {insights.attemptCount} 次</span>
+                <span>共作答 {insights.attemptCount} 次</span>
               </div>
               <div>
                 <small>正确率</small>

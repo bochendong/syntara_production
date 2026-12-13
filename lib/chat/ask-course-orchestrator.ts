@@ -31,7 +31,7 @@ export type AskCourseOrchestratorOptions = {
   surface?: 'course-chat' | 'teacher-course-chat' | 'student-course-chat';
   teachingMode?: CourseChatTeachingMode;
   responseStrength?: ChatResponseStrength;
-  /** 做题页「问 AI」挂在主聊天上的题；参考答案由服务端读。 */
+  /** 做题页「问 Agent」挂在主聊天上的题；参考答案由服务端读。 */
   problemCoach?: StatelessChatRequest['config']['problemCoach'];
   signal?: AbortSignal;
   onMessages?: (messages: UIMessage<ChatMessageMetadata>[]) => void;
@@ -133,7 +133,7 @@ function buildOrchestratorAgentConfig(
     avatar: avatarUrl || '',
     role: 'teacher',
     persona:
-      '你是课程总控老师。先判断用户的问题应该依据现有资料库正文回答、补充资料，还是综合多份课程来源完成；在直接回答时，要像耐心的课程导师一样讲清概念、步骤、例子和易错点。',
+      '你是 Syntara 的 Agent。先判断应该依据资料库正文回答、补充资料，还是综合多份课程来源。直接回答时，耐心讲清概念、步骤、例子和易错点。',
     color: '#7c3aed',
     allowedActions: [],
     priority: 100,

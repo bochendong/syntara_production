@@ -12,6 +12,16 @@ import {
   type TeacherStudentAttemptDetail,
 } from '@/components/problem-bank/problem-attempt-review-dialog';
 import { TeacherTemporaryAiDialog } from '@/components/teacher/teacher-temporary-ai-dialog';
+import { StudentChatReader } from './student-chat-reader';
+import type { StudentChatPage } from '@/lib/student-chat-files';
+
+function loadStudentChats(courseId: string, studentId: string, page: number, thread?: string) {
+  const params = new URLSearchParams({ page: String(page) });
+  if (thread) params.set('thread', thread);
+  return backendJson<StudentChatPage>(
+    `/api/teacher/courses/${encodeURIComponent(courseId)}/students/${encodeURIComponent(studentId)}/conversations?${params}`,
+  );
+}
 
 type StudentDetail = {
   range: string;
@@ -147,7 +157,9 @@ export function TeacherCourseStudentDetailClient(props: {
   courseId: string;
   studentId: string;
   mockMode?: boolean;
+  canReadChats?: boolean;
 }) {
+  const [showChats, setShowChats] = useState(false);
   const router = useRouter();
   const [range, setRange] = useState('7d');
   const [detail, setDetail] = useState<StudentDetail | null>(() =>
@@ -212,9 +224,29 @@ export function TeacherCourseStudentDetailClient(props: {
             <option value="all">全部</option>
           </select>
           <Button onClick={() => setTemporaryAiOpen(true)}>
-            <Bot className="mr-1.5 h-4 w-4" />问 AI
+            <Bot className="mr-1.5 h-4 w-4" />问 Agent
           </Button>
         </div>
+        {props.canReadChats && !props.mockMode && (
+          <section className="rounded-2xl border bg-white p-4 dark:bg-slate-950">
+            <button
+              type="button"
+              className="flex w-full items-center justify-between gap-3 text-sm"
+              aria-expanded={showChats}
+              onClick={() => setShowChats(!showChats)}
+            >
+              <strong>课程对话</strong>
+              <span className="text-slate-500">学生与 Agent · 只读 {showChats ? '▴' : '▾'}</span>
+            </button>
+            {showChats && (
+              <StudentChatReader
+                courseId={props.courseId}
+                studentId={props.studentId}
+                load={loadStudentChats}
+              />
+            )}
+          </section>
+        )}
         <div className="grid gap-3 sm:grid-cols-4">
           {[
             ['已做题', `${detail.student.attemptedProblemCount}`],
@@ -238,7 +270,7 @@ export function TeacherCourseStudentDetailClient(props: {
         </div>
         <section className="overflow-hidden rounded-2xl border bg-white dark:border-slate-800 dark:bg-slate-900">
           <div className="grid grid-cols-[150px_1fr_100px_80px_120px_40px] gap-3 border-b bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-            <span>最近提交</span>
+            <span>最近作答</span>
             <span>题目 / 知识点</span>
             <span>结果</span>
             <span>提交次数</span>
@@ -324,7 +356,7 @@ export function TeacherCourseStudentDetailClient(props: {
         open={Boolean(attempt)}
         onOpenChange={(open) => !open && setAttempt(null)}
         attempt={attempt}
-        onAskAI={() => {
+        onAskAgent={() => {
           if (!attempt) return;
           setAiAttempt({ id: attempt.id, problemId: attempt.problem.id });
           setAttempt(null);
@@ -348,7 +380,7 @@ export function TeacherCourseStudentDetailClient(props: {
           range: range as '7d' | '30d' | 'term' | 'all',
         }}
         introTitle={`想先了解${detail.student.name}的哪件事？`}
-        introDescription="AI 会结合这名学生在当前课程中的学习信号与近期作答来回答。"
+        introDescription="Agent 会结合这名学生在当前课程中的学习信号与近期作答来回答。"
         quickQuestions={
           aiAttempt
             ? ['这次作答具体错在哪里？', '他在哪个知识点上遇到了困难？', '我应该怎样引导他纠正？']

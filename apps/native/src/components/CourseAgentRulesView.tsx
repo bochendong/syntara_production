@@ -8,7 +8,7 @@ import {
 } from '../data/platform-api-client';
 import { marbleImages } from '../lib/learning-action-marbles';
 import { GlassSkeletonRows } from './GlassLoadMore';
-import './course-ai-rules.css';
+import './course-agent-rules.css';
 
 type Draft = { key: string; id?: string; content: string };
 
@@ -20,10 +20,10 @@ const same = (left: Draft[], right: Draft[]) =>
   left.every((rule, index) => rule.id === right[index].id && rule.content === right[index].content);
 
 /**
- * 课程管理「AI 规则」：这门课助教每次回答都会读的规则包（作答格式、语法范围等）。
+ * 课程管理「Agent 规则」：这门课 Agent 每次回答都会读的规则包（作答格式、语法范围等）。
  * 一张卡一条规则，第一行当标题；改完点保存，学生下一次提问就生效。
  */
-export function CourseAiRulesView({
+export function CourseAgentRulesView({
   courseId,
   onDirtyChange,
 }: {
@@ -99,10 +99,10 @@ export function CourseAiRulesView({
   const tooLong = drafts.some((rule) => rule.content.trim().length > maxChars);
 
   return (
-    <section className="tcv-panel car-panel" aria-label="AI 规则">
+    <section className="tcv-panel car-panel" aria-label="Agent 规则">
       <div className="car-bar">
         <p className="cp-muted">
-          这门课的助教每次回答都会先读这些规则，优先于笔记和它自己的习惯。第一行当标题。
+          Agent 每次回答都会先读这门课的规则。规则优先于笔记和默认回答习惯。第一行用作标题。
         </p>
         <div className="car-actions">
           {dirty ? (

@@ -17,7 +17,7 @@ const CHIP_MARBLE: Record<Exclude<ProblemCoachMove, 'ask'>, keyof typeof LANDING
 };
 
 /**
- * 做题页「问 AI」交给课程主聊天的那道题。problem 是题面和学生当前作答（不含参考答案，
+ * 做题页「问 Agent」交给课程主聊天的那道题。problem 是题面和学生当前作答（不含参考答案，
  * 服务端按 problemId 从题库读）；move 是这一次的快捷提问，ask 只挂卡片、聚焦输入框。
  */
 export type ProblemChatHandoff = {
@@ -65,10 +65,10 @@ export function takeProblemChatHandoff(courseId: string): ProblemChatHandoff | n
 }
 
 /**
- * 做题顶栏的「问 AI」：点开是一排快捷提问，选一个就把这道题交给课程主聊天；
+ * 做题顶栏的「问 Agent」：点开是一排快捷提问，选一个就把这道题交给课程主聊天；
  * 「完整解答」要点两次。
  */
-export function ProblemAiAskMenu({
+export function ProblemAgentAskMenu({
   locale,
   disabled,
   onAsk,
@@ -137,7 +137,7 @@ export function ProblemAiAskMenu({
         disabled={disabled}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label={english ? 'Ask AI about this problem' : '问 AI 这道题'}
+        aria-label={english ? 'Ask Agent about this problem' : '向 Agent 询问这道题'}
         className={cn(
           'group inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 pl-1 text-xs font-semibold transition',
           'border-white/70 bg-white/70 text-slate-700 shadow-[0_6px_18px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl hover:bg-white',
@@ -152,12 +152,12 @@ export function ProblemAiAskMenu({
           alt=""
           className="size-6 rounded-full transition-transform group-hover:rotate-12"
         />
-        {english ? 'Ask AI' : '问 AI'}
+        {english ? 'Ask Agent' : '问 Agent'}
       </button>
       {open ? (
         <div
           role="menu"
-          aria-label={english ? 'Ask AI' : '问 AI'}
+          aria-label={english ? 'Ask Agent' : '问 Agent'}
           className="absolute top-[calc(100%+8px)] right-0 z-50 grid min-w-[172px] gap-1.5 rounded-2xl border border-white/75 bg-white/90 p-2 shadow-[0_18px_44px_rgba(15,23,42,0.16)] backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/95"
         >
           {PROBLEM_COACH_CHIPS.map((chip) => {

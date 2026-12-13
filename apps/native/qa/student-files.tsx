@@ -114,6 +114,7 @@ function Demo() {
         }}
       >
         <StudentFiles
+          teacherOwner
           preview={preview}
           courseId="fixture"
           courseName="CSC 108"

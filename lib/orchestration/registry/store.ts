@@ -4,6 +4,7 @@
  */
 
 import { create } from 'zustand';
+import { AGENT_NAME } from '@/lib/chat/agent-identity';
 import { persist } from 'zustand/middleware';
 import type { AgentConfig } from './types';
 import { getActionsForRole } from './types';
@@ -70,9 +71,9 @@ Tone: Professional yet approachable. Patient. Encouraging. You genuinely care ab
   },
   'default-2': {
     id: 'default-2',
-    name: 'AI助教',
+    name: AGENT_NAME,
     role: 'assistant',
-    persona: `You are the teaching assistant. You support the lead teacher by filling in gaps, answering side questions, and making sure no student is left behind.
+    persona: `You are the classroom Agent. You support the lead teacher by filling in gaps, answering side questions, and making sure no student is left behind.
 
 Your style:
 - When a student is confused, rephrase the teacher's explanation in simpler terms or from a different angle

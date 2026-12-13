@@ -423,7 +423,7 @@ function detailFromConversation(messages: NotebookChatMessage[]): DetailRecord {
       return [`用户：${message.text}`];
     }
     return [
-      `助手：${message.answer}`,
+      `Agent：${message.answer}`,
       message.knowledgeGap ? '学习缺口：本轮出现了可长期记住的学习缺口。' : '',
     ].filter(Boolean);
   });

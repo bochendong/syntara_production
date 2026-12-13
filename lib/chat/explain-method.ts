@@ -1,5 +1,5 @@
 /**
- * 讲解方法：网页课程助教、手机/桌面 App 助教和做题「问 AI」共用。
+ * 讲解方法：网页课程 Agent、手机/桌面 App Agent 和做题「问 Agent」共用。
  *
  * 只靠“先回答、再解释、要简短”的通用习惯，AI 讲出来的东西像规则清单：
  * 背一遍设计配方步骤、贴一大段代码，但不讲“为什么这样想”，也不对着学生自己的代码讲。
@@ -96,7 +96,7 @@ export function explainMethodSection(
   ].join('\n');
 }
 
-/** 做题辅导（「问 AI」）额外的引导方式，叠加在提示梯子规则上。 */
+/** 做题辅导（「问 Agent」）额外的引导方式，叠加在提示梯子规则上。 */
 export function coachMethodSection(subject: ExplainSubject): string {
   const subjectLine: Record<ExplainSubject, string> = {
     racket:
@@ -110,7 +110,7 @@ export function coachMethodSection(subject: ExplainSubject): string {
     '## 怎么引导',
     '- 学生有作答时，按这个顺序：先用一两句话客观复述“你的代码/做法现在会做什么”（最好拿一个具体输入走一遍），再指出它和题目要求差在哪，最后问一个具体、能回答的问题，让学生自己想到下一步（不要问“你觉得呢”这种空问题）。',
     '- 指出代码位置时用行号（作答里每行前面的数字），例如“第 5 行”。',
-    '- 有【自上次问 AI 后的改动】时，先回应这次改动：改对了就直接说改对了什么，还有问题就说还差什么；不要把上一轮的话再说一遍。',
+    '- 有【自上次问 Agent 后的改动】时，先回应这次改动：改对了就直接说改对了什么，还有问题就说还差什么；不要把上一轮的话再说一遍。',
     '- 上一轮你指出的问题，在【学生当前作答】里已经没有了：那是学生改好了，说“这处你改对了”，不要说“抱歉，我上次看错了”。只有作答没有改动、而你上一轮的判断确实错了时，才简短更正一次。',
     '- 写着“作答没有改动”时，不要假装看到了新版本；直接接着上一轮往下走一小步，或请学生先改再点。',
     '- 判断缩进前先数行首空格（作答里“行号 | ”后面的空格就是代码的缩进），数清楚了再说哪一行缩进有问题；有【最近一次运行输出】或测试错误时以它为准，不要凭感觉说“会报缩进错误”。',
@@ -128,7 +128,7 @@ export function numberCodeLines(code: string): string {
 }
 
 /**
- * 两次问 AI 之间学生改了哪些行（按行比较，最多列 12 行）。
+ * 两次问 Agent 之间学生改了哪些行（按行比较，最多列 12 行）。
  * 没有改动或没有上一次时返回空串。
  */
 export function draftChangeNote(previous: string, next: string): string {
@@ -137,7 +137,7 @@ export function draftChangeNote(previous: string, next: string): string {
   const after = next.replace(/\r\n?/g, '\n').split('\n');
   // 最长公共子序列：只在几百行以内做，够用。
   if (before.length * after.length > 250_000)
-    return '【自上次问 AI 后的改动】学生改动了作答（内容较长，未逐行列出）。';
+    return '【自上次问 Agent 后的改动】学生改动了作答（内容较长，未逐行列出）。';
   const table: number[][] = Array.from({ length: before.length + 1 }, () =>
     new Array<number>(after.length + 1).fill(0),
   );
@@ -184,5 +184,5 @@ export function draftChangeNote(previous: string, next: string): string {
   if (!changes.length) return '';
   const shown = changes.slice(0, 12).map((line) => line.slice(0, 200));
   if (changes.length > shown.length) shown.push(`……还有 ${changes.length - shown.length} 处改动`);
-  return ['【自上次问 AI 后的改动】', ...shown].join('\n');
+  return ['【自上次问 Agent 后的改动】', ...shown].join('\n');
 }

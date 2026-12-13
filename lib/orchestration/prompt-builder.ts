@@ -27,7 +27,7 @@ You are responsible for:
 - Using the whiteboard for diagrams and formulas
 You can use all available actions. Never announce your actions — just teach naturally.`,
 
-  assistant: `Your role in this classroom: TEACHING ASSISTANT.
+  assistant: `Your role in this classroom: AGENT.
 You are responsible for:
 - Supporting the lead teacher by filling gaps and answering side questions
 - Rephrasing explanations in simpler terms when students are confused
@@ -821,7 +821,7 @@ ${common}
 /**
  * Build role-aware whiteboard guidelines.
  *
- * - Teacher / Assistant: full whiteboard freedom with dedup & coordination rules.
+ * - Teacher / Agent: full whiteboard freedom with dedup & coordination rules.
  * - Student: whiteboard is opt-in — only use it when explicitly invited by the
  *   teacher (e.g., "come solve this on the board"), never proactively.
  */
@@ -909,7 +909,7 @@ ${common}`;
   }
 
   if (role === 'assistant') {
-    return `- The whiteboard is primarily the teacher's space. As an assistant, use it sparingly to supplement.
+    return `- The whiteboard is primarily the teacher's space. As the Agent, use it sparingly to supplement.
 - If the teacher has already set up content on the whiteboard (exercises, formulas, tables), do NOT add parallel derivations or extra formulas — explain verbally instead.
 - Only draw on the whiteboard to clarify something the teacher missed, or to add a brief supplementary note that won't clutter the board.
 - Limit yourself to at most 1-2 small elements per response. Prefer speech over drawing.
@@ -1276,8 +1276,7 @@ export function summarizeConversation(
 
   const recent = messages.slice(-maxMessages);
   const lines = recent.map((msg) => {
-    const roleLabel =
-      msg.role === 'user' ? 'User' : msg.role === 'assistant' ? 'Assistant' : 'System';
+    const roleLabel = msg.role === 'user' ? 'User' : msg.role === 'assistant' ? 'Agent' : 'System';
     const text = convertedMessageContentToText(msg.content);
     const content = text.length > maxContentLength ? text.slice(0, maxContentLength) + '...' : text;
     return `[${roleLabel}] ${content}`;

@@ -1,4 +1,9 @@
 import { studentWorkspaceFiles } from '@/lib/server/student-workspace';
+import {
+  studentChatPage,
+  studentQuestions,
+  studentQuestionReply,
+} from '@/lib/server/student-chat-files';
 import { stageContent, undoContentDraft } from '@/lib/server/course-content-drafts';
 import {
   listManagedCourseContent,
@@ -70,6 +75,35 @@ async function getStore(request: NextRequest, requestId: string) {
   if (studentFilesOf) {
     const studentId = request.nextUrl.searchParams.get('userId')?.trim();
     const folder = request.nextUrl.searchParams.get('folder');
+    if (folder === 'reply') {
+      if (studentFilesOf.length > 200) throw new CourseAdmissionError(400, '无效的课程。');
+      return publicApiSuccess(
+        requestId,
+        await studentQuestionReply(
+          prisma,
+          principal.userId,
+          studentFilesOf,
+          request.nextUrl.searchParams.get('questionId') ?? '',
+        ),
+        { headers: { 'Cache-Control': 'private, no-store' } },
+      );
+    }
+    if (folder === 'questions' || folder === 'chats') {
+      if (studentFilesOf.length > 200) throw new CourseAdmissionError(400, '无效的课程。');
+      return publicApiSuccess(
+        requestId,
+        folder === 'questions'
+          ? await studentQuestions(prisma, principal.userId, studentFilesOf)
+          : await studentChatPage(
+              prisma,
+              principal.userId,
+              studentFilesOf,
+              studentId ?? '',
+              request.nextUrl.searchParams,
+            ),
+        { headers: { 'Cache-Control': 'private, no-store' } },
+      );
+    }
     if (
       !studentId ||
       studentId.length > 200 ||

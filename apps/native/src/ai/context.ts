@@ -79,14 +79,14 @@ export function safeText(value: unknown) {
   );
 }
 
-export function chunksOf(
+export function notebookSections(
   document: Pick<LocalNotebookDocument, 'notebook' | 'pages' | 'markdownSections'>,
-): NoteChunk[] {
+) {
   const notebook = document.notebook;
   const belongs = (row: { notebookId: string; courseId: string | null }) =>
     row.notebookId === notebook.id && (row.courseId == null || row.courseId === notebook.courseId);
   const markdown = document.markdownSections.filter(belongs);
-  const sections = markdown.length
+  return markdown.length
     ? markdown
         .sort((left, right) => left.order - right.order)
         .map((section) => ({ id: section.id, title: section.title, text: section.markdown }))
@@ -98,7 +98,13 @@ export function chunksOf(
           title: page.title,
           text: readableText(page.content).join('\n'),
         }));
-  return sections.flatMap((section) => {
+}
+
+export function chunksOf(
+  document: Pick<LocalNotebookDocument, 'notebook' | 'pages' | 'markdownSections'>,
+): NoteChunk[] {
+  const notebook = document.notebook;
+  return notebookSections(document).flatMap((section) => {
     const text = withoutInlineImages(section.text).trim();
     if (!text) return [];
     const parts: string[] = [];
@@ -139,15 +145,16 @@ export async function notebookChunks(
 }
 
 /** 检索词：英文/数字整词，中文用两字片段（Intl 分词对“导数”“极限”这类两字词也要命中）。 */
-export function searchTerms(text: string): string[] {
-  const terms = new Set<string>();
-  const value = normalized(text);
+export function searchAliases(text: string) {
   // A whole bilingual algorithm name is a better signal than the word "sort" alone.
-  if (/(?:选择排序|\bsel(?:ec|ce)tion[ _-]*sort\b)/.test(value)) {
-    terms.add('selection sort');
-    terms.add('selection_sort');
-    terms.add('选择排序');
-  }
+  return /(?:选择排序|\bsel(?:ec|ce)tion[ _-]*sort\b)/.test(normalized(text))
+    ? ['selection sort', 'selection_sort', '选择排序']
+    : [];
+}
+
+export function searchTerms(text: string): string[] {
+  const terms = new Set(searchAliases(text));
+  const value = normalized(text);
   for (const word of value.match(/[a-z][a-z0-9_+-]{2,}|\d+(?:\.\d+)?/g) ?? []) terms.add(word);
   for (const run of value.match(/[\p{Script=Han}]{2,}/gu) ?? []) {
     const chars = [...run];
@@ -205,7 +212,7 @@ function memoryRefs(memory: LocalStudyMemory): string[] {
 
 /**
  * 按星图连线挑记忆：和这次检索到的笔记节、笔记本、概念连着的珠子优先，
- * 再用最近的记忆补满。记忆越多，带给 AI 的越相关，而不是越杂。
+ * 再用最近的记忆补满。记忆越多，带给 Agent 的越相关，而不是越杂。
  */
 export function recallMemories(
   candidates: LocalStudyMemory[],
@@ -297,7 +304,7 @@ function localDateKey(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-/** 这次提问要带给助教的本机资料：按问题挑笔记片段，手机不带题库。 */
+/** 这次提问要带给 Agent 的本机资料：按问题挑笔记片段，手机不带题库。 */
 export async function buildNativeChatContext(
   input: BuildNativeChatContextInput,
 ): Promise<NativeChatContext> {
@@ -308,7 +315,7 @@ export async function buildNativeChatContext(
     .map((message) => message.text.slice(0, 600))
     .join('\n');
 
-  // 学生还没标记学习进度时，不能一条笔记都不给：从整门课的笔记里检索，并告诉助教进度未设置。
+  // 学生还没标记学习进度时，不能一条笔记都不给：从整门课的笔记里检索，并告诉 Agent 进度未设置。
   const progressUnset = readableNotebooks.length === 0;
   const searched = (progressUnset ? workspace.notebooks : readableNotebooks).slice(
     -MAX_SEARCHED_NOTEBOOKS,
@@ -453,7 +460,7 @@ export async function buildNativeChatContext(
         },
       ];
     });
-    // 学生点名了某道题：把题面原文和参考答案带上，不然助教只看得到标题。
+    // 学生点名了某道题：把题面原文和参考答案带上，不然 Agent 只看得到标题。
     if (focused)
       context.focusProblem = {
         id: focused.id,

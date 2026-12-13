@@ -872,8 +872,8 @@ ${JSON.stringify(
         model: args.model,
         system:
           args.language === 'zh-CN'
-            ? '你是严谨的大学数学/计算机课程助教。你的任务是解选择题并返回机器可解析 JSON。'
-            : 'You are a rigorous university math/computer-science teaching assistant. Solve multiple-choice questions and return machine-readable JSON.',
+            ? '你是严谨的大学数学/计算机课程 Agent。你的任务是解选择题并返回机器可解析 JSON。'
+            : 'You are a rigorous university math/computer-science Agent. Solve multiple-choice questions and return machine-readable JSON.',
         prompt,
       },
       'problem-bank-import-answer-solve',

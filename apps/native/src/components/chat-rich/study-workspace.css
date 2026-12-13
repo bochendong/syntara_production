@@ -221,9 +221,6 @@
   .study-toggle span {
     display: none;
   }
-  .cp-tabs:has(.study-toggle) .cp-agent-access {
-    max-width: 95px;
-  }
 }
 
 .archived-practice {

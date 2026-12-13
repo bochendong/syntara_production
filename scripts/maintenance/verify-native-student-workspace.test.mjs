@@ -14,7 +14,7 @@ const jiti = createJiti(import.meta.url, {
 });
 const { studentWorkspaceFiles } = jiti('../../lib/server/student-workspace.ts');
 
-test('only teacher owners see students, and neither system folder accepts uploads or creation', () => {
+test('the student folder needs teaching access, and neither system folder accepts uploads or creation', () => {
   assert.equal(courseRootFolders(false).includes('学生'), false);
   assert.equal(courseRootFolders(true).includes('学生'), true);
   for (const role of [true, false]) assert.ok(courseRootFolders(role).includes('临时文件'));

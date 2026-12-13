@@ -1,11 +1,10 @@
-import type { MouseEvent } from 'react';
+import type { WorkspaceChat } from '../lib/use-chat-file-drop';
 import {
-  ArrowUpRightSquare,
-  Copy,
   CopyPlus,
   FilePlus2,
   FolderInput,
   FolderPlus,
+  History,
   Pencil,
   NotebookPen,
   Trash2,
@@ -31,14 +30,16 @@ import {
 } from '../lib/course-files';
 import type { Preview } from './CoursePreview';
 import { useFileMenu, type FileAction } from './CourseFileMenu';
+import { fileVersions, restoreCopy } from '../data/workspace-history';
 
 export function useCourseFileActions(
   preview: Preview,
   scope: string,
   local: LocalFolder[],
   saved: WorkspaceRecord[],
+  chatFiles: WorkspaceChat,
 ) {
-  const { open, prompt, ...ui } = useFileMenu();
+  const { open, prompt, ...ui } = useFileMenu(chatFiles);
   function newWord(initialFolder: CourseFolder = '笔记') {
     preview.show({ kind: 'doc', id: crypto.randomUUID(), name: '未命名文档.docx', initialFolder });
   }
@@ -71,23 +72,6 @@ export function useCourseFileActions(
       { label: '新建 Word 文档', icon: FilePlus2, run: () => newWord(location) },
       { label: '新建手写笔记', icon: NotebookPen, run: () => newInk(location) },
     ];
-  }
-  function item(name: string, onOpen: () => void, extra: FileAction[] = []) {
-    return {
-      name,
-      onOpen,
-      onContextMenu: (event: MouseEvent<HTMLElement>) =>
-        open(event, [
-          { label: '打开', icon: ArrowUpRightSquare, run: onOpen },
-          ...extra,
-          {
-            label: '拷贝名称',
-            icon: Copy,
-            divider: true,
-            run: () => navigator.clipboard.writeText(name),
-          },
-        ]),
-    };
   }
   function folderActions(folder: LocalFolder): FileAction[] {
     return [
@@ -163,6 +147,37 @@ export function useCourseFileActions(
     if (folder === '讲义') return [deletion];
     return [
       ...(['doc', 'ink', 'slides'].includes(doc.kind) ? [rename(id, name, doc.kind, true)] : []),
+      ...(['doc', 'text'].includes(doc.kind)
+        ? [
+            {
+              label: '版本历史',
+              icon: History,
+              run: async () => {
+                const versions = await fileVersions(scope, id);
+                if (!versions.length) {
+                  prompt({
+                    title: '版本历史',
+                    description: '这份文件还没有 Agent 修改前的本机版本。',
+                    confirm: '知道了',
+                    submit: () => {},
+                  });
+                  return;
+                }
+                prompt({
+                  title: '版本历史',
+                  description: '选择 Agent 修改前的版本。恢复时会在当前目录创建副本，保留原文件。',
+                  versions: true,
+                  initial: versions[0].id,
+                  locations: versions,
+                  confirm: '恢复为副本',
+                  submit: async (action: string) => {
+                    preview.navigate(await restoreCopy(scope, id, action));
+                  },
+                });
+              },
+            },
+          ]
+        : []),
       {
         label: '移动到…',
         icon: FolderInput,
@@ -210,7 +225,6 @@ export function useCourseFileActions(
   return {
     ...ui,
     prompt,
-    item,
     open,
     create,
     folderActions,

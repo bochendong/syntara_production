@@ -207,7 +207,7 @@ async function consumeOneResponse(
         role: 'assistant',
         parts: [{ type: 'text', text: '' }],
         metadata: {
-          senderName: agentName?.trim() || '课程老师',
+          senderName: agentName?.trim() || 'Agent',
           originalRole: 'agent',
           createdAt: Date.now(),
           streaming: true,
@@ -222,7 +222,7 @@ async function consumeOneResponse(
       if (msg) {
         msg.metadata = {
           ...msg.metadata,
-          senderName: msg.metadata?.senderName || agentName?.trim() || '课程老师',
+          senderName: msg.metadata?.senderName || agentName?.trim() || 'Agent',
           originalRole: msg.metadata?.originalRole || 'agent',
           createdAt: msg.metadata?.createdAt || Date.now(),
           streaming: true,
@@ -261,7 +261,7 @@ async function consumeOneResponse(
         role: 'assistant',
         parts: [{ type: 'text', text: '' }],
         metadata: {
-          senderName: data.agentName?.trim() || '课程助理',
+          senderName: data.agentName?.trim() || 'Agent',
           originalRole: 'agent',
           createdAt: Date.now(),
           streaming: true,
@@ -276,7 +276,7 @@ async function consumeOneResponse(
       if (message) {
         message.metadata = {
           ...message.metadata,
-          senderName: message.metadata?.senderName || data.agentName?.trim() || '课程助理',
+          senderName: message.metadata?.senderName || data.agentName?.trim() || 'Agent',
           originalRole: message.metadata?.originalRole || 'agent',
           createdAt: message.metadata?.createdAt || Date.now(),
           streaming: true,
@@ -607,7 +607,7 @@ async function runCourseSideChatLoopUnqueued(
       role: 'assistant',
       parts: [{ type: 'text', text: '' }],
       metadata: {
-        senderName: '课程老师',
+        senderName: 'Agent',
         originalRole: 'agent',
         createdAt: Date.now(),
         streaming: true,

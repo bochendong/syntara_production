@@ -41,6 +41,7 @@
     "db:v2:export-critical": "dotenv -e .env.local -- node scripts/maintenance/export-db-v2-critical-data.mjs",
     "native:archive:export": "dotenv -e .env.local -- node scripts/maintenance/export-native-archive.mjs",
     "native:benchmark": "node scripts/maintenance/benchmark-native-local-data.mjs",
+    "native:eval:workspace": "node scripts/maintenance/evaluate-native-workspace.mjs",
     "native:mock-lectures:generate": "dotenv -e .env.local -- node scripts/notebooks/generate-native-mat136-mini-lectures.mjs",
     "native:snapshot:export": "dotenv -e .env.local -- node scripts/maintenance/export-native-problem-snapshot.mjs",
     "native:ui-parity": "node scripts/maintenance/verify-web-native-ui-parity.mjs",

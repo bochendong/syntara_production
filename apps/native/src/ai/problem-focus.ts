@@ -3,7 +3,7 @@ import { problemSolution } from '../lib/problem-solution';
 
 /**
  * 学生在聊天里点名题库里的某道题（「2024W1 MT1 第一题」「drop-until-odd 这题」）时，
- * 找出那道题，把题面原文带给助教；否则助教只看得到题目标题，会自己编题目内容。
+ * 找出那道题，把题面原文带给 Agent；否则 Agent 只看得到题目标题，会自己编题目内容。
  */
 
 const CHINESE_DIGITS: Record<string, number> = {
@@ -100,8 +100,8 @@ const str = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 const clip = (value: string, max: number) =>
   value.length > max ? `${value.slice(0, max)}\n…（后面省略）` : value;
 
-/** 题面原文：题干、表格陈述、选项、小问、起始代码、要求、样例，最后附参考答案（只给助教判断用）。 */
-export function focusedProblemText(problem: LocalProblem): string {
+/** Only the public statement belongs in a student-visible attachment. */
+export function problemStatement(problem: LocalProblem): string {
   const content = (problem.publicContent ?? {}) as Record<string, unknown>;
   const list = (value: unknown) => (Array.isArray(value) ? value : []);
   const rows = list(content.rows)
@@ -129,6 +129,21 @@ export function focusedProblemText(problem: LocalProblem): string {
       return `${str(record.input)} → ${str(record.output)}`;
     })
     .filter((line) => line.length > 3);
+  return [
+    `标题：${problem.title}（id=${problem.id}）`,
+    `题面：\n${str(content.stem) || str(content.stemTemplate) || problem.title}`,
+    rows.length ? `要判断的陈述：\n${rows.map((row) => `- ${row}`).join('\n')}` : '',
+    options.length ? `选项：\n${options.join('\n')}` : '',
+    parts.length ? `小问：\n${parts.join('\n')}` : '',
+    str(content.starterCode) ? `起始代码：\n\`\`\`\n${str(content.starterCode)}\n\`\`\`` : '',
+    constraints.length ? `要求：\n${constraints.map((line) => `- ${line}`).join('\n')}` : '',
+    samples.length ? `样例：\n${samples.join('\n')}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+export function focusedProblemText(problem: LocalProblem): string {
   const solution = problemSolution(problem);
   const reference = [
     solution.answer,
@@ -137,21 +152,7 @@ export function focusedProblemText(problem: LocalProblem): string {
   ]
     .filter(Boolean)
     .join('\n\n');
-  const statement = clip(
-    [
-      `标题：${problem.title}（id=${problem.id}）`,
-      `题面：\n${str(content.stem) || str(content.stemTemplate) || problem.title}`,
-      rows.length ? `要判断的陈述：\n${rows.map((row) => `- ${row}`).join('\n')}` : '',
-      options.length ? `选项：\n${options.join('\n')}` : '',
-      parts.length ? `小问：\n${parts.join('\n')}` : '',
-      str(content.starterCode) ? `起始代码：\n\`\`\`\n${str(content.starterCode)}\n\`\`\`` : '',
-      constraints.length ? `要求：\n${constraints.map((line) => `- ${line}`).join('\n')}` : '',
-      samples.length ? `样例：\n${samples.join('\n')}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n\n'),
-    reference ? 6000 : 9000,
-  );
+  const statement = clip(problemStatement(problem), reference ? 6000 : 9000);
   return reference
     ? `${statement}\n\n【参考答案（只给你判断用）】\n${clip(reference, 3000)}`
     : statement;

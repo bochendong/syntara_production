@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MoreHorizontal, Search, Send, Store, Upload, UserRoundPen } from 'lucide-react';
 import { bundledMarbleAvatar, nativeAccountAvatarUrl, resolveNativeCourseAvatar } from '../assets';
 import { CourseContentManager } from './CourseContentManager';
-import { CourseAiRulesView } from './CourseAiRulesView';
+import { CourseAgentRulesView } from './CourseAgentRulesView';
 import { CourseUploadSheet } from './CourseUploadSheet';
 import { CourseStudentsView } from './CourseStudentsView';
 import { CourseAssistantsView } from './CourseAssistantsView';
@@ -176,7 +176,7 @@ export function TeachCourseView({
                 { id: 'problems' as const, label: '题库', count: counts.problems },
               ]
             : []),
-          { id: 'rules' as const, label: 'AI 规则' },
+          { id: 'rules' as const, label: 'Agent 规则' },
           ...(managesAssistants ? [{ id: 'assistants' as const, label: '课程助教' }] : []),
         ]
       : []),
@@ -358,7 +358,7 @@ export function TeachCourseView({
         ) : null}
 
         {publication && activeTab === 'rules' ? (
-          <CourseAiRulesView courseId={courseId} onDirtyChange={setContentDirty} />
+          <CourseAgentRulesView courseId={courseId} onDirtyChange={setContentDirty} />
         ) : null}
 
         {publication && activeTab === 'students' ? (

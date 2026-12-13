@@ -532,7 +532,9 @@ function Derive({ item: { problem, steps }, report }: Props<'derive'>) {
           </label>
           <Hint text={step.hint} />
           {miss && (
-            <Feedback good={false}>写法与参考式不同。可以换个写法，或请助教判断是否等价。</Feedback>
+            <Feedback good={false}>
+              写法与参考式不同。可以换个写法，或请 Agent 判断是否等价。
+            </Feedback>
           )}
           <div className="cx-controls">
             <button
@@ -775,7 +777,7 @@ export function ChatExercises({
   report: Report;
 }) {
   const item = useMemo(() => parseExercise(kind, data), [kind, data]);
-  if (!item) return <div role="status">练习数据不完整，请让助教重新出题。</div>;
+  if (!item) return <div role="status">练习数据不完整，请让 Agent 重新出题。</div>;
   return (
     <div className="cx-practice">
       <ExerciseBody

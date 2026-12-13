@@ -49,8 +49,8 @@ export type WorkspaceFolder =
 export function studentFolder(id: WorkspaceFolder | null): id is StudentFolder {
   return id === '学生' || !!id?.startsWith('students:');
 }
-export function courseRootFolders(teacherOwner: boolean): WorkspaceFolder[] {
-  return [...workspaceFolders, ...(teacherOwner ? ['学生' as const] : []), '临时文件'];
+export function courseRootFolders(canBrowseStudents: boolean): WorkspaceFolder[] {
+  return [...workspaceFolders, ...(canBrowseStudents ? ['学生' as const] : []), '临时文件'];
 }
 
 export function isLocalFolder(id: WorkspaceFolder | null): id is LocalFolderId {

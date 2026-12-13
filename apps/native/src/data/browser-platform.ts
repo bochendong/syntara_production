@@ -160,7 +160,7 @@ export async function browserChat<T>(
       .join('\n');
     if (!raw) return;
     const data = JSON.parse(raw);
-    if (event === 'error') throw new Error(data.error?.message || '助教回复失败。');
+    if (event === 'error') throw new Error(data.error?.message || 'Agent 回复失败。');
     if (event === 'text_delta') text += data.delta || '';
     if (event === 'done') {
       finalEvent = data;

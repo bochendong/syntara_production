@@ -1,4 +1,4 @@
-/** Local-only demo: 助教回答里的 ```trace 逐步演示块（Racket 代换、Python 变量追踪、数学推导）。 */
+/** Local-only demo: Agent 回答里的 ```trace 逐步演示块（Racket 代换、Python 变量追踪、数学推导）。 */
 import { createRoot } from 'react-dom/client';
 import { ChatRichText } from '../components/chat-rich/ChatRichText';
 import '../tailwind.css';

@@ -297,7 +297,7 @@ export function StudyPanel({
                   disabled={readOnly}
                   title={
                     readOnly
-                      ? '助教当前为只读，请先切换为修改需确认'
+                      ? 'Agent 当前为只读，请先切换为修改需确认'
                       : row.ink
                         ? '保存为可编辑的手写笔记'
                         : '另存为个人 Word 笔记'

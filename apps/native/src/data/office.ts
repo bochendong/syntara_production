@@ -15,7 +15,7 @@ export async function officeArchive(file: File) {
   return zip;
 }
 
-export async function slidesText(file: File) {
+export async function slidePages(file: File) {
   const zip = await officeArchive(file);
   let remaining = 16_000_000;
   async function read(path: string) {
@@ -71,7 +71,11 @@ export async function slidesText(file: File) {
     pages.push('第 ' + (pages.length + 1) + ' 页\n' + (text || '（无可提取文字）'));
   }
   if (!pages.length) throw new Error('演示文稿为空');
-  return pages.join('\n\n');
+  return pages;
+}
+
+export async function slidesText(file: File) {
+  return (await slidePages(file)).join('\n\n');
 }
 
 export async function materialText(file: File) {
