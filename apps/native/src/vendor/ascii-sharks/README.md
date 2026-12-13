@@ -13,5 +13,4 @@ Local adaptations:
   intersection changes, and is capped at 30 frames per second and 1.5 device pixels.
 - Reduced motion renders a still scene. Teardown removes observers and listeners.
 
-`ChatOcean.tsx` lazily imports the engine only when the background is enabled.
-CSS converts its black ocean to a muted light scene and keeps it behind the chat.
+The chat background no longer imports this engine. Its license is retained here.

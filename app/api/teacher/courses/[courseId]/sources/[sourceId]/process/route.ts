@@ -337,6 +337,11 @@ export async function POST(
     const { courseId, sourceId } = await context.params;
     const teacher = await requireCourseTeacher(courseId);
     if ('response' in teacher) return teacher.response;
+    if (teacher.role === 'TEACHING_ASSISTANT')
+      return NextResponse.json(
+        { error: '只有本课程老师和管理员可以修改讲义或题面。' },
+        { status: 403 },
+      );
     const [course, source] = await Promise.all([
       prisma.course.findFirst({
         where: { id: courseId },

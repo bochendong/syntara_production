@@ -1,0 +1,320 @@
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode } from 'react';
+import {
+  BookOpen,
+  ChevronRight,
+  File as FileIcon,
+  NotebookPen,
+  FileText,
+  FileQuestion,
+  FolderOpen,
+  Maximize2,
+  Minimize2,
+  X,
+} from 'lucide-react';
+import type { WorkspaceAccess } from '../ai/types';
+import type { PendingChatFile } from '../data/chat-files';
+import type { LocalNotebook } from '../domain/models';
+import { problemChatTitle, type ProblemChatCard } from '../lib/problem-chat';
+import {
+  bankFolders,
+  moveFolder,
+  visitFolder,
+  type FolderHistory,
+  type WorkspaceFolder,
+  type CourseFolder,
+  type LocalFolderId,
+  type WorkspaceFileKind,
+} from '../lib/course-files';
+export type Source = { id: string; name: string } & (
+  | { kind: WorkspaceFileKind; file?: File; initialFolder?: CourseFolder }
+  | { kind: 'note' }
+  | { kind: 'problem'; problemId: string; series: string; title: string }
+  | { kind: 'pdf' | 'text'; file: File }
+);
+
+async function wordExample(): Promise<Source> {
+  const response = await fetch(new URL('../assets/word-example.docx?no-inline', import.meta.url));
+  if (!response.ok) throw new Error('示例文档加载失败');
+  const name = '二分查找 · 课堂笔记.docx';
+  return {
+    kind: 'doc',
+    id: crypto.randomUUID(),
+    name,
+    file: new File([await response.blob()], name, {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    }),
+  };
+}
+
+export function useCoursePreview() {
+  const [dirty, setDirty] = useState<Set<string>>(() => new Set());
+  const markDirty = useCallback((id: string, value: boolean) => {
+    setDirty((previous) => {
+      if (previous.has(id) === value) return previous;
+      const next = new Set(previous);
+      if (value) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  useEffect(() => {
+    if (!dirty.size) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  const [tabs, setTabs] = useState<Source[]>([]);
+  const [active, setActive] = useState<string | null>(null);
+  const [shown, setShown] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const show = useCallback((source: Source) => {
+    setTabs((items) => (items.some((item) => item.id === source.id) ? items : [...items, source]));
+    setActive(source.id);
+    setShown(true);
+  }, []);
+  // Local preview links can open only the bundled lesson, never an arbitrary file URL.
+  useEffect(() => {
+    if (!import.meta.env.DEV || new URLSearchParams(location.search).get('example') !== 'word')
+      return;
+    let active = true;
+    void wordExample().then(
+      (sample) => {
+        if (active) show(sample);
+      },
+      () => {
+        if (active) setShown(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [show]);
+  const openNote = useCallback(
+    ({ id, name }: LocalNotebook) => show({ id, name, kind: 'note' }),
+    [show],
+  );
+  const openQuestion = useCallback(
+    ({ id, title }: ProblemChatCard) =>
+      show({
+        kind: 'problem',
+        id: 'problem:' + id,
+        problemId: id,
+        title,
+        ...problemChatTitle(title),
+      }),
+    [show],
+  );
+  const current = tabs.find((tab) => tab.id === active);
+  const openAttachment = useCallback(
+    (attachment: PendingChatFile) => {
+      const { name, kind, id, mimeType, dataBase64 } = attachment;
+      if (kind !== 'pdf' && kind !== 'text' && kind !== 'doc') return;
+      const bytes = Uint8Array.from(atob(dataBase64), (ch) => ch.charCodeAt(0));
+      show({ id, name, kind, file: new File([bytes], name, { type: mimeType }) });
+    },
+    [show],
+  );
+  function hide() {
+    setShown(false);
+    setExpanded(false);
+  }
+  function close(id: string) {
+    if (dirty.has(id) && !window.confirm('文档还有未保存的修改。确定放弃并关闭吗？')) return;
+    markDirty(id, false);
+    const index = tabs.findIndex((tab) => tab.id === id);
+    setTabs(tabs.filter((tab) => tab.id !== id));
+    if (id === active) setActive(tabs[index + 1]?.id ?? tabs[index - 1]?.id ?? null);
+  }
+  const [history, setHistory] = useState<FolderHistory>({ entries: [null], index: 0 });
+  const [fileView, setFileView] = useState<'grid' | 'list'>('grid');
+  const [query, setQuery] = useState('');
+  function navigate(next: WorkspaceFolder | null) {
+    setHistory((current) => visitFolder(current, next));
+    setQuery('');
+  }
+  function move(step: -1 | 1) {
+    if (!query || step === 1) setHistory((current) => moveFolder(current, step));
+    setQuery('');
+  }
+  function browse() {
+    setActive(null);
+    setShown(true);
+  }
+  const folder = history.entries[history.index];
+  return {
+    folder,
+    bankPage: bankFolders.find((page) => page === folder),
+    back: history.index > 0 || query ? () => move(-1) : undefined,
+    forward: history.index < history.entries.length - 1 && !query ? () => move(1) : undefined,
+    fileView,
+    setFileView,
+    query,
+    setQuery,
+    navigate,
+    forgetFolder: (id: LocalFolderId) =>
+      setHistory((current) => ({
+        entries: current.entries.filter((entry) => entry !== id),
+        index: current.entries.slice(0, current.index).filter((entry) => entry !== id).length,
+      })),
+    openWorkspace: () => {
+      setHistory({ entries: [null], index: 0 });
+      setQuery('');
+      browse();
+    },
+    tabs,
+    dirty,
+    markDirty,
+    rename: (id: string, name: string) =>
+      setTabs((items) => items.map((item) => (item.id === id ? { ...item, name } : item))),
+    active,
+    show,
+    shown,
+    expanded,
+    setExpanded,
+    openNote,
+    openQuestion,
+    activeQuestionId: shown && current?.kind === 'problem' ? current.problemId : null,
+    openAttachment,
+    hide,
+    close,
+    browse,
+    reopen: () => setShown(true),
+  };
+}
+
+export type Preview = ReturnType<typeof useCoursePreview>;
+
+export function WorkspaceFrame({
+  preview,
+  compact,
+  agentAccess,
+  onAgentAccess,
+  children,
+}: {
+  preview: Preview;
+  compact: boolean;
+  agentAccess: WorkspaceAccess;
+  onAgentAccess: (value: WorkspaceAccess) => void;
+  children: ReactNode;
+}) {
+  const { tabs, active, show, close, browse, expanded, setExpanded, hide } = preview;
+  const tabBar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!preview.shown) return;
+    const selected = tabBar.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
+    selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (selected) selected.focus({ preventScroll: true });
+    else if (!compact)
+      tabBar.current?.parentElement?.querySelector<HTMLInputElement>('input[type=search]')?.focus();
+  }, [active, preview.shown, compact, preview.folder]);
+  const expandLabel = expanded ? '恢复分屏' : '全屏预览';
+  return (
+    <aside
+      className="course-preview"
+      aria-label="资料预览"
+      hidden={!preview.shown}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          if (event.target instanceof Element && event.target.closest('dialog, [role="menu"]'))
+            return;
+          event.stopPropagation();
+          if (!active && preview.back) preview.back();
+          else if (expanded) setExpanded(false);
+          else hide();
+        }
+      }}
+    >
+      <div className="cp-tabs" ref={tabBar}>
+        <button
+          type="button"
+          className="cp-workspace"
+          title={active ? '返回工作空间' : '返回课程根目录'}
+          aria-label="打开工作空间"
+          aria-current={!active ? 'page' : undefined}
+          onClick={active ? browse : () => preview.navigate(null)}
+        >
+          <FolderOpen size={16} />
+          工作空间
+        </button>
+        <div className="cp-strip">
+          {tabs.map((tab) => {
+            const Icon =
+              tab.kind === 'problem'
+                ? FileQuestion
+                : tab.kind === 'note'
+                  ? BookOpen
+                  : tab.kind === 'pdf' || tab.kind === 'doc'
+                    ? FileText
+                    : tab.kind === 'ink'
+                      ? NotebookPen
+                      : FileIcon;
+            return (
+              <div key={tab.id} className="cp-tab" data-selected={tab.id === active}>
+                <button
+                  type="button"
+                  title={tab.kind === 'problem' ? tab.title : tab.name}
+                  aria-pressed={tab.id === active}
+                  onClick={() => show(tab)}
+                >
+                  <Icon
+                    size={15}
+                    className={
+                      tab.kind === 'pdf'
+                        ? 'cp-pdf-icon'
+                        : tab.kind === 'doc'
+                          ? 'cp-doc-icon'
+                          : tab.kind === 'ink'
+                            ? 'cp-ink-icon'
+                            : ''
+                    }
+                  />
+                  <span>{tab.name}</span>
+                  {preview.dirty.has(tab.id) && <i className="cp-unsaved" aria-label="未保存" />}
+                </button>
+                <button type="button" aria-label={'关闭 ' + tab.name} onClick={() => close(tab.id)}>
+                  <X size={14} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <div className="cp-spacer" />
+        {!active && (
+          <select
+            className="cp-agent-access"
+            aria-label="助教工作空间权限"
+            title="讲义、题面和作答记录只读。修改个人笔记、记忆和日历需要逐次确认。"
+            value={agentAccess}
+            onChange={(event) =>
+              onAgentAccess(event.target.value === 'confirm' ? 'confirm' : 'read')
+            }
+          >
+            <option value="read">助教 · 只读</option>
+            <option value="confirm">助教 · 修改需确认</option>
+          </select>
+        )}
+        {!compact && (
+          <button
+            type="button"
+            title={expandLabel}
+            aria-label={expandLabel}
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
+              setExpanded(!expanded);
+            }}
+          >
+            {expanded ? <Minimize2 /> : <Maximize2 />}
+          </button>
+        )}
+        <button type="button" className="cp-hide" title="收起" aria-label="收起" onClick={hide}>
+          收起
+          <ChevronRight size={14} aria-hidden />
+        </button>
+      </div>
+      {children}
+    </aside>
+  );
+}

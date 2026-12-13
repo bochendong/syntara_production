@@ -108,7 +108,7 @@
 }
 
 /* 学习页打开时，聊天顶栏左边的按钮让给返回 */
-.course-workspace.is-compact.is-learning-active .phone-chat-header > .phone-glass-button {
+.course-workspace.is-learning-active .phone-chat-header > .chat-header-start {
   visibility: hidden;
 }
 

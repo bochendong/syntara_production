@@ -25,6 +25,11 @@ export async function PUT(request: Request, context: { params: Promise<{ courseI
     const { courseId } = await context.params;
     const teacher = await requireCourseTeacher(courseId);
     if ('response' in teacher) return teacher.response;
+    if (teacher.role === 'TEACHING_ASSISTANT')
+      return NextResponse.json(
+        { error: '只有本课程老师和管理员可以修改讲义或题面。' },
+        { status: 403 },
+      );
     const payload = schema.safeParse(await request.json().catch(() => null));
     if (!payload.success) return NextResponse.json({ error: '笔记本顺序无效' }, { status: 400 });
     const notebooks = await prisma.notebook.findMany({

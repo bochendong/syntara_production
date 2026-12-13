@@ -38,6 +38,9 @@ import {
   useProblemStatuses,
   type ProblemStatus,
 } from './problem-bank/answer-sheet';
+import type { Preview } from './CoursePreview';
+import { folderTrail } from '../lib/course-files';
+import { CourseFileHeader, CourseFilePath, type FileNavigation } from './CourseFileHeader';
 import { LearningEmptyState } from './LearningEmptyState';
 import type { LocalCourseWorkspace, LocalProblem } from '../domain/models';
 import { DIFFICULTY_MARBLES, marbleImages, type MarbleColor } from '../lib/learning-action-marbles';
@@ -92,6 +95,7 @@ export type ProblemBankLaunch = {
 };
 
 type ProblemBankPageProps = {
+  workspaceNavigation?: FileNavigation & Pick<Preview, 'bankPage' | 'navigate'>;
   workspace: LocalCourseWorkspace;
   onBack: () => void;
   onPractice: (launch: ProblemBankLaunch) => void;
@@ -125,6 +129,7 @@ type Chapter = {
   partial: number;
 };
 
+const NO_PROBLEMS: LocalProblem[] = [];
 const UNSORTED_CHAPTER = '__unsorted__';
 const ALL_CHAPTERS = '__all_chapters__';
 const COURSE_CHAPTER_PREFIX = 'course-chapter:';
@@ -337,6 +342,38 @@ function ProblemRow({
   );
 }
 
+function BankFrame({
+  workspaceHeader,
+  workspacePath,
+  label,
+  mistake = false,
+  children,
+}: {
+  workspaceHeader: ReactNode;
+  workspacePath: ReactNode;
+  label: string;
+  mistake?: boolean;
+  children: ReactNode;
+}) {
+  const page = (
+    <section
+      className={`pb-page pb-redesigned${mistake ? ' is-mistake-mode' : ''}`}
+      aria-label={label}
+    >
+      {children}
+    </section>
+  );
+  return workspaceHeader ? (
+    <div className="cp-library cf-bank">
+      {workspaceHeader}
+      {page}
+      {workspacePath}
+    </div>
+  ) : (
+    page
+  );
+}
+
 function BankHeader({
   title,
   subtitle,
@@ -365,6 +402,7 @@ function BankHeader({
  * 进到一章是题号答题卡，每格一颗弹珠，颜色就是做题状态。
  */
 export function ProblemBankPage({
+  workspaceNavigation,
   workspace,
   onBack,
   onPractice,
@@ -640,7 +678,7 @@ export function ProblemBankPage({
   );
 
   const [openKey, setOpenKey] = useState<string | null>(() =>
-    readCourseValue<string>('session', OPEN_CHAPTER_KEY, courseId),
+    workspaceNavigation ? null : readCourseValue<string>('session', OPEN_CHAPTER_KEY, courseId),
   );
   const seriesOptions = useMemo(
     () => problemPaperSeries(bankProblems, useCsc108Names),
@@ -652,9 +690,11 @@ export function ProblemBankPage({
     seriesOptions.some(([tag]) => tag === seriesSelection.tag)
       ? seriesSelection.tag
       : '';
+  const workspaceMistakes = workspaceNavigation?.bankPage === '错题本';
   // 只有一章时不需要章节墙，直接进这一章。
-  const openChapter =
-    openKey === ALL_CHAPTERS
+  const openChapter = workspaceMistakes
+    ? null
+    : openKey === ALL_CHAPTERS
       ? allChapter
       : chapters.length === 1 && bankTabs.length === 1 && !isPaperSetKey(openKey)
         ? chapters[0]
@@ -666,7 +706,7 @@ export function ProblemBankPage({
     setDifficultyFilter('all');
     setListCount(LIST_PAGE_SIZE);
     setOpenKey(key);
-    writeCourseValue('session', OPEN_CHAPTER_KEY, courseId, key);
+    if (!workspaceNavigation) writeCourseValue('session', OPEN_CHAPTER_KEY, courseId, key);
   };
 
   const startPractice = useCallback(
@@ -690,7 +730,13 @@ export function ProblemBankPage({
 
   // ---------- 错题本 ----------
   // 做错过的题都收在错题本里；改对了也留着，学生自己点「移出」。
-  const attemptHistory = useBankAttemptHistory(courseId, bankProblems, progressById);
+  // 工作空间的题目页没有分析栏，进入错题本时再读取历史作答。
+  const needsMistakes = !workspaceNavigation || workspaceMistakes;
+  const attemptHistory = useBankAttemptHistory(
+    courseId,
+    needsMistakes ? bankProblems : NO_PROBLEMS,
+    progressById,
+  );
   const [removedMistakes, setRemovedMistakes] = useState(() => readRemovedMistakes(courseId));
   useEffect(() => {
     const refresh = () => setRemovedMistakes(readRemovedMistakes(courseId));
@@ -699,8 +745,11 @@ export function ProblemBankPage({
     return () => window.removeEventListener(MISTAKE_BOOK_EVENT, refresh);
   }, [courseId]);
   const mistakeEntries = useMemo(
-    () => sortMistakes(progress.problems, attemptHistory.mistakes, progressById, removedMistakes),
-    [progress.problems, attemptHistory.mistakes, progressById, removedMistakes],
+    () =>
+      needsMistakes
+        ? sortMistakes(progress.problems, attemptHistory.mistakes, progressById, removedMistakes)
+        : [],
+    [needsMistakes, progress.problems, attemptHistory.mistakes, progressById, removedMistakes],
   );
   const mistakeCounts = useMemo(() => {
     const book = new Set<string>();
@@ -715,13 +764,14 @@ export function ProblemBankPage({
     () => mistakeEntries.filter((entry) => entry.tab === 'book').map((entry) => entry.problem),
     [mistakeEntries],
   );
-  const [mistakeMode, setMistakeModeState] = useState(
+  const [standaloneMistakes, setMistakeModeState] = useState(
     () => readCourseValue<boolean>('session', MISTAKE_MODE_KEY, courseId) === true,
   );
+  const mistakeMode = workspaceNavigation ? workspaceMistakes : standaloneMistakes;
   const [mistakeFocus, setMistakeFocus] = useState<string | null>(null);
   const setMistakeMode = (next: boolean) => {
-    setMistakeModeState(next);
     setMistakeFocus(null);
+    setMistakeModeState(next);
     writeCourseValue('session', MISTAKE_MODE_KEY, courseId, next);
   };
   const activeMistakeFocus = progressGroups.some((group) => group.key === mistakeFocus)
@@ -970,52 +1020,57 @@ export function ProblemBankPage({
       setResetBusy(false);
     }
   };
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    setSearchCount(LIST_PAGE_SIZE);
+    setListCount(LIST_PAGE_SIZE);
+  };
   const filterBar = (
+    <ProblemBankFilters
+      key={courseId}
+      groups={filterGroups}
+      values={filterValues}
+      query={query}
+      inHeader={Boolean(workspaceNavigation)}
+      onQueryChange={changeQuery}
+      onChange={applyFilters}
+      canReset={sheetProblems.length > 0}
+      onReset={() => {
+        const label = [
+          workspace.course.name,
+          openChapter?.title ?? bankTabs.find((t) => t.mode === bankMode)?.label,
+          filterTitle,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        setResetError('');
+        setResetTarget({
+          courseId,
+          label,
+          ids: [...new Set(sheetProblems.map((p) => p.id))],
+          through: Date.now(),
+        });
+      }}
+      resultCount={(values) =>
+        scopeProblems.filter((problem) =>
+          matchesProblemFilters(
+            sourceProblems.get(problem.id) ?? problem,
+            {
+              query,
+              ...values,
+              chapter: 'all',
+            },
+            useCsc108Names,
+          ),
+        ).length
+      }
+      onUploadFiles={onUploadFiles}
+      onUpload={onUpload}
+    />
+  );
+  const bodyFilters = (
     <>
-      <ProblemBankFilters
-        key={courseId}
-        groups={filterGroups}
-        values={filterValues}
-        query={query}
-        onQueryChange={(next) => {
-          setQuery(next);
-          setSearchCount(LIST_PAGE_SIZE);
-          setListCount(LIST_PAGE_SIZE);
-        }}
-        onChange={applyFilters}
-        canReset={sheetProblems.length > 0}
-        onReset={() => {
-          const label = [
-            workspace.course.name,
-            openChapter?.title ?? bankTabs.find((t) => t.mode === bankMode)?.label,
-            filterTitle,
-          ]
-            .filter(Boolean)
-            .join(' · ');
-          setResetError('');
-          setResetTarget({
-            courseId,
-            label,
-            ids: [...new Set(sheetProblems.map((p) => p.id))],
-            through: Date.now(),
-          });
-        }}
-        resultCount={(values) =>
-          scopeProblems.filter((problem) =>
-            matchesProblemFilters(
-              sourceProblems.get(problem.id) ?? problem,
-              {
-                query,
-                ...values,
-                chapter: 'all',
-              },
-              useCsc108Names,
-            ),
-          ).length
-        }
-        onUploadFiles={onUploadFiles}
-        onUpload={onUpload}
-      />
+      {!workspaceNavigation && filterBar}
       {resetTarget?.courseId === courseId && (
         <dialog
           ref={resetDialog}
@@ -1060,10 +1115,37 @@ export function ProblemBankPage({
     </>
   );
   const courseLabel = workspace.course.courseCode || workspace.course.name;
-  if (!bankProblems.length) {
+  const inMistakes = !openChapter && mistakeMode;
+  const searchable = bankProblems.length > 0 && !inMistakes;
+  const workspaceHeader = workspaceNavigation && (
+    <CourseFileHeader
+      navigation={workspaceNavigation}
+      title={inMistakes ? '错题本' : '题目'}
+      showView={searchable && (openChapter ? !teachLive.live : !hasFilters)}
+      search={
+        searchable
+          ? { label: '搜索题目、章节或知识点', value: query, onChange: changeQuery }
+          : undefined
+      }
+    >
+      {searchable && filterBar}
+    </CourseFileHeader>
+  );
+  const workspacePath = workspaceNavigation?.bankPage && (
+    <CourseFilePath
+      courseName={courseLabel}
+      trail={folderTrail(workspaceNavigation.bankPage, [])}
+      navigate={workspaceNavigation.navigate}
+      summary={inMistakes ? mistakes.length + ' 道错题' : sheetProblems.length + ' 道题'}
+    />
+  );
+  const bankHeader = !workspaceNavigation && (
+    <BankHeader title={openChapter?.title ?? '题库'} subtitle={courseLabel} onBack={onBack} />
+  );
+  if (!bankProblems.length && !workspaceMistakes) {
     return (
-      <section className="pb-page pb-redesigned" aria-label="课程题库">
-        <BankHeader title="题库" subtitle={courseLabel} onBack={onBack} />
+      <BankFrame workspaceHeader={workspaceHeader} workspacePath={workspacePath} label="课程题库">
+        {bankHeader}
         <div className="pb-scroll">
           <div className="pb-column">
             <LearningEmptyState
@@ -1080,7 +1162,7 @@ export function ProblemBankPage({
             />
           </div>
         </div>
-      </section>
+      </BankFrame>
     );
   }
 
@@ -1114,8 +1196,12 @@ export function ProblemBankPage({
         filterTitle ? `${openChapter.title} · ${filterTitle}` : openChapter.title,
       );
     return (
-      <section className="pb-page pb-redesigned" aria-label={`${openChapter.title} 题目`}>
-        <BankHeader title={openChapter.title} subtitle={courseLabel} onBack={onBack} />
+      <BankFrame
+        workspaceHeader={workspaceHeader}
+        workspacePath={workspacePath}
+        label={`${openChapter.title} 题目`}
+      >
+        {bankHeader}
         <div className="pb-scroll">
           <div className="pb-column">
             {liveBanner}
@@ -1143,7 +1229,7 @@ export function ProblemBankPage({
                 className="pb-view-toggle"
                 role="group"
                 aria-label="显示方式"
-                hidden={Boolean(teachLive.live)}
+                hidden={Boolean(workspaceNavigation || teachLive.live)}
               >
                 <button
                   type="button"
@@ -1166,7 +1252,7 @@ export function ProblemBankPage({
               </div>
             </div>
 
-            {filterBar}
+            {bodyFilters}
             {hasFilters ? (
               <div className="pb-filter-result" role="status">
                 <button type="button" onClick={clearFilters}>
@@ -1200,7 +1286,7 @@ export function ProblemBankPage({
               <div className="pb-chapter-main">
                 {sheetProblems.length === 0 ? (
                   <LearningEmptyState title="没有找到题目" />
-                ) : view === 'grid' && !teachLive.live ? (
+                ) : (workspaceNavigation?.fileView ?? view) === 'grid' && !teachLive.live ? (
                   <>
                     <div className="pb-sheet" role="list">
                       {sheetProblems.map((problem, index) => (
@@ -1295,21 +1381,23 @@ export function ProblemBankPage({
           </button>
         ) : null}
         {layerOverlays}
-      </section>
+      </BankFrame>
     );
   }
 
   // ---------- 章节墙 ----------
   return (
-    <section
-      className={`pb-page pb-redesigned${mistakeMode ? ' is-mistake-mode' : ''}`}
-      aria-label={mistakeMode ? '错题本' : '课程题库'}
+    <BankFrame
+      workspaceHeader={workspaceHeader}
+      workspacePath={workspacePath}
+      mistake={mistakeMode}
+      label={mistakeMode ? '错题本' : '课程题库'}
     >
-      <BankHeader title="题库" subtitle={courseLabel} onBack={onBack} />
+      {bankHeader}
       <div className="pb-scroll">
         <div className="pb-column">
           {liveBanner}
-          {mistakeMode ? null : filterBar}
+          {!mistakeMode && bodyFilters}
           {hasFilters && !mistakeMode ? (
             <div className="pb-filter-result" role="status">
               <button type="button" onClick={clearFilters}>
@@ -1319,7 +1407,7 @@ export function ProblemBankPage({
             </div>
           ) : null}
 
-          <div className="pb-chapter-body pb-bank-body">
+          <div className="pb-chapter-body pb-bank-body" data-view={workspaceNavigation?.fileView}>
             <div className="pb-chapter-main">
               {mistakeMode ? (
                 <>
@@ -1357,6 +1445,7 @@ export function ProblemBankPage({
                         : numberById.get(problem.id)
                     }
                     loading={attemptHistory.loading}
+                    embedded={Boolean(workspaceNavigation)}
                     onBack={() => setMistakeMode(false)}
                     onPractice={startMistakePractice}
                   />
@@ -1424,7 +1513,7 @@ export function ProblemBankPage({
                 )
               ) : (
                 <>
-                  {mistakes.length ? (
+                  {!workspaceNavigation && mistakes.length ? (
                     <div className="pb-hero">
                       <button
                         type="button"
@@ -1602,26 +1691,28 @@ export function ProblemBankPage({
                 </>
               )}
             </div>
-            <BankAnalytics
-              key={roundRevision}
-              courseId={courseId}
-              mode={bankMode}
-              problems={progress.problems}
-              records={progressById}
-              groups={progressGroups}
-              mistakes={mistakeCounts}
-              mistakeMode={mistakeMode}
-              onToggleMistakes={() => setMistakeMode(!mistakeMode)}
-              onOpenGroup={openChapterKey}
-              focusKey={activeMistakeFocus}
-              onFocusGroup={setMistakeFocus}
-              previewComparison={previewComparison}
-            />
+            {!workspaceNavigation && (
+              <BankAnalytics
+                key={roundRevision}
+                courseId={courseId}
+                mode={bankMode}
+                problems={progress.problems}
+                records={progressById}
+                groups={progressGroups}
+                mistakes={mistakeCounts}
+                mistakeMode={mistakeMode}
+                onToggleMistakes={() => setMistakeMode(!mistakeMode)}
+                onOpenGroup={openChapterKey}
+                focusKey={activeMistakeFocus}
+                onFocusGroup={setMistakeFocus}
+                previewComparison={previewComparison}
+              />
+            )}
           </div>
         </div>
       </div>
       {layerOverlays}
       {redoCard}
-    </section>
+    </BankFrame>
   );
 }

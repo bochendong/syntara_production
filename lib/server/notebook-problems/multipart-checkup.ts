@@ -1,3 +1,4 @@
+import { requireCourseMaterialWriter } from '@/lib/server/course-admissions';
 import type { LanguageModel } from 'ai';
 import {
   notebookProblemImportDraftSchema,
@@ -217,6 +218,7 @@ export async function applyCourseMultipartCheckup(args: {
   model?: LanguageModel;
   language: 'zh-CN' | 'en-US';
 }): Promise<MultipartCheckupApplyResult> {
+  await requireCourseMaterialWriter(prisma, args.userId, args.courseId);
   await requireCourseOwnership(args.userId, args.courseId);
   // 重新体检一遍，只改现在仍然成立的建议，避免老师打开弹窗后题目又被改过
   const rows = await loadCandidates(args.courseId);

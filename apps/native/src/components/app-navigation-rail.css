@@ -78,6 +78,33 @@
   left: var(--app-navigation-width);
 }
 
+/* Desktop rail destinations share one level. Keep the slide for detail overlays. */
+.has-global-navigation > .native-global-page > .phone-page-overlay:first-child {
+  animation: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-navigation-rail button {
+    transition:
+      background-color 120ms ease-out,
+      color 120ms ease-out;
+  }
+
+  .has-global-navigation
+    > .native-global-page
+    > .phone-page-overlay:first-child
+    > .phone-page-scroll {
+    animation: rail-content-in 160ms ease-out;
+  }
+}
+
+@keyframes rail-content-in {
+  from {
+    opacity: 0.45;
+  }
+}
+
 .platform-macos .app-navigation-rail {
   padding-top: 36px;
 }

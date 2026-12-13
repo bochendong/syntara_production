@@ -1,0 +1,474 @@
+import { z } from 'zod';
+import type { LocalCourseWorkspace, LocalProblem, LocalProblemAttempt } from '../domain/models';
+import type { LocalRepository } from '../data/repository';
+import type { NativeClassroomState, NativeNotebookArchive } from '../data/platform-api-client';
+import type { CourseLayerState } from '../lib/course-layers';
+import { courseChats, studentAnswers, studentSessions, sessionProgress } from '../lib/course-files';
+import { visibleBankProblems } from '../data/problem-bank-filters';
+import { readRemovedMistakes, sortMistakes } from '../data/mistake-book';
+import { listWorkspaceFiles, loadWorkspaceFile } from '../data/workspace-files';
+import { chunksOf, notebookChunks, searchTerms, safeText } from './context';
+import { examKey, findFocusedProblem } from './problem-focus';
+import type { WorkspaceResponse, WorkspaceMatch } from './types';
+
+type Folder = WorkspaceMatch['folder'];
+const reads = z
+  .array(
+    z
+      .object({
+        folder: z.enum(['讲义', '笔记', '题库', '错题本', '记忆', '课堂', '聊天']),
+        query: z.string().trim().max(160),
+        list: z.boolean().optional(),
+        page: z.number().int().min(1).max(10000).optional(),
+      })
+      .strict(),
+  )
+  .min(1)
+  .max(4);
+
+export function visibleWorkspace(workspace: LocalCourseWorkspace, layers: CourseLayerState) {
+  const id = workspace.course.id;
+  const hidden = new Set(layers.hidden.map((item) => item.targetType + ':' + item.targetId));
+  const notebooks = workspace.notebooks.filter(
+    (n) => n.courseId === id && !hidden.has('notebook:' + n.id),
+  );
+  const notebookIds = new Set(notebooks.map((n) => n.id));
+  const problems = visibleBankProblems(
+    workspace.problems.filter((p) => p.courseId === id && !hidden.has('problem:' + p.id)),
+    (p) => layers.problems[p.id]?.layer === 'private',
+  );
+  return {
+    ...workspace,
+    notebooks,
+    problems,
+    memories: workspace.memories.filter(
+      (m) =>
+        m.courseId === id &&
+        m.status === 'active' &&
+        (!m.notebookId || notebookIds.has(m.notebookId)),
+    ),
+    conversations: courseChats(id, workspace.conversations, ''),
+  };
+}
+
+type ReadContext = {
+  repository: LocalRepository;
+  workspace: LocalCourseWorkspace;
+  layers: CourseLayerState;
+  scope: string;
+  phone: boolean;
+  resetTimes: Record<string, number>;
+  activeProblemId?: string;
+  activeNote?: { id: string; folder: '笔记' | '讲义' };
+  syncedNotebook?: (id: string) => Promise<NativeNotebookArchive | null>;
+  currentConversation?: string;
+  classroom?: NativeClassroomState;
+  imageSlots: number;
+  // Always the authenticated learner's attempts; the model cannot supply an ID.
+  syncedAnswers?: (
+    problem: LocalProblem,
+    local: LocalProblemAttempt[],
+  ) => Promise<LocalProblemAttempt[] | null>;
+};
+
+const normalize = (value: string) => value.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+function relevance(text: string, query: string) {
+  if (!query) return 1;
+  const flat = normalize(text);
+  if (flat === normalize(query)) return 1000;
+  if (flat.includes(normalize(query))) return 500;
+  return searchTerms(query).filter((term) => flat.includes(term)).length;
+}
+function excerpt(text: string, query: string, length = 4700) {
+  if (text.length <= length) return text;
+  const index = text.toLowerCase().indexOf(query.toLowerCase());
+  const start = Math.max(0, index - 700);
+  return (start ? '…' : '') + text.slice(start, start + length) + '…（节选）';
+}
+const verdicts: Record<string, string> = {
+  passed: '正确',
+  failed: '错误',
+  partial: '部分正确',
+  pending: '待判定',
+  error: '运行或判题出错',
+};
+function answerText(a: LocalProblemAttempt) {
+  const feedback = a.result?.feedback;
+  return [
+    new Date(a.createdAt).toISOString(),
+    verdicts[a.status] ?? a.status,
+    a.score != null ? '得分 ' + a.score : '',
+    '学生作答 ' + excerpt(safeText(a.answer), '', 800),
+    typeof feedback === 'string' ? feedback.slice(0, 300) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+async function bankRows(ctx: ReadContext, folder: Folder, query: string) {
+  const { repository, workspace, resetTimes } = ctx;
+  const courseId = workspace.course.id;
+  const progress = new Map(
+    (await repository.listProblemProgress(courseId))
+      .filter((p) => !resetTimes[p.problemId] || (p.lastAttemptAt ?? 0) > resetTimes[p.problemId])
+      .map((p) => [p.problemId, p]),
+  );
+  const mistakes = folder === '错题本';
+  const items = mistakes
+    ? sortMistakes(
+        workspace.problems,
+        new Set(
+          [...progress.values()].filter((p) => p.hasIncorrectAttempt).map((p) => p.problemId),
+        ),
+        progress,
+        readRemovedMistakes(courseId),
+      )
+        .filter((e) => e.tab === 'book')
+        .map((e) => e.problem)
+    : workspace.problems;
+  const exact = items.filter((p) => normalize(p.title) === normalize(query) || p.id === query);
+  const focus = query
+    ? exact.length === 1
+      ? exact[0]
+      : findFocusedProblem(items, query)
+    : items.find((p) => p.id === ctx.activeProblemId);
+  if (!query && ctx.activeProblemId && !focus) return [];
+  const key = examKey(query);
+  const ranked = items
+    .map((p) => {
+      const label = [p.title, p.chapterName, ...p.tags].join(' ');
+      if (/^p[0-9]+$/.test(key) && !new RegExp(key + '(?![0-9])').test(examKey(label)))
+        return { p, score: 0, at: 0 };
+      const score =
+        p === focus
+          ? 5000
+          : query && key && examKey(label).includes(key)
+            ? 2000
+            : relevance(label, query) ||
+              (typeof p.publicContent.stem === 'string' &&
+              normalize(p.publicContent.stem).includes(normalize(query))
+                ? 1
+                : 0);
+      return { p, score, at: progress.get(p.id)?.lastAttemptAt ?? 0 };
+    })
+    .filter((r) => r.score)
+    .sort((a, b) => b.score - a.score || b.at - a.at);
+  const top = focus ? [focus] : ranked.slice(0, 4).map((r) => r.p);
+  const rows: WorkspaceMatch[] = [];
+  if (!query && !focus)
+    rows.push({
+      folder,
+      title: folder + '概览',
+      text:
+        '共 ' +
+        items.length +
+        ' 道。按最近一次作答列出前 40 道。\n' +
+        ranked
+          .slice(0, 40)
+          .map(({ p }) => {
+            const record = progress.get(p.id);
+            return (
+              p.title +
+              ' · ' +
+              (record?.attemptedCount ? (verdicts[record.status] ?? record.status) : '未查到作答')
+            );
+          })
+          .join('\n'),
+    });
+  for (const p of top.slice(0, rows.length ? 3 : 4)) {
+    const doc = await repository.loadProblemDocument(p.id);
+    const since = resetTimes[p.id] ?? 0;
+    let answers = studentAnswers(
+      p.id,
+      doc?.problem.courseId === courseId && doc.problem.id === p.id ? doc.attempts : [],
+      since,
+    );
+    let source = '本机记录';
+    if (ctx.syncedAnswers && (focus || (query && ranked.length === 1))) {
+      try {
+        const synced = await ctx.syncedAnswers(p, answers);
+        if (synced) {
+          answers = studentAnswers(p.id, synced, since);
+          source = '本机及已同步记录';
+        }
+      } catch {
+        source = '仅本机记录，无法核实云端';
+      }
+    }
+    const record = progress.get(p.id);
+    const status =
+      record?.attemptedCount &&
+      (!answers.length || (record.lastAttemptAt ?? 0) > answers[0].createdAt)
+        ? '最新进度 ' + (verdicts[record.status] ?? record.status)
+        : '';
+    rows.push({
+      folder,
+      title: p.title,
+      target: { kind: 'problem', id: p.id },
+      text: [
+        source + '（最近三次，时间从新到旧）',
+        status,
+        ...answers.slice(0, 3).map(answerText),
+        answers.length ? '' : '未查到具体作答',
+        '题面 ' + safeText(p.publicContent),
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    });
+  }
+  return rows;
+}
+
+async function noteRows(
+  ctx: ReadContext,
+  folder: Folder,
+  request: z.infer<typeof reads>[number],
+  images: WorkspaceResponse['images'],
+) {
+  const { query, page, list } = request;
+  const personal = folder === '笔记';
+  const rows: { row: WorkspaceMatch; score: number }[] = [];
+  const current =
+    !list && !query && ctx.activeNote?.folder === folder ? ctx.activeNote.id : undefined;
+  const active = (id: string) => (id === current ? 10000 : 0);
+  const notebooks = ctx.workspace.notebooks.filter(
+    (n) =>
+      (!current || n.id === current) && ctx.layers.privateNotebookIds.includes(n.id) === personal,
+  );
+  const files = personal ? await listWorkspaceFiles(ctx.scope).catch(() => null) : [];
+  if (list) {
+    const names = [
+      ...notebooks.map((n) => n.name),
+      ...(files ?? []).map((file) => file.name + (file.kind === 'ink' ? '（手写）' : '')),
+    ].filter((name) => relevance(name, query));
+    return [
+      {
+        folder,
+        title: folder + '目录',
+        text: [
+          files === null ? '本机文件列表暂不可用。' : '',
+          '可见匹配项共 ' + names.length + ' 份。' + (names.length > 60 ? '只列前 60 份。' : ''),
+          ...names.slice(0, 60),
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        unavailable: files === null && !names.length,
+      },
+    ];
+  }
+  const ranked = notebooks
+    .map((n) => ({ n, score: active(n.id) || relevance(n.name, query) }))
+    .sort((a, b) => b.score - a.score);
+  // Read in small batches to avoid loading a whole library of image-heavy notebooks at once.
+  for (const { n, score } of ranked.slice(0, 30)) {
+    if (!score && rows.length >= 4 && rows.some((r) => r.score >= 500)) break;
+    if (!query && rows.length >= 4) break;
+    let chunks = await notebookChunks(ctx.repository, n).catch(() => []);
+    // A synced course may contain only a catalog. Read the archive in memory without
+    // importing it, overwriting local edits, or marking anything as completed.
+    if (!chunks.length && ctx.syncedNotebook && (score || !rows.length)) {
+      const remote = await ctx.syncedNotebook(n.id).catch(() => null);
+      if (remote?.notebook.id === n.id && remote.notebook.courseId === ctx.workspace.course.id) {
+        chunks = chunksOf({
+          notebook: remote.notebook,
+          pages: remote.notebookPages,
+          markdownSections: remote.markdownSections,
+        });
+      }
+    }
+    if (!chunks.length && score)
+      rows.push({
+        score,
+        row: { folder, title: n.name, text: '暂无可读正文', unavailable: true },
+      });
+    for (const chunk of chunks) {
+      const hits = relevance(chunk.haystack, query);
+      if (hits || score)
+        rows.push({
+          score: score + hits,
+          row: {
+            folder,
+            target: { kind: 'notebook', id: n.id },
+            title: n.name + ' · ' + chunk.title,
+            text: chunk.content,
+          },
+        });
+    }
+  }
+  if (personal && files) {
+    const matches = files
+      .filter((file) => !current || file.id === current)
+      .map((file) => ({ file, score: active(file.id) || relevance(file.name, query) }))
+      .sort((a, b) => b.score - a.score);
+    for (const { file, score } of matches.slice(0, query ? 10 : 3)) {
+      if (file.kind === 'ink' && !active(file.id) && (!query || score < 500)) continue;
+      const row: WorkspaceMatch = {
+        folder,
+        target: { kind: 'file', id: file.id },
+        title: file.name,
+        text: '',
+      };
+      try {
+        const blob = await loadWorkspaceFile(ctx.scope, file.id);
+        if (file.kind === 'doc') {
+          const { wordText } = await import('./workspace-word');
+          const text = await wordText(blob);
+          if (!score && !normalize(text).includes(normalize(query))) continue;
+          row.text = excerpt(text, query) || '空白 Word 文档或仅含图片';
+          row.document = { id: file.id, savedAt: file.savedAt };
+        } else {
+          if (images.length >= ctx.imageSlots) throw new Error();
+          const { decodeNotebook } = await import('../lib/ink-notebook');
+          const { redrawInk, INK_WIDTH, INK_HEIGHT } = await import('../data/handwriting-draft');
+          const { pages } = await decodeNotebook(file.id, blob);
+          const index = (page ?? 1) - 1;
+          if (!pages[index]) throw new Error();
+          const canvas = document.createElement('canvas');
+          canvas.width = INK_WIDTH;
+          canvas.height = INK_HEIGHT;
+          const pen = canvas.getContext('2d')!;
+          redrawInk(pen, pages[index].strokes);
+          pen.globalCompositeOperation = 'destination-over';
+          pen.fillStyle = '#fff';
+          pen.fillRect(0, 0, INK_WIDTH, INK_HEIGHT);
+          const dataBase64 = canvas.toDataURL('image/jpeg', 0.86).split(',')[1];
+          if (!dataBase64 || dataBase64.length > 2800000) throw new Error();
+          images.push({ name: 'ink-' + (index + 1) + '.jpg', mimeType: 'image/jpeg', dataBase64 });
+          row.text =
+            '手写笔记第 ' +
+            (index + 1) +
+            ' / ' +
+            pages.length +
+            ' 页，见附加的手写图片 ' +
+            images.length;
+        }
+        rows.push({ row, score: score + 100 });
+      } catch {
+        if (score)
+          rows.push({ row: { ...row, unavailable: true, text: '无法读取指定文档或页码' }, score });
+      }
+    }
+  }
+  return rows
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map((item) => item.row);
+}
+
+async function search(
+  ctx: ReadContext,
+  request: z.infer<typeof reads>[number],
+  images: WorkspaceResponse['images'],
+): Promise<WorkspaceMatch[]> {
+  const { folder, query } = request;
+  const { workspace } = ctx;
+  switch (folder) {
+    case '讲义':
+    case '笔记':
+      return noteRows(ctx, folder, request, images);
+    case '题库':
+    case '错题本':
+      return ctx.phone ? [] : bankRows(ctx, folder, query);
+    case '记忆':
+      return workspace.memories
+        .map((m) => ({ m, score: relevance(m.title + ' ' + m.text, query) }))
+        .filter((r) => r.score)
+        .sort((a, b) => b.score - a.score || b.m.updatedAt - a.m.updatedAt)
+        .slice(0, 4)
+        .map(({ m }) => ({
+          folder,
+          target: { kind: 'memory' as const, id: m.id },
+          title: m.title,
+          text: m.text,
+        }));
+    case '课堂':
+      return ctx.phone
+        ? []
+        : studentSessions(workspace.course.id, ctx.classroom)
+            .map((s) => ({
+              folder,
+              target: { kind: 'session' as const, id: s.id },
+              title: s.name || s.className + ' 第' + s.number + '节',
+              text: [
+                sessionProgress(s),
+                ...s.items.map(
+                  (i) =>
+                    i.title +
+                    ' · ' +
+                    (i.myStatus ? (verdicts[i.myStatus] ?? i.myStatus) : '未作答'),
+                ),
+              ].join('\n'),
+            }))
+            .filter((s) => relevance(s.title + ' ' + s.text, query))
+            .slice(0, 4);
+    case '聊天': {
+      const matches: WorkspaceMatch[] = [];
+      for (const c of workspace.conversations
+        .filter((c) => c.id !== ctx.currentConversation)
+        .sort((a, b) => relevance(b.title, query) - relevance(a.title, query))
+        .slice(0, 20)) {
+        const messages = await ctx.repository.listMessages(c.id);
+        const text = messages
+          .filter((m) => m.conversationId === c.id && (m.role === 'user' || m.role === 'assistant'))
+          .map((m) => m.role + ' ' + m.text)
+          .join('\n');
+        if (text && (relevance(c.title, query) || normalize(text).includes(normalize(query))))
+          matches.push({
+            folder,
+            target: { kind: 'chat', id: c.id },
+            title: c.title,
+            text: excerpt(text, query),
+          });
+        if (matches.length === 3) break;
+      }
+      return matches;
+    }
+  }
+}
+
+export async function readWorkspace(
+  ctx: ReadContext,
+  requests: unknown,
+): Promise<WorkspaceResponse> {
+  const scope = z.tuple([z.string().nullable(), z.string()]).parse(JSON.parse(ctx.scope));
+  if (scope[1] !== ctx.workspace.course.id) throw new Error('工作空间与当前课程不符。');
+  const results: WorkspaceMatch[] = [];
+  const images: WorkspaceResponse['images'] = [];
+  let remaining = 3;
+  const fetchNotebook = ctx.syncedNotebook;
+  const input: ReadContext = {
+    ...ctx,
+    workspace: visibleWorkspace(ctx.workspace, ctx.layers),
+    syncedNotebook: fetchNotebook
+      ? async (id) => (remaining-- > 0 ? fetchNotebook(id) : null)
+      : undefined,
+  };
+  for (const request of reads.parse(requests)) {
+    const { folder, query } = request;
+    try {
+      const rows = await search(input, request, images);
+      if (rows.length) {
+        for (const row of rows)
+          results.push({
+            ...row,
+            title: row.title.slice(0, 300),
+            text: excerpt(row.text, '', 4800),
+          });
+      } else
+        results.push({
+          folder,
+          title: query || folder,
+          text: '在本次可查阅范围内未找到匹配内容。',
+          unavailable: true,
+        });
+    } catch {
+      results.push({
+        folder,
+        title: query || folder,
+        text: '读取失败，请勿推断内容。',
+        unavailable: true,
+      });
+    }
+  }
+  return { results, images };
+}

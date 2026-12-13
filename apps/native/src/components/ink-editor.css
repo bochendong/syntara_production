@@ -1,0 +1,70 @@
+.ink-notebook .ink-note-bar,
+.ink-note-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ink-notebook .ink-note-bar {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #303844;
+  background: #fff;
+  border-bottom: 1px solid #16182114;
+}
+.ink-note-title {
+  min-width: 0;
+  margin-right: auto;
+}
+.ink-note-title svg {
+  flex: none;
+  color: #b76a0c;
+}
+@container preview (min-width: 380px) {
+  .ink-note-bar .word-actions button span {
+    display: inline;
+  }
+}
+.ink-note-title strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 550;
+}
+.ink-notebook .ink-note-pages {
+  min-height: 38px;
+  border-top: 1px solid #16182114;
+  border-bottom: 0;
+  gap: 3px;
+  padding: 4px 8px;
+}
+.ink-note-pages button,
+.ink-note-pages select {
+  min-width: 30px;
+  height: 29px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.ink-note-pages select:hover {
+  background: #f2f4f7;
+}
+.ink-note-pages small {
+  margin-left: auto;
+  color: #687281;
+}
+.ink-note-error {
+  padding: 5px 12px;
+  color: #ad3728;
+  font-size: 12px;
+}
+@container preview (max-width: 345px) {
+  .ink-note-pages small {
+    display: none;
+  }
+}

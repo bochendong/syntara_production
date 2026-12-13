@@ -22,6 +22,7 @@ test('store-term comparison counts eligible enrollments and scopes peer metrics 
       findUnique: async () => ({
         ownerId,
         managers: [{ userId: 'me' }],
+        teachingAssistants: [],
         name: 'UTSG-CSC108Y',
         courseCode: 'CSC108Y',
       }),

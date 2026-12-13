@@ -18,6 +18,7 @@ export const learningActionMarbles: Record<NativeLearningActionKind, string> = {
   'calendar.search': green,
   'calendar.start_recent': green,
   'memory.search': purple,
+  'note.propose_write': blue,
   'memory.propose_write': purple,
   'web.search': blue,
   'review_mode.request_choice': amber,

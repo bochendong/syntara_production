@@ -90,6 +90,7 @@ function useSnippets(entries: MistakeEntry[]) {
 }
 
 export function MistakeBookView({
+  embedded,
   courseId,
   entries,
   groups,
@@ -111,6 +112,7 @@ export function MistakeBookView({
   onClearFocus: () => void;
   numberOf: (problem: LocalProblem, group: MistakeGroup) => number | undefined;
   loading: boolean;
+  embedded: boolean;
   onBack: () => void;
   onPractice: (problems: LocalProblem[], initial: LocalProblem, title: string) => void;
 }) {
@@ -125,11 +127,12 @@ export function MistakeBookView({
   const viewing: MistakeTab = showRemoved && counts.removed ? 'removed' : 'book';
   const inTab = useMemo(() => entries.filter((entry) => entry.tab === viewing), [entries, viewing]);
   const typeOptions = useMemo(() => {
+    if (embedded) return [];
     const byType = new Map<string, number>();
     for (const entry of inTab)
       byType.set(entry.problem.type, (byType.get(entry.problem.type) ?? 0) + 1);
     return [...byType.entries()].sort((a, b) => b[1] - a[1]);
-  }, [inTab]);
+  }, [embedded, inTab]);
   const activeType = typeOptions.some(([value]) => value === type) ? type : 'all';
   const visible = useMemo(
     () =>
@@ -167,47 +170,54 @@ export function MistakeBookView({
 
   return (
     <div className="mb-view">
-      <div className="mb-bar">
-        <button type="button" className="mb-back" onClick={onBack}>
-          <ArrowLeft size={15} />
-          题库
-        </button>
-        <div className="mb-bar-copy">
-          <strong>
-            {viewing === 'removed' ? `已移出 · ${counts.removed} 道` : `错题本 · ${counts.book} 道`}
-          </strong>
-          <small>
-            {focusGroup ? `只看「${focusGroup.title}」` : `跟着题库：按${groupLabel}`}
-            {viewing === 'removed'
-              ? ' · 点「找回」放回错题本'
-              : ' · 做错过的题都在这，不想要了就移出'}
-          </small>
+      {!embedded && (
+        <div className="mb-bar">
+          <button type="button" className="mb-back" onClick={onBack}>
+            <ArrowLeft size={15} />
+            题库
+          </button>
+          <div className="mb-bar-copy">
+            <strong>
+              {viewing === 'removed'
+                ? `已移出 · ${counts.removed} 道`
+                : `错题本 · ${counts.book} 道`}
+            </strong>
+            <small>
+              {focusGroup ? `只看「${focusGroup.title}」` : `跟着题库：按${groupLabel}`}
+              {viewing === 'removed'
+                ? ' · 点「找回」放回错题本'
+                : ' · 做错过的题都在这，不想要了就移出'}
+            </small>
+          </div>
+          {focusGroup ? (
+            <button type="button" className="mb-chip" onClick={onClearFocus}>
+              看全部
+            </button>
+          ) : null}
+          {bookShown.length ? (
+            <button
+              type="button"
+              className="mb-cta"
+              onClick={() =>
+                practice(
+                  bookShown,
+                  bookShown[0],
+                  focusGroup ? `${focusGroup.title} · 错题` : '错题本',
+                )
+              }
+            >
+              <Play size={14} fill="currentColor" />
+              全部重做 {bookShown.length} 道
+            </button>
+          ) : null}
         </div>
-        {focusGroup ? (
-          <button type="button" className="mb-chip" onClick={onClearFocus}>
-            看全部
-          </button>
-        ) : null}
-        {bookShown.length ? (
-          <button
-            type="button"
-            className="mb-cta"
-            onClick={() =>
-              practice(
-                bookShown,
-                bookShown[0],
-                focusGroup ? `${focusGroup.title} · 错题` : '错题本',
-              )
-            }
-          >
-            <Play size={14} fill="currentColor" />
-            全部重做 {bookShown.length} 道
-          </button>
-        ) : null}
-      </div>
-
+      )}
       {counts.removed || typeOptions.length > 1 ? (
-        <div className="mb-chips" role="group" aria-label="题型">
+        <div
+          className="mb-chips"
+          role="group"
+          aria-label={typeOptions.length > 1 ? '题型' : '移出记录'}
+        >
           {typeOptions.length > 1 ? (
             <>
               <button
@@ -274,7 +284,7 @@ export function MistakeBookView({
               </span>
               <strong>{group.title}</strong>
               <small>{items.length} 道</small>
-              {viewing === 'book' ? (
+              {!embedded && viewing === 'book' ? (
                 <button
                   type="button"
                   className="mb-ghost"

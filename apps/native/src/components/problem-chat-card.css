@@ -1,49 +1,65 @@
-/* 做题页「问 AI」带到用户消息气泡上方的题目小卡。 */
+/* 课程聊天里的题目附件使用资料预览的选中状态。 */
 .problem-chat-card {
   display: flex;
   width: fit-content;
   min-width: 0;
   max-width: 100%;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 6px auto;
-  padding: 5px 6px 5px 5px;
-  border: 1px solid rgb(var(--marble-purple-rgb) / 28%);
-  border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 72%);
-  box-shadow:
-    0 6px 18px rgb(15 23 42 / 7%),
-    inset 0 1px 0 rgb(255 255 255 / 90%);
-  backdrop-filter: blur(var(--glass-blur-sm));
-  color: #0f172a;
+  gap: 11px;
+  margin: 0 0 9px auto;
+  padding: 10px 12px;
+  border: 1px solid #2025331a;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 1px 3px #1b223409;
+  color: #22252c;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    border-color 150ms,
+    background 150ms;
 }
-
-.problem-chat-card > img {
-  width: 26px;
-  height: 26px;
+.problem-chat-card svg {
   flex: none;
+  color: #727780;
 }
-
+.problem-chat-card svg:last-child {
+  margin-left: auto;
+}
+.problem-chat-card:hover {
+  background: #fafbfc;
+  border-color: #20253335;
+}
+.problem-chat-card:focus-visible {
+  outline: 2px solid #6879b3;
+  outline-offset: 2px;
+}
+.problem-chat-card[aria-expanded='true'] {
+  background: #fafaff;
+  border-color: #b6bee4;
+}
+.problem-chat-card[aria-expanded='true'] :is(svg, small) {
+  color: #475ba8;
+}
 .problem-chat-card-text {
   display: grid;
   min-width: 0;
-  gap: 1px;
-  padding-right: 6px;
-  text-align: left;
+  gap: 3px;
 }
-
 .problem-chat-card-text small {
-  color: var(--marble-purple-ink, #6d28d9);
-  font-size: 10.5px;
-  font-weight: 650;
-  line-height: 1.2;
+  color: #70747e;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
 }
-
 .problem-chat-card-text strong {
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }

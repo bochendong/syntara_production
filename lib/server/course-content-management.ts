@@ -13,6 +13,7 @@ import {
   CourseAdmissionError,
   lockAdmissionCourse,
   requireCourseManagement,
+  requireCourseMaterialWriter,
 } from './course-admissions';
 
 type Kind = 'notes' | 'problems';
@@ -110,7 +111,7 @@ export async function addManagedCourseContent(
   text: string,
 ) {
   await lockAdmissionCourse(db, courseId);
-  const course = await managedCourse(db, userId, courseId);
+  const course = await requireCourseMaterialWriter(db, userId, courseId);
   if (kind === 'notes') {
     const id = randomUUID();
     await db.notebook.create({
@@ -165,7 +166,7 @@ export async function removeManagedCourseContent(
   id: string,
 ) {
   await lockAdmissionCourse(db, courseId);
-  const course = await managedCourse(db, userId, courseId);
+  const course = await requireCourseMaterialWriter(db, userId, courseId);
   const problem =
     kind === 'problems'
       ? await db.notebookProblem.findFirst({
@@ -210,7 +211,7 @@ export async function updateManagedCourseNote(
   patch: { title?: string; sections?: Array<{ id: string; markdown: string }> },
 ) {
   await lockAdmissionCourse(db, courseId);
-  const course = await managedCourse(db, userId, courseId);
+  const course = await requireCourseMaterialWriter(db, userId, courseId);
   const notebook = await db.notebook.findFirst({
     where: { id, courseId, ownerId: course.ownerId, removedAt: null },
     select: { id: true, markdownSections: { select: { id: true } } },
@@ -253,7 +254,7 @@ export async function updateManagedCourseProblem(
     grading?: unknown;
   },
 ) {
-  const course = await managedCourse(db, userId, courseId);
+  const course = await requireCourseMaterialWriter(db, userId, courseId);
   const problem = await db.notebookProblem.findFirst({
     where: { id, courseId, ownerId: null, status: { not: 'archived' } },
     select: { id: true },
@@ -636,7 +637,7 @@ export async function managedReleaseStatus(db: DbClient, userId: string, courseI
       pending.updatedProblems +
       pending.addedNotebooks +
       pending.updatedNotebooks,
-    canRelease: await canManageCourseContent(db, userId, course),
+    canRelease: !course.assistant && (await canManageCourseContent(db, userId, course)),
     lastReleasedAt: course.lastReleasedAt,
     version: course.contentVersion,
   };

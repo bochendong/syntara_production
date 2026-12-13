@@ -1,5 +1,6 @@
 import {
   Brain,
+  NotebookPen,
   CalendarPlus2,
   CheckCircle2,
   CircleHelp,
@@ -45,6 +46,7 @@ const ACTION_PRESENTATION: Record<
     Icon: Presentation,
   },
   'image.propose_generation': { verb: '生成讲解图片', short: '生成', Icon: Image },
+  'note.propose_write': { verb: '确认写入笔记', short: '确认写入', Icon: NotebookPen },
   'memory.propose_write': { verb: '确认写入记忆', short: '记住', Icon: Brain },
 };
 
@@ -124,7 +126,13 @@ export function NativeLearningActions({
               </span>
               <span>
                 <strong>{action.label}</strong>
-                {compact ? null : (
+                {action.kind === 'note.propose_write' &&
+                typeof action.payload?.text === 'string' ? (
+                  <details className="workspace-note-preview">
+                    <summary>预览写入内容</summary>
+                    {action.payload.text}
+                  </details>
+                ) : compact ? null : (
                   <small>{action.summary ?? '由你决定是否执行，助教不会暗中修改本机数据。'}</small>
                 )}
               </span>

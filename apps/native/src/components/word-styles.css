@@ -1,0 +1,295 @@
+/* Keep the document at the same height on each ribbon tab. */
+.ws-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border-left: var(--wr-divider);
+  padding-left: 6px;
+  margin-left: auto;
+  font-size: 12px;
+}
+.ws-quick,
+.word-ribbon .ws-open {
+  display: none;
+}
+.word-ribbon .ws-toggle {
+  padding-inline: 4px;
+  gap: 3px;
+}
+.word-ribbon .ws-toggle[aria-expanded='true'] {
+  background: #e6efff;
+  color: #164f9d;
+}
+.ws-toggle svg:first-child,
+.ws-open svg,
+.ws-footer svg {
+  color: var(--word-blue);
+}
+.ws-popup {
+  position: absolute;
+  z-index: 5;
+  right: 8px;
+  top: calc(100% - 2px);
+  width: min(344px, 100% - 16px);
+  max-height: min(360px, 60dvh);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 9px 9px 0;
+  border-radius: 11px;
+  border: 1px solid #d8dce3;
+  background: #fafbfd;
+  box-shadow:
+    0 9px 26px #14244226,
+    0 1px 4px #14244215;
+}
+.ws-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px 8px;
+  padding-bottom: 10px;
+}
+.word-ribbon .ws-group .ws-tile {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  padding: 0;
+  min-width: 0;
+  height: 51px;
+  border: 1px solid #d5d8df;
+  border-radius: 4px;
+  background: #f2f3f5;
+  overflow: hidden;
+  color: #202329;
+}
+.ws-tile small {
+  font-size: 10px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ws-sample {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  line-height: 1.1;
+  background: white;
+}
+.ws-sample[data-style='SyntaraLessonTitle'] {
+  background: #0872b8;
+  border-left: 3px solid #ffbd00;
+}
+.ws-sample[data-style='SyntaraTopic'] {
+  border: 1px solid #ffbd00;
+}
+.ws-sample[data-style='SyntaraDefinition'] {
+  background: #eaedf6;
+}
+.ws-sample[data-style='SyntaraList'] {
+  padding-left: 10px;
+}
+.ws-tile:has([data-style='SyntaraTopic']) small {
+  font-size: 9px;
+}
+.ws-group button:focus-visible,
+.ws-pane button:focus-visible {
+  outline: 2px solid var(--word-blue);
+  outline-offset: 1px;
+}
+.ws-group .ws-tile:enabled:hover,
+.ws-pane .ws-row:enabled:hover {
+  outline: 2px solid #bfd0ea;
+}
+.word-ribbon .ws-group .ws-tile[aria-pressed='true'],
+.ws-pane .ws-row[aria-pressed='true'] {
+  border-color: #6895cf;
+  outline: 2px solid #b3d1ff;
+  background: #e2eeff;
+  color: #134d96;
+}
+.ws-footer {
+  border-top: 1px solid #dde1e7;
+  padding-block: 5px;
+  display: flex;
+  justify-content: space-between;
+}
+.ws-footer button,
+.ws-pane header button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  font-size: 13px;
+  height: 30px;
+}
+.ws-footer button:enabled:hover,
+.ws-pane header button:hover {
+  background: #e9ecf1;
+}
+.word-pane .word-canvas:has(> .ws-pane) {
+  flex-direction: row;
+}
+.ws-pane {
+  display: flex;
+  flex: 0 0 222px;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: white;
+  border-left: 1px solid #dde1e7;
+  color: #202733;
+  padding: 0 10px;
+  font-size: 13px;
+  --word-blue: #205bb8;
+}
+.ws-pane header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0 5px 4px;
+  font-size: 15px;
+}
+.ws-current {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 3px 4px 10px;
+  font-size: 12px;
+  color: #697181;
+  white-space: nowrap;
+  border-bottom: 1px solid #e6eaf0;
+}
+.ws-current b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #205bb8;
+  font-weight: 550;
+}
+.ws-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+  padding: 0 4px 8px;
+  scrollbar-width: thin;
+}
+.ws-scroll h4 {
+  font-size: 12px;
+  font-weight: 500;
+  margin: 13px 0 8px;
+  color: #697181;
+}
+.ws-row {
+  display: block;
+  padding: 3px;
+  margin: 0 0 6px;
+  width: 100%;
+  border-radius: 5px;
+  border: 1px solid #e2e6ed;
+}
+.ws-row .ws-sample {
+  height: 33px;
+  padding-inline: 8px;
+  justify-content: flex-start;
+}
+.ws-row .ws-sample:is([data-style='SyntaraLessonTitle'], [data-style='SyntaraTopic']) {
+  justify-content: center;
+}
+.ws-row .ws-sample[data-style='SyntaraList'] {
+  padding-left: 22px;
+}
+@container preview (min-width: 965px) {
+  .word-pane .wr-strip {
+    min-height: 58px;
+  }
+  .ws-group {
+    gap: 5px;
+    margin-left: 8px;
+  }
+  .ws-quick {
+    display: flex;
+    gap: 6px;
+  }
+  .word-ribbon .ws-quick .ws-tile {
+    width: 73px;
+    height: 46px;
+  }
+  .word-ribbon .ws-toggle {
+    min-width: 18px;
+    padding: 0;
+    height: 46px;
+  }
+  .ws-toggle span,
+  .ws-toggle svg:first-child {
+    display: none;
+  }
+  .word-ribbon .ws-open {
+    display: flex;
+    height: 46px;
+    flex-direction: column;
+    padding: 0 3px;
+    gap: 3px;
+    font-size: 11px;
+  }
+}
+@container preview (max-width: 1185px) {
+  .ws-group .ws-quick .ws-tile:nth-child(4) {
+    display: none;
+  }
+}
+@container preview (max-width: 1105px) {
+  .ws-group .ws-quick .ws-tile:nth-child(3) {
+    display: none;
+  }
+}
+@container preview (max-width: 1025px) {
+  .ws-group .ws-quick .ws-tile:nth-child(2) {
+    display: none;
+  }
+}
+@container preview (max-width: 870px) {
+  .word-pane .wr-wide {
+    display: none;
+  }
+}
+@container preview (max-width: 725px) {
+  .ws-pane {
+    position: absolute;
+    right: 0;
+    inset-block: 0;
+    width: min(230px, 85%);
+    z-index: 2;
+    box-shadow: -6px 0 18px #14244214;
+  }
+}
+@container preview (max-width: 690px) {
+  .ws-group {
+    padding-left: 3px;
+  }
+  .ws-toggle svg:first-child {
+    display: none;
+  }
+}
+@container preview (max-width: 652px) {
+  .word-pane .wr-strip[data-tab='开始'] .wr-font {
+    flex: 1 0 calc(100% - 70px);
+  }
+  .word-pane .wr-strip[data-tab='开始'] .wr-font-family {
+    flex: 1;
+  }
+  .word-pane .wr-strip[data-tab='开始'] .wr-group:nth-child(3) {
+    margin: 0;
+    border: none;
+    padding: 0;
+  }
+}
+@container preview (max-width: 350px) {
+  .ws-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

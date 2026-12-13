@@ -1,10 +1,14 @@
 import { creditsFromUsd } from '@/lib/utils/credits';
 
-export type OpenAITextPricing = {
-  canonicalModelId: string;
+type TextRates = {
   inputUsdPerMillionTokens: number;
   cachedInputUsdPerMillionTokens: number;
   outputUsdPerMillionTokens: number;
+};
+
+export type OpenAITextPricing = TextRates & {
+  canonicalModelId: string;
+  longContext?: TextRates & { aboveInputTokens: number };
 };
 
 export type OpenAIImageUsage = {
@@ -76,6 +80,19 @@ export const OPENAI_REALTIME_PRICING = {
 } as const;
 
 const OPENAI_TEXT_PRICING: Record<string, OpenAITextPricing> = {
+  // https://developers.openai.com/api/docs/models/gpt-6.3-astra
+  'gpt-6.3-astra': {
+    canonicalModelId: 'gpt-6.3-astra',
+    inputUsdPerMillionTokens: 8,
+    cachedInputUsdPerMillionTokens: 0.4,
+    outputUsdPerMillionTokens: 40,
+    longContext: {
+      aboveInputTokens: 272_000,
+      inputUsdPerMillionTokens: 16,
+      cachedInputUsdPerMillionTokens: 0.8,
+      outputUsdPerMillionTokens: 60,
+    },
+  },
   'gpt-6-astra': {
     canonicalModelId: 'gpt-6-astra',
     inputUsdPerMillionTokens: 10,
@@ -187,11 +204,16 @@ export function estimateOpenAITextUsageBaseCostUsd(args: {
   const outputTokens = toSafeInt(args.outputTokens);
   const cachedInputTokens = Math.min(toSafeInt(args.cachedInputTokens), inputTokens);
   const uncachedInputTokens = Math.max(0, inputTokens - cachedInputTokens);
+  // Long-context rates apply to the entire request, including cached input.
+  const rates =
+    pricing.longContext && inputTokens > pricing.longContext.aboveInputTokens
+      ? pricing.longContext
+      : pricing;
 
   return (
-    (uncachedInputTokens / 1_000_000) * pricing.inputUsdPerMillionTokens +
-    (cachedInputTokens / 1_000_000) * pricing.cachedInputUsdPerMillionTokens +
-    (outputTokens / 1_000_000) * pricing.outputUsdPerMillionTokens
+    (uncachedInputTokens / 1_000_000) * rates.inputUsdPerMillionTokens +
+    (cachedInputTokens / 1_000_000) * rates.cachedInputUsdPerMillionTokens +
+    (outputTokens / 1_000_000) * rates.outputUsdPerMillionTokens
   );
 }
 

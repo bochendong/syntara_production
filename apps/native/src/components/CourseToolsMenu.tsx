@@ -70,15 +70,13 @@ export function CourseToolsMenu({
       align={align}
       onClose={onClose}
       items={[
-        ...tools
-          .filter(({ page }) => !wide || page !== 'memory')
-          .map(({ page, label }) => ({
-            key: page,
-            label,
-            icon: <LearningToolIcon tool={page} />,
-            onboarding: `tool-${page}`,
-            onSelect: () => onSelect(page),
-          })),
+        ...tools.map(({ page, label }) => ({
+          key: page,
+          label,
+          icon: <LearningToolIcon tool={page} />,
+          onboarding: `tool-${page}`,
+          onSelect: () => onSelect(page),
+        })),
         ...(wide && onDelete
           ? [
               {

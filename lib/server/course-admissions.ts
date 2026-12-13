@@ -83,6 +83,14 @@ export async function canManageCourseContent(
   return course.assistant || canEditCourseProfile(db, userId, course);
 }
 
+/** Classroom and draft preview privileges do not grant writes to shared handouts or questions. */
+export async function requireCourseMaterialWriter(db: DbClient, userId: string, courseId: string) {
+  const course = await requireCourseManagement(db, userId, courseId);
+  if (course.assistant || !(await canEditCourseProfile(db, userId, course)))
+    throw new CourseAdmissionError(403, '只有本课程老师和管理员可以修改讲义或题面。');
+  return course;
+}
+
 async function canEditPublication(
   db: DbClient,
   userId: string,
@@ -177,6 +185,7 @@ export async function getCoursePublication(db: DbClient, userId: string, courseI
     canPublish: await canEditPublication(db, userId, course),
     canEditProfile,
     canManageContent: course.assistant || canEditProfile,
+    canEditMaterials: !course.assistant && canEditProfile,
     currentClass: currentClass
       ? {
           id: currentClass.id,

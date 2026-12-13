@@ -5,7 +5,7 @@ import { ArrowUp, MessageCircle, PanelLeft, SquarePen, X } from 'lucide-react';
 import { ChatScopePicker } from './ChatScopePicker';
 import { VoiceInputButton } from './VoiceInputButton';
 import { useChatWorkspaceShell, usePublishChatSidebar } from './ChatWorkspaceShell';
-import { ChatOceanBackground } from './ChatOcean';
+import { ChatAurora } from './ChatAurora';
 import { PhoneChatDrawer } from './CourseWorkspace';
 import { ChatRichText } from './chat-rich/ChatRichText';
 import {
@@ -345,7 +345,7 @@ export function GeneralChatWorkspace({
       <main
         className={`conversation-workspace${messages.length === 0 && !streaming ? ' is-empty-chat' : ''}`}
       >
-        {emptyChat && !(phone && sidebarVisible) ? <ChatOceanBackground /> : null}
+        {emptyChat && !(phone && sidebarVisible) ? <ChatAurora /> : null}
         <header className="phone-chat-header">
           <div className="chat-header-start">
             <button

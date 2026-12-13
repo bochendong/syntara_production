@@ -26,6 +26,19 @@ export default defineConfig({
     previewChatPlugin(),
     stagingPreviewPlugin(),
   ],
+  // Avoid reloading the app on the first lazy document preview in development.
+  optimizeDeps: {
+    include: [
+      'pdfjs-dist',
+      '@superdoc/react',
+      'superdoc',
+      'mathlive',
+      'echarts/core',
+      'echarts/components',
+      'echarts/charts',
+      'echarts/renderers',
+    ],
+  },
   clearScreen: false,
   server: {
     port: 1420,

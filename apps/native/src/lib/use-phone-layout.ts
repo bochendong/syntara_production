@@ -8,10 +8,18 @@ function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
+    const update = () => {
+      // A hidden webview can briefly shrink to 1px. Switching shells there would
+      // remount the chat and discard its draft and locally opened documents.
+      if (window.innerWidth > 1) setMatches(media.matches);
+      else window.addEventListener('resize', update, { once: true });
+    };
     update();
     media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
+    return () => {
+      media.removeEventListener('change', update);
+      window.removeEventListener('resize', update);
+    };
   }, [query]);
   return matches;
 }

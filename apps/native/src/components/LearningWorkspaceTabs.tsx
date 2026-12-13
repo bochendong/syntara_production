@@ -19,16 +19,11 @@ const tools = {
   classroom: { label: '课堂', tone: 'pink' },
   materials: { label: '上传', tone: 'blue' },
 };
-const tabbedPages: CourseLearningPage[] = ['notes', 'progress', 'memory'];
 
-/**
- * 聊天是第一个标签，学习页是它后面的标签；同一时间只看一个，
- * 选中的标签占满整个主区域，不和聊天左右分栏。
- * activePage 为 null 时停在聊天标签上。
- * compact（手机和窄窗口）时没有标签条：左边是返回，中间是页名，点它换别的学习页。
- */
+/** 课程聊天不展示标签。打开学习页时显示页名和返回按钮，宽屏题库使用自己的导航。 */
 export function LearningWorkspaceTabs({
   compact = false,
+  tabbedPages = [],
   onBack,
   onOpenMenu,
   pages,
@@ -38,6 +33,7 @@ export function LearningWorkspaceTabs({
   renderPage,
 }: {
   compact?: boolean;
+  tabbedPages?: CourseLearningPage[];
   onBack?: () => void;
   onOpenMenu?: (anchor: HTMLButtonElement) => void;
   pages: CourseLearningPage[];
@@ -51,7 +47,10 @@ export function LearningWorkspaceTabs({
   const tabListRef = useRef<HTMLDivElement>(null);
   const rollerRef = useRef<HTMLSpanElement>(null);
   const visiblePages = compact ? pages : tabbedPages;
-  const showPageHeader = compact || (activePage !== null && !tabbedPages.includes(activePage));
+  const showPageHeader =
+    compact ||
+    tabbedPages.length === 0 ||
+    (activePage !== null && !tabbedPages.includes(activePage));
   const order: (CourseLearningPage | 'chat')[] = ['chat', ...visiblePages];
   const current = activePage ?? 'chat';
   useEffect(() => {
@@ -151,6 +150,7 @@ export function LearningWorkspaceTabs({
     <aside
       className={activePage ? 'learning-workspace is-page' : 'learning-workspace is-chat'}
       aria-label="学习工作区"
+      hidden={showPageHeader && !activePage}
     >
       {showPageHeader ? (
         activePage && (compact || activePage !== 'problems') ? (

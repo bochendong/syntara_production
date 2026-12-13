@@ -776,3 +776,28 @@
     animation: none;
   }
 }
+
+.chat-workspace-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chat-rich .chat-workspace-cite {
+  color: #245ca6;
+  border: 1px solid #d8e5fa;
+  background: #eff5ff;
+  border-radius: 7px;
+  padding: 1px 6px;
+  max-width: min(16em, 95%);
+  box-shadow: none;
+  vertical-align: middle;
+  font-weight: 500;
+}
+.chat-rich .chat-workspace-cite::after {
+  content: '↗';
+  font-size: 0.94em;
+}
+.chat-rich .chat-workspace-cite:hover {
+  background: #dfeaff;
+  border-color: #b6d1fa;
+}

@@ -257,7 +257,7 @@ export function MarkdownBlock({
   );
 }
 
-function NotebookPageView({
+export function NotebookPageView({
   page,
   document,
   resolveAsset,

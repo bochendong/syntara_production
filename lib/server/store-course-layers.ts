@@ -1,8 +1,5 @@
-import {
-  applyContentDrafts,
-  draftAuthority,
-  summarizeContentDrafts,
-} from './course-content-drafts';
+import { requireCourseMaterialWriter } from './course-admissions';
+import { applyContentDrafts, summarizeContentDrafts } from './course-content-drafts';
 import { Prisma } from '@/lib/server/generated-prisma';
 import {
   formatCourseUpdateSummary,
@@ -240,7 +237,7 @@ export async function releaseCourseVersion(
       SELECT "ownerId", "contentVersion" FROM "Course" WHERE "id" = ${courseId} FOR UPDATE
     `;
       if (!course) throw new CourseContentNotFoundError();
-      if (actorId) await draftAuthority(tx, actorId, courseId);
+      if (actorId) await requireCourseMaterialWriter(tx, actorId, courseId);
       const changes = await applyContentDrafts(tx, courseId, expectedProblemIds);
       const { draftCount: _draftCount, ...summary } = summarizeContentDrafts(changes);
       if (!changes.length) return { version: course.contentVersion, ...summary };

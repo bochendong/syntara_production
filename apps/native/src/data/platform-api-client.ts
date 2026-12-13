@@ -1306,6 +1306,7 @@ export type CoursePublication = CoursePublicationInput & {
   avatarUrl: string | null;
   canEditProfile: boolean;
   canManageContent?: boolean;
+  canEditMaterials?: boolean;
   listed: boolean;
   canPublish: boolean;
   speedupAvailable: boolean;

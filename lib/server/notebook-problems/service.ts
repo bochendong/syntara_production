@@ -1,3 +1,4 @@
+import { requireCourseMaterialWriter } from '@/lib/server/course-admissions';
 import { problemContentReadinessErrors } from '@/lib/problem-bank/content-readiness';
 import { isRacketLanguage } from '@/lib/problem-bank/racket-editor';
 import { codePartErrorPrefix } from '@/lib/problem-bank/code-readiness';
@@ -2453,6 +2454,7 @@ export async function publishCourseProblemBankForUser(args: {
   userId: string;
   courseId: string;
 }): Promise<PublishProblemBankResult> {
+  await requireCourseMaterialWriter(prisma, args.userId, args.courseId);
   const { ownerId } = await requireCourseOwnership(args.userId, args.courseId);
   await ensureLegacyProblemsBackfilledForCourse(args.userId, args.courseId);
   await ensureProblemNumbersBackfilledForCourse(args.userId, args.courseId);
@@ -2960,6 +2962,7 @@ async function createCourseProblemsFromDraftsInternal(
   } else {
     const access = await findCourseAccess(prisma, args.userId, args.courseId);
     if (!access) throw new Error('Course not found');
+    if (access.assistant) await requireCourseMaterialWriter(prisma, args.userId, args.courseId);
     dataOwnerId = access.assistant ? access.ownerId : args.userId;
     privateOwnerId = access.assistant || access.role === 'owner' ? null : args.userId;
   }
@@ -3311,6 +3314,7 @@ export async function updateCourseProblem(args: {
     where: { id: args.problemId, courseId: args.courseId, ownerId: args.userId },
     select: { id: true },
   });
+  if (!ownPrivateProblem) await requireCourseMaterialWriter(prisma, args.userId, args.courseId);
   const dataOwnerId = ownPrivateProblem
     ? args.userId
     : (await requireCourseOwnership(args.userId, args.courseId)).ownerId;
@@ -3582,6 +3586,7 @@ export async function deleteCourseProblem(args: {
   courseId: string;
   problemId: string;
 }): Promise<void> {
+  await requireCourseMaterialWriter(prisma, args.userId, args.courseId);
   await requireCourseOwnership(args.userId, args.courseId);
   const current = await getCourseProblemForUser(args.userId, args.courseId, args.problemId, {
     skipMaintenance: true,
@@ -3839,6 +3844,7 @@ export async function createManualCourseProblem(args: {
 }) {
   // 学员（商城加入的课）手动加的题放在自己的私有层，别人看不到。
   const accessRole = await requireCourseReadAccess(args.userId, args.courseId);
+  if (accessRole === 'owner') await requireCourseMaterialWriter(prisma, args.userId, args.courseId);
   const privateOwnerId = accessRole === 'owner' ? null : args.userId;
   const parsed = notebookProblemImportDraftSchema.parse({
     ...args.draft,

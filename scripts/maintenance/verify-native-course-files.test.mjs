@@ -1,0 +1,228 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  bankFolders,
+  courseQuestions,
+  copyFilename,
+  documentFilename,
+  folderTrail,
+  saveLocations,
+  courseChats,
+  workspaceFolders,
+  wordFilename,
+  folders,
+  visitFolder,
+  moveFolder,
+  sessionProgress,
+  studentSessions,
+  personalFolder,
+  isNoteFolder,
+  studentAnswers,
+  splitCourseNotebooks,
+} from '../../apps/native/src/lib/course-files.ts';
+
+test('only joined sessions of this course, newest first, with the latest live record', () => {
+  const older = { id: 'last', courseId: 'a', joined: true, startedAt: 1 };
+  const live = { ...older, id: 'live', startedAt: 4 };
+  const state = {
+    sessions: [live, { ...live, id: 'unjoined', joined: false }],
+    past: [older, { ...older, id: 'other', courseId: 'b' }, { ...live, startedAt: 2 }],
+  };
+  assert.deepEqual(studentSessions('a', state), [live, older]);
+  assert.deepEqual(studentSessions('a', undefined), []);
+  assert.deepEqual(
+    studentSessions('b', state).map((row) => row.id),
+    ['other'],
+  );
+  assert.equal(state.past.length, 3);
+});
+
+test('classroom summaries count submitted questions once and keep pending work separate from correct answers', () => {
+  assert.equal(sessionProgress({ items: [] }), '暂无课堂练习');
+  assert.equal(
+    sessionProgress({
+      items: [
+        { myStatus: 'passed', myAttempts: 3 },
+        { myStatus: 'partial', myAttempts: 1 },
+        { myStatus: 'pending', myAttempts: 1 },
+        { myStatus: null, myAttempts: 0 },
+      ],
+    }),
+    '已作答 3/4 · 答对 1 题',
+  );
+});
+
+test('course bank includes unreferenced problems, deduplicates chat cards and respects visibility', () => {
+  const bank = [
+    { id: 'a', title: 'A' },
+    { id: 'b', title: 'B' },
+  ];
+  const card = { id: 'b', title: 'Week 1 · B' };
+  assert.deepEqual(courseQuestions(bank, [card, card, { id: 'hidden', title: 'X' }]), [
+    card,
+    bank[0],
+  ]);
+  assert.equal(bank[0].id, 'a');
+  assert.deepEqual(courseQuestions([], [card]), []);
+});
+
+test('the question bank has two read-only destinations with independent history', () => {
+  assert.deepEqual(bankFolders, ['题目', '错题本']);
+  const bank = visitFolder({ entries: [null], index: 0 }, '题库');
+  for (const page of bankFolders) {
+    assert.equal(workspaceFolders.includes(page), false);
+    assert.equal(isNoteFolder(page), false);
+    assert.deepEqual(
+      folderTrail(page, []).map((part) => part.id),
+      ['题库', page],
+    );
+    const opened = visitFolder(bank, page);
+    const back = moveFolder(opened, -1);
+    assert.equal(back.entries[back.index], '题库');
+    assert.deepEqual(moveFolder(back, 1), opened);
+  }
+});
+
+test('back and forward keep the root and stop at either end', () => {
+  const start = { entries: [null], index: 0 };
+  const notes = visitFolder(start, '讲义');
+  assert.equal(moveFolder(start, -1), start);
+  assert.equal(visitFolder(notes, '讲义'), notes);
+  const back = moveFolder(notes, -1);
+  assert.equal(back.entries[back.index], null);
+  assert.deepEqual(moveFolder(back, 1), notes);
+  assert.equal(moveFolder(notes, 1), notes);
+  assert.deepEqual(start, { entries: [null], index: 0 });
+});
+
+test('navigating after going back drops the old forward path', () => {
+  const root = visitFolder({ entries: [null, '课堂'], index: 1 }, null);
+  const next = visitFolder(moveFolder(visitFolder(root, '记忆'), -1), '题库');
+  assert.deepEqual(next, { entries: [null, '课堂', null, '题库'], index: 3 });
+  assert.equal(moveFolder(next, 1), next);
+});
+
+test('workspace save names share the DOCX export rules', () => {
+  assert.equal(wordFilename(' 笔记/周一.DOCX '), '笔记-周一.docx');
+  assert.equal(wordFilename('  '), '未命名文档.docx');
+  assert.equal(wordFilename('第 2 周'), '第 2 周.docx');
+});
+
+test('notes is a workspace destination with independent navigation history', () => {
+  assert.deepEqual(folders, ['讲义', '笔记', '题库', '记忆', '课堂']);
+  const history = visitFolder({ entries: ['讲义'], index: 0 }, '笔记');
+  assert.equal(history.entries[history.index], '笔记');
+  assert.equal(moveFolder(history, -1).index, 0);
+});
+
+test('chat history is navigable and is not a document save destination', () => {
+  assert.deepEqual(workspaceFolders, [...folders, '聊天']);
+  assert.ok(!folders.includes('聊天'));
+  const history = visitFolder({ entries: [null], index: 0 }, '聊天');
+  assert.equal(history.entries[history.index], '聊天');
+  assert.equal(moveFolder(history, -1).index, 0);
+});
+
+test('course chat history keeps distinct conversations and filters by course and normalized title', () => {
+  const first = { id: 'a', courseId: '108', title: 'CSV 入门', updatedAt: 1, createdAt: 1 };
+  const chats = [
+    first,
+    { ...first, id: 'other', courseId: '103', updatedAt: 5 },
+    { ...first, id: 'b', updatedAt: 2 },
+    { ...first, id: 'c', title: '', updatedAt: 3 },
+  ];
+  const ids = (query) => courseChats('108', chats, query).map((item) => item.id);
+  assert.deepEqual(ids(''), ['c', 'b', 'a']);
+  assert.deepEqual(ids(' ｃｓｖ '), ['b', 'a']);
+  assert.deepEqual(ids('未命名'), ['c']);
+  assert.deepEqual(ids('Python'), []);
+  assert.equal(chats[0], first);
+});
+
+test('custom folders have stable IDs and unambiguous save paths, including nested folders', () => {
+  const parent = { id: 'local:p', name: '复习', parent: '笔记' };
+  const child = { id: 'local:c', name: '第一周', parent: parent.id };
+  const rows = [child, parent];
+  assert.deepEqual(
+    folderTrail(child.id, rows).map((entry) => entry.name),
+    ['笔记', '复习', '第一周'],
+  );
+  assert.equal(
+    saveLocations(rows).find((entry) => entry.id === child.id).name,
+    '笔记 / 复习 / 第一周',
+  );
+  assert.ok(!saveLocations(rows).some((entry) => entry.id === '聊天'));
+  assert.equal(folderTrail(child.id, [child, { ...parent, name: '考试' }])[1].name, '考试');
+  assert.deepEqual(folderTrail(null, rows), []);
+});
+
+test('making a local Word copy keeps the extension and avoids existing copy names', () => {
+  assert.equal(copyFilename('复习.docx', []), '复习 副本.docx');
+  assert.equal(
+    copyFilename('复习.docx', ['复习 副本.DOCX', '复习 副本 2.docx']),
+    '复习 副本 3.docx',
+  );
+});
+
+test('workspace notebook names stay distinct from DOCX names on create, rename and copy', () => {
+  assert.equal(documentFilename('   ', 'ink'), '未命名手写笔记');
+  assert.equal(documentFilename('  课堂/推导 ', 'ink'), '课堂-推导');
+  assert.equal(documentFilename('课堂', 'doc'), '课堂.docx');
+  assert.equal(copyFilename('推导', ['推导 副本'], 'ink'), '推导 副本 2');
+});
+
+test('editable handwriting survives more than four pages, including active page and pen pressure', async () => {
+  const { addNotebookPage, encodeNotebook, decodeNotebook } =
+    await import('../../apps/native/src/lib/ink-notebook.ts');
+  let note = { key: 'source', pages: [], activePageId: '' };
+  for (let i = 0; i < 6; i++) note = addNotebookPage(note);
+  note.pages[5].strokes.push({
+    tool: 'pen',
+    width: 3,
+    color: '#172b4d',
+    points: [{ x: 10, y: 20, pressure: 0.75 }],
+  });
+  const copied = await decodeNotebook('copy', encodeNotebook(note));
+  assert.deepEqual(copied, { ...note, key: 'copy' });
+  assert.equal(new Set(copied.pages.map((page) => page.imageId)).size, 6);
+  const broken = [
+    { pages: [] },
+    { pages: [note.pages[0], note.pages[0]] },
+    { pages: [{ imageId: 'bad', strokes: [{ tool: 'highlighter', width: 3, points: [] }] }] },
+  ];
+  for (const value of broken) await assert.rejects(decodeNotebook('bad', encodeNotebook(value)));
+});
+
+test('only personal notes and subfolders can hold files, including legacy local items', () => {
+  for (const id of [undefined, null, '讲义', '题库', '记忆', '课堂', '聊天']) {
+    assert.equal(isNoteFolder(id), false);
+    assert.equal(personalFolder(id), '笔记');
+  }
+  assert.equal(personalFolder('local:child'), 'local:child');
+  assert.deepEqual(saveLocations([{ id: 'local:x', name: '禁止', parent: '讲义' }]), [
+    { id: '笔记', name: '笔记' },
+  ]);
+});
+
+test('handouts and private notebooks stay separate for the current course', () => {
+  const handout = { id: 'a', courseId: '108' },
+    mine = { id: 'b', courseId: '108' };
+  assert.deepEqual(
+    splitCourseNotebooks('108', [handout, mine, { id: 'c', courseId: '103' }], ['b', 'c']),
+    { handouts: [handout], notes: [mine] },
+  );
+});
+
+test('only submissions for the current question after the reset, newest first', () => {
+  const first = { problemId: 'q', id: 'a', kind: 'answer', createdAt: 2 };
+  const last = { ...first, id: 'b', kind: 'submit', createdAt: 3 };
+  const rows = [
+    first,
+    { ...first, kind: 'run' },
+    last,
+    { ...last, result: { event: 'answer_reset' } },
+    { ...first, problemId: 'another' },
+    { ...last, createdAt: 1 },
+  ];
+  assert.deepEqual(studentAnswers('q', rows, 1), [last, first]);
+});

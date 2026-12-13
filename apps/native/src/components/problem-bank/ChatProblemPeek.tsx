@@ -1,4 +1,5 @@
 import type { LocalProblem } from '../../domain/models';
+import { difficultyLabel, problemTypeLabel } from '../../data/local-problem-grading';
 import { NativeTableAnswer } from './native-table-answer';
 import { ProblemChoices, ProblemStatement } from './problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
@@ -44,11 +45,25 @@ function ReadonlyContent({ problem, content }: { problem: LocalProblem; content:
   );
 }
 
-export function ChatProblemPeek({ problem }: { problem: LocalProblem | null }) {
+export function ChatProblemPeek({
+  title,
+  problem,
+}: {
+  title: string;
+  problem: LocalProblem | null;
+}) {
   const content = (problem?.publicContent ?? {}) as ContentRecord;
   const parts = records(content.parts);
   return (
     <div className="chat-problem-peek-body">
+      <header>
+        <small>
+          {problem
+            ? [problemTypeLabel(problem.type), difficultyLabel(problem.difficulty)].join(' · ')
+            : '原题'}
+        </small>
+        <h1>{title}</h1>
+      </header>
       {!problem ? (
         <p className="chat-problem-peek-empty">这道题不在本机题库里，打不开原题。</p>
       ) : content.type === 'multipart' ? (

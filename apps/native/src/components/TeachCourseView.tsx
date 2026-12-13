@@ -106,6 +106,7 @@ export function TeachCourseView({
   const current = loaded?.filter === filter ? loaded : null;
   const publication = loaded?.publication;
   const pending = loaded?.applications?.total;
+  const canEditMaterials = publication?.canEditMaterials ?? Boolean(publication?.canEditProfile);
   const canManageContent = publication?.canManageContent ?? Boolean(publication?.canEditProfile);
 
   useEffect(() => {
@@ -139,8 +140,8 @@ export function TeachCourseView({
         .catch(() => {});
   }, [courseId]);
   useEffect(() => {
-    if (canManageContent) loadCounts();
-  }, [canManageContent, loadCounts]);
+    if (canEditMaterials) loadCounts();
+  }, [canEditMaterials, loadCounts]);
 
   const review = async (id: string, decision: 'approved' | 'rejected') => {
     if (busy) return;
@@ -160,12 +161,21 @@ export function TeachCourseView({
     }
   };
 
-  const activeTab: Tab = canManageContent || tab === 'students' ? tab : 'applications';
+  const activeTab: Tab =
+    (tab === 'notes' || tab === 'problems') && !canEditMaterials
+      ? 'students'
+      : canManageContent || tab === 'students'
+        ? tab
+        : 'applications';
   const tabs: Array<{ id: Tab; label: string; count?: number }> = [
     ...(canManageContent
       ? [
-          { id: 'notes' as const, label: '笔记', count: counts.notes },
-          { id: 'problems' as const, label: '题库', count: counts.problems },
+          ...(canEditMaterials
+            ? [
+                { id: 'notes' as const, label: '讲义', count: counts.notes },
+                { id: 'problems' as const, label: '题库', count: counts.problems },
+              ]
+            : []),
           { id: 'rules' as const, label: 'AI 规则' },
           ...(managesAssistants ? [{ id: 'assistants' as const, label: '课程助教' }] : []),
         ]
@@ -218,7 +228,7 @@ export function TeachCourseView({
           </div>
           {publication ? (
             <div className="tcv-head-actions">
-              {release?.canRelease ? (
+              {canEditMaterials && release?.canRelease ? (
                 <button
                   type="button"
                   className={release.total ? 'tcv-primary tcv-release' : 'tcv-ghost tcv-release'}
@@ -245,7 +255,7 @@ export function TeachCourseView({
                   )}
                 </button>
               ) : null}
-              {canManageContent ? (
+              {canEditMaterials ? (
                 <button type="button" className="tcv-ghost" onClick={() => setUploading(true)}>
                   <Upload size={15} aria-hidden />
                   上传

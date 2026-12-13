@@ -84,8 +84,10 @@ function updateWithPlatformTransition(update: () => void) {
 }
 
 function AuthenticatedApp({
+  accountId,
   accountRole,
 }: {
+  accountId: string | null;
   accountRole: NativeAuthSession['user']['role'] | null;
 }) {
   const avatarTheme = useAvatarTheme();
@@ -703,6 +705,20 @@ function AuthenticatedApp({
   } else {
     content = (
       <CourseWorkspace
+        accountId={accountId}
+        studentRecords={
+          studentClassroomEnabled
+            ? {
+                state: studentClassroom,
+                openSession: (id) => {
+                  cancelPendingNavigation();
+                  setClassroomVisit((visit) => visit + 1);
+                  setClassroomTarget(id);
+                  setGlobalPage('classroom');
+                },
+              }
+            : undefined
+        }
         chatHomeRef={chatHomeRef}
         onProblemBankVisibilityChange={setWorkspaceBankVisible}
         homeHref={appHomeHref}
@@ -1078,6 +1094,7 @@ function App() {
         {(user) => (
           <AuthenticatedApp
             key={user ? `${user.id}:${user.role}` : 'preview'}
+            accountId={user?.id ?? null}
             accountRole={user?.role ?? null}
           />
         )}

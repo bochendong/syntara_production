@@ -335,6 +335,37 @@ async function main() {
       assert.ok((await brawlPracticeRewardCandidate(prisma, assistant.id, choiceProblem.id)) > 0);
       const publication = await getCoursePublication(prisma, assistant.id, assistantCourse.id);
       assert.equal(publication.canManageContent, true);
+      assert.equal(publication.canEditMaterials, false);
+      const { requireCourseMaterialWriter } = await import('../../lib/server/course-admissions');
+      await assert.rejects(requireCourseMaterialWriter(prisma, assistant.id, assistantCourse.id), {
+        status: 403,
+      });
+      await assert.rejects(requireCourseMaterialWriter(prisma, carol.id, assistantCourse.id), {
+        status: 403,
+      });
+      await assert.rejects(requireCourseMaterialWriter(prisma, T2.userId, assistantCourse.id), {
+        status: 403,
+      });
+      await requireCourseMaterialWriter(prisma, teacher.id, assistantCourse.id);
+      const { stageContent } = await import('../../lib/server/course-content-drafts');
+      for (const kind of ['notes', 'problems'] as const) {
+        await assert.rejects(
+          prisma.$transaction((tx) =>
+            stageContent(tx, assistant.id, assistantCourse.id, kind, null, {}),
+          ),
+          { status: 403 },
+        );
+      }
+      const { updateCourseProblem } = await import('../../lib/server/notebook-problems/service');
+      await assert.rejects(
+        updateCourseProblem({
+          userId: assistant.id,
+          courseId: assistantCourse.id,
+          problemId: assignedQuestion.id,
+          patch: { title: '不可改' },
+        }),
+        { status: 403 },
+      );
       assert.equal(publication.canPublish, false);
       await assert.rejects(getCoursePublication(prisma, assistant.id, course.id), /管理权限/);
       assert.ok(

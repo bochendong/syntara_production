@@ -1,7 +1,7 @@
 import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
 
-import type { NativeChatRequest } from './schema';
+import { workspaceReadSchema, type NativeChatRequest } from './schema';
 
 /** 和 apps/native/src/domain/teaching.ts 的 NativeLearningAction 同形。 */
 export interface NativeChatAction {
@@ -10,6 +10,7 @@ export interface NativeChatAction {
     | 'calendar.propose_add'
     | 'calendar.propose_update'
     | 'calendar.propose_delete'
+    | 'note.propose_write'
     | 'memory.propose_write'
     | 'practice.propose_generation';
   label: string;
@@ -36,6 +37,7 @@ export interface NativeChatProblemSelection {
 
 /** 这一轮里模型提出的卡片，回答结束后一起放进消息 metadata。 */
 export interface NativeChatProposals {
+  reads?: z.infer<typeof workspaceReadSchema>[];
   actions: NativeChatAction[];
   classroom: { title: string; reason: string } | null;
   problemSelection: NativeChatProblemSelection | null;
@@ -47,6 +49,8 @@ export function createNativeChatTools(
   input: NativeChatRequest,
   proposals: NativeChatProposals,
 ): ToolSet {
+  if (input.scope === 'general') return {};
+  const workspace = input.context.workspace;
   const nextId = () => `${input.requestId}:action:${proposals.actions.length + 1}`;
   const knownEventIds = new Set(input.context.calendar.map((event) => event.id));
   const problemsById = new Map(input.context.problems.map((problem) => [problem.id, problem]));
@@ -56,7 +60,7 @@ export function createNativeChatTools(
   const tools: ToolSet = {
     remember: tool({
       description:
-        '把一条学习结论记进这门课的学习记忆（一颗弹珠）。学生明说“记住…”时 explicit=true，直接保存；否则学生确认后保存。',
+        '把一条学习结论记进这门课的学习记忆（一颗弹珠）。学生明说“记住…”时 explicit=true。工作空间模式下始终等待学生确认。',
       inputSchema: z.object({
         kind: z
           .enum(['mistake', 'knowledge_gap', 'preference', 'reflection'])
@@ -101,7 +105,7 @@ export function createNativeChatTools(
           status: 'proposed',
           confirmation: 'required',
           payload: {
-            autoConfirm: explicit || undefined,
+            autoConfirm: (!workspace && explicit) || undefined,
             memory: {
               ...(existing ? { id: existing.id } : {}),
               kind,
@@ -168,6 +172,64 @@ export function createNativeChatTools(
       },
     }),
   };
+
+  if (workspace?.access === 'read') {
+    delete tools.remember;
+    delete tools.propose_calendar;
+  }
+  if (workspace && input.course.id) {
+    if (!workspace.results) {
+      tools.read_workspace = tool({
+        description:
+          '只读查阅当前课程。一次列全所需检索，每项一个短关键词，可跨文件夹。题库同时查本人作答和正误。不能读取其他用户或课程。',
+        inputSchema: z.object({ requests: z.array(workspaceReadSchema).min(1).max(4) }),
+        execute: async ({ requests }) => {
+          if (proposals.reads) return { ok: false };
+          const allowed = requests.filter(
+            ({ folder }) =>
+              input.surface !== 'phone' || !['题库', '错题本', '课堂'].includes(folder),
+          );
+          if (!allowed.length) return { ok: false, note: '本设备不可查阅这些资料。' };
+          proposals.reads = allowed;
+          return { ok: true };
+        },
+      });
+    }
+    if (workspace.access === 'confirm') {
+      tools.propose_note = tool({
+        description:
+          '学生要求整理到个人笔记时提议新建 Word 笔记，或追加到本轮已查阅的个人 Word 文档。只提交预览，学生确认才执行。',
+        inputSchema: z.object({
+          title: z.string().trim().min(1).max(80),
+          text: z.string().trim().min(1).max(4000).describe('要写入的完整纯文本，可换行'),
+          appendTo: z
+            .number()
+            .int()
+            .min(1)
+            .max(16)
+            .optional()
+            .describe('追加时必填，工作空间返回的来源序号；新建时省略'),
+        }),
+        execute: async ({ title, text, appendTo }) => {
+          if (proposals.actions.some((a) => a.kind === 'note.propose_write'))
+            return { ok: false, note: '每轮仅一条笔记提案。' };
+          const row = appendTo ? workspace.results?.[appendTo - 1] : undefined;
+          if (appendTo && (row?.folder !== '笔记' || !row.document || row.unavailable))
+            return { ok: false, note: '仅能追加到已查阅的个人 Word 笔记。' };
+          proposals.actions.push({
+            id: nextId(),
+            kind: 'note.propose_write',
+            status: 'proposed',
+            confirmation: 'required',
+            label: row ? '追加到「' + row.title + '」' : '新建笔记「' + title + '」',
+            summary: text.slice(0, 100),
+            payload: { courseId: input.course.id, title, text, document: row?.document },
+          });
+          return ACCEPTED;
+        },
+      });
+    }
+  }
 
   // 手机端不提供题库：根本不给模型这个工具。
   if (input.surface !== 'phone' && problemsById.size) {

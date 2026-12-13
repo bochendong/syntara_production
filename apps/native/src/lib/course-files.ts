@@ -1,0 +1,162 @@
+import type { NativeClassroomState, NativeClassroomSession } from '../data/platform-api-client';
+import type {
+  LocalConversation,
+  LocalNotebook,
+  LocalProblem,
+  LocalProblemAttempt,
+} from '../domain/models';
+import type { ProblemChatCard } from './problem-chat';
+
+export function studentSessions(courseId: string, state?: NativeClassroomState) {
+  if (!state) return [];
+  const records = new Map<string, NativeClassroomSession>();
+  for (const session of [...state.past, ...state.sessions]) {
+    if (session.courseId === courseId && session.joined) records.set(session.id, session);
+  }
+  return [...records.values()].sort((a, b) => b.startedAt - a.startedAt);
+}
+
+export function sessionProgress({ items }: NativeClassroomSession) {
+  const submitted = items.filter((item) => item.myAttempts > 0 || item.myStatus).length;
+  const passed = items.filter((item) => item.myStatus === 'passed').length;
+  return items.length ? `已作答 ${submitted}/${items.length} · 答对 ${passed} 题` : '暂无课堂练习';
+}
+
+// Put questions from the conversation first without adding hidden bank items.
+export function courseQuestions(bank: LocalProblem[], references: ProblemChatCard[]) {
+  const byId = new Map(bank.map((item) => [item.id, item]));
+  const questions: ProblemChatCard[] = [];
+  for (const ref of references) {
+    if (byId.delete(ref.id)) questions.push(ref);
+  }
+  return [...questions, ...byId.values()];
+}
+
+export const folders = ['讲义', '笔记', '题库', '记忆', '课堂'] as const;
+export type LocalFolderId = `local:${string}`;
+export type CourseFolder = (typeof folders)[number] | LocalFolderId;
+export type LocalFolder = { id: LocalFolderId; name: string; parent: CourseFolder | null };
+// Only 笔记 and the personal folders below it hold editable workspace files.
+export const workspaceFolders = [...folders, '聊天'] as const;
+export const bankFolders = ['题目', '错题本'] as const;
+export type WorkspaceFolder = CourseFolder | '聊天' | (typeof bankFolders)[number];
+
+export function isLocalFolder(id: WorkspaceFolder | null): id is LocalFolderId {
+  return !!id && id.startsWith('local:');
+}
+
+export function folderTrail(id: WorkspaceFolder | null, local: LocalFolder[]) {
+  const trail: { id: WorkspaceFolder; name: string }[] = [];
+  while (id) {
+    if (!isLocalFolder(id)) {
+      trail.unshift({ id, name: id });
+      if (bankFolders.some((page) => page === id)) trail.unshift({ id: '题库', name: '题库' });
+      break;
+    }
+    const row = local.find((item) => item.id === id);
+    if (!row || trail.length >= local.length) break;
+    trail.unshift(row);
+    id = row.parent;
+  }
+  return trail;
+}
+
+export function isNoteFolder(id: WorkspaceFolder | null): id is '笔记' | LocalFolderId {
+  return id === '笔记' || isLocalFolder(id);
+}
+
+// Before notebooks were separated, personal files could be saved anywhere.
+// Project their old locations into 笔记 without rewriting the user's stored bytes.
+export function personalFolder(id?: CourseFolder | null): '笔记' | LocalFolderId {
+  return id && isLocalFolder(id) ? id : '笔记';
+}
+
+export function splitCourseNotebooks(
+  courseId: string,
+  notebooks: LocalNotebook[],
+  privateIds: string[],
+) {
+  const mine = new Set(privateIds);
+  const handouts: LocalNotebook[] = [];
+  const notes: LocalNotebook[] = [];
+  for (const item of notebooks) {
+    if (item.courseId === courseId) (mine.has(item.id) ? notes : handouts).push(item);
+  }
+  return { handouts, notes };
+}
+
+export function studentAnswers(problemId: string, attempts: LocalProblemAttempt[], resetAt = 0) {
+  return attempts
+    .filter(
+      (item) =>
+        item.problemId === problemId &&
+        item.createdAt > resetAt &&
+        (item.kind === 'answer' || item.kind === 'submit') &&
+        !item.result?.event,
+    )
+    .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id));
+}
+
+export function saveLocations(local: LocalFolder[]) {
+  const entries: { id: CourseFolder; name: string }[] = [{ id: '笔记', name: '笔记' }];
+  for (const { id } of local) {
+    const trail = folderTrail(id, local);
+    if (trail[0]?.id !== '笔记') continue;
+    entries.push({
+      id,
+      name: trail.map((part) => part.name).join(' / '),
+    });
+  }
+  return entries;
+}
+
+export type WorkspaceFileKind = 'doc' | 'ink';
+
+export function documentFilename(label: string, kind: WorkspaceFileKind) {
+  if (kind === 'doc') return wordFilename(label);
+  return label.trim().replace(/[\\/:*?"<>|]/g, '-') || '未命名手写笔记';
+}
+
+export function copyFilename(name: string, taken: string[], kind: WorkspaceFileKind = 'doc') {
+  const stem = kind === 'ink' ? name : name.replace(/\.docx$/i, '');
+  const names = new Set(taken.map((item) => item.toLowerCase()));
+  for (let i = 1; ; i++) {
+    const suffix = i === 1 ? ' 副本' : ' 副本 ' + i;
+    const candidate = stem.slice(0, 90 - suffix.length) + suffix + (kind === 'doc' ? '.docx' : '');
+    if (!names.has(candidate.toLowerCase())) return candidate;
+  }
+}
+export type FolderHistory = { entries: (WorkspaceFolder | null)[]; index: number };
+
+export function courseChats(courseId: string, conversations: LocalConversation[], query: string) {
+  const term = query.normalize('NFKC').trim().toLocaleLowerCase();
+  return conversations
+    .filter(
+      (chat) =>
+        chat.courseId === courseId &&
+        (!term ||
+          (chat.title.trim() || '未命名聊天').normalize('NFKC').toLocaleLowerCase().includes(term)),
+    )
+    .sort((a, b) => b.updatedAt - a.updatedAt || b.createdAt - a.createdAt);
+}
+
+export function visitFolder(history: FolderHistory, folder: WorkspaceFolder | null): FolderHistory {
+  if (history.entries[history.index] === folder) return history;
+  const entries = history.entries.slice(0, history.index + 1);
+  entries.push(folder);
+  return { entries, index: entries.length - 1 };
+}
+
+export function moveFolder(history: FolderHistory, step: -1 | 1): FolderHistory {
+  const index = history.index + step;
+  return index < 0 || index >= history.entries.length ? history : { ...history, index };
+}
+
+export function wordFilename(label: string) {
+  return (
+    (label
+      .trim()
+      .replace(/[\\/:*?"<>|]/g, '-')
+      .replace(/\.docx$/i, '') || '未命名文档') + '.docx'
+  );
+}

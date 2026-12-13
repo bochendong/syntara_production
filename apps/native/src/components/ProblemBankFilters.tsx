@@ -209,6 +209,7 @@ function FilterSheet({
 }
 
 export function ProblemBankFilters({
+  inHeader = false,
   groups,
   values,
   query,
@@ -220,6 +221,7 @@ export function ProblemBankFilters({
   onUploadFiles,
   onUpload,
 }: {
+  inHeader?: boolean;
   groups: BankFilterGroup[];
   values: BankFilterValues;
   query: string;
@@ -238,38 +240,43 @@ export function ProblemBankFilters({
     Number(values.difficulty !== 'all') +
     Number(values.type !== 'all');
   return (
-    <div className="pb-filter-bar">
-      <label className="pb-search">
-        <Search size={17} aria-hidden />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          aria-label="搜索题目、章节或知识点"
-          placeholder="搜索题目、章节或知识点"
-        />
-        {query ? (
-          <button type="button" aria-label="清空搜索" onClick={() => onQueryChange('')}>
-            <X size={14} />
-          </button>
-        ) : null}
-      </label>
-      <div className="pb-filter-desktop">
-        {groups.map((group) => (
-          <FilterSelect
-            key={group.key}
-            group={group}
-            value={values[group.key]}
-            onChange={(value) => onChange({ ...values, [group.key]: value })}
-          />
-        ))}
-      </div>
+    <div className={inHeader ? 'cf-pill cf-bank-actions' : 'pb-filter-bar'}>
+      {!inHeader && (
+        <>
+          <label className="pb-search">
+            <Search size={17} aria-hidden />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              aria-label="搜索题目、章节或知识点"
+              placeholder="搜索题目、章节或知识点"
+            />
+            {query ? (
+              <button type="button" aria-label="清空搜索" onClick={() => onQueryChange('')}>
+                <X size={14} />
+              </button>
+            ) : null}
+          </label>
+          <div className="pb-filter-desktop">
+            {groups.map((group) => (
+              <FilterSelect
+                key={group.key}
+                group={group}
+                value={values[group.key]}
+                onChange={(value) => onChange({ ...values, [group.key]: value })}
+              />
+            ))}
+          </div>
+        </>
+      )}
       <button
         ref={sheetTriggerRef}
         type="button"
         className={`pb-filter-mobile${count ? ' has-selection' : ''}`}
         aria-haspopup="dialog"
         aria-expanded={sheetOpen}
+        title="筛选"
         aria-label={count ? `筛选，已选 ${count} 项` : '筛选'}
         onClick={() => setSheetOpen(true)}
       >

@@ -1,0 +1,47 @@
+.chat-header-start {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-header-start > button {
+  flex-shrink: 0;
+}
+
+.conversation-workspace:has(> .chat-aurora) {
+  isolation: isolate;
+}
+
+.chat-aurora {
+  position: absolute;
+  z-index: 0;
+  inset: var(--phone-header-height, 64px) 0 0;
+  width: 100%;
+  height: calc(100% - var(--phone-header-height, 64px));
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 54% 25% at 12% 9%, #91ddff3d, transparent),
+    radial-gradient(ellipse 52% 28% at 73% 0%, #c5b5ff42, transparent),
+    radial-gradient(ellipse 56% 26% at 88% 95%, #92dfff38, transparent),
+    radial-gradient(ellipse 48% 25% at 30% 100%, #bcb5ff40, transparent);
+}
+
+.app-chat-surface[inert] .chat-aurora,
+.conversation-workspace[inert] > .chat-aurora {
+  display: none;
+}
+
+.chat-aurora ~ .conversation-content {
+  z-index: 1;
+}
+
+.conversation-workspace:has(.conversation-composer textarea:not(:placeholder-shown))
+  > .chat-aurora {
+  opacity: 0.48;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-aurora {
+    transition: opacity 400ms ease;
+  }
+}

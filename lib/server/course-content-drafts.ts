@@ -6,6 +6,7 @@ import {
   CourseAdmissionError,
   lockAdmissionCourse,
   requireCourseManagement,
+  requireCourseMaterialWriter,
 } from './course-admissions';
 import { notebookProblemImportDraftSchema } from '@/lib/problem-bank/schema';
 import {
@@ -106,7 +107,7 @@ export async function stageContent(
   expectedUpdatedAt?: number,
 ) {
   await lockAdmissionCourse(db, courseId);
-  const course = await draftAuthority(db, userId, courseId);
+  const course = await requireCourseMaterialWriter(db, userId, courseId);
   const previous = id
     ? (await contentDrafts(db, courseId)).find((row) => row.kind === kind && row.targetId === id)
     : undefined;
@@ -423,7 +424,7 @@ export async function undoContentDraft(
   id: string,
 ) {
   await lockAdmissionCourse(db, courseId);
-  await draftAuthority(db, userId, courseId);
+  await requireCourseMaterialWriter(db, userId, courseId);
   await db.$executeRaw`DELETE FROM "CourseContentDraft" WHERE "courseId"=${courseId} AND "kind"=${kind} AND "targetId"=${id}`;
 }
 

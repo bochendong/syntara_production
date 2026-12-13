@@ -1,4 +1,5 @@
 .native-global-page {
+  --global-content-width: 1120px;
   position: absolute;
   z-index: 90;
   inset: 0;
@@ -9,9 +10,49 @@
 }
 
 .native-global-page .phone-page-scroll > * {
-  max-width: 1120px;
+  max-width: var(--global-content-width);
   margin-right: auto;
   margin-left: auto;
+}
+
+/* The back button stays fixed while the large title scrolls away. Give both
+   the same content column and reserve 44px + 12px for the button and gap. */
+.has-global-navigation
+  > .native-global-page
+  > .phone-page-large:first-child:has(
+    .phone-large-head-aligned,
+    .tp-teaching-head,
+    .phone-calendar-head
+  )
+  > .phone-page-header {
+  padding-inline: max(16px, (100% - var(--global-content-width)) / 2);
+}
+
+.has-global-navigation
+  > .native-global-page
+  > .phone-page-large:first-child
+  :is(.phone-large-head-aligned, .tp-teaching-head, .phone-calendar-head) {
+  flex-shrink: 0;
+  padding-top: 0;
+  padding-left: 56px;
+}
+
+.has-global-navigation > .native-global-page .tp-head > .tp-course-card-publish {
+  margin-left: auto;
+}
+
+.has-global-navigation > .native-global-page .phone-calendar-head {
+  width: 100%;
+}
+
+.has-global-navigation > .native-global-page .phone-calendar-title {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.has-global-navigation > .native-global-page .phone-calendar-title small {
+  line-height: 1.2;
 }
 
 .native-global-page .phone-calendar-layout {

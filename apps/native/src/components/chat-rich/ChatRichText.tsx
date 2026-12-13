@@ -17,6 +17,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
+import type { NativeTeachingEvidence } from '../../domain/teaching';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { marbleImages, memoryMarble } from '../../lib/learning-action-marbles';
 import { renderProblemRichTextHtml } from '../problem-bank/problem-rich-text';
@@ -38,6 +39,7 @@ export interface ChatRichMemory {
 }
 
 interface RichRefs {
+  workspace: NativeTeachingEvidence[];
   sources: ChatRichSource[];
   memories: ChatRichMemory[];
 }
@@ -197,13 +199,37 @@ function memoryChips(html: string, memories: ChatRichMemory[]): string {
   });
 }
 
+function workspaceLabel(item: NativeTeachingEvidence) {
+  return String(item.metadata?.workspaceFolder) + ' · ' + (item.title || '打开资料');
+}
+function workspaceChips(html: string, sources: NativeTeachingEvidence[]) {
+  return html.replace(/@@SYNWORK(\d{1,2})@@/g, (_, number: string) => {
+    const index = sources.findIndex((row) => row.metadata?.workspaceNumber === Number(number));
+    if (index < 0) return '';
+    const label = escapeAttr(workspaceLabel(sources[index]));
+    return (
+      '<button type="button" class="chat-cite chat-workspace-cite" data-workspace-index="' +
+      index +
+      '" title="' +
+      label +
+      '"><span class="chat-cite-text">' +
+      label +
+      '</span></button>'
+    );
+  });
+}
+
 function renderMarkdown(text: string, refs: RichRefs): string {
   const marked = text
+    .replace(/\[\^w(\d{1,2})\]/g, '@@SYNWORK$1@@')
     .replace(/\[\^m(\d{1,2})\]/g, '@@SYNMEM$1@@')
     .replace(/\[\^(\d{1,2})\]/g, '@@SYNCITE$1@@');
-  return memoryChips(
-    citationChips(badgeCells(renderProblemRichTextHtml(marked)), refs.sources),
-    refs.memories,
+  return workspaceChips(
+    memoryChips(
+      citationChips(badgeCells(renderProblemRichTextHtml(marked)), refs.sources),
+      refs.memories,
+    ),
+    refs.workspace,
   );
 }
 
@@ -263,6 +289,7 @@ function Callout({
   );
 }
 
+const NO_WORKSPACE: NativeTeachingEvidence[] = [];
 const NO_SOURCES: ChatRichSource[] = [];
 const NO_MEMORIES: ChatRichMemory[] = [];
 
@@ -272,19 +299,36 @@ const NO_MEMORIES: ChatRichMemory[] = [];
  */
 export const ChatRichText = memo(function ChatRichText({
   text,
+  workspace = NO_WORKSPACE,
+  onOpenWorkspace,
   sources = NO_SOURCES,
   memories = NO_MEMORIES,
   onOpenSource,
   onOpenMemory,
 }: {
   text: string;
+  workspace?: NativeTeachingEvidence[];
+  onOpenWorkspace?: (item: NativeTeachingEvidence) => void;
   sources?: ChatRichSource[];
   memories?: ChatRichMemory[];
   onOpenSource?: (source: ChatRichSource) => void;
   onOpenMemory?: (memory: ChatRichMemory) => void;
 }) {
   const segments = useMemo(() => splitSegments(text), [text]);
-  const refs = useMemo(() => ({ sources, memories }), [sources, memories]);
+  const refs = useMemo(() => ({ sources, memories, workspace }), [sources, memories, workspace]);
+  const hasInline = workspace.some(
+    (item) =>
+      item.metadata?.workspaceNumber && text.includes('[^w' + item.metadata.workspaceNumber + ']'),
+  );
+  const fallback = hasInline
+    ? []
+    : workspace.filter(
+        (item, index) =>
+          workspace.findIndex(
+            (other) =>
+              workspaceLabel(other) === workspaceLabel(item) && other.sourceId === item.sourceId,
+          ) === index,
+      );
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
     // 回答里的链接交给系统浏览器打开，别把 App 自己的 WebView 跳走。
     const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
@@ -292,6 +336,12 @@ export const ChatRichText = memo(function ChatRichText({
       event.preventDefault();
       if ('__TAURI_INTERNALS__' in window) void openUrl(link.href).catch(() => undefined);
       else window.open(link.href, '_blank', 'noopener');
+      return;
+    }
+    const ref = (event.target as HTMLElement).closest<HTMLElement>('[data-workspace-index]');
+    if (ref) {
+      const item = workspace[Number(ref.dataset.workspaceIndex)];
+      if (item) onOpenWorkspace?.(item);
       return;
     }
     const memoryChip = (event.target as HTMLElement).closest<HTMLElement>('[data-memory]');
@@ -331,6 +381,21 @@ export const ChatRichText = memo(function ChatRichText({
             refs={refs}
           />
         ),
+      )}
+      {fallback.length > 0 && (
+        <div className="chat-workspace-links">
+          {fallback.map((item, index) => (
+            <button
+              type="button"
+              key={index}
+              onClick={() => onOpenWorkspace?.(item)}
+              className="chat-cite chat-workspace-cite"
+              title={workspaceLabel(item)}
+            >
+              <span className="chat-cite-text">{workspaceLabel(item)}</span>
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

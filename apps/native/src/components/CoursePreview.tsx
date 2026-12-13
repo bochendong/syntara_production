@@ -1,0 +1,363 @@
+import {
+  Activity,
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CodeXml,
+  Copy,
+  Download,
+  List,
+} from 'lucide-react';
+import type { WorkspaceAccess } from '../ai/types';
+import { getLocalRepository } from '../data/repository';
+import { loadNotebookForReading } from '../data/course-sync';
+import type { LocalNotebook, LocalNotebookDocument, LocalProblem } from '../domain/models';
+import { assetResolver, MarkdownBlock, NotebookPageView } from './LocalResourceViewer';
+import { ChatProblemPeek } from './problem-bank/ChatProblemPeek';
+import { refreshCourseLayers } from '../lib/course-layers';
+import { CourseFiles, type CourseFilesProps } from './CourseFiles';
+import { WorkspaceFrame, type Source } from './WorkspaceFrame';
+import './course-preview.css';
+
+const WorkspaceAnswers = lazy(() => import('./WorkspaceAnswers'));
+const InkEditor = lazy(() => import('./InkEditor'));
+const WordEditor = lazy(() => import('./WordEditor'));
+const PdfPreview = lazy(() => import('./PdfPreview'));
+
+export { useCoursePreview, type Preview } from './WorkspaceFrame';
+
+export function CoursePreview({
+  onRead,
+  agentAccess,
+  onAgentAccess,
+  compact,
+  onQuote,
+  problemBank,
+  ...files
+}: CourseFilesProps & {
+  problemBank: ReactNode;
+  agentAccess: WorkspaceAccess;
+  onAgentAccess: (value: WorkspaceAccess) => void;
+  onRead: (note: LocalNotebook) => void;
+  compact: boolean;
+  onQuote: (name: string, text: string) => boolean;
+}) {
+  const {
+    preview,
+    wordScope,
+    workspace: { course: currentCourse, problems },
+  } = files;
+  const course = currentCourse.courseCode || currentCourse.name;
+  const { tabs, active, browse } = preview;
+  const inBank = Boolean(preview.bankPage);
+  useEffect(() => {
+    if (files.layered && preview.shown && !active && !inBank) {
+      void refreshCourseLayers(currentCourse.id).catch(() => undefined);
+    }
+  }, [files.layered, currentCourse.id, preview.shown, active, inBank]);
+  return (
+    <WorkspaceFrame
+      preview={preview}
+      compact={compact}
+      agentAccess={agentAccess}
+      onAgentAccess={onAgentAccess}
+    >
+      {/* Preserve the current list, scroll position and expanded records across file tabs.
+          Re-entering the workspace also restarts its local document query. */}
+      <Activity mode={active || !preview.shown ? 'hidden' : 'visible'}>
+        {inBank ? problemBank : <CourseFiles {...files} />}
+      </Activity>
+      {tabs.map((tab) => {
+        const Editor = tab.kind === 'ink' ? InkEditor : WordEditor;
+        return (
+          <div className="cp-document" key={tab.id} hidden={tab.id !== active}>
+            {tab.kind === 'doc' || tab.kind === 'ink' ? (
+              <Suspense fallback={<p role="status">正在加载编辑器…</p>}>
+                <Editor
+                  id={tab.id}
+                  name={tab.name}
+                  file={tab.file}
+                  wordScope={wordScope}
+                  courseName={course}
+                  initialFolder={tab.initialFolder}
+                  onSaved={preview.navigate}
+                  active={preview.shown && active === tab.id}
+                  dirty={preview.dirty.has(tab.id)}
+                  onDirty={preview.markDirty}
+                  onRename={preview.rename}
+                  onQuote={onQuote}
+                />
+              </Suspense>
+            ) : (
+              <DocumentView
+                active={preview.shown && active === tab.id}
+                source={tab}
+                course={course}
+                onRead={onRead}
+                browse={browse}
+                problem={
+                  tab.kind === 'problem'
+                    ? problems.find(
+                        (item) => item.id === tab.problemId && item.courseId === currentCourse.id,
+                      )
+                    : undefined
+                }
+              />
+            )}
+          </div>
+        );
+      })}
+    </WorkspaceFrame>
+  );
+}
+
+function DocumentView({
+  active,
+  source,
+  problem,
+  course,
+  onRead,
+  browse,
+}: {
+  active: boolean;
+  source: Source;
+  problem?: LocalProblem;
+  course: string;
+  onRead: (note: LocalNotebook) => void;
+  browse: () => void;
+}) {
+  const [note, setNote] = useState<LocalNotebookDocument>();
+  const [text, setText] = useState<string>();
+  const [error, setError] = useState('');
+  const [answers, setAnswers] = useState(false);
+  const [page, setPage] = useState(0);
+  const [raw, setRaw] = useState(false);
+  const [zoom, setZoom] = useState(100);
+  const [copyStatus, setCopyStatus] = useState('');
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      if (source.kind === 'note') {
+        const document = await loadNotebookForReading(await getLocalRepository(), source.id);
+        if (!document) throw new Error();
+        if (!cancelled) setNote(document);
+      } else if (source.kind === 'text') {
+        const result = await source.file.text();
+        if (!cancelled) setText(result);
+      }
+    }
+    load().catch(() => {
+      if (!cancelled) setError('无法读取资料，请关闭后重新打开。');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [source]);
+  useEffect(() => {
+    if (!copyStatus) return;
+    const timer = setTimeout(() => setCopyStatus(''), 1800);
+    return () => clearTimeout(timer);
+  }, [copyStatus]);
+  const resolve = useMemo(() => assetResolver(note?.assets ?? []), [note]);
+  const entries =
+    note?.notebook.kind === 'markdown' && note.markdownSections.length
+      ? note.markdownSections
+      : (note?.pages ?? []);
+  const entry = entries[page];
+  const content = entry && 'markdown' in entry ? entry.markdown : text;
+  const markdown = source.kind === 'note' || /\.(md|markdown)$/i.test(source.name);
+  const changePage = (index: number) => {
+    setPage(index);
+    scroll.current?.scrollTo(0, 0);
+  };
+  const toggle = raw ? '查看预览' : '查看源代码';
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(content ?? '');
+      setCopyStatus('已复制');
+    } catch {
+      setCopyStatus('复制失败');
+    }
+  };
+  return (
+    <>
+      <div className="cp-tools">
+        <button
+          type="button"
+          className="cp-path"
+          title={source.kind === 'problem' ? source.title : source.name}
+          onClick={browse}
+        >
+          <span>{source.kind === 'pdf' || source.kind === 'text' ? '文件' : course}</span>
+          <span>/</span>
+          <strong>{source.kind === 'problem' ? source.series || '原题' : source.name}</strong>
+        </button>
+        {source.kind === 'problem' && problem && (
+          <div role="group" aria-label="题库内容" className="cp-question-switch">
+            {['题面', '我的回答'].map((label, index) => (
+              <button
+                type="button"
+                key={label}
+                aria-pressed={answers === (index === 1)}
+                onClick={() => {
+                  setAnswers(index === 1);
+                  scroll.current?.scrollTo(0, 0);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {content !== undefined && markdown && (
+          <button
+            type="button"
+            title={toggle}
+            aria-label={toggle}
+            onClick={() => {
+              setRaw(!raw);
+              scroll.current?.scrollTo(0, 0);
+            }}
+          >
+            <CodeXml />
+            <span>{toggle}</span>
+          </button>
+        )}
+        <label className="cp-scale">
+          {zoom}%<ChevronDown size={13} />
+          <select
+            aria-label="缩放"
+            value={zoom}
+            onChange={(event) => setZoom(Number(event.target.value))}
+          >
+            {[75, 90, 100, 110, 125, 150, 175, 200].map((n) => (
+              <option key={n} value={n}>
+                {n}%
+              </option>
+            ))}
+          </select>
+        </label>
+        {note && (
+          <button
+            type="button"
+            title="打开笔记阅读器"
+            aria-label="打开笔记阅读器"
+            onClick={() => onRead(note.notebook)}
+          >
+            <BookOpen />
+            <span>打开</span>
+          </button>
+        )}
+        {(source.kind === 'text' || source.kind === 'pdf') && (
+          <button
+            type="button"
+            title="下载原文件"
+            aria-label="下载原文件"
+            onClick={() => {
+              const link = document.createElement('a');
+              link.href = URL.createObjectURL(source.file);
+              link.download = source.name;
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+            }}
+          >
+            <Download />
+          </button>
+        )}
+        {content !== undefined && (
+          <button type="button" title="复制文本" aria-label="复制文本" onClick={copy}>
+            {copyStatus === '已复制' ? <Check /> : <Copy />}
+          </button>
+        )}
+        {copyStatus && <small role="status">{copyStatus}</small>}
+      </div>
+      {entries.length > 1 && (
+        <div className="cp-chapters">
+          <button
+            type="button"
+            aria-label="上一节"
+            disabled={!page}
+            onClick={() => changePage(page - 1)}
+          >
+            <ChevronLeft />
+          </button>
+          <label>
+            <List />
+            <span>{entry.title}</span>
+            <small>
+              {page + 1} / {entries.length}
+            </small>
+            <select
+              aria-label="切换章节"
+              value={page}
+              onChange={(event) => changePage(Number(event.target.value))}
+            >
+              {entries.map((item, index) => (
+                <option key={item.id} value={index}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            aria-label="下一节"
+            disabled={page === entries.length - 1}
+            onClick={() => changePage(page + 1)}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+      )}
+      {source.kind === 'pdf' ? (
+        <Suspense fallback={<p role="status">正在加载 PDF…</p>}>
+          <PdfPreview file={source.file} zoom={zoom} />
+        </Suspense>
+      ) : (
+        <div className="cp-scroll" ref={scroll}>
+          <article style={{ zoom: zoom / 100 }}>
+            {source.kind === 'problem' ? (
+              answers && problem ? (
+                active && (
+                  <Suspense fallback={<p role="status">正在读取回答…</p>}>
+                    <WorkspaceAnswers key={problem.id} problem={problem} />
+                  </Suspense>
+                )
+              ) : (
+                <ChatProblemPeek title={source.name} problem={problem ?? null} />
+              )
+            ) : error ? (
+              <p role="alert">{error}</p>
+            ) : content !== undefined ? (
+              raw || !markdown ? (
+                <pre>{content}</pre>
+              ) : (
+                <MarkdownBlock markdown={content} resolveAsset={resolve} />
+              )
+            ) : note ? (
+              entry && !('markdown' in entry) ? (
+                <NotebookPageView page={entry} document={note} resolveAsset={resolve} />
+              ) : (
+                <p>暂无内容</p>
+              )
+            ) : (
+              <p role="status">正在读取资料…</p>
+            )}
+          </article>
+        </div>
+      )}
+    </>
+  );
+}

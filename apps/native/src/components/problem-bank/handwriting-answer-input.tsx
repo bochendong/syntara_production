@@ -72,14 +72,15 @@ export function HandwritingAnswerInput({ children, handwriting = false, ...props
   );
 }
 
-function HandwritingPanel({
+export function HandwritingPanel({
+  label = '手写作答面板',
   page,
   redoStrokes,
   disabled,
   onPageChange,
   onWritingChange,
   writing,
-}: HandwritingPageEditorProps) {
+}: HandwritingPageEditorProps & { label?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const eraserCursor = useRef<HTMLDivElement>(null);
   const eraserPosition = useRef<{ x: number; y: number } | null>(null);
@@ -233,7 +234,7 @@ function HandwritingPanel({
     <section
       ref={panelRef}
       className="ink-panel"
-      aria-label="手写作答面板"
+      aria-label={label}
       onKeyDown={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.preventDefault()}
     >

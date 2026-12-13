@@ -505,7 +505,7 @@ function GuidedCoach({ userId }: { userId: string }) {
                             selector: '.course-tools-menu:has([data-onboarding="tool-materials"])',
                             text: compact
                               ? '课程的上传、笔记、学习进度、记忆球和课堂都在这里。以后点顶部的课程名，就能打开这个菜单。'
-                              : '这里可以打开上传、笔记、学习进度、课堂和题库，最下面是删除课程。记忆在顶部标签中；删除课程会先要求确认。',
+                              : '这里可以打开上传、笔记、学习进度、学习记忆、课堂和题库。最下方的「删除课程」会先要求确认。',
                           },
                           {
                             selector: compact
@@ -530,14 +530,6 @@ function GuidedCoach({ userId }: { userId: string }) {
                               selector: '.phone-memory-layout',
                               text: '这里有五颗预置示例记忆球。按颜色筛选，或点击珠子查看错题、薄弱点、偏好、反思和学习状态；这些样例不是你的真实学习记录。',
                             },
-                            ...(!compact
-                              ? [
-                                  {
-                                    selector: '[data-onboarding="learning-tab-memory"]',
-                                    text: '点击顶部的「记忆」，查看演示课程的五种颜色示例记忆球。',
-                                  },
-                                ]
-                              : []),
                             {
                               selector: '.learning-float-row[data-tool="memory"]',
                               text: '点击「学习记忆」，看看演示课程里的记忆球。',
@@ -549,10 +541,10 @@ function GuidedCoach({ userId }: { userId: string }) {
                             {
                               selector: compact
                                 ? COURSE_TITLE
-                                : `${addedCourseHeading()} button[title="新聊天"]`,
+                                : `${addedCourseHeading()} button[title="学习工具"]`,
                               text: compact
                                 ? '点击顶部课程名，再选「学习记忆」。'
-                                : '先打开这门课的新聊天，再点击顶部的「记忆」。',
+                                : '点击课程旁的「⋯」，再选「学习记忆」。',
                             },
                           ]
                         : step === 'ask'

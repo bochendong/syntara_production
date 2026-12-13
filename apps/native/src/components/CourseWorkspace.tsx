@@ -40,8 +40,10 @@ import {
   LockKeyhole,
   FileQuestion,
   FolderUp,
+  FolderOpen,
   Menu,
   PanelLeft,
+  PanelRight,
   MessageCircle,
   PanelLeftClose,
   Plus,
@@ -81,7 +83,7 @@ import {
 import { ChatScopePicker } from './ChatScopePicker';
 import { useChatWorkspaceShell, usePublishChatSidebar } from './ChatWorkspaceShell';
 import { CourseToolsMenu, GlassMenu } from './CourseToolsMenu';
-import { ChatOceanBackground } from './ChatOcean';
+import { ChatAurora } from './ChatAurora';
 import './empty-chat-layout.css';
 import { CourseMaterialsPage, type CourseMaterialKind } from './CourseMaterialsPage';
 import { VoiceInputButton } from './VoiceInputButton';
@@ -90,7 +92,9 @@ import type { CourseLearningPage, CourseOpenTarget } from '../lib/native-launch'
 import { useRecentChats } from '../lib/use-recent-chats';
 import {
   problemChatCard,
+  problemChatTitle,
   type ProblemChatAttachment,
+  type ProblemChatCard,
   type ProblemChatRequest,
 } from '../lib/problem-chat';
 import {
@@ -99,7 +103,6 @@ import {
   type ProblemCoachMove,
 } from '../../../../lib/problem-bank/problem-coach';
 import { problemCoachText } from './problem-bank/ProblemAiCoach';
-import { ChatProblemPeek } from './problem-bank/ChatProblemPeek';
 import './problem-chat-card.css';
 import type { RecentChat } from '../data/recent-chats';
 import {
@@ -114,6 +117,21 @@ import {
 } from '../data/native-auth';
 import { streamNativeChat, detectChatSurface } from '../ai/chat';
 import { buildNativeChatContext } from '../ai/context';
+import { readWorkspace, visibleWorkspace } from '../ai/workspace';
+import type { WorkspaceAccess } from '../ai/types';
+import { readCourseLayers } from '../lib/course-layers';
+import { bankResetTimes } from '../data/problem-bank-round';
+import { getNativeNotebook, getNativeProblemAttempts } from '../data/platform-api-client';
+import { mergeSyncedProblemAttempts } from '../data/problem-sync';
+import {
+  studentAnswers,
+  studentSessions,
+  workspaceFolders,
+  bankFolders,
+} from '../lib/course-files';
+import { openSavedFile } from './CourseFiles';
+import { listWorkspaceFiles } from '../data/workspace-files';
+import type { NativeTeachingEvidence } from '../domain/teaching';
 import {
   getAiSettings,
   parseSyllabusDocument,
@@ -183,6 +201,8 @@ import {
   type PersistedMiniLectureDeck,
   type RuntimeMiniLectureDeck,
 } from '../domain/learning-experiences';
+import type { StudentRecords } from './CourseFiles';
+import { CoursePreview, useCoursePreview } from './CoursePreview';
 import { LocalResourceViewer, type LocalResourceDocument } from './LocalResourceViewer';
 import { PendingCourseApplications } from './PendingCourseApplications';
 import {
@@ -313,16 +333,38 @@ type PlatformAiAccess = {
   message: string;
 };
 
+function readAgentAccess(key: string): WorkspaceAccess {
+  try {
+    return localStorage.getItem(key) === 'read' ? 'read' : 'confirm';
+  } catch {
+    return 'read';
+  }
+}
+function isWorkspaceWrite(kind: string) {
+  return (
+    kind === 'memory.propose_write' ||
+    kind === 'note.propose_write' ||
+    kind.startsWith('calendar.propose_')
+  );
+}
 function ChatMessageContent({
   message,
+  attachments,
+  onPreview,
   onOpenNotebookId,
+  onOpenWorkspace,
   onOpenMemoryId,
-  findProblem,
+  activeQuestionId,
+  onToggleQuestion,
 }: {
   message: LocalMessage;
+  attachments?: PendingChatFile[];
+  onPreview?: (file: PendingChatFile) => void;
+  onOpenWorkspace: (item: NativeTeachingEvidence) => void;
   onOpenNotebookId?: (notebookId: string) => void;
   onOpenMemoryId?: (memoryId: string) => void;
-  findProblem?: (id: string) => LocalProblem | undefined;
+  activeQuestionId: string | null;
+  onToggleQuestion: (card: ProblemChatCard) => void;
 }) {
   if (message.role === 'user') {
     const images = chatImageThumbnails(message.metadata);
@@ -333,8 +375,8 @@ function ChatMessageContent({
         {problemCard ? (
           <ProblemChatCardChip
             title={problemCard.title}
-            problemId={problemCard.id}
-            findProblem={findProblem}
+            active={activeQuestionId === problemCard.id}
+            onClick={() => onToggleQuestion(problemCard)}
           />
         ) : null}
         {images.length ? (
@@ -347,7 +389,17 @@ function ChatMessageContent({
         {files.length ? (
           <div className="chat-message-files">
             {files.map((file, index) => (
-              <ChatFilePill key={index} name={file.name} kind={file.kind} size={file.size} />
+              <ChatFilePill
+                key={index}
+                name={file.name}
+                kind={file.kind}
+                size={file.size}
+                onPreview={
+                  attachments?.[index]?.name === file.name
+                    ? () => onPreview?.(attachments[index])
+                    : undefined
+                }
+              />
             ))}
           </div>
         ) : null}
@@ -359,6 +411,7 @@ function ChatMessageContent({
   return (
     <AssistantMessageContent
       message={message}
+      onOpenWorkspace={onOpenWorkspace}
       onOpenNotebookId={onOpenNotebookId}
       onOpenMemoryId={onOpenMemoryId}
     />
@@ -368,44 +421,31 @@ function ChatMessageContent({
 /** 用户消息附带的练习题。 */
 function ProblemChatCardChip({
   title,
-  problemId,
-  findProblem,
+  active,
+  onClick,
 }: {
   title: string;
-  problemId: string;
-  findProblem?: (id: string) => LocalProblem | undefined;
+  active: boolean;
+  onClick: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const body = (
-    <>
-      <img src={marbleImages.purple} alt="" />
-      <span className="problem-chat-card-text">
-        <small>
-          {findProblem ? (open ? '收起原题' : '正在做的题 · 点开看原题') : '正在做的题'}
-        </small>
-        <strong>{title}</strong>
-      </span>
-    </>
-  );
-  if (!findProblem)
-    return (
-      <span className="problem-chat-card" title={title}>
-        {body}
-      </span>
-    );
+  const action = active ? '收起原题' : '查看原题';
+  const { series, name } = problemChatTitle(title);
   return (
-    <div className="problem-chat-disclosure">
-      <button
-        type="button"
-        className="problem-chat-card"
-        aria-expanded={open}
-        aria-label={`${open ? '收起原题' : '看原题'} ${title}`}
-        onClick={() => setOpen((value) => !value)}
-      >
-        {body}
-      </button>
-      {open ? <ChatProblemPeek problem={findProblem(problemId) ?? null} /> : null}
-    </div>
+    <button
+      type="button"
+      className="problem-chat-card"
+      title={title}
+      aria-expanded={active}
+      aria-label={action + ' ' + title}
+      onClick={onClick}
+    >
+      <FileQuestion size={19} strokeWidth={1.65} aria-hidden />
+      <span className="problem-chat-card-text">
+        <strong>{name}</strong>
+        <small>{[series, active ? '正在预览' : '查看原题'].filter(Boolean).join(' · ')}</small>
+      </span>
+      <PanelRight size={16} strokeWidth={1.65} aria-hidden />
+    </button>
   );
 }
 
@@ -414,11 +454,13 @@ function ChatFilePill({
   name,
   kind,
   size,
+  onPreview,
   onRemove,
 }: {
   name: string;
   kind: ChatFileKind;
   size?: number;
+  onPreview?: () => void;
   onRemove?: () => void;
 }) {
   return (
@@ -430,6 +472,14 @@ function ChatFilePill({
         <strong>{name.replace(/\.[^.]+$/, '')}</strong>
         {size ? <small>{formatFileSize(size)}</small> : null}
       </span>
+      {onPreview && (kind === 'text' || kind === 'pdf' || kind === 'doc') ? (
+        <button
+          type="button"
+          className="cp-file-open"
+          aria-label={'预览 ' + name}
+          onClick={onPreview}
+        />
+      ) : null}
       {onRemove ? (
         <button type="button" onClick={onRemove} aria-label={`移除 ${name}`}>
           <X size={12} />
@@ -442,9 +492,11 @@ function ChatFilePill({
 function AssistantMessageContent({
   message,
   onOpenNotebookId,
+  onOpenWorkspace,
   onOpenMemoryId,
 }: {
   message: LocalMessage;
+  onOpenWorkspace: (item: NativeTeachingEvidence) => void;
   onOpenNotebookId?: (notebookId: string) => void;
   onOpenMemoryId?: (memoryId: string) => void;
 }) {
@@ -481,6 +533,10 @@ function AssistantMessageContent({
   return (
     <ChatRichText
       text={message.text}
+      workspace={evidence?.filter(
+        (row) => row.sourceType === 'source' && typeof row.metadata?.workspaceFolder === 'string',
+      )}
+      onOpenWorkspace={onOpenWorkspace}
       sources={sources}
       memories={memories}
       onOpenMemory={(memory) => onOpenMemoryId?.(memory.id)}
@@ -835,6 +891,8 @@ function errorMessage(cause: unknown): string {
 }
 
 type CourseWorkspaceProps = {
+  studentRecords?: StudentRecords;
+  accountId?: string | null;
   chatHomeRef?: Ref<() => void>;
   onProblemBankVisibilityChange?: (visible: boolean) => void;
   initialDraft?: string;
@@ -1107,26 +1165,41 @@ const FLOAT_CARD_GROUPS = [
 
 function LearningFloatSectionView({ section }: { section: LearningFloatSection }) {
   const { id, title, count, rows } = section;
+  const [all, setAll] = useState(false);
+  const expandable = id === 'sources' && rows.length > 3;
   return (
     <section className="is-context" data-section={id}>
       <div className="learning-float-section">
         <span>{title}</span>
         {count ? <small>{count}</small> : null}
       </div>
-      {rows.map(({ id: rowId, tool, icon, label, hint, open }) => (
+      {(expandable && !all ? rows.slice(0, 3) : rows).map(
+        ({ id: rowId, tool, icon: Icon, label, hint, open }) => (
+          <button
+            type="button"
+            key={rowId}
+            className="learning-float-row"
+            data-tool={tool}
+            onClick={open}
+            title={label}
+          >
+            <Icon size={16} strokeWidth={1.65} />
+            <span>{label}</span>
+            {hint ? <small>{hint}</small> : null}
+          </button>
+        ),
+      )}
+      {expandable && (
         <button
           type="button"
-          key={rowId}
           className="learning-float-row"
-          data-tool={tool}
-          onClick={open}
-          title={label}
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
         >
-          <LearningToolIcon tool={tool} fallback={icon} />
-          <span>{label}</span>
-          {hint ? <small>{hint}</small> : null}
+          <ChevronDown size={16} />
+          <span>{all ? '收起' : '查看全部'}</span>
         </button>
-      ))}
+      )}
     </section>
   );
 }
@@ -1184,7 +1257,7 @@ function LearningFloatCard({
                   data-marble-target={id === 'memory' ? '2' : undefined}
                   onClick={open}
                 >
-                  <LearningToolIcon tool={id} fallback={Icon} />
+                  <Icon size={16} strokeWidth={1.65} />
                   <span>{label}</span>
                   {count ? <small>{count}</small> : null}
                 </button>
@@ -2760,6 +2833,8 @@ function CourseToolsPanel({
 }
 
 export function CourseWorkspace({
+  studentRecords,
+  accountId,
   chatHomeRef,
   onProblemBankVisibilityChange,
   initialDraft = '',
@@ -2925,6 +3000,35 @@ export function CourseWorkspace({
     | 'problems'
     | null
   >(() => initialPage ?? readOpenPhonePage());
+  const preview = useCoursePreview();
+  const wordScope = JSON.stringify([accountId ?? null, workspace.course.id]);
+  const activeScope = useRef<string | null>(wordScope);
+  useLayoutEffect(() => {
+    activeScope.current = wordScope;
+    return () => {
+      activeScope.current = null;
+    };
+  }, [wordScope]);
+  const accessKey = 'syntara.workspace-agent.v1:' + wordScope;
+  const [accessByCourse, setAccessByCourse] = useState<Record<string, WorkspaceAccess>>({});
+  const agentAccess = accessByCourse[accessKey] ?? readAgentAccess(accessKey);
+  const setAgentAccess = (value: WorkspaceAccess) => {
+    setAccessByCourse((prev) => ({ ...prev, [accessKey]: value }));
+    try {
+      localStorage.setItem(accessKey, value);
+    } catch {
+      /* Keep the session preference. */
+    }
+  };
+  const { openNote, openAttachment, openQuestion } = preview;
+  const previewOpen = preview.shown && !phonePage;
+  const currentSource = previewOpen
+    ? preview.tabs.find((tab) => tab.id === preview.active)
+    : undefined;
+  const previewCoversChat = previewOpen && (compactLayout || preview.expanded);
+  const recentFiles = selectedConversationId
+    ? recentAttachmentsRef.current.get(selectedConversationId)
+    : undefined;
   const problemBankVisible = phonePage === 'problems';
   useLayoutEffect(() => {
     onProblemBankVisibilityChange?.(problemBankVisible);
@@ -3453,6 +3557,12 @@ export function CourseWorkspace({
   useRemoteConversationSearch(
     conversationSearchQuery,
     allConversationsOpen ? searchRemoteConversations : undefined,
+  );
+  useRemoteConversationSearch(
+    preview.query,
+    previewOpen && !preview.active && (!preview.folder || preview.folder === '聊天')
+      ? searchRemoteConversations
+      : undefined,
   );
 
   useEffect(() => {
@@ -4147,12 +4257,12 @@ export function CourseWorkspace({
   const openNotebookById = useCallback(
     (notebookId: string) => {
       const notebook = workspace.notebooks.find(({ id }) => id === notebookId);
-      if (notebook) void openNotebook(notebook);
+      if (notebook) openNote(notebook);
     },
-    [openNotebook, workspace.notebooks],
+    [openNote, workspace.notebooks],
   );
 
-  // iPad 和桌面使用学习标签展示题库；手机使用独立题库页面。
+  // 课程菜单打开独立题库，工作空间则在预览栏内打开同一套题库。
   const openProblemBank = useCallback(() => {
     if (phoneLayout) onOpenProblemBank();
     else setPhonePage('problems');
@@ -4190,6 +4300,60 @@ export function CourseWorkspace({
     },
     [setPhonePage],
   );
+
+  function openWorkspaceChat(id: string) {
+    chatShell?.onLocalNavigation();
+    selectConversation(id);
+    if (compactLayout) preview.hide();
+    else preview.setExpanded(false);
+  }
+
+  async function openWorkspaceSource(item: NativeTeachingEvidence) {
+    const { workspaceKind: kind, workspaceFolder: folder, courseId } = item.metadata ?? {};
+    const id = item.sourceId;
+    setError(null);
+    try {
+      if (courseId && courseId !== workspace.course.id) throw Error();
+      const current = visibleWorkspace(workspace, readCourseLayers(workspace.course.id));
+      if (!kind || kind === 'folder') {
+        // Older replies only recorded a folder and a label. Never guess by filename.
+        const directory = [...workspaceFolders, ...bankFolders].find((name) => name === folder);
+        if (directory && !(phoneLayout && ['题库', '题目', '错题本', '课堂'].includes(directory))) {
+          preview.navigate(directory);
+          preview.browse();
+          return;
+        }
+      } else if (id) {
+        if (kind === 'file') {
+          const file = (await listWorkspaceFiles(wordScope)).find((f) => f.id === id);
+          if (!file || activeScope.current !== wordScope) throw Error();
+          return await openSavedFile(preview, wordScope, file);
+        }
+        if (kind === 'notebook') {
+          const note = current.notebooks.find((n) => n.id === id);
+          if (note) return openNote(note);
+        }
+        if (kind === 'problem' && !phoneLayout) {
+          const problem = current.problems.find((p) => p.id === id);
+          if (problem) return openQuestion(problem);
+        }
+        if (kind === 'memory' && current.memories.some((m) => m.id === id))
+          return openMemoryDialog(id);
+        if (kind === 'chat' && current.conversations.some((c) => c.id === id))
+          return openWorkspaceChat(id);
+        if (
+          kind === 'session' &&
+          !phoneLayout &&
+          studentRecords &&
+          studentSessions(workspace.course.id, studentRecords.state).some((s) => s.id === id)
+        )
+          return studentRecords.openSession(id);
+      }
+      throw Error();
+    } catch {
+      setError('无法打开引用的资料，请在当前课程工作空间确认它仍然可用。');
+    }
+  }
 
   const openCourseJar = useCallback(
     (courseId: string) => {
@@ -4573,6 +4737,13 @@ export function CourseWorkspace({
   const executeLearningAction = useCallback(
     async (message: LocalMessage, action: NativeLearningAction) => {
       if (busyLearningActionId) return;
+      if (
+        isWorkspaceWrite(action.kind) &&
+        (agentAccess === 'read' || action.status === 'completed' || action.status === 'cancelled')
+      ) {
+        setError('助教当前无法执行此更改，请检查工作空间权限和建议状态。');
+        return;
+      }
       if (action.kind === 'practice.propose_generation') {
         const requested = payloadStringList(payloadRecord(action.payload).problemIds);
         const selected =
@@ -4613,7 +4784,21 @@ export function CourseWorkspace({
       let output: Record<string, unknown> | undefined;
       try {
         const repository = await getLocalRepository();
-        if (action.kind === 'calendar.propose_add' || action.kind === 'calendar.propose_update') {
+        if (action.kind === 'note.propose_write') {
+          const { confirmWorkspaceNote } = await import('../ai/workspace-word');
+          const name = await confirmWorkspaceNote(
+            wordScope,
+            workspace.course.id,
+            message.id,
+            payload,
+            preview.tabs.map((tab) => tab.id),
+          );
+          summary = '已保存到个人笔记 · ' + name;
+          output = { name };
+        } else if (
+          action.kind === 'calendar.propose_add' ||
+          action.kind === 'calendar.propose_update'
+        ) {
           const date = payloadText(value, 'date', 'eventDate', 'scheduledDate');
           if (!date) throw new Error('这个日历提案缺少日期，不能写入本机日历。');
           const requestedEventId = payloadText(value, 'id', 'eventId');
@@ -4684,9 +4869,12 @@ export function CourseWorkspace({
           const references = payloadStringList(memoryValue.sourceReferences);
           // 同一个点已经有珠子了（AI 指明的那颗，或同章节、同种类、共用一个概念的那颗）：合并，不新增。
           const requestedId = payloadText(memoryValue, 'id', 'memoryId');
+          const visible = visibleWorkspace(workspace, readCourseLayers(workspace.course.id));
+          if (notebookId && !visible.notebooks.some((n) => n.id === notebookId))
+            throw new Error('该笔记已不可用。');
           const existing =
-            workspace.memories.find((item) => item.id === requestedId) ??
-            workspace.memories.find(
+            visible.memories.find((item) => item.id === requestedId) ??
+            visible.memories.find(
               (item) =>
                 item.status === 'active' &&
                 item.kind === kind &&
@@ -4830,19 +5018,16 @@ export function CourseWorkspace({
     },
     [
       busyLearningActionId,
-      workspace.conversations,
+      agentAccess,
+      wordScope,
+      preview.tabs,
+      workspace,
       generateMiniLecture,
       onOpenPractice,
       onWorkspaceChanged,
       openMemoryDialog,
       refreshReviewPracticeStatus,
       scheduleItems,
-      workspace.course.id,
-      workspace.course.courseCode,
-      workspace.course.name,
-      workspace.memories,
-      workspace.notebooks,
-      workspace.problems,
     ],
   );
 
@@ -4850,10 +5035,25 @@ export function CourseWorkspace({
   const composerFormRef = useRef<HTMLFormElement | null>(null);
   const [autoSendTick, setAutoSendTick] = useState(0);
   const [attachedProblem, setAttachedProblem] = useState<ProblemChatAttachment | null>(null);
-  const findProblem = useCallback(
-    (id: string) => workspace.problems.find((problem) => problem.id === id),
-    [workspace.problems],
-  );
+  const activeQuestionId = previewOpen ? preview.activeQuestionId : null;
+  const toggleQuestion = (question: ProblemChatCard) => {
+    if (activeQuestionId === question.id) preview.hide();
+    else openQuestion(question);
+  };
+  // 提问前和历史消息共用一个资料入口，同一道题只列一次。
+  const chatQuestions = useMemo(() => {
+    const questions = new Map<string, ProblemChatCard>();
+    if (attachedProblem?.courseId === workspace.course.id) {
+      const { problemId: id, title } = attachedProblem;
+      questions.set(id, { id, title });
+    }
+    for (const message of [...messages].reverse()) {
+      if (message.role !== 'user') continue;
+      const card = problemChatCard(message.metadata);
+      if (card && !questions.has(card.id)) questions.set(card.id, card);
+    }
+    return Array.from(questions.values());
+  }, [attachedProblem, messages, workspace.course.id]);
   const handledProblemChatRequestRef = useRef<ProblemChatRequest | null>(null);
   // 下一次发送用的提问方式（快捷提问）；手动打字发送就是 ask。
   const problemMoveRef = useRef<ProblemCoachMove>('ask');
@@ -5014,20 +5214,56 @@ export function CourseWorkspace({
         setMessages((current) => [...current, userMessage!, optimisticAssistant]);
         await onWorkspaceChanged();
 
+        const layers = readCourseLayers(workspace.course.id);
+        const available = visibleWorkspace(workspace, layers);
         const completedNotebookCount = notebookProgressCount(
           workspace.notebooks,
           courseLearningState,
         );
+        const allowedIds = new Set(available.notebooks.map((n) => n.id));
+        const resetTimes = bankResetTimes(workspace.course.id);
+
+        const activeProblemId =
+          problem?.problemId ??
+          (currentSource?.kind === 'problem' ? currentSource.problemId : undefined);
         const surface = detectChatSurface(phoneLayout);
         const context = await buildNativeChatContext({
           repository,
-          workspace,
+          workspace: available,
           surface,
-          readableNotebooks: readableProgressNotebooks(workspace.notebooks, completedNotebookCount),
+          resetTimes,
+          activeProblemId,
+          readableNotebooks: readableProgressNotebooks(
+            workspace.notebooks,
+            completedNotebookCount,
+          ).filter((n) => allowedIds.has(n.id)),
           learningState: courseLearningState,
           scheduleItems,
           history,
         });
+        const activeNote =
+          currentSource && ['doc', 'ink', 'note'].includes(currentSource.kind)
+            ? {
+                id: currentSource.id,
+                folder:
+                  currentSource.kind === 'note' &&
+                  !layers.privateNotebookIds.includes(currentSource.id)
+                    ? ('讲义' as const)
+                    : ('笔记' as const),
+              }
+            : undefined;
+        context.workspace = {
+          access: agentAccess,
+          active: currentSource
+            ? (
+                (activeNote?.folder ??
+                  (currentSource.kind === 'problem' ? '题库' : currentSource.kind)) +
+                ' · ' +
+                currentSource.name +
+                (preview.dirty.has(currentSource.id) ? '（只可查阅已保存版本）' : '')
+              ).slice(0, 300)
+            : undefined,
+        };
         // 这一轮没挂题，但前几轮在问某道题（刷新 App 后接着追问）：接着带上那道题。
         const carriedCard =
           problem || surface === 'phone'
@@ -5041,13 +5277,17 @@ export function CourseWorkspace({
                 null,
               );
         const carriedProblem = carriedCard
-          ? workspace.problems.find((item) => item.id === carriedCard.id)
+          ? available.problems.find((item) => item.id === carriedCard.id)
           : undefined;
         const carriedText = carriedProblem
           ? problemCoachText({
               problem: carriedProblem,
               answer: null,
-              latestAttempt: (await repository.loadProblemDocument(carriedProblem.id))?.attempts[0],
+              latestAttempt: studentAnswers(
+                carriedProblem.id,
+                (await repository.loadProblemDocument(carriedProblem.id))?.attempts ?? [],
+                resetTimes[carriedProblem.id],
+              )[0],
             }).replace('学生还没有作答。', '学生当前作答见之前的对话和最近提交。')
           : '';
         setThinkingRecall({
@@ -5102,7 +5342,62 @@ export function CourseWorkspace({
                   }
                 : context,
           },
-          { responseStrength: phoneResponseStrength, model: aiModel },
+          {
+            responseStrength: phoneResponseStrength,
+            model: aiModel,
+            onReading: () =>
+              setMessages((current) =>
+                current.map((m) =>
+                  m.id === optimisticAssistantId ? { ...m, text: '正在查阅工作空间…' } : m,
+                ),
+              ),
+            readWorkspace: async (requests) => {
+              if (activeScope.current !== wordScope)
+                throw new Error('工作空间已切换，请重新提问。');
+              const fresh = await repository.loadCourseWorkspace(workspace.course.id);
+              if (!fresh || fresh.course.id !== workspace.course.id)
+                throw new Error('当前课程无法读取。');
+              const platform = await isPlatformCourse(repository, workspace.course.id).catch(
+                () => false,
+              );
+              if (activeScope.current !== wordScope)
+                throw new Error('工作空间已切换，请重新提问。');
+              const matches = await readWorkspace(
+                {
+                  repository,
+                  workspace: fresh,
+                  layers: readCourseLayers(workspace.course.id),
+                  scope: wordScope,
+                  phone: surface === 'phone',
+                  resetTimes: bankResetTimes(workspace.course.id),
+                  activeProblemId: activeProblemId ?? carriedProblem?.id,
+                  activeNote,
+                  syncedNotebook: platform ? (id) => getNativeNotebook(id) : undefined,
+                  currentConversation: conversationId,
+                  classroom: studentRecords?.state,
+                  imageSlots: 4 - requestImages.length,
+                  syncedAnswers: async (p, local) => {
+                    if (!platform) return null;
+                    const remote = await getNativeProblemAttempts(workspace.course.id, p.id);
+                    const combined = new Map(local.map((a) => [a.id, a]));
+                    for (const a of mergeSyncedProblemAttempts(
+                      local,
+                      studentAnswers(p.id, remote.attempts, resetTimes[p.id]),
+                    ))
+                      combined.set(a.id, a);
+                    return [...combined.values()];
+                  },
+                },
+                requests,
+              );
+              if (activeScope.current !== wordScope)
+                throw new Error('工作空间已切换，请重新提问。');
+              setMessages((current) =>
+                current.map((m) => (m.id === optimisticAssistantId ? { ...m, text: '' } : m)),
+              );
+              return matches;
+            },
+          },
           (delta) =>
             setMessages((current) => {
               if (activeConversationIdRef.current !== conversationId) return current;
@@ -5143,12 +5438,6 @@ export function CourseWorkspace({
           updatedAt: now,
         }).catch((cause) => console.warn('[chat-sync] push failed', cause));
         await onWorkspaceChanged();
-        // 学生明说“记住…”的那条记忆不用再点确认，直接飞进星图。
-        for (const action of assistantMessage.metadata?.learningActions ?? []) {
-          if (action.kind === 'memory.propose_write' && action.payload?.autoConfirm === true) {
-            await executeLearningAction(assistantMessage, action);
-          }
-        }
       } catch (cause) {
         if (!userMessage) {
           setDraft(draft);
@@ -5170,7 +5459,11 @@ export function CourseWorkspace({
       busy,
       courseLearningState,
       draft,
-      executeLearningAction,
+      agentAccess,
+      currentSource,
+      preview.dirty,
+      wordScope,
+      studentRecords?.state,
       messages,
       onWorkspaceChanged,
       phoneLayout,
@@ -5411,6 +5704,7 @@ export function CourseWorkspace({
   // 安卓返回键：依次关掉最上层的确认框、阅读器、课堂、二级页面和抽屉。
   useBackDismiss(scheduleDialogOpen, closeScheduleEditor, 20);
   useBackDismiss(Boolean(conversationToDelete), () => setConversationToDelete(null));
+  useBackDismiss(previewOpen, preview.hide);
   useBackDismiss(Boolean(resource), () => setResource(null));
   useBackDismiss(Boolean(activeMiniLecture), () => setActiveMiniLecture(null));
   useBackDismiss(Boolean(phonePage), closePhonePage);
@@ -5594,15 +5888,35 @@ export function CourseWorkspace({
     if (outputs.length) sections.push({ id: 'outputs', title: '这次聊天', rows: outputs });
 
     // 回答引用到的笔记、资料、记忆和题，能在本机打开的才列出来。
-    const sources: LearningFloatSection['rows'] = [];
-    const seen = new Set<string>();
+    const sources: LearningFloatSection['rows'] = chatQuestions.map((question) => ({
+      id: 'problem_bank:' + question.id,
+      tool: 'problems',
+      icon: FileQuestion,
+      label: problemChatTitle(question.title).name,
+      open: () => openQuestion(question),
+    }));
+    for (const file of [...pendingFiles, ...(recentFiles?.files ?? [])]) {
+      if (file.kind === 'text' || file.kind === 'pdf' || file.kind === 'doc')
+        sources.push({
+          id: file.id,
+          tool: 'notes',
+          icon: FileText,
+          label: file.name,
+          open: () => openAttachment(file),
+        });
+    }
+    const seen = new Set(sources.map((row) => row.id));
     for (const message of assistantMessages) {
       for (const evidence of message.metadata?.evidence ?? []) {
-        if (!FLOAT_SOURCE_TYPES.has(evidence.sourceType) || !evidence.sourceId) continue;
-        const key = `${evidence.sourceType}:${evidence.sourceId}`;
+        const sourceId =
+          evidence.sourceType === 'notebook' && typeof evidence.metadata?.notebookId === 'string'
+            ? evidence.metadata.notebookId
+            : evidence.sourceId;
+        if (!FLOAT_SOURCE_TYPES.has(evidence.sourceType) || !sourceId) continue;
+        const key = `${evidence.sourceType}:${sourceId}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        const sourceId = evidence.sourceId;
+
         if (evidence.sourceType === 'memory') {
           const memory = workspace.memories.find(({ id }) => id === sourceId);
           if (memory)
@@ -5631,7 +5945,7 @@ export function CourseWorkspace({
               tool: 'notes',
               icon: BookOpen,
               label: notebook.name,
-              open: () => void openNotebook(notebook),
+              open: () => openNote(notebook),
             });
         }
       }
@@ -5639,9 +5953,9 @@ export function CourseWorkspace({
     if (sources.length) {
       sections.push({
         id: 'sources',
-        title: '引用',
+        title: '来源',
         count: sources.length > 3 ? sources.length : undefined,
-        rows: sources.slice(0, 3),
+        rows: sources,
       });
     }
 
@@ -5673,7 +5987,12 @@ export function CourseWorkspace({
     openCalendarDialog,
     openMemoryDialog,
     openMiniLecture,
-    openNotebook,
+    openNote,
+    openQuestion,
+    chatQuestions,
+    openAttachment,
+    pendingFiles,
+    recentFiles,
     openProblem,
     phoneLayout,
     scheduleItems,
@@ -5761,9 +6080,20 @@ export function CourseWorkspace({
   const phoneDrawer = renderPhoneDrawer();
   usePublishChatSidebar(phoneDrawer);
 
+  const bankProps = {
+    workspace,
+    layered: enrolledCourse,
+    onContentChanged: resyncCourseContent,
+    onUpload: materialKinds.includes('problems') ? () => setPhonePage('materials') : undefined,
+    onUploadFiles: materialKinds.includes('problems')
+      ? (files: File[]) => uploadFromPage('problems', files)
+      : undefined,
+  };
+
   return (
     <section
       ref={workspaceRef}
+      data-preview={previewOpen ? (previewCoversChat ? 'full' : 'split') : undefined}
       onTouchStart={phoneLayout ? handleWorkspaceTouchStart : undefined}
       onTouchEnd={phoneLayout ? handleWorkspaceTouchEnd : undefined}
       className={`course-workspace${phonePage === 'problems' ? ' is-bank-active' : ''}${compactLayout ? ' is-compact' : ''}${chatShell ? ' has-persistent-sidebar' : ''}${!compactLayout || learningPages.length ? ' has-learning-tabs' : ''}${!phoneLayout && hasMessages ? ' has-learning-rail' : ''}${phonePage && phonePage !== 'profile' && phonePage !== 'calendar' ? ' is-learning-active' : ''}${leftRailCollapsed ? ' workspace-left-collapsed' : ''}${
@@ -5784,9 +6114,10 @@ export function CourseWorkspace({
 
       <main
         ref={chatDropTargetRef}
+        inert={previewCoversChat}
         className={`conversation-workspace${!hasMessages ? ' is-empty-chat' : ''}`}
       >
-        {emptyChat && !phonePage && mobilePanel !== 'sessions' ? <ChatOceanBackground /> : null}
+        {emptyChat && !phonePage && mobilePanel !== 'sessions' ? <ChatAurora /> : null}
         {updateNoteText ? (
           <CourseUpdateCard text={updateNoteText} onClose={() => setUpdateNote(null)} />
         ) : null}
@@ -5869,16 +6200,29 @@ export function CourseWorkspace({
               </span>
             )}
           </div>
-          <button
-            type="button"
-            className="phone-chat-new"
-            onClick={() => void createConversation()}
-            disabled={busy}
-            aria-label="新聊天"
-          >
-            <SquarePen size={18} strokeWidth={1.8} aria-hidden />
-            <span>新聊天</span>
-          </button>
+          <div className="cp-chat-actions">
+            <button
+              type="button"
+              className="phone-chat-new"
+              onClick={() => void createConversation()}
+              disabled={busy}
+              aria-label="新聊天"
+            >
+              <SquarePen size={18} strokeWidth={1.8} aria-hidden />
+              <span>新聊天</span>
+            </button>
+            {!phonePage && !previewOpen && (
+              <button
+                type="button"
+                className="cp-trigger"
+                title="资料预览"
+                aria-label="资料预览"
+                onClick={preview.reopen}
+              >
+                <PanelRight size={17} />
+              </button>
+            )}
+          </div>
         </header>
 
         <div
@@ -5925,6 +6269,9 @@ export function CourseWorkspace({
                   isLectureEligibleMessage(message, askedBy);
                 const nonLectureActions = (message.metadata?.learningActions ?? []).filter(
                   (action) =>
+                    (agentAccess !== 'read' ||
+                      !isWorkspaceWrite(action.kind) ||
+                      action.status === 'completed') &&
                     action.kind !== 'classroom.propose_temporary_explanation' &&
                     action.kind !== 'image.propose_generation' &&
                     !(phoneLayout && action.kind === 'practice.propose_generation'),
@@ -5956,9 +6303,17 @@ export function CourseWorkspace({
                       {message.id.startsWith('stream-') && !message.text ? null : (
                         <ChatMessageContent
                           message={message}
+                          attachments={
+                            recentFiles?.sentAt === message.createdAt
+                              ? recentFiles.files
+                              : undefined
+                          }
+                          onPreview={openAttachment}
+                          onOpenWorkspace={openWorkspaceSource}
                           onOpenNotebookId={openNotebookById}
                           onOpenMemoryId={openMemoryDialog}
-                          findProblem={phoneLayout ? undefined : findProblem}
+                          activeQuestionId={activeQuestionId}
+                          onToggleQuestion={toggleQuestion}
                         />
                       )}
                       {message.metadata?.reviewPlan && !phoneLayout ? (
@@ -6016,8 +6371,10 @@ export function CourseWorkspace({
             <ProblemChatCardChip
               key={attachedProblem.problemId}
               title={attachedProblem.title}
-              problemId={attachedProblem.problemId}
-              findProblem={findProblem}
+              active={activeQuestionId === attachedProblem.problemId}
+              onClick={() =>
+                toggleQuestion({ id: attachedProblem.problemId, title: attachedProblem.title })
+              }
             />
           ) : null}
           {pendingImages.length || pendingFiles.length ? (
@@ -6042,6 +6399,7 @@ export function CourseWorkspace({
                   name={file.name}
                   kind={file.kind}
                   size={file.size}
+                  onPreview={() => openAttachment(file)}
                   onRemove={() =>
                     setPendingFiles((current) => current.filter((item) => item.id !== file.id))
                   }
@@ -6066,14 +6424,27 @@ export function CourseWorkspace({
             >
               <Plus size={18} />
             </button>
-            <ChatScopePicker
-              courses={courses}
-              courseId={workspace.course.id}
-              courseAvatarUrl={courseAvatarUrl}
-              allowGeneralChat={browserApp}
-              locked={!scopeReady || busy || messages.length > 0}
-              onChange={onChangeChatScope ? (id) => onChangeChatScope(id, draft) : undefined}
-            />
+            <div className="composer-course-tools">
+              <ChatScopePicker
+                courses={courses}
+                courseId={workspace.course.id}
+                courseAvatarUrl={courseAvatarUrl}
+                allowGeneralChat={browserApp}
+                locked={!scopeReady || busy || messages.length > 0}
+                onChange={onChangeChatScope ? (id) => onChangeChatScope(id, draft) : undefined}
+              />
+              <button
+                type="button"
+                className="composer-files"
+                title="工作空间"
+                aria-label="工作空间"
+                aria-expanded={previewOpen && !preview.active}
+                onClick={previewOpen && !preview.active ? preview.hide : preview.openWorkspace}
+              >
+                <FolderOpen size={16} aria-hidden />
+                <span>工作空间</span>
+              </button>
+            </div>
             <textarea
               ref={composerTextareaRef}
               rows={1}
@@ -6135,7 +6506,75 @@ export function CourseWorkspace({
         </footer>
       </main>
 
-      {!phoneLayout && hasMessages ? (
+      {(preview.shown || preview.tabs.length > 0 || preview.bankPage) && (
+        <CoursePreview
+          preview={{ ...preview, shown: previewOpen }}
+          layered={enrolledCourse}
+          wordScope={wordScope}
+          agentAccess={agentAccess}
+          onAgentAccess={setAgentAccess}
+          onQuote={(name, text) => {
+            const quote = [
+              draft.trimEnd(),
+              '《' +
+                name +
+                '》\n' +
+                text
+                  .split('\n')
+                  .map((line) => '> ' + line)
+                  .join('\n') +
+                '\n\n',
+            ]
+              .filter(Boolean)
+              .join('\n\n');
+            if (quote.length > 4000) return false;
+            setDraft(quote);
+            if (compactLayout) preview.hide();
+            else preview.setExpanded(false);
+            window.setTimeout(() => composerTextareaRef.current?.focus({ preventScroll: true }), 0);
+            return true;
+          }}
+          problemBank={
+            <ProblemBankPage
+              {...bankProps}
+              workspaceNavigation={preview}
+              onBack={preview.back ?? (() => preview.navigate('题库'))}
+              onPractice={onOpenPractice}
+            />
+          }
+          questions={chatQuestions}
+          chat={{
+            ...conversationPaging,
+            totalCount: conversationPage.totalCount,
+            activeId: selectedConversationId,
+            remove: setConversationToDelete,
+            create: () => {
+              if (busy) return;
+              if (
+                (draft.trim() || pendingFiles.length || pendingImages.length) &&
+                !window.confirm('新建聊天将清空当前草稿，是否继续？')
+              )
+                return;
+              chatShell?.onLocalNavigation();
+              createConversation();
+              if (compactLayout) preview.hide();
+              else preview.setExpanded(false);
+            },
+            open: openWorkspaceChat,
+          }}
+          workspace={workspace}
+          studentRecords={studentRecords}
+          onOpenMemory={openMemoryDialog}
+          onOpenPage={setPhonePage}
+          attachments={[...pendingFiles, ...(recentFiles?.files ?? [])]}
+          compact={compactLayout}
+          onRead={(notebook) => {
+            preview.hide();
+            void openNotebook(notebook);
+          }}
+        />
+      )}
+      {!phoneLayout && hasMessages && !previewOpen ? (
         <LearningFloatCard actions={courseToolActions} sections={floatSections} />
       ) : null}
 
@@ -6213,21 +6652,9 @@ export function CourseWorkspace({
               {page === 'problems' ? (
                 <div className="phone-page phone-page-overlay split-problem-bank">
                   <ProblemBankPage
-                    workspace={workspace}
+                    {...bankProps}
                     onBack={() => closeLearningPage(page)}
                     onPractice={openPracticeFromBank}
-                    onUpload={
-                      materialKinds.includes('problems')
-                        ? () => setPhonePage('materials')
-                        : undefined
-                    }
-                    onUploadFiles={
-                      materialKinds.includes('problems')
-                        ? (files) => uploadFromPage('problems', files)
-                        : undefined
-                    }
-                    layered={enrolledCourse}
-                    onContentChanged={resyncCourseContent}
                   />
                 </div>
               ) : null}

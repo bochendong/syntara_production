@@ -2,7 +2,24 @@
 
 export type NativeChatSurface = 'phone' | 'tablet' | 'desktop';
 
+export type WorkspaceAccess = 'read' | 'confirm';
+export type WorkspaceResult = {
+  folder: '讲义' | '笔记' | '题库' | '错题本' | '记忆' | '课堂' | '聊天';
+  title: string;
+  text: string;
+  unavailable?: boolean;
+  document?: { id: string; savedAt: number };
+};
+// Keep navigation targets on the device. Only the numbered text goes to the model.
+export type WorkspaceMatch = WorkspaceResult & {
+  target?: { kind: 'notebook' | 'file' | 'problem' | 'memory' | 'chat' | 'session'; id: string };
+};
+export type WorkspaceResponse = {
+  results: WorkspaceMatch[];
+  images: NonNullable<NativeChatPayload['images']>;
+};
 export interface NativeChatContext {
+  workspace?: { access: WorkspaceAccess; active?: string; results?: WorkspaceResult[] };
   today?: string;
   progress?: {
     completedNotebooks: number;

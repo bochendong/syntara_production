@@ -6,6 +6,17 @@ export type NativeChatSurface = z.infer<typeof nativeChatSurfaceSchema>;
 
 const shortText = (max: number) => z.string().trim().max(max);
 
+const workspaceFolder = z.enum(['讲义', '笔记', '题库', '错题本', '记忆', '课堂', '聊天']);
+
+export const workspaceReadSchema = z.object({
+  folder: workspaceFolder,
+  query: shortText(160).describe(
+    '文件名、题号、主题关键词或聊天标题。留空查当前打开的资料或最近的记录',
+  ),
+  list: z.boolean().optional().describe('仅讲义或笔记可用。询问有哪些文件时设为 true，只列目录。'),
+  page: z.number().int().min(1).max(10000).optional().describe('指定手写笔记页码'),
+});
+
 export const nativeChatRequestSchema = z.object({
   requestId: z.string().trim().min(1).max(160),
   surface: nativeChatSurfaceSchema,
@@ -48,6 +59,27 @@ export const nativeChatRequestSchema = z.object({
   /** App 本机的资料（本机优先：记忆、日历可能还没同步到服务器）。 */
   context: z
     .object({
+      workspace: z
+        .object({
+          access: z.enum(['read', 'confirm']),
+          active: shortText(300).optional(),
+          // Only a bounded set of matches is returned from the device, never the file tree.
+          results: z
+            .array(
+              z.object({
+                folder: workspaceFolder,
+                title: shortText(300),
+                text: z.string().max(5000),
+                unavailable: z.boolean().optional(),
+                document: z
+                  .object({ id: shortText(200), savedAt: z.number().int().nonnegative() })
+                  .optional(),
+              }),
+            )
+            .max(16)
+            .optional(),
+        })
+        .optional(),
       today: z
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}$/)

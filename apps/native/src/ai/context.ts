@@ -1,3 +1,4 @@
+import { studentAnswers } from '../lib/course-files';
 import { groupNotebookTranslations } from '../lib/notebook-translations';
 import type { LocalCourseEvent } from '../domain/learning-experiences';
 import type {
@@ -29,7 +30,7 @@ interface NoteChunk {
 }
 
 // 笔记本内容切块后缓存，避免每次发消息都重新读整本笔记。
-const chunkCache = new Map<string, NoteChunk[]>();
+const chunkCaches = new WeakMap<LocalRepository, Map<string, NoteChunk[]>>();
 
 function normalized(value: string): string {
   return value.normalize('NFKC').toLocaleLowerCase();
@@ -65,13 +66,31 @@ export function withoutInlineImages(markdown: string): string {
     .replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{100,}/gi, '[图]');
 }
 
-function chunksOf(document: LocalNotebookDocument): NoteChunk[] {
+export function safeText(value: unknown) {
+  return withoutInlineImages(
+    JSON.stringify(value ?? '', (key, v) =>
+      /^(dataBase64|base64|strokes|images|imageData|grading|hiddenTests|referenceAnswer)$/i.test(
+        key,
+      )
+        ? undefined
+        : v,
+    ),
+  );
+}
+
+export function chunksOf(
+  document: Pick<LocalNotebookDocument, 'notebook' | 'pages' | 'markdownSections'>,
+): NoteChunk[] {
   const notebook = document.notebook;
-  const sections = document.markdownSections.length
-    ? [...document.markdownSections]
+  const belongs = (row: { notebookId: string; courseId: string | null }) =>
+    row.notebookId === notebook.id && (row.courseId == null || row.courseId === notebook.courseId);
+  const markdown = document.markdownSections.filter(belongs);
+  const sections = markdown.length
+    ? markdown
         .sort((left, right) => left.order - right.order)
         .map((section) => ({ id: section.id, title: section.title, text: section.markdown }))
-    : [...document.pages]
+    : document.pages
+        .filter(belongs)
         .sort((left, right) => left.order - right.order)
         .map((page) => ({
           id: page.id,
@@ -91,21 +110,30 @@ function chunksOf(document: LocalNotebookDocument): NoteChunk[] {
       notebook: notebook.name,
       title: section.title || notebook.name,
       content,
-      haystack: normalized(`${section.title}\n${content}`),
+      haystack: normalized(`${notebook.name}\n${section.title}\n${content}`),
     }));
   });
 }
 
-async function notebookChunks(
+export async function notebookChunks(
   repository: LocalRepository,
   notebook: LocalNotebook,
 ): Promise<NoteChunk[]> {
-  const key = `${notebook.id}:${notebook.updatedAt}`;
+  const key = JSON.stringify([notebook.courseId, notebook.id, notebook.updatedAt]);
+  const chunkCache = chunkCaches.get(repository) ?? new Map<string, NoteChunk[]>();
+  chunkCaches.set(repository, chunkCache);
   const cached = chunkCache.get(key);
   if (cached) return cached;
   const document = await repository.loadNotebookDocument(notebook.id);
-  const chunks = document ? chunksOf(document) : [];
-  chunkCache.set(key, chunks);
+  if (
+    !document ||
+    document.notebook.courseId !== notebook.courseId ||
+    document.notebook.id !== notebook.id
+  )
+    return [];
+  const chunks = chunksOf(document);
+  if (chunkCache.size >= 60) chunkCache.clear();
+  if (chunks.length) chunkCache.set(key, chunks);
   return chunks;
 }
 
@@ -227,6 +255,8 @@ export interface BuildNativeChatContextInput {
   learningState: LocalCourseLearningState | null;
   scheduleItems: LocalCourseEvent[];
   history: LocalMessage[];
+  resetTimes?: Record<string, number>;
+  activeProblemId?: string;
 }
 
 function localDateKey(date = new Date()): string {
@@ -282,7 +312,9 @@ export async function buildNativeChatContext(
     });
   }
 
-  const readableIds = new Set(readableNotebooks.map((notebook) => notebook.id));
+  const readableIds = new Set(
+    (progressUnset ? workspace.notebooks : readableNotebooks).map((notebook) => notebook.id),
+  );
   // A solution may have been revealed while the chat workspace stayed mounted.
   // Read local help memories again so the very next AI turn sees that snapshot.
   let memoryCandidates = workspace.memories;
@@ -294,7 +326,7 @@ export async function buildNativeChatContext(
   }
   const memories = recallMemories(
     memoryCandidates
-      .filter((memory) => memory.status === 'active')
+      .filter((memory) => memory.courseId === workspace.course.id && memory.status === 'active')
       .filter((memory) => !memory.notebookId || readableIds.has(memory.notebookId)),
     notes,
     [...primary, ...secondary],
@@ -334,35 +366,56 @@ export async function buildNativeChatContext(
 
   // 题库只在 iPad / 桌面端提供。
   if (surface !== 'phone') {
-    const progress = await repository.listProblemProgress(workspace.course.id);
+    const visibleIds = new Set(workspace.problems.map((p) => p.id));
+    const progress = (await repository.listProblemProgress(workspace.course.id)).filter(
+      (item) =>
+        visibleIds.has(item.problemId) &&
+        (!input.resetTimes?.[item.problemId] ||
+          (item.lastAttemptAt ?? 0) > input.resetTimes[item.problemId]),
+    );
+    const focused =
+      findFocusedProblem(workspace.problems, question) ??
+      workspace.problems.find((p) => p.id === input.activeProblemId) ??
+      findFocusedProblem(workspace.problems, question, earlier);
     const progressById = new Map(progress.map((item) => [item.problemId, item]));
     const recent = await Promise.all(
-      progress
-        .filter((item) => Boolean(item.latestAttemptId))
+      [
+        ...new Set([
+          ...(focused ? [focused.id] : []),
+          ...progress
+            .filter((item) => item.latestAttemptId)
+            .sort((a, b) => (b.lastAttemptAt ?? 0) - (a.lastAttemptAt ?? 0))
+            .map((p) => p.problemId),
+        ]),
+      ]
         .slice(0, 8)
-        .map((item) => repository.loadProblemDocument(item.problemId)),
+        .map((id) => repository.loadProblemDocument(id)),
     );
     context.attempts = recent.flatMap((document) => {
-      const attempt = document?.attempts.find(
-        (item) =>
-          item.result?.event !== 'solution_viewed' &&
-          item.result?.event !== 'hidden_tests_viewed' &&
-          item.result?.event !== 'answer_reset',
-      );
-      if (!document || !attempt) return [];
+      if (
+        !document ||
+        document.problem.courseId !== workspace.course.id ||
+        !visibleIds.has(document.problem.id)
+      )
+        return [];
+      const attempt = studentAnswers(
+        document.problem.id,
+        document.attempts,
+        input.resetTimes?.[document.problem.id],
+      )[0];
+      if (!attempt) return [];
       const result = (attempt.result ?? {}) as Record<string, unknown>;
       return [
         {
           problemId: document.problem.id,
           title: document.problem.title.slice(0, 300),
           status: attempt.status.slice(0, 80),
-          answer: JSON.stringify(attempt.answer ?? '').slice(0, 1200),
+          answer: safeText(attempt.answer).slice(0, 1200),
           feedback: typeof result.feedback === 'string' ? result.feedback.slice(0, 800) : undefined,
         },
       ];
     });
     // 学生点名了某道题：把题面原文和参考答案带上，不然助教只看得到标题。
-    const focused = findFocusedProblem(workspace.problems, question, earlier);
     if (focused)
       context.focusProblem = {
         id: focused.id,
@@ -374,7 +427,13 @@ export async function buildNativeChatContext(
       .filter((problem) => problem.status !== 'archived')
       .map((problem) => {
         const haystack = normalized(`${problem.title} ${problem.tags.join(' ')}`);
-        return { problem, hits: problemTerms.filter((term) => haystack.includes(term)).length };
+        return {
+          problem,
+          hits:
+            problem.id === focused?.id
+              ? Number.MAX_SAFE_INTEGER
+              : problemTerms.filter((term) => haystack.includes(term)).length,
+        };
       })
       .sort((left, right) => right.hits - left.hits)
       .slice(0, 40)

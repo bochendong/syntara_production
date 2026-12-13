@@ -1,0 +1,182 @@
+import { Fragment, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, LayoutGrid, List, Search } from 'lucide-react';
+import folderIcon from '../assets/course-files/folder.png?url';
+import type { WorkspaceFolder } from '../lib/course-files';
+
+export type FileNavigation = {
+  back?: () => void;
+  forward?: () => void;
+  fileView: 'grid' | 'list';
+  setFileView: (view: 'grid' | 'list') => void;
+};
+
+export function CourseFileHeader({
+  navigation: { back, forward, fileView, setFileView },
+  title,
+  badge,
+  showView = true,
+  search,
+  children,
+}: {
+  navigation: FileNavigation;
+  title: string;
+  badge?: ReactNode;
+  showView?: boolean;
+  search?: { label: string; value: string; onChange: (value: string) => void };
+  children?: ReactNode;
+}) {
+  return (
+    <div className="cf-bar">
+      <div className="cf-pill">
+        <button type="button" aria-label="后退" disabled={!back} onClick={back}>
+          <ChevronLeft />
+        </button>
+        <button type="button" aria-label="前进" disabled={!forward} onClick={forward}>
+          <ChevronRight />
+        </button>
+      </div>
+      <strong title={title}>{title}</strong>
+      {badge}
+      {showView && (
+        <div className="cf-pill" role="group" aria-label="显示方式">
+          <button
+            type="button"
+            title="图标视图"
+            aria-label="图标视图"
+            aria-pressed={fileView === 'grid'}
+            onClick={() => setFileView('grid')}
+          >
+            <LayoutGrid />
+          </button>
+          <button
+            type="button"
+            title="列表视图"
+            aria-label="列表视图"
+            aria-pressed={fileView === 'list'}
+            onClick={() => setFileView('list')}
+          >
+            <List />
+          </button>
+        </div>
+      )}
+      {children}
+      {search && (
+        <div className="cp-search">
+          <Search size={16} />
+          <input
+            type="search"
+            aria-label={search.label}
+            placeholder="搜索"
+            value={search.value}
+            onChange={(event) => search.onChange(event.target.value)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CourseFilePath({
+  courseName,
+  trail,
+  navigate,
+  searching = false,
+  summary,
+}: {
+  courseName: string;
+  trail: { id: WorkspaceFolder; name: string }[];
+  navigate: (folder: WorkspaceFolder | null) => void;
+  searching?: boolean;
+  summary: string;
+}) {
+  return (
+    <nav className="cf-path" aria-label="工作空间路径">
+      <button
+        type="button"
+        disabled={!trail.length && !searching}
+        onClick={() => navigate(null)}
+        aria-label="返回课程根目录"
+      >
+        <img src={folderIcon} alt="" />
+        <span>{courseName}</span>
+      </button>
+      {trail.map((part) => (
+        <Fragment key={part.id}>
+          <ChevronRight />
+          <button
+            type="button"
+            disabled={part === trail.at(-1) && !searching}
+            onClick={() => navigate(part.id)}
+          >
+            <img src={folderIcon} alt="" />
+            <span>{part.name}</span>
+          </button>
+        </Fragment>
+      ))}
+      {searching && (
+        <>
+          <ChevronRight />
+          <span>搜索结果</span>
+        </>
+      )}
+      <small>{summary}</small>
+    </nav>
+  );
+}
+
+// Use native double-click timing. Keyboard and assistive activation send a
+// zero-detail click, and touch/pen users can tap directly.
+export function useFileActivation(onOpen: () => void) {
+  const direct = useRef(false);
+  return {
+    onPointerDown(event: PointerEvent<HTMLElement>) {
+      direct.current = event.pointerType === 'touch' || event.pointerType === 'pen';
+    },
+    onClick(event: MouseEvent<HTMLElement>) {
+      event.preventDefault();
+      if (event.detail === 0 || direct.current) {
+        onOpen();
+        return;
+      }
+      // Safari doesn't focus buttons on mouse click. Focus is our single selection.
+      event.currentTarget.focus({ preventScroll: true });
+    },
+    onDoubleClick() {
+      if (!direct.current) onOpen();
+    },
+  };
+}
+
+export function FileItem({
+  name,
+  icon,
+  detail,
+  dirty,
+  onOpen,
+  onContextMenu,
+}: {
+  onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
+  name: string;
+  icon: string;
+  detail?: string;
+  dirty?: boolean;
+  onOpen: () => void;
+}) {
+  const activation = useFileActivation(onOpen);
+  return (
+    <button
+      type="button"
+      className="cf-item"
+      title={name}
+      onContextMenu={onContextMenu}
+      {...activation}
+    >
+      <img src={icon} alt="" />
+      <span className="cf-label">
+        <span>{name}</span>
+        {detail && <small>{detail}</small>}
+      </span>
+      {dirty && <i className="cp-unsaved" aria-label="未保存" />}
+    </button>
+  );
+}

@@ -25,6 +25,11 @@ export async function PATCH(
     const { courseId, notebookId } = await context.params;
     const teacher = await requireCourseTeacher(courseId);
     if ('response' in teacher) return teacher.response;
+    if (teacher.role === 'TEACHING_ASSISTANT')
+      return NextResponse.json(
+        { error: '只有本课程老师和管理员可以修改讲义或题面。' },
+        { status: 403 },
+      );
     if (!(await ownedNotebook(teacher.contentOwnerId, courseId, notebookId))) {
       return NextResponse.json({ error: 'Notebook not found' }, { status: 404 });
     }
@@ -50,6 +55,11 @@ export async function DELETE(
     const { courseId, notebookId } = await context.params;
     const teacher = await requireCourseTeacher(courseId);
     if ('response' in teacher) return teacher.response;
+    if (teacher.role === 'TEACHING_ASSISTANT')
+      return NextResponse.json(
+        { error: '只有本课程老师和管理员可以修改讲义或题面。' },
+        { status: 403 },
+      );
     if (!(await ownedNotebook(teacher.contentOwnerId, courseId, notebookId))) {
       return NextResponse.json({ error: 'Notebook not found' }, { status: 404 });
     }

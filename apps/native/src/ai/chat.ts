@@ -1,7 +1,7 @@
 import type { ChatResponseStrength } from '../data/ai-client';
 import { runNativeChatTurn, type NativePlatformStreamEvent } from '../data/platform-api-client';
-import type { NativeMessageMetadata } from '../domain/teaching';
-import type { NativeChatPayload, NativeChatSurface } from './types';
+import type { NativeMessageMetadata, NativeTeachingEvidence } from '../domain/teaching';
+import type { NativeChatPayload, NativeChatSurface, WorkspaceResponse } from './types';
 
 export interface NativeChatResult {
   text: string;
@@ -41,7 +41,12 @@ function metadataOf(finalEvent: unknown): NativeMessageMetadata | undefined {
 /** 手机 / 桌面端助教：流式拿回答，结束时拿到卡片（记忆、日历、课堂、练习）。 */
 export async function streamNativeChat(
   payload: NativeChatPayload,
-  options: { responseStrength?: ChatResponseStrength; model?: string },
+  options: {
+    responseStrength?: ChatResponseStrength;
+    model?: string;
+    readWorkspace?: (requests: unknown) => Promise<WorkspaceResponse>;
+    onReading?: () => void;
+  },
   onDelta: (delta: string) => void,
 ): Promise<NativeChatResult> {
   const result = await runNativeChatTurn(
@@ -57,9 +62,58 @@ export async function streamNativeChat(
       if (delta) onDelta(delta);
     },
   );
-  return {
-    text: result.text,
-    model: result.model,
-    metadata: metadataOf(result.finalEvent),
-  };
+  const metadata = metadataOf(result.finalEvent);
+  const workspace = payload.context.workspace;
+  if (
+    metadata?.workspaceReads &&
+    payload.scope !== 'general' &&
+    workspace &&
+    !workspace.results &&
+    options.readWorkspace
+  ) {
+    options.onReading?.();
+    const { results: matches, images } = await options.readWorkspace(metadata.workspaceReads);
+    const results = matches.map(({ target: _target, ...row }) => row);
+    // One bounded continuation. Reuse the original question, not the model's planning text.
+    const answer = await streamNativeChat(
+      {
+        ...payload,
+        requestId: crypto.randomUUID(),
+        context: { ...payload.context, workspace: { ...workspace, results } },
+        images: [...(payload.images ?? []), ...images].slice(0, 4),
+      },
+      { model: options.model, responseStrength: options.responseStrength },
+      onDelta,
+    );
+    // Retain original numbering when a lookup missed. A citation can only point to
+    // a row retrieved for this turn, never to an ID supplied in generated text.
+    if (answer.metadata) {
+      const references: NativeTeachingEvidence[] = matches.flatMap(
+        ({ folder, title, target, unavailable }, index) =>
+          unavailable
+            ? []
+            : [
+                {
+                  sourceType: 'source' as const,
+                  title,
+                  sourceId: target?.id,
+                  metadata: {
+                    workspaceFolder: folder,
+                    workspaceKind: target?.kind ?? 'folder',
+                    workspaceNumber: index + 1,
+                    courseId: payload.course.id,
+                  },
+                },
+              ],
+      );
+      answer.metadata.evidence = [
+        ...references,
+        ...(answer.metadata.evidence ?? []).filter(
+          (e) => e.sourceType !== 'source' || !e.metadata?.workspaceFolder,
+        ),
+      ];
+    }
+    return answer;
+  }
+  return { text: result.text, model: result.model, metadata };
 }

@@ -29,3 +29,9 @@ export function problemChatCard(metadata: unknown): ProblemChatCard | null {
   const { id, title } = card as Record<string, unknown>;
   return typeof id === 'string' && typeof title === 'string' ? { id, title } : null;
 }
+
+/** 题库常用的「系列 · Q1 · 题名」保留完整标题用于检索，预览时分两层显示。 */
+export function problemChatTitle(title: string) {
+  const match = /^(.+? · Q\d+[a-z]?) · (.+)$/i.exec(title);
+  return match ? { series: match[1], name: match[2] } : { series: '', name: title };
+}

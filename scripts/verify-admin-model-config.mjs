@@ -119,12 +119,42 @@ assert.deepEqual(view.config.tierModels, tierModels);
 console.log(
   'PASS model configuration: tier persistence, runtime routing, key preservation, admin authorization and invalid-model rejection',
 );
+const astra = 'gpt-6.3-astra';
+const tiers = { low: astra, medium: astra, high: astra };
+assert.equal((await post({ modelId: astra, tierModels: tiers })).status, 200);
+const saved = (await (await api.GET()).json()).config;
+assert.equal(saved.modelId, astra);
+assert.deepEqual(saved.tierModels, tiers);
+for (const responseStrength of [undefined, 'low', 'medium', 'high']) {
+  assert.equal((await resolver.resolveModel({ responseStrength })).modelString, 'openai:' + astra);
+}
+const providers = load('lib/ai/providers.ts', {
+  '@/lib/logger': { createLogger: () => ({}) },
+});
+assert.equal(providers.getModelInfo('openai', astra)?.name, 'GPT-6.3 Astra');
+assert.equal(policy.lowestOpenAIReasoningEffort(astra), 'low');
 const pricing = load('lib/utils/openai-pricing.ts', {
   '@/lib/utils/credits': { creditsFromUsd: (value) => value },
 });
 for (const model of options.ADMIN_TEXT_MODEL_OPTIONS) {
   assert(pricing.getOpenAITextPricing(model.id), `${model.id} must have usage pricing`);
 }
+for (const [inputTokens, expected] of [
+  [272_000, 1.816],
+  [272_001, 3.432016],
+]) {
+  const cost = pricing.estimateOpenAITextUsageBaseCostUsd({
+    modelString: 'openai:' + astra,
+    inputTokens,
+    cachedInputTokens: 100_000,
+    outputTokens: 10_000,
+  });
+  assert.ok(
+    Math.abs(cost - expected) < 1e-10,
+    'GPT-6.3 Astra pricing at ' + inputTokens + ' tokens',
+  );
+}
+console.log('PASS GPT-6.3 Astra configuration, routing and context pricing');
 assert.equal(policy.lowestOpenAIReasoningEffort('gpt-6-sol'), 'none');
 assert.equal(policy.lowestOpenAIReasoningEffort('gpt-6-luna'), 'none');
 assert.equal(policy.lowestOpenAIReasoningEffort('gpt-6-astra'), 'low');
