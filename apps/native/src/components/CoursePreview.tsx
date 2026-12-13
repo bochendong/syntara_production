@@ -1,3 +1,6 @@
+import { useFileSyncLabels } from './useFileSyncLabels';
+import { workspaceDB } from '../data/workspace-files';
+import { temporaryDB } from '../data/chat-temporary-files';
 import type { StudyOptions } from './chat-rich/StudyWorkspace';
 import {
   Activity,
@@ -57,8 +60,10 @@ export function CoursePreview({
   onQuote,
   study,
   problemBank,
+  syncEnabled = false,
   ...files
 }: CourseFilesProps & {
+  syncEnabled?: boolean;
   problemBank: ReactNode;
   study?: StudyOptions;
   agentAccess: WorkspaceAccess;
@@ -75,6 +80,12 @@ export function CoursePreview({
   const course = currentCourse.courseCode || currentCourse.name;
   const { tabs, active, browse } = preview;
   const library = useMemoryLibrary(files);
+  const fileLabels = useFileSyncLabels(workspaceDB, wordScope, syncEnabled && preview.shown);
+  const chatLabels = useFileSyncLabels(
+    temporaryDB,
+    wordScope,
+    syncEnabled && preview.shown && !active,
+  );
   const inBank = Boolean(preview.bankPage);
   useEffect(() => {
     if (files.layered && preview.shown && !preview.practice && !active && !inBank) {
@@ -107,6 +118,8 @@ export function CoursePreview({
         ) : (
           <CourseFiles
             {...files}
+            fileLabels={fileLabels}
+            chatLabels={chatLabels}
             workspace={{ ...files.workspace, memories: library.memories }}
             onDeleteMemory={library.remove}
           />
@@ -125,7 +138,7 @@ export function CoursePreview({
                   wordScope={wordScope}
                   courseName={course}
                   readOnly={tab.id.startsWith('handout:') && !files.canManageHandouts}
-                  key={tab.id.startsWith('handout:') ? String(files.canManageHandouts) : tab.id}
+                  syncLabel={fileLabels?.get(tab.id)}
                   initialFolder={tab.initialFolder}
                   onSaved={preview.navigate}
                   active={preview.shown && active === tab.id}

@@ -151,6 +151,7 @@ export function FileItem({
   name,
   icon,
   detail,
+  syncLabel,
   dirty,
   singleClick,
   onOpen,
@@ -160,6 +161,7 @@ export function FileItem({
   name: string;
   icon: ReactNode;
   detail?: string;
+  syncLabel?: string;
   dirty?: boolean;
   singleClick?: boolean;
   onOpen: () => void;
@@ -169,14 +171,22 @@ export function FileItem({
     <button
       type="button"
       className="cf-item"
-      title={name}
+      title={syncLabel ? name + ' · ' + syncLabel : name}
       onContextMenu={onContextMenu}
       {...(singleClick ? { onClick: onOpen } : activation)}
     >
       {typeof icon === 'string' ? <img src={icon} alt="" /> : icon}
       <span className="cf-label">
         <span>{name}</span>
-        {detail && <small>{detail}</small>}
+        {detail && (
+          <small>
+            {syncLabel && syncLabel + ' · '}
+            {detail}
+          </small>
+        )}
+        {syncLabel && syncLabel !== '已同步' && (
+          <small className="cf-sync-pending">{syncLabel}</small>
+        )}
       </span>
       {dirty && <i className="cp-unsaved" aria-label="未保存" />}
     </button>

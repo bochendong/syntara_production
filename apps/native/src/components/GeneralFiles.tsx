@@ -1,6 +1,8 @@
+import { useFileSyncLabels } from './useFileSyncLabels';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, Download, FolderOpen, BookOpen, X } from 'lucide-react';
 import {
+  temporaryDB,
   readPractice,
   readChatFile,
   watchChatFiles,
@@ -23,6 +25,7 @@ export function GeneralFiles({
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [opened, setOpened] = useState<PracticeCopy | null>(null);
+  const labels = useFileSyncLabels(temporaryDB, scope, true);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const stop = enableWorkspaceSync(scope, setStatus, () => {});
@@ -93,6 +96,7 @@ export function GeneralFiles({
             <button type="button" key={row.id} onClick={() => void open(row)}>
               {row.kind === 'practice' ? <BookOpen size={16} /> : <Download size={16} />}
               <span>{row.name}</span>
+              <small>{labels?.get(row.id)}</small>
               <small>{row.kind === 'practice' ? '打开' : '下载'}</small>
             </button>
           ))

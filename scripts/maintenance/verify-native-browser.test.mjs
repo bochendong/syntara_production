@@ -96,10 +96,12 @@ test('browser transport handles split Unicode SSE, preserves v2 metadata, reject
   const runtime = moduleUrl(
     "export const browserAccountId=()=> 'user-a'; export const previewChat=false;",
   );
-  const source = compile(read('apps/native/src/data/browser-platform.ts')).replaceAll(
-    "'./browser-runtime'",
-    `'${runtime}'`,
-  );
+  const source = compile(read('apps/native/src/data/browser-platform.ts'))
+    .replaceAll("'./browser-runtime'", `'${runtime}'`)
+    .replaceAll(
+      "'../lib/native-launch'",
+      JSON.stringify(moduleUrl(compile(read('apps/native/src/lib/native-launch.ts')))),
+    );
   const { browserChat, browserCommand } = await import(moduleUrl(source));
   const original = globalThis.fetch;
   let lastRequest;

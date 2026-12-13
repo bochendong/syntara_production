@@ -49,3 +49,10 @@ export function planChange(
   // when a newer remote tombstone arrives. The old ID is never resurrected.
   return 'conflict';
 }
+
+// Only the revision acknowledged for this exact local snapshot is safe to show as synced.
+export function syncLabel(details: Details, stamp?: SyncStamp) {
+  if (stamp && stamp.revision > 0 && stamp.local === signature(details)) return '已同步';
+  if (Number(details.byteLength) > 25 * 1024 * 1024) return '超过 25 MB，仅存本机';
+  return '已存本机，待同步';
+}

@@ -11,6 +11,7 @@ import {
 
 export type WorkspaceEditorProps = {
   readOnly?: boolean;
+  syncLabel?: string;
   id: string;
   name: string;
   file?: File;
@@ -115,7 +116,7 @@ export default function WorkspaceSaveDialog({
             />
             {kind === 'doc' && <span>.docx</span>}
           </div>
-          <div className="wsd-course">{course} · 本机</div>
+          <div className="wsd-course">{course}</div>
           <div role="radiogroup" aria-label="保存位置">
             {locations.map(({ id, name }) => (
               <label key={id} className="wsd-row">

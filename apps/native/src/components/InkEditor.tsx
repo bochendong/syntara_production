@@ -21,6 +21,7 @@ export default function InkEditor({
   name,
   file,
   wordScope,
+  syncLabel,
   courseName,
   initialFolder,
   active,
@@ -236,7 +237,7 @@ export default function InkEditor({
         >
           <Trash2 />
         </button>
-        <small>{dirty || !saved ? '未保存' : '已保存到本机'}</small>
+        <small>{dirty || !saved ? '未保存' : syncLabel || '已保存到本机'}</small>
       </div>
       {active && dialog === 'save' && (
         <WorkspaceSaveDialog

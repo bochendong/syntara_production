@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planChange, signature } from '../../apps/native/src/data/workspace-reconcile.ts';
+import {
+  planChange,
+  signature,
+  syncLabel,
+} from '../../apps/native/src/data/workspace-reconcile.ts';
 
 const ref = { bucket: 'file', id: 'paper' };
 const local = { savedAt: 1, name: 'original' };
@@ -58,4 +62,12 @@ test('revoked teacher rights demote an unsent handout and restore a previously s
     planChange({ ...shared, remote, stamp, local: { ...local, savedAt: 2 } }, false),
     'conflict',
   );
+});
+
+test('only a matching acknowledged version shows as synced', () => {
+  assert.equal(syncLabel(local, stamp), '已同步');
+  assert.match(syncLabel(local), /待同步/);
+  assert.match(syncLabel({ ...local, savedAt: 2 }, stamp), /待同步/);
+  assert.match(syncLabel(local, { ...stamp, local: null }), /待同步/);
+  assert.match(syncLabel({ ...local, byteLength: 26 * 1024 * 1024 }, stamp), /仅存本机/);
 });

@@ -6658,6 +6658,7 @@ export function CourseWorkspace({
           }}
           workspace={workspace}
           studentRecords={studentRecords}
+          syncEnabled={!!currentCloud}
           canManageHandouts={currentCloud?.manage === true}
           onOpenPractice={(item) => {
             if (activeScope.current !== wordScope) return;

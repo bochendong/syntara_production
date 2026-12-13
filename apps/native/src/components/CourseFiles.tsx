@@ -87,6 +87,8 @@ export type CourseFilesProps = {
   studentRecords?: StudentRecords;
   teacherOwner: boolean;
   canManageHandouts?: boolean;
+  fileLabels?: ReadonlyMap<string, string>;
+  chatLabels?: ReadonlyMap<string, string>;
   onDeleteMemory: (id: string) => Promise<void>;
   onOpenPage: (page: 'classroom') => void;
 };
@@ -124,6 +126,8 @@ export function CourseFiles({
   studentRecords,
   teacherOwner,
   canManageHandouts,
+  fileLabels,
+  chatLabels,
   onDeleteMemory,
   onOpenPage,
 }: CourseFilesProps) {
@@ -591,6 +595,7 @@ export function CourseFiles({
                           <FileVisual kind={item.kind} name={item.name} />
                         )
                       }
+                      syncLabel={fileLabels?.get(item.id)}
                       detail={folderTrail(item.folder, local)
                         .map((part) => part.name)
                         .join(' / ')}
@@ -643,6 +648,7 @@ export function CourseFiles({
                     ' · ' +
                     chatTime.format(row.savedAt)
                   }
+                  syncLabel={chatLabels?.get(row.id)}
                 />
               ))}
             </div>

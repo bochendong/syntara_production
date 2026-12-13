@@ -40,6 +40,7 @@ export default function WordEditor({
   onRename,
   onQuote,
   readOnly = false,
+  syncLabel,
 }: Props) {
   const editor = useRef<SuperDocRef>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -316,9 +317,7 @@ export default function WordEditor({
               ? '讲义 · 只读'
               : dirty
                 ? '有未保存的修改'
-                : saved
-                  ? '已保存到本机'
-                  : '仅在本机编辑')}
+                : syncLabel || (saved ? '已保存到本机' : '仅在本机编辑'))}
         </span>
       </footer>
       {!readOnly && active && choosing && (

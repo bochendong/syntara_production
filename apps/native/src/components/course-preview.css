@@ -844,6 +844,15 @@
 [data-view='grid'] .cf-record:not([open]) summary svg {
   display: none;
 }
+[data-view='grid'] .cf-item .cf-label small.cf-sync-pending {
+  display: block;
+  color: #9a540b;
+  font-size: 11px;
+  line-height: 1.35;
+}
+[data-view='list'] .cf-item .cf-sync-pending {
+  display: none;
+}
 .cf-item .cp-unsaved {
   position: absolute;
   top: 8px;
