@@ -69,6 +69,10 @@ export interface NativeChatContext {
 export interface NativeChatPayload {
   requestId: string;
   surface: NativeChatSurface;
+  supportsSelectionSort?: boolean;
+  supportsInlineQuiz?: boolean;
+  supportsActivities?: boolean;
+  interaction?: string;
   scope?: 'course' | 'general';
   course: {
     id?: string;

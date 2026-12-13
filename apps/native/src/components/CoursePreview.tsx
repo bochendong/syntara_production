@@ -1,3 +1,4 @@
+import type { StudyOptions } from './chat-rich/StudyWorkspace';
 import {
   Activity,
   lazy,
@@ -43,10 +44,12 @@ export function CoursePreview({
   onAgentAccess,
   compact,
   onQuote,
+  study,
   problemBank,
   ...files
 }: CourseFilesProps & {
   problemBank: ReactNode;
+  study?: StudyOptions;
   agentAccess: WorkspaceAccess;
   onAgentAccess: (value: WorkspaceAccess) => void;
   onRead: (note: LocalNotebook) => void;
@@ -62,12 +65,13 @@ export function CoursePreview({
   const { tabs, active, browse } = preview;
   const inBank = Boolean(preview.bankPage);
   useEffect(() => {
-    if (files.layered && preview.shown && !active && !inBank) {
+    if (files.layered && preview.shown && !preview.practice && !active && !inBank) {
       void refreshCourseLayers(currentCourse.id).catch(() => undefined);
     }
-  }, [files.layered, currentCourse.id, preview.shown, active, inBank]);
+  }, [files.layered, currentCourse.id, preview.shown, preview.practice, active, inBank]);
   return (
     <WorkspaceFrame
+      study={study}
       preview={preview}
       compact={compact}
       agentAccess={agentAccess}
@@ -75,7 +79,7 @@ export function CoursePreview({
     >
       {/* Preserve the current list, scroll position and expanded records across file tabs.
           Re-entering the workspace also restarts its local document query. */}
-      <Activity mode={active || !preview.shown ? 'hidden' : 'visible'}>
+      <Activity mode={active || preview.practice || !preview.shown ? 'hidden' : 'visible'}>
         {inBank ? problemBank : <CourseFiles {...files} />}
       </Activity>
       {tabs.map((tab) => {

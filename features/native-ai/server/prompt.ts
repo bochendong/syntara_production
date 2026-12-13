@@ -1,3 +1,4 @@
+import { activityGuide } from './chat-activities';
 import {
   coachAllowsClassroom,
   problemCoachInstruction,
@@ -40,6 +41,63 @@ export function courseRulesSection(rules: Array<{ content: string }>): string {
   ].join('\n\n');
 }
 
+const CODE_STYLE =
+  '变量、短表达式、列表和单次输出用行内反引号。只有可直接运行或复制的多行代码才用带语言的代码块。演示同一过程时只选一种表达方式，避免把同一例子重复写成表格、字符画和分步演示。';
+
+function inlineQuizGuide(input: NativeChatRequest) {
+  if (!input.supportsInlineQuiz || input.context.problemCoach || input.context.focusProblem)
+    return '';
+  const text = input.messages.at(-1)?.text.trim() ?? '';
+  if (
+    input.supportsActivities &&
+    /填空|预测输出|找错|找出错误|推导|闪卡|记忆卡|配对|真值表|数据表|绘图|图像|数据结构|模拟实验|知识图|手写|复述|连线|步骤排序|顺序重排|flashcards?|activity/i.test(
+      text,
+    )
+  )
+    return '';
+  const followUp =
+    input.messages.at(-2)?.text.includes('```quiz') &&
+    /再来|再出|换一|另[一几]|再考|another|more questions/i.test(text);
+  const requested =
+    /小测|测验|自测|考考我|考我|交互式.{0,10}题|(?:出|来|编|设计|生成).{0,15}(?:道|题)|\b(?:quiz(?:zes)?|test me|multiple.choice questions)\b/i.test(
+      text,
+    );
+  if (
+    (!requested && !followUp) ||
+    /题库|错题本|question bank|不要出题|不要交互|纯文本|非选择题|简答题|填空题/i.test(text)
+  )
+    return '';
+  return [
+    '## 聊天内交互小测',
+    '仅当本轮学生希望你出新题、考考他或生成互动测验时使用。解释已有题目、问答案、问考试安排、要求纯文字或其他题型时正常回答。',
+    '出题时先用一两句话介绍范围和题数，再给一个 ```quiz 围栏。仅含严格 JSON，用双引号，代码里的换行写成 \\n。不要用工具选题、另给排序演示、复述题目或在围栏外泄露答案。引用课程资料仅放在开头。格式如下，内容换成本次问题：',
+    '```quiz\n{"questions":[{"stem":"阅读下面的代码。","code":"n = 3","language":"python","question":"n + 2 的值是多少？","options":[{"text":"`3`","why":"这是 n 本身的值。"},{"text":"`5`","why":"将 3 加 2 得到 5。"}],"answer":"B","hint":"把 n 换成它的值。"}]}\n```',
+    '题量按要求，默认 5 题，一组 1 到 10 题。每题只有一个正确答案，默认 4 个不同选项（2 到 6 个），answer 用对应的大写字母 A 到 F，选项 text 不带编号。逐题验算，打散正确答案位置。每个 why 具体解释该选项的结果或误区，hint 给思路不说答案。stem 是可选的题干背景，勿提前给出考查的结论或提示，code 和 language 仅在需要代码时提供。文字可用 **粗体** 和行内反引号，不嵌套代码块。保持简短以便完整输出。学生点击选项后客户端会判分和显示解析。',
+  ].join('\n');
+}
+
+function selectionSortGuide(input: NativeChatRequest) {
+  if (!input.supportsSelectionSort || input.context.problemCoach || input.context.focusProblem)
+    return '';
+  const topic = input.messages
+    .slice(-2)
+    .map((message) => message.text)
+    .join('\n');
+  if (!/(?:选择排序|\bsel(?:ec|ce)tion[ _-]*sort\b)/i.test(topic)) return '';
+  return [
+    '## 选择排序讲解（仅适用于本轮在讲这个算法，遵循老师和学生的要求）',
+    '初次讲解先用一句话解释每轮选什么、放在哪。只讲本轮问题。',
+    input.scope === 'course'
+      ? '若有直接相关的讲义，沿用其方向、术语并在相关句末引用。不要附上无关的记忆。'
+      : '',
+    '演示标准升序选择排序时，紧接直觉放一个如下格式的交互块，取代通用 trace、表格和重复代码。块内只有初始数组，用学生给的原数列，没给就挑一个有代表性的小例子。',
+    '```selection-sort\n[5, 3, 8, 1, 4]\n```',
+    'selection-sort 每轮在剩余区间选最小值放左端。若用选最大值放右端的写法，围栏名改为 selection-sort-max。只支持 2 到 8 个 -999 到 999 的整数，保留并列的首个候选，跳过自身交换。播放器自带逐次比较、交换、每轮结果和同步 Python 代码。',
+    '用同一组数点明第一轮哪一步只更新下标、何时才交换。初学讲解可用比较次数之和解释时间复杂度，再说辅助空间。追问只回答具体疑惑。',
+    '只问一个细节、只要提示、不要代码、指定不同实现或编程语言、调试学生代码、非标准变体或数组不适用时，按原题正常讲，不使用交互块。',
+  ].join('\n');
+}
+
 /** 手机 / 桌面端助教的 system prompt。和网页端的提示词完全独立。 */
 export function buildNativeChatSystemPrompt(
   input: NativeChatRequest,
@@ -47,6 +105,7 @@ export function buildNativeChatSystemPrompt(
   /** 做题「问 AI」时服务端按题目 id 读到的参考答案；App 不发参考答案。 */
   problemReference = '',
 ): string {
+  const quiz = inlineQuizGuide(input);
   if (input.scope === 'general') {
     return [
       '你是 Syntara，一位耐心、直接的 AI 助手。这是普通聊天，不属于任何课程。',
@@ -56,6 +115,9 @@ export function buildNativeChatSystemPrompt(
       ASSISTANT_IDENTITY_RULE,
       '直接回答问题，按问题的复杂程度决定篇幅；追问时接着上文回答。',
       '支持 Markdown 和 LaTeX 数学公式（行内 $...$，独立 $$...$$，不要用 \\(...\\)）。',
+      CODE_STYLE,
+      activityGuide(input),
+      quiz || selectionSortGuide(input),
       '不要假装读取了课程笔记、学习记忆、日历或题库；此聊天不会归档到任何课程。',
       '不要提议写入课程记忆、创建课程日程或生成课程产物；需要课程资料时请用户进入对应课程。',
     ].join('\n');
@@ -87,6 +149,7 @@ export function buildNativeChatSystemPrompt(
     phone
       ? '- 学生在手机上看：段落短，少用表格，一次最多讲三个要点。'
       : '- 屏幕较大，可以用小标题和列表把步骤排清楚，但不要写成一整节课。',
+    '- ' + CODE_STYLE,
     '- 用 Markdown；数学公式用 LaTeX（行内 $...$，独立 $$...$$，不要用 \\(...\\) 或 \\[...\\]）。',
     '- 追问（“为什么”“再简单点”“第二步呢”）要接着上文回答，不要从头再讲一遍。',
     '- 不要在结尾例行附加自测题、总结或“还有什么问题吗”。学生说没懂时，换一个角度或更小的步骤再讲。',
@@ -132,9 +195,16 @@ export function buildNativeChatSystemPrompt(
             ]
           : []),
         '- suggest_classroom：课堂是一节带图、带语音的分步小讲解，学生点卡片才会生成。这些情况主动用：讲一个概念、原理、算法、证明或推导的来龙去脉；讲一道题怎么做（讲题、拍题问怎么解）；内容是多步骤过程或执行过程（trace、递归展开、代换、算法每一步）；内容和图形、空间、结构有关（树、图、矩阵、几何、函数图像、电路）；学生说没懂、还是不懂、能不能再讲一遍；或学生直接要课堂、幻灯片、图解。一句话就能答完的事实问题、闲聊、日程和记忆类请求不用。卡片只是一个可选按钮，拿不准时偏向用。',
-        practiceEnabled
-          ? '- select_practice：学生想练题时，只从下方题库列表里挑真实题号，不要编题。不要选状态是已通过 / 已完成 / 做过的题，除非学生要求重做；没有合适的新题就直说。'
-          : '- 这台设备不提供题库：学生想练题时，可以在回答里出一两道口头小题，或建议到 iPad/电脑上做题库。',
+        ...(input.supportsActivities
+          ? [
+              '- 学生明确要求聊天内专项活动时优先按下文 activity 格式回答，以下题库工具要求仅用于题库练习。',
+            ]
+          : []),
+        quiz
+          ? '- 学生要求新出交互小测时，直接按聊天内交互小测格式出原创题，不使用 select_practice 或 suggest_classroom，也不改写题库。'
+          : practiceEnabled
+            ? '- select_practice：学生想练题时，只从下方题库列表里挑真实题号，不要编题。不要选状态是已通过 / 已完成 / 做过的题，除非学生要求重做；没有合适的新题就直说。'
+            : '- 这台设备不提供题库：学生想练题时，可以在回答里出一两道口头小题，或建议到 iPad/电脑上做题库。',
         '- 只有这一轮真的调用了工具，才能说“卡片已经放上来了 / 题目卡片已发出”；没调用就不要这么说，也不要说“这次我实际发出了”。',
         '- 学生只回“ok / 好 / 开始 / 继续”，而上一轮你提议过卡片：告诉他卡片就在上一条回答下面，点卡片上的按钮确认才会打开；不要重复提议同一张卡片。',
       ].join('\n');
@@ -251,7 +321,12 @@ export function buildNativeChatSystemPrompt(
     role,
     rules,
     style,
+    activityGuide(input),
     explain,
+    !coach && !context.focusProblem && subject === 'python'
+      ? '初次讲算法，先用一句话点出每轮要完成什么，再用同一个短例子展示关键变化，讲清为什么能这样做。复杂度从实际操作次数推出来。追问只展开学生问的那一步。'
+      : '',
+    quiz || (subject === 'python' || subject === 'general' ? selectionSortGuide(input) : ''),
     tools,
     workspaceRules,
     courseInfo,

@@ -1,3 +1,9 @@
+import { StudyContext, useStudySession, type StudyOptions } from './chat-rich/StudyWorkspace';
+import {
+  ChatInteraction,
+  useInteractionLog,
+  type InteractionTurn,
+} from './chat-rich/chat-interaction';
 import { subscribeVisibleRefresh } from '../lib/visible-refresh';
 import { saveSyncedCourseEvents, deleteSyncedCourseEvent } from '../data/calendar-sync';
 import {
@@ -253,6 +259,7 @@ import { PhoneNotesPage } from './NotebookShelfPage';
 import { notebookAccentFor } from '../lib/notebook-reading';
 import { ProblemBankPage, type ProblemBankLaunch } from './ProblemBankPage';
 import { CourseUpdateCard } from './CourseLayerControls';
+import { citedEvidence } from './chat-rich/chat-segments';
 import { ChatRichText, type ChatRichMemory, type ChatRichSource } from './chat-rich/ChatRichText';
 import type {
   LocalConversation,
@@ -532,6 +539,7 @@ function AssistantMessageContent({
   );
   return (
     <ChatRichText
+      streaming={message.id.startsWith('stream-')}
       text={message.text}
       workspace={evidence?.filter(
         (row) => row.sourceType === 'source' && typeof row.metadata?.workspaceFolder === 'string',
@@ -2873,6 +2881,7 @@ export function CourseWorkspace({
   const [thinkingRecall, setThinkingRecall] = useState<
     (ThinkingRecall & { messageId: string }) | null
   >(null);
+  const interactionLog = useInteractionLog(selectedConversationId);
   const [draft, setDraft] = useState(initialDraft);
   const [pendingImages, setPendingImages] = useState<PendingChatImage[]>([]);
   const [pendingFiles, setPendingFiles] = useState<PendingChatFile[]>([]);
@@ -3001,6 +3010,7 @@ export function CourseWorkspace({
     | null
   >(() => initialPage ?? readOpenPhonePage());
   const preview = useCoursePreview();
+  const studySession = useStudySession(selectedConversationId);
   const wordScope = JSON.stringify([accountId ?? null, workspace.course.id]);
   const activeScope = useRef<string | null>(wordScope);
   useLayoutEffect(() => {
@@ -3560,7 +3570,10 @@ export function CourseWorkspace({
   );
   useRemoteConversationSearch(
     preview.query,
-    previewOpen && !preview.active && (!preview.folder || preview.folder === '聊天')
+    previewOpen &&
+      !preview.practice &&
+      !preview.active &&
+      (!preview.folder || preview.folder === '聊天')
       ? searchRemoteConversations
       : undefined,
   );
@@ -4325,6 +4338,10 @@ export function CourseWorkspace({
         }
       } else if (id) {
         if (kind === 'file') {
+          const opened = preview.tabs.find(
+            (tab) => tab.id === id && (tab.kind === 'doc' || tab.kind === 'ink'),
+          );
+          if (opened) return preview.show(opened);
           const file = (await listWorkspaceFiles(wordScope)).find((f) => f.id === id);
           if (!file || activeScope.current !== wordScope) throw Error();
           return await openSavedFile(preview, wordScope, file);
@@ -5096,11 +5113,13 @@ export function CourseWorkspace({
   ]);
 
   const send = useCallback(
-    async (event: FormEvent) => {
-      event.preventDefault();
-      const images = pendingImages;
-      const attachedFiles = pendingFiles;
+    async (event?: FormEvent, turn?: InteractionTurn) => {
+      event?.preventDefault();
+      const images = turn ? (turn.image ? [turn.image] : []) : pendingImages;
+      const attachedFiles = turn ? [] : pendingFiles;
+      const interaction = turn?.practice ? undefined : interactionLog.read();
       const text =
+        turn?.prompt ||
         draft.trim() ||
         (images.length
           ? '请看图片里的题目，帮我讲解。'
@@ -5112,14 +5131,17 @@ export function CourseWorkspace({
         setError(platformAiAccess.message);
         return;
       }
-      const problem = attachedProblem?.courseId === workspace.course.id ? attachedProblem : null;
+      const problem =
+        !turn && attachedProblem?.courseId === workspace.course.id ? attachedProblem : null;
       const problemMove = problemMoveRef.current;
       problemMoveRef.current = 'ask';
       setBusy(true);
       setError(null);
-      setDraft('');
-      setPendingImages([]);
-      setPendingFiles([]);
+      if (!turn) {
+        setDraft('');
+        setPendingImages([]);
+        setPendingFiles([]);
+      }
       if (workspace.course.id === PLATFORM_TUTORIAL_COURSE_ID) {
         completeOnboardingStep('ask');
       }
@@ -5186,7 +5208,8 @@ export function CourseWorkspace({
         const history = [...messages, userMessage].slice(-12);
         // 这一轮没附东西时，沿用这段对话最近 6 条消息内发过的附件；这一轮有附件就换成新的。
         const recentAttachments = recentAttachmentsRef.current;
-        if (images.length || attachedFiles.length) {
+        if (turn?.image) recentAttachments.delete(conversationId);
+        else if (images.length || attachedFiles.length) {
           recentAttachments.set(conversationId, {
             images,
             files: attachedFiles,
@@ -5195,6 +5218,7 @@ export function CourseWorkspace({
         }
         const carried = recentAttachments.get(conversationId);
         const carryOver =
+          !turn &&
           !images.length &&
           !attachedFiles.length &&
           carried &&
@@ -5241,6 +5265,7 @@ export function CourseWorkspace({
           scheduleItems,
           history,
         });
+        if (turn?.practice) delete context.focusProblem;
         const activeNote =
           currentSource && ['doc', 'ink', 'note'].includes(currentSource.kind)
             ? {
@@ -5266,7 +5291,7 @@ export function CourseWorkspace({
         };
         // 这一轮没挂题，但前几轮在问某道题（刷新 App 后接着追问）：接着带上那道题。
         const carriedCard =
-          problem || surface === 'phone'
+          turn?.practice || problem || surface === 'phone'
             ? null
             : carriedProblemCard(
                 history.map((message) => ({
@@ -5298,6 +5323,10 @@ export function CourseWorkspace({
         const result = await streamNativeChat(
           {
             requestId: optimisticAssistantId,
+            supportsSelectionSort: true,
+            supportsInlineQuiz: true,
+            supportsActivities: true,
+            interaction,
             surface,
             course: {
               id: workspace.course.id,
@@ -5345,6 +5374,11 @@ export function CourseWorkspace({
           {
             responseStrength: phoneResponseStrength,
             model: aiModel,
+            practiceSource: turn?.practice
+              ? currentSource?.kind === 'problem'
+                ? { id: currentSource.problemId, folder: '题库' }
+                : activeNote
+              : undefined,
             onReading: () =>
               setMessages((current) =>
                 current.map((m) =>
@@ -5390,6 +5424,24 @@ export function CourseWorkspace({
                 },
                 requests,
               );
+              // Bundled examples and newly opened Word attachments need not be saved yet.
+              if (
+                turn?.practice &&
+                currentSource?.kind === 'doc' &&
+                currentSource.file &&
+                !currentSource.initialFolder &&
+                !matches.results.some((row) => row.target?.id === currentSource.id)
+              ) {
+                const { wordText } = await import('../ai/workspace-word');
+                const text = (await wordText(currentSource.file)).slice(0, 4800);
+                if (text)
+                  matches.results.push({
+                    folder: '笔记',
+                    target: { kind: 'file', id: currentSource.id },
+                    title: currentSource.name.slice(0, 300),
+                    text,
+                  });
+              }
               if (activeScope.current !== wordScope)
                 throw new Error('工作空间已切换，请重新提问。');
               setMessages((current) =>
@@ -5408,6 +5460,7 @@ export function CourseWorkspace({
               );
             }),
         );
+        if (interactionLog.read() === interaction) interactionLog.clear();
         const assistantMessage = await repository.appendMessage({
           conversationId,
           role: 'assistant',
@@ -5439,7 +5492,7 @@ export function CourseWorkspace({
         }).catch((cause) => console.warn('[chat-sync] push failed', cause));
         await onWorkspaceChanged();
       } catch (cause) {
-        if (!userMessage) {
+        if (!userMessage && !turn) {
           setDraft(draft);
           setPendingImages(images);
           setPendingFiles(attachedFiles);
@@ -5473,11 +5526,37 @@ export function CourseWorkspace({
       workspace,
       scheduleItems,
       chatAvailable,
+      interactionLog,
       pendingImages,
       pendingFiles,
       attachedProblem,
     ],
   );
+
+  const study: StudyOptions = {
+    scope: wordScope,
+    course: workspace.course.courseCode || workspace.course.name,
+    session: studySession,
+    onSource: openWorkspaceSource,
+    visible: preview.practice,
+    open: preview.showPractice,
+    onPractice:
+      currentSource && !busy && !preview.dirty.has(currentSource.id)
+        ? (type) => {
+            if (compactLayout) preview.hide();
+            else preview.setExpanded(false);
+            void send(undefined, {
+              practice: true,
+              prompt:
+                '请根据《' +
+                currentSource.name +
+                '》的内容，在聊天中生成' +
+                type +
+                '，在开头注明工作空间来源。请用原创练习，不要直接透露答案。',
+            });
+          }
+        : undefined,
+  };
 
   // 快捷提问和教程里的默认问题：草稿就绪后立刻发送。
   useEffect(() => {
@@ -5907,7 +5986,12 @@ export function CourseWorkspace({
     }
     const seen = new Set(sources.map((row) => row.id));
     for (const message of assistantMessages) {
-      for (const evidence of message.metadata?.evidence ?? []) {
+      const candidates = message.metadata?.evidence ?? [];
+      const references =
+        message.metadata?.aiVersion === 'native-v2'
+          ? citedEvidence(message.text, candidates)
+          : candidates;
+      for (const evidence of references) {
         const sourceId =
           evidence.sourceType === 'notebook' && typeof evidence.metadata?.notebookId === 'string'
             ? evidence.metadata.notebookId
@@ -6237,126 +6321,145 @@ export function CourseWorkspace({
               {compactLayout ? emptyChatSuggestions : null}
             </div>
           ) : (
-            <div className="message-stream" aria-label={selectedConversation?.title || '当前会话'}>
-              {messageWindowStart > 0 || olderMessageCursor ? (
-                <GlassLoadMore
-                  placement="start"
-                  rootMargin="480px 0px 0px 0px"
-                  state={messageWindowStart > 0 ? 'idle' : olderMessagesState}
-                  onLoadMore={loadOlderMessages}
-                  watchKey={`${messages.length}:${visibleMessageCount}`}
-                />
-              ) : null}
-              {messages.slice(messageWindowStart).map((message, offset) => {
-                const index = messageWindowStart + offset;
-                const miniLecture =
-                  message.role === 'assistant'
-                    ? (miniLectureDecksByMessageId.get(message.id) ?? null)
-                    : null;
-                const miniLectureGeneration = miniLectureGenerationByMessageId.get(message.id) ?? {
-                  status: 'idle' as const,
-                };
-                let askedBy = '';
-                for (let back = index - 1; back >= 0 && message.role === 'assistant'; back -= 1) {
-                  if (messages[back].role === 'user') {
-                    askedBy = messages[back].text;
-                    break;
+            <StudyContext.Provider value={study}>
+              <div
+                className="message-stream"
+                aria-label={selectedConversation?.title || '当前会话'}
+              >
+                {messageWindowStart > 0 || olderMessageCursor ? (
+                  <GlassLoadMore
+                    placement="start"
+                    rootMargin="480px 0px 0px 0px"
+                    state={messageWindowStart > 0 ? 'idle' : olderMessagesState}
+                    onLoadMore={loadOlderMessages}
+                    watchKey={`${messages.length}:${visibleMessageCount}`}
+                  />
+                ) : null}
+                {messages.slice(messageWindowStart).map((message, offset) => {
+                  const index = messageWindowStart + offset;
+                  const miniLecture =
+                    message.role === 'assistant'
+                      ? (miniLectureDecksByMessageId.get(message.id) ?? null)
+                      : null;
+                  const miniLectureGeneration = miniLectureGenerationByMessageId.get(
+                    message.id,
+                  ) ?? {
+                    status: 'idle' as const,
+                  };
+                  let askedBy = '';
+                  for (let back = index - 1; back >= 0 && message.role === 'assistant'; back -= 1) {
+                    if (messages[back].role === 'user') {
+                      askedBy = messages[back].text;
+                      break;
+                    }
                   }
-                }
-                // 已经点过生成（进行中或失败）的，卡片留着，好看进度或重试。
-                const showLectureCard =
-                  miniLectureGeneration.status !== 'idle' ||
-                  isLectureEligibleMessage(message, askedBy);
-                const nonLectureActions = (message.metadata?.learningActions ?? []).filter(
-                  (action) =>
-                    (agentAccess !== 'read' ||
-                      !isWorkspaceWrite(action.kind) ||
-                      action.status === 'completed') &&
-                    action.kind !== 'classroom.propose_temporary_explanation' &&
-                    action.kind !== 'image.propose_generation' &&
-                    !(phoneLayout && action.kind === 'practice.propose_generation'),
-                );
-                return (
-                  <article
-                    className={`chat-message chat-message-${message.role}`}
-                    key={message.id}
-                    data-message-id={message.id}
-                  >
-                    {message.role !== 'user' ? (
-                      <img
-                        src={resolveNativeCourseAvatar(
-                          workspace.course.id,
-                          workspace.course.courseCode,
-                          courseAvatarIdDraft,
+                  // 已经点过生成（进行中或失败）的，卡片留着，好看进度或重试。
+                  const showLectureCard =
+                    miniLectureGeneration.status !== 'idle' ||
+                    isLectureEligibleMessage(message, askedBy);
+                  const nonLectureActions = (message.metadata?.learningActions ?? []).filter(
+                    (action) =>
+                      (agentAccess !== 'read' ||
+                        !isWorkspaceWrite(action.kind) ||
+                        action.status === 'completed') &&
+                      action.kind !== 'classroom.propose_temporary_explanation' &&
+                      action.kind !== 'image.propose_generation' &&
+                      !(phoneLayout && action.kind === 'practice.propose_generation'),
+                  );
+                  return (
+                    <article
+                      className={`chat-message chat-message-${message.role}`}
+                      key={message.id}
+                      data-message-id={message.id}
+                    >
+                      {message.role !== 'user' ? (
+                        <img
+                          src={resolveNativeCourseAvatar(
+                            workspace.course.id,
+                            workspace.course.courseCode,
+                            courseAvatarIdDraft,
+                          )}
+                          alt=""
+                          aria-hidden
+                        />
+                      ) : null}
+                      <div>
+                        {message.id.startsWith('stream-') ? (
+                          <RecallThinking
+                            recall={
+                              thinkingRecall?.messageId === message.id ? thinkingRecall : null
+                            }
+                            done={Boolean(message.text)}
+                          />
+                        ) : null}
+                        {message.id.startsWith('stream-') && !message.text ? null : (
+                          <ChatInteraction.Provider
+                            value={{
+                              report: interactionLog.report,
+                              ask:
+                                !busy && message.role === 'assistant'
+                                  ? (prompt, image) => void send(undefined, { prompt, image })
+                                  : undefined,
+                            }}
+                          >
+                            <ChatMessageContent
+                              message={message}
+                              attachments={
+                                recentFiles?.sentAt === message.createdAt
+                                  ? recentFiles.files
+                                  : undefined
+                              }
+                              onPreview={openAttachment}
+                              onOpenWorkspace={openWorkspaceSource}
+                              onOpenNotebookId={openNotebookById}
+                              onOpenMemoryId={openMemoryDialog}
+                              activeQuestionId={activeQuestionId}
+                              onToggleQuestion={toggleQuestion}
+                            />
+                          </ChatInteraction.Provider>
                         )}
-                        alt=""
-                        aria-hidden
-                      />
-                    ) : null}
-                    <div>
-                      {message.id.startsWith('stream-') ? (
-                        <RecallThinking
-                          recall={thinkingRecall?.messageId === message.id ? thinkingRecall : null}
-                          done={Boolean(message.text)}
-                        />
-                      ) : null}
-                      {message.id.startsWith('stream-') && !message.text ? null : (
-                        <ChatMessageContent
-                          message={message}
-                          attachments={
-                            recentFiles?.sentAt === message.createdAt
-                              ? recentFiles.files
-                              : undefined
-                          }
-                          onPreview={openAttachment}
-                          onOpenWorkspace={openWorkspaceSource}
-                          onOpenNotebookId={openNotebookById}
-                          onOpenMemoryId={openMemoryDialog}
-                          activeQuestionId={activeQuestionId}
-                          onToggleQuestion={toggleQuestion}
-                        />
-                      )}
-                      {message.metadata?.reviewPlan && !phoneLayout ? (
-                        <NativeReviewPlanCard
-                          courseId={workspace.course.id}
-                          plan={message.metadata.reviewPlan}
-                          problems={workspace.problems}
-                          addedScheduleIds={scheduleIdSet}
-                          statusRevision={reviewPlanStatusRevision}
-                          onOpenProblem={openReviewPlanProblem}
-                          onToggleCalendar={toggleReviewPlanCalendar}
-                        />
-                      ) : null}
-                      {nonLectureActions.length ? (
-                        <NativeLearningActions
-                          actions={nonLectureActions}
-                          busyActionId={busyLearningActionId}
-                          compact
-                          onExecute={(action) => void executeLearningAction(message, action)}
-                        />
-                      ) : null}
-                      {miniLecture ? (
-                        <MiniLectureInviteCard
-                          deck={miniLecture}
-                          busy={miniLectureLoadingDeckId === miniLecture.id}
-                          compact
-                          onOpen={() => void openMiniLecture(miniLecture)}
-                        />
-                      ) : showLectureCard ? (
-                        <MiniLectureGenerateCard
-                          state={miniLectureGeneration}
-                          disabled={!miniLectureAvailable}
-                          unavailableReason={platformAiAccess.message}
-                          compact
-                          onGenerate={() => void generateMiniLecture(message)}
-                        />
-                      ) : null}
-                      <time>{formatRelativeTime(message.createdAt)}</time>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+                        {message.metadata?.reviewPlan && !phoneLayout ? (
+                          <NativeReviewPlanCard
+                            courseId={workspace.course.id}
+                            plan={message.metadata.reviewPlan}
+                            problems={workspace.problems}
+                            addedScheduleIds={scheduleIdSet}
+                            statusRevision={reviewPlanStatusRevision}
+                            onOpenProblem={openReviewPlanProblem}
+                            onToggleCalendar={toggleReviewPlanCalendar}
+                          />
+                        ) : null}
+                        {nonLectureActions.length ? (
+                          <NativeLearningActions
+                            actions={nonLectureActions}
+                            busyActionId={busyLearningActionId}
+                            compact
+                            onExecute={(action) => void executeLearningAction(message, action)}
+                          />
+                        ) : null}
+                        {miniLecture ? (
+                          <MiniLectureInviteCard
+                            deck={miniLecture}
+                            busy={miniLectureLoadingDeckId === miniLecture.id}
+                            compact
+                            onOpen={() => void openMiniLecture(miniLecture)}
+                          />
+                        ) : showLectureCard ? (
+                          <MiniLectureGenerateCard
+                            state={miniLectureGeneration}
+                            disabled={!miniLectureAvailable}
+                            unavailableReason={platformAiAccess.message}
+                            compact
+                            onGenerate={() => void generateMiniLecture(message)}
+                          />
+                        ) : null}
+                        <time>{formatRelativeTime(message.createdAt)}</time>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </StudyContext.Provider>
           )}
         </div>
 
@@ -6438,8 +6541,12 @@ export function CourseWorkspace({
                 className="composer-files"
                 title="工作空间"
                 aria-label="工作空间"
-                aria-expanded={previewOpen && !preview.active}
-                onClick={previewOpen && !preview.active ? preview.hide : preview.openWorkspace}
+                aria-expanded={previewOpen && !preview.practice && !preview.active}
+                onClick={
+                  previewOpen && !preview.practice && !preview.active
+                    ? preview.hide
+                    : preview.openWorkspace
+                }
               >
                 <FolderOpen size={16} aria-hidden />
                 <span>工作空间</span>
@@ -6508,6 +6615,7 @@ export function CourseWorkspace({
 
       {(preview.shown || preview.tabs.length > 0 || preview.bankPage) && (
         <CoursePreview
+          study={study}
           preview={{ ...preview, shown: previewOpen }}
           layered={enrolledCourse}
           wordScope={wordScope}

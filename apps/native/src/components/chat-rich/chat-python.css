@@ -1,0 +1,139 @@
+.chat-rich .chat-code[data-language='python'] {
+  container: py-card / inline-size;
+}
+.chat-rich .chat-code[data-language='python'] button.cpy-line {
+  display: block;
+  padding: 0 0.85em;
+  border-radius: 0;
+  border-right: 1px solid #e3e8ef;
+  color: #68778c;
+  font: inherit;
+  height: auto;
+  background: inherit;
+  z-index: 1;
+}
+.chat-rich .chat-code[data-language='python'] button.cpy-line:hover,
+.chat-rich .chat-code[data-language='python'] .is-active button.cpy-line {
+  background: #e6f0ff;
+  color: #154ca1;
+}
+.chat-code .cpy-editor,
+.cpy-panel textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  color: #14243b;
+  border: none;
+  padding: 12px 14px;
+  resize: vertical;
+  font: 13.5px/1.75 var(--code-font);
+  tab-size: 4;
+  outline: none;
+}
+.chat-code .cpy-editor:focus,
+.cpy-panel textarea:focus {
+  box-shadow: inset 0 0 0 1px #85adf2;
+}
+.cpy-panel {
+  border-top: 1px solid #e1e7ee;
+  color: #495d78;
+  font:
+    13px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    sans-serif;
+  background: #fff;
+}
+.cpy-panel textarea {
+  font-size: 12px;
+  padding: 7px 12px;
+  border-bottom: 1px solid #e1e7ee;
+}
+.cpy-tools,
+.cpy-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 10px;
+  flex-wrap: wrap;
+}
+.chat-code .cpy-panel button,
+.chat-code .cpy-edit {
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.chat-rich .chat-code[data-language='python'] .cpy-run {
+  background: #e7f0ff;
+  color: #174fa3;
+  padding-inline: 11px;
+}
+.chat-rich .chat-code[data-language='python'] .cpy-run:hover {
+  background: #d5e6ff;
+}
+.cpy-reset,
+.cpy-nav button:first-of-type {
+  margin-left: auto;
+}
+.chat-code .cpy-panel button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.cpy-result {
+  padding: 10px 14px 12px;
+  border-top: 1px solid #ebeff4;
+  max-height: 330px;
+  overflow: auto;
+}
+.cpy-nav {
+  padding: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.cpy-result input {
+  width: 100%;
+  accent-color: #3263ba;
+  margin: 4px 0;
+}
+.cpy-vars > div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 4px 0;
+}
+.chat-message-markdown .cpy-result :not(pre) > code {
+  color: #25589f;
+  font: 12px/1.55 var(--code-font);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.chat-message-markdown .cpy-vars div code:last-child {
+  color: #234438;
+  background: #eff7f3;
+}
+.chat-rich .cpy-result pre {
+  font: 12.5px/1.65 var(--code-font);
+  margin: 4px 0 0;
+  padding: 0;
+  background: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #192d44;
+}
+.chat-rich .cpy-result pre.cpy-error {
+  color: #a62c31;
+}
+@container py-card (max-width: 300px) {
+  .chat-code .cpy-edit span,
+  .chat-code .chat-code-copy span {
+    display: none;
+  }
+  .chat-code .chat-code-tab svg {
+    display: none;
+  }
+  .chat-rich .chat-code[data-language='python'] .chat-code-bar {
+    padding-inline: 7px;
+    gap: 1px;
+  }
+}

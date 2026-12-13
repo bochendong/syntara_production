@@ -1,0 +1,338 @@
+.cx-practice {
+  --cx-border: #e1e6ed;
+  --cx-accent: #2354b0;
+  --cx-tint: #eef4ff;
+  --cx-type: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.cx-muted,
+.cx-controls,
+.cx-tip,
+.cx-success,
+.cx-retry {
+  font-size: 13px;
+}
+.cx-muted {
+  color: #596678;
+}
+.cx-practice .cx-main {
+  background: #182339;
+  color: white;
+  border: 1px solid #182339;
+  border-radius: 24px;
+  padding: 6px 15px;
+}
+.cx-practice .cx-main:not(:disabled):hover {
+  background: #293958;
+  color: white;
+}
+.cx-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cx-controls details[open] {
+  width: 100%;
+}
+.cx-practice summary {
+  cursor: pointer;
+  color: var(--cx-accent);
+  padding-block: 4px;
+}
+.cx-tip summary svg {
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.cx-success,
+.cx-retry {
+  padding: 10px 13px;
+  border-radius: 10px;
+}
+.cx-success {
+  background: #edf9f3;
+  color: #095e3d;
+}
+.cx-retry {
+  background: #fff6eb;
+  color: #8a4719;
+}
+.cx-success pre,
+.cx-retry pre {
+  color: inherit;
+  background: transparent;
+  white-space: pre-wrap;
+  margin: 0.4em 0;
+}
+.cx-code,
+.cx-fill,
+.cx-problem {
+  border: 1px solid var(--cx-border);
+  border-radius: 10px;
+  background: #fbfcfe;
+  padding: 12px;
+  white-space: pre-wrap;
+}
+.cx-mono,
+.cx-practice textarea {
+  font: 13.5px/1.65 var(--cx-type);
+}
+.cx-practice textarea,
+.cx-practice label input {
+  box-sizing: border-box;
+  width: 100%;
+  display: block;
+  min-width: 0;
+}
+.cx-practice textarea {
+  padding: 10px;
+  resize: vertical;
+}
+.cx-practice label input {
+  margin-top: 6px;
+}
+.cx-practice .cx-fill {
+  line-height: 2.65;
+}
+.cx-practice .cx-fill input,
+.cx-practice .cx-table input {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 30px;
+  max-width: 100%;
+  background: white;
+  border: 1px solid #c9d6eb;
+  border-radius: 7px;
+  padding: 3px 6px;
+  vertical-align: middle;
+  color: #153675;
+  font: inherit;
+  line-height: 1.4;
+}
+.cx-practice input[aria-invalid='true'],
+.cx-practice button[data-error='true'] {
+  border-color: #cf5342;
+  background: #fff2ec;
+  color: #932916;
+}
+.cx-code {
+  padding: 9px 6px;
+  overflow: auto;
+  tab-size: 4;
+}
+.cx-code > div,
+.cx-practice .cx-code button {
+  display: grid;
+  grid-template-columns: 2.3em minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  border: 0;
+  background: transparent;
+  width: 100%;
+  white-space: pre-wrap;
+  text-align: left;
+  font: inherit;
+  padding: 1px 6px 1px 0;
+  color: #17263e;
+}
+.cx-practice .cx-code button {
+  min-height: 32px;
+  padding-block: 5px;
+}
+.cx-index {
+  border-right: 1px solid var(--cx-border);
+  text-align: center;
+  color: #637287;
+  user-select: none;
+}
+.cx-code .tk-keyword,
+.cx-code .tk-control {
+  color: #7435a5;
+  font-weight: 600;
+}
+.cx-code .tk-string {
+  color: #0d704c;
+}
+.cx-code .tk-comment {
+  color: #5d6d81;
+}
+.cx-code .tk-number {
+  color: #a04412;
+}
+.cx-code .tk-function,
+.cx-code .tk-type {
+  color: #1656b3;
+}
+.cx-practice .cx-code button[aria-pressed='true'],
+.cx-practice .cx-pairs button[aria-pressed='true'],
+.cx-practice .cx-truth button[aria-pressed='true'] {
+  background: var(--cx-tint);
+  color: var(--cx-accent);
+  border-color: var(--cx-accent);
+}
+.cx-practice progress {
+  width: 100%;
+  height: 5px;
+  accent-color: var(--cx-accent);
+}
+.cx-practice .cx-flash {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 13px;
+  min-height: 176px;
+  justify-content: space-between;
+  background: linear-gradient(150deg, #f5f9ff, white 70%);
+  border: 1px solid var(--cx-border);
+  border-radius: 14px;
+  text-align: center;
+  white-space: pre-wrap;
+}
+.cx-flash > span {
+  font-size: 12px;
+  color: #536481;
+}
+.cx-flash strong {
+  font-size: 17px;
+  line-height: 1.6;
+  font-weight: 550;
+}
+.cx-pairs,
+.cx-list {
+  display: grid;
+  gap: 7px;
+}
+.cx-pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cx-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cx-practice .cx-pairs button,
+.cx-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  justify-content: flex-start;
+  border: 1px solid var(--cx-border);
+  border-radius: 10px;
+  padding: 10px;
+  min-height: 46px;
+  white-space: normal;
+}
+.cx-practice .cx-pairs button:disabled {
+  opacity: 1;
+}
+.cx-practice .cx-pairs button:nth-child(odd):disabled,
+.cx-practice .cx-pairs button[data-matched='true'] {
+  background: #edf9f3;
+  border-color: transparent;
+  color: #095e3d;
+}
+.cx-pairs b,
+.cx-proof > span {
+  font-size: 12px;
+  color: #526a91;
+}
+.cx-row {
+  cursor: grab;
+  padding: 6px 7px;
+}
+.cx-row[data-over='true'] {
+  background: var(--cx-tint);
+  border-color: var(--cx-accent);
+}
+.cx-row > svg {
+  flex: none;
+  color: #7a8596;
+}
+.cx-row > span:nth-child(3) {
+  flex: 1;
+  min-width: 0;
+}
+.cx-row button {
+  padding: 5px;
+  min-width: 30px;
+  flex: none;
+}
+.cx-proof {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 9px;
+}
+.cx-proof > span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--cx-tint);
+  border-radius: 50%;
+}
+.cx-proof > div > div:first-child {
+  font-weight: 500;
+}
+.cx-scroll {
+  overflow: auto;
+  max-height: min(400px, 54vh);
+  scrollbar-width: thin;
+  border-radius: 10px;
+  border: 1px solid var(--cx-border);
+}
+.chat-rich .cx-practice table {
+  width: 100%;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+.chat-rich .cx-practice :is(td, th) {
+  padding: 5px;
+  border: none;
+  border-bottom: 1px solid var(--cx-border);
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.chat-rich .cx-practice thead th {
+  background: #f4f6fa;
+  color: #526079;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-weight: 500;
+}
+.chat-rich .cx-practice .cx-table input {
+  width: 100%;
+  min-width: 6em;
+  text-align: right;
+  font-family: var(--cx-type);
+}
+.chat-rich .cx-practice tfoot :is(td, th) {
+  background: #f8faff;
+  text-align: right;
+  padding: 7px 10px;
+}
+.chat-rich .cx-practice .cx-table th:first-child {
+  padding-inline: 10px;
+  color: #586984;
+}
+.cx-truth td > div {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+}
+.cx-practice .cx-truth button {
+  min-width: 35px;
+  padding: 3px 6px;
+}
+.cx-practice .cx-truth [data-error='true'] button[aria-pressed='true'] {
+  color: #932916;
+  background: #fff2ec;
+  border-color: #cf5342;
+}

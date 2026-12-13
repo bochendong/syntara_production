@@ -46,33 +46,13 @@ export async function streamNativeChat(
     model?: string;
     readWorkspace?: (requests: unknown) => Promise<WorkspaceResponse>;
     onReading?: () => void;
+    practiceSource?: { id: string; folder: '题库' | '讲义' | '笔记' };
   },
   onDelta: (delta: string) => void,
 ): Promise<NativeChatResult> {
-  const result = await runNativeChatTurn(
-    {
-      requestId: payload.requestId,
-      idempotencyKey: payload.requestId,
-      model: options.responseStrength ? undefined : options.model,
-      responseStrength: options.responseStrength,
-      payload,
-    },
-    (event) => {
-      const delta = deltaOf(event);
-      if (delta) onDelta(delta);
-    },
-  );
-  const metadata = metadataOf(result.finalEvent);
   const workspace = payload.context.workspace;
-  if (
-    metadata?.workspaceReads &&
-    payload.scope !== 'general' &&
-    workspace &&
-    !workspace.results &&
-    options.readWorkspace
-  ) {
-    options.onReading?.();
-    const { results: matches, images } = await options.readWorkspace(metadata.workspaceReads);
+  async function answerFromWorkspace({ results: matches, images }: WorkspaceResponse) {
+    if (!workspace || payload.scope === 'general') throw new Error('请先选择课程工作空间。');
     const results = matches.map(({ target: _target, ...row }) => row);
     // One bounded continuation. Reuse the original question, not the model's planning text.
     const answer = await streamNativeChat(
@@ -114,6 +94,45 @@ export async function streamNativeChat(
       ];
     }
     return answer;
+  }
+  if (options.practiceSource) {
+    if (!options.readWorkspace || !workspace || payload.scope === 'general')
+      throw new Error('请先选择课程工作空间。');
+    const { id, folder } = options.practiceSource;
+    options.onReading?.();
+    const source = await options.readWorkspace([{ folder, query: '' }]);
+    const results = source.results.filter(
+      (row) => !row.unavailable && row.folder === folder && row.target?.id === id,
+    );
+    if (!results.length) throw new Error('没有读到当前资料，请先保存笔记或重新打开资料。');
+    return answerFromWorkspace({
+      results,
+      images: folder === '笔记' && results.length === source.results.length ? source.images : [],
+    });
+  }
+  const result = await runNativeChatTurn(
+    {
+      requestId: payload.requestId,
+      idempotencyKey: payload.requestId,
+      model: options.responseStrength ? undefined : options.model,
+      responseStrength: options.responseStrength,
+      payload,
+    },
+    (event) => {
+      const delta = deltaOf(event);
+      if (delta) onDelta(delta);
+    },
+  );
+  const metadata = metadataOf(result.finalEvent);
+  if (
+    metadata?.workspaceReads &&
+    payload.scope !== 'general' &&
+    workspace &&
+    !workspace.results &&
+    options.readWorkspace
+  ) {
+    options.onReading?.();
+    return answerFromWorkspace(await options.readWorkspace(metadata.workspaceReads));
   }
   return { text: result.text, model: result.model, metadata };
 }

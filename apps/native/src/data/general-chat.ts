@@ -33,6 +33,7 @@ export interface GeneralChatClient {
     strength: ChatResponseStrength,
     onDelta: (text: string) => void,
     signal: AbortSignal,
+    extra?: Pick<NativeChatPayload, 'interaction' | 'images'>,
   ): Promise<string>;
 }
 const post = <T>(payload: unknown) => saveGeneralConversation<T>(payload);
@@ -114,12 +115,17 @@ export const generalChatClient: GeneralChatClient = {
       console.warn('[general-chat] deletion queued', cause),
     );
   },
-  async reply(messages, surface, strength, onDelta, signal) {
+  async reply(messages, surface, strength, onDelta, signal, extra) {
     const requestId = crypto.randomUUID();
     const payload: NativeChatPayload = {
       requestId,
       surface,
       scope: 'general',
+      supportsSelectionSort: true,
+      supportsInlineQuiz: true,
+      supportsActivities: true,
+      interaction: extra?.interaction,
+      images: extra?.images,
       course: { name: '普通聊天', language: 'zh-CN' },
       messages: messages.slice(-16).map(({ role, text }) => ({ role, text: text.slice(0, 6000) })),
       context: { notes: [], memories: [], calendar: [], attempts: [], problems: [] },

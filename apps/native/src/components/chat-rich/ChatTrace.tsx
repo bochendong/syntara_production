@@ -1,23 +1,9 @@
+import { useChatInteraction } from './chat-interaction';
 import { memo, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, ListOrdered, Play } from 'lucide-react';
 import { highlightCodeLines } from './code-highlight';
 
-export interface TraceStep {
-  state: string;
-  note: string;
-}
-
-/** 每行 `式子、代码行或状态 | 一句说明`；按最后一个 “ | ” 切开，代码里偶尔的 | 不受影响。 */
-export function parseTraceLines(lines: string[]): TraceStep[] {
-  return lines
-    .map((line) => line.replace(/^\s*(?:[-*]|\d+[.)])\s+/, '').trimEnd())
-    .filter((line) => line.trim())
-    .map((line) => {
-      const cut = line.lastIndexOf(' | ');
-      if (cut < 0) return { state: line.trim(), note: '' };
-      return { state: line.slice(0, cut).trim(), note: line.slice(cut + 3).trim() };
-    });
-}
+import { parseTraceLines, type TraceStep } from './chat-segments';
 
 type TraceKind = 'racket' | 'python' | 'math';
 
@@ -72,10 +58,15 @@ export const ChatTrace = memo(function ChatTrace({
   const [showAll, setShowAll] = useState(false);
   const last = Math.max(steps.length - 1, 0);
 
+  const { report } = useChatInteraction();
   if (!steps.length) return null;
   const current = Math.min(picked, last);
   const step = steps[current];
-  const go = (next: number) => setPicked(Math.max(0, Math.min(last, next)));
+  const go = (next: number) => {
+    const i = Math.max(0, Math.min(last, next));
+    setPicked(i);
+    report(title + ' 当前第 ' + (i + 1) + ' 步 ' + steps[i].state + ' ' + steps[i].note);
+  };
   const onKey = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'ArrowRight') go(current + 1);
     else if (event.key === 'ArrowLeft') go(current - 1);

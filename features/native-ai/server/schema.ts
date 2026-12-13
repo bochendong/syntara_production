@@ -20,6 +20,10 @@ export const workspaceReadSchema = z.object({
 export const nativeChatRequestSchema = z.object({
   requestId: z.string().trim().min(1).max(160),
   surface: nativeChatSurfaceSchema,
+  supportsSelectionSort: z.boolean().optional(),
+  supportsInlineQuiz: z.boolean().optional(),
+  supportsActivities: z.boolean().optional(),
+  interaction: shortText(3000).optional(),
   scope: z.enum(['course', 'general']).default('course'),
   course: z.object({
     id: shortText(200).optional(),

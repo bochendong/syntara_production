@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import { createJiti } from 'jiti';
 const root = new URL('../../', import.meta.url);
 const require = createRequire(import.meta.url);
 const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
@@ -134,13 +135,22 @@ assert.equal((await GET(wrongCursor)).status, 400);
 const { nativeChatRequestSchema } = await load('features/native-ai/server/schema.ts', {
   zod: pathToFileURL(require.resolve('zod')).href,
 });
-const { buildNativeChatSystemPrompt } = await load('features/native-ai/server/prompt.ts', {});
+const jiti = createJiti(import.meta.url, { alias: { '@': fileURLToPath(root) } });
+const { buildNativeChatSystemPrompt } = await jiti.import(
+  '../../features/native-ai/server/prompt.ts',
+);
 const general = nativeChatRequestSchema.parse({
   scope: 'general',
   requestId: 'fixture',
   surface: 'desktop',
   course: { id: 'ignored-course', name: '不要采用的课程' },
-  messages: [{ role: 'user', text: '帮我讲一堂课' }],
+  supportsActivities: true,
+  interaction: '预测值 9',
+  messages: [
+    { role: 'user', text: '之前的问题' },
+    { role: 'assistant', text: '请预测输出。' },
+    { role: 'user', text: '帮我讲一堂课' },
+  ],
   context: {
     notes: [
       {
@@ -167,6 +177,17 @@ const tools = url(
 const { runNativeChat } = await load('features/native-ai/server/run-chat.ts', {
   ai,
   '@/lib/ai/llm': llm,
+  '@/lib/server/request-context': url('export const getRequestContext=()=>null;'),
+  '@/lib/server/prisma-safe': url('export const getOptionalPrisma=()=>null;'),
+  '@/lib/server/course-ai-rules': url('export const loadCourseAiRulesForChat=()=>[];'),
+  '@/features/problems/server/service': url(
+    'export const getCourseProblemForUser=()=>{throw Error("unexpected problem access")};',
+  ),
+  '@/lib/chat/problem-explain-prompt': url('export const formatGradingForPrompt=()=>"";'),
+  '@/lib/chat/problem-prompt-images': url(
+    'export const appendProblemImages=messages=>messages;export const problemPromptImages=()=>[];',
+  ),
+  '@/lib/problem-bank/problem-coach': url('export const coachAllowsClassroom=()=>false;'),
   '@/lib/server/resolve-model': url(
     `export const resolveModelFromHeaders=async()=>({model:{},providerId:'fixture',modelString:'fixture'});`,
   ),
@@ -174,6 +195,12 @@ const { runNativeChat } = await load('features/native-ai/server/run-chat.ts', {
     `export const readNativeChatFiles=async()=>[];export const fileTextBlock=()=>'';`,
   ),
   './prompt': url(`export const buildNativeChatSystemPrompt=()=> 'fixture';`),
+  './chat-activities': url(
+    ts.transpileModule(
+      readFileSync(new URL('features/native-ai/server/chat-activities.ts', root), 'utf8'),
+      { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+    ).outputText,
+  ),
   './tools': tools,
 });
 const stream = await runNativeChat(new Request('http://fixture.invalid'), general);
@@ -185,6 +212,11 @@ assert.equal(
   'ordinary chat must not get course tools',
 );
 assert.equal((await import(tools)).calls.length, 0);
+const sent = (await import(llm)).calls[0].messages;
+assert.equal(sent[0].content, '之前的问题');
+assert.match(sent.at(-1).content, /预测值 9/);
+assert.doesNotMatch(prompt, /预测值 9/);
+assert.doesNotMatch(output, /预测值 9/);
 const done = JSON.parse(
   output
     .split('\n\n')

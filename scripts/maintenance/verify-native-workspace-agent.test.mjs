@@ -278,6 +278,7 @@ test('a course turn asks once, reads on device, and returns only real sources wi
     '@/lib/server/prisma-safe': { getOptionalPrisma: () => null },
     './tools': tools,
     './prompt': prompt,
+    './chat-activities': await jiti.import('../../features/native-ai/server/chat-activities.ts'),
     './attachments': { readNativeChatFiles: async () => [] },
     '@/lib/chat/problem-prompt-images': { appendProblemImages: (msg) => msg },
     '@/lib/ai/llm': {
@@ -337,4 +338,69 @@ test('a course turn asks once, reads on device, and returns only real sources wi
     answer.metadata.evidence.map((e) => e.title),
     ['循环'],
   );
+});
+
+test('practice uses only the chosen source, cites it locally and fails closed if absent', async () => {
+  const turns = [];
+  const { streamNativeChat } = isolated('apps/native/src/ai/chat.ts', {
+    '../data/platform-api-client': {
+      runNativeChatTurn: async ({ payload: input }) => {
+        turns.push(schema.parse(input));
+        assert.ok(!input.context.workspace.results.some((r) => 'target' in r));
+        return { text: 'test', finalEvent: { assistantMessage: { metadata: {} } } };
+      },
+    },
+  });
+  const source = { id: 'n', folder: '讲义' };
+  const readWorkspace = async (requests) => {
+    assert.deepEqual(requests, [{ folder: '讲义', query: '' }]);
+    return {
+      results: [
+        { folder: '讲义', title: '目标', text: 'chapter', target: { kind: 'notebook', id: 'n' } },
+        { folder: '讲义', title: '其他', text: 'unrelated', target: { kind: 'notebook', id: 'm' } },
+        { folder: '笔记', title: '其他', text: 'unrelated', target: { kind: 'file', id: 'n' } },
+        {
+          folder: '讲义',
+          title: '无法读取',
+          text: 'unavailable',
+          unavailable: true,
+          target: { kind: 'notebook', id: 'n' },
+        },
+      ],
+      images: [{ name: 'other.jpg' }],
+    };
+  };
+  const request = (practiceSource) =>
+    streamNativeChat(schema.parse(payload), { practiceSource, readWorkspace }, () => {});
+  const answer = await request(source);
+  assert.deepEqual(turns[0].context.workspace.results, [
+    { folder: '讲义', title: '目标', text: 'chapter' },
+  ]);
+  assert.deepEqual(turns[0].images, []);
+  assert.equal(answer.metadata.evidence[0].sourceId, 'n');
+  assert.equal(answer.metadata.evidence[0].metadata.workspaceNumber, 1);
+  await assert.rejects(request({ ...source, id: 'missing' }), /没有读到当前资料/);
+  assert.equal(turns.length, 1);
+});
+test('study exports include sources and responses, excluding unrevealed quiz answers', async () => {
+  const { describeStudy, studyText } = await jiti.import(
+    '../../apps/native/src/components/chat-rich/study-records.ts',
+  );
+  const q = {
+    question: '2 + 2?',
+    options: [
+      { text: '4', why: 'hidden' },
+      { text: '3', why: 'hidden' },
+    ],
+    answer: 'A',
+    hint: 'hidden',
+  };
+  const quiz = describeStudy({ kind: 'quiz', body: JSON.stringify({ questions: [q] }) });
+  const note = studyText(quiz, '选了 B', ['讲义 · 测试']);
+  assert.match(note, /讲义 · 测试/);
+  assert.match(note, /A\. 4/);
+  assert.match(note, /选了 B/);
+  assert.doesNotMatch(note, /hidden|answer/);
+  assert.equal(describeStudy({ kind: 'activity', body: '{}' }), null);
+  assert.equal(describeStudy({ kind: 'markdown', text: 'Hello' }), null);
 });

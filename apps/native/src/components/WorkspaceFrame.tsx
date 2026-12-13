@@ -1,7 +1,9 @@
+import { StudyPanel, StudyToggle, type StudyOptions } from './chat-rich/StudyWorkspace';
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode } from 'react';
 import {
   BookOpen,
   ChevronRight,
+  ChevronDown,
   File as FileIcon,
   NotebookPen,
   FileText,
@@ -70,7 +72,9 @@ export function useCoursePreview() {
   const [active, setActive] = useState<string | null>(null);
   const [shown, setShown] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [practice, setPractice] = useState(false);
   const show = useCallback((source: Source) => {
+    setPractice(false);
     setTabs((items) => (items.some((item) => item.id === source.id) ? items : [...items, source]));
     setActive(source.id);
     setShown(true);
@@ -140,12 +144,20 @@ export function useCoursePreview() {
     setQuery('');
   }
   function browse() {
+    setPractice(false);
     setActive(null);
     setShown(true);
   }
   const folder = history.entries[history.index];
   return {
     folder,
+    practice,
+    showPractice: () => {
+      setPractice(true);
+      setActive(null);
+      setShown(true);
+      setExpanded(false);
+    },
     bankPage: bankFolders.find((page) => page === folder),
     back: history.index > 0 || query ? () => move(-1) : undefined,
     forward: history.index < history.entries.length - 1 && !query ? () => move(1) : undefined,
@@ -193,7 +205,9 @@ export function WorkspaceFrame({
   agentAccess,
   onAgentAccess,
   children,
+  study,
 }: {
+  study?: StudyOptions;
   preview: Preview;
   compact: boolean;
   agentAccess: WorkspaceAccess;
@@ -201,15 +215,16 @@ export function WorkspaceFrame({
   children: ReactNode;
 }) {
   const { tabs, active, show, close, browse, expanded, setExpanded, hide } = preview;
+  const current = tabs.find((tab) => tab.id === active);
   const tabBar = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!preview.shown) return;
     const selected = tabBar.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
     selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (selected) selected.focus({ preventScroll: true });
-    else if (!compact)
+    else if (!compact && !preview.practice)
       tabBar.current?.parentElement?.querySelector<HTMLInputElement>('input[type=search]')?.focus();
-  }, [active, preview.shown, compact, preview.folder]);
+  }, [active, preview.shown, compact, preview.folder, preview.practice]);
   const expandLabel = expanded ? '恢复分屏' : '全屏预览';
   return (
     <aside
@@ -221,7 +236,8 @@ export function WorkspaceFrame({
           if (event.target instanceof Element && event.target.closest('dialog, [role="menu"]'))
             return;
           event.stopPropagation();
-          if (!active && preview.back) preview.back();
+          if (study?.visible) browse();
+          else if (!active && preview.back) preview.back();
           else if (expanded) setExpanded(false);
           else hide();
         }
@@ -231,10 +247,10 @@ export function WorkspaceFrame({
         <button
           type="button"
           className="cp-workspace"
-          title={active ? '返回工作空间' : '返回课程根目录'}
+          title={active || study?.visible ? '返回工作空间' : '返回课程根目录'}
           aria-label="打开工作空间"
-          aria-current={!active ? 'page' : undefined}
-          onClick={active ? browse : () => preview.navigate(null)}
+          aria-current={!active && !study?.visible ? 'page' : undefined}
+          onClick={active || study?.visible ? browse : () => preview.navigate(null)}
         >
           <FolderOpen size={16} />
           工作空间
@@ -282,6 +298,50 @@ export function WorkspaceFrame({
           })}
         </div>
         <div className="cp-spacer" />
+        {study && <StudyToggle study={study} browse={browse} />}
+        {study && current && ['note', 'doc', 'ink', 'problem'].includes(current.kind) && (
+          <label
+            className="study-source"
+            title={preview.dirty.has(current.id) ? '请先保存当前笔记' : '根据当前资料在聊天中出题'}
+          >
+            出题 <ChevronDown size={12} />
+            <select
+              value=""
+              aria-label="根据当前资料出题"
+              disabled={!study.onPractice || preview.dirty.has(current.id)}
+              onChange={(event) => {
+                if (event.target.value) study.onPractice?.(event.target.value);
+              }}
+            >
+              <option value="" disabled>
+                根据当前资料在聊天中练习
+              </option>
+              {[
+                '3 道互动选择题小测',
+                '一道填空题',
+                '一组记忆卡',
+                '一道预测输出题',
+                '一道找错行练习',
+                '一道分步推导题',
+                '一道顺序重排题',
+                '一道术语配对题',
+                '一道真值表练习',
+                '一张可编辑数据表',
+                '一张可调函数图像',
+                '一个栈或队列的动态演示',
+                '一个随机实验',
+                '一张知识图谱',
+                '一个可运行的 Python 示例',
+                '一道手写答题',
+                '一道口头复述题',
+              ].map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {!active && (
           <select
             className="cp-agent-access"
@@ -314,7 +374,24 @@ export function WorkspaceFrame({
           <ChevronRight size={14} aria-hidden />
         </button>
       </div>
-      {children}
+      {study?.visible && (
+        <StudyPanel
+          key={JSON.stringify([study.scope, study.session.scope])}
+          study={study}
+          readOnly={agentAccess === 'read'}
+          back={() => {
+            if (compact) hide();
+            else setExpanded(false);
+          }}
+          openFile={(id, name, file, folder, kind) => {
+            preview.navigate(folder);
+            show({ kind, id, name, file, initialFolder: folder });
+          }}
+        />
+      )}
+      <div hidden={study?.visible} className="study-view">
+        {children}
+      </div>
     </aside>
   );
 }

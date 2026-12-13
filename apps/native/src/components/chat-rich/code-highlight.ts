@@ -610,6 +610,7 @@ const SPECS: Record<string, LanguageSpec> = {
 const ALIASES: Record<string, string> = {
   py: 'python',
   python3: 'python',
+  py3: 'python',
   js: 'javascript',
   mjs: 'javascript',
   cjs: 'javascript',
@@ -663,7 +664,8 @@ function resolveLanguage(language: string): { id: string; spec?: LanguageSpec } 
 
 /** Recognize untagged teaching-language examples without guessing from parentheses alone. */
 export function chatCodeLanguage(code: string, language: string): string {
-  if (language.trim()) return language;
+  if (language.trim()) return resolveLanguage(language).id === 'python' ? 'python' : language;
+  if (/^\s*(?:async\s+)?def\s+\w+\s*\([^\n]*\)\s*(?:->[^\n:]+)?:/m.test(code)) return 'python';
   return /^\s*(?:#lang[ \t]+(?:racket(?:\/\S+)?|htdp\/\S+)\b|\((?:require[ \t]+spd\/tags\b|@htdf[ \t]))/m.test(
     code,
   )

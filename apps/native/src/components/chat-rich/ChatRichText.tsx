@@ -1,3 +1,5 @@
+import { StudyItem } from './StudyWorkspace';
+import { ChatActivity } from './ChatActivity';
 import { memo, useMemo, type MouseEvent } from 'react';
 import {
   BookOpen,
@@ -23,6 +25,9 @@ import { marbleImages, memoryMarble } from '../../lib/learning-action-marbles';
 import { renderProblemRichTextHtml } from '../problem-bank/problem-rich-text';
 import { ChatCodeBlock } from './ChatCodeBlock';
 import { ChatTrace } from './ChatTrace';
+import { ChatQuiz } from './ChatQuiz';
+import { ChatSelectionSort } from './ChatSelectionSort';
+import { splitSegments, type CalloutKind } from './chat-segments';
 import './chat-rich.css';
 
 /** 回答里 [^n] 指向的来源（第 n 条课程笔记片段）。 */
@@ -66,74 +71,6 @@ const CALLOUTS = {
   warning: { icon: TriangleAlert, label: '易错' },
   key: { icon: KeyRound, label: '重点' },
 } as const;
-type CalloutKind = keyof typeof CALLOUTS;
-
-type Segment =
-  | { kind: 'markdown'; text: string }
-  | { kind: 'steps'; lines: string[] }
-  | { kind: 'trace'; title: string; lines: string[] }
-  | { kind: 'callout'; variant: CalloutKind; title: string; text: string }
-  | { kind: 'code'; language: string; code: string };
-
-const SPECIAL_FENCE = /^\s*```(steps|trace|tip|warning|key)\b[ \t]*(.*)$/;
-const CODE_FENCE = /^\s*(`{3,}|~{3,})[ \t]*([^\s`]*)/;
-
-/**
- * 把 ```steps / ```trace / ```tip / ```warning / ```key 和普通代码块切出来；流式输出时没闭合的块也照常画。
- * 代码块单独渲染，里面的 [^n]、$…$ 不会被当成引用或公式。
- */
-function splitSegments(text: string): Segment[] {
-  const segments: Segment[] = [];
-  let markdown: string[] = [];
-  const flush = () => {
-    if (markdown.join('').trim()) segments.push({ kind: 'markdown', text: markdown.join('\n') });
-    markdown = [];
-  };
-  const lines = text.replace(/\r\n?/g, '\n').split('\n');
-  for (let index = 0; index < lines.length; index += 1) {
-    const open = lines[index].match(SPECIAL_FENCE);
-    const fence = open ? null : lines[index].match(CODE_FENCE);
-    if (fence) {
-      flush();
-      const marker = fence[1];
-      const closing = new RegExp(`^\\s*${marker[0] === '`' ? '`' : '~'}{${marker.length},}\\s*$`);
-      const body: string[] = [];
-      index += 1;
-      while (index < lines.length && !closing.test(lines[index])) {
-        body.push(lines[index]);
-        index += 1;
-      }
-      segments.push({ kind: 'code', language: fence[2], code: body.join('\n') });
-      continue;
-    }
-    if (!open) {
-      markdown.push(lines[index]);
-      continue;
-    }
-    flush();
-    const body: string[] = [];
-    index += 1;
-    while (index < lines.length && !/^\s*```\s*$/.test(lines[index])) {
-      body.push(lines[index]);
-      index += 1;
-    }
-    if (open[1] === 'steps') {
-      segments.push({ kind: 'steps', lines: body.filter((line) => line.trim()) });
-    } else if (open[1] === 'trace') {
-      segments.push({ kind: 'trace', title: open[2].trim(), lines: body });
-    } else {
-      segments.push({
-        kind: 'callout',
-        variant: open[1] as CalloutKind,
-        title: open[2].trim(),
-        text: body.join('\n'),
-      });
-    }
-  }
-  flush();
-  return segments;
-}
-
 // 难度 / 优先级单元格：粉 = 高/难，琥珀 = 中，绿 = 低/易（和难度珠子一致）。
 const BADGE_TONES: Array<[RegExp, string]> = [
   [/^(最高|很高|高|极高|难|困难|较难|挑战|必考|重点|紧急|high|hard|critical)$/i, 'hi'],
@@ -299,6 +236,7 @@ const NO_MEMORIES: ChatRichMemory[] = [];
  */
 export const ChatRichText = memo(function ChatRichText({
   text,
+  streaming = false,
   workspace = NO_WORKSPACE,
   onOpenWorkspace,
   sources = NO_SOURCES,
@@ -307,6 +245,7 @@ export const ChatRichText = memo(function ChatRichText({
   onOpenMemory,
 }: {
   text: string;
+  streaming?: boolean;
   workspace?: NativeTeachingEvidence[];
   onOpenWorkspace?: (item: NativeTeachingEvidence) => void;
   sources?: ChatRichSource[];
@@ -358,30 +297,64 @@ export const ChatRichText = memo(function ChatRichText({
   };
   return (
     <div className="chat-message-markdown chat-rich" onClick={handleClick}>
-      {segments.map((segment, index) =>
-        segment.kind === 'markdown' ? (
-          <Markdown key={index} text={segment.text} refs={refs} />
-        ) : segment.kind === 'code' ? (
-          <ChatCodeBlock key={index} code={segment.code} language={segment.language} />
-        ) : segment.kind === 'steps' ? (
-          <Steps key={index} lines={segment.lines} refs={refs} />
-        ) : segment.kind === 'trace' ? (
-          <ChatTrace
-            key={index}
-            title={segment.title}
-            lines={segment.lines}
-            renderNote={(note) => <Markdown text={note} refs={refs} />}
-          />
-        ) : (
-          <Callout
-            key={index}
-            variant={segment.variant}
-            title={segment.title}
-            text={segment.text}
-            refs={refs}
-          />
-        ),
-      )}
+      {segments.map((segment, index) => {
+        const content =
+          segment.kind === 'markdown' ? (
+            <Markdown key={index} text={segment.text} refs={refs} />
+          ) : segment.kind === 'activity' ? (
+            <ChatActivity key={index} body={segment.body} streaming={streaming} />
+          ) : segment.kind === 'quiz' ? (
+            <ChatQuiz key={index} body={segment.body} streaming={streaming} />
+          ) : segment.kind === 'selection' ? (
+            <ChatSelectionSort
+              key={index + '-' + segment.example.order + segment.example.values.join(',')}
+              example={segment.example}
+            />
+          ) : segment.kind === 'code' ? (
+            <ChatCodeBlock key={index} code={segment.code} language={segment.language} />
+          ) : segment.kind === 'steps' ? (
+            <Steps key={index} lines={segment.lines} refs={refs} />
+          ) : segment.kind === 'trace' && segment.example ? (
+            <ChatSelectionSort
+              key={index + '-' + segment.example.values.join(',')}
+              example={segment.example}
+              original={
+                <ChatTrace
+                  title={segment.title}
+                  lines={segment.lines}
+                  renderNote={(note) => <Markdown text={note} refs={refs} />}
+                />
+              }
+            />
+          ) : segment.kind === 'trace' ? (
+            <ChatTrace
+              key={index}
+              title={segment.title}
+              lines={segment.lines}
+              renderNote={(note) => <Markdown text={note} refs={refs} />}
+            />
+          ) : (
+            <Callout
+              key={index}
+              variant={segment.variant}
+              title={segment.title}
+              text={segment.text}
+              refs={refs}
+            />
+          );
+        if (
+          streaming ||
+          segment.kind === 'markdown' ||
+          segment.kind === 'steps' ||
+          segment.kind === 'callout'
+        )
+          return content;
+        return (
+          <StudyItem key={index} segment={segment} sources={workspace}>
+            {content}
+          </StudyItem>
+        );
+      })}
       {fallback.length > 0 && (
         <div className="chat-workspace-links">
           {fallback.map((item, index) => (

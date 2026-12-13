@@ -7,6 +7,18 @@ import '../styles.css';
 
 if (!import.meta.env.DEV) throw new Error('仅供本机开发预览。');
 
+const selection = `**选择排序（Selection Sort）** 每轮从还没排好的数里挑出最小的，放到这段的第一个位置。
+
+\`\`\`selection-sort
+[5, 3, 8, 1, 4]
+\`\`\`
+
+**为什么看到 3 时先不换？** 3 比 5 小，但右边还有 1。先把 \`min_index\` 从 0 改成 1，看到 1 时再改成 3。等这一轮看完，才把 5 和 1 交换，得到 \`[1, 3, 8, 5, 4]\`。
+
+第二轮从 3 开始，它已经是剩下最小的数了。**这一轮有 3 次比较，0 次交换。**
+
+**要花多长时间？** 这 5 个数总共比较 $4 + 3 + 2 + 1 = 10$ 次。即使一开始就有序，每轮也得看完剩余的数，所以 $n$ 个数要比较 $n(n-1)/2$ 次，时间是 $\\Theta(n^2)$。原地交换只需 $\\Theta(1)$ 额外空间。`;
+
 const racket = `你的代码现在会做这件事：不管第一个数是奇是偶，都直接丢掉它继续往后找，所以最后总是得到 \`empty\`。拿 \`(cons 2 (cons 3 (cons 4 empty)))\` 走一遍：
 
 \`\`\`trace (drop-until-odd (cons 2 (cons 3 (cons 4 empty))))
@@ -56,7 +68,16 @@ function Bubble({ text }: { text: string }) {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <main style={{ minHeight: '100vh', padding: '28px 16px', background: '#f6f8fc' }}>
+  <main
+    style={{
+      height: '100dvh',
+      overflowY: 'auto',
+      minHeight: '100vh',
+      padding: '28px 16px',
+      background: '#f6f8fc',
+    }}
+  >
+    <Bubble text={selection} />
     <Bubble text={racket} />
     <Bubble text={python} />
     <Bubble text={math} />

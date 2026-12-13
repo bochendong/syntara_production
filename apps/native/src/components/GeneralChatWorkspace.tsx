@@ -1,3 +1,8 @@
+import {
+  ChatInteraction,
+  useInteractionLog,
+  type InteractionTurn,
+} from './chat-rich/chat-interaction';
 import { subscribeVisibleRefresh } from '../lib/visible-refresh';
 import type { CourseLearningPage } from '../lib/native-launch';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -54,6 +59,13 @@ export function GeneralChatWorkspace({
   const sidebarVisible = chatShell ? !chatShell.collapsed : sidebarOpen;
   const [conversations, setConversations] = useState<GeneralConversation[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  const interactionLog = useInteractionLog(selected);
+  const failedInput = useRef<{
+    id: string;
+    messageId: string;
+    turn?: InteractionTurn;
+    interaction?: string;
+  } | null>(null);
   const [messages, setMessages] = useState<GeneralMessage[]>([]);
   const [draft, setDraft] = useState(initialDraft);
   const [streaming, setStreaming] = useState('');
@@ -179,6 +191,7 @@ export function GeneralChatWorkspace({
   const updateSummary = (row: GeneralConversation) =>
     setConversations((current) => [row, ...current.filter((item) => item.id !== row.id)]);
   const newChat = () => {
+    failedInput.current = null;
     if (busy || pendingSave) return;
     request.current++;
     setLoading(false);
@@ -227,11 +240,19 @@ export function GeneralChatWorkspace({
       setError(cause instanceof Error ? cause.message : '删除失败，请重试');
     }
   };
-  const respond = async (id: string, history: GeneralMessage[]) => {
+  const respond = async (id: string, history: GeneralMessage[], turn?: InteractionTurn) => {
     if (!mounted.current) return;
     const abort = new AbortController();
     controller.current = abort;
     setStreaming('');
+    const messageId = history.at(-1)!.id;
+    const previous = failedInput.current;
+    const pending =
+      previous?.id === id && previous.messageId === messageId
+        ? previous
+        : { id, messageId, turn, interaction: interactionLog.read() };
+    failedInput.current = pending;
+    const image = pending.turn?.image;
     const text = await client.reply(
       history,
       detectChatSurface(phone),
@@ -240,7 +261,15 @@ export function GeneralChatWorkspace({
         if (mounted.current && !abort.signal.aborted) setStreaming((current) => current + delta);
       },
       abort.signal,
+      {
+        interaction: pending.interaction,
+        images: image
+          ? [{ name: image.name, mimeType: image.mimeType, dataBase64: image.dataBase64 }]
+          : undefined,
+      },
     );
+    failedInput.current = null;
+    if (interactionLog.read() === pending.interaction) interactionLog.clear();
     const message: GeneralMessage = {
       id: crypto.randomUUID(),
       role: 'assistant',
@@ -258,8 +287,8 @@ export function GeneralChatWorkspace({
       setPendingSave(null);
     }
   };
-  const send = async () => {
-    const text = draft.trim();
+  const send = async (turn?: InteractionTurn) => {
+    const text = turn?.prompt || draft.trim();
     if (!text || text.length > 6000 || busy || loading || pendingSave) return;
     setBusy(true);
     setError(null);
@@ -284,8 +313,8 @@ export function GeneralChatWorkspace({
       const history = [...messages, message];
       pinnedToBottom.current = true;
       setMessages(history);
-      setDraft('');
-      await respond(id, history);
+      if (!turn) setDraft('');
+      await respond(id, history, turn);
     } catch (cause) {
       if (mounted.current && !controller.current?.signal.aborted)
         setError(cause instanceof Error ? cause.message : '暂时无法回复，请重试');
@@ -407,7 +436,17 @@ export function GeneralChatWorkspace({
                   <span className="general-message-author">
                     {message.role === 'user' ? '你' : 'Syntara'}
                   </span>
-                  <ChatRichText text={message.text} />
+                  <ChatInteraction.Provider
+                    value={{
+                      report: interactionLog.report,
+                      ask:
+                        !busy && !loading && !pendingSave && message.role === 'assistant'
+                          ? (prompt, image) => void send({ prompt, image })
+                          : undefined,
+                    }}
+                  >
+                    <ChatRichText text={message.text} />
+                  </ChatInteraction.Provider>
                 </article>
               ))}
               {busy || streaming ? (
@@ -417,7 +456,7 @@ export function GeneralChatWorkspace({
                 >
                   <span className="general-message-author">Syntara</span>
                   {streaming ? (
-                    <ChatRichText text={streaming} />
+                    <ChatRichText text={streaming} streaming />
                   ) : (
                     <span role="status">正在思考…</span>
                   )}

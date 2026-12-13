@@ -141,6 +141,12 @@ export async function notebookChunks(
 export function searchTerms(text: string): string[] {
   const terms = new Set<string>();
   const value = normalized(text);
+  // A whole bilingual algorithm name is a better signal than the word "sort" alone.
+  if (/(?:选择排序|\bsel(?:ec|ce)tion[ _-]*sort\b)/.test(value)) {
+    terms.add('selection sort');
+    terms.add('selection_sort');
+    terms.add('选择排序');
+  }
   for (const word of value.match(/[a-z][a-z0-9_+-]{2,}|\d+(?:\.\d+)?/g) ?? []) terms.add(word);
   for (const run of value.match(/[\p{Script=Han}]{2,}/gu) ?? []) {
     const chars = [...run];
