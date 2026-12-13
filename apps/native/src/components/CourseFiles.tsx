@@ -15,12 +15,11 @@ import {
 import folderIcon from '../assets/course-files/folder.png?url';
 import noteIcon from '../assets/course-files/book.svg?url';
 import inkIcon from '../assets/course-files/handwriting.svg?url';
-import docIcon from '../assets/course-files/document_text.svg?url';
-import fileIcon from '../assets/course-files/document.svg?url';
+import { FileVisual, attachmentName, type ChatAttachment } from './FileVisual';
 import questionIcon from '../assets/course-files/clipboard.svg?url';
 import memoryIcon from '../assets/course-files/lightbulb.svg?url';
 import classroomIcon from '../assets/course-files/calendar.svg?url';
-import { type PendingChatFile, chatFileKind, MAX_CHAT_FILE_BYTES } from '../data/chat-files';
+import { chatFileKind, MAX_CHAT_FILE_BYTES } from '../data/chat-files';
 import { officeArchive, officeKind } from '../data/office';
 import {
   importWorkspaceFile,
@@ -70,7 +69,7 @@ export type CourseFilesProps = {
   wordScope: string;
   layered: boolean;
   questions: ProblemChatCard[];
-  attachments: PendingChatFile[];
+  attachments: ChatAttachment[];
   studentRecords?: StudentRecords;
   onOpenMemory: (id: string) => void;
   onOpenPage: (page: 'classroom') => void;
@@ -231,7 +230,7 @@ export function CourseFiles({
     : saved.filter((item) => (!folder || item.folder === folder) && matches(item.name));
   const notes = show('笔记') ? library.notes.filter((item) => matches(item.name)) : [];
   const handouts = show('讲义') ? library.handouts.filter((item) => matches(item.name)) : [];
-  const uploads = show('笔记') ? files.filter((item) => matches(item.name)) : [];
+  const uploads = show('笔记') ? files.filter((item) => matches(attachmentName(item))) : [];
   const exercises = !folder && needle ? bank.filter((item) => matches(item.title)) : [];
   const directories = root
     ? workspaceFolders
@@ -371,15 +370,23 @@ export function CourseFiles({
                   key={tab.id}
                   {...actions.item(tab.name, () => preview.show(tab), actions.tabActions(tab))}
                   icon={
-                    tab.kind === 'problem'
-                      ? questionIcon
-                      : tab.kind === 'note'
-                        ? noteIcon
-                        : tab.kind === 'ink'
-                          ? inkIcon
-                          : tab.kind === 'doc'
-                            ? docIcon
-                            : fileIcon
+                    tab.kind === 'problem' ? (
+                      questionIcon
+                    ) : tab.kind === 'note' ? (
+                      tab.markdown ? (
+                        <FileVisual kind="markdown" name={tab.name} />
+                      ) : (
+                        noteIcon
+                      )
+                    ) : tab.kind === 'ink' ? (
+                      inkIcon
+                    ) : (
+                      <FileVisual
+                        kind={tab.kind}
+                        name={tab.name}
+                        thumbnail={tab.kind === 'image' ? tab.thumbnail : undefined}
+                      />
+                    )
                   }
                   dirty={preview.dirty.has(tab.id)}
                 />
@@ -402,7 +409,13 @@ export function CourseFiles({
                     <FileItem
                       key={note.id}
                       {...actions.item(note.name, () => preview.openNote(note))}
-                      icon={noteIcon}
+                      icon={
+                        note.kind === 'markdown' ? (
+                          <FileVisual kind="markdown" name={note.name} />
+                        ) : (
+                          noteIcon
+                        )
+                      }
                     />
                   ))}
                 </div>
@@ -424,7 +437,11 @@ export function CourseFiles({
                     <FileItem
                       {...props}
                       icon={
-                        item.kind === 'ink' ? inkIcon : item.kind === 'slides' ? fileIcon : docIcon
+                        item.kind === 'ink' ? (
+                          inkIcon
+                        ) : (
+                          <FileVisual kind={item.kind} name={item.name} />
+                        )
                       }
                       detail={folderTrail(item.folder, local)
                         .map((part) => part.name)
@@ -453,8 +470,14 @@ export function CourseFiles({
               {uploads.slice(0, limit).map((file) => (
                 <FileItem
                   key={file.id}
-                  {...actions.item(file.name, () => preview.openAttachment(file))}
-                  icon={file.kind === 'doc' ? docIcon : fileIcon}
+                  {...actions.item(attachmentName(file), () => preview.openAttachment(file))}
+                  icon={
+                    <FileVisual
+                      name={file.name}
+                      kind={'kind' in file ? file.kind : 'image'}
+                      thumbnail={'thumbnailDataUrl' in file ? file.thumbnailDataUrl : undefined}
+                    />
+                  }
                 />
               ))}
             </div>

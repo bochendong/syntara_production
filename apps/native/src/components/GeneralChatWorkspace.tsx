@@ -1,3 +1,4 @@
+import { AttachmentStrip } from './FileVisual';
 import { clipboardFiles } from '../lib/clipboard-files';
 import { useChatAttachments } from './useChatAttachments';
 import type { GeneralAttachments } from '../data/general-chat';
@@ -155,7 +156,7 @@ export function GeneralChatWorkspace({
   }, [client, selected, busy, pendingSave, loading]);
   useEffect(() => {
     scrollToBottom();
-  }, [messages, streaming, scrollToBottom]);
+  }, [messages, streaming, pending.length, scrollToBottom]);
   useEffect(() => {
     setSidebarOpen(!phone);
   }, [phone]);
@@ -490,21 +491,7 @@ export function GeneralChatWorkspace({
               重新生成回复
             </button>
           ) : null}
-          {pending.length > 0 && (
-            <div className="general-files">
-              {pending.map((file) => (
-                <button
-                  type="button"
-                  key={file.digest}
-                  disabled={busy}
-                  aria-label={'移除 ' + file.name}
-                  onClick={() => remove(file.item.id)}
-                >
-                  {file.name} <X size={14} />
-                </button>
-              ))}
-            </div>
-          )}
+          <AttachmentStrip pending={pending} onRemove={remove} disabled={busy} />
           <form
             className="conversation-composer general-composer"
             onSubmit={(event) => {

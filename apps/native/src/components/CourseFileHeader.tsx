@@ -157,7 +157,7 @@ export function FileItem({
 }: {
   onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
   name: string;
-  icon: string;
+  icon: ReactNode;
   detail?: string;
   dirty?: boolean;
   onOpen: () => void;
@@ -171,7 +171,7 @@ export function FileItem({
       onContextMenu={onContextMenu}
       {...activation}
     >
-      <img src={icon} alt="" />
+      {typeof icon === 'string' ? <img src={icon} alt="" /> : icon}
       <span className="cf-label">
         <span>{name}</span>
         {detail && <small>{detail}</small>}

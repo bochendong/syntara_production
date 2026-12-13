@@ -13,7 +13,12 @@ import {
 } from '../data/chat-images';
 import { fileDigest } from '../lib/file-digest';
 
-type Attachment = { digest: string; name: string; item: PendingChatFile | PendingChatImage };
+type Attachment = {
+  digest: string;
+  name: string;
+  size: number;
+  item: PendingChatFile | PendingChatImage;
+};
 
 export function useChatAttachments() {
   const [pending, setPending] = useState<Attachment[]>([]);
@@ -68,7 +73,7 @@ export function useChatAttachments() {
             }
             const item = image ? await prepareChatImage(file) : await prepareChatFile(file);
             if (generation.current !== draft) return;
-            update([...current.current, { digest, name: file.name, item }]);
+            update([...current.current, { digest, name: file.name, size: file.size, item }]);
           } catch (error) {
             errors.push(error instanceof Error ? error.message : '附件读取失败');
           }

@@ -1,3 +1,4 @@
+import { AttachmentStrip, AttachmentCard } from './FileVisual';
 import { useChatAttachments } from './useChatAttachments';
 import { materialText, officeKind } from '../data/office';
 import { clipboardFiles } from '../lib/clipboard-files';
@@ -144,14 +145,7 @@ import {
   type SupportedAiModel,
 } from '../data/ai-client';
 import { chatImageThumbnails, type PendingChatImage } from '../data/chat-images';
-import {
-  CHAT_ATTACH_ACCEPT,
-  CHAT_FILE_LABEL,
-  chatFileChips,
-  formatFileSize,
-  type ChatFileKind,
-  type PendingChatFile,
-} from '../data/chat-files';
+import { CHAT_ATTACH_ACCEPT, chatFileChips, type PendingChatFile } from '../data/chat-files';
 import {
   createNativeMiniLecture,
   getNativePlatformCapabilities,
@@ -384,7 +378,7 @@ function ChatMessageContent({
         {files.length ? (
           <div className="chat-message-files">
             {files.map((file, index) => (
-              <ChatFilePill
+              <AttachmentCard
                 key={index}
                 name={file.name}
                 kind={file.kind}
@@ -441,46 +435,6 @@ function ProblemChatCardChip({
       </span>
       <PanelRight size={16} strokeWidth={1.65} aria-hidden />
     </button>
-  );
-}
-
-/** 文件小药丸：左边一颗按类型上色的玻璃珠写着 PDF / DOC / PPT / TXT。 */
-function ChatFilePill({
-  name,
-  kind,
-  size,
-  onPreview,
-  onRemove,
-}: {
-  name: string;
-  kind: ChatFileKind;
-  size?: number;
-  onPreview?: () => void;
-  onRemove?: () => void;
-}) {
-  return (
-    <span className={`chat-file-pill is-${kind}`} title={name}>
-      <span className="chat-file-pill-marble" aria-hidden>
-        {CHAT_FILE_LABEL[kind]}
-      </span>
-      <span className="chat-file-pill-text">
-        <strong>{name.replace(/\.[^.]+$/, '')}</strong>
-        {size ? <small>{formatFileSize(size)}</small> : null}
-      </span>
-      {onPreview ? (
-        <button
-          type="button"
-          className="cp-file-open"
-          aria-label={'预览 ' + name}
-          onClick={onPreview}
-        />
-      ) : null}
-      {onRemove ? (
-        <button type="button" onClick={onRemove} aria-label={`移除 ${name}`}>
-          <X size={12} />
-        </button>
-      ) : null}
-    </span>
   );
 }
 
@@ -5619,7 +5573,7 @@ export function CourseWorkspace({
 
   useLayoutEffect(() => {
     scrollToBottomIfPinned();
-  }, [messages, scrollToBottomIfPinned]);
+  }, [messages, pendingAttachments.length, scrollToBottomIfPinned]);
 
   const closePhonePage = () => {
     setPhonePage(null);
@@ -6335,32 +6289,11 @@ export function CourseWorkspace({
               }
             />
           ) : null}
-          {pendingImages.length || pendingFiles.length ? (
-            <div className="composer-image-strip" aria-label="待发送的附件">
-              {pendingImages.map((image) => (
-                <span key={image.id} className="composer-image-thumb">
-                  <img src={image.thumbnailDataUrl} alt={image.name} />
-                  <button
-                    type="button"
-                    onClick={() => removeAttachment(image.id)}
-                    aria-label={`移除图片 ${image.name}`}
-                  >
-                    <X size={12} />
-                  </button>
-                </span>
-              ))}
-              {pendingFiles.map((file) => (
-                <ChatFilePill
-                  key={file.id}
-                  name={file.name}
-                  kind={file.kind}
-                  size={file.size}
-                  onPreview={() => openAttachment(file)}
-                  onRemove={() => removeAttachment(file.id)}
-                />
-              ))}
-            </div>
-          ) : null}
+          <AttachmentStrip
+            pending={pendingAttachments}
+            onPreview={openAttachment}
+            onRemove={removeAttachment}
+          />
           <form
             className="conversation-composer"
             ref={composerFormRef}
@@ -6528,7 +6461,11 @@ export function CourseWorkspace({
           studentRecords={studentRecords}
           onOpenMemory={openMemoryDialog}
           onOpenPage={setPhonePage}
-          attachments={[...pendingFiles, ...(recentFiles?.files ?? [])]}
+          attachments={[
+            ...pendingAttachments.map((entry) => entry.item),
+            ...(recentFiles?.files ?? []),
+            ...(recentFiles?.images ?? []),
+          ]}
           compact={compactLayout}
           onRead={(notebook) => {
             preview.hide();

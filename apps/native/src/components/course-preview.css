@@ -95,17 +95,6 @@
 .cp-trigger[aria-expanded='true'] {
   background: #ebebed;
 }
-.chat-file-pill button.cp-file-open {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  border-radius: inherit;
-}
-.chat-file-pill button.cp-file-open:hover {
-  background: #17182108;
-}
 .course-workspace:has(> .conversation-workspace .cp-trigger)
   .learning-workspace-bar:not(.is-compact) {
   padding-inline: 64px 166px;
@@ -227,15 +216,16 @@
 .course-preview [hidden] {
   display: none;
 }
-.course-preview svg:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *)),
+.course-preview
+  svg:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *, .file-visual *)),
 .cp-trigger svg {
   stroke-width: 1.7;
   flex: none;
 }
 .course-preview
-  svg:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *)):not(
-    [width='13']
-  ):not([width='14']) {
+  svg:not(
+    :where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *, .file-visual *)
+  ):not([width='13']):not([width='14']) {
   width: 16px;
   height: 16px;
 }
@@ -1310,4 +1300,12 @@
   max-height: 240px;
   overflow: auto;
   white-space: pre-wrap;
+}
+
+.cp-chat-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: auto;
+  border-radius: 8px;
 }

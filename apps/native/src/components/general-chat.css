@@ -171,23 +171,3 @@
     visibility: hidden;
   }
 }
-
-.general-files {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  max-width: 100%;
-  padding: 6px 0;
-}
-.general-files button {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow-wrap: anywhere;
-  border: 1px solid #8899aa55;
-  border-radius: 12px;
-  padding: 5px 10px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}

@@ -333,7 +333,9 @@ function DocumentView({
       ) : (
         <div className="cp-scroll" ref={scroll}>
           <article style={{ zoom: zoom / 100 }}>
-            {source.kind === 'problem' ? (
+            {source.kind === 'image' ? (
+              <img className="cp-chat-image" src={source.src} alt={source.name} />
+            ) : source.kind === 'problem' ? (
               answers && problem ? (
                 active && (
                   <Suspense fallback={<p role="status">正在读取回答…</p>}>
