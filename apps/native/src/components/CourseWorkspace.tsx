@@ -1,3 +1,5 @@
+import { materialText, officeKind } from '../data/office';
+import { clipboardFiles } from '../lib/clipboard-files';
 import { subscribeVisibleRefresh } from '../lib/visible-refresh';
 import { saveSyncedCourseEvents, deleteSyncedCourseEvent } from '../data/calendar-sync';
 import {
@@ -130,7 +132,7 @@ import {
   bankFolders,
 } from '../lib/course-files';
 import { openSavedFile } from './CourseFiles';
-import { listWorkspaceFiles } from '../data/workspace-files';
+import { getWorkspaceFolder, listWorkspaceFiles } from '../data/workspace-files';
 import type { NativeTeachingEvidence } from '../domain/teaching';
 import {
   getAiSettings,
@@ -472,7 +474,7 @@ function ChatFilePill({
         <strong>{name.replace(/\.[^.]+$/, '')}</strong>
         {size ? <small>{formatFileSize(size)}</small> : null}
       </span>
-      {onPreview && (kind === 'text' || kind === 'pdf' || kind === 'doc') ? (
+      {onPreview ? (
         <button
           type="button"
           className="cp-file-open"
@@ -4092,20 +4094,20 @@ export function CourseWorkspace({
         const repository = await getLocalRepository();
         let importedCount = 0;
         for (const file of selected) {
-          if (!isSupportedTextFile(file)) {
+          if (!officeKind(file) && !isSupportedTextFile(file)) {
             setError(
-              `“${file.name}”暂不支持；笔记上传当前支持 TXT、Markdown、CSV、JSON 和代码文本。`,
+              `“${file.name}”暂不支持；笔记上传当前支持 Word、PPT、TXT、Markdown、CSV、JSON 和代码文本。`,
             );
             continue;
           }
-          if (file.size > MAX_CHAT_ATTACHMENT_BYTES) {
+          if (!officeKind(file) && file.size > MAX_CHAT_ATTACHMENT_BYTES) {
             setError(`“${file.name}”超过 ${Math.round(MAX_CHAT_ATTACHMENT_BYTES / 1024)} KB。`);
             continue;
           }
           await repository.importTextMaterial({
             courseId,
             name: file.name,
-            text: await file.text(),
+            text: await materialText(file),
             source: 'notes',
           });
           importedCount += 1;
@@ -5242,14 +5244,17 @@ export function CourseWorkspace({
           history,
         });
         const activeNote =
-          currentSource && ['doc', 'ink', 'note'].includes(currentSource.kind)
+          currentSource && ['doc', 'ink', 'note', 'slides'].includes(currentSource.kind)
             ? {
                 id: currentSource.id,
-                folder:
-                  currentSource.kind === 'note' &&
-                  !layers.privateNotebookIds.includes(currentSource.id)
-                    ? ('讲义' as const)
-                    : ('笔记' as const),
+                folder: (
+                  currentSource.kind === 'note'
+                    ? !layers.privateNotebookIds.includes(currentSource.id)
+                    : (await getWorkspaceFolder(wordScope, currentSource.id).catch(() => null)) ===
+                      '讲义'
+                )
+                  ? ('讲义' as const)
+                  : ('笔记' as const),
               }
             : undefined;
         context.workspace = {
@@ -5896,14 +5901,13 @@ export function CourseWorkspace({
       open: () => openQuestion(question),
     }));
     for (const file of [...pendingFiles, ...(recentFiles?.files ?? [])]) {
-      if (file.kind === 'text' || file.kind === 'pdf' || file.kind === 'doc')
-        sources.push({
-          id: file.id,
-          tool: 'notes',
-          icon: FileText,
-          label: file.name,
-          open: () => openAttachment(file),
-        });
+      sources.push({
+        id: file.id,
+        tool: 'notes',
+        icon: FileText,
+        label: file.name,
+        open: () => openAttachment(file),
+      });
     }
     const seen = new Set(sources.map((row) => row.id));
     for (const message of assistantMessages) {
@@ -6007,11 +6011,16 @@ export function CourseWorkspace({
    * 账号课程先写进账号再同步回本机，网页和其他设备都能看到；本机课程只存本机。
    */
   const importMaterialFile = async (kind: CourseMaterialKind, file: File) => {
-    if (!isSupportedTextFile(file)) throw new Error('暂不支持这种格式');
-    if (file.size > MAX_CHAT_ATTACHMENT_BYTES)
+    if (!(kind === 'notes' && officeKind(file)) && !isSupportedTextFile(file))
+      throw new Error('暂不支持这种格式');
+    if (!officeKind(file) && file.size > MAX_CHAT_ATTACHMENT_BYTES)
       throw new Error(`超过 ${Math.round(MAX_CHAT_ATTACHMENT_BYTES / 1024)} KB`);
     const repository = await getLocalRepository();
-    const input = { courseId: workspace.course.id, name: file.name, text: await file.text() };
+    const input = {
+      courseId: workspace.course.id,
+      name: file.name,
+      text: await materialText(file),
+    };
     if (await isPlatformCourse(repository, input.courseId)) {
       await uploadNativeMaterial({ ...input, kind, clientId: crypto.randomUUID() });
       await syncCourseData(repository, input.courseId);
@@ -6447,6 +6456,13 @@ export function CourseWorkspace({
             </div>
             <textarea
               ref={composerTextareaRef}
+              onPaste={(event) => {
+                const files = clipboardFiles(event.clipboardData);
+                if (!files.length) return;
+                event.preventDefault();
+                setError(null);
+                void addChatAttachments(files).catch((cause) => setError(errorMessage(cause)));
+              }}
               rows={1}
               maxLength={4000}
               value={draft}
@@ -7211,7 +7227,7 @@ export function CourseWorkspace({
         ref={noteUploadInputRef}
         type="file"
         hidden
-        accept=".txt,.md,.markdown,.csv,.json,.ts,.tsx,.js,.jsx,.py,.html,.css,text/*"
+        accept=".docx,.pptx,.txt,.md,.markdown,.csv,.json,.ts,.tsx,.js,.jsx,.py,.html,.css,text/*"
         multiple
         onChange={handleNoteUploadSelection}
         tabIndex={-1}

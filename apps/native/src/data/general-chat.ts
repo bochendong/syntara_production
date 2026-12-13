@@ -21,6 +21,7 @@ export interface GeneralMessage {
   text: string;
   createdAt: number;
 }
+export type GeneralAttachments = Pick<NativeChatPayload, 'images' | 'files'>;
 export interface GeneralChatClient {
   list(): Promise<GeneralConversation[]>;
   load(id: string): Promise<GeneralMessage[]>;
@@ -33,6 +34,7 @@ export interface GeneralChatClient {
     strength: ChatResponseStrength,
     onDelta: (text: string) => void,
     signal: AbortSignal,
+    attachments?: GeneralAttachments,
   ): Promise<string>;
 }
 const post = <T>(payload: unknown) => saveGeneralConversation<T>(payload);
@@ -114,12 +116,14 @@ export const generalChatClient: GeneralChatClient = {
       console.warn('[general-chat] deletion queued', cause),
     );
   },
-  async reply(messages, surface, strength, onDelta, signal) {
+  async reply(messages, surface, strength, onDelta, signal, attachments) {
     const requestId = crypto.randomUUID();
     const payload: NativeChatPayload = {
       requestId,
       surface,
       scope: 'general',
+      images: attachments?.images,
+      files: attachments?.files,
       course: { name: '普通聊天', language: 'zh-CN' },
       messages: messages.slice(-16).map(({ role, text }) => ({ role, text: text.slice(0, 6000) })),
       context: { notes: [], memories: [], calendar: [], attempts: [], problems: [] },

@@ -1,3 +1,6 @@
+import { clipboardFiles } from '../lib/clipboard-files';
+import { picture } from './WordInsertDialog';
+import { insertionPoint, insertWordContent } from './word-insert';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { SuperDocEditor, type SuperDocRef, type SuperDocInstance } from '@superdoc/react';
 import { Download, Save, MessageSquareQuote, FileText, LoaderCircle } from 'lucide-react';
@@ -210,7 +213,37 @@ export default function WordEditor({
           </>
         }
       />
-      <div className="word-canvas" ref={canvas}>
+      <div
+        className="word-canvas"
+        ref={canvas}
+        onPasteCapture={(event) => {
+          if (
+            !active ||
+            !instance ||
+            (event.target as Element).closest('input,textarea:not([data-v2-ime-host]),dialog')
+          )
+            return;
+          const images = clipboardFiles(event.clipboardData).filter((file) =>
+            file.type.startsWith('image/'),
+          );
+          if (!images.length) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (images.length > 1) return setNotice('请每次粘贴一张图片');
+          const selection = instance.ui.selection.getSnapshot();
+          const target = insertionPoint(selection.selectionTarget);
+          if (!target || selection.status !== 'ready')
+            return setNotice('请先在正文中点击要插入的位置');
+          const revision = version.current;
+          void picture(images[0])
+            .then(async (item) => {
+              if (editor.current?.getInstance() !== instance) return;
+              if (revision !== version.current) return setNotice('正文已变化，请重新粘贴');
+              await insertWordContent(instance, target, item);
+            })
+            .catch(() => setNotice('图片粘贴失败，请使用 10 MB 以内的 PNG 或 JPEG 图片'));
+        }}
+      >
         <SuperDocEditor
           ref={editor}
           document={file}

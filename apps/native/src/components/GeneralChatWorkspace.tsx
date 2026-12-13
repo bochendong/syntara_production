@@ -1,3 +1,7 @@
+import { clipboardFiles } from '../lib/clipboard-files';
+import { prepareChatFile, MAX_CHAT_FILES } from '../data/chat-files';
+import { prepareChatImage, isChatImageFile, MAX_CHAT_IMAGES } from '../data/chat-images';
+import type { GeneralAttachments } from '../data/general-chat';
 import { subscribeVisibleRefresh } from '../lib/visible-refresh';
 import type { CourseLearningPage } from '../lib/native-launch';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -55,6 +59,23 @@ export function GeneralChatWorkspace({
   const [conversations, setConversations] = useState<GeneralConversation[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [messages, setMessages] = useState<GeneralMessage[]>([]);
+  const [pending, setPending] = useState<File[]>([]);
+  const lastAttachments = useRef<{ id: string; data: GeneralAttachments } | null>(null);
+  function clearFiles() {
+    setPending([]);
+    lastAttachments.current = null;
+  }
+  function pasteFiles(event: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const files = clipboardFiles(event.clipboardData);
+    if (!files.length) return;
+    event.preventDefault();
+    const all = [...pending, ...files];
+    const count = all.filter(isChatImageFile).length;
+    if (count > MAX_CHAT_IMAGES || all.length - count > MAX_CHAT_FILES)
+      return setError('每次最多添加 4 张图片和 3 个文件');
+    setError(null);
+    setPending(all);
+  }
   const [draft, setDraft] = useState(initialDraft);
   const [streaming, setStreaming] = useState('');
   const [busy, setBusy] = useState(false);
@@ -185,6 +206,7 @@ export function GeneralChatWorkspace({
     pinnedToBottom.current = true;
     setSelected(null);
     setMessages([]);
+    clearFiles();
     setDraft('');
     setStreaming('');
     setError(null);
@@ -208,6 +230,7 @@ export function GeneralChatWorkspace({
         pinnedToBottom.current = true;
         setMessages(rows);
         setStreaming('');
+        clearFiles();
         setDraft('');
       }
     } catch (cause) {
@@ -240,6 +263,9 @@ export function GeneralChatWorkspace({
         if (mounted.current && !abort.signal.aborted) setStreaming((current) => current + delta);
       },
       abort.signal,
+      lastAttachments.current?.id === history.at(-1)?.id
+        ? lastAttachments.current?.data
+        : undefined,
     );
     const message: GeneralMessage = {
       id: crypto.randomUUID(),
@@ -259,11 +285,28 @@ export function GeneralChatWorkspace({
     }
   };
   const send = async () => {
-    const text = draft.trim();
-    if (!text || text.length > 6000 || busy || loading || pendingSave) return;
+    const text = [
+      draft.trim(),
+      pending.length ? '附件：' + pending.map((f) => f.name).join('、') : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    if (text.length > 6000) return setError('消息和附件名称合计不能超过 6000 字');
+    if (!text || busy || loading || pendingSave) return;
     setBusy(true);
     setError(null);
     try {
+      const attachments: Required<GeneralAttachments> = { images: [], files: [] };
+      for (const file of pending) {
+        if (isChatImageFile(file)) {
+          const { name, mimeType, dataBase64 } = await prepareChatImage(file);
+          attachments.images.push({ name, mimeType, dataBase64 });
+        } else {
+          const { name, mimeType, dataBase64 } = await prepareChatFile(file);
+          attachments.files.push({ name, mimeType, dataBase64 });
+        }
+      }
+      if (!mounted.current) return;
       let id = selected;
       if (!id) {
         const conversation = await client.create(text.slice(0, 80));
@@ -284,6 +327,8 @@ export function GeneralChatWorkspace({
       const history = [...messages, message];
       pinnedToBottom.current = true;
       setMessages(history);
+      lastAttachments.current = { id: message.id, data: attachments };
+      setPending([]);
       setDraft('');
       await respond(id, history);
     } catch (cause) {
@@ -454,6 +499,21 @@ export function GeneralChatWorkspace({
               重新生成回复
             </button>
           ) : null}
+          {pending.length > 0 && (
+            <div className="general-files">
+              {pending.map((file, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  disabled={busy}
+                  aria-label={'移除 ' + file.name}
+                  onClick={() => setPending((p) => p.filter((_, j) => i !== j))}
+                >
+                  {file.name} <X size={14} />
+                </button>
+              ))}
+            </div>
+          )}
           <form
             className="conversation-composer general-composer"
             onSubmit={(event) => {
@@ -463,6 +523,7 @@ export function GeneralChatWorkspace({
           >
             <textarea
               ref={textareaRef}
+              onPaste={pasteFiles}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               maxLength={6000}
@@ -480,7 +541,9 @@ export function GeneralChatWorkspace({
             <ChatScopePicker
               courses={courses}
               courseId={null}
-              locked={loading || busy || Boolean(pendingSave) || messages.length > 0}
+              locked={
+                pending.length > 0 || loading || busy || Boolean(pendingSave) || messages.length > 0
+              }
               onChange={onChangeChatScope ? (id) => onChangeChatScope(id, draft) : undefined}
             />
             <VoiceInputButton
@@ -492,7 +555,9 @@ export function GeneralChatWorkspace({
               type="submit"
               className="composer-send-button"
               aria-label="发送消息"
-              disabled={busy || loading || !draft.trim() || Boolean(pendingSave)}
+              disabled={
+                busy || loading || (!draft.trim() && !pending.length) || Boolean(pendingSave)
+              }
             >
               <ArrowUp size={20} />
             </button>

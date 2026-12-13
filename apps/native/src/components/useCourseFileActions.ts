@@ -21,7 +21,7 @@ import {
   type WorkspaceRecord,
 } from '../data/workspace-files';
 import {
-  saveLocations,
+  fileLocations,
   isNoteFolder,
   documentFilename,
   type WorkspaceFileKind,
@@ -134,8 +134,8 @@ export function useCourseFileActions(
         prompt({
           title: kind === 'ink' ? '重命名手写笔记' : '重命名文档',
           confirm: '确定',
-          initial: kind === 'ink' ? name : name.replace(/\.docx$/i, ''),
-          suffix: kind === 'doc' ? '.docx' : undefined,
+          initial: kind === 'ink' ? name : name.replace(/\.(docx|pptx)$/i, ''),
+          suffix: kind === 'doc' ? '.docx' : kind === 'slides' ? '.pptx' : undefined,
           submit: async (value) => {
             const next = documentFilename(value, kind);
             if (persist) await updateWorkspaceFile(scope, id, { name: next });
@@ -167,7 +167,7 @@ export function useCourseFileActions(
         label: '移动到…',
         icon: FolderInput,
         run: () => {
-          const locations = saveLocations(local);
+          const locations = fileLocations(local, doc.kind);
           prompt({
             title: '移动到',
             description: name,

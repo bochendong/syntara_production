@@ -110,19 +110,28 @@ export function saveLocations(local: LocalFolder[]) {
   return entries;
 }
 
-export type WorkspaceFileKind = 'doc' | 'ink';
+export type WorkspaceFileKind = 'doc' | 'ink' | 'slides';
+export function fileLocations(local: LocalFolder[], kind: WorkspaceFileKind) {
+  const locations = saveLocations(local);
+  if (kind !== 'ink') locations.push({ id: '讲义', name: '讲义（仅本机）' });
+  return locations;
+}
 
 export function documentFilename(label: string, kind: WorkspaceFileKind) {
   if (kind === 'doc') return wordFilename(label);
+  if (kind === 'slides') return wordFilename(label.replace(/\.pptx$/i, '')).slice(0, -5) + '.pptx';
   return label.trim().replace(/[\\/:*?"<>|]/g, '-') || '未命名手写笔记';
 }
 
 export function copyFilename(name: string, taken: string[], kind: WorkspaceFileKind = 'doc') {
-  const stem = kind === 'ink' ? name : name.replace(/\.docx$/i, '');
+  const stem = kind === 'ink' ? name : name.replace(/\.(docx|pptx)$/i, '');
   const names = new Set(taken.map((item) => item.toLowerCase()));
   for (let i = 1; ; i++) {
     const suffix = i === 1 ? ' 副本' : ' 副本 ' + i;
-    const candidate = stem.slice(0, 90 - suffix.length) + suffix + (kind === 'doc' ? '.docx' : '');
+    const candidate =
+      stem.slice(0, 90 - suffix.length) +
+      suffix +
+      (kind === 'doc' ? '.docx' : kind === 'slides' ? '.pptx' : '');
     if (!names.has(candidate.toLowerCase())) return candidate;
   }
 }

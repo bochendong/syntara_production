@@ -235,7 +235,9 @@ async function noteRows(
     (n) =>
       (!current || n.id === current) && ctx.layers.privateNotebookIds.includes(n.id) === personal,
   );
-  const files = personal ? await listWorkspaceFiles(ctx.scope).catch(() => null) : [];
+  const files = await listWorkspaceFiles(ctx.scope)
+    .then((rows) => rows.filter((row) => (row.folder !== '讲义') === personal))
+    .catch(() => null);
   if (list) {
     const names = [
       ...notebooks.map((n) => n.name),
@@ -295,7 +297,7 @@ async function noteRows(
         });
     }
   }
-  if (personal && files) {
+  if (files) {
     const matches = files
       .filter((file) => !current || file.id === current)
       .map((file) => ({ file, score: active(file.id) || relevance(file.name, query) }))
@@ -315,7 +317,12 @@ async function noteRows(
           const text = await wordText(blob);
           if (!score && !normalize(text).includes(normalize(query))) continue;
           row.text = excerpt(text, query) || '空白 Word 文档或仅含图片';
-          row.document = { id: file.id, savedAt: file.savedAt };
+          if (personal) row.document = { id: file.id, savedAt: file.savedAt };
+        } else if (file.kind === 'slides') {
+          const { slidesText } = await import('../data/office');
+          const text = await slidesText(blob);
+          if (!score && !normalize(text).includes(normalize(query))) continue;
+          row.text = excerpt(text, query);
         } else {
           if (images.length >= ctx.imageSlots) throw new Error();
           const { decodeNotebook } = await import('../lib/ink-notebook');

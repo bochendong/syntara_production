@@ -7,7 +7,7 @@ import {
   NotebookPen,
   FolderOpen,
   LayoutGrid,
-  LockKeyhole,
+  Upload,
   List,
   Plus,
   Trash2,
@@ -21,7 +21,13 @@ import questionIcon from '../assets/course-files/clipboard.svg?url';
 import memoryIcon from '../assets/course-files/lightbulb.svg?url';
 import classroomIcon from '../assets/course-files/calendar.svg?url';
 import { type PendingChatFile, chatFileKind, MAX_CHAT_FILE_BYTES } from '../data/chat-files';
-import { watchDirectory, loadWorkspaceFile, type WorkspaceRecord } from '../data/workspace-files';
+import { officeArchive, officeKind } from '../data/office';
+import {
+  saveWorkspaceFile,
+  watchDirectory,
+  loadWorkspaceFile,
+  type WorkspaceRecord,
+} from '../data/workspace-files';
 import type { NativeClassroomState, NativeClassroomSession } from '../data/platform-api-client';
 import type { LocalCourseWorkspace } from '../domain/models';
 import type { ProblemChatCard } from '../lib/problem-chat';
@@ -118,6 +124,24 @@ export function CourseFiles({
   const trail = folderTrail(folder, local);
   const title = trail.at(-1)?.name ?? courseName;
   const creation = actions.create(folder);
+  const officeInput = useRef<HTMLInputElement>(null);
+  const destination = folder === '讲义' || isNoteFolder(folder) ? folder : null;
+  async function upload(files: File[]) {
+    if (!destination) return;
+    setError('');
+    const errors = [];
+    for (const file of files) {
+      try {
+        const kind = officeKind(file);
+        if (!kind) throw new Error('请选择 .docx 或 .pptx');
+        await officeArchive(file);
+        await saveWorkspaceFile(wordScope, crypto.randomUUID(), file.name, file, destination, kind);
+      } catch (cause) {
+        errors.push(file.name + '：' + (cause instanceof Error ? cause.message : '保存失败'));
+      }
+    }
+    if (errors.length) setError(errors.join('；'));
+  }
   const blankMenu = (event: MouseEvent<HTMLElement>) => {
     actions.open(event, [
       ...creation,
@@ -158,13 +182,7 @@ export function CourseFiles({
     () => studentSessions(course.id, studentRecords?.state),
     [course.id, studentRecords?.state],
   );
-  const files = [
-    ...new Map(
-      attachments
-        .filter((file) => ['doc', 'pdf', 'text'].includes(file.kind))
-        .map((file) => [file.id, file]),
-    ).values(),
-  ];
+  const files = [...new Map(attachments.map((file) => [file.id, file])).values()];
   const library = useMemo(
     () =>
       splitCourseNotebooks(
@@ -254,15 +272,32 @@ export function CourseFiles({
         navigation={preview}
         title={title}
         search={{ label: '搜索资料', value: query, onChange: setQuery }}
-        badge={
-          folder === '讲义' && (
-            <span className="cf-readonly">
-              <LockKeyhole size={13} />
-              只读
-            </span>
-          )
-        }
+        badge={folder === '讲义' && <span className="cf-readonly">课程原件只读</span>}
       >
+        {destination && (
+          <div className="cf-pill">
+            <input
+              ref={officeInput}
+              type="file"
+              hidden
+              multiple
+              accept=".docx,.pptx"
+              onChange={(e) => {
+                const files = Array.from(e.currentTarget.files ?? []);
+                e.currentTarget.value = '';
+                void upload(files);
+              }}
+            />
+            <button
+              type="button"
+              aria-label={'上传 Word 或 PPT 到' + title}
+              title="上传 Word 或 PPT 到本机"
+              onClick={() => officeInput.current?.click()}
+            >
+              <Upload />
+            </button>
+          </div>
+        )}
         {creation.length > 0 && (
           <div className="cf-pill">
             <button
@@ -280,14 +315,14 @@ export function CourseFiles({
           hidden
           type="file"
           ref={input}
-          accept=".docx,.pdf,.md,.markdown,.txt,.csv,.json,text/*"
+          accept=".docx,.pptx,.pdf,.md,.markdown,.txt,.csv,.json,text/*"
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = '';
             if (!file) return;
             const kind = chatFileKind(file);
-            if (kind !== 'pdf' && kind !== 'text' && kind !== 'doc')
-              return setError('请选择 Word (.docx)、PDF、Markdown 或文本文件。');
+            if (kind !== 'pdf' && kind !== 'text' && kind !== 'doc' && kind !== 'slides')
+              return setError('请选择 Word (.docx)、PPT (.pptx)、PDF、Markdown 或文本文件。');
             if (!file.size || file.size > MAX_CHAT_FILE_BYTES)
               return setError('请选择非空且不超过 10 MB 的文件。');
             preview.show({
@@ -387,7 +422,9 @@ export function CourseFiles({
                   <div className="cp-saved" key={item.id}>
                     <FileItem
                       {...props}
-                      icon={item.kind === 'ink' ? inkIcon : docIcon}
+                      icon={
+                        item.kind === 'ink' ? inkIcon : item.kind === 'slides' ? fileIcon : docIcon
+                      }
                       detail={folderTrail(item.folder, local)
                         .map((part) => part.name)
                         .join(' / ')}

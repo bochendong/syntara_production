@@ -111,7 +111,7 @@ export function useCoursePreview() {
   const openAttachment = useCallback(
     (attachment: PendingChatFile) => {
       const { name, kind, id, mimeType, dataBase64 } = attachment;
-      if (kind !== 'pdf' && kind !== 'text' && kind !== 'doc') return;
+
       const bytes = Uint8Array.from(atob(dataBase64), (ch) => ch.charCodeAt(0));
       show({ id, name, kind, file: new File([bytes], name, { type: mimeType }) });
     },

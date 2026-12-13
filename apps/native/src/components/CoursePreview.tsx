@@ -153,6 +153,10 @@ function DocumentView({
         const document = await loadNotebookForReading(await getLocalRepository(), source.id);
         if (!document) throw new Error();
         if (!cancelled) setNote(document);
+      } else if (source.kind === 'slides' && source.file) {
+        const { slidesText } = await import('../data/office');
+        const result = await slidesText(source.file);
+        if (!cancelled) setText('PPT 文字预览 · 下载原文件查看完整排版和图片\n\n' + result);
       } else if (source.kind === 'text') {
         const result = await source.file.text();
         if (!cancelled) setText(result);
@@ -260,22 +264,23 @@ function DocumentView({
             <span>打开</span>
           </button>
         )}
-        {(source.kind === 'text' || source.kind === 'pdf') && (
-          <button
-            type="button"
-            title="下载原文件"
-            aria-label="下载原文件"
-            onClick={() => {
-              const link = document.createElement('a');
-              link.href = URL.createObjectURL(source.file);
-              link.download = source.name;
-              link.click();
-              setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-            }}
-          >
-            <Download />
-          </button>
-        )}
+        {(source.kind === 'text' || source.kind === 'pdf' || source.kind === 'slides') &&
+          source.file && (
+            <button
+              type="button"
+              title="下载原文件"
+              aria-label="下载原文件"
+              onClick={() => {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(source.file!);
+                link.download = source.name;
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+              }}
+            >
+              <Download />
+            </button>
+          )}
         {content !== undefined && (
           <button type="button" title="复制文本" aria-label="复制文本" onClick={copy}>
             {copyStatus === '已复制' ? <Check /> : <Copy />}

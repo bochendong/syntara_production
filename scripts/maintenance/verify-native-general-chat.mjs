@@ -134,10 +134,22 @@ assert.equal((await GET(wrongCursor)).status, 400);
 const { nativeChatRequestSchema } = await load('features/native-ai/server/schema.ts', {
   zod: pathToFileURL(require.resolve('zod')).href,
 });
-const { buildNativeChatSystemPrompt } = await load('features/native-ai/server/prompt.ts', {});
+const coach = new URL('../../lib/problem-bank/problem-coach.ts', import.meta.url).href;
+const { buildNativeChatSystemPrompt } = await load('features/native-ai/server/prompt.ts', {
+  '@/lib/problem-bank/problem-coach': coach,
+  '@/lib/chat/explain-method': new URL('../../lib/chat/explain-method.ts', import.meta.url).href,
+});
 const general = nativeChatRequestSchema.parse({
   scope: 'general',
   requestId: 'fixture',
+  files: [
+    {
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      dataBase64: Buffer.from('file body').toString('base64'),
+    },
+  ],
+  images: [{ name: 'clip.png', mimeType: 'image/png', dataBase64: 'aW1hZ2U=' }],
   surface: 'desktop',
   course: { id: 'ignored-course', name: '不要采用的课程' },
   messages: [{ role: 'user', text: '帮我讲一堂课' }],
@@ -166,12 +178,25 @@ const tools = url(
 );
 const { runNativeChat } = await load('features/native-ai/server/run-chat.ts', {
   ai,
+  '@/features/problems/server/service': url(
+    'export function getCourseProblemForUser(){throw Error()}',
+  ),
+  '@/lib/chat/problem-explain-prompt': url(
+    'export function formatGradingForPrompt(){throw Error()}',
+  ),
+  '@/lib/chat/problem-prompt-images': url(
+    'export const appendProblemImages=messages=>messages;export const problemPromptImages=()=>[];',
+  ),
+  '@/lib/problem-bank/problem-coach': coach,
+  '@/lib/server/course-ai-rules': url('export function loadCourseAiRulesForChat(){throw Error()}'),
+  '@/lib/server/prisma-safe': url('export const getOptionalPrisma=()=>null;'),
+  '@/lib/server/request-context': url('export const getRequestContext=()=>null;'),
   '@/lib/ai/llm': llm,
   '@/lib/server/resolve-model': url(
     `export const resolveModelFromHeaders=async()=>({model:{},providerId:'fixture',modelString:'fixture'});`,
   ),
   './attachments': url(
-    `export const readNativeChatFiles=async()=>[];export const fileTextBlock=()=>'';`,
+    `export const readNativeChatFiles=async files=>files;export const fileTextBlock=file=>Buffer.from(file.dataBase64,'base64').toString();`,
   ),
   './prompt': url(`export const buildNativeChatSystemPrompt=()=> 'fixture';`),
   './tools': tools,
@@ -179,6 +204,9 @@ const { runNativeChat } = await load('features/native-ai/server/run-chat.ts', {
 const stream = await runNativeChat(new Request('http://fixture.invalid'), general);
 const output = await new Response(stream).text();
 assert.match(output, /可以直接聊天/);
+const parts = (await import(llm)).calls[0].messages.at(-1).content;
+assert.equal(parts[0].text, 'file body');
+assert.equal(parts.at(-1).image, general.images[0].dataBase64);
 assert.equal(
   (await import(llm)).calls[0].tools,
   undefined,

@@ -1,3 +1,4 @@
+import { materialText, officeKind } from '../data/office';
 import { useState, useEffect, useLayoutEffect, useRef, type DragEvent } from 'react';
 import {
   ChevronDown,
@@ -624,12 +625,11 @@ export function CourseContentForm({
   const tooLong = text.length > contentLimit(kind);
   const readFile = (file: File | undefined) => {
     if (!file) return;
-    if (file.size > 1000000) {
+    if (!officeKind(file) && file.size > 1000000) {
       setError('文件不能超过 1 MB。');
       return;
     }
-    void file
-      .text()
+    void materialText(file)
       .then((content) => {
         setText(content);
         setFileName(file.name);
@@ -691,12 +691,16 @@ export function CourseContentForm({
       >
         <input
           type="file"
-          accept=".txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv"
+          accept=".docx,.pptx,.txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv"
           onChange={(event) => readFile(event.target.files?.[0])}
         />
         <UploadCloud size={26} aria-hidden />
         <strong>{fileName || '拖入文件，或点击选择'}</strong>
-        <small>{fileName ? '已读取，可在下面修改' : '.txt · .md · .csv，不超过 1 MB'}</small>
+        <small>
+          {fileName
+            ? '已读取，可在下面修改'
+            : 'Word / PPT 提取文字（10 MB 内） · TXT / MD / CSV（1 MB 内）'}
+        </small>
       </label>
       <label>
         名称
