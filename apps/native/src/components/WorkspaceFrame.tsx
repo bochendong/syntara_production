@@ -24,7 +24,11 @@ import {
   type WorkspaceFileKind,
 } from '../lib/course-files';
 export type Source = { id: string; name: string } & (
-  | { kind: WorkspaceFileKind; file?: File; initialFolder?: CourseFolder }
+  | {
+      kind: Extract<WorkspaceFileKind, 'doc' | 'ink' | 'slides'>;
+      file?: File;
+      initialFolder?: CourseFolder;
+    }
   | { kind: 'image'; src: string; thumbnail: string }
   | { kind: 'note'; markdown?: boolean }
   | { kind: 'problem'; problemId: string; series: string; title: string }

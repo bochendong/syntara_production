@@ -171,6 +171,7 @@ import {
 } from '../data/chat-sync';
 import {
   deleteConversationMemories,
+  deleteCourseMemory,
   loadNotebookForReading,
   pushLearningProgress,
   syncAppMemories,
@@ -6443,23 +6444,15 @@ export function CourseWorkspace({
             totalCount: conversationPage.totalCount,
             activeId: selectedConversationId,
             remove: setConversationToDelete,
-            create: () => {
-              if (busy) return;
-              if (
-                (draft.trim() || pendingFiles.length || pendingImages.length) &&
-                !window.confirm('新建聊天将清空当前草稿，是否继续？')
-              )
-                return;
-              chatShell?.onLocalNavigation();
-              createConversation();
-              if (compactLayout) preview.hide();
-              else preview.setExpanded(false);
-            },
             open: openWorkspaceChat,
           }}
           workspace={workspace}
           studentRecords={studentRecords}
           onOpenMemory={openMemoryDialog}
+          onDeleteMemory={async (id) => {
+            await deleteCourseMemory(await getLocalRepository(), workspace.course.id, id);
+            await onWorkspaceChanged();
+          }}
           onOpenPage={setPhonePage}
           attachments={[
             ...pendingAttachments.map((entry) => entry.item),

@@ -227,20 +227,30 @@ test('only submissions for the current question after the reset, newest first', 
   assert.deepEqual(studentAnswers('q', rows, 1), [last, first]);
 });
 
-test('office files retain their extensions and offer local handouts without moving old notes', async () => {
-  const { fileLocations } = await import('../../apps/native/src/lib/course-files.ts');
+test('only notes accept folders and handouts accept individual imports', async () => {
+  const { uploadDestination, fileLocations, noteDirectoryPath } =
+    await import('../../apps/native/src/lib/course-files.ts');
+  for (const target of [null, '记忆', '聊天', '题库', '课堂', '题目', '错题本']) {
+    assert.equal(uploadDestination(target), null);
+    assert.equal(isNoteFolder(target), false);
+  }
+  for (const target of ['讲义', '笔记', 'local:123'])
+    assert.equal(uploadDestination(target), target);
+  assert.equal(isNoteFolder('讲义'), false);
   assert.deepEqual(
-    fileLocations([], 'slides').map((row) => row.id),
-    ['笔记', '讲义'],
-  );
-  assert.deepEqual(
-    fileLocations([], 'doc').map((row) => row.id),
-    ['笔记', '讲义'],
-  );
-  assert.deepEqual(
-    fileLocations([], 'ink').map((row) => row.id),
+    fileLocations([]).map((row) => row.id),
     ['笔记'],
   );
+  assert.deepEqual(
+    fileLocations([], '讲义').map((row) => row.id),
+    ['笔记', '讲义'],
+  );
+  assert.deepEqual(noteDirectoryPath('课件/第一周/笔记.md'), ['课件', '第一周']);
+  for (const path of ['a.txt', '/folder/file', 'x/../a.md', 'x//b.md', 'x/ ./q.md'])
+    assert.throws(() => noteDirectoryPath(path));
+});
+
+test('office file copies retain their extensions', () => {
   assert.equal(documentFilename('week 1.PPTX', 'slides'), 'week 1.pptx');
   assert.equal(copyFilename('week 1.pptx', ['week 1 副本.pptx'], 'slides'), 'week 1 副本 2.pptx');
 });

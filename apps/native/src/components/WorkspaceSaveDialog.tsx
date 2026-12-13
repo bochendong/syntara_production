@@ -52,7 +52,7 @@ export default function WorkspaceSaveDialog({
   const [label, setLabel] = useState(initialName);
   const [original, setOriginal] = useState<CourseFolder | null>(null);
   const [folder, setFolder] = useState<CourseFolder | null>(null);
-  const [locations, setLocations] = useState(() => fileLocations([], kind));
+  const [locations, setLocations] = useState(() => fileLocations([]));
   const labelFor = (id: CourseFolder) => locations.find((entry) => entry.id === id)?.name;
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -65,7 +65,7 @@ export default function WorkspaceSaveDialog({
       ([current, local]) => {
         if (!active) return;
         setOriginal(current);
-        const entries = fileLocations(local, kind);
+        const entries = fileLocations(local, current);
         setLocations(entries);
         setFolder(current ?? entries.find((entry) => entry.id === initialFolder)?.id ?? '笔记');
       },
@@ -77,7 +77,7 @@ export default function WorkspaceSaveDialog({
       active = false;
       node.close();
     };
-  }, [scope, id, initialFolder, kind]);
+  }, [scope, id, initialFolder]);
 
   return (
     <dialog

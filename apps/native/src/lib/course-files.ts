@@ -110,10 +110,28 @@ export function saveLocations(local: LocalFolder[]) {
   return entries;
 }
 
-export type WorkspaceFileKind = 'doc' | 'ink' | 'slides';
-export function fileLocations(local: LocalFolder[], kind: WorkspaceFileKind) {
+export type WorkspaceFileKind = 'doc' | 'ink' | 'slides' | 'pdf' | 'text' | 'image';
+
+export function uploadDestination(folder: WorkspaceFolder | null) {
+  return folder === '讲义' || isNoteFolder(folder) ? folder : null;
+}
+
+// A directory picker reports paths relative to the selected directory's parent.
+export function noteDirectoryPath(relativePath: string) {
+  const parts = relativePath.split('/');
+  if (
+    parts.length < 2 ||
+    parts.some(
+      (part) => !part.trim() || part.trim() === '.' || part.trim() === '..' || part.includes('\\'),
+    )
+  )
+    throw new Error('文件夹路径无效');
+  return parts.slice(0, -1).map((part) => part.trim());
+}
+
+export function fileLocations(local: LocalFolder[], current?: CourseFolder | null) {
   const locations = saveLocations(local);
-  if (kind !== 'ink') locations.push({ id: '讲义', name: '讲义（仅本机）' });
+  if (current === '讲义') locations.push({ id: '讲义', name: '讲义（原位置）' });
   return locations;
 }
 
@@ -124,14 +142,12 @@ export function documentFilename(label: string, kind: WorkspaceFileKind) {
 }
 
 export function copyFilename(name: string, taken: string[], kind: WorkspaceFileKind = 'doc') {
-  const stem = kind === 'ink' ? name : name.replace(/\.(docx|pptx)$/i, '');
+  const extension = kind === 'ink' ? '' : (name.match(/\.[^.]+$/)?.[0] ?? '');
+  const stem = extension ? name.slice(0, -extension.length) : name;
   const names = new Set(taken.map((item) => item.toLowerCase()));
   for (let i = 1; ; i++) {
     const suffix = i === 1 ? ' 副本' : ' 副本 ' + i;
-    const candidate =
-      stem.slice(0, 90 - suffix.length) +
-      suffix +
-      (kind === 'doc' ? '.docx' : kind === 'slides' ? '.pptx' : '');
+    const candidate = stem.slice(0, 90 - suffix.length) + suffix + extension;
     if (!names.has(candidate.toLowerCase())) return candidate;
   }
 }

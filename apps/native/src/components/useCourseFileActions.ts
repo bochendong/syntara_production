@@ -37,7 +37,6 @@ export function useCourseFileActions(
   scope: string,
   local: LocalFolder[],
   saved: WorkspaceRecord[],
-  newChat: () => void,
 ) {
   const { open, prompt, ...ui } = useFileMenu();
   function newWord(initialFolder: CourseFolder = '笔记') {
@@ -52,8 +51,7 @@ export function useCourseFileActions(
     });
   }
   function create(parent: WorkspaceFolder | null): FileAction[] {
-    if (parent === '聊天') return [{ label: '新建聊天', icon: FilePlus2, run: newChat }];
-    const location = parent ?? '笔记';
+    const location = parent;
     if (!isNoteFolder(location)) return [];
     return [
       {
@@ -161,13 +159,15 @@ export function useCourseFileActions(
   }
   function documentActions(doc: WorkspaceRecord): FileAction[] {
     const { id, name, folder } = doc;
+    const deletion = { label: '删除…', icon: Trash2, divider: true, run: () => remove(doc) };
+    if (folder === '讲义') return [deletion];
     return [
-      rename(id, name, doc.kind, true),
+      ...(['doc', 'ink', 'slides'].includes(doc.kind) ? [rename(id, name, doc.kind, true)] : []),
       {
         label: '移动到…',
         icon: FolderInput,
         run: () => {
-          const locations = fileLocations(local, doc.kind);
+          const locations = fileLocations(local);
           prompt({
             title: '移动到',
             description: name,
@@ -191,7 +191,7 @@ export function useCourseFileActions(
           preview.navigate(copy.folder);
         },
       },
-      { label: '删除…', icon: Trash2, divider: true, run: () => remove(doc) },
+      deletion,
     ];
   }
   function tabActions(tab: Preview['tabs'][number]): FileAction[] {
@@ -207,5 +207,16 @@ export function useCourseFileActions(
       { label: '关闭标签页', divider: true, icon: X, run: () => preview.close(tab.id) },
     ];
   }
-  return { ...ui, item, open, create, folderActions, documentActions, tabActions, newWord, newInk };
+  return {
+    ...ui,
+    prompt,
+    item,
+    open,
+    create,
+    folderActions,
+    documentActions,
+    tabActions,
+    newWord,
+    newInk,
+  };
 }

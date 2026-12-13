@@ -910,45 +910,10 @@
 [data-view='list'] .cf-item .cp-unsaved {
   position: static;
 }
-.cf-chat-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  font-size: 64px;
-  width: 1em;
-  height: 1em;
-  pointer-events: none;
-  position: relative;
-  filter: drop-shadow(0 2px 2px #035c9829);
-}
-.cf-chat-icon::before {
-  content: '';
-  width: 0.8em;
-  height: 0.69em;
-  border-radius: 0.2em;
-  background:
-    radial-gradient(circle, white 54%, transparent 60%) center / 0.14em 0.14em no-repeat,
-    radial-gradient(circle, white 54%, transparent 60%) 22% center / 0.14em 0.14em no-repeat,
-    radial-gradient(circle, white 54%, transparent 60%) 78% center / 0.14em 0.14em no-repeat,
-    linear-gradient(#51d7ff, #0a7df3);
-  margin-bottom: 0.08em;
-}
-.cf-chat-icon::after {
-  content: '';
-  position: absolute;
-  left: 0.25em;
-  bottom: 0.06em;
-  border: 0.075em solid transparent;
-  border-top-color: #0a7df3;
-  border-left-color: #0a7df3;
-}
 .cf-chats .cf-item[aria-current] {
   background: #eaf3ff;
   box-shadow: inset 0 0 0 1px #bdd8ff;
   color: #1359af;
-}
-[data-view='list'] .cf-chat-icon {
-  font-size: 25px;
 }
 [data-view='list'] .cf-chats .cf-label {
   display: flex;

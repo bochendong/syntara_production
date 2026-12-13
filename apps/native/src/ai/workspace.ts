@@ -318,6 +318,14 @@ async function noteRows(
           if (!score && !normalize(text).includes(normalize(query))) continue;
           row.text = excerpt(text, query) || '空白 Word 文档或仅含图片';
           if (personal) row.document = { id: file.id, savedAt: file.savedAt };
+        } else if (file.kind === 'text') {
+          const text = await blob.text();
+          if (!score && !normalize(text).includes(normalize(query))) continue;
+          row.text = excerpt(text, query);
+        } else if (file.kind === 'pdf' || file.kind === 'image') {
+          if (!score) continue;
+          row.unavailable = true;
+          row.text = '请在聊天中附上文件以读取内容。';
         } else if (file.kind === 'slides') {
           const { slidesText } = await import('../data/office');
           const text = await slidesText(blob);

@@ -166,3 +166,10 @@
 .course-workspace .conversation-workspace:not(.is-empty-chat):has(.attachment-strip) {
   --phone-composer-space: calc(206px + env(safe-area-inset-bottom));
 }
+
+.file-visual[data-format='memory'] {
+  color: #ba7109;
+}
+.file-visual[data-format='chat'] {
+  color: #1684c4;
+}

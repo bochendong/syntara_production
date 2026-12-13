@@ -174,7 +174,9 @@ export async function syncCourseData(
   // 学习记忆：网页上新增或改过的写进本机，网页上删掉的在本机归档。
   const localMemories = new Map(local.memories.map((memory) => [memory.id, memory]));
   const remoteNotebookIds = new Set(remote.notebooks.map((notebook) => notebook.id));
+  const removedWebIds = new Set(readJson<string[]>(REMOVED_WEB_MEMORIES + courseId, []));
   for (const memory of remote.memories) {
+    if (removedWebIds.has(memory.id)) continue;
     const existing = localMemories.get(memory.id);
     if (existing && existing.updatedAt >= memory.updatedAt) continue;
     const notebookId =
@@ -311,6 +313,7 @@ function appMemoryForSync(memory: LocalStudyMemory): LocalStudyMemory {
 
 // ---- 跟着对话一起删掉的记忆 ----
 
+const REMOVED_WEB_MEMORIES = 'syntara.memory-web-removed.v1:';
 const DELETED_MEMORIES_KEY = 'syntara.memory-deleted.v1';
 
 /** 课程 id → { 记忆 id → 删除时间 }。推到服务器之前先记在这里，别的设备才知道要删。 */
@@ -362,6 +365,33 @@ export async function deleteConversationMemories(
 ): Promise<boolean> {
   const archived = await repository.archiveConversationMemories(conversationId);
   if (!archived.length) return false;
+  queueMemoryDeletes(repository, archived);
+  return true;
+}
+
+export async function deleteCourseMemory(
+  repository: LocalRepository,
+  courseId: string,
+  id: string,
+) {
+  const workspace = await repository.loadCourseWorkspace(courseId);
+  const memory = workspace?.memories.find((row) => row.id === id && row.courseId === courseId);
+  if (!memory) throw new Error('记忆已不存在');
+  // Web-sourced memories are read-only on the native sync endpoint.
+  if (readCourseState(courseId).memoryIds.includes(id)) {
+    const key = REMOVED_WEB_MEMORIES + courseId;
+    writeJson(key, [...new Set([...readJson<string[]>(key, []), id])]);
+    await repository.archiveStudyMemory(id);
+    return;
+  }
+  await repository.archiveStudyMemory(id);
+  queueMemoryDeletes(repository, [memory]);
+}
+
+function queueMemoryDeletes(
+  repository: LocalRepository,
+  archived: { id: string; courseId: string | null }[],
+) {
   const all = readJson<DeletedMemories>(DELETED_MEMORIES_KEY, {});
   const at = Date.now();
   const courseIds = new Set<string>();
@@ -376,7 +406,6 @@ export async function deleteConversationMemories(
       console.warn('[memory-sync] push deletion failed', cause),
     );
   }
-  return true;
 }
 
 /**

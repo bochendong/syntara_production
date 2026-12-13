@@ -3,8 +3,10 @@ import { formatFileSize, type ChatFileKind, type PendingChatFile } from '../data
 import type { PendingChatImage } from '../data/chat-images';
 import './file-visual.css';
 
-type Kind = ChatFileKind | 'image' | 'markdown';
+type Kind = ChatFileKind | 'image' | 'markdown' | 'memory' | 'chat';
 const formats = {
+  memory: ['', '记忆'],
+  chat: ['', '聊天'],
   doc: ['W', 'Word'],
   slides: ['P', 'PowerPoint'],
   pdf: ['PDF', 'PDF'],
@@ -73,17 +75,30 @@ export function FileVisual({
             rx="4.5"
             fill="currentColor"
           />
-          <text
-            x={mark.length > 2 ? 19.5 : 17}
-            y="39"
-            textAnchor="middle"
-            fill="white"
-            fontSize={mark.length > 2 ? 11 : 13}
-            fontWeight="750"
-            fontFamily="Arial,sans-serif"
-          >
-            {mark}
-          </text>
+          {type === 'memory' ? (
+            <g stroke="white" strokeWidth="1.6" strokeLinecap="round" fill="none">
+              <path d="M14 36a4.5 4.5 0 1 1 6 0l-1 1.8h-4Z M16 40h2" />
+            </g>
+          ) : type === 'chat' ? (
+            <g fill="white">
+              <path d="M12 30h10q2 0 2 2v5q0 2-2 2h-6l-4 2v-2q-2 0-2-2v-5q0-2 2-2Z" />
+              {[13.5, 17, 20.5].map((x) => (
+                <circle key={x} cx={x} cy="34.5" r="1" fill="currentColor" />
+              ))}
+            </g>
+          ) : (
+            <text
+              x={mark.length > 2 ? 19.5 : 17}
+              y="39"
+              textAnchor="middle"
+              fill="white"
+              fontSize={mark.length > 2 ? 11 : 13}
+              fontWeight="750"
+              fontFamily="Arial,sans-serif"
+            >
+              {mark}
+            </text>
+          )}
         </svg>
       )}
     </span>
