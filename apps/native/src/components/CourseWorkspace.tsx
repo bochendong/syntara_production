@@ -4,6 +4,10 @@ import {
   useInteractionLog,
   type InteractionTurn,
 } from './chat-rich/chat-interaction';
+import { AttachmentStrip, AttachmentCard } from './FileVisual';
+import { useChatAttachments } from './useChatAttachments';
+import { materialText, officeKind } from '../data/office';
+import { clipboardFiles } from '../lib/clipboard-files';
 import { subscribeVisibleRefresh } from '../lib/visible-refresh';
 import { saveSyncedCourseEvents, deleteSyncedCourseEvent } from '../data/calendar-sync';
 import {
@@ -136,7 +140,15 @@ import {
   bankFolders,
 } from '../lib/course-files';
 import { openSavedFile } from './CourseFiles';
-import { listWorkspaceFiles } from '../data/workspace-files';
+import { ArchivedPractice } from './chat-rich/ArchivedPractice';
+import {
+  savePractice,
+  type PracticeCopy,
+  saveChatLecture,
+  saveSubmittedFiles,
+  forgetChatFiles,
+} from '../data/chat-temporary-files';
+import { getWorkspaceFolder, listWorkspaceFiles } from '../data/workspace-files';
 import type { NativeTeachingEvidence } from '../domain/teaching';
 import {
   getAiSettings,
@@ -146,23 +158,8 @@ import {
   type ChatResponseStrength,
   type SupportedAiModel,
 } from '../data/ai-client';
-import {
-  MAX_CHAT_IMAGES,
-  chatImageThumbnails,
-  isChatImageFile,
-  prepareChatImage,
-  type PendingChatImage,
-} from '../data/chat-images';
-import {
-  CHAT_ATTACH_ACCEPT,
-  CHAT_FILE_LABEL,
-  MAX_CHAT_FILES,
-  chatFileChips,
-  formatFileSize,
-  prepareChatFile,
-  type ChatFileKind,
-  type PendingChatFile,
-} from '../data/chat-files';
+import { chatImageThumbnails, type PendingChatImage } from '../data/chat-images';
+import { CHAT_ATTACH_ACCEPT, chatFileChips, type PendingChatFile } from '../data/chat-files';
 import {
   createNativeMiniLecture,
   getNativePlatformCapabilities,
@@ -188,6 +185,7 @@ import {
 } from '../data/chat-sync';
 import {
   deleteConversationMemories,
+  deleteCourseMemory,
   loadNotebookForReading,
   pushLearningProgress,
   syncAppMemories,
@@ -396,7 +394,7 @@ function ChatMessageContent({
         {files.length ? (
           <div className="chat-message-files">
             {files.map((file, index) => (
-              <ChatFilePill
+              <AttachmentCard
                 key={index}
                 name={file.name}
                 kind={file.kind}
@@ -453,46 +451,6 @@ function ProblemChatCardChip({
       </span>
       <PanelRight size={16} strokeWidth={1.65} aria-hidden />
     </button>
-  );
-}
-
-/** 文件小药丸：左边一颗按类型上色的玻璃珠写着 PDF / DOC / PPT / TXT。 */
-function ChatFilePill({
-  name,
-  kind,
-  size,
-  onPreview,
-  onRemove,
-}: {
-  name: string;
-  kind: ChatFileKind;
-  size?: number;
-  onPreview?: () => void;
-  onRemove?: () => void;
-}) {
-  return (
-    <span className={`chat-file-pill is-${kind}`} title={name}>
-      <span className="chat-file-pill-marble" aria-hidden>
-        {CHAT_FILE_LABEL[kind]}
-      </span>
-      <span className="chat-file-pill-text">
-        <strong>{name.replace(/\.[^.]+$/, '')}</strong>
-        {size ? <small>{formatFileSize(size)}</small> : null}
-      </span>
-      {onPreview && (kind === 'text' || kind === 'pdf' || kind === 'doc') ? (
-        <button
-          type="button"
-          className="cp-file-open"
-          aria-label={'预览 ' + name}
-          onClick={onPreview}
-        />
-      ) : null}
-      {onRemove ? (
-        <button type="button" onClick={onRemove} aria-label={`移除 ${name}`}>
-          <X size={12} />
-        </button>
-      ) : null}
-    </span>
   );
 }
 
@@ -901,6 +859,7 @@ function errorMessage(cause: unknown): string {
 type CourseWorkspaceProps = {
   studentRecords?: StudentRecords;
   accountId?: string | null;
+  teacherAccount?: boolean;
   chatHomeRef?: Ref<() => void>;
   onProblemBankVisibilityChange?: (visible: boolean) => void;
   initialDraft?: string;
@@ -1397,6 +1356,7 @@ export function PhoneChatDrawer<
     anchor: HTMLButtonElement;
   } | null>(null);
   const [courseActions, setCourseActions] = useState<{
+    deleteOnly: boolean;
     course: LocalCourseSummary;
     anchor: HTMLButtonElement;
   } | null>(null);
@@ -1408,7 +1368,7 @@ export function PhoneChatDrawer<
         sessionStorage.getItem('syntara.drawer-expanded-courses') ?? 'null',
       );
       if (Array.isArray(stored) && stored.every((id) => typeof id === 'string')) {
-        return selectedCourseId ? [...new Set([...stored, selectedCourseId])] : stored;
+        return stored;
       }
     } catch {
       // Navigation still works when session storage is unavailable.
@@ -1501,13 +1461,13 @@ export function PhoneChatDrawer<
     longPressTimerRef.current = null;
   };
 
-  const startLongPress = (conversation: RecentChat, row: Element | null) => {
+  const startLongPress = (show: () => void) => {
     cancelLongPress();
     longPressFiredRef.current = false;
     longPressTimerRef.current = window.setTimeout(() => {
       longPressFiredRef.current = true;
       navigator.vibrate?.(10);
-      openMenuFor(conversation, row);
+      show();
     }, 450);
   };
 
@@ -1561,9 +1521,10 @@ export function PhoneChatDrawer<
               onSelectConversation(conversation.id);
             } else onOpenRecentChat?.(conversation.courseId, conversation.id);
           }}
-          onTouchStart={(event) =>
-            startLongPress(conversation, event.currentTarget.closest('.phone-drawer-row'))
-          }
+          onTouchStart={(event) => {
+            const row = event.currentTarget.closest('.phone-drawer-row');
+            startLongPress(() => openMenuFor(conversation, row));
+          }}
           onTouchMove={cancelLongPress}
           onTouchEnd={cancelLongPress}
           onTouchCancel={cancelLongPress}
@@ -1730,6 +1691,10 @@ export function PhoneChatDrawer<
                       '--course-hover-tint': `hsl(${avatarTheme?.hue ?? 220} 55% 94%)`,
                     } as CSSProperties;
                     const expanded = expandedCourses.includes(course.id);
+                    const label = sidebarCourseLabel(course.courseCode || course.name);
+                    const showOptions = (anchor: HTMLButtonElement, touch = false) => {
+                      setCourseActions({ course, anchor, deleteOnly: !touch });
+                    };
                     const chats = allConversations.filter((chat) => chat.courseId === course.id);
                     return (
                       <div className="phone-drawer-course-group" key={course.id}>
@@ -1747,16 +1712,42 @@ export function PhoneChatDrawer<
                                 : undefined
                             }
                             aria-label={`${course.courseCode || course.name}${visibility ? `，${visibilityLabel}` : ''}`}
-                            aria-expanded={expanded}
-                            aria-controls={expanded ? 'course-chats-' + course.id : undefined}
-                            title={`${course.name}${visibility ? ` · ${visibilityLabel}` : ''}`}
-                            onClick={() =>
-                              setExpandedCourses((ids) =>
-                                expanded
-                                  ? ids.filter((id) => id !== course.id)
-                                  : [...ids, course.id],
-                              )
-                            }
+                            title={`${course.name}${visibility ? ` · ${visibilityLabel}` : ''} · 点击新聊天，右键或长按打开课程菜单`}
+                            disabled={newChatDisabled}
+                            aria-keyshortcuts="Shift+F10"
+                            onClick={(event) => {
+                              if (longPressFiredRef.current && event.detail !== 0) {
+                                longPressFiredRef.current = false;
+                                return;
+                              }
+                              setCourseActions(null);
+                              setCourseMenu(null);
+                              onCreateCourseChat(course.id);
+                            }}
+                            onTouchStart={(event) => {
+                              const anchor = event.currentTarget;
+                              startLongPress(() => showOptions(anchor, true));
+                            }}
+                            onTouchMove={cancelLongPress}
+                            onTouchEnd={cancelLongPress}
+                            onTouchCancel={cancelLongPress}
+                            onContextMenu={(event) => {
+                              event.preventDefault();
+                              cancelLongPress();
+                              showOptions(
+                                event.currentTarget,
+                                event.button !== 2 && longPressFiredRef.current,
+                              );
+                            }}
+                            onKeyDown={(event) => {
+                              if (
+                                event.key === 'ContextMenu' ||
+                                (event.shiftKey && event.key === 'F10')
+                              ) {
+                                event.preventDefault();
+                                showOptions(event.currentTarget);
+                              }
+                            }}
                           >
                             <img
                               src={avatarUrl}
@@ -1764,9 +1755,7 @@ export function PhoneChatDrawer<
                               aria-hidden
                               data-marble-target={current ? '1' : undefined}
                             />
-                            <span className="phone-drawer-course-label">
-                              {sidebarCourseLabel(course.courseCode || course.name)}
-                            </span>
+                            <span className="phone-drawer-course-label">{label}</span>
                             {courseMeta[course.id]?.hasUpdate ? (
                               <img
                                 className="phone-drawer-course-update"
@@ -1776,59 +1765,6 @@ export function PhoneChatDrawer<
                               />
                             ) : null}
                           </button>
-                          <div className="phone-drawer-course-actions">
-                            <button
-                              type="button"
-                              aria-label={
-                                compact
-                                  ? `${course.courseCode || course.name}：新聊天、编辑、删除`
-                                  : `${course.courseCode || course.name}：新聊天`
-                              }
-                              title="新聊天"
-                              data-onboarding={
-                                course.id === PLATFORM_TUTORIAL_COURSE_ID
-                                  ? 'tutorial-course-menu'
-                                  : undefined
-                              }
-                              aria-haspopup={compact ? 'menu' : undefined}
-                              aria-expanded={
-                                compact ? courseActions?.course.id === course.id : undefined
-                              }
-                              disabled={!compact && newChatDisabled}
-                              onClick={(event) => {
-                                if (!compact) {
-                                  setCourseActions(null);
-                                  setCourseMenu(null);
-                                  onCreateCourseChat(course.id);
-                                  return;
-                                }
-                                setCourseActions(
-                                  courseActions?.course.id === course.id
-                                    ? null
-                                    : { course, anchor: event.currentTarget },
-                                );
-                              }}
-                            >
-                              <SquarePen size={17} strokeWidth={1.7} aria-hidden />
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`${course.courseCode || course.name}学习工具`}
-                              title="学习工具"
-                              data-onboarding={current ? 'course-tools' : undefined}
-                              aria-haspopup="menu"
-                              aria-expanded={courseMenu?.course.id === course.id}
-                              onClick={(event) =>
-                                setCourseMenu(
-                                  courseMenu?.course.id === course.id
-                                    ? null
-                                    : { course, anchor: event.currentTarget },
-                                )
-                              }
-                            >
-                              <Ellipsis size={18} strokeWidth={1.7} aria-hidden />
-                            </button>
-                          </div>
                           {visibility === 'private' ? (
                             <span
                               className="phone-drawer-course-private"
@@ -1838,6 +1774,24 @@ export function PhoneChatDrawer<
                               <LockKeyhole size={13} strokeWidth={1.8} />
                             </span>
                           ) : null}
+                          <div className="phone-drawer-course-actions">
+                            <button
+                              type="button"
+                              aria-label={`${expanded ? '收起' : '展开'}${label}的聊天`}
+                              title={expanded ? '收起聊天' : '展开聊天'}
+                              aria-expanded={expanded}
+                              aria-controls={expanded ? 'course-chats-' + course.id : undefined}
+                              onClick={() =>
+                                setExpandedCourses((ids) =>
+                                  ids.includes(course.id)
+                                    ? ids.filter((id) => id !== course.id)
+                                    : [...ids, course.id],
+                                )
+                              }
+                            >
+                              <ChevronRight size={16} strokeWidth={1.8} aria-hidden />
+                            </button>
+                          </div>
                         </div>
                         {expanded ? (
                           <div
@@ -1973,20 +1927,21 @@ export function PhoneChatDrawer<
           label={courseActions.course.courseCode || courseActions.course.name}
           onClose={() => setCourseActions(null)}
           items={[
-            {
-              key: 'chat',
-              label: '新聊天',
-              icon: <SquarePen size={17} strokeWidth={1.7} aria-hidden />,
-              onboarding:
-                courseActions.course.id === PLATFORM_TUTORIAL_COURSE_ID
-                  ? 'tutorial-chat'
-                  : undefined,
-              onSelect: () => {
-                setCourseActions(null);
-                if (!newChatDisabled) onCreateCourseChat(courseActions.course.id);
-              },
-            },
-            ...(courseMeta[courseActions.course.id]?.accessRole === 'enrolled' ||
+            ...(courseActions.deleteOnly
+              ? []
+              : [
+                  {
+                    key: 'tools',
+                    label: '学习工具',
+                    icon: <BookOpen size={17} aria-hidden />,
+                    onSelect: () => {
+                      setCourseMenu(courseActions);
+                      setCourseActions(null);
+                    },
+                  },
+                ]),
+            ...(courseActions.deleteOnly ||
+            courseMeta[courseActions.course.id]?.accessRole === 'enrolled' ||
             !navigation?.onManageCourse
               ? []
               : [
@@ -2012,24 +1967,21 @@ export function PhoneChatDrawer<
                     },
                   },
                 ]),
-            ...(compact && navigation?.onManageCourse
-              ? [
-                  {
-                    key: 'delete',
-                    label: '删除',
-                    icon: <Trash2 size={17} strokeWidth={1.7} aria-hidden />,
-                    destructive: true,
-                    onboarding:
-                      courseActions.course.id === PLATFORM_TUTORIAL_COURSE_ID
-                        ? 'course-delete'
-                        : undefined,
-                    onSelect: () => {
-                      setCourseActions(null);
-                      navigation?.onManageCourse?.(courseActions.course, 'delete');
-                    },
-                  },
-                ]
-              : []),
+            {
+              key: 'delete',
+              label: '删除课程',
+              icon: <Trash2 size={17} strokeWidth={1.7} aria-hidden />,
+              destructive: true,
+              disabled: !navigation?.onManageCourse,
+              onboarding:
+                courseActions.course.id === PLATFORM_TUTORIAL_COURSE_ID
+                  ? 'course-delete'
+                  : undefined,
+              onSelect: () => {
+                setCourseActions(null);
+                navigation?.onManageCourse?.(courseActions.course, 'delete');
+              },
+            },
           ]}
         />
       ) : null}
@@ -2037,15 +1989,6 @@ export function PhoneChatDrawer<
         <CourseToolsMenu
           anchor={courseMenu.anchor}
           align="start"
-          wide={!compact}
-          deleteDisabled={!navigation?.onManageCourse}
-          deleteOnboarding={
-            courseMenu.course.id === PLATFORM_TUTORIAL_COURSE_ID ? 'course-delete' : undefined
-          }
-          onDelete={() => {
-            setCourseMenu(null);
-            navigation?.onManageCourse?.(courseMenu.course, 'delete');
-          }}
           courseName={courseMenu.course.courseCode || courseMenu.course.name}
           onClose={() => setCourseMenu(null)}
           onSelect={(page) => {
@@ -2843,6 +2786,7 @@ function CourseToolsPanel({
 export function CourseWorkspace({
   studentRecords,
   accountId,
+  teacherAccount,
   chatHomeRef,
   onProblemBankVisibilityChange,
   initialDraft = '',
@@ -2883,8 +2827,16 @@ export function CourseWorkspace({
   >(null);
   const interactionLog = useInteractionLog(selectedConversationId);
   const [draft, setDraft] = useState(initialDraft);
-  const [pendingImages, setPendingImages] = useState<PendingChatImage[]>([]);
-  const [pendingFiles, setPendingFiles] = useState<PendingChatFile[]>([]);
+  const {
+    pending: pendingAttachments,
+    images: pendingImages,
+    files: pendingFiles,
+    reset: resetAttachments,
+    add: addChatAttachments,
+    remove: removeAttachment,
+    preparing: preparingAttachments,
+  } = useChatAttachments();
+
   /**
    * 每段对话最近一次发过的图片和文件（只在内存里，不落盘）。服务端每轮只看得到这一轮的附件，
    * 学生接着问“第 5 题呢”时 PDF 已经不在了；这里在之后几轮自动再带上。
@@ -3009,9 +2961,51 @@ export function CourseWorkspace({
     | 'problems'
     | null
   >(() => initialPage ?? readOpenPhonePage());
-  const preview = useCoursePreview();
+  // In compact layouts the workspace would cover the new chat entirely.
+  const preview = useCoursePreview(!compactLayout && !initialConversationId && !phonePage);
+  const { openWorkspace, setExpanded: setWorkspaceExpanded } = preview;
   const studySession = useStudySession(selectedConversationId);
   const wordScope = JSON.stringify([accountId ?? null, workspace.course.id]);
+  const [archive, setArchive] = useState<{
+    item: PracticeCopy;
+    scope: string;
+    conversation: string | null;
+  } | null>(null);
+  const openPractice =
+    archive?.scope === wordScope && archive.conversation === selectedConversationId
+      ? archive.item
+      : null;
+  const [cloud, setCloud] = useState({ scope: '', status: '', manage: false });
+  const currentCloud = cloud.scope === wordScope ? cloud : null;
+  useEffect(() => {
+    if (!accountId) return;
+    let active = true;
+    let stop: (() => void) | undefined;
+    const courseId = workspace.course.id;
+    const update = (changes: Partial<typeof cloud>) => {
+      if (active)
+        setCloud((prev) => ({
+          ...(prev.scope === wordScope ? prev : { scope: wordScope, status: '', manage: false }),
+          ...changes,
+        }));
+    };
+    void getLocalRepository()
+      .then(async (repository) => {
+        if (!(await isPlatformCourse(repository, courseId))) return;
+        const { enableWorkspaceSync } = await import('../data/workspace-cloud');
+        if (active)
+          stop = enableWorkspaceSync(
+            wordScope,
+            (status) => update({ status }),
+            (manage) => update({ manage }),
+          );
+      })
+      .catch(() => update({ status: '文件同步未连接，改动已留在本机。' }));
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [wordScope, accountId, workspace.course.id]);
   const activeScope = useRef<string | null>(wordScope);
   useLayoutEffect(() => {
     activeScope.current = wordScope;
@@ -3367,6 +3361,13 @@ export function CourseWorkspace({
         if (cancelled || requestId !== conversationLoadRequestRef.current) return;
         setMessages(loadedMessages);
         setScopeReady(true);
+        // Index earlier local lectures as their conversations are opened.
+        for (const deck of decks) {
+          if (deck.origin === 'generated' && deck.status === 'ready')
+            void saveChatLecture(wordScope, selectedConversationId, deck).catch(() =>
+              setNotice('未能将已有讲解添加到临时文件。'),
+            );
+        }
         setMiniLectureDecksByMessageId(
           new Map(
             decks
@@ -3414,7 +3415,7 @@ export function CourseWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [selectedConversationId]);
+  }, [selectedConversationId, wordScope]);
 
   // 网页上的课程：打开时把网页端的对话拉到本机，两边看到同一份聊天记录。
   const conversationsRef = useRef(workspace.conversations);
@@ -3965,58 +3966,6 @@ export function CourseWorkspace({
     ],
   );
 
-  const addChatImages = useCallback(
-    async (files: File[]) => {
-      if (!files.length) return;
-      const courseId = workspace.course.id;
-      const room = Math.max(0, MAX_CHAT_IMAGES - pendingImages.length);
-      const prepared = await Promise.allSettled(files.slice(0, room).map(prepareChatImage));
-      if (activeCourseIdRef.current !== courseId) return;
-      const images = prepared.flatMap((result) =>
-        result.status === 'fulfilled' ? [result.value] : [],
-      );
-      const failures = prepared.flatMap((result) =>
-        result.status === 'rejected' ? [errorMessage(result.reason)] : [],
-      );
-      if (files.length > room)
-        failures.push(`一次最多发送 ${MAX_CHAT_IMAGES} 张图片，多出的已忽略。`);
-      setPendingImages((current) => [...current, ...images].slice(0, MAX_CHAT_IMAGES));
-      if (failures.length) setError((current) => [current, ...failures].filter(Boolean).join('\n'));
-    },
-    [pendingImages.length, workspace.course.id],
-  );
-
-  const addChatFiles = useCallback(
-    async (files: File[]) => {
-      if (!files.length) return;
-      const courseId = workspace.course.id;
-      const room = Math.max(0, MAX_CHAT_FILES - pendingFiles.length);
-      const prepared = await Promise.allSettled(files.slice(0, room).map(prepareChatFile));
-      if (activeCourseIdRef.current !== courseId) return;
-      const ready = prepared.flatMap((result) =>
-        result.status === 'fulfilled' ? [result.value] : [],
-      );
-      const failures = prepared.flatMap((result) =>
-        result.status === 'rejected' ? [errorMessage(result.reason)] : [],
-      );
-      if (files.length > room) failures.push(`一次最多发送 ${MAX_CHAT_FILES} 个文件。`);
-      setPendingFiles((current) => [...current, ...ready].slice(0, MAX_CHAT_FILES));
-      if (failures.length) setError((current) => [current, ...failures].filter(Boolean).join('\n'));
-    },
-    [pendingFiles.length, workspace.course.id],
-  );
-
-  /** 聊天“+”和拖进聊天的东西：图片走照片，其余当文件发给助教。 */
-  const addChatAttachments = useCallback(
-    async (files: File[]) => {
-      await Promise.all([
-        addChatImages(files.filter(isChatImageFile)),
-        addChatFiles(files.filter((file) => !isChatImageFile(file))),
-      ]);
-    },
-    [addChatFiles, addChatImages],
-  );
-
   const handleImageSelection = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       const files = Array.from(event.target.files || []);
@@ -4105,20 +4054,20 @@ export function CourseWorkspace({
         const repository = await getLocalRepository();
         let importedCount = 0;
         for (const file of selected) {
-          if (!isSupportedTextFile(file)) {
+          if (!officeKind(file) && !isSupportedTextFile(file)) {
             setError(
-              `“${file.name}”暂不支持；笔记上传当前支持 TXT、Markdown、CSV、JSON 和代码文本。`,
+              `“${file.name}”暂不支持；笔记上传当前支持 Word、PPT、TXT、Markdown、CSV、JSON 和代码文本。`,
             );
             continue;
           }
-          if (file.size > MAX_CHAT_ATTACHMENT_BYTES) {
+          if (!officeKind(file) && file.size > MAX_CHAT_ATTACHMENT_BYTES) {
             setError(`“${file.name}”超过 ${Math.round(MAX_CHAT_ATTACHMENT_BYTES / 1024)} KB。`);
             continue;
           }
           await repository.importTextMaterial({
             courseId,
             name: file.name,
-            text: await file.text(),
+            text: await materialText(file),
             source: 'notes',
           });
           importedCount += 1;
@@ -4164,12 +4113,15 @@ export function CourseWorkspace({
     setScopeReady(true);
     setAttachedProblem(null);
     setDraft('');
-    setPendingImages([]);
-    setPendingFiles([]);
+    resetAttachments();
     setError(null);
     setMobilePanel(null);
     setPhonePage(null);
-  }, [setPhonePage]);
+    if (!compactLayout) {
+      setWorkspaceExpanded(false);
+      openWorkspace();
+    }
+  }, [setPhonePage, resetAttachments, compactLayout, openWorkspace, setWorkspaceExpanded]);
 
   const selectConversation = useCallback(
     (conversationId: string) => {
@@ -4230,6 +4182,9 @@ export function CourseWorkspace({
       // 删除先写入持久队列；离线也能删除，重连后传播到账号和其他设备。
       await deleteRemoteConversation(repository, deleting);
       await repository.deleteConversation(deleting.id);
+      await forgetChatFiles(wordScope, deleting.id).catch(() =>
+        setError('聊天已删除，文件关联更新失败。'),
+      );
       // 这条对话里记下的记忆一起删掉（网页同步下来的不动）。
       await deleteConversationMemories(repository, deleting.id);
       if (selectedConversationId === deleting.id) {
@@ -4247,7 +4202,7 @@ export function CourseWorkspace({
     } finally {
       setBusy(false);
     }
-  }, [busy, conversationToDelete, onWorkspaceChanged, selectedConversationId]);
+  }, [busy, conversationToDelete, onWorkspaceChanged, selectedConversationId, wordScope]);
 
   const openNotebook = useCallback(async (notebook: LocalNotebook) => {
     const requestId = ++notebookLoadRequestRef.current;
@@ -4583,14 +4538,15 @@ export function CourseWorkspace({
     [scheduleItems, workspace.notebooks],
   );
 
-  const openMiniLecture = useCallback(async (deck: PersistedMiniLectureDeck) => {
+  const openMiniLecture = useCallback(async (deck: Pick<PersistedMiniLectureDeck, 'id'>) => {
     const requestId = ++miniLectureLoadRequestRef.current;
     setMiniLectureLoadingDeckId(deck.id);
     setError(null);
     try {
       const repository = await getLocalRepository();
-      const runtimeDeck = await repository.loadMiniLectureDeck(deck.id);
-      if (!runtimeDeck) throw new Error('本地找不到这份课堂讲解。');
+      const runtimeDeck =
+        (await repository.loadMiniLectureDeck(deck.id)) ??
+        miniLectureManifestToRuntime(await getNativeMiniLecture(deck.id));
       if (requestId !== miniLectureLoadRequestRef.current) return;
       setActiveMiniLecture(runtimeDeck);
     } catch (cause) {
@@ -4698,6 +4654,9 @@ export function CourseWorkspace({
           lectureDeckId: savedDeck.id,
         };
         await repository.updateMessageMetadata(message.id, nextMetadata);
+        await saveChatLecture(wordScope, message.conversationId, savedDeck).catch(() =>
+          setNotice('讲解已保存，未能添加到临时文件。'),
+        );
         const conversation = workspace.conversations.find(
           (item) => item.id === message.conversationId,
         );
@@ -4737,6 +4696,7 @@ export function CourseWorkspace({
     [
       messages,
       aiModel,
+      wordScope,
       miniLectureGenerationByMessageId,
       miniLectureAvailable,
       workspace.conversations,
@@ -4884,17 +4844,24 @@ export function CourseWorkspace({
           const notebookId = payloadText(memoryValue, 'notebookId');
           // 星图按这些字符串连线：section:笔记节、concept:概念、problem:题目。
           const references = payloadStringList(memoryValue.sourceReferences);
-          // 同一个点已经有珠子了（AI 指明的那颗，或同章节、同种类、共用一个概念的那颗）：合并，不新增。
+          // Keep separate observations across chats. Merging would also break conversation deletion.
           const requestedId = payloadText(memoryValue, 'id', 'memoryId');
           const visible = visibleWorkspace(workspace, readCourseLayers(workspace.course.id));
           if (notebookId && !visible.notebooks.some((n) => n.id === notebookId))
             throw new Error('该笔记已不可用。');
+          const original = visible.memories.find((item) => item.id === requestedId);
           const existing =
-            visible.memories.find((item) => item.id === requestedId) ??
+            (original?.source === 'ai-proposal-confirmed' &&
+            original.conversationId === message.conversationId
+              ? original
+              : undefined) ??
             visible.memories.find(
               (item) =>
                 item.status === 'active' &&
                 item.kind === kind &&
+                item.source === 'ai-proposal-confirmed' &&
+                item.conversationId === message.conversationId &&
+                item.title === (payloadText(memoryValue, 'title') || action.label) &&
                 (item.notebookId ?? '') === notebookId &&
                 item.sourceReferences.some(
                   (ref) =>
@@ -4924,6 +4891,7 @@ export function CourseWorkspace({
                 ...(existing?.sourceReferences ?? []).filter(
                   (ref): ref is string => typeof ref === 'string',
                 ),
+                ...(original && original.id !== existing?.id ? ['memory:' + original.id] : []),
                 ...references,
               ]),
             ],
@@ -5126,7 +5094,7 @@ export function CourseWorkspace({
           : attachedFiles.length
             ? '帮我看看这个文件。'
             : '');
-      if (!text || busy) return;
+      if (!text || busy || preparingAttachments) return;
       if (!chatAvailable) {
         setError(platformAiAccess.message);
         return;
@@ -5139,8 +5107,7 @@ export function CourseWorkspace({
       setError(null);
       if (!turn) {
         setDraft('');
-        setPendingImages([]);
-        setPendingFiles([]);
+        resetAttachments();
       }
       if (workspace.course.id === PLATFORM_TUTORIAL_COURSE_ID) {
         completeOnboardingStep('ask');
@@ -5180,7 +5147,7 @@ export function CourseWorkspace({
                         })),
                       }
                     : {}),
-                  // 原文件不存，只记名字和类型，历史里显示成文件药丸。
+                  // 聊天历史只同步元数据，原件由工作空间独立同步。
                   ...(attachedFiles.length
                     ? {
                         files: attachedFiles.map(({ name, kind, size, mimeType }) => ({
@@ -5195,6 +5162,12 @@ export function CourseWorkspace({
               }
             : {}),
         });
+        await saveSubmittedFiles(
+          wordScope,
+          conversationId,
+          turn ? [] : pendingAttachments,
+          turn?.image,
+        ).catch(() => setNotice('消息已保存，本机空间不足或无法写入临时文件。'));
         void pushConversation(repository, {
           id: conversationId,
           courseId: workspace.course.id,
@@ -5250,6 +5223,10 @@ export function CourseWorkspace({
         const activeProblemId =
           problem?.problemId ??
           (currentSource?.kind === 'problem' ? currentSource.problemId : undefined);
+        const selectedMemory =
+          currentSource?.kind === 'memory'
+            ? available.memories.find((m) => m.id === currentSource.memoryId)
+            : undefined;
         const surface = detectChatSurface(phoneLayout);
         const context = await buildNativeChatContext({
           repository,
@@ -5257,6 +5234,7 @@ export function CourseWorkspace({
           surface,
           resetTimes,
           activeProblemId,
+          activeMemoryId: selectedMemory?.id,
           readableNotebooks: readableProgressNotebooks(
             workspace.notebooks,
             completedNotebookCount,
@@ -5267,27 +5245,31 @@ export function CourseWorkspace({
         });
         if (turn?.practice) delete context.focusProblem;
         const activeNote =
-          currentSource && ['doc', 'ink', 'note'].includes(currentSource.kind)
+          currentSource && ['doc', 'ink', 'note', 'slides'].includes(currentSource.kind)
             ? {
                 id: currentSource.id,
-                folder:
-                  currentSource.kind === 'note' &&
-                  !layers.privateNotebookIds.includes(currentSource.id)
-                    ? ('讲义' as const)
-                    : ('笔记' as const),
+                folder: (
+                  currentSource.kind === 'note'
+                    ? !layers.privateNotebookIds.includes(currentSource.id)
+                    : (await getWorkspaceFolder(wordScope, currentSource.id).catch(() => null)) ===
+                      '讲义'
+                )
+                  ? ('讲义' as const)
+                  : ('笔记' as const),
               }
             : undefined;
         context.workspace = {
           access: agentAccess,
-          active: currentSource
-            ? (
-                (activeNote?.folder ??
-                  (currentSource.kind === 'problem' ? '题库' : currentSource.kind)) +
-                ' · ' +
-                currentSource.name +
-                (preview.dirty.has(currentSource.id) ? '（只可查阅已保存版本）' : '')
-              ).slice(0, 300)
-            : undefined,
+          active:
+            currentSource && (currentSource.kind !== 'memory' || selectedMemory)
+              ? (
+                  (activeNote?.folder ??
+                    (currentSource.kind === 'problem' ? '题库' : currentSource.kind)) +
+                  ' · ' +
+                  (selectedMemory?.title || currentSource.name) +
+                  (preview.dirty.has(currentSource.id) ? '（只可查阅已保存版本）' : '')
+                ).slice(0, 300)
+              : undefined,
         };
         // 这一轮没挂题，但前几轮在问某道题（刷新 App 后接着追问）：接着带上那道题。
         const carriedCard =
@@ -5430,6 +5412,7 @@ export function CourseWorkspace({
                 currentSource?.kind === 'doc' &&
                 currentSource.file &&
                 !currentSource.initialFolder &&
+                !currentSource.id.startsWith('handout:') &&
                 !matches.results.some((row) => row.target?.id === currentSource.id)
               ) {
                 const { wordText } = await import('../ai/workspace-word');
@@ -5467,6 +5450,9 @@ export function CourseWorkspace({
           text: result.text,
           metadata: result.metadata,
         });
+        await savePractice(wordScope, conversationId, assistantMessage).catch(() =>
+          setNotice('练习仍在聊天中，未能写入工作空间。'),
+        );
         setMessages((current) => {
           if (activeConversationIdRef.current !== conversationId) return current;
           if (!current.some((message) => message.id === optimisticAssistantId)) {
@@ -5494,8 +5480,7 @@ export function CourseWorkspace({
       } catch (cause) {
         if (!userMessage && !turn) {
           setDraft(draft);
-          setPendingImages(images);
-          setPendingFiles(attachedFiles);
+          resetAttachments(pendingAttachments);
         }
         if (optimisticAssistantId) {
           setMessages((current) =>
@@ -5529,6 +5514,9 @@ export function CourseWorkspace({
       interactionLog,
       pendingImages,
       pendingFiles,
+      pendingAttachments,
+      resetAttachments,
+      preparingAttachments,
       attachedProblem,
     ],
   );
@@ -5744,7 +5732,7 @@ export function CourseWorkspace({
 
   useLayoutEffect(() => {
     scrollToBottomIfPinned();
-  }, [messages, scrollToBottomIfPinned]);
+  }, [messages, pendingAttachments.length, scrollToBottomIfPinned]);
 
   const closePhonePage = () => {
     setPhonePage(null);
@@ -5769,7 +5757,7 @@ export function CourseWorkspace({
     [setPhonePage],
   );
 
-  const hasMessages = messages.length > 0;
+  const hasMessages = messages.length > 0 || !!openPractice;
   const emptyChat = scopeReady && !busy && !hasMessages;
   useEffect(() => {
     const content = conversationContentRef.current;
@@ -5975,14 +5963,13 @@ export function CourseWorkspace({
       open: () => openQuestion(question),
     }));
     for (const file of [...pendingFiles, ...(recentFiles?.files ?? [])]) {
-      if (file.kind === 'text' || file.kind === 'pdf' || file.kind === 'doc')
-        sources.push({
-          id: file.id,
-          tool: 'notes',
-          icon: FileText,
-          label: file.name,
-          open: () => openAttachment(file),
-        });
+      sources.push({
+        id: file.id,
+        tool: 'notes',
+        icon: FileText,
+        label: file.name,
+        open: () => openAttachment(file),
+      });
     }
     const seen = new Set(sources.map((row) => row.id));
     for (const message of assistantMessages) {
@@ -6091,11 +6078,16 @@ export function CourseWorkspace({
    * 账号课程先写进账号再同步回本机，网页和其他设备都能看到；本机课程只存本机。
    */
   const importMaterialFile = async (kind: CourseMaterialKind, file: File) => {
-    if (!isSupportedTextFile(file)) throw new Error('暂不支持这种格式');
-    if (file.size > MAX_CHAT_ATTACHMENT_BYTES)
+    if (!(kind === 'notes' && officeKind(file)) && !isSupportedTextFile(file))
+      throw new Error('暂不支持这种格式');
+    if (!officeKind(file) && file.size > MAX_CHAT_ATTACHMENT_BYTES)
       throw new Error(`超过 ${Math.round(MAX_CHAT_ATTACHMENT_BYTES / 1024)} KB`);
     const repository = await getLocalRepository();
-    const input = { courseId: workspace.course.id, name: file.name, text: await file.text() };
+    const input = {
+      courseId: workspace.course.id,
+      name: file.name,
+      text: await materialText(file),
+    };
     if (await isPlatformCourse(repository, input.courseId)) {
       await uploadNativeMaterial({ ...input, kind, clientId: crypto.randomUUID() });
       await syncCourseData(repository, input.courseId);
@@ -6315,7 +6307,7 @@ export function CourseWorkspace({
           onScroll={handleConversationScroll}
           onTouchMove={phoneLayout ? dismissKeyboardOnDrag : undefined}
         >
-          {messages.length === 0 ? (
+          {!hasMessages ? (
             <div className="conversation-empty-state">
               <h2>今天想从哪里开始？</h2>
               {compactLayout ? emptyChatSuggestions : null}
@@ -6458,6 +6450,24 @@ export function CourseWorkspace({
                     </article>
                   );
                 })}
+                {openPractice && (
+                  <ChatInteraction.Provider
+                    value={{
+                      report: (summary) =>
+                        interactionLog.report(summary + '\n归档练习：' + openPractice.context),
+                      ask: busy
+                        ? undefined
+                        : (prompt, image) => void send(undefined, { prompt, image }),
+                    }}
+                  >
+                    <ArchivedPractice
+                      key={openPractice.id}
+                      item={openPractice}
+                      study={study}
+                      close={() => setArchive(null)}
+                    />
+                  </ChatInteraction.Provider>
+                )}
               </div>
             </StudyContext.Provider>
           )}
@@ -6480,36 +6490,11 @@ export function CourseWorkspace({
               }
             />
           ) : null}
-          {pendingImages.length || pendingFiles.length ? (
-            <div className="composer-image-strip" aria-label="待发送的附件">
-              {pendingImages.map((image) => (
-                <span key={image.id} className="composer-image-thumb">
-                  <img src={image.thumbnailDataUrl} alt={image.name} />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPendingImages((current) => current.filter((item) => item.id !== image.id))
-                    }
-                    aria-label={`移除图片 ${image.name}`}
-                  >
-                    <X size={12} />
-                  </button>
-                </span>
-              ))}
-              {pendingFiles.map((file) => (
-                <ChatFilePill
-                  key={file.id}
-                  name={file.name}
-                  kind={file.kind}
-                  size={file.size}
-                  onPreview={() => openAttachment(file)}
-                  onRemove={() =>
-                    setPendingFiles((current) => current.filter((item) => item.id !== file.id))
-                  }
-                />
-              ))}
-            </div>
-          ) : null}
+          <AttachmentStrip
+            pending={pendingAttachments}
+            onPreview={openAttachment}
+            onRemove={removeAttachment}
+          />
           <form
             className="conversation-composer"
             ref={composerFormRef}
@@ -6554,6 +6539,13 @@ export function CourseWorkspace({
             </div>
             <textarea
               ref={composerTextareaRef}
+              onPaste={(event) => {
+                const files = clipboardFiles(event.clipboardData);
+                if (!files.length) return;
+                event.preventDefault();
+                setError(null);
+                void addChatAttachments(files).catch((cause) => setError(errorMessage(cause)));
+              }}
               rows={1}
               maxLength={4000}
               value={draft}
@@ -6593,6 +6585,7 @@ export function CourseWorkspace({
               type="submit"
               className="composer-send-button"
               disabled={
+                preparingAttachments ||
                 (!draft.trim() && !pendingImages.length && !pendingFiles.length) ||
                 busy ||
                 !chatAvailable
@@ -6608,6 +6601,11 @@ export function CourseWorkspace({
               {emptyChatSuggestions}
             </div>
           ) : null}
+          {currentCloud?.status && (
+            <p role="status" className="composer-notice">
+              {currentCloud.status}
+            </p>
+          )}
           {notice ? <p className="composer-notice">{notice}</p> : null}
           {error ? <p className="composer-error">{error}</p> : null}
         </footer>
@@ -6656,25 +6654,33 @@ export function CourseWorkspace({
             totalCount: conversationPage.totalCount,
             activeId: selectedConversationId,
             remove: setConversationToDelete,
-            create: () => {
-              if (busy) return;
-              if (
-                (draft.trim() || pendingFiles.length || pendingImages.length) &&
-                !window.confirm('新建聊天将清空当前草稿，是否继续？')
-              )
-                return;
-              chatShell?.onLocalNavigation();
-              createConversation();
-              if (compactLayout) preview.hide();
-              else preview.setExpanded(false);
-            },
             open: openWorkspaceChat,
           }}
           workspace={workspace}
           studentRecords={studentRecords}
-          onOpenMemory={openMemoryDialog}
+          canManageHandouts={currentCloud?.manage === true}
+          onOpenPractice={(item) => {
+            if (activeScope.current !== wordScope) return;
+            if (compactLayout) preview.hide();
+            else preview.setExpanded(false);
+            const original = Array.from(
+              conversationContentRef.current?.querySelectorAll<HTMLElement>('[data-message-id]') ??
+                [],
+            ).find((node) => 'practice:' + node.dataset.messageId === item.id);
+            if (original) {
+              requestAnimationFrame(() => original.scrollIntoView({ block: 'start' }));
+              return;
+            }
+            setArchive({ item, scope: wordScope, conversation: selectedConversationId });
+          }}
+          teacherOwner={!!teacherAccount && courseMeta[workspace.course.id]?.isOwner === true}
+          onDeleteMemory={async (id) => {
+            await deleteCourseMemory(await getLocalRepository(), workspace.course.id, id);
+            await onWorkspaceChanged();
+          }}
           onOpenPage={setPhonePage}
-          attachments={[...pendingFiles, ...(recentFiles?.files ?? [])]}
+          attachments={pendingAttachments}
+          onOpenChatLecture={(id) => void openMiniLecture({ id })}
           compact={compactLayout}
           onRead={(notebook) => {
             preview.hide();
@@ -7168,7 +7174,7 @@ export function CourseWorkspace({
       {conversationToDelete ? (
         <PhoneConfirm
           title="删除这个对话？"
-          message={`“${conversationToDelete.title}”删除后无法恢复。`}
+          message={`“${conversationToDelete.title}”删除后无法恢复。工作空间里的文件会保留。`}
           confirmLabel="删除"
           destructive
           busy={busy}
@@ -7319,7 +7325,7 @@ export function CourseWorkspace({
         ref={noteUploadInputRef}
         type="file"
         hidden
-        accept=".txt,.md,.markdown,.csv,.json,.ts,.tsx,.js,.jsx,.py,.html,.css,text/*"
+        accept=".docx,.pptx,.txt,.md,.markdown,.csv,.json,.ts,.tsx,.js,.jsx,.py,.html,.css,text/*"
         multiple
         onChange={handleNoteUploadSelection}
         tabIndex={-1}

@@ -7,6 +7,7 @@ import type { NativeDeviceUser, NativePlatformCourse } from '../data/platform-ap
  */
 export type PlatformCourseMeta = {
   accessRole: NativePlatformCourse['accessRole'];
+  isOwner?: boolean;
   assistant?: boolean;
   visibility?: NativePlatformCourse['visibility'];
   organizationName: string | null;
@@ -60,6 +61,7 @@ export function savePlatformCourseMeta(courses: NativePlatformCourse[]) {
           course.id,
           {
             accessRole: course.accessRole,
+            isOwner: course.isOwner === true,
             assistant: course.assistant === true,
             visibility:
               course.visibility ??

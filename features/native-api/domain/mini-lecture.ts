@@ -225,7 +225,7 @@ export type NativeMiniLectureSuccessBody = {
     idempotency: {
       key: string;
       replayed: boolean;
-      scope: 'server-process';
+      scope: 'server-process' | 'account';
     };
   };
 };

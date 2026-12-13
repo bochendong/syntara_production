@@ -1,0 +1,71 @@
+.general-files {
+  width: min(100%, 740px);
+  margin: 0 auto 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted, #64748b);
+  font-size: 12px;
+}
+.general-files dialog {
+  width: min(94vw, 680px);
+  max-height: 80dvh;
+  background: #fff;
+  color: #192234;
+  padding: 0 20px 20px;
+  border: 1px solid #e4e7ed;
+  border-radius: 20px;
+  box-shadow: 0 16px 64px #18284422;
+}
+.general-files dialog::backdrop {
+  background: #101b3133;
+}
+.general-files dialog > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0;
+  margin-bottom: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: white;
+  border-bottom: 1px solid #edf0f5;
+  font-size: 15px;
+}
+.general-files button > span,
+.general-files header > strong {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.general-files > button,
+.general-files dialog > button,
+.general-files dialog > header > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  padding: 6px 8px;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.general-files dialog > button {
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  font-size: 14px;
+}
+.general-files dialog > button small {
+  color: #326ac8;
+}
+.general-files > button:hover,
+.general-files dialog > button:hover,
+.general-files dialog > header > button:hover {
+  background: #f1f5fb;
+}

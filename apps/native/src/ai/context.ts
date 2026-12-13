@@ -1,3 +1,4 @@
+import { relatedMemories, topicTag, normalizeConcept } from '../lib/memory-links';
 import { studentAnswers } from '../lib/course-files';
 import { groupNotebookTranslations } from '../lib/notebook-translations';
 import type { LocalCourseEvent } from '../domain/learning-experiences';
@@ -210,12 +211,35 @@ export function recallMemories(
   candidates: LocalStudyMemory[],
   notes: NativeChatContext['notes'],
   terms: string[],
+  focus?: {
+    memoryId?: string;
+    problem?: LocalCourseWorkspace['problems'][number];
+    conversationId?: string;
+  },
 ): NativeChatContext['memories'] {
   const sections = new Set(notes.map((note) => `section:${note.id.split('#')[0]}`));
   const notebooks = new Set(notes.flatMap((note) => (note.notebookId ? [note.notebookId] : [])));
+  const concepts = new Set(
+    focus?.problem?.tags.filter(topicTag).map((tag) => 'concept:' + normalizeConcept(tag)),
+  );
+  const selected = focus?.memoryId ? candidates.find((m) => m.id === focus.memoryId) : undefined;
+  const neighbours = new Set(
+    selected
+      ? relatedMemories(selected, candidates)
+          .slice(0, 4)
+          .map((link) => link.memory.id)
+      : [],
+  );
   const scored = candidates.map((memory) => {
     const refs = memoryRefs(memory);
-    let value = 0;
+    let value = selected === memory ? 40 : neighbours.has(memory.id) ? 8 : 0;
+    if (focus?.problem && refs.includes('problem:' + focus.problem.id)) value += 14;
+    if (focus?.conversationId && memory.conversationId === focus.conversationId) value += 2;
+    if (
+      concepts.size &&
+      refs.some((ref) => concepts.has(normalized(ref).trim().replace(/\s+/g, ' ')))
+    )
+      value += 4;
     if (refs.some((ref) => sections.has(ref))) value += 6;
     if (memory.notebookId && notebooks.has(memory.notebookId)) value += 3;
     const haystack = normalized(
@@ -263,6 +287,7 @@ export interface BuildNativeChatContextInput {
   history: LocalMessage[];
   resetTimes?: Record<string, number>;
   activeProblemId?: string;
+  activeMemoryId?: string;
 }
 
 function localDateKey(date = new Date()): string {
@@ -330,12 +355,23 @@ export async function buildNativeChatContext(
   } catch {
     // Keep the last readable workspace available if a refresh cannot be read.
   }
+  const focused =
+    surface === 'phone'
+      ? undefined
+      : (findFocusedProblem(workspace.problems, question) ??
+        workspace.problems.find((p) => p.id === input.activeProblemId) ??
+        findFocusedProblem(workspace.problems, question, earlier));
   const memories = recallMemories(
     memoryCandidates
       .filter((memory) => memory.courseId === workspace.course.id && memory.status === 'active')
       .filter((memory) => !memory.notebookId || readableIds.has(memory.notebookId)),
     notes,
     [...primary, ...secondary],
+    {
+      memoryId: input.activeMemoryId,
+      problem: focused ?? undefined,
+      conversationId: history.at(-1)?.conversationId,
+    },
   );
 
   const today = localDateKey();
@@ -379,10 +415,6 @@ export async function buildNativeChatContext(
         (!input.resetTimes?.[item.problemId] ||
           (item.lastAttemptAt ?? 0) > input.resetTimes[item.problemId]),
     );
-    const focused =
-      findFocusedProblem(workspace.problems, question) ??
-      workspace.problems.find((p) => p.id === input.activeProblemId) ??
-      findFocusedProblem(workspace.problems, question, earlier);
     const progressById = new Map(progress.map((item) => [item.problemId, item]));
     const recent = await Promise.all(
       [

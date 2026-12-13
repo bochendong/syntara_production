@@ -29,7 +29,7 @@ export interface PendingChatFile {
   dataBase64: string;
 }
 
-/** 存在用户消息上，历史里显示附过哪些文件（原文件不保存）。 */
+/** 存在用户消息上，历史里显示附过哪些文件（聊天同步只传元数据）。 */
 export interface ChatFileChip {
   name: string;
   kind: ChatFileKind;

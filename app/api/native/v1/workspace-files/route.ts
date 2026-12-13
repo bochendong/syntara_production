@@ -1,0 +1,82 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getOptionalPrisma } from '@/lib/server/prisma-safe';
+import { nativePlatformApiAuthMode } from '@/lib/server/native-platform-access';
+import {
+  publicApiError,
+  publicApiRequestId,
+  publicApiSuccess,
+  requireNativePlatformApi,
+} from '@/lib/server/public-api';
+import {
+  readWorkspaceFiles,
+  writeWorkspaceFile,
+  WorkspaceApiError,
+  maxWorkspaceBody,
+} from '@/lib/server/native-workspace-files';
+
+export const runtime = 'nodejs';
+
+async function readBody(request: NextRequest) {
+  const tooLarge = new WorkspaceApiError(413, '请上传不超过 25 MB 的文件。');
+  if (Number(request.headers.get('content-length')) > maxWorkspaceBody) throw tooLarge;
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.length;
+    if (bytes > maxWorkspaceBody) {
+      await reader.cancel();
+      throw tooLarge;
+    }
+    chunks.push(value);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+async function handle(request: NextRequest) {
+  const requestId = publicApiRequestId(request);
+  const principal = await requireNativePlatformApi(request, requestId);
+  if (principal instanceof NextResponse) return principal;
+  if (nativePlatformApiAuthMode() === 'shared-test')
+    return publicApiError(requestId, 403, 'unauthorized', '请先登录个人账号。');
+  try {
+    const db = getOptionalPrisma();
+    if (db) {
+      const result =
+        request.method === 'GET'
+          ? await readWorkspaceFiles(
+              db,
+              principal.userId,
+              Object.fromEntries(request.nextUrl.searchParams),
+            )
+          : await writeWorkspaceFile(db, principal.userId, await readBody(request));
+      return publicApiSuccess(requestId, result, {
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+    }
+  } catch (error) {
+    if (error instanceof WorkspaceApiError) {
+      const code =
+        error.status === 403
+          ? 'unauthorized'
+          : error.status === 404
+            ? 'not_found'
+            : error.status === 409
+              ? 'idempotency_conflict'
+              : 'invalid_request';
+      return publicApiError(requestId, error.status, code, error.message);
+    }
+    // A storage outage must never look like an empty workspace to a syncing client.
+  }
+  return publicApiError(requestId, 503, 'upstream_error', '工作空间同步暂不可用，请稍后重试。');
+}
+
+export const GET = handle;
+export const POST = handle;

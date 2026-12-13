@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8" /><title>临时文件本机检查</title>
+<p>检查中</p>
+<script type="module">
+  import {
+    temporaryDB,
+    savePractice,
+    readPractice,
+    watchChatFiles,
+    saveChatUploads,
+    forgetChatFiles,
+    readChatFile,
+    saveChatLecture,
+  } from '../src/data/chat-temporary-files.ts';
+  import { fileDigest } from '../src/lib/file-digest.ts';
+  import { prepareChatFile } from '../src/data/chat-files.ts';
+  if (!import.meta.env.DEV || !['localhost', '127.0.0.1'].includes(location.hostname))
+    throw Error('仅供本地测试');
+  const scope = crypto.randomUUID();
+  const list = (s) =>
+    new Promise((resolve, reject) => {
+      const sub = watchChatFiles(s).subscribe({
+        next: (r) => {
+          sub.unsubscribe();
+          resolve(r);
+        },
+        error: reject,
+      });
+    });
+  const assert = (b, m) => {
+    if (!b) throw Error(m);
+  };
+  try {
+    const file = new File(['# 示例'], '示例.md', { type: 'text/markdown' });
+    const batch = [
+      {
+        item: await prepareChatFile(file),
+        file,
+        digest: await fileDigest(await file.arrayBuffer()),
+      },
+    ];
+    await Promise.all([saveChatUploads(scope, 'a', batch), saveChatUploads(scope, 'b', batch)]);
+    const rows = await list(scope);
+    assert(rows.length === 1 && rows[0].conversations.length === 2, '重复文件');
+    assert((await list(scope + '2')).length === 0, '隔离');
+    assert((await (await readChatFile(scope, rows[0])).text()) === '# 示例', '原始内容');
+    for (const id of ['lesson', 'new-lesson'])
+      await saveChatLecture(scope, 'a', {
+        id,
+        title: 'demo',
+        messageId: 'm',
+        updatedAt: Date.now(),
+      });
+    assert((await list(scope)).length === 2, '讲解');
+    await forgetChatFiles(scope, 'a');
+    assert((await list(scope)).length === 2, '保留共享引用和讲解');
+    await forgetChatFiles(scope, 'b');
+    assert((await list(scope)).length === 2, '删除聊天保留文件');
+    const sample = { id: 'p', createdAt: 1, text: '```python\nprint(42)\n```' };
+    await savePractice(scope, 'b', sample);
+    await savePractice(scope, 'b', sample);
+    const items = await list(scope);
+    assert(items.length === 3, '练习去重');
+    assert(
+      (
+        await readPractice(
+          scope,
+          items.find((x) => x.kind === 'practice'),
+        )
+      ).text === sample.text,
+      '练习原文',
+    );
+
+    document.querySelector('p').textContent =
+      'PASS · 原件读取、范围隔离、并发去重、讲解、练习去重、删除聊天保留文件';
+  } catch (e) {
+    document.querySelector('p').textContent = String(e);
+  } finally {
+    for (const table of temporaryDB.tables) await table.where('scope').equals(scope).delete();
+  }
+</script>

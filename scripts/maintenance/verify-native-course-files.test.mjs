@@ -226,3 +226,48 @@ test('only submissions for the current question after the reset, newest first', 
   ];
   assert.deepEqual(studentAnswers('q', rows, 1), [last, first]);
 });
+
+test('only notes accept folders and handouts accept individual imports', async () => {
+  const { uploadDestination, fileLocations, noteDirectoryPath } =
+    await import('../../apps/native/src/lib/course-files.ts');
+  for (const target of [null, '记忆', '聊天', '题库', '课堂', '题目', '错题本']) {
+    assert.equal(uploadDestination(target), null);
+    assert.equal(isNoteFolder(target), false);
+  }
+  for (const target of ['讲义', '笔记', 'local:123'])
+    assert.equal(uploadDestination(target), target);
+  assert.equal(isNoteFolder('讲义'), false);
+  assert.deepEqual(
+    fileLocations([]).map((row) => row.id),
+    ['笔记'],
+  );
+  assert.deepEqual(
+    fileLocations([], '讲义').map((row) => row.id),
+    ['笔记', '讲义'],
+  );
+  assert.deepEqual(noteDirectoryPath('课件/第一周/笔记.md'), ['课件', '第一周']);
+  for (const path of ['a.txt', '/folder/file', 'x/../a.md', 'x//b.md', 'x/ ./q.md'])
+    assert.throws(() => noteDirectoryPath(path));
+});
+
+test('office file copies retain their extensions', () => {
+  assert.equal(documentFilename('week 1.PPTX', 'slides'), 'week 1.pptx');
+  assert.equal(copyFilename('week 1.pptx', ['week 1 副本.pptx'], 'slides'), 'week 1 副本 2.pptx');
+});
+test('clipboard prefers files, falls back to items and leaves text alone', async () => {
+  const { clipboardFiles } = await import('../../apps/native/src/lib/clipboard-files.ts');
+  const file = new File(['hello'], 'example.txt');
+  const item = { kind: 'file', getAsFile: () => file };
+  assert.deepEqual(clipboardFiles({ files: [file], items: [item] }), [file]);
+  assert.deepEqual(clipboardFiles({ files: [], items: [{ kind: 'string' }, item] }), [file]);
+  assert.deepEqual(clipboardFiles({ files: [], items: [{ kind: 'string' }] }), []);
+});
+
+test('attachment identity ignores name and timestamp but distinguishes same-size changes', async () => {
+  const { fileDigest } = await import('../../apps/native/src/lib/file-digest.ts');
+  const digest = async (text, name, lastModified) =>
+    fileDigest(await new File([text], name, { lastModified }).arrayBuffer());
+  const first = await digest('abc', 'notes.txt', 1);
+  assert.equal(first, await digest('abc', 'copy.txt', 2));
+  assert.notEqual(first, await digest('abd', 'notes.txt', 1));
+});

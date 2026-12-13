@@ -106,6 +106,8 @@ pub fn run() {
             platform_api::native_get_notebook,
             platform_api::native_get_mini_lecture,
             platform_api::native_save_learning_progress,
+            platform_api::native_get_workspace_files,
+            platform_api::native_sync_workspace_file,
             platform_api::native_get_memories,
             platform_api::native_sync_memories,
             platform_api::native_sync_calendar,

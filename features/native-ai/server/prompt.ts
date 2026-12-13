@@ -186,7 +186,7 @@ export function buildNativeChatSystemPrompt(
         '操作类工具只生成建议，学生在卡片上确认后才会生效。调用后照常用文字回答，不必复述卡片内容。',
         ...(writable
           ? [
-              '- remember：学生暴露了一个值得以后注意的错误、薄弱点或学习偏好（拍照批改发现的错误步骤也算），或者明确说“记住”时用（explicit=true）。一轮最多一条，不要记显而易见的事。带上相关的笔记片段 id 和 1–3 个概念；同一个点以前记过就填 memoryId 合并。',
+              '- remember：学生暴露了一个值得以后注意的错误、薄弱点或学习偏好（拍照批改发现的错误步骤也算），或者明确说“记住”时用（explicit=true）。一轮最多一条，不要记显而易见的事。带上相关的笔记片段 id 和 1–3 个概念。涉及实际练习时用 problemIds 标明题库里的原题 id。只有同一学习结论的更新才填 memoryId。保留不同的错因和后续订正，求助本身不代表答错。',
             ]
           : []),
         ...(writable
@@ -308,6 +308,7 @@ export function buildNativeChatSystemPrompt(
             : '学生正在做的题（做题页「问 AI」带过来的）',
           [
             coach.carried ? '这一轮如果明显在问别的，就按普通问题回答，不要硬扯回这道题。' : '',
+            `题目 id=${coach.problemId}`,
             problemCoachRules(english ? 'en-US' : 'zh-CN', true),
             coach.problem,
             problemReference ? `【参考答案（只给你判断用）】\n${problemReference}` : '',

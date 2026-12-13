@@ -1316,14 +1316,16 @@ export function ProblemBankPage({
                         </span>
                       ))}
                     </div>
-                    <div className="pb-legend" aria-hidden>
-                      {(['passed', 'partial', 'failed'] as const).map((status) => (
-                        <span key={status}>
-                          <img src={marbleImages[STATUS_MARBLES[status]]} alt="" />
-                          {STATUS_LABELS[status]}
-                        </span>
-                      ))}
-                    </div>
+                    {!workspaceNavigation && (
+                      <div className="pb-legend" aria-hidden>
+                        {(['passed', 'partial', 'failed'] as const).map((status) => (
+                          <span key={status}>
+                            <img src={marbleImages[STATUS_MARBLES[status]]} alt="" />
+                            {STATUS_LABELS[status]}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </>
                 ) : (
                   <>
@@ -1363,7 +1365,7 @@ export function ProblemBankPage({
           </div>
         </div>
 
-        {sheetProblems.length ? (
+        {!workspaceNavigation && sheetProblems.length ? (
           <button type="button" className="pb-start" onClick={() => practice(next)}>
             <span className="pb-start-marbles" aria-hidden>
               {(['green', 'amber', 'pink'] as const).map((color) => (

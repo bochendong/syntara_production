@@ -1,4 +1,5 @@
 import type { LocalNotebook, LocalStudyMemory } from '../domain/models';
+import { memoryKeys } from './memory-links';
 import { memoryMarble, type MarbleColor } from './learning-action-marbles';
 import { memoryFreshness, type ReviewedMap } from './memory-freshness';
 
@@ -186,10 +187,18 @@ export function buildMemoryGalaxy(
     related.set(b, setB);
     links.push({ source: a, target: b, kind: 'related' });
   };
+  const drawnIds = new Set(memories.map((m) => m.id));
   const byKey = new Map<string, string[]>();
   for (const memory of memories) {
-    const keys = references(memory).map((reference) => `ref:${reference}`);
-    if (memory.question?.trim()) keys.push(`q:${memory.question.trim()}`);
+    const keys = memoryKeys(memory);
+    if (memory.notebookId) keys.delete('note:' + memory.notebookId);
+    const rawReferences = references(memory);
+    for (const ref of rawReferences) {
+      if (ref.startsWith('memory:')) {
+        const target = ref.slice('memory:'.length);
+        if (drawnIds.has(target)) relate(memory.id, target);
+      } else if (!/^(section|problem|concept):/.test(ref)) keys.add('ref:' + ref);
+    }
     for (const key of keys) {
       const list = byKey.get(key) ?? [];
       list.push(memory.id);
@@ -201,11 +210,12 @@ export function buildMemoryGalaxy(
       }
     }
   }
-  byKey.forEach((ids) => {
+  byKey.forEach((ids, key) => {
     for (let index = 1; index < ids.length; index += 1) {
       const previous = ids[index - 1];
       const current = ids[index];
-      if (parentOf.get(previous) !== parentOf.get(current)) relate(previous, current);
+      if (key.startsWith('chat:') || parentOf.get(previous) !== parentOf.get(current))
+        relate(previous, current);
     }
   });
 

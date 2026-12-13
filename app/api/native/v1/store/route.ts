@@ -1,3 +1,4 @@
+import { studentWorkspaceFiles } from '@/lib/server/student-workspace';
 import { stageContent, undoContentDraft } from '@/lib/server/course-content-drafts';
 import {
   listManagedCourseContent,
@@ -64,6 +65,23 @@ async function getStore(request: NextRequest, requestId: string) {
   const prisma = getOptionalPrisma();
   if (!prisma) {
     return publicApiError(requestId, 503, 'auth_not_configured', 'Store is unavailable.');
+  }
+  const studentFilesOf = request.nextUrl.searchParams.get('studentFilesOf')?.trim();
+  if (studentFilesOf) {
+    const studentId = request.nextUrl.searchParams.get('userId')?.trim();
+    const folder = request.nextUrl.searchParams.get('folder');
+    if (
+      !studentId ||
+      studentId.length > 200 ||
+      studentFilesOf.length > 200 ||
+      (folder !== 'problems' && folder !== 'memories')
+    )
+      throw new CourseAdmissionError(400, '学生文件请求无效。');
+    return publicApiSuccess(
+      requestId,
+      await studentWorkspaceFiles(prisma, principal.userId, studentFilesOf, studentId, folder),
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
   }
   const managementOf = request.nextUrl.searchParams.get('managementOf')?.trim();
   if (managementOf) {

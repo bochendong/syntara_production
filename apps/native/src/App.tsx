@@ -662,6 +662,7 @@ function AuthenticatedApp({
   } else if (surface === 'general') {
     content = (
       <GeneralChatWorkspace
+        accountId={accountId}
         homeHref={appHomeHref}
         initialConversationId={initialGeneralConversationId}
         onOpenRecentChat={openRecentChat}
@@ -706,6 +707,7 @@ function AuthenticatedApp({
     content = (
       <CourseWorkspace
         accountId={accountId}
+        teacherAccount={accountRole === 'TEACHER'}
         studentRecords={
           studentClassroomEnabled
             ? {

@@ -549,18 +549,6 @@ export async function buildNativeNotebookArchive(
 }
 
 /** 网页上生成好的课堂（后台任务结果就是 App 用的课堂清单 manifest）。 */
-export async function loadNativeMiniLectureManifest(
-  prisma: PrismaClient,
-  userId: string,
-  jobId: string,
-) {
-  const job = await prisma.backgroundJob.findFirst({
-    where: { id: jobId, ownerId: userId, kind: 'mini-lecture', status: 'completed' },
-    select: { result: true },
-  });
-  return job?.result ?? null;
-}
-
 async function loadLearnerState(
   prisma: PrismaClient,
   userId: string,

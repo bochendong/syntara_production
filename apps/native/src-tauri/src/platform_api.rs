@@ -36,6 +36,7 @@ const USAGE_PATH: &str = "/api/native/v1/usage";
 const COURSE_DATA_PATH: &str = "/api/native/v1/course-data";
 const NOTEBOOKS_PATH: &str = "/api/native/v1/notebooks";
 const LEARNING_PROGRESS_PATH: &str = "/api/native/v1/learning-progress";
+const WORKSPACE_FILES_PATH: &str = "/api/native/v1/workspace-files";
 /// App 自己写的学习记忆（网页不可见），三端同步。
 const MEMORIES_PATH: &str = "/api/native/v1/memories";
 const PROBLEMS_PATH: &str = "/api/native/v1/problems";
@@ -1013,6 +1014,20 @@ pub async fn native_get_mini_lecture(request: PlatformQueryRequest) -> Result<Va
 #[tauri::command]
 pub async fn native_save_learning_progress(request: PlatformJsonRequest) -> Result<Value, String> {
     post_json(LEARNING_PROGRESS_PATH, &request, DEFAULT_TIMEOUT).await
+}
+
+#[tauri::command]
+pub async fn native_get_workspace_files(request: PlatformQueryRequest) -> Result<Value, String> {
+    get_json(
+        &path_with_query(WORKSPACE_FILES_PATH, &request.query),
+        request.syntara_token.as_deref(),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn native_sync_workspace_file(request: PlatformJsonRequest) -> Result<Value, String> {
+    post_json(WORKSPACE_FILES_PATH, &request, DEFAULT_TIMEOUT).await
 }
 
 #[tauri::command]

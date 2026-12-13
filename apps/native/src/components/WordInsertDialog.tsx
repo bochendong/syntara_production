@@ -122,7 +122,7 @@ function ChartFields({ onChange }: { onChange: (data: WordInsert | null) => void
   );
 }
 
-async function picture(file: File): Promise<WordInsert> {
+export async function picture(file: File): Promise<WordInsert> {
   if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 10 * 1024 * 1024)
     throw new Error();
   const src = await new Promise<string>((resolve, reject) => {

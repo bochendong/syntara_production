@@ -23,14 +23,25 @@ import {
 import type { WorkspaceAccess } from '../ai/types';
 import { getLocalRepository } from '../data/repository';
 import { loadNotebookForReading } from '../data/course-sync';
-import type { LocalNotebook, LocalNotebookDocument, LocalProblem } from '../domain/models';
+import type {
+  LocalStudyMemory,
+  LocalNotebook,
+  LocalNotebookDocument,
+  LocalProblem,
+} from '../domain/models';
 import { assetResolver, MarkdownBlock, NotebookPageView } from './LocalResourceViewer';
 import { ChatProblemPeek } from './problem-bank/ChatProblemPeek';
 import { refreshCourseLayers } from '../lib/course-layers';
+import { useMemoryLibrary, type MemoryLibrary } from './useMemoryLibrary';
+import { MemoryView } from './MemoryView';
+import { studentFolder } from '../lib/course-files';
 import { CourseFiles, type CourseFilesProps } from './CourseFiles';
 import { WorkspaceFrame, type Source } from './WorkspaceFrame';
 import './course-preview.css';
 
+const StudentFiles = lazy(() =>
+  import('./StudentFiles').then((m) => ({ default: m.StudentFiles })),
+);
 const WorkspaceAnswers = lazy(() => import('./WorkspaceAnswers'));
 const InkEditor = lazy(() => import('./InkEditor'));
 const WordEditor = lazy(() => import('./WordEditor'));
@@ -63,6 +74,7 @@ export function CoursePreview({
   } = files;
   const course = currentCourse.courseCode || currentCourse.name;
   const { tabs, active, browse } = preview;
+  const library = useMemoryLibrary(files);
   const inBank = Boolean(preview.bankPage);
   useEffect(() => {
     if (files.layered && preview.shown && !preview.practice && !active && !inBank) {
@@ -80,7 +92,25 @@ export function CoursePreview({
       {/* Preserve the current list, scroll position and expanded records across file tabs.
           Re-entering the workspace also restarts its local document query. */}
       <Activity mode={active || preview.practice || !preview.shown ? 'hidden' : 'visible'}>
-        {inBank ? problemBank : <CourseFiles {...files} />}
+        {inBank ? (
+          problemBank
+        ) : studentFolder(preview.folder) && files.teacherOwner ? (
+          <Suspense fallback={<p role="status">正在打开学生目录…</p>}>
+            <StudentFiles
+              key={wordScope}
+              preview={preview}
+              folder={preview.folder}
+              courseId={currentCourse.id}
+              courseName={course}
+            />
+          </Suspense>
+        ) : (
+          <CourseFiles
+            {...files}
+            workspace={{ ...files.workspace, memories: library.memories }}
+            onDeleteMemory={library.remove}
+          />
+        )}
       </Activity>
       {tabs.map((tab) => {
         const Editor = tab.kind === 'ink' ? InkEditor : WordEditor;
@@ -94,6 +124,8 @@ export function CoursePreview({
                   file={tab.file}
                   wordScope={wordScope}
                   courseName={course}
+                  readOnly={tab.id.startsWith('handout:') && !files.canManageHandouts}
+                  key={tab.id.startsWith('handout:') ? String(files.canManageHandouts) : tab.id}
                   initialFolder={tab.initialFolder}
                   onSaved={preview.navigate}
                   active={preview.shown && active === tab.id}
@@ -107,6 +139,12 @@ export function CoursePreview({
               <DocumentView
                 active={preview.shown && active === tab.id}
                 source={tab}
+                library={library}
+                memory={
+                  tab.kind === 'memory'
+                    ? library.memories.find((item) => item.id === tab.memoryId)
+                    : undefined
+                }
                 course={course}
                 onRead={onRead}
                 browse={browse}
@@ -129,6 +167,8 @@ export function CoursePreview({
 function DocumentView({
   active,
   source,
+  memory,
+  library,
   problem,
   course,
   onRead,
@@ -136,6 +176,8 @@ function DocumentView({
 }: {
   active: boolean;
   source: Source;
+  memory?: LocalStudyMemory;
+  library: MemoryLibrary;
   problem?: LocalProblem;
   course: string;
   onRead: (note: LocalNotebook) => void;
@@ -157,6 +199,10 @@ function DocumentView({
         const document = await loadNotebookForReading(await getLocalRepository(), source.id);
         if (!document) throw new Error();
         if (!cancelled) setNote(document);
+      } else if (source.kind === 'slides' && source.file) {
+        const { slidesText } = await import('../data/office');
+        const result = await slidesText(source.file);
+        if (!cancelled) setText('PPT 文字预览 · 下载原文件查看完整排版和图片\n\n' + result);
       } else if (source.kind === 'text') {
         const result = await source.file.text();
         if (!cancelled) setText(result);
@@ -180,8 +226,11 @@ function DocumentView({
       ? note.markdownSections
       : (note?.pages ?? []);
   const entry = entries[page];
-  const content = entry && 'markdown' in entry ? entry.markdown : text;
-  const markdown = source.kind === 'note' || /\.(md|markdown)$/i.test(source.name);
+  const memoryText = source.kind === 'memory' ? memory?.text : undefined;
+  const content =
+    source.kind === 'memory' ? memoryText : entry && 'markdown' in entry ? entry.markdown : text;
+  const markdown =
+    source.kind === 'note' || (source.kind !== 'memory' && /\.(md|markdown)$/i.test(source.name));
   const changePage = (index: number) => {
     setPage(index);
     scroll.current?.scrollTo(0, 0);
@@ -204,7 +253,13 @@ function DocumentView({
           title={source.kind === 'problem' ? source.title : source.name}
           onClick={browse}
         >
-          <span>{source.kind === 'pdf' || source.kind === 'text' ? '文件' : course}</span>
+          <span>
+            {source.kind === 'memory'
+              ? '记忆'
+              : source.kind === 'pdf' || source.kind === 'text'
+                ? '文件'
+                : course}
+          </span>
           <span>/</span>
           <strong>{source.kind === 'problem' ? source.series || '原题' : source.name}</strong>
         </button>
@@ -264,22 +319,23 @@ function DocumentView({
             <span>打开</span>
           </button>
         )}
-        {(source.kind === 'text' || source.kind === 'pdf') && (
-          <button
-            type="button"
-            title="下载原文件"
-            aria-label="下载原文件"
-            onClick={() => {
-              const link = document.createElement('a');
-              link.href = URL.createObjectURL(source.file);
-              link.download = source.name;
-              link.click();
-              setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-            }}
-          >
-            <Download />
-          </button>
-        )}
+        {(source.kind === 'text' || source.kind === 'pdf' || source.kind === 'slides') &&
+          source.file && (
+            <button
+              type="button"
+              title="下载原文件"
+              aria-label="下载原文件"
+              onClick={() => {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(source.file!);
+                link.download = source.name;
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+              }}
+            >
+              <Download />
+            </button>
+          )}
         {content !== undefined && (
           <button type="button" title="复制文本" aria-label="复制文本" onClick={copy}>
             {copyStatus === '已复制' ? <Check /> : <Copy />}
@@ -332,7 +388,17 @@ function DocumentView({
       ) : (
         <div className="cp-scroll" ref={scroll}>
           <article style={{ zoom: zoom / 100 }}>
-            {source.kind === 'problem' ? (
+            {source.kind === 'memory' ? (
+              memory && memoryText !== undefined ? (
+                <MemoryView active={active} course={course} memory={memory} library={library}>
+                  <MarkdownBlock markdown={memoryText} resolveAsset={resolve} />
+                </MemoryView>
+              ) : (
+                <p role="status">这条记忆已不可用。</p>
+              )
+            ) : source.kind === 'image' ? (
+              <img className="cp-chat-image" src={source.src} alt={source.name} />
+            ) : source.kind === 'problem' ? (
               answers && problem ? (
                 active && (
                   <Suspense fallback={<p role="status">正在读取回答…</p>}>

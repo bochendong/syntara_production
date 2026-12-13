@@ -95,17 +95,6 @@
 .cp-trigger[aria-expanded='true'] {
   background: #ebebed;
 }
-.chat-file-pill button.cp-file-open {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  border-radius: inherit;
-}
-.chat-file-pill button.cp-file-open:hover {
-  background: #17182108;
-}
 .course-workspace:has(> .conversation-workspace .cp-trigger)
   .learning-workspace-bar:not(.is-compact) {
   padding-inline: 64px 166px;
@@ -227,15 +216,16 @@
 .course-preview [hidden] {
   display: none;
 }
-.course-preview svg:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *)),
+.course-preview
+  svg:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *, .file-visual *)),
 .cp-trigger svg {
   stroke-width: 1.7;
   flex: none;
 }
 .course-preview
-  svg:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *)):not(
-    [width='13']
-  ):not([width='14']) {
+  svg:not(
+    :where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *, .file-visual *)
+  ):not([width='13']):not([width='14']) {
   width: 16px;
   height: 16px;
 }
@@ -920,45 +910,10 @@
 [data-view='list'] .cf-item .cp-unsaved {
   position: static;
 }
-.cf-chat-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  font-size: 64px;
-  width: 1em;
-  height: 1em;
-  pointer-events: none;
-  position: relative;
-  filter: drop-shadow(0 2px 2px #035c9829);
-}
-.cf-chat-icon::before {
-  content: '';
-  width: 0.8em;
-  height: 0.69em;
-  border-radius: 0.2em;
-  background:
-    radial-gradient(circle, white 54%, transparent 60%) center / 0.14em 0.14em no-repeat,
-    radial-gradient(circle, white 54%, transparent 60%) 22% center / 0.14em 0.14em no-repeat,
-    radial-gradient(circle, white 54%, transparent 60%) 78% center / 0.14em 0.14em no-repeat,
-    linear-gradient(#51d7ff, #0a7df3);
-  margin-bottom: 0.08em;
-}
-.cf-chat-icon::after {
-  content: '';
-  position: absolute;
-  left: 0.25em;
-  bottom: 0.06em;
-  border: 0.075em solid transparent;
-  border-top-color: #0a7df3;
-  border-left-color: #0a7df3;
-}
 .cf-chats .cf-item[aria-current] {
   background: #eaf3ff;
   box-shadow: inset 0 0 0 1px #bdd8ff;
   color: #1359af;
-}
-[data-view='list'] .cf-chat-icon {
-  font-size: 25px;
 }
 [data-view='list'] .cf-chats .cf-label {
   display: flex;
@@ -1126,9 +1081,6 @@
 }
 .cf-bank .pb-page .pb-column {
   width: 100%;
-}
-.cf-bank .pb-page:has(> .pb-start) .pb-scroll {
-  padding-bottom: 112px;
 }
 .cf-bank .pb-redesigned .pb-chapter-body.pb-bank-body {
   grid-template-columns: minmax(0, 1fr);
@@ -1310,4 +1262,12 @@
   max-height: 240px;
   overflow: auto;
   white-space: pre-wrap;
+}
+
+.cp-chat-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: auto;
+  border-radius: 8px;
 }

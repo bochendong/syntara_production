@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { buildNativeCourseData, listNativeMiniLecturePage } from '@/lib/server/native-course-sync';
 import { getOptionalPrisma } from '@/lib/server/prisma-safe';
+import { findCourseAccessRole } from '@/lib/server/repositories/course-enrollment-repository';
 import {
   publicApiError,
   publicApiRequestId,
@@ -27,6 +28,9 @@ export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   // 课堂页滚到底时只取下一页课堂清单，不用整份课程数据。
   if (searchParams.get('section') === 'mini-lectures') {
+    if (!(await findCourseAccessRole(prisma, principal.userId, courseId))) {
+      return publicApiError(requestId, 404, 'not_found', 'Course not found.');
+    }
     const page = await listNativeMiniLecturePage(prisma, principal.userId, courseId, {
       cursor: searchParams.get('cursor')?.trim() || null,
       limit: Number(searchParams.get('limit')) || undefined,

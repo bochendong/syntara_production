@@ -68,6 +68,7 @@ export async function GET(request: NextRequest) {
         language: course.language,
         avatarUrl: course.avatarUrl?.trim() || pickStableCourseAvatarUrl(course.id),
         accessRole: course.accessRole,
+        isOwner: meta?.isOwner === true,
         assistant: course.assistant,
         visibility:
           course.accessRole === 'enrolled' || course.listedInCourseStore
@@ -124,6 +125,7 @@ export async function POST(request: NextRequest) {
         avatarUrl: course.avatarUrl ?? pickStableCourseAvatarUrl(course.id),
         updatedAt: course.updatedAt.toISOString(),
         accessRole: 'owner',
+        isOwner: true,
         visibility: 'private',
       },
     },

@@ -1,8 +1,14 @@
+import { savePractice, saveSubmittedFiles, forgetChatFiles } from '../data/chat-temporary-files';
+import { GeneralFiles } from './GeneralFiles';
 import {
   ChatInteraction,
   useInteractionLog,
   type InteractionTurn,
 } from './chat-rich/chat-interaction';
+import { AttachmentStrip } from './FileVisual';
+import { clipboardFiles } from '../lib/clipboard-files';
+import { useChatAttachments } from './useChatAttachments';
+import type { GeneralAttachments } from '../data/general-chat';
 import { subscribeVisibleRefresh } from '../lib/visible-refresh';
 import type { CourseLearningPage } from '../lib/native-launch';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -29,6 +35,7 @@ import './general-chat.css';
 import './empty-chat-layout.css';
 
 export function GeneralChatWorkspace({
+  accountId,
   homeHref,
   initialConversationId,
   onOpenRecentChat,
@@ -41,6 +48,7 @@ export function GeneralChatWorkspace({
   responseStrength,
   client = generalChatClient,
 }: {
+  accountId?: string | null;
   homeHref?: string;
   initialConversationId?: string | null;
   onOpenRecentChat?: (courseId: string | null, conversationId: string) => void;
@@ -54,6 +62,9 @@ export function GeneralChatWorkspace({
   client?: GeneralChatClient;
 }) {
   const phone = usePhoneLayout();
+  const fileScope = accountId ? JSON.stringify([accountId, '__general_chat__']) : null;
+  const [fileError, setFileError] = useState('');
+  const fileFailure = () => setFileError('文件未能存入工作空间，请保留原件并检查本机可用空间。');
   const chatShell = useChatWorkspaceShell();
   const [sidebarOpen, setSidebarOpen] = useState(!phone);
   const sidebarVisible = chatShell ? !chatShell.collapsed : sidebarOpen;
@@ -67,6 +78,19 @@ export function GeneralChatWorkspace({
     interaction?: string;
   } | null>(null);
   const [messages, setMessages] = useState<GeneralMessage[]>([]);
+  const { pending, add, remove, reset, preparing } = useChatAttachments();
+  const lastAttachments = useRef<{ id: string; data: GeneralAttachments } | null>(null);
+  function clearFiles() {
+    reset();
+    lastAttachments.current = null;
+  }
+  function pasteFiles(event: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const files = clipboardFiles(event.clipboardData);
+    if (!files.length) return;
+    event.preventDefault();
+    setError(null);
+    void add(files).catch((error) => setError(error.message));
+  }
   const [draft, setDraft] = useState(initialDraft);
   const [streaming, setStreaming] = useState('');
   const [busy, setBusy] = useState(false);
@@ -151,7 +175,7 @@ export function GeneralChatWorkspace({
   }, [client, selected, busy, pendingSave, loading]);
   useEffect(() => {
     scrollToBottom();
-  }, [messages, streaming, scrollToBottom]);
+  }, [messages, streaming, pending.length, scrollToBottom]);
   useEffect(() => {
     setSidebarOpen(!phone);
   }, [phone]);
@@ -198,6 +222,7 @@ export function GeneralChatWorkspace({
     pinnedToBottom.current = true;
     setSelected(null);
     setMessages([]);
+    clearFiles();
     setDraft('');
     setStreaming('');
     setError(null);
@@ -221,6 +246,7 @@ export function GeneralChatWorkspace({
         pinnedToBottom.current = true;
         setMessages(rows);
         setStreaming('');
+        clearFiles();
         setDraft('');
       }
     } catch (cause) {
@@ -234,6 +260,7 @@ export function GeneralChatWorkspace({
     if (busy || pendingSave) return;
     try {
       await client.remove(conversation.id);
+      if (fileScope) await forgetChatFiles(fileScope, conversation.id).catch(fileFailure);
       setConversations((current) => current.filter((item) => item.id !== conversation.id));
       if (selected === conversation.id) newChat();
     } catch (cause) {
@@ -253,6 +280,8 @@ export function GeneralChatWorkspace({
         : { id, messageId, turn, interaction: interactionLog.read() };
     failedInput.current = pending;
     const image = pending.turn?.image;
+    const stored =
+      lastAttachments.current?.id === messageId ? lastAttachments.current.data : undefined;
     const text = await client.reply(
       history,
       detectChatSurface(phone),
@@ -265,7 +294,8 @@ export function GeneralChatWorkspace({
         interaction: pending.interaction,
         images: image
           ? [{ name: image.name, mimeType: image.mimeType, dataBase64: image.dataBase64 }]
-          : undefined,
+          : stored?.images,
+        files: stored?.files,
       },
     );
     failedInput.current = null;
@@ -281,6 +311,7 @@ export function GeneralChatWorkspace({
       setStreaming('');
       setPendingSave({ id, message });
     }
+    if (fileScope) await savePractice(fileScope, id, message).catch(fileFailure);
     const summary = await client.append(id, message);
     if (mounted.current) {
       updateSummary(summary);
@@ -288,11 +319,23 @@ export function GeneralChatWorkspace({
     }
   };
   const send = async (turn?: InteractionTurn) => {
-    const text = turn?.prompt || draft.trim();
-    if (!text || text.length > 6000 || busy || loading || pendingSave) return;
+    const text =
+      turn?.prompt ||
+      [draft.trim(), pending.length ? '附件：' + pending.map((f) => f.name).join('、') : '']
+        .filter(Boolean)
+        .join('\n');
+    if (text.length > 6000) return setError('消息和附件名称合计不能超过 6000 字');
+    if (!text || preparing || busy || loading || pendingSave) return;
     setBusy(true);
     setError(null);
     try {
+      const attachments: Required<GeneralAttachments> = { images: [], files: [] };
+      for (const { item } of turn ? [] : pending) {
+        const { name, mimeType, dataBase64 } = item;
+        if ('kind' in item) attachments.files.push({ name, mimeType, dataBase64 });
+        else attachments.images.push({ name, mimeType: item.mimeType, dataBase64 });
+      }
+      if (!mounted.current) return;
       let id = selected;
       if (!id) {
         const conversation = await client.create(text.slice(0, 80));
@@ -308,12 +351,20 @@ export function GeneralChatWorkspace({
         createdAt: Date.now(),
       };
       const saved = await client.append(id, message);
+      if (fileScope)
+        await saveSubmittedFiles(fileScope, id, turn ? [] : pending, turn?.image).catch(
+          fileFailure,
+        );
       if (!mounted.current) return;
       updateSummary(saved);
       const history = [...messages, message];
       pinnedToBottom.current = true;
       setMessages(history);
-      if (!turn) setDraft('');
+      if (!turn) {
+        lastAttachments.current = { id: message.id, data: attachments };
+        reset();
+        setDraft('');
+      }
       await respond(id, history, turn);
     } catch (cause) {
       if (mounted.current && !controller.current?.signal.aborted)
@@ -466,6 +517,11 @@ export function GeneralChatWorkspace({
           )}
         </div>
         <footer className="conversation-composer-footer">
+          {fileError && (
+            <div className="general-chat-error" role="alert">
+              {fileError}
+            </div>
+          )}
           {error ? (
             <div className="general-chat-error" role="alert">
               {error}
@@ -493,6 +549,20 @@ export function GeneralChatWorkspace({
               重新生成回复
             </button>
           ) : null}
+          {fileScope && (
+            <GeneralFiles
+              key={fileScope}
+              scope={fileScope}
+              actions={{
+                report: interactionLog.report,
+                ask:
+                  busy || loading || pendingSave
+                    ? undefined
+                    : (prompt, image) => void send({ prompt, image }),
+              }}
+            />
+          )}
+          <AttachmentStrip pending={pending} onRemove={remove} disabled={busy} />
           <form
             className="conversation-composer general-composer"
             onSubmit={(event) => {
@@ -502,6 +572,7 @@ export function GeneralChatWorkspace({
           >
             <textarea
               ref={textareaRef}
+              onPaste={pasteFiles}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               maxLength={6000}
@@ -519,7 +590,9 @@ export function GeneralChatWorkspace({
             <ChatScopePicker
               courses={courses}
               courseId={null}
-              locked={loading || busy || Boolean(pendingSave) || messages.length > 0}
+              locked={
+                pending.length > 0 || loading || busy || Boolean(pendingSave) || messages.length > 0
+              }
               onChange={onChangeChatScope ? (id) => onChangeChatScope(id, draft) : undefined}
             />
             <VoiceInputButton
@@ -531,7 +604,13 @@ export function GeneralChatWorkspace({
               type="submit"
               className="composer-send-button"
               aria-label="发送消息"
-              disabled={busy || loading || !draft.trim() || Boolean(pendingSave)}
+              disabled={
+                preparing ||
+                busy ||
+                loading ||
+                (!draft.trim() && !pending.length) ||
+                Boolean(pendingSave)
+              }
             >
               <ArrowUp size={20} />
             </button>

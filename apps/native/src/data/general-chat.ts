@@ -21,6 +21,7 @@ export interface GeneralMessage {
   text: string;
   createdAt: number;
 }
+export type GeneralAttachments = Pick<NativeChatPayload, 'images' | 'files'>;
 export interface GeneralChatClient {
   list(): Promise<GeneralConversation[]>;
   load(id: string): Promise<GeneralMessage[]>;
@@ -33,7 +34,7 @@ export interface GeneralChatClient {
     strength: ChatResponseStrength,
     onDelta: (text: string) => void,
     signal: AbortSignal,
-    extra?: Pick<NativeChatPayload, 'interaction' | 'images'>,
+    extra?: Pick<NativeChatPayload, 'interaction' | 'images' | 'files'>,
   ): Promise<string>;
 }
 const post = <T>(payload: unknown) => saveGeneralConversation<T>(payload);
@@ -126,6 +127,7 @@ export const generalChatClient: GeneralChatClient = {
       supportsActivities: true,
       interaction: extra?.interaction,
       images: extra?.images,
+      files: extra?.files,
       course: { name: '普通聊天', language: 'zh-CN' },
       messages: messages.slice(-16).map(({ role, text }) => ({ role, text: text.slice(0, 6000) })),
       context: { notes: [], memories: [], calendar: [], attempts: [], problems: [] },

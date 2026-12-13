@@ -79,13 +79,27 @@ export function createNativeChatTools(
           .max(3)
           .default([])
           .describe('和这条记忆最相关的课程笔记片段 id（来自笔记列表）'),
+        problemIds: z
+          .array(z.string())
+          .max(3)
+          .default([])
+          .describe('只填写学生实际讨论或作答的题目 id，必须来自本轮题目列表'),
         memoryId: z
           .string()
           .optional()
           .describe('同一个点以前已经记过时，填那条记忆的 id：合并进去而不是新增'),
         explicit: z.boolean().default(false).describe('学生自己明确要求记住'),
       }),
-      execute: async ({ kind, title, text, concepts, noteIds, memoryId, explicit }) => {
+      execute: async ({
+        kind,
+        title,
+        text,
+        concepts,
+        noteIds,
+        problemIds = [],
+        memoryId,
+        explicit,
+      }) => {
         if (proposals.actions.some((action) => action.kind === 'memory.propose_write')) {
           return { ok: false, note: '这一轮已经提议过一条记忆了。' };
         }
@@ -93,6 +107,7 @@ export function createNativeChatTools(
         const notes = noteIds.flatMap((id) => notesById.get(id) ?? []);
         const sourceReferences = [
           ...new Set([
+            ...problemIds.filter((id) => problemsById.has(id)).map((id) => 'problem:' + id),
             ...notes.map((note) => `section:${note.id.split('#')[0]}`),
             ...concepts.map((concept) => `concept:${conceptKey(concept)}`),
           ]),

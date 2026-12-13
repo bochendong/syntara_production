@@ -177,6 +177,7 @@ export async function markNativeCourseSeen(
 }
 
 export type NativeCourseStoreMeta = {
+  isOwner: boolean;
   organizationName: string | null;
   visibility: 'public' | 'private';
   contentVersion: number;
@@ -197,6 +198,7 @@ export async function loadNativeCourseStoreMeta(
       where: { id: { in: courseIds } },
       select: {
         id: true,
+        ownerId: true,
         contentVersion: true,
         organizationId: true,
         listedInCourseStore: true,
@@ -221,6 +223,7 @@ export async function loadNativeCourseStoreMeta(
       return [
         course.id,
         {
+          isOwner: course.ownerId === userId,
           organizationName: course.organization?.name ?? null,
           visibility: course.organizationId || course.listedInCourseStore ? 'public' : 'private',
           contentVersion: course.contentVersion,

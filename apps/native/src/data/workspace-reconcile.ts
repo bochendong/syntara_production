@@ -1,0 +1,51 @@
+export type Bucket = 'file' | 'folder' | 'chat' | 'handout';
+export type Ref = { bucket: Bucket; id: string };
+export type Details = Record<string, unknown>;
+export type RemoteFile = Ref & {
+  metadata: Details;
+  revision: number;
+  deleted: boolean;
+  size: number;
+  sha256: string;
+};
+export type SyncStamp = Ref & {
+  scope: string;
+  revision: number;
+  local: string | null;
+};
+export type SyncEntry = Ref & {
+  local?: Details;
+  remote?: RemoteFile;
+  stamp?: SyncStamp;
+};
+
+// Each edit changes savedAt, the folder/name, or the associated conversations.
+// Compare metadata independent of JSONB key order. Never compare clocks across devices.
+export function signature(details?: Details) {
+  if (!details) return null;
+  return JSON.stringify(details, Object.keys(details).sort());
+}
+
+// A missing listing item is not a deletion. The stamp is committed in the same
+// database as the file. Its presence distinguishes a local removal from a fresh device.
+export function planChange(
+  { bucket, local, remote, stamp }: SyncEntry,
+  canManageHandouts: boolean,
+) {
+  const changed = signature(local) !== (stamp?.local ?? null);
+  const writable = bucket !== 'handout' || canManageHandouts;
+  if (!remote) return stamp ? 'retry' : local ? (writable ? 'create' : 'keep-private') : 'skip';
+  if (stamp && remote.revision < stamp.revision) return 'retry';
+  // A tab can still save its editor after another tab has synced a deletion.
+  if (remote.deleted && changed && local) return 'conflict';
+  if (stamp && remote.revision === stamp.revision) {
+    if (!changed) return 'skip';
+    if (!writable) return local ? 'conflict' : 'pull';
+    return local ? 'push' : 'delete';
+  }
+  if (!changed) return remote.deleted ? 'remove' : 'pull';
+  if (!local) return remote.deleted ? 'remove' : 'pull';
+  // Both sides changed. Preserve local bytes under a new personal ID, including
+  // when a newer remote tombstone arrives. The old ID is never resurrected.
+  return 'conflict';
+}

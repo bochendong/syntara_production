@@ -214,6 +214,7 @@ model User {
   nativeDeviceAuthorizations NativeDeviceAuthorization[]
   nativeDeviceSessions       NativeDeviceSession[]
   nativeActivationCodes      NativeActivationCode[]
+  nativeWorkspaceFiles       NativeWorkspaceFile[]
 
   courses                   Course[]
   managedCourses            CourseManager[]
@@ -385,6 +386,7 @@ model NativeActivationCode {
 }
 
 model Course {
+  nativeWorkspaceFiles  NativeWorkspaceFile[]
   contentDrafts         CourseContentDraft[]
   id                    String               @id @default(cuid())
   ownerId               String
@@ -2298,4 +2300,27 @@ model CourseContentDraft {
   course        Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@id([courseId, kind, targetId])
+}
+
+/// Null owner denotes a course handout. Private uploads have no FK to a chat:
+/// removing a chat must never remove its uploaded or generated files.
+model NativeWorkspaceFile {
+  key       String   @id
+  ownerId   String?
+  courseId  String?
+  bucket    String
+  id        String
+  metadata  Json
+  data      Bytes?
+  sha256    String
+  size      Int
+  revision  Int      @default(1)
+  deleted   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner  User?   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  course Course? @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, ownerId, bucket])
 }

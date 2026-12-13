@@ -158,6 +158,9 @@ export function CourseMaterialsPage({
 
   const pick = (kind: CourseMaterialKind) => {
     pickKind.current = kind;
+    if (inputRef.current)
+      inputRef.current.accept =
+        kind === 'notes' ? '.docx,.pptx,' + MATERIAL_ACCEPT : MATERIAL_ACCEPT;
     inputRef.current?.click();
   };
 
@@ -259,7 +262,9 @@ export function CourseMaterialsPage({
             );
           })}
         </div>
-        <small className="mt-basin-hint">TXT · Markdown · CSV · 代码</small>
+        <small className="mt-basin-hint">
+          笔记支持 Word / PPT 文字导入 · TXT · Markdown · CSV · 代码
+        </small>
         <input
           ref={inputRef}
           type="file"

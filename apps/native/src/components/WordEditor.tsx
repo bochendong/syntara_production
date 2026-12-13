@@ -1,3 +1,6 @@
+import { clipboardFiles } from '../lib/clipboard-files';
+import { picture } from './WordInsertDialog';
+import { insertionPoint, insertWordContent } from './word-insert';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { SuperDocEditor, type SuperDocRef, type SuperDocInstance } from '@superdoc/react';
 import { Download, Save, MessageSquareQuote, FileText, LoaderCircle } from 'lucide-react';
@@ -36,6 +39,7 @@ export default function WordEditor({
   onDirty,
   onRename,
   onQuote,
+  readOnly = false,
 }: Props) {
   const editor = useRef<SuperDocRef>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -166,57 +170,104 @@ export default function WordEditor({
       <p role="alert">无法打开这份 Word 文档。请检查文件是否损坏或加密，再用 .docx 格式重试。</p>
     );
   return (
-    <section className="word-pane" aria-label="Word 文档" onKeyDownCapture={keyDown}>
-      <WordRibbon
-        canvas={canvas}
-        instance={active ? instance : null}
-        notice={setNotice}
-        changed={changed}
-        actions={
-          <>
-            <button
-              type="button"
-              title="引用选中的文字到聊天"
-              aria-label="引用到聊天"
-              disabled={!loaded}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={quote}
-            >
-              <MessageSquareQuote />
-              <span>引用</span>
-            </button>
-            <button
-              type="button"
-              title="保存到工作空间 (⌘/Ctrl S)"
-              aria-label="保存到工作空间"
-              disabled={!loaded || busy}
-              aria-haspopup="dialog"
-              onClick={chooseFolder}
-            >
-              {busy ? <LoaderCircle /> : <Save />}
-              <span>保存</span>
-            </button>
-            <button
-              type="button"
-              title="导出 Word 副本"
-              aria-label="导出 DOCX"
-              className="word-primary"
-              disabled={!loaded || busy}
-              onClick={() => void save()}
-            >
-              <Download />
-              <span>导出</span>
-            </button>
-          </>
-        }
-      />
-      <div className="word-canvas" ref={canvas}>
+    <section
+      className="word-pane"
+      aria-label="Word 文档"
+      onKeyDownCapture={readOnly ? undefined : keyDown}
+    >
+      {readOnly ? (
+        <div className="word-actions">
+          <span>讲义 · 只读</span>
+          <button type="button" disabled={!loaded} onClick={quote}>
+            引用
+          </button>
+          <button type="button" disabled={!loaded || busy} onClick={() => void save()}>
+            导出
+          </button>
+        </div>
+      ) : (
+        <WordRibbon
+          canvas={canvas}
+          instance={active ? instance : null}
+          notice={setNotice}
+          changed={changed}
+          actions={
+            <>
+              <button
+                type="button"
+                title="引用选中的文字到聊天"
+                aria-label="引用到聊天"
+                disabled={!loaded}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={quote}
+              >
+                <MessageSquareQuote />
+                <span>引用</span>
+              </button>
+              <button
+                type="button"
+                title="保存到工作空间 (⌘/Ctrl S)"
+                aria-label="保存到工作空间"
+                disabled={!loaded || busy}
+                aria-haspopup="dialog"
+                onClick={chooseFolder}
+              >
+                {busy ? <LoaderCircle /> : <Save />}
+                <span>保存</span>
+              </button>
+              <button
+                type="button"
+                title="导出 Word 副本"
+                aria-label="导出 DOCX"
+                className="word-primary"
+                disabled={!loaded || busy}
+                onClick={() => void save()}
+              >
+                <Download />
+                <span>导出</span>
+              </button>
+            </>
+          }
+        />
+      )}
+      <div
+        className="word-canvas"
+        ref={canvas}
+        onPasteCapture={(event) => {
+          if (
+            readOnly ||
+            !active ||
+            !instance ||
+            (event.target as Element).closest('input,textarea:not([data-v2-ime-host]),dialog')
+          )
+            return;
+          const images = clipboardFiles(event.clipboardData).filter((file) =>
+            file.type.startsWith('image/'),
+          );
+          if (!images.length) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (images.length > 1) return setNotice('请每次粘贴一张图片');
+          const selection = instance.ui.selection.getSnapshot();
+          const target = insertionPoint(selection.selectionTarget);
+          if (!target || selection.status !== 'ready')
+            return setNotice('请先在正文中点击要插入的位置');
+          const revision = version.current;
+          void picture(images[0])
+            .then(async (item) => {
+              if (editor.current?.getInstance() !== instance) return;
+              if (revision !== version.current) return setNotice('正文已变化，请重新粘贴');
+              await insertWordContent(instance, target, item);
+            })
+            .catch(() => setNotice('图片粘贴失败，请使用 10 MB 以内的 PNG 或 JPEG 图片'));
+        }}
+      >
         <SuperDocEditor
           ref={editor}
           document={file}
           hideToolbar
           contained
-          documentMode="editing"
+          documentMode={readOnly ? 'viewing' : 'editing'}
           layoutEngineOptions={layoutOptions}
           telemetry={{ enabled: false }}
           zoom={{ mode: 'fit-width', fitWidth: { max: 110, padding: 24 } }}
@@ -229,7 +280,7 @@ export default function WordEditor({
             ready.current = true;
             setInstance(superdoc);
           }}
-          onEditorUpdate={changed}
+          onEditorUpdate={readOnly ? undefined : changed}
           onContentError={() => {
             if (!ready.current) setFailed(true);
             else setNotice('部分内容无法显示，请核对原件。');
@@ -245,7 +296,7 @@ export default function WordEditor({
         <input
           aria-label="文档名称"
           value={label}
-          disabled={!loaded}
+          disabled={readOnly || !loaded}
           maxLength={90}
           onChange={(e) => {
             setLabel(e.target.value);
@@ -260,10 +311,17 @@ export default function WordEditor({
           }}
         />
         <span role="status">
-          {notice || (dirty ? '有未保存的修改' : saved ? '已保存到本机' : '仅在本机编辑')}
+          {notice ||
+            (readOnly
+              ? '讲义 · 只读'
+              : dirty
+                ? '有未保存的修改'
+                : saved
+                  ? '已保存到本机'
+                  : '仅在本机编辑')}
         </span>
       </footer>
-      {active && choosing && (
+      {!readOnly && active && choosing && (
         <WorkspaceSaveDialog
           scope={wordScope}
           id={id}

@@ -13,7 +13,15 @@ import {
 type DocumentInfo = { id: string; name: string; savedAt: number };
 export type WorkspaceRecord = DocumentInfo & { folder: CourseFolder; kind: WorkspaceFileKind };
 // Neither field is indexed. Legacy records without a kind are Word documents.
-type Metadata = DocumentInfo & { scope: string; folder?: CourseFolder; kind?: WorkspaceFileKind };
+type Metadata = DocumentInfo & {
+  scope: string;
+  folder?: CourseFolder;
+  kind?: WorkspaceFileKind;
+  localHandout?: boolean;
+  sharedHandout?: boolean;
+  byteLength?: number;
+  mimeType?: string;
+};
 type Content = { scope: string; id: string; bytes: ArrayBuffer };
 type DocumentKey = [string, string];
 
@@ -21,24 +29,95 @@ type DocumentKey = [string, string];
 const database = new Dexie('syntara-word-local');
 database.version(1).stores({ files: '[scope+id], scope', content: '[scope+id]' });
 database.version(2).stores({ directories: '[scope+id], scope' });
+database.version(3).stores({ cloud: '[scope+bucket+id], scope' });
+export { database as workspaceDB };
 const directories: Table<LocalFolder & { scope: string }, DocumentKey> =
   database.table('directories');
 const files: Table<Metadata, DocumentKey> = database.table('files');
 const content: Table<Content, DocumentKey> = database.table('content');
 const type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
+// Keep legacy locations projected into notes. Only explicitly imported handouts belong here.
+function storedFolder(row: Metadata): CourseFolder {
+  return row.sharedHandout && row.folder === '讲义' ? '讲义' : personalFolder(row.folder);
+}
 export async function listWorkspaceFiles(scope: string): Promise<WorkspaceRecord[]> {
   const rows = await files.where('scope').equals(scope).reverse().sortBy('savedAt');
   return rows.map((row) => ({
     ...row,
     kind: row.kind ?? 'doc',
-    folder: personalFolder(row.folder),
+    folder: storedFolder(row),
   }));
 }
 export async function getWorkspaceFolder(scope: string, id: string): Promise<CourseFolder | null> {
   const row = await files.get([scope, id]);
-  return row ? personalFolder(row.folder) : null;
+  return row ? storedFolder(row) : null;
 }
+// Compare and insert in the same write transaction so simultaneous imports cannot
+// both win. Legacy files without byteLength are compared directly on first use.
+export async function importWorkspaceFile(
+  scope: string,
+  file: File,
+  folder: CourseFolder,
+  kind: Exclude<WorkspaceFileKind, 'ink'>,
+  path: string[] = [],
+  publishHandout = false,
+) {
+  const bytes = await file.arrayBuffer();
+  const incoming = new Uint8Array(bytes);
+  return database.transaction('rw', files, content, directories, async () => {
+    if (folder === '讲义') {
+      if (!publishHandout || path.length)
+        throw new WorkspaceError('讲义只支持课程老师或管理员上传。');
+    } else {
+      await checkFolder(scope, folder);
+      if (path.length) {
+        const rows = await listWorkspaceFolders(scope);
+        for (const segment of path) {
+          const name = folderName(segment);
+          const existing = rows.find(
+            (row) => row.parent === folder && row.name.toLowerCase() === name.toLowerCase(),
+          );
+          if (existing) folder = existing.id;
+          else {
+            const key: LocalFolderId = `local:${crypto.randomUUID()}`;
+            await directories.add({ scope, id: key, parent: folder, name });
+            folder = key;
+          }
+        }
+      }
+    }
+    for (const row of await files.where('scope').equals(scope).toArray()) {
+      if (storedFolder(row) !== folder || (row.kind ?? 'doc') !== kind) continue;
+      if (row.byteLength !== undefined && row.byteLength !== bytes.byteLength) continue;
+      const existing = await content.get([scope, row.id]);
+      if (!existing) continue;
+      if (row.byteLength === undefined)
+        await files.update([scope, row.id], { byteLength: existing.bytes.byteLength });
+      if (existing.bytes.byteLength !== bytes.byteLength) continue;
+      const saved = new Uint8Array(existing.bytes);
+      if (saved.every((byte, index) => byte === incoming[index])) return false;
+    }
+    const id = (folder === '讲义' ? 'handout:' : '') + crypto.randomUUID();
+    await content.add({ scope, id, bytes });
+    await files.add({
+      scope,
+      id,
+      name: file.name,
+      mimeType:
+        file.type ||
+        (kind === 'text' ? 'text/plain' : kind === 'pdf' ? 'application/pdf' : undefined),
+      folder,
+      kind,
+      localHandout: folder === '讲义',
+      sharedHandout: folder === '讲义',
+      byteLength: bytes.byteLength,
+      savedAt: Date.now(),
+    });
+    return true;
+  });
+}
+
 export async function saveWorkspaceFile(
   scope: string,
   id: string,
@@ -49,9 +128,25 @@ export async function saveWorkspaceFile(
 ) {
   const bytes = await blob.arrayBuffer();
   await database.transaction('rw', files, content, directories, async () => {
-    await checkFolder(scope, folder);
+    if (id.startsWith('handout:') && folder !== '讲义')
+      throw new WorkspaceError('请制作个人副本。');
+    const old = await files.get([scope, id]);
+    if (folder === '讲义') {
+      if (kind !== 'doc' || !old || storedFolder(old) !== '讲义' || old.kind !== 'doc')
+        throw new WorkspaceError('讲义只支持上传文件。');
+    } else await checkFolder(scope, folder);
     await content.put({ scope, id, bytes });
-    await files.put({ scope, id, name, folder, kind, savedAt: Date.now() });
+    await files.put({
+      scope,
+      id,
+      name,
+      folder,
+      kind,
+      localHandout: folder === '讲义',
+      sharedHandout: folder === '讲义',
+      byteLength: bytes.byteLength,
+      savedAt: Math.max(Date.now(), (old?.savedAt ?? 0) + 1),
+    });
   });
 }
 export async function loadWorkspaceFile(scope: string, id: string) {
@@ -60,7 +155,13 @@ export async function loadWorkspaceFile(scope: string, id: string) {
     const [meta, data] = await Promise.all([files.get(key), content.get(key)]);
     if (!meta || !data) throw new Error('文件不存在');
     return new File([data.bytes], meta.name, {
-      type: meta.kind === 'ink' ? 'application/json' : type,
+      type:
+        meta.mimeType ||
+        (meta.kind === 'ink'
+          ? 'application/json'
+          : meta.kind === 'slides'
+            ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+            : type),
     });
   });
 }
@@ -94,15 +195,20 @@ async function checkFolder(scope: string, folder: CourseFolder | null) {
   }
 }
 
+function folderName(name: string) {
+  const label = name.trim();
+  if (!label || /[\\/]/.test(label) || label === '.' || label === '..')
+    throw new WorkspaceError('请输入有效的文件夹名称，不能包含斜杠。');
+  return label;
+}
+
 export async function writeFolder(
   scope: string,
   parent: CourseFolder | null,
   name: string,
   id?: LocalFolderId,
 ) {
-  const label = name.trim();
-  if (!label || /[\\/]/.test(label) || label === '.' || label === '..')
-    throw new WorkspaceError('请输入有效的文件夹名称，不能包含斜杠。');
+  const label = folderName(name);
   return database.transaction('rw', directories, async () => {
     await checkFolder(scope, parent);
     const rows = await listWorkspaceFolders(scope);
@@ -138,8 +244,16 @@ export async function updateWorkspaceFile(
   changes: { name: string } | { folder: CourseFolder },
 ) {
   await database.transaction('rw', files, directories, async () => {
+    if ('folder' in changes && id.startsWith('handout:'))
+      throw new WorkspaceError('讲义不能移动。');
     if ('folder' in changes) await checkFolder(scope, changes.folder);
-    if (!(await files.update([scope, id], { ...changes, savedAt: Date.now() })))
+    if (
+      !(await files.update([scope, id], {
+        ...changes,
+        ...('folder' in changes ? { localHandout: false } : {}),
+        savedAt: Date.now(),
+      }))
+    )
       throw new WorkspaceError('文件已不存在。');
   });
 }
@@ -149,7 +263,8 @@ export async function duplicateWorkspaceFile(scope: string, id: string) {
     const file = await files.get([scope, id]);
     const data = await content.get([scope, id]);
     if (!file || !data) throw new WorkspaceError('文件已不存在。');
-    const folder = personalFolder(file.folder);
+    const folder = storedFolder(file);
+    if (folder === '讲义') throw new WorkspaceError('讲义只支持上传文件。');
     const taken = (await listWorkspaceFiles(scope))
       .filter((item) => item.folder === folder)
       .map((item) => item.name);
@@ -157,7 +272,10 @@ export async function duplicateWorkspaceFile(scope: string, id: string) {
       scope,
       id: crypto.randomUUID(),
       name: copyFilename(file.name, taken, file.kind),
+      byteLength: data.bytes.byteLength,
+      mimeType: file.mimeType,
       kind: file.kind ?? 'doc',
+      localHandout: false,
       folder,
       savedAt: Date.now(),
     };
@@ -179,6 +297,8 @@ export async function commitNoteProposal(
   return database.transaction('rw', files, content, async () => {
     const key: DocumentKey = [scope, id];
     const old = await files.get(key);
+    if (old?.sharedHandout || id.startsWith('handout:'))
+      throw new WorkspaceError('请先制作个人笔记副本。');
     if (expected !== undefined) {
       if (
         !old ||
@@ -188,7 +308,10 @@ export async function commitNoteProposal(
       )
         throw new WorkspaceError('原笔记已更改或不存在，请重新查阅后再追加。');
       await content.put({ scope, id, bytes });
-      await files.update(key, { savedAt: Math.max(Date.now(), expected + 1) });
+      await files.update(key, {
+        byteLength: bytes.byteLength,
+        savedAt: Math.max(Date.now(), expected + 1),
+      });
       return old.name;
     }
     if (old) throw new WorkspaceError('已保存过这份笔记，请到工作空间查看。');
@@ -201,6 +324,7 @@ export async function commitNoteProposal(
       scope,
       id,
       name: filename,
+      byteLength: bytes.byteLength,
       savedAt: Date.now(),
       folder: '笔记',
       kind: 'doc',

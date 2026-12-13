@@ -1,9 +1,10 @@
+import { materialText, officeKind } from '../data/office';
 import { useState, type DragEvent } from 'react';
 import { Check, FileText, UploadCloud, X } from 'lucide-react';
 import { addManagedCourseContent, type ManagedContentKind } from '../data/platform-api-client';
 import { CourseModal } from './CourseModal';
 
-const ACCEPT = '.txt,.md,.markdown,.csv,text/plain,text/markdown,text/csv';
+const ACCEPT = '.docx,.pptx,.txt,.markdown,.csv,text/plain,text/markdown,text/csv';
 const MAX_BYTES = 1_000_000;
 const limit = (kind: ManagedContentKind) => (kind === 'problems' ? 12000 : MAX_BYTES);
 
@@ -40,7 +41,7 @@ export function CourseUploadSheet({
         file,
         kind: 'notes' as const,
         title: file.name.replace(/\.[^.]+$/, ''),
-        ...(file.size > MAX_BYTES
+        ...(!officeKind(file) && file.size > MAX_BYTES
           ? { status: 'failed' as const, error: '超过 1 MB' }
           : { status: 'waiting' as const }),
       })),
@@ -57,7 +58,7 @@ export function CourseUploadSheet({
     for (const item of waiting) {
       patch(item.id, { status: 'uploading', error: undefined });
       try {
-        const text = (await item.file.text()).trim();
+        const text = (await materialText(item.file)).trim();
         if (!text) throw new Error('文件是空的');
         if (text.length > limit(item.kind)) throw new Error('内容太长');
         if (!item.title.trim()) throw new Error('名称不能为空');
@@ -104,7 +105,9 @@ export function CourseUploadSheet({
           />
           <UploadCloud size={30} aria-hidden />
           <strong>把文件拖到这里，或点一下选择</strong>
-          <small>.txt · .md · .csv，每个不超过 1 MB；题目每个不超过 12000 字</small>
+          <small>
+            Word / PPT 提取文字（10 MB 内） · TXT / MD / CSV（1 MB 内） · 题目限 12000 字
+          </small>
         </label>
         {queue.length ? (
           <ul className="cus-queue">

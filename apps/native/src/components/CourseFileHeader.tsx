@@ -152,14 +152,16 @@ export function FileItem({
   icon,
   detail,
   dirty,
+  singleClick,
   onOpen,
   onContextMenu,
 }: {
   onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
   name: string;
-  icon: string;
+  icon: ReactNode;
   detail?: string;
   dirty?: boolean;
+  singleClick?: boolean;
   onOpen: () => void;
 }) {
   const activation = useFileActivation(onOpen);
@@ -169,9 +171,9 @@ export function FileItem({
       className="cf-item"
       title={name}
       onContextMenu={onContextMenu}
-      {...activation}
+      {...(singleClick ? { onClick: onOpen } : activation)}
     >
-      <img src={icon} alt="" />
+      {typeof icon === 'string' ? <img src={icon} alt="" /> : icon}
       <span className="cf-label">
         <span>{name}</span>
         {detail && <small>{detail}</small>}

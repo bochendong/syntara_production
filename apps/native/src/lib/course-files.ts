@@ -39,7 +39,19 @@ export type LocalFolder = { id: LocalFolderId; name: string; parent: CourseFolde
 // Only 笔记 and the personal folders below it hold editable workspace files.
 export const workspaceFolders = [...folders, '聊天'] as const;
 export const bankFolders = ['题目', '错题本'] as const;
-export type WorkspaceFolder = CourseFolder | '聊天' | (typeof bankFolders)[number];
+export type StudentFolder = '学生' | `students:${string}`;
+export type WorkspaceFolder =
+  | CourseFolder
+  | '聊天'
+  | (typeof bankFolders)[number]
+  | '临时文件'
+  | StudentFolder;
+export function studentFolder(id: WorkspaceFolder | null): id is StudentFolder {
+  return id === '学生' || !!id?.startsWith('students:');
+}
+export function courseRootFolders(teacherOwner: boolean): WorkspaceFolder[] {
+  return [...workspaceFolders, ...(teacherOwner ? ['学生' as const] : []), '临时文件'];
+}
 
 export function isLocalFolder(id: WorkspaceFolder | null): id is LocalFolderId {
   return !!id && id.startsWith('local:');
@@ -110,19 +122,44 @@ export function saveLocations(local: LocalFolder[]) {
   return entries;
 }
 
-export type WorkspaceFileKind = 'doc' | 'ink';
+export type WorkspaceFileKind = 'doc' | 'ink' | 'slides' | 'pdf' | 'text' | 'image';
+
+export function uploadDestination(folder: WorkspaceFolder | null) {
+  return folder === '讲义' || isNoteFolder(folder) ? folder : null;
+}
+
+// A directory picker reports paths relative to the selected directory's parent.
+export function noteDirectoryPath(relativePath: string) {
+  const parts = relativePath.split('/');
+  if (
+    parts.length < 2 ||
+    parts.some(
+      (part) => !part.trim() || part.trim() === '.' || part.trim() === '..' || part.includes('\\'),
+    )
+  )
+    throw new Error('文件夹路径无效');
+  return parts.slice(0, -1).map((part) => part.trim());
+}
+
+export function fileLocations(local: LocalFolder[], current?: CourseFolder | null) {
+  const locations = saveLocations(local);
+  if (current === '讲义') locations.push({ id: '讲义', name: '讲义（原位置）' });
+  return locations;
+}
 
 export function documentFilename(label: string, kind: WorkspaceFileKind) {
   if (kind === 'doc') return wordFilename(label);
+  if (kind === 'slides') return wordFilename(label.replace(/\.pptx$/i, '')).slice(0, -5) + '.pptx';
   return label.trim().replace(/[\\/:*?"<>|]/g, '-') || '未命名手写笔记';
 }
 
 export function copyFilename(name: string, taken: string[], kind: WorkspaceFileKind = 'doc') {
-  const stem = kind === 'ink' ? name : name.replace(/\.docx$/i, '');
+  const extension = kind === 'ink' ? '' : (name.match(/\.[^.]+$/)?.[0] ?? '');
+  const stem = extension ? name.slice(0, -extension.length) : name;
   const names = new Set(taken.map((item) => item.toLowerCase()));
   for (let i = 1; ; i++) {
     const suffix = i === 1 ? ' 副本' : ' 副本 ' + i;
-    const candidate = stem.slice(0, 90 - suffix.length) + suffix + (kind === 'doc' ? '.docx' : '');
+    const candidate = stem.slice(0, 90 - suffix.length) + suffix + extension;
     if (!names.has(candidate.toLowerCase())) return candidate;
   }
 }

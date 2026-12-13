@@ -211,7 +211,9 @@ export function PhoneNotesPage({
               type="search"
             />
           </label>
-          {onUploadFiles ? <MaterialUploadButton label="上传笔记" onFiles={onUploadFiles} /> : null}
+          {onUploadFiles ? (
+            <MaterialUploadButton notes label="上传笔记" onFiles={onUploadFiles} />
+          ) : null}
         </div>
       ) : null}
       {error ? <p className="phone-page-error">{error}</p> : null}

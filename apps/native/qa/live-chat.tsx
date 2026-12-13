@@ -1,3 +1,5 @@
+import { ArchivedPractice } from '../src/components/chat-rich/ArchivedPractice';
+import { savePractice, type PracticeCopy } from '../src/data/chat-temporary-files';
 import {
   StudyContext,
   useStudySession,
@@ -40,6 +42,15 @@ const seconds = (n: number | null) => (n == null ? '—' : (n / 1000).toFixed(2)
 function LiveChat({ sample }: { sample: Turn | null }) {
   const interactions = useInteractionLog('preview');
   const preview = useCoursePreview();
+  const [archive, setArchive] = useState<PracticeCopy | null>(null);
+  useEffect(() => {
+    if (sample)
+      void savePractice(sampleScope, 'preview', {
+        id: sample.input.requestId,
+        createdAt: Date.now(),
+        ...sample.answer,
+      }).catch(() => setError('练习未能写入本机。'));
+  }, [sample]);
   const [access, setAccess] = useState<WorkspaceAccess>('confirm');
   const [details, setDetails] = useState(false);
   const [compact, setCompact] = useState(() => window.innerWidth < 860);
@@ -231,6 +242,11 @@ function LiveChat({ sample }: { sample: Turn | null }) {
           }
         }
       }
+      await savePractice(sampleScope, 'preview', {
+        id: requestId,
+        createdAt: Date.now(),
+        ...current.answer,
+      }).catch(() => setError('练习未能写入本机。'));
     } catch (e) {
       setError(
         abort.signal.aborted ? '已停止生成。' : e instanceof Error ? e.message : '未收到回复。',
@@ -270,6 +286,7 @@ function LiveChat({ sample }: { sample: Turn | null }) {
           <button
             disabled={busy}
             onClick={() => {
+              setArchive(null);
               setTurn(null);
               preview.browse();
               preview.hide();
@@ -353,7 +370,11 @@ function LiveChat({ sample }: { sample: Turn | null }) {
                 >
                   {turn ? (
                     [...past, turn].map((item) => (
-                      <div key={item.input.requestId} className="lc-turn">
+                      <div
+                        data-message-id={item.input.requestId}
+                        key={item.input.requestId}
+                        className="lc-turn"
+                      >
                         <div className="lc-question">
                           {item.input.messages.at(-1)?.text}
                           {item.input.images?.map((image) => (
@@ -401,6 +422,9 @@ function LiveChat({ sample }: { sample: Turn | null }) {
                     ))
                   ) : (
                     <h2>想问 CSC 108 的什么问题？</h2>
+                  )}
+                  {archive && (
+                    <ArchivedPractice item={archive} study={study} close={() => setArchive(null)} />
                   )}
                 </ChatInteraction.Provider>
               </StudyContext.Provider>
@@ -453,7 +477,22 @@ function LiveChat({ sample }: { sample: Turn | null }) {
         agentAccess={access}
         onAgentAccess={setAccess}
       >
-        <LiveFiles preview={preview} />
+        <LiveFiles
+          preview={preview}
+          restore={(item) => {
+            if (compact) preview.hide();
+            else preview.setExpanded(false);
+            const original = Array.from(
+              scroll.current?.querySelectorAll<HTMLElement>('[data-message-id]') ?? [],
+            ).find((node) => 'practice:' + node.dataset.messageId === item.id);
+            if (original) {
+              setRaw(false);
+              requestAnimationFrame(() => original.scrollIntoView({ block: 'start' }));
+              return;
+            }
+            setArchive(item);
+          }}
+        />
       </WorkspaceFrame>
     </div>
   );

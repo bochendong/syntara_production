@@ -8,6 +8,7 @@ const THUMBNAIL_EDGE = 360;
 const THUMBNAIL_QUALITY = 0.7;
 
 export interface PendingChatImage {
+  originalName?: string;
   id: string;
   name: string;
   mimeType: 'image/jpeg';
@@ -69,6 +70,7 @@ export async function prepareChatImage(file: File): Promise<PendingChatImage> {
   const dataUrl = encodeJpeg(image, MAX_IMAGE_EDGE, IMAGE_QUALITY);
   return {
     id: crypto.randomUUID(),
+    originalName: file.name,
     name: file.name.replace(/\.[^.]+$/, '') + '.jpg',
     mimeType: 'image/jpeg',
     dataBase64: dataUrl.slice(dataUrl.indexOf(',') + 1),

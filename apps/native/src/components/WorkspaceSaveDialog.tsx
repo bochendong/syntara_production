@@ -3,13 +3,14 @@ import { Check } from 'lucide-react';
 import folderIcon from '../assets/course-files/folder.png?url';
 import { getWorkspaceFolder, listWorkspaceFolders } from '../data/workspace-files';
 import {
-  saveLocations,
+  fileLocations,
   documentFilename,
   type WorkspaceFileKind,
   type CourseFolder,
 } from '../lib/course-files';
 
 export type WorkspaceEditorProps = {
+  readOnly?: boolean;
   id: string;
   name: string;
   file?: File;
@@ -52,7 +53,7 @@ export default function WorkspaceSaveDialog({
   const [label, setLabel] = useState(initialName);
   const [original, setOriginal] = useState<CourseFolder | null>(null);
   const [folder, setFolder] = useState<CourseFolder | null>(null);
-  const [locations, setLocations] = useState(() => saveLocations([]));
+  const [locations, setLocations] = useState(() => fileLocations([]));
   const labelFor = (id: CourseFolder) => locations.find((entry) => entry.id === id)?.name;
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -65,7 +66,7 @@ export default function WorkspaceSaveDialog({
       ([current, local]) => {
         if (!active) return;
         setOriginal(current);
-        const entries = saveLocations(local);
+        const entries = fileLocations(local, current);
         setLocations(entries);
         setFolder(current ?? entries.find((entry) => entry.id === initialFolder)?.id ?? '笔记');
       },
@@ -141,7 +142,7 @@ export default function WorkspaceSaveDialog({
                 ? '正在读取保存位置…'
                 : original && original !== folder
                   ? '保存后将从「' + labelFor(original) + '」移到「' + labelFor(folder) + '」。'
-                  : '文档仅保存在本机。'}
+                  : '文档先保存到本机，已登录的平台课程会同步。'}
             </span>
           )}
         </fieldset>

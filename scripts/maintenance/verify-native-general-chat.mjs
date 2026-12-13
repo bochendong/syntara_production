@@ -142,6 +142,14 @@ const { buildNativeChatSystemPrompt } = await jiti.import(
 const general = nativeChatRequestSchema.parse({
   scope: 'general',
   requestId: 'fixture',
+  files: [
+    {
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      dataBase64: Buffer.from('file body').toString('base64'),
+    },
+  ],
+  images: [{ name: 'clip.png', mimeType: 'image/png', dataBase64: 'aW1hZ2U=' }],
   surface: 'desktop',
   course: { id: 'ignored-course', name: '不要采用的课程' },
   supportsActivities: true,
@@ -192,7 +200,7 @@ const { runNativeChat } = await load('features/native-ai/server/run-chat.ts', {
     `export const resolveModelFromHeaders=async()=>({model:{},providerId:'fixture',modelString:'fixture'});`,
   ),
   './attachments': url(
-    `export const readNativeChatFiles=async()=>[];export const fileTextBlock=()=>'';`,
+    `export const readNativeChatFiles=async files=>files;export const fileTextBlock=file=>Buffer.from(file.dataBase64,'base64').toString();`,
   ),
   './prompt': url(`export const buildNativeChatSystemPrompt=()=> 'fixture';`),
   './chat-activities': url(
@@ -206,6 +214,9 @@ const { runNativeChat } = await load('features/native-ai/server/run-chat.ts', {
 const stream = await runNativeChat(new Request('http://fixture.invalid'), general);
 const output = await new Response(stream).text();
 assert.match(output, /可以直接聊天/);
+const parts = (await import(llm)).calls[0].messages.at(-1).content;
+assert.equal(parts[0].text, 'file body');
+assert.equal(parts.at(-1).image, general.images[0].dataBase64);
 assert.equal(
   (await import(llm)).calls[0].tools,
   undefined,
@@ -214,7 +225,7 @@ assert.equal(
 assert.equal((await import(tools)).calls.length, 0);
 const sent = (await import(llm)).calls[0].messages;
 assert.equal(sent[0].content, '之前的问题');
-assert.match(sent.at(-1).content, /预测值 9/);
+assert.match(parts[1].text, /预测值 9/);
 assert.doesNotMatch(prompt, /预测值 9/);
 assert.doesNotMatch(output, /预测值 9/);
 const done = JSON.parse(

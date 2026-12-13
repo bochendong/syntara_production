@@ -1,0 +1,175 @@
+.file-visual {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+  color: #66758b;
+}
+.file-visual[data-format='doc'] {
+  color: #2865da;
+}
+.file-visual[data-format='slides'] {
+  color: #e55a25;
+}
+.file-visual[data-format='markdown'] {
+  color: #7651c5;
+}
+.file-visual[data-format='pdf'] {
+  color: #d93446;
+}
+.file-visual[data-format='table'] {
+  color: #138461;
+}
+.file-visual[data-format='code'] {
+  color: #157990;
+}
+.file-visual[data-format='image'] {
+  color: #ae4d92;
+}
+.file-visual > svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 1px #23325414);
+}
+.cf-items .file-visual {
+  width: 64px;
+  height: 64px;
+  padding: 2px;
+}
+[data-view='list'] .cf-items .file-visual {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+.cp-tab .file-visual {
+  width: 21px;
+  height: 21px;
+}
+.file-visual > img,
+.cf-items .file-visual > img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  border-radius: 22%;
+  padding: 0;
+  border: 1px solid #16203418;
+}
+.attachment-strip {
+  display: flex;
+  gap: 8px;
+  padding: 6px 2px 10px;
+  margin: 0 auto;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #1c23341f transparent;
+}
+.attachment-card {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: min(232px, 100%);
+  padding: 0 8px;
+  background: rgb(255 255 255 / 94%);
+  border: 1px solid #1722371a;
+  border-radius: 15px;
+  box-shadow: 0 2px 5px #15254008;
+  color: #202431;
+}
+.attachment-strip .attachment-card {
+  flex-shrink: 1;
+  min-width: min(178px, 100%);
+}
+.attachment-card .attachment-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: none;
+  padding: 8px 0;
+}
+.attachment-card button {
+  cursor: pointer;
+  border-radius: 9px;
+}
+.attachment-card:has(.attachment-body:hover:is(button)) {
+  border-color: #17223740;
+  box-shadow: 0 2px 7px #1525400e;
+}
+.attachment-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  min-width: 0;
+  padding-right: 3px;
+}
+.attachment-info strong,
+.attachment-info small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  line-height: 1.3;
+}
+.attachment-info strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.attachment-info small {
+  font-size: 11px;
+  color: #686e7c;
+}
+.attachment-card .attachment-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: #f3f4f6;
+  color: #666e7b;
+  border: none;
+  border-radius: 50%;
+  padding: 0;
+}
+.attachment-remove:hover {
+  background: #e5e7eb;
+  color: #202431;
+}
+.attachment-card button:focus-visible {
+  outline: 2px solid #386ee2;
+  outline-offset: 1px;
+}
+.chat-message-files .attachment-card {
+  max-width: min(220px, 100%);
+}
+.chat-message-files .file-visual {
+  width: 34px;
+  height: 34px;
+}
+@media (max-width: 600px) {
+  .attachment-card {
+    max-width: min(190px, 100%);
+  }
+}
+
+/* The composer floats over the message stream. Reserve the attachment row when present. */
+.course-workspace .conversation-workspace:not(.is-empty-chat):has(.attachment-strip) {
+  --phone-composer-space: calc(206px + env(safe-area-inset-bottom));
+}
+
+.file-visual[data-format='memory'] {
+  color: #ba7109;
+}
+.file-visual[data-format='chat'] {
+  color: #1684c4;
+}

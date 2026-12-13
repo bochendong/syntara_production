@@ -1,3 +1,9 @@
+import {
+  watchChatFiles,
+  readPractice,
+  type PracticeCopy,
+  type TemporaryFile,
+} from '../src/data/chat-temporary-files';
 import { useEffect, useState } from 'react';
 import { BookOpen, FileText, ChevronRight } from 'lucide-react';
 import {
@@ -64,9 +70,24 @@ export async function openSample(preview: Preview, id: string) {
   });
 }
 
-export function LiveFiles({ preview }: { preview: Preview }) {
-  const [files, setFiles] = useState<WorkspaceRecord[]>([]);
+export function LiveFiles({
+  preview,
+  restore,
+}: {
+  preview: Preview;
+  restore: (item: PracticeCopy) => void;
+}) {
   const [error, setError] = useState('');
+  const [practice, setPractice] = useState<TemporaryFile[]>([]);
+  useEffect(() => {
+    const watcher = watchChatFiles(sampleScope).subscribe({
+      next: (items) => setPractice(items.filter((r) => r.kind === 'practice')),
+      error: () => setError('无法读取练习。'),
+    });
+    return () => watcher.unsubscribe();
+  }, []);
+
+  const [files, setFiles] = useState<WorkspaceRecord[]>([]);
   const current = preview.tabs.find((tab) => tab.id === preview.active);
   useEffect(() => {
     const watcher = watchDirectory(sampleScope).subscribe({
@@ -87,6 +108,21 @@ export function LiveFiles({ preview }: { preview: Preview }) {
       ) : (
         <>
           <h3>CSC 108</h3>
+          <h4>临时文件 · 本机</h4>
+          {practice.map((row) => (
+            <button
+              key={row.id}
+              type="button"
+              onClick={() =>
+                void readPractice(sampleScope, row).then(restore, () => setError('练习不可用。'))
+              }
+            >
+              <FileText size={18} />
+              <span>{row.name}</span>
+              <ChevronRight size={15} />
+            </button>
+          ))}
+          {!practice.length && <p>聊天生成的互动练习会自动保留在这里。</p>}
           <h4>讲义 · 示例</h4>
           <button type="button" onClick={() => preview.show(lesson)}>
             <BookOpen size={18} />

@@ -4,9 +4,7 @@ import {
   BookOpen,
   ChevronRight,
   ChevronDown,
-  File as FileIcon,
   NotebookPen,
-  FileText,
   FileQuestion,
   FolderOpen,
   Maximize2,
@@ -14,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { WorkspaceAccess } from '../ai/types';
-import type { PendingChatFile } from '../data/chat-files';
+import { FileVisual, attachmentName, type ChatAttachment } from './FileVisual';
 import type { LocalNotebook } from '../domain/models';
 import { problemChatTitle, type ProblemChatCard } from '../lib/problem-chat';
 import {
@@ -28,8 +26,14 @@ import {
   type WorkspaceFileKind,
 } from '../lib/course-files';
 export type Source = { id: string; name: string } & (
-  | { kind: WorkspaceFileKind; file?: File; initialFolder?: CourseFolder }
-  | { kind: 'note' }
+  | {
+      kind: Extract<WorkspaceFileKind, 'doc' | 'ink' | 'slides'>;
+      file?: File;
+      initialFolder?: CourseFolder;
+    }
+  | { kind: 'image'; src: string; thumbnail: string }
+  | { kind: 'memory'; memoryId: string }
+  | { kind: 'note'; markdown?: boolean }
   | { kind: 'problem'; problemId: string; series: string; title: string }
   | { kind: 'pdf' | 'text'; file: File }
 );
@@ -48,7 +52,7 @@ async function wordExample(): Promise<Source> {
   };
 }
 
-export function useCoursePreview() {
+export function useCoursePreview(initiallyShown = false) {
   const [dirty, setDirty] = useState<Set<string>>(() => new Set());
   const markDirty = useCallback((id: string, value: boolean) => {
     setDirty((previous) => {
@@ -70,7 +74,7 @@ export function useCoursePreview() {
   }, [dirty]);
   const [tabs, setTabs] = useState<Source[]>([]);
   const [active, setActive] = useState<string | null>(null);
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(initiallyShown);
   const [expanded, setExpanded] = useState(false);
   const [practice, setPractice] = useState(false);
   const show = useCallback((source: Source) => {
@@ -97,7 +101,8 @@ export function useCoursePreview() {
     };
   }, [show]);
   const openNote = useCallback(
-    ({ id, name }: LocalNotebook) => show({ id, name, kind: 'note' }),
+    ({ id, name, kind }: LocalNotebook) =>
+      show({ id, name, kind: 'note', markdown: kind === 'markdown' }),
     [show],
   );
   const openQuestion = useCallback(
@@ -113,9 +118,19 @@ export function useCoursePreview() {
   );
   const current = tabs.find((tab) => tab.id === active);
   const openAttachment = useCallback(
-    (attachment: PendingChatFile) => {
+    (attachment: ChatAttachment) => {
+      if (!('kind' in attachment)) {
+        show({
+          id: attachment.id,
+          name: attachmentName(attachment),
+          kind: 'image',
+          thumbnail: attachment.thumbnailDataUrl,
+          src: 'data:image/jpeg;base64,' + attachment.dataBase64,
+        });
+        return;
+      }
       const { name, kind, id, mimeType, dataBase64 } = attachment;
-      if (kind !== 'pdf' && kind !== 'text' && kind !== 'doc') return;
+
       const bytes = Uint8Array.from(atob(dataBase64), (ch) => ch.charCodeAt(0));
       show({ id, name, kind, file: new File([bytes], name, { type: mimeType }) });
     },
@@ -143,11 +158,16 @@ export function useCoursePreview() {
     if (!query || step === 1) setHistory((current) => moveFolder(current, step));
     setQuery('');
   }
-  function browse() {
+  const browse = useCallback(() => {
     setPractice(false);
     setActive(null);
     setShown(true);
-  }
+  }, []);
+  const openWorkspace = useCallback(() => {
+    setHistory({ entries: [null], index: 0 });
+    setQuery('');
+    browse();
+  }, [browse]);
   const folder = history.entries[history.index];
   return {
     folder,
@@ -171,11 +191,7 @@ export function useCoursePreview() {
         entries: current.entries.filter((entry) => entry !== id),
         index: current.entries.slice(0, current.index).filter((entry) => entry !== id).length,
       })),
-    openWorkspace: () => {
-      setHistory({ entries: [null], index: 0 });
-      setQuery('');
-      browse();
-    },
+    openWorkspace,
     tabs,
     dirty,
     markDirty,
@@ -257,16 +273,6 @@ export function WorkspaceFrame({
         </button>
         <div className="cp-strip">
           {tabs.map((tab) => {
-            const Icon =
-              tab.kind === 'problem'
-                ? FileQuestion
-                : tab.kind === 'note'
-                  ? BookOpen
-                  : tab.kind === 'pdf' || tab.kind === 'doc'
-                    ? FileText
-                    : tab.kind === 'ink'
-                      ? NotebookPen
-                      : FileIcon;
             return (
               <div key={tab.id} className="cp-tab" data-selected={tab.id === active}>
                 <button
@@ -275,18 +281,23 @@ export function WorkspaceFrame({
                   aria-pressed={tab.id === active}
                   onClick={() => show(tab)}
                 >
-                  <Icon
-                    size={15}
-                    className={
-                      tab.kind === 'pdf'
-                        ? 'cp-pdf-icon'
-                        : tab.kind === 'doc'
-                          ? 'cp-doc-icon'
-                          : tab.kind === 'ink'
-                            ? 'cp-ink-icon'
-                            : ''
-                    }
-                  />
+                  {tab.kind === 'problem' ? (
+                    <FileQuestion size={15} />
+                  ) : tab.kind === 'note' ? (
+                    tab.markdown ? (
+                      <FileVisual kind="markdown" name={tab.name} />
+                    ) : (
+                      <BookOpen size={15} />
+                    )
+                  ) : tab.kind === 'ink' ? (
+                    <NotebookPen className="cp-ink-icon" size={15} />
+                  ) : (
+                    <FileVisual
+                      name={tab.name}
+                      kind={tab.kind}
+                      thumbnail={tab.kind === 'image' ? tab.thumbnail : undefined}
+                    />
+                  )}
                   <span>{tab.name}</span>
                   {preview.dirty.has(tab.id) && <i className="cp-unsaved" aria-label="未保存" />}
                 </button>
@@ -299,7 +310,7 @@ export function WorkspaceFrame({
         </div>
         <div className="cp-spacer" />
         {study && <StudyToggle study={study} browse={browse} />}
-        {study && current && ['note', 'doc', 'ink', 'problem'].includes(current.kind) && (
+        {study && current && ['note', 'doc', 'ink', 'slides', 'problem'].includes(current.kind) && (
           <label
             className="study-source"
             title={preview.dirty.has(current.id) ? '请先保存当前笔记' : '根据当前资料在聊天中出题'}

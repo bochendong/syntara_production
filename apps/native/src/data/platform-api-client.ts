@@ -1671,6 +1671,37 @@ export function getManagedCourseStudent(
 ): Promise<ManagedCourseStudent> {
   return invokeQuery('native_get_store', { studentOf: courseId, userId });
 }
+export type StudentWorkspaceMemory = {
+  id: string;
+  title: string;
+  text: string;
+  kind: string;
+  updatedAt: number;
+  sourceReferences: string[];
+};
+export type StudentWorkspaceFiles =
+  | { problems: NonNullable<ManagedCourseStudent['insights']>['problems'] }
+  | { memories: StudentWorkspaceMemory[] };
+export async function getStudentWorkspaceFiles(
+  courseId: string,
+  userId: string,
+  folder: 'problems' | 'memories',
+): Promise<StudentWorkspaceFiles> {
+  const result = await invokeQuery<StudentWorkspaceFiles>('native_get_store', {
+    studentFilesOf: courseId,
+    userId,
+    folder,
+  });
+  if (
+    !Array.isArray(
+      folder === 'problems'
+        ? 'problems' in result && result.problems
+        : 'memories' in result && result.memories,
+    )
+  )
+    throw Error('当前服务尚未提供学生文件。');
+  return result;
+}
 export type ManagedStudentAttempt = {
   id: string;
   status: 'pending' | 'passed' | 'failed' | 'partial' | 'error';

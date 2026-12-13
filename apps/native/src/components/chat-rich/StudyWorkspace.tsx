@@ -19,7 +19,7 @@ import {
 import type { NativeTeachingEvidence } from '../../domain/teaching';
 import { saveWorkspaceFile } from '../../data/workspace-files';
 import type { HandwritingPage } from '../../data/handwriting-draft';
-import type { CourseFolder, WorkspaceFileKind } from '../../lib/course-files';
+import type { CourseFolder } from '../../lib/course-files';
 import WorkspaceSaveDialog from '../WorkspaceSaveDialog';
 import { ChatInteraction, useChatInteraction } from './chat-interaction';
 import { describeStudy, studyText, type StudyInfo } from './study-records';
@@ -187,7 +187,7 @@ export function StudyPanel({
     name: string,
     file: File,
     folder: CourseFolder,
-    kind: WorkspaceFileKind,
+    kind: 'doc' | 'ink',
   ) => void;
 }) {
   const { rows, active } = useSyncExternalStore(study.session.subscribe, study.session.read);
