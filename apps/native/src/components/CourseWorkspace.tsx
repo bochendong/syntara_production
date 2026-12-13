@@ -1,3 +1,4 @@
+import { useChatAttachments } from './useChatAttachments';
 import { materialText, officeKind } from '../data/office';
 import { clipboardFiles } from '../lib/clipboard-files';
 import { subscribeVisibleRefresh } from '../lib/visible-refresh';
@@ -142,20 +143,12 @@ import {
   type ChatResponseStrength,
   type SupportedAiModel,
 } from '../data/ai-client';
-import {
-  MAX_CHAT_IMAGES,
-  chatImageThumbnails,
-  isChatImageFile,
-  prepareChatImage,
-  type PendingChatImage,
-} from '../data/chat-images';
+import { chatImageThumbnails, type PendingChatImage } from '../data/chat-images';
 import {
   CHAT_ATTACH_ACCEPT,
   CHAT_FILE_LABEL,
-  MAX_CHAT_FILES,
   chatFileChips,
   formatFileSize,
-  prepareChatFile,
   type ChatFileKind,
   type PendingChatFile,
 } from '../data/chat-files';
@@ -2876,8 +2869,16 @@ export function CourseWorkspace({
     (ThinkingRecall & { messageId: string }) | null
   >(null);
   const [draft, setDraft] = useState(initialDraft);
-  const [pendingImages, setPendingImages] = useState<PendingChatImage[]>([]);
-  const [pendingFiles, setPendingFiles] = useState<PendingChatFile[]>([]);
+  const {
+    pending: pendingAttachments,
+    images: pendingImages,
+    files: pendingFiles,
+    reset: resetAttachments,
+    add: addChatAttachments,
+    remove: removeAttachment,
+    preparing: preparingAttachments,
+  } = useChatAttachments();
+
   /**
    * 每段对话最近一次发过的图片和文件（只在内存里，不落盘）。服务端每轮只看得到这一轮的附件，
    * 学生接着问“第 5 题呢”时 PDF 已经不在了；这里在之后几轮自动再带上。
@@ -3954,58 +3955,6 @@ export function CourseWorkspace({
     ],
   );
 
-  const addChatImages = useCallback(
-    async (files: File[]) => {
-      if (!files.length) return;
-      const courseId = workspace.course.id;
-      const room = Math.max(0, MAX_CHAT_IMAGES - pendingImages.length);
-      const prepared = await Promise.allSettled(files.slice(0, room).map(prepareChatImage));
-      if (activeCourseIdRef.current !== courseId) return;
-      const images = prepared.flatMap((result) =>
-        result.status === 'fulfilled' ? [result.value] : [],
-      );
-      const failures = prepared.flatMap((result) =>
-        result.status === 'rejected' ? [errorMessage(result.reason)] : [],
-      );
-      if (files.length > room)
-        failures.push(`一次最多发送 ${MAX_CHAT_IMAGES} 张图片，多出的已忽略。`);
-      setPendingImages((current) => [...current, ...images].slice(0, MAX_CHAT_IMAGES));
-      if (failures.length) setError((current) => [current, ...failures].filter(Boolean).join('\n'));
-    },
-    [pendingImages.length, workspace.course.id],
-  );
-
-  const addChatFiles = useCallback(
-    async (files: File[]) => {
-      if (!files.length) return;
-      const courseId = workspace.course.id;
-      const room = Math.max(0, MAX_CHAT_FILES - pendingFiles.length);
-      const prepared = await Promise.allSettled(files.slice(0, room).map(prepareChatFile));
-      if (activeCourseIdRef.current !== courseId) return;
-      const ready = prepared.flatMap((result) =>
-        result.status === 'fulfilled' ? [result.value] : [],
-      );
-      const failures = prepared.flatMap((result) =>
-        result.status === 'rejected' ? [errorMessage(result.reason)] : [],
-      );
-      if (files.length > room) failures.push(`一次最多发送 ${MAX_CHAT_FILES} 个文件。`);
-      setPendingFiles((current) => [...current, ...ready].slice(0, MAX_CHAT_FILES));
-      if (failures.length) setError((current) => [current, ...failures].filter(Boolean).join('\n'));
-    },
-    [pendingFiles.length, workspace.course.id],
-  );
-
-  /** 聊天“+”和拖进聊天的东西：图片走照片，其余当文件发给助教。 */
-  const addChatAttachments = useCallback(
-    async (files: File[]) => {
-      await Promise.all([
-        addChatImages(files.filter(isChatImageFile)),
-        addChatFiles(files.filter((file) => !isChatImageFile(file))),
-      ]);
-    },
-    [addChatFiles, addChatImages],
-  );
-
   const handleImageSelection = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       const files = Array.from(event.target.files || []);
@@ -4153,12 +4102,11 @@ export function CourseWorkspace({
     setScopeReady(true);
     setAttachedProblem(null);
     setDraft('');
-    setPendingImages([]);
-    setPendingFiles([]);
+    resetAttachments();
     setError(null);
     setMobilePanel(null);
     setPhonePage(null);
-  }, [setPhonePage]);
+  }, [setPhonePage, resetAttachments]);
 
   const selectConversation = useCallback(
     (conversationId: string) => {
@@ -5109,7 +5057,7 @@ export function CourseWorkspace({
           : attachedFiles.length
             ? '帮我看看这个文件。'
             : '');
-      if (!text || busy) return;
+      if (!text || busy || preparingAttachments) return;
       if (!chatAvailable) {
         setError(platformAiAccess.message);
         return;
@@ -5120,8 +5068,7 @@ export function CourseWorkspace({
       setBusy(true);
       setError(null);
       setDraft('');
-      setPendingImages([]);
-      setPendingFiles([]);
+      resetAttachments();
       if (workspace.course.id === PLATFORM_TUTORIAL_COURSE_ID) {
         completeOnboardingStep('ask');
       }
@@ -5446,8 +5393,7 @@ export function CourseWorkspace({
       } catch (cause) {
         if (!userMessage) {
           setDraft(draft);
-          setPendingImages(images);
-          setPendingFiles(attachedFiles);
+          resetAttachments(pendingAttachments);
         }
         if (optimisticAssistantId) {
           setMessages((current) =>
@@ -5480,6 +5426,9 @@ export function CourseWorkspace({
       chatAvailable,
       pendingImages,
       pendingFiles,
+      pendingAttachments,
+      resetAttachments,
+      preparingAttachments,
       attachedProblem,
     ],
   );
@@ -6393,9 +6342,7 @@ export function CourseWorkspace({
                   <img src={image.thumbnailDataUrl} alt={image.name} />
                   <button
                     type="button"
-                    onClick={() =>
-                      setPendingImages((current) => current.filter((item) => item.id !== image.id))
-                    }
+                    onClick={() => removeAttachment(image.id)}
                     aria-label={`移除图片 ${image.name}`}
                   >
                     <X size={12} />
@@ -6409,9 +6356,7 @@ export function CourseWorkspace({
                   kind={file.kind}
                   size={file.size}
                   onPreview={() => openAttachment(file)}
-                  onRemove={() =>
-                    setPendingFiles((current) => current.filter((item) => item.id !== file.id))
-                  }
+                  onRemove={() => removeAttachment(file.id)}
                 />
               ))}
             </div>
@@ -6502,6 +6447,7 @@ export function CourseWorkspace({
               type="submit"
               className="composer-send-button"
               disabled={
+                preparingAttachments ||
                 (!draft.trim() && !pendingImages.length && !pendingFiles.length) ||
                 busy ||
                 !chatAvailable

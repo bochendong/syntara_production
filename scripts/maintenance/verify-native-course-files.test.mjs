@@ -252,3 +252,12 @@ test('clipboard prefers files, falls back to items and leaves text alone', async
   assert.deepEqual(clipboardFiles({ files: [], items: [{ kind: 'string' }, item] }), [file]);
   assert.deepEqual(clipboardFiles({ files: [], items: [{ kind: 'string' }] }), []);
 });
+
+test('attachment identity ignores name and timestamp but distinguishes same-size changes', async () => {
+  const { fileDigest } = await import('../../apps/native/src/lib/file-digest.ts');
+  const digest = async (text, name, lastModified) =>
+    fileDigest(await new File([text], name, { lastModified }).arrayBuffer());
+  const first = await digest('abc', 'notes.txt', 1);
+  assert.equal(first, await digest('abc', 'copy.txt', 2));
+  assert.notEqual(first, await digest('abd', 'notes.txt', 1));
+});

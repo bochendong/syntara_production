@@ -1,6 +1,5 @@
 import { clipboardFiles } from '../lib/clipboard-files';
-import { prepareChatFile, MAX_CHAT_FILES } from '../data/chat-files';
-import { prepareChatImage, isChatImageFile, MAX_CHAT_IMAGES } from '../data/chat-images';
+import { useChatAttachments } from './useChatAttachments';
 import type { GeneralAttachments } from '../data/general-chat';
 import { subscribeVisibleRefresh } from '../lib/visible-refresh';
 import type { CourseLearningPage } from '../lib/native-launch';
@@ -59,22 +58,18 @@ export function GeneralChatWorkspace({
   const [conversations, setConversations] = useState<GeneralConversation[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [messages, setMessages] = useState<GeneralMessage[]>([]);
-  const [pending, setPending] = useState<File[]>([]);
+  const { pending, add, remove, reset, preparing } = useChatAttachments();
   const lastAttachments = useRef<{ id: string; data: GeneralAttachments } | null>(null);
   function clearFiles() {
-    setPending([]);
+    reset();
     lastAttachments.current = null;
   }
   function pasteFiles(event: React.ClipboardEvent<HTMLTextAreaElement>) {
     const files = clipboardFiles(event.clipboardData);
     if (!files.length) return;
     event.preventDefault();
-    const all = [...pending, ...files];
-    const count = all.filter(isChatImageFile).length;
-    if (count > MAX_CHAT_IMAGES || all.length - count > MAX_CHAT_FILES)
-      return setError('每次最多添加 4 张图片和 3 个文件');
     setError(null);
-    setPending(all);
+    void add(files).catch((error) => setError(error.message));
   }
   const [draft, setDraft] = useState(initialDraft);
   const [streaming, setStreaming] = useState('');
@@ -292,19 +287,15 @@ export function GeneralChatWorkspace({
       .filter(Boolean)
       .join('\n');
     if (text.length > 6000) return setError('消息和附件名称合计不能超过 6000 字');
-    if (!text || busy || loading || pendingSave) return;
+    if (!text || preparing || busy || loading || pendingSave) return;
     setBusy(true);
     setError(null);
     try {
       const attachments: Required<GeneralAttachments> = { images: [], files: [] };
-      for (const file of pending) {
-        if (isChatImageFile(file)) {
-          const { name, mimeType, dataBase64 } = await prepareChatImage(file);
-          attachments.images.push({ name, mimeType, dataBase64 });
-        } else {
-          const { name, mimeType, dataBase64 } = await prepareChatFile(file);
-          attachments.files.push({ name, mimeType, dataBase64 });
-        }
+      for (const { item } of pending) {
+        const { name, mimeType, dataBase64 } = item;
+        if ('kind' in item) attachments.files.push({ name, mimeType, dataBase64 });
+        else attachments.images.push({ name, mimeType: item.mimeType, dataBase64 });
       }
       if (!mounted.current) return;
       let id = selected;
@@ -328,7 +319,7 @@ export function GeneralChatWorkspace({
       pinnedToBottom.current = true;
       setMessages(history);
       lastAttachments.current = { id: message.id, data: attachments };
-      setPending([]);
+      reset();
       setDraft('');
       await respond(id, history);
     } catch (cause) {
@@ -501,13 +492,13 @@ export function GeneralChatWorkspace({
           ) : null}
           {pending.length > 0 && (
             <div className="general-files">
-              {pending.map((file, i) => (
+              {pending.map((file) => (
                 <button
                   type="button"
-                  key={i}
+                  key={file.digest}
                   disabled={busy}
                   aria-label={'移除 ' + file.name}
-                  onClick={() => setPending((p) => p.filter((_, j) => i !== j))}
+                  onClick={() => remove(file.item.id)}
                 >
                   {file.name} <X size={14} />
                 </button>
@@ -556,7 +547,11 @@ export function GeneralChatWorkspace({
               className="composer-send-button"
               aria-label="发送消息"
               disabled={
-                busy || loading || (!draft.trim() && !pending.length) || Boolean(pendingSave)
+                preparing ||
+                busy ||
+                loading ||
+                (!draft.trim() && !pending.length) ||
+                Boolean(pendingSave)
               }
             >
               <ArrowUp size={20} />

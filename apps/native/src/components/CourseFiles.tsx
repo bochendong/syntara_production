@@ -23,7 +23,7 @@ import classroomIcon from '../assets/course-files/calendar.svg?url';
 import { type PendingChatFile, chatFileKind, MAX_CHAT_FILE_BYTES } from '../data/chat-files';
 import { officeArchive, officeKind } from '../data/office';
 import {
-  saveWorkspaceFile,
+  importWorkspaceFile,
   watchDirectory,
   loadWorkspaceFile,
   type WorkspaceRecord,
@@ -135,7 +135,8 @@ export function CourseFiles({
         const kind = officeKind(file);
         if (!kind) throw new Error('请选择 .docx 或 .pptx');
         await officeArchive(file);
-        await saveWorkspaceFile(wordScope, crypto.randomUUID(), file.name, file, destination, kind);
+        if (!(await importWorkspaceFile(wordScope, file, destination, kind)))
+          errors.push('“' + file.name + '”内容已存在，已跳过。');
       } catch (cause) {
         errors.push(file.name + '：' + (cause instanceof Error ? cause.message : '保存失败'));
       }

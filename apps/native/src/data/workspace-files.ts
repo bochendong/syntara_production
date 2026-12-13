@@ -18,6 +18,7 @@ type Metadata = DocumentInfo & {
   folder?: CourseFolder;
   kind?: WorkspaceFileKind;
   localHandout?: boolean;
+  byteLength?: number;
 };
 type Content = { scope: string; id: string; bytes: ArrayBuffer };
 type DocumentKey = [string, string];
@@ -48,6 +49,45 @@ export async function getWorkspaceFolder(scope: string, id: string): Promise<Cou
   const row = await files.get([scope, id]);
   return row ? storedFolder(row) : null;
 }
+// Compare and insert in the same write transaction so simultaneous imports cannot
+// both win. Legacy files without byteLength are compared directly on first use.
+export async function importWorkspaceFile(
+  scope: string,
+  file: File,
+  folder: CourseFolder,
+  kind: 'doc' | 'slides',
+) {
+  const bytes = await file.arrayBuffer();
+  const incoming = new Uint8Array(bytes);
+  return database.transaction('rw', files, content, directories, async () => {
+    if (folder !== '讲义') await checkFolder(scope, folder);
+    for (const row of await files.where('scope').equals(scope).toArray()) {
+      if (storedFolder(row) !== folder || (row.kind ?? 'doc') !== kind) continue;
+      if (row.byteLength !== undefined && row.byteLength !== bytes.byteLength) continue;
+      const existing = await content.get([scope, row.id]);
+      if (!existing) continue;
+      if (row.byteLength === undefined)
+        await files.update([scope, row.id], { byteLength: existing.bytes.byteLength });
+      if (existing.bytes.byteLength !== bytes.byteLength) continue;
+      const saved = new Uint8Array(existing.bytes);
+      if (saved.every((byte, index) => byte === incoming[index])) return false;
+    }
+    const id = crypto.randomUUID();
+    await content.add({ scope, id, bytes });
+    await files.add({
+      scope,
+      id,
+      name: file.name,
+      folder,
+      kind,
+      localHandout: folder === '讲义',
+      byteLength: bytes.byteLength,
+      savedAt: Date.now(),
+    });
+    return true;
+  });
+}
+
 export async function saveWorkspaceFile(
   scope: string,
   id: string,
@@ -67,6 +107,7 @@ export async function saveWorkspaceFile(
       folder,
       kind,
       localHandout: folder === '讲义',
+      byteLength: bytes.byteLength,
       savedAt: Date.now(),
     });
   });
@@ -188,6 +229,7 @@ export async function duplicateWorkspaceFile(scope: string, id: string) {
       scope,
       id: crypto.randomUUID(),
       name: copyFilename(file.name, taken, file.kind),
+      byteLength: data.bytes.byteLength,
       kind: file.kind ?? 'doc',
       localHandout: folder === '讲义',
       folder,
@@ -220,7 +262,10 @@ export async function commitNoteProposal(
       )
         throw new WorkspaceError('原笔记已更改或不存在，请重新查阅后再追加。');
       await content.put({ scope, id, bytes });
-      await files.update(key, { savedAt: Math.max(Date.now(), expected + 1) });
+      await files.update(key, {
+        byteLength: bytes.byteLength,
+        savedAt: Math.max(Date.now(), expected + 1),
+      });
       return old.name;
     }
     if (old) throw new WorkspaceError('已保存过这份笔记，请到工作空间查看。');
@@ -233,6 +278,7 @@ export async function commitNoteProposal(
       scope,
       id,
       name: filename,
+      byteLength: bytes.byteLength,
       savedAt: Date.now(),
       folder: '笔记',
       kind: 'doc',
