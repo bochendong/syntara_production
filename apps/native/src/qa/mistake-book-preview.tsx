@@ -159,8 +159,8 @@ chapters.forEach(([chapterName, size], chapterIndex) => {
         problemId: id,
         kind: 'submit',
         answer: code
-          ? { code: 'def f(s):\n    return 0\n' }
-          : { selectedOptionIds: [status === 'passed' ? 'C' : 'B'] },
+          ? { kind: 'code', code: 'def f(s):\n    return 0\n' }
+          : { kind: 'choice', selectedOptionIds: [status === 'passed' ? 'C' : 'B'] },
         result: code
           ? {
               publicSummary: { passed: status === 'passed' ? 5 : 3, total: 5 },

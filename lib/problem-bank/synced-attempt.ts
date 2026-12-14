@@ -48,7 +48,7 @@ export function syncedAttemptResult(value: unknown, totalPoints?: number): Recor
   if (!value || typeof value !== 'object') return null;
   const raw = record(value);
   const result: RecordValue = {};
-  for (const key of ['feedback', 'analysis', 'aiGradingError', 'event'])
+  for (const key of ['feedback', 'analysis', 'aiGradingError', 'event', 'mistakeRoundId'])
     if (typeof raw[key] === 'string') result[key] = raw[key];
   for (const key of ['correct', 'autoGraded'])
     if (typeof raw[key] === 'boolean') result[key] = raw[key];

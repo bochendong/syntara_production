@@ -37,6 +37,7 @@ const requestSchema = z.object({
   target: z.enum(['public', 'code']).default('public'),
   /// 从课堂入口提交：这节课的 id
   classSessionId: z.string().trim().min(1).max(200).optional(),
+  mistakeRoundId: z.string().uuid().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -255,7 +256,9 @@ export async function POST(request: NextRequest) {
       score: scored.score,
       brawlVerified: true,
       answer: { code },
-      result: scored.result,
+      result: parsed.data.mistakeRoundId
+        ? { ...scored.result, mistakeRoundId: parsed.data.mistakeRoundId }
+        : scored.result,
       classSessionId: verifiedClassSessionId,
     });
     return publicApiSuccess(requestId, {

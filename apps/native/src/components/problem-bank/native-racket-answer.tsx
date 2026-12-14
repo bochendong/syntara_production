@@ -29,7 +29,7 @@ export function NativeRacketAnswer({
   content: Record<string, unknown>;
   grading: Record<string, unknown>;
   value: { sourceCode?: string; cells?: Record<string, string>; text?: string };
-  draftKey: string;
+  draftKey?: string;
   activePanel: 'code' | 'tests';
   lastAttemptAt?: number;
   disabled: boolean;
@@ -65,7 +65,7 @@ export function NativeRacketAnswer({
     } catch {}
     change.current(next, cells);
     try {
-      saveProblemCodeDraft(localStorage, draftKey, next);
+      if (draftKey) saveProblemCodeDraft(localStorage, draftKey, next);
     } catch {
       setError('代码尚未保存到本机，请检查存储空间。');
     }
@@ -78,7 +78,7 @@ export function NativeRacketAnswer({
         : (value.sourceCode ??
           racketTableAnswerSource(content as NotebookProblemPublicTable, spec, value.cells));
     try {
-      const draft = readProblemCodeDraftRecord(localStorage, draftKey);
+      const draft = draftKey && readProblemCodeDraftRecord(localStorage, draftKey);
       if (draft && draft.savedAt >= lastAttemptAt) restored = draft.code;
     } catch {
       setError('无法读取本机代码草稿。');

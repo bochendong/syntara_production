@@ -34,6 +34,7 @@ export function problemLearningArchive(input: {
   progress: LocalProblemProgress | null;
   event: ProblemLearningEvent;
   classSessionId?: string;
+  mistakeRoundId?: string;
   at: number;
   id: string;
 }): { archive: SyntaraArchiveV1; attempt: LocalProblemAttempt } {
@@ -57,6 +58,7 @@ export function problemLearningArchive(input: {
       progressSnapshot: snapshot,
       feedback,
       ...(input.classSessionId ? { classSessionId: input.classSessionId } : {}),
+      ...(input.mistakeRoundId ? { mistakeRoundId: input.mistakeRoundId } : {}),
     },
     status: 'pending',
     score: null,

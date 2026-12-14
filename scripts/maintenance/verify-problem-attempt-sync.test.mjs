@@ -223,6 +223,7 @@ test(
             const locked = await makeProblem({ notebookId: hiddenNotebook.id });
             const long = 'long code\n'.repeat(10_000);
             const at = new Date('2026-01-01T00:00:00Z');
+            const mistakeRoundId = crypto.randomUUID();
             for (let i = 0; i < 25; i++)
               await tx.notebookProblemAttempt.create({
                 data: {
@@ -238,7 +239,7 @@ test(
                     text: long,
                     images: [{ dataUrl: 'data:image/png;base64,PRIVATE' }],
                   },
-                  resultJson: { feedback: '图片得分反馈' },
+                  resultJson: { feedback: '图片得分反馈', ...(i === 24 ? { mistakeRoundId } : {}) },
                 },
               });
             await tx.notebookProblemAttempt.create({
@@ -280,6 +281,8 @@ test(
             assert.deepEqual(first.attempts[0].answer.selectedOptionIds, ['B']);
             assert.equal(first.attempts[0].answer.hasImages, true);
             assert.equal(first.attempts[0].result.feedback, '图片得分反馈');
+            assert.equal(first.attempts[0].result.mistakeRoundId, mistakeRoundId);
+            assert.equal(first.attempts[1].result.mistakeRoundId, undefined);
             assert.ok(!JSON.stringify(first).includes('PRIVATE'));
             const second = await readNativeProblemAttempts(
               tx,
@@ -316,7 +319,7 @@ test(
   },
 );
 
-test('confirmed reset updates just the selected local progress after server acknowledgement', async (t) => {
+function mockStorage(t) {
   const storage = new Map();
   const before = Object.getOwnPropertyDescriptor(globalThis, 'window');
   Object.defineProperty(globalThis, 'window', {
@@ -332,6 +335,50 @@ test('confirmed reset updates just the selected local progress after server ackn
     if (before) Object.defineProperty(globalThis, 'window', before);
     else delete globalThis.window;
   });
+  return storage;
+}
+
+test('queued retries carry their round across upload and sync without claiming a classroom', async (t) => {
+  mockStorage(t);
+  const mistakeRoundId = crypto.randomUUID();
+  const sent = [];
+  const sync = loadSync({
+    uploadNativeProblemAttempts: async ({ attempts }) => {
+      sent.push(...attempts);
+      return { saved: attempts.map((a) => a.id), skipped: [] };
+    },
+  });
+  const attempt = {
+    id: crypto.randomUUID(),
+    problemId: 'p',
+    status: 'failed',
+    score: 0,
+    createdAt: 10,
+    updatedAt: 10,
+    answer: { kind: 'choice', selectedOptionIds: ['B'] },
+    result: { mistakeRoundId },
+  };
+  await sync.queueProblemAttempt({}, 'course', attempt);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].mistakeRoundId, mistakeRoundId);
+  assert.equal(sent[0].classSessionId, undefined);
+  const [merged] = sync.mergeSyncedProblemAttempts(
+    [attempt],
+    [
+      {
+        ...attempt,
+        id: 'native_' + attempt.id,
+        result: syncedAttemptResult({ mistakeRoundId }),
+        updatedAt: 20,
+      },
+    ],
+  );
+  assert.equal(merged.result.mistakeRoundId, mistakeRoundId);
+  assert.equal(merged.id, attempt.id);
+});
+
+test('confirmed reset updates just the selected local progress after server acknowledgement', async (t) => {
+  const storage = mockStorage(t);
   const rows = new Map(
     ['selected', 'outside'].map((problemId) => [
       problemId,

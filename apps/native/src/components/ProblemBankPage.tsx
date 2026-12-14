@@ -90,7 +90,7 @@ export type ProblemBankLaunch = {
   classSessionId?: string;
   /** 老师试做：作答只留在本次窗口，不计入学生记录。 */
   teacherPreview?: boolean;
-  /** 错题重做：这一轮每题都重新交过才算刷完（之前做错的不算）。 */
+  /** 错题重做：独立的空白答题区与答题卡，历史保留，每题都重新交过才算刷完。 */
   freshRound?: boolean;
 };
 

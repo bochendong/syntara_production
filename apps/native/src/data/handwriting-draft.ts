@@ -151,16 +151,27 @@ function table() {
   }
   return drafts;
 }
-export async function readHandwritingDraft(key: string) {
-  return createHandwritingDraft(key, await table().get(key));
+export type TemporaryInk = Map<string, HandwritingDraft>;
+
+export async function readHandwritingDraft(key: string, temporary?: TemporaryInk) {
+  return createHandwritingDraft(key, temporary ? temporary.get(key) : await table().get(key));
 }
-export function saveHandwritingDraft(draft: HandwritingDraft) {
+export async function saveHandwritingDraft(draft: HandwritingDraft, temporary?: TemporaryInk) {
+  if (temporary) {
+    temporary.set(draft.key, draft);
+    return draft.key;
+  }
   return table().put(draft);
 }
 
-export function clearHandwritingDrafts(key: string) {
+export async function clearHandwritingDrafts(key: string, temporary?: TemporaryInk) {
   const partPrefix = JSON.stringify([key]).slice(0, -1) + ',';
-  return table()
-    .filter((draft) => draft.key === key || draft.key.startsWith(partPrefix))
+  const matches = (candidate: string) => candidate === key || candidate.startsWith(partPrefix);
+  if (temporary) {
+    for (const id of temporary.keys()) if (matches(id)) temporary.delete(id);
+    return;
+  }
+  await table()
+    .filter((draft) => matches(draft.key))
     .delete();
 }

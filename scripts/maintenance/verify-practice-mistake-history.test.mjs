@@ -29,6 +29,7 @@ function loadSource(path, mocks = {}) {
   return loaded.exports;
 }
 const history = loadSource('lib/problem-bank/attempt-mistake.ts');
+const rounds = loadSource('apps/native/src/data/problem-bank-round.ts');
 
 test('mistakes exclude pending grades and correct-but-incomplete multipart attempts', () => {
   const check = (status, parts) =>
@@ -48,12 +49,13 @@ test('SQLite preserves a past mistake after passing, scoped to the requested cou
     database.exec(`
       CREATE TABLE problems (id TEXT, course_id TEXT);
       CREATE TABLE problem_progress (problem_id TEXT, status TEXT, updated_at INTEGER, last_attempt_at INTEGER);
-      CREATE TABLE problem_attempts (problem_id TEXT, status TEXT, result_json TEXT);
+      CREATE TABLE problem_attempts (problem_id TEXT, status TEXT, result_json TEXT, created_at INTEGER DEFAULT 1);
       INSERT INTO problems VALUES ('recovered', 'a'), ('clean', 'a'), ('incomplete', 'a'), ('other', 'b');
       INSERT INTO problem_progress VALUES ('recovered', 'passed', 2, 2), ('clean', 'passed', 2, 2), ('incomplete', 'passed', 2, 2), ('other', 'passed', 2, 2);
-      INSERT INTO problem_attempts VALUES ('recovered', 'failed', NULL), ('recovered', 'passed', NULL), ('clean', 'pending', NULL), ('clean', 'passed', NULL), ('incomplete', 'partial', '{"parts":[{"status":"passed"},{"status":"pending"}]}'), ('incomplete', 'passed', NULL), ('other', 'failed', NULL);
+      INSERT INTO problem_attempts (problem_id, status, result_json) VALUES ('recovered', 'failed', NULL), ('recovered', 'passed', NULL), ('clean', 'pending', NULL), ('clean', 'passed', NULL), ('incomplete', 'partial', '{"parts":[{"status":"passed"},{"status":"pending"}]}'), ('incomplete', 'passed', NULL), ('other', 'failed', NULL);
     `);
     const { SqliteLocalRepository } = loadSource('apps/native/src/data/sqlite-repository.ts', {
+      './problem-bank-round': rounds,
       './problem-attempt-history': history,
     });
     const repository = Object.create(SqliteLocalRepository.prototype);
@@ -80,6 +82,7 @@ test('SQLite preserves a past mistake after passing, scoped to the requested cou
 test('browser progress reads historical failures without marking other courses or pending work', async () => {
   const { BrowserLocalRepository } = loadSource('apps/native/src/data/browser-repository.ts', {
     dexie: { default: class {} },
+    './problem-bank-round': rounds,
     './problem-attempt-history': history,
   });
   const repository = Object.create(BrowserLocalRepository.prototype);
@@ -100,11 +103,11 @@ test('browser progress reads historical failures without marking other courses o
     ]),
     problemProgress: table(['a', 'b', 'c'].map((problemId) => ({ problemId, status: 'passed' }))),
     problemAttempts: table([
-      { problemId: 'a', status: 'failed', result: null },
-      { problemId: 'a', status: 'passed', result: null },
-      { problemId: 'b', status: 'pending', result: null },
-      { problemId: 'b', status: 'passed', result: null },
-      { problemId: 'c', status: 'failed', result: null },
+      { problemId: 'a', status: 'failed', createdAt: 1, result: null },
+      { problemId: 'a', status: 'passed', createdAt: 2, result: { mistakeRoundId: 'retry' } },
+      { problemId: 'b', status: 'pending', createdAt: 1, result: null },
+      { problemId: 'b', status: 'passed', createdAt: 2, result: null },
+      { problemId: 'c', status: 'failed', createdAt: 1, result: null },
     ]),
   };
   const progress = await repository.listProblemProgress('course');

@@ -255,6 +255,7 @@ export const nativeProblemAttemptUploadSchema = z.object({
         run: z.enum(['public', 'secret']).optional(),
         /// 从课堂入口提交：这节课的 id。
         classSessionId: z.string().trim().min(1).max(200).optional(),
+        mistakeRoundId: z.string().uuid().optional(),
         progressSnapshot: notebookProblemProgressSnapshotSchema.nullable().optional(),
         parts: z
           .array(
@@ -374,6 +375,7 @@ export async function saveNativeProblemAttempts(
       answer: attempt.answer,
       result: {
         correct: attempt.event ? null : attempt.status === 'passed',
+        ...(attempt.mistakeRoundId ? { mistakeRoundId: attempt.mistakeRoundId } : {}),
         ...(attempt.event
           ? { event: attempt.event, progressSnapshot: attempt.progressSnapshot ?? null }
           : {}),

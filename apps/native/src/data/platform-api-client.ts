@@ -483,6 +483,7 @@ export function syncNativeMemories(payload: NativeMemorySnapshot): Promise<Nativ
 }
 
 export function gradeNativeCode(input: {
+  mistakeRoundId?: string;
   teacherPreview?: boolean;
   courseId: string;
   problemId: string;

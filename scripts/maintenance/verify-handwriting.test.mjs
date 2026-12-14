@@ -19,6 +19,24 @@ test('draft keys separate accounts, courses, problems and parts without delimite
   ].map((args) => ink.handwritingDraftKey(...args));
   assert.equal(new Set(keys).size, keys.length);
 });
+test('mistake handwriting is temporary and reset only touches that problem in this round', async () => {
+  const current = new Map();
+  const key = ink.handwritingDraftKey('account', 'course', 'problem');
+  const part = JSON.stringify([key, 'a']);
+  const other = ink.handwritingDraftKey('account', 'course', 'other');
+  for (const id of [key, part, other]) {
+    const draft = ink.createHandwritingDraft(id);
+    await ink.saveHandwritingDraft(draft, current);
+    assert.deepEqual(await ink.readHandwritingDraft(id, current), draft);
+    assert.notEqual(
+      (await ink.readHandwritingDraft(id, new Map())).activePageId,
+      draft.activePageId,
+    );
+  }
+  await ink.clearHandwritingDrafts(key, current);
+  assert.deepEqual([...current.keys()], [other]);
+});
+
 test('stroke coordinates stay inside the logical page, with bounded pressure', () => {
   assert.deepEqual(ink.inkPoint(-30, 1400, 0), { x: 0, y: 1200, pressure: 0.5 });
   assert.deepEqual(ink.inkPoint(500, 500, 2), { x: 500, y: 500, pressure: 1 });

@@ -41,6 +41,7 @@ export function useProblemStatuses(
   classSessionId?: string,
   problemIds?: string[],
   preview?: { listProblemProgress: () => LocalProblemProgress[] } | null,
+  freshRound = false,
 ) {
   const [statuses, setStatuses] = useState(() => {
     const initial = new Map<string, ProblemStatus>();
@@ -61,7 +62,9 @@ export function useProblemStatuses(
     return () => window.removeEventListener(PROGRESS_EVENT, bump);
   }, []);
   useEffect(() => {
-    if (preview) return;
+    // The practice page records submissions for this round in setStatuses.
+    // Bank progress notifications must not repopulate the sheet from earlier rounds.
+    if (preview || freshRound) return;
     let alive = true;
     void getLocalRepository()
       .then(async (repository) => {
@@ -93,7 +96,7 @@ export function useProblemStatuses(
     return () => {
       alive = false;
     };
-  }, [courseId, revision, tick, classSessionId, problemIds, preview]);
+  }, [courseId, revision, tick, classSessionId, problemIds, preview, freshRound]);
   return [statuses, setStatuses, mistakes, progressById] as const;
 }
 

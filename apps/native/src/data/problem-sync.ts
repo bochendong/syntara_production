@@ -200,6 +200,7 @@ function uploadOf(attempt: LocalProblemAttempt): NativeProblemAttemptUpload | nu
     id: attempt.id.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80),
     problemId: attempt.problemId,
     ...(typeof result.classSessionId === 'string' ? { classSessionId: result.classSessionId } : {}),
+    ...(typeof result.mistakeRoundId === 'string' ? { mistakeRoundId: result.mistakeRoundId } : {}),
     ...(event ? { event, progressSnapshot } : {}),
     status: attempt.status as NativeProblemAttemptUpload['status'],
     score: typeof attempt.score === 'number' ? Math.max(0, Math.min(1, attempt.score)) : null,

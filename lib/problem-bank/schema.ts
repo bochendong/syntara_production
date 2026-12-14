@@ -879,6 +879,7 @@ export const notebookProblemPartResultSchema = z.object({
 });
 
 export const notebookProblemAttemptResultSchema = z.object({
+  mistakeRoundId: z.string().uuid().optional(),
   event: z.enum(['solution_viewed', 'hidden_tests_viewed', 'answer_reset']).optional(),
   progressSnapshot: notebookProblemProgressSnapshotSchema.nullable().optional(),
   correct: z.boolean().nullable().optional(),

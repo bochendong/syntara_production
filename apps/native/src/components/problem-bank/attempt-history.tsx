@@ -376,6 +376,7 @@ export function AttemptHistory({
               <img src={marbleFor(event ? 'pending' : attempt.status)} alt="" />
               <span className="ah-title">
                 <strong>
+                  {attempt.result?.mistakeRoundId ? '错题重做 · ' : ''}
                   {event
                     ? (EVENT_TEXT[event] ?? event)
                     : `#${number} · ${STATUS_TEXT[attempt.status] ?? attempt.status}`}

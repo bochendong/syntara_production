@@ -1,6 +1,7 @@
 import { courseSeries, courseQuestionNumber, paperLabels } from '../data/problem-bank-filters';
 import { createTeacherPracticeStore } from '../data/teacher-practice-store';
 import { classroomDraftAccount, classroomProblemDocument } from '../data/classroom-practice-scope';
+import { editorAttempts } from '../data/practice-editor';
 import { createPracticeMilestones } from '../lib/practice-milestones';
 import {
   PracticeCelebration,
@@ -21,8 +22,13 @@ import {
 import { prepareHandwritingAnswers, prepareProblemHandwriting } from '../data/handwriting-answer';
 import { problemAttemptHasMistake } from '../data/problem-attempt-history';
 import { HandwritingAnswerInput } from './problem-bank/handwriting-answer-input';
+import { TemporaryInkContext } from './problem-bank/handwriting-document-input';
 import { bankResetTimes } from '../data/problem-bank-round';
-import { clearHandwritingDrafts, handwritingDraftKey } from '../data/handwriting-draft';
+import {
+  clearHandwritingDrafts,
+  handwritingDraftKey,
+  type TemporaryInk,
+} from '../data/handwriting-draft';
 import { visibleCodeTests } from '../../../../lib/problem-bank/visible-code-tests';
 import { fillBlankPrompt } from '../../../../lib/problem-bank/fill-blank-presentation';
 import { PhotoAnswerInput } from './problem-bank/photo-answer-input';
@@ -288,12 +294,12 @@ function useStackedPanes(): boolean {
   return stacked;
 }
 
-function latestPartState(document: LocalProblemDocument | null): {
+function latestPartState(attempts: LocalProblemDocument['attempts']): {
   answers: Record<string, LocalPartAnswer>;
   results: LocalPartResult[];
 } {
-  const latest = document?.attempts[0];
-  const graded = document?.attempts.find(
+  const latest = attempts[0];
+  const graded = attempts.find(
     (a) =>
       a.result?.event !== 'solution_viewed' &&
       a.result?.event !== 'hidden_tests_viewed' &&
@@ -379,6 +385,20 @@ export function ProblemPracticePage({
     [launch.teacherPreview, problems, teacherPracticeStore],
   );
   const [previewDraftScope] = useState(() => `teacher-preview:${crypto.randomUUID()}`);
+  // App keys each practice overlay by launch. Minimizing keeps the round, reopening starts a new one.
+  const [mistakeRoundId] = useState(() => (launch.freshRound ? crypto.randomUUID() : undefined));
+  const [temporaryInk] = useState<TemporaryInk | undefined>(() =>
+    mistakeRoundId ? new Map() : undefined,
+  );
+  const roundDrafts = useRef(
+    new Map<
+      string,
+      {
+        answer: LocalProblemAnswer;
+        parts: Record<string, LocalPartAnswer>;
+      }
+    >(),
+  );
   const [languageChoice, setLanguageChoice] = useState<ProblemContentLanguage | undefined>(
     launch.language,
   );
@@ -410,7 +430,7 @@ export function ProblemPracticePage({
   const draftRef = useRef<{ key: string; code: string; dirty: boolean } | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const saveDraft = useCallback(() => {
-    if (launch.teacherPreview) return;
+    if (launch.teacherPreview || mistakeRoundId) return;
     const draft = draftRef.current;
     if (!draft?.dirty) return;
     try {
@@ -420,7 +440,7 @@ export function ProblemPracticePage({
     } catch {
       setDraftError('代码草稿保存失败，请保留当前代码后重试。');
     }
-  }, [launch.teacherPreview]);
+  }, [launch.teacherPreview, mistakeRoundId]);
   useEffect(() => {
     window.addEventListener('pagehide', saveDraft);
     return () => window.removeEventListener('pagehide', saveDraft);
@@ -473,6 +493,7 @@ export function ProblemPracticePage({
     launch.classSessionId,
     orderedIds,
     previewStore,
+    launch.freshRound,
   );
   const [justGraded, setJustGraded] = useState<ProblemStatus | null>(null);
   const milestones = useRef(createPracticeMilestones());
@@ -488,6 +509,10 @@ export function ProblemPracticePage({
   const [submissionNotice, setSubmissionNotice] = useState<SubmissionFeedback | null>(null);
   const stackedPanes = useStackedPanes();
   const [partDrafts, setPartDrafts] = useState<Record<string, LocalPartAnswer>>({});
+  useEffect(() => {
+    if (mistakeRoundId && !loading && answer && document?.problem.id === currentId)
+      roundDrafts.current.set(currentId, { answer, parts: partDrafts });
+  }, [mistakeRoundId, loading, answer, document, currentId, partDrafts]);
   const [stemCollapsed, setStemCollapsed] = useState(true);
   const [paneRatio, setPaneRatio] = useState(readPaneRatio);
   const [resizing, setResizing] = useState(false);
@@ -525,9 +550,11 @@ export function ProblemPracticePage({
   const language =
     languageChoice ?? (canSwitchLanguage ? DEFAULT_PROBLEM_CONTENT_LANGUAGE : 'zh-CN');
   const resetAt = currentProblem && bankResetTimes(currentProblem.courseId)[currentProblem.id];
-  const draftScope = launch.teacherPreview
-    ? previewDraftScope
-    : (launch.classSessionId ?? (resetAt ? `bank-round-${resetAt}` : undefined));
+  const draftScope = mistakeRoundId
+    ? `mistake:${mistakeRoundId}`
+    : launch.teacherPreview
+      ? previewDraftScope
+      : (launch.classSessionId ?? (resetAt ? `bank-round-${resetAt}` : undefined));
   const [practiceAccount, setPracticeAccount] = useState<NativeDeviceUser | null>(null);
   useEffect(() => {
     let useInitialSession = true;
@@ -608,13 +635,14 @@ export function ProblemPracticePage({
   const codeContent = isCode ? asCodeContent(publicContent) : null;
   const usesWorksheetChecklist = publicContent.codePracticeMode === 'design-checklist';
   const structuredRacket = racketAnswerSpec(publicContent);
-  const structuredRacketDraftKey = currentProblem
-    ? problemCodeDraftKey(
-        classroomDraftAccount(accountStorageKey('syntara.racket-answer-draft.v1'), draftScope),
-        currentProblem.courseId,
-        currentProblem.id,
-      )
-    : '';
+  const structuredRacketDraftKey =
+    currentProblem && !mistakeRoundId
+      ? problemCodeDraftKey(
+          classroomDraftAccount(accountStorageKey('syntara.racket-answer-draft.v1'), draftScope),
+          currentProblem.courseId,
+          currentProblem.id,
+        )
+      : undefined;
   const codeLanguage = codeContent?.language ?? 'python';
   // 「记录」里代码的语言：分小问的大题取第一个代码小问的
   const historyCodeLanguage = isCode
@@ -668,7 +696,11 @@ export function ProblemPracticePage({
     () => (displayedProblem && isMultipart ? multipartParts(displayedProblem) : []),
     [displayedProblem, isMultipart],
   );
-  const savedParts = useMemo(() => latestPartState(document), [document]);
+  const attemptsForEditor = useMemo(
+    () => editorAttempts(document, mistakeRoundId),
+    [document, mistakeRoundId],
+  );
+  const savedParts = useMemo(() => latestPartState(attemptsForEditor), [attemptsForEditor]);
   const activePart =
     parts.find(
       (part) => partSelection?.problemId === currentId && part.label === partSelection.label,
@@ -894,11 +926,15 @@ export function ProblemPracticePage({
       nextDocument: LocalProblemDocument | null,
       expectedAnswer?: LocalProblemAnswer,
     ) => {
-      let next = restoreProblemAnswer(currentProblem, nextDocument?.attempts[0]?.answer);
+      const latest = editorAttempts(nextDocument, mistakeRoundId)[0];
+      let next =
+        roundDrafts.current.get(currentProblem.id)?.answer ??
+        restoreProblemAnswer(currentProblem, latest?.answer);
       if (next.kind === 'code') {
         try {
-          const draft = readProblemCodeDraftRecord(window.localStorage, draftKey);
-          if (draft && draft.savedAt >= (nextDocument?.attempts[0]?.createdAt ?? 0))
+          const draft =
+            !mistakeRoundId && readProblemCodeDraftRecord(window.localStorage, draftKey);
+          if (draft && draft.savedAt >= (latest?.createdAt ?? 0))
             next = { kind: 'code', code: draft.code };
         } catch {
           setDraftError('无法读取代码草稿，请检查本机存储是否可用。');
@@ -923,7 +959,7 @@ export function ProblemPracticePage({
     setSolutionSeen(false);
     setSolutionError(null);
     setSolutionNotice(null);
-    setPartDrafts({});
+    setPartDrafts(roundDrafts.current.get(currentProblem.id)?.parts ?? {});
     setStemCollapsed(true);
     setLoading(true);
     setError(null);
@@ -985,7 +1021,7 @@ export function ProblemPracticePage({
       snapshotSequence.current += 1;
       saveDraft();
     };
-  }, [currentProblem, saveDraft, launch.classSessionId, previewStore, draftScope]);
+  }, [currentProblem, saveDraft, launch.classSessionId, previewStore, draftScope, mistakeRoundId]);
 
   // Refresh history without replacing the learner's current answer or unsent draft.
   useEffect(() => {
@@ -1165,13 +1201,14 @@ export function ProblemPracticePage({
           const attemptId = pendingCodeSubmission(
             currentProblem.id,
             submittedAnswer.code.trim(),
-            launch.classSessionId,
+            mistakeRoundId ?? launch.classSessionId,
           );
           const reply = await gradeNativeCode({
             teacherPreview: launch.teacherPreview,
             courseId: currentProblem.courseId,
             problemId: currentProblem.id,
             attemptId,
+            mistakeRoundId,
             code: submittedAnswer.code,
             language,
             classSessionId: launch.classSessionId,
@@ -1311,6 +1348,7 @@ export function ProblemPracticePage({
                 score: grade.score,
                 feedback: grade.feedback,
                 result: {
+                  ...(mistakeRoundId ? { mistakeRoundId } : {}),
                   classSessionId: launch.classSessionId ?? null,
                   feedback: grade.feedback,
                   autoGraded: grade.autoGraded,
@@ -1327,7 +1365,11 @@ export function ProblemPracticePage({
                 },
               });
         if (serverCodeId)
-          clearPendingCodeSubmission(currentProblem.id, serverCodeId, launch.classSessionId);
+          clearPendingCodeSubmission(
+            currentProblem.id,
+            serverCodeId,
+            mistakeRoundId ?? launch.classSessionId,
+          );
         // Persist/sync even if the learner changed questions while grading.
         if (!previewStore && !serverCodeId && !codePreview)
           void queueProblemAttempt(
@@ -1368,6 +1410,7 @@ export function ProblemPracticePage({
     },
     [
       launch.freshRound,
+      mistakeRoundId,
       answer,
       currentProblem,
       finish,
@@ -1613,6 +1656,7 @@ export function ProblemPracticePage({
           score: overall.score,
           feedback: summary,
           result: {
+            ...(mistakeRoundId ? { mistakeRoundId } : {}),
             classSessionId: launch.classSessionId ?? null,
             feedback: summary,
             autoGraded: results.every((item) => item.status !== 'pending'),
@@ -1676,6 +1720,7 @@ export function ProblemPracticePage({
     },
     [
       launch.freshRound,
+      mistakeRoundId,
       currentProblem,
       displayedProblem,
       language,
@@ -1716,6 +1761,7 @@ export function ProblemPracticePage({
         problem,
         answer: preparedAnswer,
         progress: document?.progress ?? null,
+        mistakeRoundId,
         event,
         classSessionId: launch.classSessionId,
         at: Date.now(),
@@ -1732,13 +1778,15 @@ export function ProblemPracticePage({
         void syncAppMemories(repository, problem.courseId).catch(() => undefined);
       if (sequence !== snapshotSequence.current) return false;
       if (event === 'answer_reset') {
-        if (structuredRacket) window.localStorage.removeItem(structuredRacketDraftKey);
+        if (structuredRacket && structuredRacketDraftKey)
+          window.localStorage.removeItem(structuredRacketDraftKey);
         await clearHandwritingDrafts(
           handwritingDraftKey(
             classroomDraftAccount(accountStorageKey('syntara.handwriting.v1'), draftScope),
             problem.courseId,
             problem.id,
           ),
+          temporaryInk,
         );
         setHandwritingReset((value) => value + 1);
       }
@@ -1785,7 +1833,7 @@ export function ProblemPracticePage({
     answer: isMultipart
       ? ({ kind: 'parts', parts: { ...savedParts.answers, ...partDrafts } } as LocalProblemAnswer)
       : answer,
-    latestAttempt: document?.attempts[0],
+    latestAttempt: attemptsForEditor[0],
     runOutput: [debugResult.output, debugResult.error].filter(Boolean).join('\n'),
     solutionSeen,
     persistLearningAction,
@@ -1976,8 +2024,11 @@ export function ProblemPracticePage({
 
   const progressPresentation = PROGRESS_PRESENTATION[document?.progress?.status ?? ''];
   const ProgressIcon = progressPresentation?.icon ?? CircleDashed;
+  const lastSubmission = document?.attempts.find(
+    (item) => (item.kind === 'answer' || item.kind === 'submit') && !item.result?.event,
+  );
 
-  return (
+  const practice = (
     <section
       className="native-problem-practice"
       aria-label="本地做题器"
@@ -2040,9 +2091,10 @@ export function ProblemPracticePage({
                         number={launch.numbers?.[id] ?? index + 1}
                         status={statuses.get(id)}
                         previouslyIncorrect={
-                          mistakes.has(id) ||
-                          (document?.problem.id === id &&
-                            document.attempts.some(problemAttemptHasMistake))
+                          !mistakeRoundId &&
+                          (mistakes.has(id) ||
+                            (document?.problem.id === id &&
+                              document.attempts.some(problemAttemptHasMistake)))
                         }
                         current={id === currentId}
                         title={problemMap.get(id)?.title}
@@ -2517,14 +2569,17 @@ export function ProblemPracticePage({
                   ) : null}
                 </>
               )}
-              {document?.progress ? (
+              {document?.progress && !mistakeRoundId ? (
                 <p
                   className="native-problem-practice-progress-note"
                   data-status={document.progress.status}
                   role="status"
                 >
                   <ProgressIcon size={16} aria-hidden="true" />
-                  <strong>{progressPresentation?.label ?? '已作答'}</strong>
+                  <strong>
+                    {lastSubmission?.result?.mistakeRoundId ? '最近重做 · ' : ''}
+                    {progressPresentation?.label ?? '已作答'}
+                  </strong>
                   <span className="native-problem-practice-progress-count">
                     已作答 {document.progress.attemptedCount} 次
                   </span>
@@ -2931,7 +2986,7 @@ export function ProblemPracticePage({
                       value={answer.kind === 'table' ? answer : { text: answer.text }}
                       draftKey={structuredRacketDraftKey}
                       activePanel={rightTab === 'tests' ? 'tests' : 'code'}
-                      lastAttemptAt={document?.attempts[0]?.createdAt}
+                      lastAttemptAt={attemptsForEditor[0]?.createdAt}
                       disabled={loading || submitting || snapshotBusy}
                       onChange={(sourceCode, cells) => {
                         setFeedback(null);
@@ -2954,7 +3009,7 @@ export function ProblemPracticePage({
                       locale={language}
                       values={answer.cells}
                       results={
-                        document?.attempts.find((item) => Array.isArray(item.result?.cells))?.result
+                        attemptsForEditor.find((item) => Array.isArray(item.result?.cells))?.result
                           ?.cells as Array<{ key: string; correct: boolean }> | undefined
                       }
                       disabled={submitting}
@@ -3196,5 +3251,8 @@ export function ProblemPracticePage({
         />
       ) : null}
     </section>
+  );
+  return (
+    <TemporaryInkContext.Provider value={temporaryInk}>{practice}</TemporaryInkContext.Provider>
   );
 }

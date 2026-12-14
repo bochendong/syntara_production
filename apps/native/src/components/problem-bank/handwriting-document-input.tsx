@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { HandwritingPageDeleteConfirmation } from './handwriting-page-delete-confirmation';
@@ -11,6 +11,7 @@ import {
   saveHandwritingDraft,
   type HandwritingDocument,
   type HandwritingDraft,
+  type TemporaryInk,
   type HandwritingPage,
   type InkStroke,
 } from '../../data/handwriting-draft';
@@ -24,6 +25,7 @@ export type HandwritingPageEditorProps = {
   writing: boolean;
 };
 const EMPTY_REDO: InkStroke[] = [];
+export const TemporaryInkContext = createContext<TemporaryInk | undefined>(undefined);
 
 export function HandwritingDocumentInput({
   draftKey,
@@ -38,6 +40,7 @@ export function HandwritingDocumentInput({
   onHandwritingChange: (document: HandwritingDocument) => void;
   PageEditor: ComponentType<HandwritingPageEditorProps>;
 }) {
+  const temporaryInk = useContext(TemporaryInkContext);
   const [documentDraft, setDocumentDraft] = useState<HandwritingDraft | null>(null);
   const latest = useRef<HandwritingDraft | null>(null);
   const [redos, setRedos] = useState<Record<string, InkStroke[]>>({});
@@ -63,7 +66,7 @@ export function HandwritingDocumentInput({
   useEffect(() => {
     mounted.current = true;
     let cancelled = false;
-    void readHandwritingDraft(draftKey)
+    void readHandwritingDraft(draftKey, temporaryInk)
       .then((stored) => {
         if (cancelled) return;
         latest.current = stored;
@@ -78,7 +81,7 @@ export function HandwritingDocumentInput({
       cancelled = true;
       mounted.current = false;
     };
-  }, [draftKey, headerContainerId]);
+  }, [draftKey, headerContainerId, temporaryInk]);
   const save = (next: HandwritingDraft) => {
     const snapshot = structuredClone(next);
     latest.current = snapshot;
@@ -88,7 +91,7 @@ export function HandwritingDocumentInput({
       .catch(() => {})
       .then(async () => {
         try {
-          await saveHandwritingDraft(snapshot);
+          await saveHandwritingDraft(snapshot, temporaryInk);
         } catch {
           if (mounted.current) setError('本机草稿暂未保存，请先提交作答再离开。');
         }
