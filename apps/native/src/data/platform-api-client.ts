@@ -1,3 +1,4 @@
+import type { UsageInterval, UsageTrend } from '../../../../lib/usage-trend';
 import type { StudentQuestions, StudentChatPage } from '../../../../lib/student-chat-files';
 import type {
   BankComparison,
@@ -1087,6 +1088,15 @@ export async function isAdminAccount(): Promise<boolean> {
 /** 管理页总览。不是管理员会报 403。 */
 export function getAdminOverview(): Promise<AdminOverview> {
   return invokeQuery('native_get_admin', {});
+}
+
+export async function getAdminUsageTrend(interval: UsageInterval, offset: number) {
+  const { trend } = await invokeQuery<{ trend?: UsageTrend }>('native_get_admin', {
+    trend: interval,
+    offset,
+  });
+  if (!trend) throw new Error('用量趋势暂不可用。');
+  return trend;
 }
 
 export async function getAdminWeekUsage(usageWeek: string): Promise<AdminUsage> {

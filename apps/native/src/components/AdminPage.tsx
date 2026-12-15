@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Gauge, RefreshCw, Search } from 'lucide-react';
 
+import { UsageTrendPanel } from '../../../../components/usage-trend';
 import { getCloudUsageWeekWindow } from '../../../../lib/cloud-usage-week';
 import { nativeAccountAvatarUrl, resolveNativeCourseAvatar } from '../assets';
 import {
   getAdminOverview,
   getAdminUserCourses,
   getAdminWeekUsage,
+  getAdminUsageTrend,
   saveAdminLlm,
   searchAdminUsers,
   setAdminGlobalLimit,
@@ -624,11 +626,11 @@ function UsersTab({
 }
 
 function UsageMeter({ used, limit, label }: { used: number; limit: number | null; label: string }) {
-  const ratio = limit ? Math.min(1, used / limit) : 0;
-  const tone = !limit ? 'none' : ratio >= 1 ? 'full' : ratio >= 0.8 ? 'high' : 'ok';
+  const ratio = limit == null ? 0 : limit === 0 ? 1 : Math.min(1, used / limit);
+  const tone = limit == null ? 'none' : ratio >= 1 ? 'full' : ratio >= 0.8 ? 'high' : 'ok';
   return (
     <span className={`ap-meter is-${tone}`} aria-label={label}>
-      <span style={{ width: `${Math.max(limit ? 4 : 0, ratio * 100)}%` }} />
+      <span style={{ width: `${ratio * 100}%` }} />
     </span>
   );
 }
@@ -924,6 +926,36 @@ function UserRow({
   );
 }
 
+function WeeklyMetric({
+  label,
+  used,
+  limit,
+  format,
+}: {
+  label: string;
+  used: number;
+  limit: number | null;
+  format: (amount: number) => string;
+}) {
+  const percent =
+    limit == null
+      ? '未设上限'
+      : limit === 0 || used >= limit
+        ? '已达上限'
+        : '已用 ' + Math.floor((100 * used) / limit) + '%';
+  return (
+    <div className="ap-week-metric">
+      <small>{label}</small>
+      <strong>{format(used)}</strong>
+      <p>
+        {limit != null && <>上限 {format(limit)} · </>}
+        {percent}
+      </p>
+      {limit != null && <UsageMeter used={used} limit={limit} label={label} />}
+    </div>
+  );
+}
+
 function HistoricalUsage({ week }: { week: string }) {
   const [usage, setUsage] = useState<AdminUsage | null>(null);
   const [error, setError] = useState('');
@@ -1014,6 +1046,8 @@ function UsageTab({
 
   return (
     <>
+      <UsageTrendPanel title="全站用量趋势" load={getAdminUsageTrend} revision={refreshKey} />
+      <p className="phone-group-title ap-week-title">每周用量与额度</p>
       <div className="ap-usage-hero">
         <div className="ap-usage-navigation" role="group" aria-label="用量统计周">
           <button
@@ -1025,7 +1059,8 @@ function UsageTab({
             <ChevronLeft size={16} aria-hidden />
           </button>
           <span aria-live="polite">
-            {startDate} 至 {endDate}（UTC）
+            {startDate} –{' '}
+            {startDate.slice(0, 4) === endDate.slice(0, 4) ? endDate.slice(5) : endDate} · UTC
           </span>
           <button
             type="button"
@@ -1040,23 +1075,32 @@ function UsageTab({
             <button type="button" className="ap-usage-reset" onClick={() => setWeek(null)}>
               回到本周
             </button>
-          ) : null}
+          ) : (
+            <span className="ap-usage-reset">{resetDay}重置</span>
+          )}
         </div>
         {week ? (
           <HistoricalUsage key={`${week}:${refreshKey}`} week={week} />
         ) : (
           <>
-            <div>
-              <small>本周全站</small>
-              <strong>{money(usage.estimatedCostUsd)}</strong>
-              <p>
-                {usage.requestCount} 次请求
-                {activeCost != null ? ` · 上限 ${money(activeCost)}` : ''}
-                {activeRequests != null ? ` / ${activeRequests} 次` : ''}
-              </p>
-            </div>
-            <span className="ap-usage-reset">{resetDay}重置</span>
-            <UsageMeter used={usage.estimatedCostUsd} limit={activeCost} label="本周全站成本" />
+            <WeeklyMetric
+              label="本周全站成本"
+              used={usage.estimatedCostUsd}
+              limit={activeCost}
+              format={(value) =>
+                '$' +
+                value.toLocaleString('zh-CN', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })
+              }
+            />
+            <WeeklyMetric
+              label="本周请求次数"
+              used={usage.requestCount}
+              limit={activeRequests}
+              format={(value) => value.toLocaleString('zh-CN')}
+            />
           </>
         )}
       </div>

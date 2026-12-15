@@ -984,34 +984,48 @@
   );
 }
 
+.ap-week-title {
+  margin-top: 22px;
+}
 .ap-usage-hero {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 14px 12px;
   margin-bottom: 22px;
   border: 1px solid rgb(255 255 255 / 90%);
   border-radius: var(--radius-lg);
-  padding: 20px 22px;
-  background:
-    radial-gradient(circle at 10% 0%, rgb(var(--marble-green-rgb) / 26%), transparent 55%),
-    radial-gradient(circle at 100% 100%, rgb(var(--marble-amber-rgb) / 22%), transparent 50%),
-    rgb(255 255 255 / 78%);
+  padding: clamp(14px, 3vw, 24px);
+  background: linear-gradient(135deg, #fff, #f2f8ff);
   box-shadow:
-    inset 0 1px 0 #fff,
-    0 10px 30px rgb(15 23 42 / 6%);
+    0 6px 26px #1639650a,
+    0 0 0 1px #173a6b0e;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-usage-hero [role='status'] {
+  grid-column: 1/-1;
+}
+.ap-week-metric {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+.ap-week-metric p {
+  padding-bottom: 10px;
 }
 
 .ap-usage-hero small {
   color: var(--ap-muted);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.02em;
 }
 
 .ap-usage-hero strong {
   display: block;
-  font-size: 34px;
+  font-size: clamp(20px, 3vw, 28px);
   font-weight: 750;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -1024,8 +1038,8 @@
 }
 
 .ap-usage-hero .ap-meter {
-  grid-column: 1 / -1;
-  height: 14px;
+  margin-top: auto;
+  height: 8px;
 }
 
 .ap-usage-navigation {
@@ -1033,7 +1047,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   color: var(--ap-muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -1041,8 +1055,8 @@
 
 .ap-usage-navigation .ap-icon-button {
   margin: 0;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
 }
 
 .ap-usage-navigation .ap-icon-button:disabled {
@@ -1055,6 +1069,7 @@ button.ap-usage-reset {
 }
 
 .ap-usage-reset {
+  margin-left: auto;
   border-radius: 999px;
   padding: 4px 10px;
   background: rgb(255 255 255 / 80%);

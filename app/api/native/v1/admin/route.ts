@@ -1,3 +1,5 @@
+import { parseTrendQuery } from '@/lib/usage-trend';
+import { readUsageTrend } from '@/lib/server/usage-trend';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -82,6 +84,13 @@ export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams;
   try {
     if (query.get('check')) return publicApiSuccess(requestId, { admin: true });
+    if (query.has('trend')) {
+      const trend = parseTrendQuery(query);
+      if (!trend) return publicApiError(requestId, 400, 'invalid_request', '无效的统计区间。');
+      return publicApiSuccess(requestId, {
+        trend: await readUsageTrend(admin.prisma, { kind: 'cloud' }, trend),
+      });
+    }
     const usageWeek = query.get('usageWeek');
     if (usageWeek !== null) {
       const period = parseCloudUsageWeek(usageWeek);

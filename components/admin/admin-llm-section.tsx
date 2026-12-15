@@ -7,6 +7,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { UsageContentDialog } from '@/components/admin/usage-content-dialog';
 import { Button } from '@/components/ui/button';
 import { getCloudUsageWeekWindow, parseCloudUsageWeek } from '@/lib/cloud-usage-week';
+import { UsageTrendPanel } from '@/components/usage-trend';
+import type { UsageInterval, UsageTrend } from '@/lib/usage-trend';
 import { backendJson } from '@/lib/utils/backend-api';
 import { formatUsdLabel } from '@/lib/utils/credits';
 
@@ -34,6 +36,13 @@ type LLMUsageResponse = {
   pagination: { page: number; pageSize: number; total: number; totalPages: number };
 };
 
+async function loadTrend(interval: UsageInterval, offset: number) {
+  const { trend } = await backendJson<{ trend: UsageTrend }>(
+    `/api/admin/llm-usage?trend=${interval}&offset=${offset}`,
+  );
+  return trend;
+}
+
 function formatNumber(value: number) {
   return new Intl.NumberFormat('zh-CN').format(value);
 }
@@ -54,7 +63,9 @@ export function AdminLLMSection() {
 
   return (
     <div className="space-y-6">
+      <UsageTrendPanel title="全站模型趋势" load={loadTrend} />
       <div className="space-y-2">
+        <h2 className="text-base font-semibold">明细时间范围</h2>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-wrap gap-2" role="group" aria-label="用量时间范围">
             {choices.map(({ label, value }) => (
