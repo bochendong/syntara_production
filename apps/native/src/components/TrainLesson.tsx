@@ -4,8 +4,8 @@ import { PaperInk, InkRegion } from './PaperInk';
 import { inkFrames } from '../data/paper-ink';
 import { slopes, type Graph } from '../data/teaching';
 import { MathText } from './LessonBlock';
-import bridge from '../../../../artifacts/living-handout/viaduct.png?url';
-import engine from '../../../../artifacts/living-handout/engine.png?url';
+import bridge from '../assets/handouts/viaduct.png?url';
+import engine from '../assets/handouts/engine.png?url';
 import './paper.css';
 
 type Scene = NonNullable<Graph['motion']>;
