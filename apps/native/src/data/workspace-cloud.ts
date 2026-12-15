@@ -19,27 +19,35 @@ import {
 type Local = Details & { id: string; scope: string };
 type Identity = { accountId: string; courseId: string };
 type Listing = { items: RemoteFile[]; canManageHandouts: boolean };
+type VideoInput = { question: string; reply: string; mode?: 'motion' | 'quick' };
+type VideoResult = { title: string; seconds: number; dataBase64: string };
+type Movie = VideoInput & { action: 'chatVideo' };
 type Write = Ref & {
   expectedRevision: number;
+  action?: never;
   deleted?: true;
   metadata?: Details;
   dataBase64?: string;
 };
 type Cloud = {
+  video: (input: VideoInput) => Promise<VideoResult>;
   list: () => Promise<Listing>;
   download: (ref: Ref) => Promise<{ item: RemoteFile; dataBase64: string }>;
   write: (payload: Write) => Promise<{ item: RemoteFile }>;
 };
 
 function connection(identity: Identity, signal: AbortSignal): Cloud {
-  async function request<T>(ref?: Ref, write?: Write): Promise<T> {
+  async function request<T>(ref?: Ref, write?: Write | Movie): Promise<T> {
     signal.throwIfAborted();
     const query = { ...identity, ...ref };
     const payload = { ...identity, ...write };
     if (browserApp) {
       if (browserAccountId() !== identity.accountId) throw Error('账号已切换');
       const path = '/api/native/v1/workspace-files';
-      const timeout = AbortSignal.timeout(90_000);
+      const timeout =
+        write?.action === 'chatVideo'
+          ? AbortSignal.any([signal, AbortSignal.timeout(write.mode === 'quick' ? 164000 : 360000)])
+          : AbortSignal.timeout(90_000);
       return write
         ? browserRequest(path, {
             signal: timeout,
@@ -64,10 +72,22 @@ function connection(identity: Identity, signal: AbortSignal): Cloud {
     return unwrapPlatformEnvelope(result);
   }
   return {
+    video: (input) => request(undefined, { ...input, action: 'chatVideo' }),
     list: () => request(),
     download: (ref) => request(ref),
     write: (payload) => request(undefined, payload),
   };
+}
+
+export async function requestChatVideo(scope: string, input: VideoInput, signal: AbortSignal) {
+  const [accountId, courseId] = JSON.parse(scope);
+  if (!accountId || !courseId) throw Error('请登录后再生成视频。');
+  const result = await connection({ accountId, courseId }, signal).video(input);
+  signal.throwIfAborted();
+  if (!result?.dataBase64 || result.dataBase64.length > 13e6) throw Error('视频数据不完整。');
+  const bytes = Uint8Array.from(atob(result.dataBase64), (c) => c.charCodeAt(0));
+  if (String.fromCharCode(...bytes.slice(4, 8)) !== 'ftyp') throw Error('视频格式无效。');
+  return { blob: new Blob([bytes], { type: 'video/mp4' }), title: result.title };
 }
 
 function base64(bytes: ArrayBuffer) {

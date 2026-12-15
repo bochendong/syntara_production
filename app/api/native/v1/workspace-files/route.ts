@@ -8,6 +8,7 @@ import {
   requireNativePlatformApi,
 } from '@/lib/server/public-api';
 import {
+  authorizeChatVideo,
   readWorkspaceFiles,
   writeWorkspaceFile,
   WorkspaceApiError,
@@ -15,6 +16,7 @@ import {
 } from '@/lib/server/native-workspace-files';
 
 export const runtime = 'nodejs';
+export const maxDuration = 360;
 
 async function readBody(request: NextRequest) {
   const tooLarge = new WorkspaceApiError(413, '请上传不超过 25 MB 的文件。');
@@ -49,6 +51,24 @@ async function handle(request: NextRequest) {
   try {
     const db = getOptionalPrisma();
     if (db) {
+      const body = request.method === 'POST' ? await readBody(request) : null;
+      if (body?.action === 'chatVideo') {
+        const { courseId, input } = await authorizeChatVideo(db, principal.userId, body);
+        const { generateChatVideo, MovieUnavailable } = await import('@/lib/server/chat-video');
+        try {
+          const result = await generateChatVideo(input, principal.userId, courseId, request.signal);
+          return publicApiSuccess(requestId, result, {
+            headers: { 'Cache-Control': 'private, no-store' },
+          });
+        } catch (error) {
+          return publicApiError(
+            requestId,
+            502,
+            'generation_failed',
+            error instanceof MovieUnavailable ? error.message : '视频讲解未能完成，请稍后重试。',
+          );
+        }
+      }
       const result =
         request.method === 'GET'
           ? await readWorkspaceFiles(
@@ -56,7 +76,7 @@ async function handle(request: NextRequest) {
               principal.userId,
               Object.fromEntries(request.nextUrl.searchParams),
             )
-          : await writeWorkspaceFile(db, principal.userId, await readBody(request));
+          : await writeWorkspaceFile(db, principal.userId, body);
       return publicApiSuccess(requestId, result, {
         headers: { 'Cache-Control': 'private, no-store' },
       });

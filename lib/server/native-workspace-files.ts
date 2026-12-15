@@ -118,6 +118,27 @@ async function access(db: PrismaClient, userId: string, input: z.infer<typeof sc
   return user.role === 'TEACHER' && grant.role === 'owner';
 }
 
+const chatVideo = scope
+  .extend({
+    action: z.literal('chatVideo'),
+    mode: z.enum(['quick', 'motion']).optional(),
+    question: z.string().trim().min(1).max(4000),
+    reply: z.string().trim().min(1).max(20000),
+  })
+  .strict();
+
+export async function authorizeChatVideo(db: PrismaClient, userId: string, body: unknown) {
+  const parsed = chatVideo.safeParse(body);
+  if (!parsed.success) invalid();
+  // General chat is account-scoped. Course chat additionally requires active course access.
+  await access(db, userId, parsed.data);
+  const { courseId, question, reply, mode } = parsed.data;
+  return {
+    courseId: courseId === generalChat ? null : courseId,
+    input: { question, reply, ...(mode ? { mode } : {}) },
+  };
+}
+
 function identity({ bucket, courseId: scopeId, accountId, id }: z.infer<typeof target>) {
   const courseId = scopeId === generalChat ? null : scopeId;
   if (

@@ -1,0 +1,84 @@
+.chat-film-entry,
+.chat-film-entry button,
+.chat-film-entry span,
+.chat-film figcaption,
+.chat-film a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chat-film-entry {
+  margin: 8px 0;
+  flex-wrap: wrap;
+  color: #596d87;
+  font: 13px/1.6 system-ui;
+}
+.chat-film-entry button,
+.chat-film a {
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  padding: 5px 8px;
+  cursor: pointer;
+  color: #285a88;
+  font: inherit;
+}
+.chat-film-entry button:hover,
+.chat-film a:hover {
+  background: #edf4fa;
+}
+.chat-film-entry [role='status'] svg {
+  animation: film-wait 2s linear infinite;
+}
+@keyframes film-wait {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.chat-film {
+  max-width: 680px;
+  margin: 14px 0 10px;
+  overflow: hidden;
+  border: 1px solid #dbe4ef;
+  border-radius: 12px;
+  background: white;
+}
+.chat-film video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #0b192f;
+}
+.chat-film figcaption {
+  padding: 8px 12px;
+  color: #1c3148;
+  font: 14px/1.5 system-ui;
+}
+.chat-film figcaption strong {
+  overflow-wrap: anywhere;
+}
+.chat-film figcaption span {
+  color: #697a91;
+  font-size: 12px;
+  white-space: nowrap;
+  margin-left: auto;
+}
+.chat-film-entry small {
+  color: #a13333;
+}
+
+.chat-film .chat-film-entry {
+  padding: 0 12px 6px;
+}
+.chat-film-entry .chat-film-note {
+  flex-basis: 100%;
+  margin-bottom: 4px;
+}
+.chat-film-entry .chat-film-create {
+  background: #205484;
+  color: #fff;
+  padding: 7px 12px;
+}
+.chat-film-entry .chat-film-create:hover {
+  background: #183f68;
+}

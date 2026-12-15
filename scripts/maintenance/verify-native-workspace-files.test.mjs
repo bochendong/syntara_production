@@ -6,9 +6,8 @@ import { createJiti } from 'jiti';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const jiti = createJiti(import.meta.url, { alias: { '@': root } });
-const { readWorkspaceFiles, writeWorkspaceFile, WorkspaceApiError } = await jiti.import(
-  '../../lib/server/native-workspace-files.ts',
-);
+const { readWorkspaceFiles, writeWorkspaceFile, WorkspaceApiError, authorizeChatVideo } =
+  await jiti.import('../../lib/server/native-workspace-files.ts');
 
 // Exercise the real course access repository against disposable fixtures. No real users or DB.
 function fixture() {
@@ -282,4 +281,35 @@ test('general chat only allows personal attachments and never shares course list
   await write('alice', { ...general, ...ref, expectedRevision: 1, deleted: true });
   assert.equal((await read('alice', ref)).dataBase64, 'QQ==');
   assert.equal((await read('stranger', { ...ref, ...general })).dataBase64, dataBase64);
+});
+
+test('course chat videos allow enrolled readers without granting publishing rights', async () => {
+  const { db } = fixture();
+  const grant = (user, overrides = {}) =>
+    authorizeChatVideo(db, user, {
+      accountId: user,
+      courseId: 'course',
+      action: 'chatVideo',
+      question: 'Q',
+      reply: 'A',
+      ...overrides,
+    });
+  assert.deepEqual(await grant('alice'), {
+    courseId: 'course',
+    input: { question: 'Q', reply: 'A' },
+  });
+  for (const user of ['inactive', 'unknown']) await rejected(grant(user), 403);
+  await rejected(grant('alice', { accountId: 'teacher' }), 403);
+  const general = { courseId: '__general_chat__' };
+  assert.deepEqual(await grant('unknown', general), {
+    courseId: null,
+    input: { question: 'Q', reply: 'A' },
+  });
+  await rejected(grant('inactive', general), 403);
+  await rejected(grant('alice', { ...general, accountId: 'bob' }), 403);
+  assert.equal((await grant('alice', { mode: 'motion' })).input.mode, 'motion');
+  await rejected(grant('alice', { mode: 'script' }), 400);
+  await rejected(grant('alice', { mode: 'motion', program: 'external' }), 400);
+  await rejected(grant('alice', { dataBase64: 'hidden' }), 400);
+  await rejected(grant('alice', { reply: 'a'.repeat(20001) }), 400);
 });

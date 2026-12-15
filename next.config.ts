@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // makes localhost substantially slower than production.
   reactStrictMode: false,
   transpilePackages: ['mathml2omml', 'pptxgenjs'],
-  serverExternalPackages: ['@napi-rs/canvas', 'pyodide'],
+  serverExternalPackages: ['@napi-rs/canvas', 'pyodide', 'quickjs-emscripten', '@mathjax/src'],
   webpack(config, { isServer, webpack }) {
     if (!isServer) {
       config.plugins.push(

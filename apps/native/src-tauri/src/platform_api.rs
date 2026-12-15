@@ -1027,7 +1027,14 @@ pub async fn native_get_workspace_files(request: PlatformQueryRequest) -> Result
 
 #[tauri::command]
 pub async fn native_sync_workspace_file(request: PlatformJsonRequest) -> Result<Value, String> {
-    post_json(WORKSPACE_FILES_PATH, &request, DEFAULT_TIMEOUT).await
+    let timeout = if request.payload.get("action").and_then(Value::as_str) == Some("chatVideo")
+        && request.payload.get("mode").and_then(Value::as_str) != Some("quick")
+    {
+        Duration::from_secs(365)
+    } else {
+        DEFAULT_TIMEOUT
+    };
+    post_json(WORKSPACE_FILES_PATH, &request, timeout).await
 }
 
 #[tauri::command]

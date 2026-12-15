@@ -36,7 +36,7 @@ function getProxyUrl(): string | undefined {
 let cachedAgent: ProxyAgent | null = null;
 let cachedProxyUrl: string | undefined;
 
-function getProxyAgent(): ProxyAgent | undefined {
+export function getProxyAgent(): ProxyAgent | undefined {
   const proxyUrl = getProxyUrl();
   if (!proxyUrl) return undefined;
 

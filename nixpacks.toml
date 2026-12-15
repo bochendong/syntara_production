@@ -8,7 +8,8 @@ PLTADDONDIR = "/app/.racket"
 [phases.setup]
 # "..." keeps the packages Nixpacks detects (Node, pnpm). The full Racket
 # distribution includes htdp-lib (teaching languages, check-expect).
-nixPkgs = ["...", "racket"]
+nixPkgs = ["...", "racket", "ffmpeg-full"]
+aptPkgs = ["...", "fonts-noto-cjk"]
 
 [phases.racket]
 dependsOn = ["setup"]

@@ -1,4 +1,5 @@
 import { savePractice, saveSubmittedFiles, forgetChatFiles } from '../data/chat-temporary-files';
+import { ChatVideo } from './ChatVideo';
 import { GeneralFiles } from './GeneralFiles';
 import {
   ChatInteraction,
@@ -479,7 +480,7 @@ export function GeneralChatWorkspace({
             </div>
           ) : (
             <div className="message-stream general-message-stream">
-              {messages.map((message) => (
+              {messages.map((message, index) => (
                 <article
                   key={message.id}
                   className={`general-message general-message-${message.role}`}
@@ -498,6 +499,20 @@ export function GeneralChatWorkspace({
                   >
                     <ChatRichText text={message.text} />
                   </ChatInteraction.Provider>
+                  {fileScope &&
+                  message.role === 'assistant' &&
+                  message.text.trim() &&
+                  messages[index - 1]?.role === 'user' &&
+                  messages[index - 1].text.trim() ? (
+                    <ChatVideo
+                      key={JSON.stringify([fileScope, message.id])}
+                      scope={fileScope}
+                      messageId={message.id}
+                      question={messages[index - 1].text}
+                      reply={message.text}
+                      available={!loading && pendingSave?.message.id !== message.id}
+                    />
+                  ) : null}
                 </article>
               ))}
               {busy || streaming ? (

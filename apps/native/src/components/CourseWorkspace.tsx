@@ -1,3 +1,4 @@
+import { ChatVideo } from './ChatVideo';
 import { StudyContext, useStudySession, type StudyOptions } from './chat-rich/StudyWorkspace';
 import {
   ChatInteraction,
@@ -6499,7 +6500,7 @@ export function CourseWorkspace({
                   // 已经点过生成（进行中或失败）的，卡片留着，好看进度或重试。
                   const showLectureCard =
                     miniLectureGeneration.status !== 'idle' ||
-                    isLectureEligibleMessage(message, askedBy);
+                    (isLectureEligibleMessage(message, askedBy) && !/视频|video/i.test(askedBy));
                   const nonLectureActions = (message.metadata?.learningActions ?? []).filter(
                     (action) =>
                       (agentAccess !== 'read' ||
@@ -6583,6 +6584,20 @@ export function CourseWorkspace({
                                 ? (action) => void executeLearningAction(message, action, true)
                                 : undefined
                             }
+                          />
+                        ) : null}
+                        {accountId &&
+                        message.role === 'assistant' &&
+                        !message.id.startsWith('stream-') &&
+                        askedBy.trim() &&
+                        message.text.trim() ? (
+                          <ChatVideo
+                            key={JSON.stringify([wordScope, message.id])}
+                            scope={wordScope}
+                            messageId={message.id}
+                            question={askedBy}
+                            reply={message.text}
+                            available={chatAvailable}
                           />
                         ) : null}
                         {miniLecture ? (
