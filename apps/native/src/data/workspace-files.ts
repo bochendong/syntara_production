@@ -11,17 +11,20 @@ import {
 } from '../lib/course-files';
 
 type DocumentInfo = { id: string; name: string; savedAt: number };
-export type WorkspaceRecord = DocumentInfo & { folder: CourseFolder; kind: WorkspaceFileKind };
+type HandoutState = { draft?: true; templated?: true; activities?: string };
+export type WorkspaceRecord = DocumentInfo &
+  HandoutState & { folder: CourseFolder; kind: WorkspaceFileKind };
 // Neither field is indexed. Legacy records without a kind are Word documents.
-type Metadata = DocumentInfo & {
-  scope: string;
-  folder?: CourseFolder;
-  kind?: WorkspaceFileKind;
-  localHandout?: boolean;
-  sharedHandout?: boolean;
-  byteLength?: number;
-  mimeType?: string;
-};
+type Metadata = DocumentInfo &
+  HandoutState & {
+    scope: string;
+    folder?: CourseFolder;
+    kind?: WorkspaceFileKind;
+    localHandout?: boolean;
+    sharedHandout?: boolean;
+    byteLength?: number;
+    mimeType?: string;
+  };
 type Content = { scope: string; id: string; bytes: ArrayBuffer };
 type DocumentKey = [string, string];
 
@@ -44,17 +47,25 @@ const type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 function storedFolder(row: Metadata): CourseFolder {
   return row.sharedHandout && row.folder === '讲义' ? '讲义' : personalFolder(row.folder);
 }
-export async function listWorkspaceFiles(scope: string): Promise<WorkspaceRecord[]> {
+export async function listWorkspaceFiles(
+  scope: string,
+  includeDrafts = false,
+): Promise<WorkspaceRecord[]> {
   const rows = await files.where('scope').equals(scope).reverse().sortBy('savedAt');
-  return rows.map((row) => ({
-    ...row,
-    kind: row.kind ?? 'doc',
-    folder: storedFolder(row),
-  }));
+  return rows
+    .filter((row) => includeDrafts || !row.draft)
+    .map((row) => ({
+      ...row,
+      kind: row.kind ?? 'doc',
+      folder: storedFolder(row),
+    }));
 }
 export async function getWorkspaceFolder(scope: string, id: string): Promise<CourseFolder | null> {
+  return (await workspaceLocation(scope, id))?.folder ?? null;
+}
+export async function workspaceLocation(scope: string, id: string) {
   const row = await files.get([scope, id]);
-  return row ? storedFolder(row) : null;
+  return row ? { folder: storedFolder(row), draft: !!row.draft } : null;
 }
 // Compare and insert in the same write transaction so simultaneous imports cannot
 // both win. Legacy files without byteLength are compared directly on first use.
@@ -64,13 +75,13 @@ export async function importWorkspaceFile(
   folder: CourseFolder,
   kind: Exclude<WorkspaceFileKind, 'ink'>,
   path: string[] = [],
-  publishHandout = false,
+  handout?: { canManage: boolean; templated?: boolean; activities?: string; revision?: boolean },
 ) {
   const bytes = await file.arrayBuffer();
   const incoming = new Uint8Array(bytes);
   return database.transaction('rw', files, content, directories, async () => {
     if (folder === '讲义') {
-      if (!publishHandout || path.length)
+      if (!handout?.canManage || path.length)
         throw new WorkspaceError('讲义只支持课程老师或管理员上传。');
     } else {
       await checkFolder(scope, folder);
@@ -91,6 +102,7 @@ export async function importWorkspaceFile(
       }
     }
     for (const row of await files.where('scope').equals(scope).toArray()) {
+      if (handout?.revision && !row.draft) continue;
       if (storedFolder(row) !== folder || (row.kind ?? 'doc') !== kind) continue;
       if (row.byteLength !== undefined && row.byteLength !== bytes.byteLength) continue;
       const existing = await content.get([scope, row.id]);
@@ -107,6 +119,13 @@ export async function importWorkspaceFile(
       scope,
       id,
       name: file.name,
+      ...(folder === '讲义'
+        ? {
+            draft: true as const,
+            ...(handout?.activities ? { activities: handout.activities } : {}),
+            ...(handout?.templated ? { templated: true as const } : {}),
+          }
+        : {}),
       mimeType:
         file.type ||
         (kind === 'text' ? 'text/plain' : kind === 'pdf' ? 'application/pdf' : undefined),
@@ -128,12 +147,17 @@ export async function saveWorkspaceFile(
   blob: Blob,
   folder: CourseFolder,
   kind: WorkspaceFileKind = 'doc',
+  edit?: { expected: number; activities?: string },
 ) {
   const bytes = await blob.arrayBuffer();
-  await database.transaction('rw', files, content, directories, async () => {
+  return database.transaction('rw', files, content, directories, async () => {
     if (id.startsWith('handout:') && folder !== '讲义')
       throw new WorkspaceError('请制作个人副本。');
     const old = await files.get([scope, id]);
+    if (edit && (!old?.draft || old.savedAt !== edit.expected))
+      throw new WorkspaceError('稿件已变化，请重新打开后再编辑。');
+    const activities = edit ? edit.activities : old?.activities;
+    const savedAt = Math.max(Date.now(), (old?.savedAt ?? 0) + 1);
     if (folder === '讲义') {
       if (kind !== 'doc' || !old || storedFolder(old) !== '讲义' || old.kind !== 'doc')
         throw new WorkspaceError('讲义只支持上传文件。');
@@ -145,11 +169,15 @@ export async function saveWorkspaceFile(
       name,
       folder,
       kind,
+      ...(activities ? { activities } : {}),
+      ...(old?.draft ? { draft: true as const } : {}),
+      ...(old?.templated ? { templated: true as const } : {}),
       localHandout: folder === '讲义',
       sharedHandout: folder === '讲义',
       byteLength: bytes.byteLength,
-      savedAt: Math.max(Date.now(), (old?.savedAt ?? 0) + 1),
+      savedAt,
     });
+    return savedAt;
   });
 }
 export async function loadWorkspaceFile(scope: string, id: string, expected?: number) {
@@ -203,15 +231,15 @@ export async function listWorkspaceFolders(scope: string): Promise<LocalFolder[]
   return rows.map((row) => ({ ...row, parent: personalFolder(row.parent) }));
 }
 
-export function readDirectory(scope: string) {
+export function readDirectory(scope: string, includeDrafts = false) {
   return database.transaction('r', files, directories, async () => ({
-    documents: await listWorkspaceFiles(scope),
+    documents: await listWorkspaceFiles(scope, includeDrafts),
     folders: await listWorkspaceFolders(scope),
   }));
 }
 
-export function watchDirectory(scope: string) {
-  return liveQuery(() => readDirectory(scope));
+export function watchDirectory(scope: string, includeDrafts = false) {
+  return liveQuery(() => readDirectory(scope, includeDrafts));
 }
 
 export class WorkspaceError extends Error {}

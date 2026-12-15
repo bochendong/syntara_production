@@ -8,6 +8,7 @@ export interface InteractionTurn {
 }
 
 export interface ChatInteractionActions {
+  insertLesson?: (activity: import('../../data/teaching').TeachingActivity) => void;
   archiveInk?: (page: import('../../data/handwriting-draft').HandwritingPage) => void;
   report: (summary: string) => void;
   ask?: (prompt: string, image?: PendingChatImage) => void;

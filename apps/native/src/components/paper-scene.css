@@ -1,0 +1,84 @@
+.ps-sheet {
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
+  width: 100%;
+  margin: 10px 0;
+  color: #172942;
+}
+.ps-sheet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ps-sheet > input,
+.ps-sheet > label,
+.ps-sheet > .ps-handle {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  white-space: nowrap;
+  line-height: 1.25;
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-size: 2.5cqw;
+  color: #172942;
+  accent-color: #225697;
+}
+.ps-sheet > label {
+  cursor: pointer;
+  overflow: hidden;
+}
+.ps-sheet > label input[type='checkbox'] {
+  appearance: auto;
+  box-sizing: border-box;
+  flex: none;
+  width: 2.45cqw;
+  height: 2.45cqw;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  accent-color: #225697;
+}
+.ps-sheet > input[type='text'] {
+  border: none;
+  border-bottom: 1px solid #9cb0c7;
+  background: transparent;
+  border-radius: 0;
+  outline-offset: 0;
+  text-align: center;
+  color: #164e90;
+}
+.ps-sheet > input[type='text']:focus {
+  outline: none;
+  background: #edf5ff;
+  border-bottom-color: #225697;
+}
+.ps-sheet > .ps-handle {
+  border: 0;
+  border-radius: 50%;
+  background: #9a461e;
+  box-shadow: inset 0 0 0 0.9cqw #fff;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: grab;
+}
+
+.paper-region[data-pen] .ps-sheet > input[type='text'] {
+  pointer-events: none;
+}
+.ps-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

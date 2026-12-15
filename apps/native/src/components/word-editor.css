@@ -67,6 +67,19 @@
   border-radius: 2px;
   background: var(--word-blue);
 }
+.word-pane > .word-actions {
+  padding: 6px 14px;
+  color: #566575;
+}
+.word-pane > .word-actions > span {
+  margin-right: auto;
+}
+.word-pane > .word-actions button {
+  color: #175fa7;
+  padding-inline: 10px;
+  background: white;
+  border-radius: 7px;
+}
 .word-actions {
   gap: 5px;
 }

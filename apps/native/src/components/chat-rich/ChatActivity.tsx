@@ -14,10 +14,12 @@ import { ChatAnswer } from './ChatAnswer';
 import { useChatInteraction } from './chat-interaction';
 import './chat-activity.css';
 
+import { fromChat } from '../../data/teaching';
 import { readActivity } from './activity-data';
 function Card({ activity }: { activity: NonNullable<ReturnType<typeof readActivity>> }) {
   const { kind, title, data } = activity;
-  const { ask, report } = useChatInteraction();
+  const { ask, report, insertLesson } = useChatInteraction();
+  const lesson = insertLesson && fromChat(kind, title, data);
   const [version, setVersion] = useState(0);
   const [last, setLast] = useState('');
   const record = useCallback(
@@ -46,6 +48,15 @@ function Card({ activity }: { activity: NonNullable<ReturnType<typeof readActivi
       <header className="ca-title">
         <Icon size={18} />
         <strong>{title}</strong>
+        {lesson && (
+          <button
+            type="button"
+            onClick={() => insertLesson?.(lesson)}
+            style={{ width: 'auto', fontSize: 13 }}
+          >
+            插入讲义
+          </button>
+        )}
         {!answer && (
           <button
             type="button"

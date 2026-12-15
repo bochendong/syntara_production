@@ -34,11 +34,21 @@ export function planChange(
 ) {
   const changed = signature(local) !== (stamp?.local ?? null);
   const writable = bucket !== 'handout' || canManageHandouts;
+  // Drafts disappear from the listing if the teacher loses management rights.
+  if (!remote && !writable && stamp && (local?.draft || !local)) return 'skip';
   if (!remote) return stamp ? 'retry' : local ? (writable ? 'create' : 'keep-private') : 'skip';
   if (stamp && remote.revision < stamp.revision) return 'retry';
   // A tab can still save its editor after another tab has synced a deletion.
   if (remote.deleted && changed && local) return 'conflict';
   if (stamp && remote.revision === stamp.revision) {
+    // A role change can alter the projection without a new file revision.
+    if (
+      !changed &&
+      bucket === 'handout' &&
+      !remote.deleted &&
+      local?.activities !== remote.metadata?.activities
+    )
+      return 'pull';
     if (!changed) return 'skip';
     if (!writable) return local ? 'conflict' : 'pull';
     return local ? 'push' : 'delete';

@@ -1,0 +1,71 @@
+export type Pen = 'pen' | 'marker' | 'erase';
+export type Sample = { x: number; y: number; pressure: number };
+export type Mark = {
+  id: string;
+  scope: string;
+  anchor: string;
+  title?: string;
+  page?: number;
+  frame?: number;
+  tool: Exclude<Pen, 'erase'>;
+  points: Sample[];
+  width: number;
+  height: number;
+  created: number;
+};
+
+export function inkPoint(
+  rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
+  p: Pick<PointerEvent, 'clientX' | 'clientY' | 'pressure'>,
+): Sample {
+  const clamp = (n: number) => Math.max(0, Math.min(1, n));
+  return {
+    x: clamp((p.clientX - rect.left) / rect.width),
+    y: clamp((p.clientY - rect.top) / rect.height),
+    pressure: clamp(p.pressure || 0.5),
+  };
+}
+
+export function hits(mark: Mark, at: Sample, radius = 9) {
+  const { width, height, points } = mark;
+  return points.some((p, i) => {
+    const start = points[i - 1] ?? p;
+    const x = (at.x - start.x) * width,
+      y = (at.y - start.y) * height,
+      dx = (p.x - start.x) * width,
+      dy = (p.y - start.y) * height;
+    const k = Math.min(1, Math.max(0, (x * dx + y * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(x - dx * k, y - dy * k) <= radius;
+  });
+}
+
+export function inkFrames(marks: Mark[], anchor: string) {
+  return Array.from(
+    new Set(marks.flatMap((m) => (m.anchor === anchor && m.frame !== undefined ? [m.frame] : []))),
+  ).sort((a, b) => a - b);
+}
+
+// Keep existing student notes readable. Teacher annotations and student
+// previews must never appear on one another's pages, even on the same device.
+export function readingKey(
+  scope: string,
+  id: string,
+  version: number,
+  audience: 'teacher' | 'student' | 'preview',
+) {
+  const tag = audience === 'student' ? 'syntara.lesson.v1:' : 'syntara.lesson.' + audience + '.v1:';
+  return tag + JSON.stringify([scope, id, version]);
+}
+
+export function courseInkPrefix(storage: string) {
+  const tag = storage.match(/^syntara\.lesson\.(?:(?:teacher|preview)\.)?v1:/)?.[0];
+  if (!tag) return;
+  try {
+    const [scope] = JSON.parse(storage.slice(tag.length));
+    const [account, course] = JSON.parse(scope);
+    if (typeof account !== 'string' || !account || typeof course !== 'string' || !course) return;
+    return tag + JSON.stringify([scope]).slice(0, -1) + ',';
+  } catch {
+    return;
+  }
+}

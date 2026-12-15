@@ -9,6 +9,8 @@ import {
 } from '@/lib/server/public-api';
 import {
   authorizeChatVideo,
+  authorizeHandoutBatch,
+  authorizePaperProposal,
   readWorkspaceFiles,
   writeWorkspaceFile,
   WorkspaceApiError,
@@ -66,6 +68,35 @@ async function handle(request: NextRequest) {
             502,
             'generation_failed',
             error instanceof MovieUnavailable ? error.message : '视频讲解未能完成，请稍后重试。',
+          );
+        }
+      }
+      if (body?.action === 'organizeHandout' || body?.action === 'proposePaper') {
+        const grant =
+          body.action === 'proposePaper'
+            ? await authorizePaperProposal(db, principal.userId, body)
+            : await authorizeHandoutBatch(db, principal.userId, body);
+        const { courseId } = grant;
+        const { organizeHandoutBatch, HandoutGenerationError } =
+          await import('@/lib/server/native-handout');
+        try {
+          const plan = await organizeHandoutBatch(
+            grant.action === 'proposePaper' ? { proposal: grant.request } : grant.batch,
+            principal.userId,
+            courseId,
+            request.signal,
+          );
+          return publicApiSuccess(requestId, plan, {
+            headers: { 'Cache-Control': 'private, no-store' },
+          });
+        } catch (error) {
+          return publicApiError(
+            requestId,
+            502,
+            'generation_failed',
+            error instanceof HandoutGenerationError
+              ? error.message
+              : 'AI 整理暂时不可用，请稍后重试。',
           );
         }
       }

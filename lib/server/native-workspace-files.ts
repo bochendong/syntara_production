@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { publicBook, readBook } from '@/lib/teaching-activity';
+import { paperRequest } from '@/lib/paper-plan';
+import { handoutBatch } from '@/lib/handout-plan';
 import type { PrismaClient, NativeWorkspaceFile } from '@/lib/server/generated-prisma';
 import { findCourseAccess } from '@/lib/server/repositories/course-enrollment-repository';
 
@@ -43,6 +46,20 @@ const metadata = {
       folder: z.literal('讲义'),
       localHandout: z.literal(true),
       sharedHandout: z.literal(true),
+      draft: z.literal(true).optional(),
+      templated: z.literal(true).optional(),
+      activities: z
+        .string()
+        .max(maxMetadata)
+        .refine((raw) => {
+          try {
+            readBook(raw);
+            return true;
+          } catch {
+            return false;
+          }
+        })
+        .optional(),
     })
     .strict(),
   chat: z
@@ -77,6 +94,24 @@ const command = z.union([
     .strict(),
   mutation.extend({ deleted: z.literal(true) }).strict(),
 ]);
+
+const publish = mutation
+  .extend({
+    bucket: z.literal('handout'),
+    action: z.literal('publish'),
+  })
+  .strict();
+
+function isDraft(row: Pick<NativeWorkspaceFile, 'bucket' | 'metadata'>) {
+  const meta = row.metadata;
+  return (
+    row.bucket === 'handout' &&
+    !!meta &&
+    typeof meta === 'object' &&
+    'draft' in meta &&
+    meta.draft === true
+  );
+}
 
 export class WorkspaceApiError extends Error {
   constructor(
@@ -139,6 +174,30 @@ export async function authorizeChatVideo(db: PrismaClient, userId: string, body:
   };
 }
 
+const organize = scope
+  .extend({
+    action: z.literal('organizeHandout'),
+    batch: handoutBatch,
+  })
+  .strict();
+
+export async function authorizeHandoutBatch(db: PrismaClient, userId: string, body: unknown) {
+  const parsed = organize.safeParse(body);
+  if (!parsed.success) invalid();
+  if (!(await access(db, userId, parsed.data))) forbidden();
+  return parsed.data;
+}
+
+const proposal = scope
+  .extend({ action: z.literal('proposePaper'), request: paperRequest })
+  .strict();
+export async function authorizePaperProposal(db: PrismaClient, userId: string, body: unknown) {
+  const parsed = proposal.safeParse(body);
+  if (!parsed.success) invalid();
+  if (!(await access(db, userId, parsed.data))) forbidden();
+  return parsed.data;
+}
+
 function identity({ bucket, courseId: scopeId, accountId, id }: z.infer<typeof target>) {
   const courseId = scopeId === generalChat ? null : scopeId;
   if (
@@ -166,6 +225,26 @@ function item(row: Pick<NativeWorkspaceFile, keyof typeof select>) {
   return { ...row, updatedAt: row.updatedAt.getTime() };
 }
 
+function visibleItem(row: Parameters<typeof item>[0], manage: boolean) {
+  const result = item(row);
+  const meta = row.metadata;
+  if (
+    !manage &&
+    row.bucket === 'handout' &&
+    meta &&
+    typeof meta === 'object' &&
+    'activities' in meta &&
+    typeof meta.activities === 'string'
+  ) {
+    const { activities, ...rest } = meta;
+    const visible = publicBook(readBook(activities));
+    result.metadata = visible.items.length
+      ? { ...rest, activities: JSON.stringify(visible) }
+      : rest;
+  }
+  return result;
+}
+
 export async function readWorkspaceFiles(db: PrismaClient, userId: string, params: unknown) {
   const parsed = query.safeParse(params);
   if (!parsed.success) invalid();
@@ -183,15 +262,24 @@ export async function readWorkspaceFiles(db: PrismaClient, userId: string, param
       select,
       orderBy: { key: 'asc' },
     });
-    return { items: rows.map(item), canManageHandouts };
+    return {
+      items: rows
+        .filter((row) => canManageHandouts || !isDraft(row))
+        .map((row) => visibleItem(row, canManageHandouts)),
+      canManageHandouts,
+    };
   }
   const row = await db.nativeWorkspaceFile.findUnique({
     where: { ...identity(input), deleted: false },
     select: { ...select, data: true },
   });
-  if (!row) throw new WorkspaceApiError(404, '文件不存在。');
+  if (!row || (!canManageHandouts && isDraft(row)))
+    throw new WorkspaceApiError(404, '文件不存在。');
   const { data, ...fields } = row;
-  return { item: item(fields), dataBase64: data ? Buffer.from(data).toString('base64') : '' };
+  return {
+    item: visibleItem(fields, canManageHandouts),
+    dataBase64: data ? Buffer.from(data).toString('base64') : '',
+  };
 }
 
 function contents(input: z.infer<typeof command>) {
@@ -219,13 +307,48 @@ function contents(input: z.infer<typeof command>) {
 }
 
 export async function writeWorkspaceFile(db: PrismaClient, userId: string, body: unknown) {
-  const parsed = command.safeParse(body);
+  const parsed = z.union([command, publish]).safeParse(body);
   if (!parsed.success) invalid();
   const input = parsed.data;
   const canManageHandouts = await access(db, userId, input);
   if (input.bucket === 'handout' && !canManageHandouts) forbidden();
   const key = identity(input);
+  // A normal save (including from an older client) cannot change visibility.
+  // Existing handouts without the draft marker remain published.
+  const where = { ...key, revision: input.expectedRevision, deleted: false };
+  let draft = input.bucket === 'handout';
+  if (draft && input.expectedRevision > 0) {
+    const prior = await db.nativeWorkspaceFile.findUnique({ where, select });
+    if (!prior) conflict();
+    draft = isDraft(prior);
+    if (
+      !draft &&
+      !('action' in input) &&
+      !input.deleted &&
+      (metadata.handout.parse(prior.metadata).activities || input.metadata.activities)
+    )
+      conflict();
+    if ('action' in input) {
+      if (!draft) conflict();
+      const { draft: _draft, ...published } = metadata.handout.parse(prior.metadata);
+      if (
+        published.activities &&
+        readBook(published.activities).items.some((s) => s.review && s.activity.kind === 'scene')
+      )
+        throw new WorkspaceApiError(409, '请先核对 AI 制作的互动。');
+      const [row] = await db.nativeWorkspaceFile.updateManyAndReturn({
+        where,
+        data: { metadata: published, revision: { increment: 1 } },
+        select,
+      });
+      if (!row) conflict();
+      return { item: item(row) };
+    }
+  }
+  if ('action' in input) invalid();
   const data = contents(input);
+  if (draft) data.metadata = { ...data.metadata, draft: true };
+  else if ('draft' in data.metadata) conflict();
   if (input.expectedRevision === 0) {
     try {
       const row = await db.nativeWorkspaceFile.create({ data: { ...key, ...data }, select });
@@ -239,7 +362,7 @@ export async function writeWorkspaceFile(db: PrismaClient, userId: string, body:
   // One SQL compare-and-swap. Tombstones survive sync so an old offline copy cannot
   // resurrect a deleted file, and missing rows never authorize deletion of other files.
   const [row] = await db.nativeWorkspaceFile.updateManyAndReturn({
-    where: { ...key, revision: input.expectedRevision, deleted: false },
+    where,
     data: { ...data, revision: { increment: 1 } },
     select,
   });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import folderIcon from '../assets/course-files/folder.png?url';
-import { getWorkspaceFolder, listWorkspaceFolders } from '../data/workspace-files';
+import { workspaceLocation, listWorkspaceFolders } from '../data/workspace-files';
 import {
   fileLocations,
   documentFilename,
@@ -52,6 +52,7 @@ export default function WorkspaceSaveDialog({
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [label, setLabel] = useState(initialName);
+  const [draft, setDraft] = useState(false);
   const [original, setOriginal] = useState<CourseFolder | null>(null);
   const [folder, setFolder] = useState<CourseFolder | null>(null);
   const [locations, setLocations] = useState(() => fileLocations([]));
@@ -63,9 +64,11 @@ export default function WorkspaceSaveDialog({
     node.showModal();
     node.querySelector('input')?.select();
     let active = true;
-    Promise.all([getWorkspaceFolder(scope, id), listWorkspaceFolders(scope)]).then(
-      ([current, local]) => {
+    Promise.all([workspaceLocation(scope, id), listWorkspaceFolders(scope)]).then(
+      ([location, local]) => {
         if (!active) return;
+        const current = location?.folder ?? null;
+        setDraft(!!location?.draft);
         setOriginal(current);
         const entries = fileLocations(local, current);
         setLocations(entries);
@@ -141,9 +144,13 @@ export default function WorkspaceSaveDialog({
             <span role="status">
               {!folder
                 ? '正在读取保存位置…'
-                : original && original !== folder
-                  ? '保存后将从「' + labelFor(original) + '」移到「' + labelFor(folder) + '」。'
-                  : '文档先保存到本机，已登录的平台课程会同步。'}
+                : folder === '讲义'
+                  ? draft
+                    ? '保存后仍在待发布区，学生不可见。'
+                    : '这是已发布的讲义。保存并同步后，学生将看到此次修改。'
+                  : original && original !== folder
+                    ? '保存后将从「' + labelFor(original) + '」移到「' + labelFor(folder) + '」。'
+                    : '文档先保存到本机，已登录的平台课程会同步。'}
             </span>
           )}
         </fieldset>

@@ -38,6 +38,7 @@ export function useCourseFileActions(
   local: LocalFolder[],
   saved: WorkspaceRecord[],
   chatFiles: WorkspaceChat,
+  canManageHandouts = false,
 ) {
   const { open, prompt, ...ui } = useFileMenu(chatFiles);
   function newWord(initialFolder: CourseFolder = '笔记') {
@@ -129,8 +130,11 @@ export function useCourseFileActions(
   }
   function remove(item: WorkspaceRecord) {
     prompt({
-      title: '删除本机文档？',
-      description: '「' + item.name + '」将从本机永久删除，此操作无法撤销。',
+      title: item.folder === '讲义' ? '删除课程讲义？' : '删除本机文档？',
+      description:
+        item.folder === '讲义'
+          ? '同步后将从课程中删除「' + item.name + '」，此操作无法撤销。'
+          : '「' + item.name + '」将从本机永久删除，此操作无法撤销。',
       confirm: '删除',
       destructive: true,
       submit: async () => {
@@ -144,7 +148,7 @@ export function useCourseFileActions(
   function documentActions(doc: WorkspaceRecord): FileAction[] {
     const { id, name, folder } = doc;
     const deletion = { label: '删除…', icon: Trash2, divider: true, run: () => remove(doc) };
-    if (folder === '讲义') return [deletion];
+    if (folder === '讲义') return canManageHandouts ? [deletion] : [];
     return [
       ...(['doc', 'ink', 'slides'].includes(doc.kind) ? [rename(id, name, doc.kind, true)] : []),
       ...(['doc', 'text'].includes(doc.kind)
@@ -210,7 +214,9 @@ export function useCourseFileActions(
     ];
   }
   function tabActions(tab: Preview['tabs'][number]): FileAction[] {
-    const editable = tab.kind === 'doc' || tab.kind === 'ink';
+    const editable =
+      (tab.kind === 'doc' || tab.kind === 'ink') &&
+      (!tab.id.startsWith('handout:') || canManageHandouts);
     const doc = editable ? saved.find((row) => row.id === tab.id) : undefined;
     const actions = doc
       ? documentActions(doc)

@@ -1,0 +1,505 @@
+import {
+  MessageSquareQuote,
+  FileText,
+  File as PageIcon,
+  PanelLeft,
+  Maximize,
+  Minimize,
+} from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { renderAsync } from 'docx-preview';
+import { readerBreaks } from '../data/handout-layout';
+import { openWord, child } from '../data/handout-template';
+import { paragraphs, type Lesson } from '../data/teaching-paper';
+import { InkRegion, PaperInk, usePaperInk } from './PaperInk';
+import './word-lesson.css';
+import './lesson-math.css';
+import { alignDerivations, typesetParagraph } from './lesson-math';
+import katexStyles from 'katex/dist/katex.min.css?inline';
+import formulaStyles from './lesson-math.css?inline';
+
+const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+async function renderPaper(lesson: Lesson) {
+  const paper = await openWord(lesson.file);
+  const nodes = paragraphs(paper);
+
+  const content = document.createElement('div');
+  await renderAsync(await lesson.file.arrayBuffer(), content, document.createElement('div'), {
+    inWrapper: false,
+    ignoreFonts: true,
+    renderAltChunks: false,
+    renderComments: false,
+    renderHeaders: false,
+    renderFooters: false,
+    renderFootnotes: false,
+    renderEndnotes: false,
+    breakPages: false,
+    useBase64URL: true,
+  });
+  const rows = Array.from(content.querySelectorAll<HTMLElement>('article > *'));
+  if (rows.length !== nodes.length) throw Error('段落位置有变化，请查看静态版。');
+  const section = child(paper.body, 'sectPr');
+  function size(part: string, name: string, fallback: number) {
+    const val = child(section, part)?.getAttributeNS(w, name);
+    return val && Number.isFinite(+val) ? +val / 15 : fallback;
+  }
+  const width = size('pgSz', 'w', 816),
+    height = size('pgSz', 'h', 1056),
+    left = size('pgMar', 'left', 96),
+    right = size('pgMar', 'right', 96),
+    top = size('pgMar', 'top', 100),
+    bottom = size('pgMar', 'bottom', 100);
+  if (width - left - right < 240 || height - top - bottom < 300 || width > 3000 || height > 4000)
+    throw Error('请查看原稿版面。');
+  const blocks = [];
+  for (let i = 0; i < rows.length; i++) {
+    const p = nodes[i],
+      pr = child(p, 'pPr');
+    const page =
+      !!child(pr, 'pageBreakBefore') ||
+      (!!nodes[i - 1] &&
+        Array.from(nodes[i - 1].getElementsByTagNameNS(w, 'br')).some(
+          (el) => el.getAttributeNS(w, 'type') === 'page',
+        ));
+    const keep = !!child(pr, 'keepNext');
+    const row = rows[i];
+    // Never mount the imported stylesheet, active links or externally sourced media.
+    for (const elem of [row, ...row.querySelectorAll<HTMLElement>('*')]) {
+      if (
+        ['style', 'script', 'iframe', 'object', 'embed', 'svg', 'link'].includes(elem.localName)
+      ) {
+        elem.remove();
+        continue;
+      }
+      // JSZip supplies a generic Blob type for embedded pictures. Only
+      // re-type recognized raster signatures and never accept external URLs.
+      if (elem instanceof HTMLImageElement) {
+        const encoded = elem.getAttribute('src')?.match(/^data:[^,]*;base64,(.+)$/i)?.[1];
+        const mime = encoded?.startsWith('iVBORw0KGgo')
+          ? 'png'
+          : encoded?.startsWith('/9j/')
+            ? 'jpeg'
+            : encoded?.startsWith('R0lGOD')
+              ? 'gif'
+              : encoded?.startsWith('UklGR')
+                ? 'webp'
+                : null;
+        if (mime) elem.src = 'data:image/' + mime + ';base64,' + encoded;
+        else throw Error('图片格式暂不支持，请查看原稿。');
+      }
+      for (const attr of [...elem.attributes]) {
+        if (
+          /^on|href|srcdoc|^id$|^class$/i.test(attr.name) ||
+          (attr.name === 'src' && !/^data:image\/(png|jpeg|gif|webp);base64,/i.test(attr.value))
+        )
+          elem.removeAttribute(attr.name);
+      }
+      if (elem.style) {
+        // Discard source run sizes before inserting typeset math. KaTeX handles scripts.
+        elem.style.removeProperty('font-size');
+        for (const prop of Array.from(elem.style))
+          if (
+            /url\(|var\(/i.test(elem.style.getPropertyValue(prop)) ||
+            /position|transform|z-index|float/.test(prop)
+          )
+            elem.style.removeProperty(prop);
+      }
+    }
+    if (p.localName === 'p') {
+      const spacing = child(pr, 'spacing');
+      const lh = Number(spacing?.getAttributeNS(w, 'line'));
+      if (lh && spacing?.getAttributeNS(w, 'lineRule') === 'atLeast')
+        row.style.lineHeight = lh / 15 + 'px';
+      if (!row.textContent?.trim() && !row.querySelector('img,math'))
+        row.style.minHeight = (lh || 516) / 15 + 'px';
+      typesetParagraph(p, row);
+      const fill = child(pr, 'shd')?.getAttributeNS(w, 'fill');
+      const rule = child(child(pr, 'pBdr'), 'left')?.getAttributeNS(w, 'color');
+      if ((fill === 'EBF1F8' && rule === '34769B') || (fill === 'F7F9FC' && rule === 'D7A347')) {
+        // Use the same Word shading for reading and printing. Paragraph margins
+        // are outside the continuous box, with room inside for the math.
+        const first = Number(spacing?.getAttributeNS(w, 'before')) > 0;
+        const last = Number(spacing?.getAttributeNS(w, 'after')) > 0;
+        row.style.margin = (first ? '16px' : '0') + ' 0 ' + (last ? '14px' : '0');
+        row.style.padding = (first ? '10px' : '2px') + ' 20px ' + (last ? '13px' : '2px');
+        row.style.borderLeft = '3px solid #' + rule;
+        row.style.backgroundColor = '#' + fill;
+        row.style.textIndent = '0';
+        row.style.lineHeight = '1.95';
+        row.dataset.statement = fill === 'EBF1F8' ? 'concept' : 'question';
+      }
+    }
+    blocks.push({ row, page, keep, index: i });
+  }
+  return { blocks, width, height, left, right, top, bottom };
+}
+type Paper = Awaited<ReturnType<typeof renderPaper>>;
+function paginate(el: HTMLElement, p: Paper) {
+  const units = Array.from(el.querySelectorAll<HTMLElement>('[data-unit]'));
+  alignDerivations(units);
+  const space = p.height - p.top - p.bottom;
+  const metrics = units.map((u) => ({
+    height: u.offsetHeight,
+    keep: !!u.dataset.keep,
+    page: !!u.dataset.page,
+    lift: u.classList.contains('wl-plot') ? Math.max(0, p.top - 64) : 0,
+  }));
+  const starts = readerBreaks(metrics, space);
+  let used = 0,
+    pages = 1;
+  for (const [i, unit] of units.entries()) {
+    const split = i > 0 && starts.has(i);
+    const lift = starts.has(i) ? metrics[i].lift : 0;
+    unit.style.marginTop = (split ? space - used + p.top + p.bottom + 20 : 0) - lift + 'px';
+    if (split) pages++;
+    unit.dataset.inkPage = String(pages);
+    used = (split ? 0 : used) - lift;
+    used += metrics[i].height;
+  }
+  el.style.minHeight = pages * (p.height + 20) - 20 + 'px';
+}
+type PageState = { index: number; count: number; scale: number };
+type ReaderControls = {
+  page: PageState;
+  onPage: (state: PageState) => void;
+  zoom: number;
+  setZoom: (value: number) => void;
+  course: string;
+  courseTitle?: string;
+};
+function Pages({
+  paper: p,
+  lesson,
+  course,
+  courseTitle,
+  zoom,
+  page,
+  onPage,
+}: ReaderControls & {
+  paper: Paper;
+  lesson: Lesson;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(1);
+  const scale = zoom > 0 ? zoom : fit;
+  const previousScale = useRef(scale);
+  const resumePage = useRef(page.index);
+  useLayoutEffect(() => {
+    const scroller = ref.current!.parentElement!;
+    const factor = scale / previousScale.current;
+    if (factor !== 1) {
+      scroller.scrollTop *= factor;
+      scroller.scrollLeft = Math.max(
+        0,
+        (scroller.scrollLeft + scroller.clientWidth / 2) * factor - scroller.clientWidth / 2,
+      );
+      previousScale.current = scale;
+    }
+  }, [scale]);
+  const lecture = lesson.file.name.match(/(?:lecture|lec|第)\s*0*(\d+)/i)?.[1];
+  useEffect(() => {
+    const el = ref.current!,
+      scroller = el.parentElement!;
+    const resize = new ResizeObserver(() => {
+      const width = (scroller.clientWidth - 24) / p.width;
+      const height = (scroller.clientHeight - 42) / p.height;
+      setFit(Math.max(0.3, Math.min(1, width, zoom === -1 ? height : Infinity)));
+      paginate(el, p);
+    });
+    function observe() {
+      resize.disconnect();
+      resize.observe(scroller);
+      for (const u of el.querySelectorAll('[data-unit]')) resize.observe(u);
+      paginate(el, p);
+    }
+    const observer = new MutationObserver((changes) => {
+      // Frame labels and vector ink never add layout units.
+      if (
+        changes.some((change) =>
+          [...change.addedNodes, ...change.removedNodes].some(
+            (n) =>
+              n instanceof Element &&
+              (n.hasAttribute('data-unit') || n.querySelector('[data-unit]')),
+          ),
+        )
+      )
+        observe();
+    });
+    observer.observe(el, { childList: true, subtree: true });
+    observe();
+    // A reader remount (edit, then read, or a change of audience) should
+    // preserve the page. Later zoom changes use the precise scroll offset.
+    if (resumePage.current > 1) {
+      scroller.scrollTop = (resumePage.current - 1) * (p.height + 20) * previousScale.current;
+      resumePage.current = 1;
+    }
+    return () => {
+      resize.disconnect();
+      observer.disconnect();
+    };
+  }, [p, zoom]);
+  useEffect(() => {
+    const el = ref.current!,
+      scroller = el.parentElement!;
+    function update() {
+      const count = Math.max(
+        1,
+        Math.round((parseFloat(el.style.minHeight || '0') + 20) / (p.height + 20)),
+      );
+      const index = Math.min(
+        count,
+        Math.max(
+          1,
+          1 +
+            Math.floor(
+              (scroller.scrollTop + scroller.clientHeight * 0.36) / ((p.height + 20) * scale),
+            ),
+        ),
+      );
+      if (index !== page.index || count !== page.count || scale !== page.scale)
+        onPage({ index, count, scale });
+    }
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    scroller.addEventListener('scroll', update);
+    update();
+    return () => {
+      ro.disconnect();
+      scroller.removeEventListener('scroll', update);
+    };
+  }, [p, onPage, page, scale]);
+  return (
+    <div
+      ref={ref}
+      className="wl-pages"
+      style={{
+        ['--wl-step-limit' as string]: Math.max(64, p.height - p.top - p.bottom - 160) + 'px',
+        width: p.width,
+        zoom: scale,
+        padding: [p.top, p.right, p.bottom, p.left].map((v) => v + 'px').join(' '),
+        background:
+          'repeating-linear-gradient(white 0 ' +
+          p.height +
+          'px,#edf0f4 ' +
+          p.height +
+          'px ' +
+          (p.height + 20) +
+          'px)',
+      }}
+    >
+      {p.top >= 52 &&
+        Array.from({ length: page.count }, (_, n) => (
+          <div
+            className="wl-running"
+            key={'page-' + n}
+            aria-hidden="true"
+            style={{
+              top: n * (p.height + 20) + Math.min(20, p.top - 43),
+              left: p.left,
+              right: p.right,
+            }}
+          >
+            <strong>{course}</strong>
+            {courseTitle && courseTitle !== course && <span>{courseTitle}</span>}
+            <em>
+              {lecture
+                ? 'LECTURE ' + lecture.padStart(2, '0')
+                : lesson.file.name.replace(/\.docx$/i, '')}
+            </em>
+          </div>
+        ))}
+      {p.blocks.map(({ row, page: breakBefore, keep, index }) => {
+        return (
+          <div
+            data-unit=""
+            data-page={breakBefore || undefined}
+            data-keep={keep || undefined}
+            key={index}
+            className="wl-static"
+          >
+            <InkRegion anchor={'p:' + index}>
+              <div
+                className="wl-origin"
+                ref={(el) => {
+                  if (el && el.firstChild !== row) el.replaceChildren(row);
+                }}
+              />
+            </InkRegion>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+export default function LessonReader({
+  lesson,
+  storage,
+  quote,
+  fallback,
+  ...controls
+}: ReaderControls & {
+  lesson: Lesson;
+  storage?: string;
+  quote: (s: string) => void;
+  fallback: ReactNode;
+}) {
+  const ink = usePaperInk(lesson.file.name, storage);
+  const scroll = useRef<HTMLDivElement>(null);
+  const [excerpt, setExcerpt] = useState('');
+  useEffect(() => {
+    function selection() {
+      const sel = window.getSelection();
+      if (
+        !sel ||
+        !sel.rangeCount ||
+        sel.isCollapsed ||
+        !scroll.current?.contains(sel.anchorNode) ||
+        !scroll.current?.contains(sel.focusNode)
+      ) {
+        setExcerpt('');
+        return;
+      }
+      const frag = sel.getRangeAt(0).cloneContents();
+      // Copy the math source once instead of both KaTeX accessibility and display layers.
+      for (const math of frag.querySelectorAll('.katex')) {
+        const tex = math.querySelector('annotation')?.textContent;
+        if (tex) math.replaceWith('$' + tex + '$');
+      }
+      for (const block of frag.querySelectorAll('[data-unit]')) block.append('\n');
+      setExcerpt(frag.textContent?.trim() || '');
+    }
+    document.addEventListener('selectionchange', selection);
+    return () => document.removeEventListener('selectionchange', selection);
+  }, []);
+
+  const { page, zoom, setZoom } = controls;
+  const [paper, set] = useState<Paper>();
+  const [error, fail] = useState('');
+  const [focus, setFocus] = useState(false);
+  useEffect(() => {
+    if (!focus) return;
+    const exit = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFocus(false);
+    };
+    window.addEventListener('keydown', exit);
+    return () => window.removeEventListener('keydown', exit);
+  }, [focus]);
+  useEffect(() => {
+    let live = true;
+    void renderPaper(lesson).then(
+      (p) => {
+        if (live) set(p);
+      },
+      () => {
+        if (live) fail('此讲义暂不支持分页预览，已打开只读原稿，无法手写。');
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [lesson]);
+  if (error)
+    return (
+      <>
+        <div className="wl-bar" role="status">
+          {error}
+        </div>
+        {fallback}
+      </>
+    );
+  return (
+    <div className="wl-reader" data-focus={focus || undefined}>
+      <PaperInk.Provider value={ink.value}>
+        <div className="wl-scroll" ref={scroll}>
+          {paper ? (
+            <Pages {...controls} paper={paper} lesson={lesson} />
+          ) : (
+            <p role="status">正在排版…</p>
+          )}
+        </div>
+      </PaperInk.Provider>
+      <div className="wl-status">
+        <FileText />
+        <span>
+          第 {page.index} 页 / 共 {page.count} 页
+        </span>
+        {excerpt && (
+          <button
+            title="引用选文到课程聊天"
+            aria-label="引用到聊天"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => quote(excerpt)}
+          >
+            <MessageSquareQuote />问 AI
+          </button>
+        )}
+        {ink.tools}
+        <button
+          title="适合页宽"
+          aria-label="适合页宽"
+          aria-pressed={zoom === 0}
+          onClick={() => setZoom(0)}
+        >
+          <PanelLeft />
+        </button>
+        <button
+          title="显示整页"
+          aria-label="显示整页"
+          aria-pressed={zoom === -1}
+          onClick={() => setZoom(-1)}
+        >
+          <PageIcon />
+        </button>
+        <button
+          title={focus ? '退出专注阅读' : '专注阅读'}
+          aria-label={focus ? '退出专注阅读' : '专注阅读'}
+          aria-pressed={focus}
+          onClick={() => setFocus(!focus)}
+        >
+          {focus ? <Minimize /> : <Maximize />}
+        </button>
+      </div>
+    </div>
+  );
+}
+// Render only the authorized, static body. Browser print must not include the
+// surrounding chat, transient reveal state, or controls from the teacher's UI.
+export async function printPaper(file: File) {
+  const p = await renderPaper({ file, book: { version: 1, items: [] } });
+  const frame = document.createElement('iframe');
+  frame.title = '打印讲义';
+  frame.style.cssText =
+    'position:fixed;top:0;left:-10000px;width:' + p.width + 'px;height:' + p.height + 'px;border:0';
+  document.body.append(frame);
+  try {
+    const win = frame.contentWindow!;
+    const doc = win.document;
+    doc.title = file.name.replace(/\.docx$/i, '');
+    const style = doc.createElement('style');
+    const margins = [p.top, p.right, p.bottom, p.left].map((n) => n + 'px').join(' ');
+    style.textContent =
+      '@page{size:' +
+      p.width +
+      'px ' +
+      p.height +
+      'px;margin:' +
+      margins +
+      '} body{margin:0;font:12pt/2.15 "Microsoft YaHei",sans-serif;print-color-adjust:exact}p{margin:0;break-inside:avoid}img{max-width:100%}math{font-size:inherit}';
+    style.textContent += katexStyles + formulaStyles;
+    doc.head.append(style);
+    for (const { row, page, keep } of p.blocks) {
+      if (page) row.style.breakBefore = 'page';
+      if (keep) row.style.breakAfter = 'avoid';
+      doc.body.append(row);
+    }
+    await Promise.all(Array.from(doc.images, (img) => img.decode()));
+    await doc.fonts.ready;
+    alignDerivations(p.blocks.map(({ row }) => row));
+    win.addEventListener('afterprint', () => frame.remove(), { once: true });
+    win.print();
+    window.setTimeout(() => frame.remove(), 120000);
+  } catch {
+    frame.remove();
+    throw Error('无法打印，请导出 Word 后重试。');
+  }
+}

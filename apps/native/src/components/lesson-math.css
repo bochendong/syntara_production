@@ -1,0 +1,40 @@
+.wl-equation {
+  break-inside: avoid;
+  padding-block: 6px;
+}
+.wl-inline {
+  color: inherit;
+  line-height: normal;
+}
+/* KaTeX normally enlarges the base by 1.21. Keep script sizing inside the formula. */
+.wl-inline,
+.wl-display,
+.wl-inline .katex,
+.wl-display .katex {
+  font-size: inherit;
+}
+.wl-display {
+  display: block;
+  text-align: center;
+  color: #111d31;
+  line-height: 1.35;
+  padding-block: 7px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overflow-wrap: normal;
+}
+.wl-display .katex-display {
+  width: max-content;
+  margin: 0 auto;
+}
+.wl-display .katex {
+  white-space: nowrap;
+}
+.wl-display .katex-display > .katex {
+  text-align: left;
+}
+@media print {
+  .wl-display {
+    overflow: visible;
+  }
+}

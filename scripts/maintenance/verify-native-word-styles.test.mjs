@@ -73,6 +73,8 @@ test('Applying a fallback creates just the chosen named style, including its par
   assert.equal(create.paragraph.shading.fill, '0872B8');
   assert.equal(create.paragraph.borders.left.color, 'FFBD00');
   assert.equal(create.run.color.val, 'FFFFFF');
+  assert.equal(create.run.fontFamily.ascii, 'Microsoft YaHei');
+  assert.equal(create.run.fontFamily.eastAsia, 'Microsoft YaHei');
   assert.equal(create.next, 'Normal');
   assert.deepEqual(apply, { command: 'linked-style', id: title.id });
 });

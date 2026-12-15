@@ -143,6 +143,8 @@ export function CoursePreview({
                   syncLabel={fileLabels?.get(tab.id)}
                   initialFolder={tab.initialFolder}
                   onSaved={preview.navigate}
+                  onBrowse={browse}
+                  courseTitle={currentCourse.name}
                   active={preview.shown && active === tab.id}
                   dirty={preview.dirty.has(tab.id)}
                   onDirty={preview.markDirty}

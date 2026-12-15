@@ -6,8 +6,14 @@ import { createJiti } from 'jiti';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const jiti = createJiti(import.meta.url, { alias: { '@': root } });
-const { readWorkspaceFiles, writeWorkspaceFile, WorkspaceApiError, authorizeChatVideo } =
-  await jiti.import('../../lib/server/native-workspace-files.ts');
+const {
+  readWorkspaceFiles,
+  writeWorkspaceFile,
+  WorkspaceApiError,
+  authorizeChatVideo,
+  authorizeHandoutBatch,
+  authorizePaperProposal,
+} = await jiti.import('../../lib/server/native-workspace-files.ts');
 
 // Exercise the real course access repository against disposable fixtures. No real users or DB.
 function fixture() {
@@ -138,6 +144,55 @@ test('private files are isolated by course and authenticated account, including 
   assert.equal((await read('alice', file)).dataBase64, dataBase64);
 });
 
+test('drafts stay private across edits, conversions, stale publishes and deletion', async () => {
+  const { read, write } = fixture();
+  const publish = { ...shared, action: 'publish', expectedRevision: 1 };
+  const created = await write('teacher', handout);
+  assert.equal(created.item.metadata.draft, true);
+  const converted = {
+    ...handout,
+    id: 'handout:copy',
+    metadata: { ...handout.metadata, templated: true, draft: true },
+  };
+  await write('teacher', converted);
+  await write('teacher', { ...handout, expectedRevision: 1 });
+  await rejected(write('teacher', publish), 409);
+  await rejected(write('teacher', { ...publish, expectedRevision: 2, dataBase64 }), 400);
+  await rejected(write('teacher', { ...publish, courseId: 'second' }), 409);
+  for (const user of ['alice', 'ta']) {
+    assert.deepEqual((await read(user)).items, []);
+    await rejected(read(user, shared), 404);
+    await rejected(write(user, { ...publish, expectedRevision: 2 }), 403);
+  }
+  assert.equal((await read('admin')).items.length, 2);
+  await write('teacher', { ...publish, id: converted.id });
+  await rejected(write('teacher', { ...publish, id: converted.id, expectedRevision: 2 }), 409);
+  await rejected(write('teacher', { ...converted, expectedRevision: 2 }), 409);
+  const visible = (await read('alice')).items;
+  assert.deepEqual(
+    visible.map((item) => item.id),
+    [converted.id],
+  );
+  assert.equal(visible[0].metadata.templated, true);
+  await rejected(read('alice', shared), 404);
+  await write('teacher', { ...shared, expectedRevision: 2, deleted: true });
+  assert.deepEqual((await read('alice')).items, visible);
+});
+
+test('existing handouts with no draft marker remain available', async () => {
+  const { read, write, db } = fixture();
+  await write('teacher', handout);
+  // Represent the pre-draft schema directly in the disposable store.
+  db.nativeWorkspaceFile.updateManyAndReturn({
+    where: shared,
+    data: { metadata: handout.metadata, revision: { increment: 1 } },
+    select: {},
+  });
+  assert.equal((await read('alice', shared)).dataBase64, dataBase64);
+  await write('teacher', { ...handout, expectedRevision: 2 });
+  assert.equal((await read('alice')).items.length, 1);
+});
+
 test('only course teachers and admins can publish, edit or delete shared handouts', async () => {
   const { read, write } = fixture();
   let revision = 0;
@@ -146,6 +201,8 @@ test('only course teachers and admins can publish, edit or delete shared handout
     const { item } = await write(id, { ...handout, expectedRevision: revision });
     assert.equal(item.revision, ++revision);
   }
+  await write('manager', { ...shared, expectedRevision: revision, action: 'publish' });
+  revision++;
   for (const id of ['alice', 'ta']) {
     const list = await read(id);
     assert.equal(list.canManageHandouts, false);
@@ -281,6 +338,282 @@ test('general chat only allows personal attachments and never shares course list
   await write('alice', { ...general, ...ref, expectedRevision: 1, deleted: true });
   assert.equal((await read('alice', ref)).dataBase64, 'QQ==');
   assert.equal((await read('stranger', { ...ref, ...general })).dataBase64, dataBase64);
+});
+
+test('AI organization requires active course management and validates the batch before inference', async () => {
+  const { db } = fixture();
+  const request = {
+    accountId: 'teacher',
+    courseId: 'course',
+    action: 'organizeHandout',
+    batch: { context: '', blocks: [{ id: 1, kind: 'body', text: 'Sets', locked: false }] },
+  };
+  for (const accountId of ['alice', 'ta', 'other-teacher', 'inactive']) {
+    await assert.rejects(authorizeHandoutBatch(db, accountId, { ...request, accountId }), {
+      status: 403,
+    });
+  }
+  await assert.rejects(authorizeHandoutBatch(db, 'alice', request), { status: 403 });
+  await assert.rejects(
+    authorizeHandoutBatch(db, 'teacher', { ...request, batch: { context: '', blocks: [] } }),
+    { status: 400 },
+  );
+  assert.deepEqual(await authorizeHandoutBatch(db, 'teacher', request), request);
+});
+
+test('AI batches preserve source order and reject foreign ids, duplicate edits and malformed grids', async () => {
+  const { handoutBatches, checkHandoutEdits } = await jiti.import('../../lib/handout-plan.ts');
+  const rows = Array.from({ length: 60 }, (_, id) => ({
+    id,
+    kind: id % 20 ? 'body' : 'section',
+    text: 'Example ' + id,
+    locked: id === 1,
+  }));
+  const batches = handoutBatches(rows);
+  assert.deepEqual(
+    batches.flatMap((b) => b.blocks),
+    rows,
+  );
+  assert.ok(batches[1].context.includes('Example 19'));
+  const edit = {
+    id: 1,
+    kind: 'body',
+    heading: '',
+    text: 'changed',
+    lines: 6,
+    grid: [],
+    newPage: false,
+  };
+  const check = (...edits) => checkHandoutEdits(batches[0], { edits });
+  assert.equal(check(edit)[0].text, '');
+  assert.throws(() => check(edit, edit));
+  assert.throws(() => check({ ...edit, id: 999 }));
+  assert.throws(() => check({ ...edit, lines: 20 }));
+  assert.throws(() => check({ ...edit, grid: [['P', 'Q'], ['T']] }));
+  assert.deepEqual(
+    check({
+      ...edit,
+      id: 2,
+      grid: [
+        ['P', 'Q'],
+        ['T', ''],
+      ],
+    })[0].grid,
+    [
+      ['P', 'Q'],
+      ['T', ''],
+    ],
+  );
+});
+
+test('AI edits may typeset a relation but cannot silently reverse it or lose a numeric condition', async () => {
+  const { preservesHandoutFacts: valid } = await jiti.import('../../lib/handout-plan.ts');
+  assert.ok(valid('A \\ B', '$A \\setminus B$'));
+  assert.ok(valid('Show A ⊆ A ∪ B.', 'Show $A \\subseteq A \\cup B$.'));
+  assert.ok(valid('3 < x² ≤ 80', '$3 < x^2 \\leq 80$'));
+  assert.ok(!valid('3 < x² ≤ 80', '$3 \\le x^2 \\le 80$'));
+  assert.ok(!valid('3 < x² ≤ 80', '$3 < x^2 \\le 8$'));
+  assert.ok(!valid('x − 1', '$x + 1$'));
+  assert.ok(!valid('P ∧ Q', '$P \\lor Q$'));
+});
+
+test('slide input is limited to consecutive local JPEG pages for course managers', async () => {
+  const { db } = fixture();
+  const page = 'data:image/jpeg;base64,/9j/4AAQ';
+  const blocks = [5, 6].map((id) => ({ id, text: 'Derivative', kind: 'body', locked: false }));
+  const batch = { context: '', blocks, pages: [page, page] };
+  const req = { accountId: 'teacher', courseId: 'course', action: 'organizeHandout', batch };
+  assert.deepEqual(await authorizeHandoutBatch(db, 'teacher', req), req);
+  await assert.rejects(authorizeHandoutBatch(db, 'alice', { ...req, accountId: 'alice' }), {
+    status: 403,
+  });
+  for (const invalid of [
+    { pages: ['https://example.org/a.jpg', page] },
+    { pages: [page] },
+    { blocks: [blocks[0], { ...blocks[1], id: 8 }] },
+  ]) {
+    await assert.rejects(
+      authorizeHandoutBatch(db, 'teacher', { ...req, batch: { ...batch, ...invalid } }),
+      { status: 400 },
+    );
+  }
+});
+test('slide results must cover every frame once and reference only their own images', async () => {
+  const { checkSlidePlan } = await jiti.import('../../lib/handout-plan.ts');
+  const batch = { pages: ['a', 'b'], blocks: [{ id: 3 }, { id: 4 }] };
+  const item = { kind: 'figure', text: '', page: 4, box: [100, 110, 820, 940] };
+  const section = { start: 3, end: 4, title: 'Slope', items: [item] };
+  const verify = (...sections) => checkSlidePlan(batch, { sections });
+  assert.deepEqual(verify(section), { sections: [section] });
+  assert.throws(() => verify(section, section));
+  assert.throws(() => verify({ ...section, start: 4 }));
+  assert.throws(() => verify({ ...section, end: 5 }));
+  for (const change of [
+    { page: 2 },
+    { box: [10, 200, 1, 500] },
+    { box: [10, 200, 800, 1200] },
+    { kind: 'formula', text: '$x', box: [] },
+  ])
+    assert.throws(() => verify({ ...section, items: [{ ...item, ...change }] }));
+});
+
+test('teaching activities share navigation, source parameters and slope calculations', async () => {
+  const { slopes, fromChat, stepIndex, activitySchema, graph } = await jiti.import(
+    '../../apps/native/src/data/teaching.ts',
+  );
+  const g = fromChat('plot', 'f', {
+    fn: 'quadratic',
+    a: 2,
+    b: 0,
+    c: 0,
+    x: -2,
+    student: 'untrusted',
+  });
+  assert.deepEqual(g, graph('f'));
+  assert.equal(stepIndex(100, 3), 2);
+  assert.equal(stepIndex(-1, 3), 0);
+  assert.deepEqual(slopes(g, 1, 0.5), { tangent: 4, secant: 5, y: 2 });
+  assert.ok(Math.abs(slopes(g, 1, 0.1).secant - 4.2) < 1e-10);
+  assert.deepEqual(slopes(g, 1, 0), { tangent: 4, secant: null, y: 2 });
+  for (const bad of [
+    { fn: 'eval' },
+    { step: 0 },
+    { min: g.max },
+    { a: Infinity },
+    { fn: 'normal', b: 0 },
+    { extra: 'script' },
+  ])
+    assert.equal(activitySchema.safeParse({ ...g, ...bad }).success, false);
+  const derive = fromChat('derive', 't', {
+    problem: 'q',
+    steps: [{ answer: '4x|4*x', why: 'why', hint: 'hint', input: 'student' }],
+  });
+  assert.deepEqual(derive.steps, ['$4x$ why']);
+  assert.equal(fromChat('order', 't', { steps: ['a', 'b'] }), undefined);
+});
+
+test('student listing and direct download exclude all private answers and unreviewed objects', async () => {
+  const { read, write } = fixture();
+  const entry = (id, access, answer) => ({
+    id: id.repeat(16),
+    count: 2,
+    activity: { kind: 'answer', prompt: 'p', lines: 1, answer, access },
+  });
+  const items = [
+    entry('a', 'teacher', 'SECRET'),
+    entry('b', 'self', 'visible'),
+    { ...entry('c', 'self', 'PENDING'), review: 'source' },
+  ];
+  const upload = (items) => ({
+    ...handout,
+    metadata: { ...handout.metadata, activities: JSON.stringify({ version: 1, items }) },
+  });
+  await rejected(write('teacher', upload([items[0], items[0]])), 400);
+  await write('teacher', upload(items));
+  await rejected(read('alice', shared), 404);
+  await write('teacher', { ...shared, action: 'publish', expectedRevision: 1 });
+  for (const user of ['alice', 'bob', 'ta']) {
+    const row = (await read(user)).items[0];
+    const download = await read(user, shared);
+    assert.deepEqual(row, download.item);
+    assert.doesNotMatch(JSON.stringify(download), /SECRET|PENDING/);
+    assert.deepEqual(JSON.parse(row.metadata.activities).items, [items[1]]);
+    assert.equal(download.dataBase64, dataBase64);
+  }
+  assert.match(JSON.stringify(await read('teacher', shared)), /SECRET/);
+  await rejected(write('teacher', { ...upload(items), expectedRevision: 2 }), 409);
+});
+
+test('handout diagrams keep the printable geometry and use valid, reviewed proof references', async () => {
+  const { graph, activitySchema, publicBook } = await jiti.import(
+    '../../apps/native/src/data/teaching.ts',
+  );
+  const { plotImage, geometry, chartHeight } = await jiti.import(
+    '../../apps/native/src/data/teaching-graph.ts',
+  );
+  const proof = 'a'.repeat(16);
+  const g = activitySchema.parse({ ...graph(''), section: '6.2', proof });
+  assert.equal(activitySchema.safeParse({ ...g, proof: 'invalid' }).success, false);
+  assert.equal(activitySchema.safeParse({ ...g, section: '1'.repeat(17) }).success, false);
+  const steps = {
+    id: proof,
+    count: 1,
+    review: 'pending',
+    activity: { kind: 'steps', steps: ['private'], initial: 1, prompt: '' },
+  };
+  const student = publicBook({
+    version: 1,
+    items: [steps, { id: 'b'.repeat(16), count: 1, activity: g }],
+  });
+  assert.equal(student.items.length, 1);
+  assert.ok(!JSON.stringify(student).includes('private'));
+  const chart = geometry(g, 1, 0.5, true);
+  assert.deepEqual(
+    chart.dots.map((d) => [d.x, d.y]),
+    [
+      [chart.X(1), chart.Y(2)],
+      [chart.X(1.5), chart.Y(4.5)],
+    ],
+  );
+  assert.equal(geometry(g, 1, 0, true).dots.length, 1);
+  assert.equal(geometry(g, 1, 0, true).lines.length, 2);
+  assert.ok(plotImage(g, 1, 0.5, true).includes('viewBox="0 0 600 ' + chartHeight + '"'));
+  assert.match(plotImage(g, 1, 0.5), /viewBox="0 0 600 318"/);
+});
+
+test('lesson formulas preserve prime, lower limit, fraction, text units and unknown structures', async () => {
+  const { lessonLatex } = await jiti.import('../../apps/native/src/components/lesson-math.ts');
+  const n = (localName, ...children) => ({ localName, children });
+  const run = (textContent, ...properties) =>
+    n('r', ...properties, { localName: 't', textContent });
+  const fraction = (a, b) => n('f', n('num', a), n('den', b));
+  const prime = n('sSup', n('e', run('f')), n('sup', run('′', n('rPr', n('nor')))));
+  for (const lim of ['lim', 'lim\u2061']) {
+    const source = n(
+      'oMath',
+      prime,
+      run('(x)='),
+      n('limLow', n('e', run(lim)), n('lim', run('h→0'))),
+      fraction(run('f(x+h)−f(x)'), run('h')),
+    );
+    assert.equal(
+      lessonLatex(source).replaceAll(' ', ''),
+      "{f}'(x)=\\lim_{h\\to0}\\frac{f(x+h)-f(x)}{h}",
+    );
+  }
+  const unit = (text) => run(text, n('rPr', n('nor')));
+  assert.equal(
+    lessonLatex(n('oMath', fraction(unit('Unit\u00a0of\u00a0output'), unit('Unit of input')))),
+    '\\frac{\\text{Unit of output}}{\\text{Unit of input}}',
+  );
+  assert.throws(() => lessonLatex(n('oMath', n('unsupported', run('x')))));
+});
+
+test('paper proposals authorize the current course manager without permitting writes', async () => {
+  const { db } = fixture();
+  const request = {
+    action: 'proposePaper',
+    accountId: 'teacher',
+    courseId: 'course',
+    request: { instruction: '分步推导', selection: '2x²', current: null },
+  };
+  assert.deepEqual(await authorizePaperProposal(db, 'teacher', request), request);
+  for (const user of ['alice', 'ta', 'other-teacher', 'inactive']) {
+    await assert.rejects(authorizePaperProposal(db, user, { ...request, accountId: user }), {
+      status: 403,
+    });
+  }
+  await assert.rejects(authorizePaperProposal(db, 'alice', request), { status: 403 });
+  await assert.rejects(authorizePaperProposal(db, 'teacher', { ...request, action: 'publish' }), {
+    status: 400,
+  });
+  await assert.rejects(
+    authorizePaperProposal(db, 'teacher', {
+      ...request,
+      request: { ...request.request, selection: 'x'.repeat(6001) },
+    }),
+    { status: 400 },
+  );
 });
 
 test('course chat videos allow enrolled readers without granting publishing rights', async () => {

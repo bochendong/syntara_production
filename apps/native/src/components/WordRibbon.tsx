@@ -59,12 +59,14 @@ export default function WordRibbon({
   canvas,
   instance,
   actions,
+  lesson,
   notice,
   changed,
 }: {
   canvas: RefObject<HTMLDivElement | null>;
   instance: SuperDocInstance | null;
   actions: ReactNode;
+  lesson?: ReactNode;
   notice: (text: string) => void;
   changed: () => void;
 }) {
@@ -357,6 +359,7 @@ export default function WordRibbon({
               {insert('table', '表格', Table2)}
               {insert('image', '图片', ImagePlus)}
               {insert('link', '链接', Link2)}
+              {lesson}
             </div>
           </>
         )}

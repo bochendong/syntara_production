@@ -15,12 +15,11 @@ export async function officeArchive(file: File) {
   return zip;
 }
 
-export async function slidePages(file: File) {
-  const zip = await officeArchive(file);
+export function officeXmlReader(zip: JSZip, label: string) {
   let remaining = 16_000_000;
-  async function read(path: string) {
+  return async function read(path: string) {
     const part = zip.file(path);
-    if (!part) throw new Error('缺少幻灯片内容');
+    if (!part) throw new Error('缺少' + label + '内容');
     const xml = await new Promise<string>((resolve, reject) => {
       // JSZip exposes entry streaming at runtime but only declares the archive helper.
       const stream = (
@@ -32,7 +31,7 @@ export async function slidePages(file: File) {
           remaining -= chunk.length;
           if (remaining < 0) {
             stream.pause();
-            reject(new Error('幻灯片内容过长'));
+            reject(new Error(label + '内容过长'));
             return;
           }
           chunks.push(chunk);
@@ -41,11 +40,16 @@ export async function slidePages(file: File) {
         .on('end', () => resolve(chunks.join('')))
         .resume();
     });
-    if (/<!DOCTYPE/i.test(xml)) throw new Error('无法读取幻灯片');
+    if (/<!DOCTYPE/i.test(xml)) throw new Error('无法读取' + label);
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
-    if (doc.querySelector('parsererror')) throw new Error('无法读取幻灯片');
+    if (doc.querySelector('parsererror')) throw new Error('无法读取' + label);
     return doc;
-  }
+  };
+}
+
+export async function slidePages(file: File) {
+  const zip = await officeArchive(file);
+  const read = officeXmlReader(zip, '幻灯片');
   const manifest = await read('ppt/presentation.xml');
   const rels = await read('ppt/_rels/presentation.xml.rels');
   const targets = new Map(

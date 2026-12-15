@@ -423,11 +423,17 @@
 
 /* Give a formatted formula its natural inline dimensions instead of the
    fixed size that was measured using the document's default math font. */
+/* The read-only viewer otherwise measures Office Math at its 10pt fallback. */
+.word-canvas[data-lesson-reading] .sd-math {
+  --we-size: 12pt;
+}
+.word-canvas[data-lesson-reading] .sd-math,
 .word-canvas .sd-math[data-we-formatted] {
   width: max-content !important;
   height: auto !important;
   vertical-align: baseline !important;
 }
+.word-canvas[data-lesson-reading] .sd-math > math,
 .word-canvas .sd-math[data-we-formatted] > math {
   position: static !important;
   font-size: var(--we-size, inherit);

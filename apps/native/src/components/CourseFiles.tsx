@@ -1,3 +1,5 @@
+import { HandoutChoiceDialog, type HandoutChoice } from './HandoutChoiceDialog';
+import { readBook } from '../../../../lib/teaching-activity';
 import {
   Fragment,
   useEffect,
@@ -20,6 +22,8 @@ import {
   List,
   Plus,
   Trash2,
+  WandSparkles,
+  Send,
 } from 'lucide-react';
 import folderIcon from '../assets/course-files/folder.png?url';
 import noteIcon from '../assets/course-files/book.svg?url';
@@ -179,9 +183,23 @@ export function CourseFiles({
   const { folder, query, setQuery, navigate, fileView, setFileView } = preview;
   const courseName = course.courseCode || course.name;
   const input = useRef<HTMLInputElement>(null);
-  const [saved, setSaved] = useState<WorkspaceRecord[]>([]);
+  const [documents, setSaved] = useState<WorkspaceRecord[]>([]);
+  const saved = documents.filter((item) => canManageHandouts || !item.draft);
+  const [stage, setStage] = useState<'draft' | 'published'>('draft');
+  const managing = folder === '讲义' && !!canManageHandouts;
+  const drafts = managing && stage === 'draft';
+  const [notice, setNotice] = useState('');
+  const draftCount = saved.filter((item) => item.draft).length;
+  const publishedCount = saved.filter((item) => item.folder === '讲义' && !item.draft).length;
   const [local, setLocal] = useState<LocalFolder[]>([]);
-  const actions = useCourseFileActions(preview, wordScope, local, saved, chatFiles);
+  const actions = useCourseFileActions(
+    preview,
+    wordScope,
+    local,
+    saved,
+    chatFiles,
+    canManageHandouts,
+  );
   const { error, setError, fileItem } = actions;
   function readSaved(row: WorkspaceRecord) {
     if (preview.dirty.has(row.id))
@@ -215,7 +233,7 @@ export function CourseFiles({
     throw new Error('请先保存这份文档再添加到聊天。');
   }
   useEffect(() => {
-    const subscription = watchDirectory(wordScope).subscribe({
+    const subscription = watchDirectory(wordScope, canManageHandouts).subscribe({
       next: ({ documents, folders }) => {
         setSaved(documents);
         setLocal(folders);
@@ -223,7 +241,7 @@ export function CourseFiles({
       error: () => setError('无法读取课程文件，仍可打开文件并导出。'),
     });
     return () => subscription.unsubscribe();
-  }, [wordScope, setError]);
+  }, [wordScope, setError, canManageHandouts]);
   const [temporary, setTemporary] = useState<TemporaryFile[]>([]);
   useEffect(() => {
     const subscription = watchChatFiles(wordScope).subscribe({
@@ -239,8 +257,8 @@ export function CourseFiles({
       setError('无法打开这份临时文件。');
     }
   }
-  async function downloadOriginal(row: TemporaryFile) {
-    const file = await readChatFile(wordScope, row);
+  async function downloadOriginal(source: Promise<File>) {
+    const file = await source;
     const link = document.createElement('a');
     link.download = file.name;
     link.href = URL.createObjectURL(file);
@@ -253,6 +271,13 @@ export function CourseFiles({
   const folderInput = useRef<HTMLInputElement>(null);
   const destination = folder === '讲义' && !canManageHandouts ? null : uploadDestination(folder);
   const [progress, setProgress] = useState('');
+  const organizing = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      organizing.current?.abort();
+    },
+    [wordScope, managing],
+  );
   const noteFolder = isNoteFolder(folder);
   const uploadDirectory = {
     label: '上传文件夹…',
@@ -264,6 +289,7 @@ export function CourseFiles({
     if (!destination || !files.length || progress || (directory && !isNoteFolder(destination)))
       return;
     setError('');
+    setNotice('');
     const errors: string[] = [];
     let skipped = 0;
     for (const [i, file] of files.entries()) {
@@ -273,12 +299,15 @@ export function CourseFiles({
         const kind = /^image\/(png|jpeg|gif|webp|avif|bmp)$/i.test(file.type)
           ? 'image'
           : chatFileKind(file);
+        if (/\.doc$/i.test(file.name)) throw new Error('请先用 Word 另存为 .docx 文件。');
         if (!kind) throw new Error('不支持此格式');
         if (!file.size || file.size > MAX_CHAT_FILE_BYTES)
           throw new Error('请选择非空且不超过 10 MB 的文件');
         if (kind === 'doc' || kind === 'slides') await officeArchive(file);
         if (
-          !(await importWorkspaceFile(wordScope, file, destination, kind, path, canManageHandouts))
+          !(await importWorkspaceFile(wordScope, file, destination, kind, path, {
+            canManage: !!canManageHandouts,
+          }))
         )
           skipped++;
       } catch (cause) {
@@ -290,10 +319,154 @@ export function CourseFiles({
       }
     }
     setProgress('');
+    if (destination === '讲义' && files.length > errors.length + skipped) {
+      setSelection('');
+      setStage('draft');
+      setQuery('');
+    }
     const messages = errors.slice(0, 3);
     if (errors.length > 3) messages.push('另有 ' + (errors.length - 3) + ' 个文件未导入');
     if (skipped) messages.push(skipped + ' 个文件内容已存在，已跳过。');
     setError(messages.join('；'));
+  }
+  const [selection, setSelection] = useState('');
+  function convertible(item: WorkspaceRecord) {
+    return !item.templated && (item.kind === 'doc' || item.kind === 'pdf');
+  }
+  const [choosing, setChoosing] = useState<WorkspaceRecord>();
+  async function convert(item: WorkspaceRecord, mode: HandoutChoice | 'light' | 'template') {
+    if (!managing || progress || organizing.current || !convertible(item)) return;
+    setError('');
+    setNotice('');
+    if (preview.dirty.has(item.id)) return setError('请先保存修改，再转换讲义。');
+    const job = typeof mode === 'object' ? new AbortController() : null;
+    organizing.current = job;
+    setProgress(job ? '正在读取讲义正文…' : '正在生成 Word 讲义…');
+    try {
+      const file = await loadWorkspaceFile(wordScope, item.id, item.savedAt);
+      const ai: import('../data/handout-ai').OrganizeOptions | undefined = job
+        ? {
+            signal: job.signal,
+            progress: setProgress,
+            preserved: 0,
+            slides: typeof mode === 'object' && mode.slides,
+            request: (await import('../data/workspace-cloud')).handoutPlanner(
+              wordScope,
+              job.signal,
+            ),
+          }
+        : undefined;
+      const copy =
+        item.kind === 'pdf'
+          ? await (
+              await import('../data/handout-pdf')
+            ).convertPdfHandout(file, courseName, setProgress, ai?.slides ? ai : undefined)
+          : typeof mode === 'object' && mode.mode === 'rebuild'
+            ? file
+            : await (
+                await import('../data/handout-template')
+              ).templateHandout(
+                file,
+                courseName,
+                mode === 'light' || typeof mode === 'object' ? 'light' : 'template',
+              );
+      job?.signal.throwIfAborted();
+      if (job) {
+        await loadWorkspaceFile(wordScope, item.id, item.savedAt);
+        job.signal.throwIfAborted();
+        setProgress('正在核对讲义正文与公式…');
+      }
+      if (ai && typeof mode === 'object') {
+        const { prepareLesson, serializeBook } = await import('../data/teaching-paper');
+        const request = (await import('../data/workspace-cloud')).paperPlanner(
+          wordScope,
+          ai.signal,
+        );
+        const lesson =
+          mode.mode === 'rebuild'
+            ? await (
+                await import('../data/rebuild-lesson')
+              ).rebuildLesson(copy, courseName, ai, request, mode.language, mode.pictures)
+            : await prepareLesson(copy, ai.origins, {
+                pages: ai.pages,
+                figures: ai.figures,
+                signal: ai.signal,
+                progress: setProgress,
+                request,
+                faithful: true,
+                illustrate: false,
+              });
+        await loadWorkspaceFile(wordScope, item.id, item.savedAt);
+        ai.signal.throwIfAborted();
+        setProgress('正在保存 Word 讲义…');
+        await saveCopy(
+          lesson.file,
+          ai.preserved,
+          serializeBook(lesson.book),
+          (mode.mode === 'rebuild'
+            ? '内容已重写，请核对新增例题、图中数值和教师解答是否一致。'
+            : '') + (lesson.book.report?.checks.join(' ') || ''),
+        );
+      } else await saveCopy(copy);
+    } catch (cause) {
+      if (job?.signal.aborted) return;
+      setError('未能转换，已保留原稿。' + (cause instanceof Error ? cause.message : '请重试。'));
+    } finally {
+      if (organizing.current === job) organizing.current = null;
+      setProgress('');
+    }
+  }
+  async function saveCopy(copy: File, preserved = 0, activities?: string, report = '') {
+    const created = await importWorkspaceFile(wordScope, copy, '讲义', 'doc', [], {
+      canManage: managing,
+      activities,
+      templated: true,
+    });
+    if (created) {
+      setSelection('');
+      setStage('draft');
+      setQuery('');
+      setNotice(
+        '已生成「' +
+          copy.name +
+          '」。原稿已保留。' +
+          report +
+          (preserved ? '有 ' + preserved + ' 处未通过校验，沿用原文。' : '') +
+          '请检查后再发布。',
+      );
+    } else setNotice('已存在相同的副本，请在讲义中查看。');
+  }
+  function publish(item: WorkspaceRecord) {
+    if (!managing || !item.draft || progress) return;
+    try {
+      if (readBook(item.activities).items.some((s) => s.review && s.activity.kind === 'scene'))
+        return setError('请先在讲义助手中核对 AI 制作的互动，确认或移除后再发布。');
+    } catch {
+      return setError('讲义互动内容异常，请检查后再发布。');
+    }
+    if (fileLabels?.get(item.id) !== '已同步') return setError('同步完成后即可发布。');
+    if (preview.dirty.has(item.id)) return setError('请先保存修改，再发布讲义。');
+    setError('');
+    setNotice('');
+    actions.prompt({
+      title: '发布讲义？',
+      description:
+        '「' +
+        item.name +
+        '」将对本课程学生开放。' +
+        (item.activities
+          ? '仅教师可见的解答不会随文件发放。请确认其余正文和插图适合学生阅读。'
+          : '学生可下载完整文件，请确认原件不含私有解答。'),
+      confirm: '确认发布',
+      submit: async () => {
+        const { publishHandout } = await import('../data/workspace-cloud');
+        await publishHandout(wordScope, item);
+        setSelection('');
+        setStage('published');
+        setQuery('');
+        setNotice('已发布「' + item.name + '」。');
+      },
+    });
   }
   const blankMenu = (event: MouseEvent<HTMLElement>) => {
     actions.open(event, [
@@ -388,9 +561,16 @@ export function CourseFiles({
   const moreChats = folder === '聊天' && !needle && chat.hasMore;
   const docs = root
     ? []
-    : saved.filter((item) => (!folder || item.folder === folder) && matches(item.name));
+    : saved.filter(
+        (item) =>
+          (!folder || item.folder === folder) &&
+          (!managing || !!item.draft === drafts) &&
+          matches(item.name),
+      );
+  const selected = managing ? docs.find((item) => item.id === selection) : undefined;
   const notes = show('笔记') ? library.notes.filter((item) => matches(item.name)) : [];
-  const handouts = show('讲义') ? library.handouts.filter((item) => matches(item.name)) : [];
+  const handouts =
+    show('讲义') && !drafts ? library.handouts.filter((item) => matches(item.name)) : [];
   const archived = show('临时文件') ? temporary.filter((row) => matches(row.name)) : [];
   const generated = folder === '临时文件' ? chatNotes.filter((row) => matches(row.name)) : [];
   const uploads = show('临时文件') ? files.filter(({ item }) => matches(attachmentName(item))) : [];
@@ -437,7 +617,7 @@ export function CourseFiles({
     showMore,
   } = useListWindow(
     Math.max(...groups.map((list) => list.length)),
-    JSON.stringify([folder, query]),
+    JSON.stringify([folder, query, stage]),
     40,
   );
   const total = groups.reduce((sum, items) => sum + items.length, directories.length);
@@ -448,11 +628,8 @@ export function CourseFiles({
         title={title}
         search={{ label: '搜索资料', value: query, onChange: setQuery }}
         badge={
-          folder === '讲义' && (
-            <span className="cf-readonly">
-              {canManageHandouts ? '上传后全班可见' : '课程原件只读'}
-            </span>
-          )
+          folder === '讲义' &&
+          !canManageHandouts && <span className="cf-readonly">课程原件只读</span>
         }
       >
         {destination && (
@@ -548,7 +725,83 @@ export function CourseFiles({
           />
         )}
       </CourseFileHeader>
-      <div className="cf-scroll" key={folder} onContextMenu={blankMenu} tabIndex={-1}>
+      {managing &&
+        choosing &&
+        docs.some((item) => item.id === choosing.id && item.savedAt === choosing.savedAt) && (
+          <HandoutChoiceDialog
+            name={choosing.name}
+            pdf={choosing.kind === 'pdf'}
+            onClose={() => setChoosing(undefined)}
+            onGenerate={(choice) => {
+              setChoosing(undefined);
+              void convert(choosing, choice);
+            }}
+          />
+        )}
+      {managing && (
+        <div className="cf-bar cf-handout-bar">
+          <div className="cf-pill" role="group" aria-label="讲义发布状态">
+            <button
+              type="button"
+              aria-pressed={drafts}
+              onClick={() => {
+                setSelection('');
+                setStage('draft');
+                setNotice('');
+                setError('');
+              }}
+            >
+              待发布区 <span>{draftCount}</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={!drafts}
+              onClick={() => {
+                setSelection('');
+                setStage('published');
+                setNotice('');
+                setError('');
+              }}
+            >
+              已发布区 <span>{publishedCount + library.handouts.length}</span>
+            </button>
+          </div>
+          <div className="cf-pill" role="group" aria-label="讲义操作">
+            <button
+              type="button"
+              aria-label="AI 整理讲义"
+              title="选择忠实整理或 AI 重构，另存为待发布稿"
+              disabled={!!progress || !selected || !convertible(selected)}
+              onClick={() => selected && setChoosing(selected)}
+            >
+              <WandSparkles />
+              <span>AI 整理讲义</span>
+            </button>
+            {drafts && (
+              <button
+                type="button"
+                aria-label="发布"
+                title={
+                  selected && fileLabels?.get(selected.id) !== '已同步'
+                    ? '同步完成后即可发布'
+                    : '发布给本课程学生'
+                }
+                disabled={!!progress || !selected || fileLabels?.get(selected.id) !== '已同步'}
+                onClick={() => selected && publish(selected)}
+              >
+                <Send />
+                <span>发布</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      <div
+        className="cf-scroll"
+        key={managing ? stage : folder}
+        onContextMenu={blankMenu}
+        tabIndex={-1}
+      >
         {folder === '聊天' && layered && (
           <div className="cf-scope">
             本课程教师可查看已同步的课程对话。与课程无关的内容可使用通用聊天。
@@ -560,7 +813,28 @@ export function CourseFiles({
         {folder === '题库' && layered && (
           <div className="cf-scope">任课教师可查看公共题库的作答记录，帮你分析错因。</div>
         )}
-        {progress && <p role="status">{progress}</p>}
+        {managing && notice && (
+          <div className="cf-scope" role="status">
+            {notice}
+          </div>
+        )}
+        {progress && (
+          <p role="status">
+            {progress}
+            {organizing.current && (
+              <button
+                type="button"
+                className="cf-cancel-ai"
+                onClick={() => {
+                  organizing.current?.abort();
+                  setProgress('正在停止整理…');
+                }}
+              >
+                取消整理
+              </button>
+            )}
+          </p>
+        )}
         {error && <p role="alert">{error}</p>}
         {(directories.length > 0 || children.length > 0) && (
           <div className="cf-items cf-folders">
@@ -658,28 +932,78 @@ export function CourseFiles({
         )}
         {docs.length > 0 && (
           <>
-            <h3>课程文件</h3>
+            {!managing && <h3>课程文件</h3>}
             <div className="cf-items">
-              {docs.slice(0, limit).map((item) => (
-                <FileItem
-                  key={item.id}
-                  {...fileItem(
-                    item.name,
-                    () => void openSaved(item),
-                    () => readSaved(item),
-                    item.folder === '讲义' && !canManageHandouts
-                      ? []
-                      : actions.documentActions(item),
-                  )}
-                  icon={
-                    item.kind === 'ink' ? inkIcon : <FileVisual kind={item.kind} name={item.name} />
-                  }
-                  syncLabel={fileLabels?.get(item.id)}
-                  detail={folderTrail(item.folder, local)
-                    .map((part) => part.name)
-                    .join(' / ')}
-                />
-              ))}
+              {docs.slice(0, limit).map((item) => {
+                return (
+                  <FileItem
+                    current={managing ? item.id === selected?.id : undefined}
+                    onSelect={managing ? () => setSelection(item.id) : undefined}
+                    key={item.id}
+                    {...fileItem(
+                      item.name,
+                      () => void openSaved(item),
+                      () => readSaved(item),
+                      item.folder === '讲义'
+                        ? [
+                            ...(managing && convertible(item)
+                              ? [
+                                  {
+                                    icon: WandSparkles,
+                                    label: 'AI 整理讲义',
+                                    run: () => setChoosing(item),
+                                  },
+                                  {
+                                    icon: FilePlus2,
+                                    label: '仅套用模板',
+                                    run: () => convert(item, 'template'),
+                                  },
+                                  ...(item.kind === 'doc'
+                                    ? [
+                                        {
+                                          icon: FilePlus2,
+                                          label: '仅调整分页',
+                                          run: () => convert(item, 'light'),
+                                        },
+                                      ]
+                                    : []),
+                                ]
+                              : []),
+                            ...(managing && item.draft
+                              ? [{ icon: Send, label: '发布', run: () => publish(item) }]
+                              : []),
+                            {
+                              icon: Download,
+                              label: '下载原件',
+                              run: () =>
+                                downloadOriginal(
+                                  loadWorkspaceFile(wordScope, item.id, item.savedAt),
+                                ),
+                            },
+                            ...actions.documentActions(item),
+                          ]
+                        : actions.documentActions(item),
+                    )}
+                    icon={
+                      item.kind === 'ink' ? (
+                        inkIcon
+                      ) : (
+                        <FileVisual kind={item.kind} name={item.name} />
+                      )
+                    }
+                    syncLabel={fileLabels?.get(item.id)}
+                    detail={
+                      item.draft
+                        ? '待发布'
+                        : item.folder === '讲义'
+                          ? '已发布'
+                          : folderTrail(item.folder, local)
+                              .map((part) => part.name)
+                              .join(' / ')
+                    }
+                  />
+                );
+              })}
             </div>
           </>
         )}
@@ -696,7 +1020,13 @@ export function CourseFiles({
                     () => temporaryFiles(wordScope, row),
                     row.kind === 'lecture' || row.kind === 'practice'
                       ? []
-                      : [{ icon: Download, label: '下载原件', run: () => downloadOriginal(row) }],
+                      : [
+                          {
+                            icon: Download,
+                            label: '下载原件',
+                            run: () => downloadOriginal(readChatFile(wordScope, row)),
+                          },
+                        ],
                   )}
                   icon={
                     row.kind === 'practice' ? (
@@ -928,13 +1258,17 @@ export function CourseFiles({
           <p role="status">
             {needle
               ? '没有找到匹配的内容'
-              : folder === '临时文件'
-                ? '聊天生成的练习、笔记、课堂讲解和上传的附件会出现在这里。'
-                : folder === '聊天'
-                  ? '这门课还没有聊天记录。'
-                  : folder === '课堂'
-                    ? '暂无本课程的个人上课记录。'
-                    : '这个文件夹还是空的。'}
+              : managing
+                ? drafts
+                  ? '点击上方上传按钮添加 Word、PPT 或 PDF 等文件，每份不超过 10 MB。'
+                  : '还没有发布讲义，请到待发布区选择文件。'
+                : folder === '临时文件'
+                  ? '聊天生成的练习、笔记、课堂讲解和上传的附件会出现在这里。'
+                  : folder === '聊天'
+                    ? '这门课还没有聊天记录。'
+                    : folder === '课堂'
+                      ? '暂无本课程的个人上课记录。'
+                      : '这个文件夹还是空的。'}
           </p>
         )}
         {folder === '笔记' && !needle && (

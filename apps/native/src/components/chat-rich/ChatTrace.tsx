@@ -1,3 +1,4 @@
+import { stepIndex } from '../../data/teaching';
 import { useChatInteraction } from './chat-interaction';
 import { memo, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, ListOrdered, Play } from 'lucide-react';
@@ -58,12 +59,12 @@ export const ChatTrace = memo(function ChatTrace({
   const [showAll, setShowAll] = useState(false);
   const last = Math.max(steps.length - 1, 0);
 
-  const { report } = useChatInteraction();
+  const { report, insertLesson } = useChatInteraction();
   if (!steps.length) return null;
   const current = Math.min(picked, last);
   const step = steps[current];
   const go = (next: number) => {
-    const i = Math.max(0, Math.min(last, next));
+    const i = stepIndex(next, steps.length);
     setPicked(i);
     report(title + ' 当前第 ' + (i + 1) + ' 步 ' + steps[i].state + ' ' + steps[i].note);
   };
@@ -93,6 +94,21 @@ export const ChatTrace = memo(function ChatTrace({
           <Play size={11} strokeWidth={2.6} fill="currentColor" />
         </span>
         <span className="chat-trace-title">{title || '一步步看'}</span>
+        {kind === 'math' && insertLesson && (
+          <button
+            type="button"
+            onClick={() =>
+              insertLesson({
+                kind: 'steps',
+                prompt: title,
+                initial: 1,
+                steps: steps.map((s) => [s.state, s.note].filter(Boolean).join(' ')),
+              })
+            }
+          >
+            插入讲义
+          </button>
+        )}
         <button
           type="button"
           className={`chat-trace-all${showAll ? ' is-on' : ''}`}

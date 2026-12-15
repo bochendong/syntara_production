@@ -7,7 +7,7 @@ const rule = { val: 'single', color: gold, size: 8, space: 4 };
 const title = {
   justification: 'center',
   keepNext: true,
-  spacing: { before: 100, after: 100, line: 350, lineRule: 'auto' },
+  spacing: { before: 0, after: 400, line: 560, lineRule: 'atLeast' },
 };
 const shade = (fill: string) => ({ val: 'clear', fill });
 
@@ -28,20 +28,23 @@ export const teachingStyles = [
     name: '速成定义',
     paragraph: {
       shading: shade('EAEDF6'),
-      spacing: { before: 0, after: 0, line: 360, lineRule: 'auto' },
+      spacing: { before: 0, after: 0, line: 516, lineRule: 'atLeast' },
     },
     run: { fontSize: 24 },
   },
   {
     id: 'SyntaraSubtitle',
     name: '速成小标题',
-    paragraph: { keepNext: true, spacing: { before: 120, after: 60 } },
+    paragraph: {
+      keepNext: true,
+      spacing: { before: 400, after: 0, line: 516, lineRule: 'atLeast' },
+    },
     run: { bold: true, fontSize: 24, color: { val: blue }, underline: { val: 'single' } },
   },
   {
     id: 'SyntaraBody',
     name: '速成正文',
-    paragraph: { spacing: { after: 100, line: 320, lineRule: 'auto' } },
+    paragraph: { spacing: { before: 0, after: 0, line: 516, lineRule: 'atLeast' } },
     run: { fontSize: 24 },
   },
   {
@@ -50,9 +53,10 @@ export const teachingStyles = [
     paragraph: {
       ...title,
       outlineLvl: 1,
+      spacing: { before: 0, after: 320, line: 560, lineRule: 'atLeast' },
       borders: { left: rule, right: rule, top: rule, bottom: rule },
     },
-    run: { bold: true, fontSize: 30, color: { val: blue } },
+    run: { bold: true, fontSize: 32, color: { val: blue } },
   },
   {
     id: 'SyntaraKeyPoint',
@@ -63,7 +67,10 @@ export const teachingStyles = [
   {
     id: 'SyntaraList',
     name: '速成列表段落',
-    paragraph: { indent: { left: 420, hanging: 210 }, spacing: { after: 80 } },
+    paragraph: {
+      indent: { left: 420, hanging: 210 },
+      spacing: { before: 0, after: 0, line: 516, lineRule: 'atLeast' },
+    },
     run: { fontSize: 24 },
   },
 ] as const;
@@ -113,7 +120,11 @@ export async function applyWordStyle(instance: SuperDocInstance, item: GalleryIt
         next: catalog.defaults.paragraphStyleId,
         run: {
           color: { val: '000000' },
-          fontFamily: { ascii: 'Arial', hAnsi: 'Arial', eastAsia: '微软雅黑' },
+          fontFamily: {
+            ascii: 'Microsoft YaHei',
+            hAnsi: 'Microsoft YaHei',
+            eastAsia: 'Microsoft YaHei',
+          },
           ...item.preset.run,
         },
       });

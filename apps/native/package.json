@@ -26,6 +26,7 @@
     "@tauri-apps/plugin-opener": "^2.5.0",
     "@tauri-apps/plugin-sql": "^2.4.0",
     "dexie": "^4.2.1",
+    "docx-preview": "0.3.7",
     "echarts": "^6.0.0",
     "katex": "^0.16.38",
     "lucide-react": "^0.562.0",

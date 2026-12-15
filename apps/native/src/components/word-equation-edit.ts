@@ -206,7 +206,7 @@ function prop(node: Element, name: string, fallback = '') {
 
 // Imported DOCX files contain Office Math trees rather than the original LaTeX.
 // Reject unknown structures instead of silently flattening them to their text.
-function toLatex(node: Element): string {
+export function toLatex(node: Element): string {
   const part = (name: string) => {
     const el = child(node, name);
     return el ? toLatex(el) : '';
@@ -227,7 +227,13 @@ function toLatex(node: Element): string {
     case 'r': {
       const text = body();
       const props = child(node, 'rPr');
-      return !text && props && child(props, 'nor') ? '\\,' : text;
+      if (props && child(props, 'nor')) {
+        if (!text) return '\\,';
+        // Normal text inside an equation includes units and multi-word labels.
+        if (/^[a-zA-Z][a-zA-Z \u00a0]*$/.test(text))
+          return '\\text{' + text.replaceAll('\u00a0', ' ') + '}';
+      }
+      return text;
     }
     case 'e':
     case 'num':
@@ -269,8 +275,11 @@ function toLatex(node: Element): string {
       return operator + modifier + limits() + '{' + part('e') + '}';
     }
     case 'limLow':
-    case 'limUpp':
-      return part('e') + (node.localName === 'limLow' ? '_{' : '^{') + part('lim') + '}';
+    case 'limUpp': {
+      const base = part('e');
+      const op = /^(lim|min|max)$/.test(base) ? '\\' + base : base;
+      return op + (node.localName === 'limLow' ? '_{' : '^{') + part('lim') + '}';
+    }
     case 'acc': {
       const command = accents[prop(node, 'chr', '̂')];
       if (!command) break;
@@ -346,6 +355,11 @@ function readFormat(item: Element): EquationFormat {
 export function formatEquation(xml: string, { family, size }: EquationFormat) {
   if (!family && !size) return xml;
   const root = parse(xml);
+  formatEquationRuns(root, { family, size });
+  return new XMLSerializer().serializeToString(root);
+}
+
+export function formatEquationRuns(root: Element, { family, size }: EquationFormat) {
   const doc = root.ownerDocument;
   const runs = [
     ...root.getElementsByTagNameNS(mathNS, 'r'),
@@ -395,7 +409,6 @@ export function formatEquation(xml: string, { family, size }: EquationFormat) {
       }
     }
   }
-  return new XMLSerializer().serializeToString(root);
 }
 
 async function equationBlock(instance: SuperDocInstance, run: HTMLElement) {

@@ -165,7 +165,9 @@ export function FileItem({
   onContextMenu,
   onDragStart,
   current,
+  onSelect,
 }: {
+  onSelect?: () => void;
   onDragStart?: DragEventHandler<HTMLElement>;
   current?: boolean;
   onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
@@ -182,6 +184,8 @@ export function FileItem({
     <button
       type="button"
       className="cf-item"
+      onFocus={onSelect}
+      data-selected={onSelect && current ? true : undefined}
       aria-current={current}
       draggable={!!onDragStart}
       onDragStart={onDragStart}

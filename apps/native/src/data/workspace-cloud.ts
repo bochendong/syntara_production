@@ -1,6 +1,11 @@
 import { liveQuery, type Dexie } from 'dexie';
 import { fileDigest } from '../lib/file-digest';
-import { workspaceDB, forgetFileHistory } from './workspace-files';
+import {
+  workspaceDB,
+  forgetFileHistory,
+  WorkspaceError,
+  type WorkspaceRecord,
+} from './workspace-files';
 import { temporaryDB } from './chat-temporary-files';
 import { browserApp, browserAccountId, platformAvailable } from './browser-runtime';
 import { browserRequest } from './browser-platform';
@@ -22,22 +27,32 @@ type Listing = { items: RemoteFile[]; canManageHandouts: boolean };
 type VideoInput = { question: string; reply: string; mode?: 'motion' | 'quick' };
 type VideoResult = { title: string; seconds: number; dataBase64: string };
 type Movie = VideoInput & { action: 'chatVideo' };
+type Suggest = {
+  action: 'proposePaper';
+  request: import('../../../../lib/paper-plan').PaperRequest;
+};
+type Organize = {
+  action: 'organizeHandout';
+  batch: import('../../../../lib/handout-plan').HandoutBatch;
+};
 type Write = Ref & {
   expectedRevision: number;
-  action?: never;
+  action?: 'publish';
   deleted?: true;
   metadata?: Details;
   dataBase64?: string;
 };
 type Cloud = {
-  video: (input: VideoInput) => Promise<VideoResult>;
   list: () => Promise<Listing>;
   download: (ref: Ref) => Promise<{ item: RemoteFile; dataBase64: string }>;
   write: (payload: Write) => Promise<{ item: RemoteFile }>;
+  video: (input: VideoInput) => Promise<VideoResult>;
+  propose: (input: Suggest['request']) => Promise<unknown>;
+  organize: (batch: Organize['batch']) => Promise<unknown>;
 };
 
 function connection(identity: Identity, signal: AbortSignal): Cloud {
-  async function request<T>(ref?: Ref, write?: Write | Movie): Promise<T> {
+  async function request<T>(ref?: Ref, write?: Write | Organize | Suggest | Movie): Promise<T> {
     signal.throwIfAborted();
     const query = { ...identity, ...ref };
     const payload = { ...identity, ...write };
@@ -47,7 +62,9 @@ function connection(identity: Identity, signal: AbortSignal): Cloud {
       const timeout =
         write?.action === 'chatVideo'
           ? AbortSignal.any([signal, AbortSignal.timeout(write.mode === 'quick' ? 164000 : 360000)])
-          : AbortSignal.timeout(90_000);
+          : write?.action === 'organizeHandout' || write?.action === 'proposePaper'
+            ? AbortSignal.any([signal, AbortSignal.timeout(155_000)])
+            : AbortSignal.timeout(90_000);
       return write
         ? browserRequest(path, {
             signal: timeout,
@@ -73,6 +90,8 @@ function connection(identity: Identity, signal: AbortSignal): Cloud {
   }
   return {
     video: (input) => request(undefined, { ...input, action: 'chatVideo' }),
+    propose: (input) => request(undefined, { action: 'proposePaper', request: input }),
+    organize: (batch) => request(undefined, { action: 'organizeHandout', batch }),
     list: () => request(),
     download: (ref) => request(ref),
     write: (payload) => request(undefined, payload),
@@ -88,6 +107,16 @@ export async function requestChatVideo(scope: string, input: VideoInput, signal:
   const bytes = Uint8Array.from(atob(result.dataBase64), (c) => c.charCodeAt(0));
   if (String.fromCharCode(...bytes.slice(4, 8)) !== 'ftyp') throw Error('视频格式无效。');
   return { blob: new Blob([bytes], { type: 'video/mp4' }), title: result.title };
+}
+
+export function paperPlanner(scope: string, signal: AbortSignal) {
+  const [accountId, courseId] = JSON.parse(scope);
+  return connection({ accountId, courseId }, signal).propose;
+}
+
+export function handoutPlanner(scope: string, signal: AbortSignal) {
+  const [accountId, courseId] = JSON.parse(scope);
+  return connection({ accountId, courseId }, signal).organize;
 }
 
 function base64(bytes: ArrayBuffer) {
@@ -200,6 +229,9 @@ async function install(
         const copy: Local = { ...local, id: copyId, name: '冲突副本 · ' + local.name };
         if (bucket === 'handout') {
           delete copy.sharedHandout;
+          delete copy.draft;
+          delete copy.templated;
+          delete copy.activities;
           delete copy.localHandout;
           copy.folder = '笔记';
         }
@@ -313,6 +345,53 @@ async function reconcile(scope: string, entry: SyncEntry, cloud: Cloud, canManag
   }
   await install(scope, entry, remote, bytes, duplicate);
   return !!duplicate;
+}
+
+// Publish only the acknowledged snapshot. A stale confirmation must never
+// release a different version, even if another tab has since saved the file.
+export async function publishHandout(scope: string, file: WorkspaceRecord) {
+  const [accountId, courseId] = JSON.parse(scope);
+  const { id } = file;
+  const ref = { bucket: 'handout', id } as const;
+  const db = workspaceDB;
+  const stampKey = [scope, ref.bucket, id];
+  const snapshot = await db.transaction('r', ['files', 'cloud'], async () => {
+    const row = await db.table<Local>('files').get([scope, id]);
+    const stamp = await db.table<SyncStamp>('cloud').get(stampKey);
+    const local = details(row);
+    if (
+      !local?.draft ||
+      local.savedAt !== file.savedAt ||
+      !stamp ||
+      stamp.local !== signature(local)
+    )
+      throw new WorkspaceError('请等讲义同步完成后，重新确认要发布的版本。');
+    return stamp;
+  });
+  const cloud = connection({ accountId, courseId }, new AbortController().signal);
+  const { item } = await cloud
+    .write({ ...ref, action: 'publish', expectedRevision: snapshot.revision })
+    .catch(() => {
+      throw new WorkspaceError('未能确认发布结果，请检查网络和讲义版本，同步后重试。');
+    });
+  if (
+    key(item) !== key(ref) ||
+    item.metadata.draft ||
+    item.deleted ||
+    item.revision !== snapshot.revision + 1
+  )
+    throw new WorkspaceError('请同步后确认讲义发布状态。');
+  // The server changed metadata only. Reuse the original bytes and leave
+  // concurrent local edits for the usual conflict reconciliation.
+  await db.transaction('rw', ['files', 'cloud'], async () => {
+    const row = await db.table<Local>('files').get([scope, id]);
+    const stamp = await db.table<SyncStamp>('cloud').get(stampKey);
+    if (stamp?.revision !== snapshot.revision || signature(details(row)) !== snapshot.local) return;
+    await db.table('files').put({ ...item.metadata, scope, id });
+    await db
+      .table('cloud')
+      .put({ ...ref, scope, revision: item.revision, local: signature(item.metadata) });
+  });
 }
 
 export async function syncWorkspaceOnce(

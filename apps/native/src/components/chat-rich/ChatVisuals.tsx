@@ -1,3 +1,5 @@
+import { graph, values } from '../../data/teaching';
+import { Diagram } from '../LessonBlock';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react';
 import {
@@ -31,6 +33,8 @@ function FunctionPlot({ initial, report }: Reporter & { initial: Plot }) {
   const px = (u: number) => 220 + (u * 184) / extent;
   const py = (v: number) => 14 + ((max - v) * 176) / (max - min);
   const y = evaluatePlot(plot, x);
+  const g = graph('', plot);
+  const [probe, move] = useState<{ x: number; h: number } | null>(null);
   const path = Array.from({ length: 401 }, (_, i) => {
     const u = extent * (i / 200 - 1);
     return rounded(px(u)) + ',' + rounded(py(evaluatePlot(plot, u)));
@@ -58,88 +62,115 @@ function FunctionPlot({ initial, report }: Reporter & { initial: Plot }) {
       <div className="cv-title">
         <strong>{parameterName[plot.fn]}</strong>
         <span>
-          x = {x}　y ≈ {rounded(y)}
+          {!probe && (
+            <>
+              x = {x}　y ≈ {rounded(y)}
+            </>
+          )}
         </span>
       </div>
-      <svg
-        className="cv-plot"
-        viewBox="0 0 440 216"
-        role="img"
-        aria-label={parameterName[plot.fn] + '，当前横坐标 ' + x + '，纵坐标 ' + rounded(y)}
-        onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          const u =
-            ((((event.clientX - box.left - box.width / 2) * 440) / box.width) * extent) / 184;
-          change(plot, Math.max(-extent, Math.min(extent, Math.round(u * 10) / 10)));
-        }}
-      >
-        {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
-          const u = 36 + 46 * i,
-            v = 14 + 22 * i;
-          return (
-            <g key={i}>
-              <path d={'M' + u + ' 14v176M36 ' + v + 'h368'} stroke="#e6ebf1" />
-              {i % 2 === 0 && (
-                <>
-                  <text x={u} y={207} textAnchor="middle">
-                    {((i - 4) * extent) / 4}
-                  </text>
-                  <text x={31} y={v + 4} textAnchor="end">
-                    {rounded(max - ((max - min) * i) / 8)}
-                  </text>
-                </>
-              )}
-            </g>
-          );
-        })}
-        <path d={'M220 14v176M36 ' + py(0) + 'h368'} stroke="#a3b0c1" />
-        <svg x="36" y="14" width="368" height="176" viewBox="36 14 368 176" overflow="hidden">
-          <polyline
-            points={path}
-            stroke="#2266db"
-            strokeWidth="2.7"
-            strokeLinejoin="round"
-            fill="none"
-          />
-        </svg>
-        <path
-          d={'M' + px(x) + ' ' + py(0) + 'V' + Math.min(190, Math.max(14, py(y)))}
-          stroke="#078367"
-          strokeDasharray="4 3"
+      <div className="cv-nav">
+        <button
+          type="button"
+          aria-pressed={!!probe}
+          onClick={() => move(probe ? null : { x: g.point, h: g.h })}
+        >
+          {probe ? '返回函数调参' : '比较切线与割线'}
+        </button>
+      </div>
+      {probe ? (
+        <Diagram
+          g={g}
+          x={probe.x}
+          h={probe.h}
+          update={(x, h) => {
+            move({ x, h });
+            report(values(g, x, h));
+          }}
         />
-        {y <= max && y >= min && (
-          <circle cx={px(x)} cy={py(y)} r="5" fill="#078367" stroke="#fff" strokeWidth="1.8" />
-        )}
-      </svg>
-      {labels.map(({ key, text }) => (
-        <label className="cv-range" key={key}>
-          {text}
-          <input
-            type="range"
-            aria-label={text}
-            min={normal && key === 'b' ? 0.2 : -5}
-            max={5}
-            step={0.1}
-            value={plot[key]}
-            onChange={(e) => change({ ...plot, [key]: e.target.valueAsNumber }, x)}
-          />
-          <output>{plot[key]}</output>
-        </label>
-      ))}
-      <label className="cv-range cv-probe">
-        x
-        <input
-          type="range"
-          aria-label="查看横坐标"
-          min={-extent}
-          max={extent}
-          step={0.1}
-          value={x}
-          onChange={(e) => change(plot, e.target.valueAsNumber)}
-        />
-        <output>{x}</output>
-      </label>
-      {(y > max || y < min) && <small>当前点超出纵轴范围，坐标仍显示在图上方。</small>}
+      ) : (
+        <>
+          <svg
+            className="cv-plot"
+            viewBox="0 0 440 216"
+            role="img"
+            aria-label={parameterName[plot.fn] + '，当前横坐标 ' + x + '，纵坐标 ' + rounded(y)}
+            onClick={(event) => {
+              const box = event.currentTarget.getBoundingClientRect();
+              const u =
+                ((((event.clientX - box.left - box.width / 2) * 440) / box.width) * extent) / 184;
+              change(plot, Math.max(-extent, Math.min(extent, Math.round(u * 10) / 10)));
+            }}
+          >
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
+              const u = 36 + 46 * i,
+                v = 14 + 22 * i;
+              return (
+                <g key={i}>
+                  <path d={'M' + u + ' 14v176M36 ' + v + 'h368'} stroke="#e6ebf1" />
+                  {i % 2 === 0 && (
+                    <>
+                      <text x={u} y={207} textAnchor="middle">
+                        {((i - 4) * extent) / 4}
+                      </text>
+                      <text x={31} y={v + 4} textAnchor="end">
+                        {rounded(max - ((max - min) * i) / 8)}
+                      </text>
+                    </>
+                  )}
+                </g>
+              );
+            })}
+            <path d={'M220 14v176M36 ' + py(0) + 'h368'} stroke="#a3b0c1" />
+            <svg x="36" y="14" width="368" height="176" viewBox="36 14 368 176" overflow="hidden">
+              <polyline
+                points={path}
+                stroke="#2266db"
+                strokeWidth="2.7"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </svg>
+            <path
+              d={'M' + px(x) + ' ' + py(0) + 'V' + Math.min(190, Math.max(14, py(y)))}
+              stroke="#078367"
+              strokeDasharray="4 3"
+            />
+            {y <= max && y >= min && (
+              <circle cx={px(x)} cy={py(y)} r="5" fill="#078367" stroke="#fff" strokeWidth="1.8" />
+            )}
+          </svg>
+          {labels.map(({ key, text }) => (
+            <label className="cv-range" key={key}>
+              {text}
+              <input
+                type="range"
+                aria-label={text}
+                min={normal && key === 'b' ? 0.2 : -5}
+                max={5}
+                step={0.1}
+                value={plot[key]}
+                onChange={(e) => change({ ...plot, [key]: e.target.valueAsNumber }, x)}
+              />
+              <output>{plot[key]}</output>
+            </label>
+          ))}
+          <label className="cv-range cv-probe">
+            x
+            <input
+              type="range"
+              aria-label="查看横坐标"
+              min={-extent}
+              max={extent}
+              step={0.1}
+              value={x}
+              onChange={(e) => change(plot, e.target.valueAsNumber)}
+            />
+            <output>{x}</output>
+          </label>
+          {(y > max || y < min) && <small>当前点超出纵轴范围，坐标仍显示在图上方。</small>}
+        </>
+      )}
     </div>
   );
 }
