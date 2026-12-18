@@ -24,6 +24,48 @@
 .course-workspace[data-preview='split'] {
   --preview-width: 52%;
 }
+.course-workspace[data-preview='split'] > .cp-divider {
+  position: absolute;
+  z-index: 35;
+  top: var(--workspace-titlebar-height, 0px);
+  bottom: 0;
+  right: var(--preview-width);
+  width: 12px;
+  transform: translateX(50%);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+  display: grid;
+  place-items: center;
+}
+.cp-divider::before,
+.cp-divider::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+}
+.cp-divider::before {
+  width: 2px;
+  height: 100%;
+}
+.cp-divider::after {
+  width: 3px;
+  height: 38px;
+  background: #bdc4cf;
+}
+.cp-divider:is(:hover, :focus-visible, [data-dragging='true'])::before {
+  background: #94a8d9;
+}
+.cp-divider:is(:hover, :focus-visible, [data-dragging='true'])::after {
+  background: #5073ac;
+  width: 4px;
+}
+.course-workspace:has(> .cp-divider[data-dragging='true']) {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: col-resize;
+}
 .course-workspace[data-preview='split'] > .conversation-workspace {
   margin-right: var(--preview-width);
 }
