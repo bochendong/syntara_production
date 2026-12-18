@@ -238,6 +238,7 @@ const actionSchema = z.union([
   z.object({
     courseId: z.string().trim().min(1).max(200),
     action: z.literal('undo-managed-content'),
+    draftRevision: z.number().int().positive().optional(),
     kind: z.enum(['notes', 'problems']),
     id: z.string().trim().min(1).max(200),
   }),
@@ -274,6 +275,7 @@ const actionSchema = z.union([
   z.object({
     courseId: z.string().trim().min(1).max(200),
     action: z.literal('update-managed-problem'),
+    draftRevision: z.number().int().positive().optional(),
     id: z.string().trim().min(1).max(200),
     type: z.literal('multipart').optional(),
     expectedUpdatedAt: z.number().int().positive().optional(),
@@ -351,7 +353,7 @@ async function postStore(request: NextRequest, requestId: string) {
   if (parsed.data.action === 'undo-managed-content') {
     const input = parsed.data;
     await prisma.$transaction((tx) =>
-      undoContentDraft(tx, principal.userId, courseId, input.kind, input.id),
+      undoContentDraft(tx, principal.userId, courseId, input.kind, input.id, input.draftRevision),
     );
     return publicApiSuccess(requestId, { restored: true });
   }

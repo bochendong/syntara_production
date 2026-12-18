@@ -4298,7 +4298,10 @@ export function CourseWorkspace({
         const directory = ([...workspaceFolders, ...bankFolders, '临时文件'] as const).find(
           (name) => name === folder,
         );
-        if (directory && !(phoneLayout && ['题库', '题目', '错题本', '课堂'].includes(directory))) {
+        if (
+          directory &&
+          !(phoneLayout && ['题库', '题目', '错题本', '题库草稿', '课堂'].includes(directory))
+        ) {
           preview.navigate(directory);
           preview.browse();
           return;
@@ -6108,6 +6111,7 @@ export function CourseWorkspace({
   usePublishChatSidebar(phoneDrawer);
 
   const bankProps = {
+    canManageDrafts: currentCloud?.manage === true,
     workspace,
     layered: enrolledCourse,
     onContentChanged: resyncCourseContent,

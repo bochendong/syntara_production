@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { ArrowLeft, Check, ChevronLeft, LayoutGrid, List, Play } from 'lucide-react';
 
+import { ProblemDraftFolder, ProblemDraftButton } from './problem-bank/ProblemDraftFolder';
 import { resetBankProblems } from '../data/problem-sync';
 import { getLocalRepository } from '../data/repository';
 import { useBackDismiss } from '../lib/use-back-dismiss';
@@ -95,6 +96,7 @@ export type ProblemBankLaunch = {
 };
 
 type ProblemBankPageProps = {
+  canManageDrafts?: boolean;
   workspaceNavigation?: FileNavigation & Pick<Preview, 'bankPage' | 'navigate'>;
   workspace: LocalCourseWorkspace;
   onBack: () => void;
@@ -402,6 +404,7 @@ function BankHeader({
  * 进到一章是题号答题卡，每格一颗弹珠，颜色就是做题状态。
  */
 export function ProblemBankPage({
+  canManageDrafts,
   workspaceNavigation,
   workspace,
   onBack,
@@ -1115,6 +1118,26 @@ export function ProblemBankPage({
     </>
   );
   const courseLabel = workspace.course.courseCode || workspace.course.name;
+  if (workspaceNavigation?.bankPage === '题库草稿') {
+    return (
+      <div className="cp-library cf-bank">
+        <CourseFileHeader navigation={workspaceNavigation} title="题库草稿" showView={false} />
+        <div className="cf-scroll">
+          {canManageDrafts ? (
+            <ProblemDraftFolder key={courseId} courseId={courseId} onChanged={onContentChanged} />
+          ) : (
+            <p>仅课程老师可管理题目草稿。</p>
+          )}
+        </div>
+        <CourseFilePath
+          courseName={courseLabel}
+          trail={folderTrail('题库草稿', [])}
+          navigate={workspaceNavigation.navigate}
+          summary="学生不可见"
+        />
+      </div>
+    );
+  }
   const inMistakes = !openChapter && mistakeMode;
   const searchable = bankProblems.length > 0 && !inMistakes;
   const workspaceHeader = workspaceNavigation && (
@@ -1139,6 +1162,9 @@ export function ProblemBankPage({
       summary={inMistakes ? mistakes.length + ' 道错题' : sheetProblems.length + ' 道题'}
     />
   );
+  const draftButton = !workspaceNavigation && canManageDrafts && (
+    <ProblemDraftButton key={courseId} courseId={courseId} onChanged={onContentChanged} />
+  );
   const bankHeader = !workspaceNavigation && (
     <BankHeader title={openChapter?.title ?? '题库'} subtitle={courseLabel} onBack={onBack} />
   );
@@ -1148,6 +1174,7 @@ export function ProblemBankPage({
         {bankHeader}
         <div className="pb-scroll">
           <div className="pb-column">
+            {draftButton}
             <LearningEmptyState
               title="还没有题目"
               action={
@@ -1204,6 +1231,7 @@ export function ProblemBankPage({
         {bankHeader}
         <div className="pb-scroll">
           <div className="pb-column">
+            {draftButton}
             {liveBanner}
             <div className="pb-chapter-head" style={accentVars(openChapter.color)}>
               {bankTabs.length > 1 ||
@@ -1398,6 +1426,7 @@ export function ProblemBankPage({
       {bankHeader}
       <div className="pb-scroll">
         <div className="pb-column">
+          {draftButton}
           {liveBanner}
           {!mistakeMode && bodyFilters}
           {hasFilters && !mistakeMode ? (

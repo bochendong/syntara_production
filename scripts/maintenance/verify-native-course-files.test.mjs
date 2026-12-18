@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bankFolders,
+  visibleBankFolders,
   courseQuestions,
   copyFilename,
   documentFilename,
@@ -69,8 +70,9 @@ test('course bank includes unreferenced problems, deduplicates chat cards and re
   assert.deepEqual(courseQuestions([], [card]), []);
 });
 
-test('the question bank has two read-only destinations with independent history', () => {
-  assert.deepEqual(bankFolders, ['题目', '错题本']);
+test('only course managers see the drafts folder and all bank folders have independent history', () => {
+  assert.deepEqual(visibleBankFolders(), ['题目', '错题本']);
+  assert.deepEqual(visibleBankFolders(true), ['题目', '错题本', '题库草稿']);
   const bank = visitFolder({ entries: [null], index: 0 }, '题库');
   for (const page of bankFolders) {
     assert.equal(workspaceFolders.includes(page), false);

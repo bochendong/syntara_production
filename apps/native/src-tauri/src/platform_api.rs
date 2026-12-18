@@ -1027,8 +1027,10 @@ pub async fn native_get_workspace_files(request: PlatformQueryRequest) -> Result
 
 #[tauri::command]
 pub async fn native_sync_workspace_file(request: PlatformJsonRequest) -> Result<Value, String> {
-    let timeout = if request.payload.get("action").and_then(Value::as_str) == Some("chatVideo")
-        && request.payload.get("mode").and_then(Value::as_str) != Some("quick")
+    let action = request.payload.get("action").and_then(Value::as_str);
+    let timeout = if action == Some("importProblemPdf")
+        || (action == Some("chatVideo")
+            && request.payload.get("mode").and_then(Value::as_str) != Some("quick"))
     {
         Duration::from_secs(365)
     } else {

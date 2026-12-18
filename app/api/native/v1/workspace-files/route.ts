@@ -55,6 +55,42 @@ async function handle(request: NextRequest) {
     const db = getOptionalPrisma();
     if (db) {
       const body = request.method === 'POST' ? await readBody(request) : null;
+      if (
+        ['importProblemPdf', 'listProblemDrafts', 'publishProblemDrafts'].includes(body?.action)
+      ) {
+        const { problemDraftCommand } = await import('@/lib/server/problem-pdf-drafts');
+        const { CourseAdmissionError } = await import('@/lib/server/course-admissions');
+        try {
+          const result = await problemDraftCommand(db, principal.userId, body, request.signal);
+          return publicApiSuccess(requestId, result, {
+            headers: { 'Cache-Control': 'private, no-store' },
+          });
+        } catch (error) {
+          if (error instanceof WorkspaceApiError) throw error;
+          if (error instanceof CourseAdmissionError)
+            return publicApiError(
+              requestId,
+              error.status,
+              error.status === 403 ? 'unauthorized' : 'invalid_request',
+              error.message,
+            );
+          if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002')
+            throw new WorkspaceApiError(409, '题库中已有相同题目，请核对后重试。');
+          console.warn(
+            'Question draft operation failed',
+            body.action,
+            error instanceof Error ? error.name : 'unknown',
+          );
+          return publicApiError(
+            requestId,
+            502,
+            'generation_failed',
+            body.action === 'importProblemPdf'
+              ? 'PDF 转换未完成，请检查文件或拆分后重试。'
+              : '无法处理题目草稿，请刷新后重试。',
+          );
+        }
+      }
       if (body?.action === 'prepareSlides') {
         const { courseId, bytes } = await authorizeSlides(db, principal.userId, body);
         const { renderPresentation } = await import('@/lib/server/handout-renderer');

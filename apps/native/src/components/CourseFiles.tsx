@@ -69,7 +69,7 @@ import {
   isLocalFolder,
   courseChats,
   courseQuestions,
-  bankFolders,
+  visibleBankFolders,
   courseRootFolders,
   studentFolder,
   sessionProgress,
@@ -699,6 +699,7 @@ export function CourseFiles({
     if (studentFolder(name)) return '按学期 · 只读';
     if (name === '临时文件') return temporary.length + files.length + chatNotes.length + ' 项';
     if (name === '题目') return bank.length + ' 题';
+    if (name === '题库草稿') return '上传 PDF · 审核题目';
     if (name === '错题本') return '复习错题';
     if (name === '聊天')
       return Math.max(workspace.conversations.length, chat.totalCount) + ' 个会话';
@@ -746,7 +747,7 @@ export function CourseFiles({
     : folder === '讲义'
       ? handoutDirectories.filter(matches)
       : folder === '题库'
-        ? bankFolders.filter(matches)
+        ? visibleBankFolders(canManageHandouts).filter(matches)
         : [];
   const recall = show('记忆')
     ? memories.filter((item) => matches(item.title + ' ' + item.text))

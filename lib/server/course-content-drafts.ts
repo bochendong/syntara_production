@@ -13,6 +13,7 @@ import {
   normalizeDraftForPersistence,
   withCodeReferenceVerification,
 } from './notebook-problems/service';
+import { draftHasCompleteAnswer } from './notebook-problems/import.core.llm';
 import { courseProblemDedupeKey } from '@/features/problems/domain/problem-dedupe';
 import { toPrismaJson } from './prisma-json';
 import { refreshCourseSummaryFields } from './repositories/notebook-repository';
@@ -36,6 +37,7 @@ type DraftPayload = {
   sourceMeta?: unknown;
   secretJudge?: unknown;
   baseSecretFingerprint?: string;
+  importWarnings?: string[];
   dedupeKey: string;
 };
 const secretFingerprint = (value: unknown) =>
@@ -122,6 +124,11 @@ export async function stageContent(
           include: { secret: true },
         })
     : null;
+  if (
+    patch.draftRevision !== undefined &&
+    (!previous || previous.baseUpdatedAt || previous.updatedAt.getTime() !== patch.draftRevision)
+  )
+    throw new CourseAdmissionError(409, '草稿已更新，请重新打开再编辑。');
   if (id && !live && !previous) throw new CourseAdmissionError(404, '内容不存在。');
   if (
     expectedUpdatedAt !== undefined &&
@@ -147,7 +154,8 @@ export async function stageContent(
     await db.$executeRaw`DELETE FROM "CourseContentDraft" WHERE "courseId"=${courseId} AND "kind"=${kind} AND "targetId"=${targetId}`;
     return;
   }
-  let payload = { ...(previous?.payload ?? live ?? {}), ...patch } as unknown as DraftPayload;
+  const { draftRevision: _revision, ...fields } = patch;
+  let payload = { ...(previous?.payload ?? live ?? {}), ...fields } as unknown as DraftPayload;
   if (kind === 'notes') {
     payload.name = typeof patch.title === 'string' ? patch.title : payload.name;
     payload.markdownSections = previous?.payload.markdownSections ??
@@ -191,6 +199,17 @@ export async function stageContent(
       await withCodeReferenceVerification(parsed),
       payload.order ?? 0,
     );
+    if (payload.source === 'pdf' && !live) {
+      if (patch.publicContent && patch.grading)
+        payload.importWarnings = draftHasCompleteAnswer(normalized)
+          ? normalized.validationErrors
+          : [...normalized.validationErrors, '请核对并补全参考答案。'];
+      if (
+        parsed.status === 'published' &&
+        (payload.importWarnings?.length || !draftHasCompleteAnswer(normalized))
+      )
+        throw new CourseAdmissionError(400, '请核对题面和参考答案，修正后再发布。');
+    }
     if (parsed.status === 'published' && normalized.status !== 'published')
       throw new CourseAdmissionError(
         400,
@@ -230,19 +249,30 @@ export async function stageContent(
     baseUpdatedAt: previous?.baseUpdatedAt ?? live?.updatedAt ?? null,
   });
 }
+export type DraftSelection = { id: string; updatedAt: number }[];
+
 export async function applyContentDrafts(
   db: DbClient,
   courseId: string,
   expectedProblemIds?: string[],
+  selection?: DraftSelection,
 ) {
   const course = await db.course.findUniqueOrThrow({ where: { id: courseId } });
   const allChanges = await contentDrafts(db, courseId);
+  // A folder release is limited to reviewed additions. Never include pending edits or deletions.
+  const selected = new Map(selection?.map((item) => [item.id, item.updatedAt]));
   const changes = allChanges
-    .filter(
-      (row) =>
-        !(row.kind === 'problems' && row.operation === 'save' && row.payload.status === 'draft'),
+    .filter((row) =>
+      selection
+        ? row.kind === 'problems' &&
+          row.operation === 'save' &&
+          !row.baseUpdatedAt &&
+          selected.get(row.targetId) === row.updatedAt.getTime()
+        : !(row.kind === 'problems' && row.operation === 'save' && row.payload.status === 'draft'),
     )
     .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'notes' ? -1 : 1));
+  if (selection && (!selection.length || changes.length !== selection.length))
+    throw new CourseAdmissionError(409, '选中的草稿已变化，请刷新并重新核对。');
   if (expectedProblemIds) {
     const expected = new Set(expectedProblemIds);
     if (
@@ -297,23 +327,45 @@ export async function applyContentDrafts(
       throw new CourseAdmissionError(409, '内容已移出当前课程。');
     const p = draft.payload;
     if (draft.kind === 'problems' && draft.operation === 'save') {
+      if (
+        selection &&
+        p.notebookId &&
+        allChanges.some(
+          (change) =>
+            change.kind === 'notes' && !change.baseUpdatedAt && change.targetId === p.notebookId,
+        )
+      )
+        throw new CourseAdmissionError(409, '关联的笔记尚未发布，请先发布笔记或更换分组。');
+      const candidate = notebookProblemImportDraftSchema.parse({
+        draftId: draft.targetId,
+        title: p.title,
+        type: p.type,
+        status: selection ? 'published' : p.status,
+        source: p.source ?? 'manual',
+        difficulty: p.difficulty,
+        tags: p.tags,
+        publicContent: p.publicContentJson,
+        grading: p.gradingJson,
+        secretJudge: p.secretJudge,
+        sourceMeta: p.sourceMeta ?? {},
+        validationErrors: p.importWarnings ?? [],
+      });
       const verified = normalizeDraftForPersistence(
-        notebookProblemImportDraftSchema.parse({
-          draftId: draft.targetId,
-          title: p.title,
-          type: p.type,
-          status: p.status,
-          source: p.source ?? 'manual',
-          difficulty: p.difficulty,
-          tags: p.tags,
-          publicContent: p.publicContentJson,
-          grading: p.gradingJson,
-          secretJudge: p.secretJudge,
-          sourceMeta: p.sourceMeta ?? {},
-          validationErrors: [],
-        }),
+        selection ? await withCodeReferenceVerification(candidate) : candidate,
         p.order ?? 0,
       );
+      if (selection) {
+        if (!draftHasCompleteAnswer(verified) || verified.status !== 'published')
+          throw new CourseAdmissionError(
+            409,
+            '「' + p.title + '」尚不能发布，请检查题面、参考答案和评分设置。',
+          );
+        p.status = verified.status;
+        p.publicContentJson = verified.publicContent;
+        p.gradingJson = verified.grading;
+        p.sourceMeta = verified.sourceMeta;
+        p.dedupeKey = courseProblemDedupeKey(verified);
+      }
       if (verified.type !== verified.publicContent.type || verified.type !== verified.grading.type)
         throw new CourseAdmissionError(409, '草稿的题型、题面和答案类型不一致。');
       if (verified.status !== 'published')
@@ -388,7 +440,14 @@ export async function applyContentDrafts(
       };
       await db.notebookProblem.upsert({
         where: { id: draft.targetId },
-        create: { ...data, id: draft.targetId, courseId, ownerId: null, order: p.order ?? 0 },
+        create: {
+          ...data,
+          ...(p.source === 'pdf' ? { source: 'pdf' as const } : {}),
+          id: draft.targetId,
+          courseId,
+          ownerId: null,
+          order: p.order ?? 0,
+        },
         update: data,
       });
       if (p.secretJudge)
@@ -422,9 +481,24 @@ export async function undoContentDraft(
   courseId: string,
   kind: Kind,
   id: string,
+  draftRevision?: number,
 ) {
   await lockAdmissionCourse(db, courseId);
   await requireCourseMaterialWriter(db, userId, courseId);
+  if (draftRevision !== undefined) {
+    const removed = await db.courseContentDraft.deleteMany({
+      where: {
+        courseId,
+        kind,
+        targetId: id,
+        operation: 'save',
+        baseUpdatedAt: null,
+        updatedAt: new Date(draftRevision),
+      },
+    });
+    if (!removed.count) throw new CourseAdmissionError(409, '草稿已更新，请刷新后再删除。');
+    return;
+  }
   await db.$executeRaw`DELETE FROM "CourseContentDraft" WHERE "courseId"=${courseId} AND "kind"=${kind} AND "targetId"=${id}`;
 }
 
