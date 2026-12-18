@@ -1,4 +1,4 @@
-import OpenAI from 'openai';
+import OpenAI, { toFile } from 'openai';
 import {
   modelId,
   requestHandoutModel,
@@ -13,7 +13,7 @@ import { recordLLMUsage } from '@/lib/server/llm-usage';
 export class HandoutGenerationError extends Error {}
 
 export async function organizeHandoutBatch(
-  batch: HandoutInput,
+  input: Exclude<HandoutInput, { fileId: string }> | { pdf: Buffer; pageCount: number },
   userId: string,
   courseId: string,
   signal: AbortSignal,
@@ -29,11 +29,25 @@ export async function organizeHandoutBatch(
   const client = new OpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseUrl,
-    fetch: proxyFetch as typeof fetch,
+    // The Node SDK streams multipart file bodies. Node fetch requires half-duplex for streams.
+    fetch: ((url: string, init: RequestInit) => {
+      const options = { ...init, duplex: 'half' as const };
+      return proxyFetch(url, options);
+    }) as typeof fetch,
     timeout: 135000,
     maxRetries: 0,
   });
-  const result = await requestHandoutModel(client, batch, signal);
+  // Only the server can attach a provider file. Never accept a caller-supplied file ID.
+  const batch: HandoutInput =
+    'pdf' in input
+      ? { fileId: await uploadSlides(client, input.pdf, signal), pageCount: input.pageCount }
+      : input;
+  const result = await requestHandoutModel(client, batch, signal).finally(async () => {
+    if ('fileId' in batch)
+      await client.files
+        .del(batch.fileId, { timeout: 10000 })
+        .catch(() => console.warn('Handout file cleanup deferred to expiry'));
+  });
   if (result.usage) {
     const design =
       'proposal' in batch && 'task' in batch.proposal ? batch.proposal.task : undefined;
@@ -63,7 +77,9 @@ export async function organizeHandoutBatch(
         ? { task: 'paper-' + design }
         : 'proposal' in batch
           ? { task: 'paper-proposal' }
-          : { paragraphs: batch.blocks.length },
+          : 'fileId' in batch
+            ? { task: 'slides', pages: batch.pageCount }
+            : { paragraphs: batch.blocks.length },
       responseContent: { status: result.status },
       skipCreditCharge: !result.output_text?.trim(),
     });
@@ -71,4 +87,14 @@ export async function organizeHandoutBatch(
   if (result.status !== 'completed' || !result.output_text)
     throw new HandoutGenerationError('AI 未能完成本节，请按章节拆分后重试。');
   return parseHandoutModel(batch, result.output_text);
+}
+
+async function uploadSlides(client: OpenAI, pdf: Buffer, signal: AbortSignal) {
+  const params = {
+    file: await toFile(pdf, 'slides.pdf', { type: 'application/pdf' }),
+    purpose: 'user_data' as const,
+    expires_after: { anchor: 'created_at', seconds: 3600 },
+  };
+  const uploaded = await client.files.create(params, { signal, timeout: 30000 });
+  return uploaded.id;
 }

@@ -20,6 +20,7 @@ export type OrganizeOptions = {
   signal: AbortSignal;
   preserved: number;
   slides?: boolean;
+  slidePlan?: unknown;
   separateTopics?: boolean;
   pages?: string[];
   figures?: Map<number, string>;
@@ -638,7 +639,11 @@ function renderSlides(nodes: Element[], blocks: Block[], separateTopics = false)
     if (b.role === 'boundary') continue;
     const node = nodes[i];
     node.replaceChildren();
-    if (!rich(node, b.text)) throw Error('幻灯片中有公式无法排版，原件已保留。请重试。');
+    if (b.role === 'code') {
+      const t = element(element(node, 'r'), 't');
+      t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+      t.textContent = b.text;
+    } else if (!rich(node, b.text)) throw Error('幻灯片中有公式无法排版，原件已保留。请重试。');
     const layout = planHandout([b])[0];
     const heading = b.role === 'section' || b.role === 'title';
     const marker = ['label', 'answer', 'question'].includes(b.role);
@@ -654,7 +659,16 @@ function renderSlides(nodes: Element[], blocks: Block[], separateTopics = false)
       splitBefore.set(node, 3);
     else if (b.role === 'label') splitBefore.set(node, 1);
     layout.page = i > 0 && heading;
-    layout.before = heading ? 0 : marker ? 280 : b.displayMath ? 180 : 140;
+    layout.before =
+      b.role === 'code' && prev?.role === 'code'
+        ? 0
+        : heading
+          ? 0
+          : marker
+            ? 280
+            : b.displayMath
+              ? 180
+              : 140;
     layout.after = heading ? 320 : b.displayMath ? 160 : 0;
     layout.keepLines = true;
     layout.keepNext =
@@ -662,6 +676,7 @@ function renderSlides(nodes: Element[], blocks: Block[], separateTopics = false)
       next.role !== 'section' &&
       (heading ||
         marker ||
+        (b.role === 'code' && next.role === 'code' && blocks[i + 8]?.role !== 'code') ||
         joined.has(i) ||
         next.role === 'boundary' ||
         (next.displayMath && !b.displayMath) ||
