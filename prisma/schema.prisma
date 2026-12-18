@@ -408,6 +408,7 @@ model Course {
   storePublishedAt      DateTime?
   campus                String?              @db.VarChar(120)
   admissionConfig       Json?
+  teacherHandoutsVisible Boolean             @default(false)
   sourceCourseId        String?
   /**
    * 非空 = 机构课程。商城只展示机构课程，用户从商城添加时只写 CourseEnrollment（引用，不复制）。

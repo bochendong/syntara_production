@@ -1,5 +1,7 @@
 import {
   Brain,
+  Check,
+  ChevronRight,
   NotebookPen,
   CalendarPlus2,
   CheckCircle2,
@@ -18,6 +20,7 @@ import {
 import type { NativeLearningAction, NativeLearningActionKind } from '../domain/teaching';
 import { learningActionMarbles } from '../lib/learning-action-marbles';
 import { GlassSpinner } from './GlassLoadMore';
+import { FileVisual } from './FileVisual';
 import { organizationPreview } from '../ai/workspace-organize';
 import { fileChangePreview } from '../ai/workspace-edit';
 
@@ -85,6 +88,7 @@ export function NativeLearningActions({
   busyActionId = null,
   compact = false,
   onExecute,
+  onViewMemory,
   onUndo,
 }: {
   actions: NativeLearningAction[];
@@ -92,6 +96,7 @@ export function NativeLearningActions({
   /** 手机：去掉说明文字，只留一行标题和一个短按钮。 */
   compact?: boolean;
   onExecute: (action: NativeLearningAction) => void;
+  onViewMemory?: (memoryId: string) => void;
   onUndo?: (action: NativeLearningAction) => void;
 }) {
   const visibleActions = actions.filter((action) => action.status !== 'cancelled');
@@ -132,6 +137,44 @@ export function NativeLearningActions({
               action.status === 'completed' &&
               action.kind !== 'practice.propose_generation');
           const PresentationIcon = ACTION_PRESENTATION[action.kind].Icon;
+          if (action.kind === 'memory.propose_write') {
+            const saved = action.status === 'completed';
+            const memoryId = action.result?.output?.memoryId;
+            const view =
+              saved && typeof memoryId === 'string' && onViewMemory
+                ? () => onViewMemory(memoryId)
+                : undefined;
+            return (
+              <article
+                key={action.id}
+                data-learning-action-id={action.id}
+                className="memory-action"
+              >
+                <FileVisual kind="memory" name={action.label} />
+                <span>
+                  <strong title={action.label}>{action.label}</strong>
+                </span>
+                <button
+                  type="button"
+                  disabled={busy || (saved && !view)}
+                  className={saved ? 'is-completed' : state.className}
+                  title={view ? '在工作空间查看记忆' : undefined}
+                  onClick={saved ? view : () => onExecute(action)}
+                >
+                  {busy ? (
+                    '保存中…'
+                  ) : saved ? (
+                    <>
+                      <Check size={14} aria-hidden />
+                      已记住{view && <ChevronRight size={13} aria-hidden />}
+                    </>
+                  ) : (
+                    state.label
+                  )}
+                </button>
+              </article>
+            );
+          }
           return (
             <article key={action.id} data-learning-action-id={action.id}>
               <span className={`native-learning-action-icon${compact ? ' has-learning-mark' : ''}`}>

@@ -151,7 +151,7 @@ export function WordRevision({
           disabled={busy || !proposal.trim()}
           onClick={() => void run(true)}
         >
-          应用到待发布稿
+          应用到草稿
         </button>
       </footer>
     </dialog>

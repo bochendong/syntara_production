@@ -18,6 +18,7 @@ const {
 // Exercise the real course access repository against disposable fixtures. No real users or DB.
 function fixture() {
   const rows = [];
+  const visible = new Map();
   const matches = (row, where) =>
     Object.entries(where).every(([key, value]) =>
       key === 'OR' ? value.some((clause) => matches(row, clause)) : row[key] === value,
@@ -39,12 +40,17 @@ function fixture() {
       },
     },
     course: {
+      update({ where: { id }, data }) {
+        visible.set(id, data.teacherHandoutsVisible);
+        return data;
+      },
       findUnique({ where: { id }, select }) {
         if (!['course', 'second'].includes(id)) return null;
         const userId = select.managers?.where.userId;
         return {
           id,
           ownerId: 'teacher',
+          teacherHandoutsVisible: visible.get(id) ?? false,
           claimedTeacherId: 'claimed',
           claimedTeacher: { isActive: true },
           externalBinding: null,
@@ -93,7 +99,7 @@ function fixture() {
       writeWorkspaceFile(db, accountId, {
         accountId,
         courseId: 'course',
-        expectedRevision: 0,
+        ...(params.action === 'setTeacherHandoutsVisible' ? {} : { expectedRevision: 0 }),
         ...params,
       }),
     db,
@@ -119,6 +125,95 @@ const handout = {
   metadata: { ...metadata, folder: '讲义', localHandout: true, sharedHandout: true },
   dataBase64,
 };
+
+test('direct uploads respect the selected folder and require a course manager', async () => {
+  const { read, write } = fixture();
+  const student = { ...handout, destination: 'student' };
+  await rejected(write('alice', student), 403);
+  await rejected(write('teacher', { ...note, destination: 'student' }), 400);
+  await write('teacher', student);
+  assert.equal((await read('alice', shared)).dataBase64, dataBase64);
+  await rejected(
+    write('teacher', { ...student, expectedRevision: 1, destination: 'teacher' }),
+    400,
+  );
+  const teacher = {
+    ...handout,
+    id: 'handout:private',
+    destination: 'teacher',
+    metadata: { ...handout.metadata, teacherHandout: true },
+  };
+  const result = await write('teacher', teacher);
+  assert.equal(result.item.metadata.teacherHandout, true);
+  assert.equal(result.item.metadata.draft, undefined);
+  await rejected(read('alice', { bucket: 'handout', id: teacher.id }), 404);
+  assert.equal((await read('alice')).items.length, 1);
+});
+
+test('pasting preserves drafts and renaming cannot move files across handout folders', async () => {
+  const { read, write } = fixture();
+  await write('teacher', handout);
+  const copy = {
+    ...shared,
+    action: 'transferHandout',
+    expectedRevision: 1,
+    destination: 'student',
+    copyId: 'handout:copy',
+    name: '副本.docx',
+  };
+  await rejected(write('alice', copy), 403);
+  await rejected(write('teacher', { ...copy, expectedRevision: 2 }), 409);
+  await write('teacher', copy);
+  const [published] = (await read('alice')).items;
+  assert.equal(published.id, copy.copyId);
+  assert.equal(published.metadata.name, copy.name);
+  assert.equal(
+    (await read('alice', { bucket: 'handout', id: copy.copyId })).dataBase64,
+    dataBase64,
+  );
+  assert.equal((await read('teacher', shared)).item.metadata.draft, true);
+  const move = {
+    ...shared,
+    id: copy.copyId,
+    action: 'transferHandout',
+    expectedRevision: 1,
+    destination: 'teacher',
+    name: '更名.docx',
+  };
+  await rejected(write('teacher', move), 409);
+  await rejected(write('teacher', { ...move, destination: 'draft' }), 409);
+  await write('teacher', { ...move, destination: 'student' });
+  const renamed = (await read('alice')).items;
+  assert.equal(renamed.length, 1);
+  assert.equal(renamed[0].metadata.name, move.name);
+  assert.equal((await read('teacher', shared)).item.metadata.draft, true);
+});
+
+test('course notebook entries follow folder visibility, permissions and directory revisions', async () => {
+  const { read, write } = fixture();
+  const change = {
+    action: 'handoutDirectory',
+    entries: [
+      { source: 'original', id: 'original', folder: '草稿', name: 'private draft' },
+      { source: 'original', id: 'copy:1', folder: '学生讲义', name: 'public copy' },
+      { source: 'original', id: 'copy:2', folder: '老师讲义', name: 'teacher copy' },
+    ],
+  };
+  await rejected(write('alice', change), 403);
+  await write('teacher', change);
+  await rejected(write('teacher', change), 409);
+  const listing = await read('alice');
+  assert.deepEqual(listing.items, []);
+  assert.deepEqual(
+    listing.directory.entries.map((e) => e.name),
+    ['-', 'public copy'],
+  );
+  assert.deepEqual((await read('teacher')).directory.entries, change.entries);
+  await write('teacher', { action: 'setTeacherHandoutsVisible', visible: true });
+  assert.equal((await read('alice')).directory.entries.length, 3);
+  await write('teacher', { ...change, expectedRevision: 1, entries: [] });
+  assert.equal((await read('alice')).directory.revision, 2);
+});
 
 test('private files are isolated by course and authenticated account, including from admins', async () => {
   const { read, write } = fixture();
@@ -177,6 +272,45 @@ test('drafts stay private across edits, conversions, stale publishes and deletio
   await rejected(read('alice', shared), 404);
   await write('teacher', { ...shared, expectedRevision: 2, deleted: true });
   assert.deepEqual((await read('alice')).items, visible);
+});
+
+test('teacher folder visibility covers listing and bytes, never drafts or other courses', async () => {
+  const { read, write } = fixture();
+  const visibility = (visible) => ({
+    action: 'setTeacherHandoutsVisible',
+    visible,
+  });
+  const publish = { ...shared, action: 'publish', expectedRevision: 1, destination: 'teacher' };
+  await write('teacher', handout);
+  await write('teacher', { ...handout, id: 'handout:unfinished' });
+  await write('teacher', { ...handout, id: 'handout:student' });
+  await write('teacher', { ...publish, id: 'handout:student', destination: 'student' });
+  const teacher = await write('teacher', publish);
+  assert.equal(teacher.item.metadata.teacherHandout, true);
+  assert.equal(teacher.item.metadata.draft, undefined);
+  assert.equal((await read('teacher')).items.length, 3);
+  assert.equal((await read('alice')).teacherHandoutsVisible, false);
+  assert.deepEqual(
+    (await read('alice')).items.map((item) => item.id),
+    ['handout:student'],
+  );
+  await rejected(read('alice', shared), 404);
+  for (const user of ['alice', 'ta', 'other-teacher']) {
+    await rejected(write(user, visibility(true)), 403);
+  }
+  const edited = await write('teacher', { ...handout, expectedRevision: 2 });
+  assert.equal(edited.item.metadata.teacherHandout, true);
+  await rejected(read('alice', shared), 404);
+  await write('teacher', visibility(true));
+  assert.equal((await read('alice')).teacherHandoutsVisible, true);
+  assert.equal((await read('admin', { courseId: 'second' })).teacherHandoutsVisible, false);
+  assert.equal((await read('alice')).items.length, 2);
+  assert.equal((await read('alice', shared)).dataBase64, dataBase64);
+  await rejected(read('alice', { ...shared, id: 'handout:unfinished' }), 404);
+  await write('teacher', visibility(false));
+  await rejected(read('alice', shared), 404);
+  assert.equal((await read('alice')).items.length, 1);
+  assert.equal((await read('teacher', shared)).dataBase64, dataBase64);
 });
 
 test('existing handouts with no draft marker remain available', async () => {

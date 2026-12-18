@@ -1,5 +1,4 @@
 import { HandoutChoiceDialog, type HandoutChoice } from './HandoutChoiceDialog';
-import { readBook } from '../../../../lib/teaching-activity';
 import {
   Fragment,
   useEffect,
@@ -11,6 +10,9 @@ import {
 } from 'react';
 import {
   Download,
+  Eye,
+  EyeOff,
+  Users,
   ArrowUpRight,
   ChevronRight,
   FilePlus2,
@@ -23,7 +25,6 @@ import {
   Plus,
   Trash2,
   WandSparkles,
-  Send,
 } from 'lucide-react';
 import folderIcon from '../assets/course-files/folder.png?url';
 import noteIcon from '../assets/course-files/book.svg?url';
@@ -48,7 +49,7 @@ import {
   type WorkspaceRecord,
 } from '../data/workspace-files';
 import type { NativeClassroomState, NativeClassroomSession } from '../data/platform-api-client';
-import type { LocalCourseWorkspace } from '../domain/models';
+import type { LocalCourseWorkspace, LocalNotebook } from '../domain/models';
 import type { ProblemChatCard } from '../lib/problem-chat';
 import { visibleBankProblems } from '../data/problem-bank-filters';
 import { isPrivateProblem, useCourseLayers } from '../lib/course-layers';
@@ -57,6 +58,10 @@ import {
   type WorkspaceFolder,
   type LocalFolder,
   folderTrail,
+  handoutFolder,
+  visibleHandoutFolders,
+  courseSharingHint,
+  isHandoutFolder,
   isNoteFolder,
   uploadDestination,
   noteDirectoryPath,
@@ -72,7 +77,9 @@ import {
 } from '../lib/course-files';
 import { useListWindow, type LoadMoreState } from './GlassLoadMore';
 import { useCourseFileActions } from './useCourseFileActions';
+import { useHandoutActions } from './useHandoutActions';
 import { CourseFileHeader, CourseFilePath, FileItem, useFileActivation } from './CourseFileHeader';
+import { CourseFileDropArea } from './CourseFileDropArea';
 import type { Preview } from './CoursePreview';
 import type { Source } from './WorkspaceFrame';
 import type { WorkspaceChat } from '../lib/use-chat-file-drop';
@@ -101,6 +108,7 @@ export type CourseFilesProps = {
   };
   wordScope: string;
   layered: boolean;
+  courseVisibility?: 'public' | 'private';
   questions: ProblemChatCard[];
   attachments: { digest: string; item: ChatAttachment; file: File }[];
   chatFiles: WorkspaceChat;
@@ -110,6 +118,8 @@ export type CourseFilesProps = {
   teacherOwner: boolean;
   canBrowseStudents: boolean;
   canManageHandouts?: boolean;
+  teacherHandoutsVisible?: boolean;
+  onTeacherVisibilityChange: (visible: boolean) => void;
   fileLabels?: ReadonlyMap<string, string>;
   chatLabels?: ReadonlyMap<string, string>;
   onDeleteMemory: (id: string) => Promise<void>;
@@ -131,10 +141,16 @@ export async function openSavedFile(preview: Preview, wordScope: string, item: W
   const file = await loadWorkspaceFile(wordScope, item.id);
   if (item.kind === 'image') {
     const image = await prepareChatImage(file);
-    preview.openAttachment({ ...image, id: item.id });
+    preview.openAttachment({ ...image, id: item.id }, item.teacherHandout);
     return;
   }
-  preview.show({ kind: item.kind, id: item.id, name: item.name, file });
+  preview.show({
+    kind: item.kind,
+    id: item.id,
+    name: item.name,
+    file,
+    teacherHandout: item.teacherHandout,
+  });
 }
 
 export async function openTemporaryFile(
@@ -163,6 +179,7 @@ export async function openTemporaryFile(
 export function CourseFiles({
   preview,
   layered,
+  courseVisibility,
   workspace,
   chat,
   wordScope,
@@ -173,24 +190,52 @@ export function CourseFiles({
   onOpenPractice,
   studentRecords,
   canBrowseStudents,
-  canManageHandouts,
+  canManageHandouts = false,
+  teacherHandoutsVisible = false,
+  onTeacherVisibilityChange,
   fileLabels,
   chatLabels,
   onDeleteMemory,
   onOpenPage,
 }: CourseFilesProps) {
   const { course, notebooks, problems, memories } = workspace;
-  const { folder, query, setQuery, navigate, fileView, setFileView } = preview;
+  const { folder: requestedFolder, query, setQuery, navigate, fileView, setFileView } = preview;
   const courseName = course.courseCode || course.name;
   const input = useRef<HTMLInputElement>(null);
   const [documents, setSaved] = useState<WorkspaceRecord[]>([]);
-  const saved = documents.filter((item) => canManageHandouts || !item.draft);
-  const [stage, setStage] = useState<'draft' | 'published'>('draft');
-  const managing = folder === '讲义' && !!canManageHandouts;
-  const drafts = managing && stage === 'draft';
+  const localPreview = import.meta.env.DEV && import.meta.env.VITE_SYNTARA_STAGING_PREVIEW === true;
+  const [previewVisibility, setPreviewVisibility] = useState<{ scope: string; visible: boolean }>();
+  const visible =
+    localPreview && canManageHandouts && previewVisibility?.scope === wordScope
+      ? previewVisibility.visible
+      : teacherHandoutsVisible;
+  const handoutDirectories = visibleHandoutFolders(canManageHandouts, visible);
+  const sharedCourse = courseVisibility
+    ? courseVisibility === 'public'
+    : layered || canManageHandouts;
+  function folderAppearance(name: WorkspaceFolder) {
+    const hint = sharedCourse ? courseSharingHint(name, visible) : undefined;
+    if (!hint) return { icon: folderIcon };
+    return {
+      hint,
+      icon: (
+        <span className="cf-shared-folder" aria-hidden="true">
+          <img src={folderIcon} alt="" draggable={false} />
+          <Users size={14} />
+        </span>
+      ),
+    };
+  }
+  const folder =
+    isHandoutFolder(requestedFolder) && !handoutDirectories.includes(requestedFolder)
+      ? '讲义'
+      : requestedFolder;
+  const inHandouts = folder === '讲义' || isHandoutFolder(folder);
+  const managing = inHandouts && canManageHandouts;
+  const saved = documents.filter(
+    (item) => canManageHandouts || (!item.draft && (!item.teacherHandout || visible)),
+  );
   const [notice, setNotice] = useState('');
-  const draftCount = saved.filter((item) => item.draft).length;
-  const publishedCount = saved.filter((item) => item.folder === '讲义' && !item.draft).length;
   const [local, setLocal] = useState<LocalFolder[]>([]);
   const actions = useCourseFileActions(
     preview,
@@ -241,7 +286,7 @@ export function CourseFiles({
       error: () => setError('无法读取课程文件，仍可打开文件并导出。'),
     });
     return () => subscription.unsubscribe();
-  }, [wordScope, setError, canManageHandouts]);
+  }, [wordScope, setError, canManageHandouts, teacherHandoutsVisible]);
   const [temporary, setTemporary] = useState<TemporaryFile[]>([]);
   useEffect(() => {
     const subscription = watchChatFiles(wordScope).subscribe({
@@ -269,7 +314,7 @@ export function CourseFiles({
   const title = trail.at(-1)?.name ?? courseName;
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
-  const destination = folder === '讲义' && !canManageHandouts ? null : uploadDestination(folder);
+  const destination = uploadDestination(folder, canManageHandouts);
   const [progress, setProgress] = useState('');
   const organizing = useRef<AbortController | null>(null);
   useEffect(
@@ -285,9 +330,8 @@ export function CourseFiles({
     run: () => folderInput.current?.click(),
   };
   const creation = noteFolder ? [...actions.create(folder), uploadDirectory] : [];
-  async function upload(files: File[], directory = false) {
-    if (!destination || !files.length || progress || (directory && !isNoteFolder(destination)))
-      return;
+  async function upload(files: File[], directory = false, target = destination) {
+    if (!target || !files.length || progress || (directory && !isNoteFolder(target))) return;
     setError('');
     setNotice('');
     const errors: string[] = [];
@@ -305,9 +349,17 @@ export function CourseFiles({
           throw new Error('请选择非空且不超过 10 MB 的文件');
         if (kind === 'doc' || kind === 'slides') await officeArchive(file);
         if (
-          !(await importWorkspaceFile(wordScope, file, destination, kind, path, {
-            canManage: !!canManageHandouts,
-          }))
+          !(await importWorkspaceFile(
+            wordScope,
+            file,
+            isHandoutFolder(target) ? '讲义' : target,
+            kind,
+            path,
+            {
+              canManage: !!canManageHandouts,
+              destination: isHandoutFolder(target) ? target : undefined,
+            },
+          ))
         )
           skipped++;
       } catch (cause) {
@@ -319,17 +371,12 @@ export function CourseFiles({
       }
     }
     setProgress('');
-    if (destination === '讲义' && files.length > errors.length + skipped) {
-      setSelection('');
-      setStage('draft');
-      setQuery('');
-    }
+    if (files.length > errors.length + skipped) setQuery('');
     const messages = errors.slice(0, 3);
     if (errors.length > 3) messages.push('另有 ' + (errors.length - 3) + ' 个文件未导入');
     if (skipped) messages.push(skipped + ' 个文件内容已存在，已跳过。');
     setError(messages.join('；'));
   }
-  const [selection, setSelection] = useState('');
   function convertible(item: WorkspaceRecord) {
     return !item.templated && (item.kind === 'doc' || item.kind === 'pdf');
   }
@@ -423,53 +470,42 @@ export function CourseFiles({
       templated: true,
     });
     if (created) {
-      setSelection('');
-      setStage('draft');
-      setQuery('');
+      navigate('草稿');
       setNotice(
         '已生成「' +
           copy.name +
           '」。原稿已保留。' +
           report +
           (preserved ? '有 ' + preserved + ' 处未通过校验，沿用原文。' : '') +
-          '请检查后再发布。',
+          '请检查草稿内容。',
       );
     } else setNotice('已存在相同的副本，请在讲义中查看。');
   }
-  function publish(item: WorkspaceRecord) {
-    if (!managing || !item.draft || progress) return;
-    try {
-      if (readBook(item.activities).items.some((s) => s.review && s.activity.kind === 'scene'))
-        return setError('请先在讲义助手中核对 AI 制作的互动，确认或移除后再发布。');
-    } catch {
-      return setError('讲义互动内容异常，请检查后再发布。');
-    }
-    if (fileLabels?.get(item.id) !== '已同步') return setError('同步完成后即可发布。');
-    if (preview.dirty.has(item.id)) return setError('请先保存修改，再发布讲义。');
-    setError('');
-    setNotice('');
+  function changeVisibility() {
+    if (!managing || progress) return;
+    const next = !visible;
     actions.prompt({
-      title: '发布讲义？',
+      title: next ? '向学生开放「老师讲义」？' : '向学生隐藏「老师讲义」？',
       description:
-        '「' +
-        item.name +
-        '」将对本课程学生开放。' +
-        (item.activities
-          ? '仅教师可见的解答不会随文件发放。请确认其余正文和插图适合学生阅读。'
-          : '学生可下载完整文件，请确认原件不含私有解答。'),
-      confirm: '确认发布',
+        (next
+          ? '本课程学生将能查看和下载该文件夹中现有及今后添加的全部讲义。请先检查原件中的答案和批注。'
+          : '学生同步后将不再看到此文件夹。已经下载的副本无法收回。') +
+        (localPreview ? '本次设置仅在本地预览生效，不会更改测试服。' : ''),
+      confirm: next ? '确认开放' : '确认隐藏',
       submit: async () => {
-        const { publishHandout } = await import('../data/workspace-cloud');
-        await publishHandout(wordScope, item);
-        setSelection('');
-        setStage('published');
-        setQuery('');
-        setNotice('已发布「' + item.name + '」。');
+        if (localPreview) {
+          setPreviewVisibility({ scope: wordScope, visible: next });
+          return;
+        }
+        const { setTeacherHandoutsVisible } = await import('../data/workspace-cloud');
+        await setTeacherHandoutsVisible(wordScope, next);
+        onTeacherVisibilityChange(next);
       },
     });
   }
   const blankMenu = (event: MouseEvent<HTMLElement>) => {
     actions.open(event, [
+      ...handoutActions.pasteActions(folder),
       ...creation,
       ...(destination
         ? [{ label: '上传文件…', icon: Upload, run: () => fileInput.current?.click() }]
@@ -498,6 +534,103 @@ export function CourseFiles({
       setError('无法打开这份课程文件。');
     }
   }
+  function renderNotebook(note: LocalNotebook) {
+    const entry = handoutActions.notes.find((n) => n.id === note.id);
+    const original = entry?.source ?? note.id;
+    const read = () => notebookFiles(course.id, original);
+    return (
+      <FileItem
+        key={'note:' + note.id}
+        {...(entry ? handoutActions.props(entry) : {})}
+        {...fileItem(
+          note.name,
+          () => preview.openNote({ ...note, id: original }),
+          read,
+          entry
+            ? [
+                ...handoutActions.menu(entry),
+                {
+                  icon: Download,
+                  label: '下载',
+                  run: async () => {
+                    const files = await read();
+                    for (const file of files) {
+                      const name =
+                        files.length === 1
+                          ? entry.name.replace(/\.md$/i, '') +
+                            (file.name.match(/\.[^.]+$/)?.[0] ?? '')
+                          : file.name;
+                      await downloadOriginal(
+                        Promise.resolve(new File([file], name, { type: file.type })),
+                      );
+                    }
+                  },
+                },
+                ...handoutActions.remove(entry),
+              ]
+            : [],
+        )}
+        icon={note.kind === 'markdown' ? <FileVisual kind="markdown" name={note.name} /> : noteIcon}
+      />
+    );
+  }
+  function renderDocument(item: WorkspaceRecord) {
+    const target = handoutActions.document(item);
+    return (
+      <FileItem
+        key={item.id}
+        {...(item.folder === '讲义' ? handoutActions.props(target) : {})}
+        {...fileItem(
+          item.name,
+          () => void openSaved(item),
+          () => readSaved(item),
+          item.folder === '讲义'
+            ? [
+                ...handoutActions.menu(target),
+                {
+                  icon: Download,
+                  label: '下载',
+                  run: () => downloadOriginal(loadWorkspaceFile(wordScope, item.id, item.savedAt)),
+                },
+                ...(managing && convertible(item)
+                  ? [
+                      {
+                        icon: WandSparkles,
+                        label: 'AI 整理讲义',
+                        run: () => setChoosing(item),
+                      },
+                      {
+                        icon: FilePlus2,
+                        label: '仅套用模板',
+                        run: () => convert(item, 'template'),
+                      },
+                      ...(item.kind === 'doc'
+                        ? [
+                            {
+                              icon: FilePlus2,
+                              label: '仅调整分页',
+                              run: () => convert(item, 'light'),
+                            },
+                          ]
+                        : []),
+                    ]
+                  : []),
+                ...handoutActions.remove(target),
+              ]
+            : actions.documentActions(item),
+        )}
+        icon={item.kind === 'ink' ? inkIcon : <FileVisual kind={item.kind} name={item.name} />}
+        syncLabel={fileLabels?.get(item.id)}
+        detail={
+          item.folder === '讲义'
+            ? handoutFolder(item)
+            : folderTrail(item.folder, local)
+                .map((part) => part.name)
+                .join(' / ')
+        }
+      />
+    );
+  }
   const layers = useCourseLayers(course.id);
   const bank = useMemo(
     () =>
@@ -524,8 +657,18 @@ export function CourseFiles({
       ),
     [course.id, notebooks, layers.privateNotebookIds],
   );
+  const handoutActions = useHandoutActions(
+    wordScope,
+    library.handouts,
+    saved,
+    preview,
+    canManageHandouts,
+    visible,
+    actions,
+    setNotice,
+  );
   const counts = {
-    讲义: library.handouts.length,
+    讲义: handoutActions.notes.length,
     笔记: library.notes.length,
     题库: bank.length,
     记忆: memories.length,
@@ -535,6 +678,12 @@ export function CourseFiles({
     const nested = local.filter((row) => row.parent === name).length;
     if (isLocalFolder(name))
       return nested + saved.filter((row) => row.folder === name).length + ' 项';
+    if (isHandoutFolder(name)) {
+      const count = saved.filter(
+        (row) => row.folder === '讲义' && handoutFolder(row) === name,
+      ).length;
+      return count + handoutActions.notes.filter((n) => n.folder === name).length + ' 项';
+    }
     if (studentFolder(name)) return '按学期 · 只读';
     if (name === '临时文件') return temporary.length + files.length + chatNotes.length + ' 项';
     if (name === '题目') return bank.length + ' 题';
@@ -561,25 +710,32 @@ export function CourseFiles({
   const moreChats = folder === '聊天' && !needle && chat.hasMore;
   const docs = root
     ? []
-    : saved.filter(
-        (item) =>
-          (!folder || item.folder === folder) &&
-          (!managing || !!item.draft === drafts) &&
-          matches(item.name),
-      );
-  const selected = managing ? docs.find((item) => item.id === selection) : undefined;
+    : saved.filter((item) => {
+        if (!matches(item.name)) return false;
+        if (!folder) return true;
+        if (folder === '讲义') return !!needle && item.folder === '讲义';
+        if (isHandoutFolder(folder))
+          return item.folder === '讲义' && handoutFolder(item) === folder;
+        return item.folder === folder;
+      });
   const notes = show('笔记') ? library.notes.filter((item) => matches(item.name)) : [];
   const handouts =
-    show('讲义') && !drafts ? library.handouts.filter((item) => matches(item.name)) : [];
+    isHandoutFolder(folder) || (!!needle && (!folder || folder === '讲义'))
+      ? handoutActions.notes.filter(
+          (item) => (!isHandoutFolder(folder) || item.folder === folder) && matches(item.name),
+        )
+      : [];
   const archived = show('临时文件') ? temporary.filter((row) => matches(row.name)) : [];
   const generated = folder === '临时文件' ? chatNotes.filter((row) => matches(row.name)) : [];
   const uploads = show('临时文件') ? files.filter(({ item }) => matches(attachmentName(item))) : [];
   const exercises = !folder && needle ? bank.filter((item) => matches(item.title)) : [];
   const directories = root
     ? courseRootFolders(canBrowseStudents)
-    : folder === '题库'
-      ? bankFolders.filter(matches)
-      : [];
+    : folder === '讲义'
+      ? handoutDirectories.filter(matches)
+      : folder === '题库'
+        ? bankFolders.filter(matches)
+        : [];
   const recall = show('记忆')
     ? memories.filter((item) => matches(item.title + ' ' + item.text))
     : [];
@@ -617,19 +773,18 @@ export function CourseFiles({
     showMore,
   } = useListWindow(
     Math.max(...groups.map((list) => list.length)),
-    JSON.stringify([folder, query, stage]),
+    JSON.stringify([folder, query]),
     40,
   );
   const total = groups.reduce((sum, items) => sum + items.length, directories.length);
   return (
-    <div className="cp-library" data-view={fileView}>
+    <div className="cp-library" data-view={fileView} onKeyDown={handoutActions.onKeyDown}>
       <CourseFileHeader
         navigation={preview}
         title={title}
         search={{ label: '搜索资料', value: query, onChange: setQuery }}
         badge={
-          folder === '讲义' &&
-          !canManageHandouts && <span className="cf-readonly">课程原件只读</span>
+          inHandouts && !canManageHandouts && <span className="cf-readonly">课程原件只读</span>
         }
       >
         {destination && (
@@ -651,7 +806,7 @@ export function CourseFiles({
               type="button"
               disabled={!!progress}
               aria-label={'上传文件到' + title}
-              title="上传文件（Word、PPT、PDF、图片或文本）"
+              title={'上传文件到「' + title + '」'}
               onClick={() => fileInput.current?.click()}
             >
               <Upload />
@@ -738,69 +893,17 @@ export function CourseFiles({
             }}
           />
         )}
-      {managing && (
-        <div className="cf-bar cf-handout-bar">
-          <div className="cf-pill" role="group" aria-label="讲义发布状态">
-            <button
-              type="button"
-              aria-pressed={drafts}
-              onClick={() => {
-                setSelection('');
-                setStage('draft');
-                setNotice('');
-                setError('');
-              }}
-            >
-              待发布区 <span>{draftCount}</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={!drafts}
-              onClick={() => {
-                setSelection('');
-                setStage('published');
-                setNotice('');
-                setError('');
-              }}
-            >
-              已发布区 <span>{publishedCount + library.handouts.length}</span>
-            </button>
-          </div>
-          <div className="cf-pill" role="group" aria-label="讲义操作">
-            <button
-              type="button"
-              aria-label="AI 整理讲义"
-              title="选择忠实整理或 AI 重构，另存为待发布稿"
-              disabled={!!progress || !selected || !convertible(selected)}
-              onClick={() => selected && setChoosing(selected)}
-            >
-              <WandSparkles />
-              <span>AI 整理讲义</span>
-            </button>
-            {drafts && (
-              <button
-                type="button"
-                aria-label="发布"
-                title={
-                  selected && fileLabels?.get(selected.id) !== '已同步'
-                    ? '同步完成后即可发布'
-                    : '发布给本课程学生'
-                }
-                disabled={!!progress || !selected || fileLabels?.get(selected.id) !== '已同步'}
-                onClick={() => selected && publish(selected)}
-              >
-                <Send />
-                <span>发布</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-      <div
-        className="cf-scroll"
-        key={managing ? stage : folder}
+      <CourseFileDropArea
+        key={folder}
+        folder={folder}
+        folders={[...directories, ...children.map((child) => child.id)]}
+        canManageHandouts={canManageHandouts}
+        folderName={(id) => folderTrail(id, local).at(-1)?.name ?? courseName}
+        busy={!!progress}
+        onFiles={(files, target) => upload(files, false, target)}
+        onError={setError}
         onContextMenu={blankMenu}
-        tabIndex={-1}
+        focusOnOpen={handoutActions.focusOnOpen}
       >
         {folder === '聊天' && layered && (
           <div className="cf-scope">
@@ -837,18 +940,35 @@ export function CourseFiles({
         )}
         {error && <p role="alert">{error}</p>}
         {(directories.length > 0 || children.length > 0) && (
-          <div className="cf-items cf-folders">
+          <div
+            className={
+              folder === '讲义' ? 'cf-items cf-folders cf-handout-folders' : 'cf-items cf-folders'
+            }
+          >
             {directories.map((name) => (
               <FileItem
                 key={name}
-                {...actions.item(name, () => navigate(name))}
-                icon={folderIcon}
+                folderId={name}
+                {...actions.item(name, () => navigate(name), [
+                  ...handoutActions.pasteActions(name),
+                  ...(name === '老师讲义' && managing
+                    ? [
+                        {
+                          label: visible ? '对学生隐藏…' : '设为学生可见…',
+                          icon: visible ? EyeOff : Eye,
+                          run: changeVisibility,
+                        },
+                      ]
+                    : []),
+                ])}
+                {...folderAppearance(name)}
                 detail={folderDetail(name)}
               />
             ))}
             {children.slice(0, limit).map((entry) => (
               <FileItem
                 key={entry.id}
+                folderId={entry.id}
                 icon={folderIcon}
                 detail={folderDetail(entry.id)}
                 {...actions.item(
@@ -898,113 +1018,51 @@ export function CourseFiles({
             </div>
           </>
         )}
-        {(
-          [
-            ['课程讲义', handouts],
-            ['我的笔记', notes],
-          ] as const
-        ).map(
-          ([heading, items]) =>
-            items.length > 0 && (
-              <Fragment key={heading}>
-                <h3>{heading}</h3>
-                <div className="cf-items">
-                  {items.slice(0, limit).map((note) => (
-                    <FileItem
-                      key={note.id}
-                      {...fileItem(
-                        note.name,
-                        () => preview.openNote(note),
-                        () => notebookFiles(course.id, note.id),
-                      )}
-                      icon={
-                        note.kind === 'markdown' ? (
-                          <FileVisual kind="markdown" name={note.name} />
-                        ) : (
-                          noteIcon
-                        )
-                      }
-                    />
-                  ))}
-                </div>
-              </Fragment>
-            ),
-        )}
-        {docs.length > 0 && (
+        {isHandoutFolder(folder) ? (
           <>
-            {!managing && <h3>课程文件</h3>}
-            <div className="cf-items">
-              {docs.slice(0, limit).map((item) => {
-                return (
-                  <FileItem
-                    current={managing ? item.id === selected?.id : undefined}
-                    onSelect={managing ? () => setSelection(item.id) : undefined}
-                    key={item.id}
-                    {...fileItem(
-                      item.name,
-                      () => void openSaved(item),
-                      () => readSaved(item),
-                      item.folder === '讲义'
-                        ? [
-                            ...(managing && convertible(item)
-                              ? [
-                                  {
-                                    icon: WandSparkles,
-                                    label: 'AI 整理讲义',
-                                    run: () => setChoosing(item),
-                                  },
-                                  {
-                                    icon: FilePlus2,
-                                    label: '仅套用模板',
-                                    run: () => convert(item, 'template'),
-                                  },
-                                  ...(item.kind === 'doc'
-                                    ? [
-                                        {
-                                          icon: FilePlus2,
-                                          label: '仅调整分页',
-                                          run: () => convert(item, 'light'),
-                                        },
-                                      ]
-                                    : []),
-                                ]
-                              : []),
-                            ...(managing && item.draft
-                              ? [{ icon: Send, label: '发布', run: () => publish(item) }]
-                              : []),
-                            {
-                              icon: Download,
-                              label: '下载原件',
-                              run: () =>
-                                downloadOriginal(
-                                  loadWorkspaceFile(wordScope, item.id, item.savedAt),
-                                ),
-                            },
-                            ...actions.documentActions(item),
-                          ]
-                        : actions.documentActions(item),
-                    )}
-                    icon={
-                      item.kind === 'ink' ? (
-                        inkIcon
-                      ) : (
-                        <FileVisual kind={item.kind} name={item.name} />
-                      )
-                    }
-                    syncLabel={fileLabels?.get(item.id)}
-                    detail={
-                      item.draft
-                        ? '待发布'
-                        : item.folder === '讲义'
-                          ? '已发布'
-                          : folderTrail(item.folder, local)
-                              .map((part) => part.name)
-                              .join(' / ')
-                    }
-                  />
-                );
-              })}
-            </div>
+            {(docs.length > 0 || handouts.length > 0) && (
+              <div className="cf-items">
+                {docs.slice(0, limit).map(renderDocument)}
+                {handouts.slice(0, limit).map(renderNotebook)}
+              </div>
+            )}
+            {folder === '草稿' && !needle && !docs.length && !handouts.length && (
+              <div className="cf-handout-empty">
+                <button
+                  className="cf-draft-upload"
+                  type="button"
+                  disabled={!!progress}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  <Upload />
+                  拖入文件或点击上传
+                  <small>每份不超过 10 MB</small>
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            {(
+              [
+                ['课程讲义', handouts],
+                ['我的笔记', notes],
+              ] as const
+            ).map(
+              ([heading, items]) =>
+                items.length > 0 && (
+                  <Fragment key={heading}>
+                    <h3>{heading}</h3>
+                    <div className="cf-items">{items.slice(0, limit).map(renderNotebook)}</div>
+                  </Fragment>
+                ),
+            )}
+            {docs.length > 0 && (
+              <>
+                <h3>课程文件</h3>
+                <div className="cf-items">{docs.slice(0, limit).map(renderDocument)}</div>
+              </>
+            )}
           </>
         )}
         {archived.length > 0 && (
@@ -1254,14 +1312,14 @@ export function CourseFiles({
             </button>
           )
         )}
-        {!root && !total && !moreChats && (needle || folder !== '课堂' || studentRecords) && (
-          <p role="status">
-            {needle
-              ? '没有找到匹配的内容'
-              : managing
-                ? drafts
-                  ? '点击上方上传按钮添加 Word、PPT 或 PDF 等文件，每份不超过 10 MB。'
-                  : '还没有发布讲义，请到待发布区选择文件。'
+        {(folder !== '草稿' || needle) &&
+          !root &&
+          !total &&
+          !moreChats &&
+          (needle || folder !== '课堂' || studentRecords) && (
+            <p role="status">
+              {needle
+                ? '没有找到匹配的内容'
                 : folder === '临时文件'
                   ? '聊天生成的练习、笔记、课堂讲解和上传的附件会出现在这里。'
                   : folder === '聊天'
@@ -1269,8 +1327,8 @@ export function CourseFiles({
                     : folder === '课堂'
                       ? '暂无本课程的个人上课记录。'
                       : '这个文件夹还是空的。'}
-          </p>
-        )}
+            </p>
+          )}
         {folder === '笔记' && !needle && (
           <>
             <button className="cf-link" type="button" onClick={() => actions.newWord('笔记')}>
@@ -1289,13 +1347,16 @@ export function CourseFiles({
             <ArrowUpRight />
           </button>
         )}
-      </div>
+      </CourseFileDropArea>
       <CourseFilePath
         courseName={courseName}
         trail={trail}
         navigate={navigate}
         searching={Boolean(needle)}
-        summary={total + (root || folder === '题库' ? ' 个文件夹' : ' 项')}
+        summary={
+          total +
+          (root || folder === '题库' || (folder === '讲义' && !needle) ? ' 个文件夹' : ' 项')
+        }
       />
       {actions.controls}
     </div>

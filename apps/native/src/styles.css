@@ -6627,6 +6627,48 @@ select,
   background: linear-gradient(180deg, #ff5a52, #ef3b33);
 }
 
+.native-learning-actions.is-compact article.memory-action {
+  min-height: 48px;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid #e5e9ef;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.memory-action .file-visual {
+  width: 30px;
+  height: 30px;
+}
+.native-learning-actions.is-compact .memory-action strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: #26344a;
+}
+.native-learning-actions.is-compact .memory-action button {
+  min-width: 0;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  box-shadow: none;
+  background: #edf4ff;
+  color: #225fc2;
+  font-size: 13px;
+  font-weight: 500;
+}
+.native-learning-actions.is-compact .memory-action button.is-completed {
+  gap: 3px;
+  padding: 0 6px;
+  background: transparent;
+  color: #527064;
+}
+.native-learning-actions.is-compact .memory-action button:enabled:hover {
+  background: #e5efff;
+  color: #184eaa;
+}
+
 /* ---------- iPad 和桌面：分栏版 ----------
  * 手机的侧边栏在左边常驻，右边是同样风格的聊天；笔记、进度等页面从右侧滑出成面板。
  * 用双写的 .is-split 压过旧版桌面布局里按宽度切换的规则。 */

@@ -34,8 +34,8 @@ export function planChange(
 ) {
   const changed = signature(local) !== (stamp?.local ?? null);
   const writable = bucket !== 'handout' || canManageHandouts;
-  // Drafts disappear from the listing if the teacher loses management rights.
-  if (!remote && !writable && stamp && (local?.draft || !local)) return 'skip';
+  // A handout can be moved to a restricted folder after a student cached it.
+  if (!remote && !writable && stamp) return 'skip';
   if (!remote) return stamp ? 'retry' : local ? (writable ? 'create' : 'keep-private') : 'skip';
   if (stamp && remote.revision < stamp.revision) return 'retry';
   // A tab can still save its editor after another tab has synced a deletion.

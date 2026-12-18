@@ -55,7 +55,6 @@ export { useCoursePreview, type Preview } from './WorkspaceFrame';
 export function CoursePreview({
   onRead,
   agentAccess,
-  onAgentAccess,
   compact,
   onQuote,
   study,
@@ -67,7 +66,6 @@ export function CoursePreview({
   problemBank: ReactNode;
   study?: StudyOptions;
   agentAccess: WorkspaceAgentAccess;
-  onAgentAccess: (value: WorkspaceAgentAccess) => void;
   onRead: (note: LocalNotebook) => void;
   compact: boolean;
   onQuote: (name: string, text: string) => boolean;
@@ -93,13 +91,7 @@ export function CoursePreview({
     }
   }, [files.layered, currentCourse.id, preview.shown, preview.practice, active, inBank]);
   return (
-    <WorkspaceFrame
-      study={study}
-      preview={preview}
-      compact={compact}
-      agentAccess={agentAccess}
-      onAgentAccess={onAgentAccess}
-    >
+    <WorkspaceFrame study={study} preview={preview} compact={compact} agentAccess={agentAccess}>
       {/* Preserve the current list, scroll position and expanded records across file tabs.
           Re-entering the workspace also restarts its local document query. */}
       <Activity mode={active || preview.practice || !preview.shown ? 'hidden' : 'visible'}>

@@ -239,7 +239,7 @@ export default function LessonDialog({
           setDrafts(docs);
           pick(docs.find((d) => !dirty?.has(d.id))?.id || '');
         })
-        .catch(() => fail('无法读取待发布稿。'));
+        .catch(() => fail('无法读取草稿。'));
     return () => el.close();
   }, [scope, source, dirty]);
   useEffect(() => {
@@ -354,7 +354,7 @@ export default function LessonDialog({
       )
         throw Error('已有相同讲义。');
     }
-    finish('已保存到待发布区 · ' + (record?.name || wordFilename(name)));
+    finish('已保存到「草稿」 · ' + (record?.name || wordFilename(name)));
   }
   const change = (activity: TeachingActivity) => choose({ ...slot, activity });
   const valid = activitySchema.safeParse(a).success;
@@ -381,7 +381,7 @@ export default function LessonDialog({
           {!source && (
             <>
               <label>
-                待发布稿
+                草稿
                 <select value={target} onChange={(e) => pick(e.target.value)}>
                   <option value="">新建讲义</option>
                   {drafts.map((d) => (
@@ -542,7 +542,7 @@ export default function LessonDialog({
                         : a.kind === 'scene' && a.teacherOnly
                           ? '本图来自解答段落，仅在教师阅读与教师导出中显示。'
                           : a.kind === 'plot' || a.kind === 'scene'
-                            ? '这是补充演示，原稿内容保留。请确认后再发布。'
+                            ? '这是补充演示，原稿内容保留。请先核对演示内容。'
                             : '确认后学生可逐步展开。'}
                     </p>
                   )}

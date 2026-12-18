@@ -92,7 +92,7 @@ export function HandoutChoiceDialog({
           )}
           <p className="cp-muted">
             平台 AI 将读取{choice.slides ? '页面图像和正文' : '可识别的正文'}
-            并消耗模型用量。生成的 Word 讲义另存到待发布区，原稿保留。
+            并消耗模型用量。生成的 Word 讲义另存到「草稿」，原稿保留。
           </p>
         </div>
         <footer className="cp-form-actions">
@@ -100,7 +100,7 @@ export function HandoutChoiceDialog({
             取消
           </button>
           <button type="submit" className="cp-primary">
-            生成待发布稿
+            生成草稿
           </button>
         </footer>
       </form>

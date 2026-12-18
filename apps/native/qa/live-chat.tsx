@@ -9,6 +9,7 @@ import { WorkspaceFrame, useCoursePreview, type Source } from '../src/components
 import { LiveFiles, openSample, sampleScope, sampleMaterial } from './live-workspace';
 import { FolderOpen } from 'lucide-react';
 import type { WorkspaceAgentAccess } from '../src/ai/types';
+import { AgentAccessPicker } from '../src/components/AgentAccessPicker';
 import {
   ChatInteraction,
   useInteractionLog,
@@ -453,6 +454,7 @@ function LiveChat({ sample }: { sample: Turn | null }) {
                 }
               }}
             />
+            <AgentAccessPicker value={access} onChange={setAccess} />
             {busy ? (
               <button
                 type="button"
@@ -470,13 +472,7 @@ function LiveChat({ sample }: { sample: Turn | null }) {
           </form>
         </footer>
       </main>
-      <WorkspaceFrame
-        study={study}
-        preview={preview}
-        compact={compact}
-        agentAccess={access}
-        onAgentAccess={setAccess}
-      >
+      <WorkspaceFrame study={study} preview={preview} compact={compact} agentAccess={access}>
         <LiveFiles
           preview={preview}
           restore={(item) => {

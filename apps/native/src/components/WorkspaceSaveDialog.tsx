@@ -53,6 +53,7 @@ export default function WorkspaceSaveDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const [label, setLabel] = useState(initialName);
   const [draft, setDraft] = useState(false);
+  const [teacherHandout, setTeacherHandout] = useState(false);
   const [original, setOriginal] = useState<CourseFolder | null>(null);
   const [folder, setFolder] = useState<CourseFolder | null>(null);
   const [locations, setLocations] = useState(() => fileLocations([]));
@@ -69,6 +70,7 @@ export default function WorkspaceSaveDialog({
         if (!active) return;
         const current = location?.folder ?? null;
         setDraft(!!location?.draft);
+        setTeacherHandout(!!location?.teacherHandout);
         setOriginal(current);
         const entries = fileLocations(local, current);
         setLocations(entries);
@@ -146,8 +148,10 @@ export default function WorkspaceSaveDialog({
                 ? '正在读取保存位置…'
                 : folder === '讲义'
                   ? draft
-                    ? '保存后仍在待发布区，学生不可见。'
-                    : '这是已发布的讲义。保存并同步后，学生将看到此次修改。'
+                    ? '保存后仍在「草稿」中，学生不可见。'
+                    : teacherHandout
+                      ? '保存后仍在「老师讲义」中，学生能否查看取决于文件夹设置。'
+                      : '这份讲义在「学生讲义」中。保存并同步后，学生将看到此次修改。'
                   : original && original !== folder
                     ? '保存后将从「' + labelFor(original) + '」移到「' + labelFor(folder) + '」。'
                     : '文档先保存到本机，已登录的平台课程会同步。'}

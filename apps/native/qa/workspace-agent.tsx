@@ -376,7 +376,6 @@ function Demo({ restart }: { restart: () => void }) {
           preview={preview}
           compact={compact}
           agentAccess={readOnly ? 'read' : 'confirm'}
-          onAgentAccess={(value) => setReadOnly(value === 'read')}
         >
           {selected && file ? (
             <div className="demo-files-inner">

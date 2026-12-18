@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Video, LoaderCircle, Download, Clapperboard, ChartSpline } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Play, LoaderCircle, Download, Clapperboard, ChartSpline, ChevronDown } from 'lucide-react';
 import Dexie from 'dexie';
 import { fileDigest } from '../lib/file-digest';
 import './chat-video.css';
@@ -42,6 +42,8 @@ export function ChatVideo(props: Props) {
   const [error, setError] = useState('');
   const [url, setUrl] = useState('');
   const [confirmed, confirm] = useState(false);
+  const optionsId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     let active = true;
     setClip(undefined);
@@ -104,26 +106,63 @@ export function ChatVideo(props: Props) {
       setBusy(false);
     }
   }
-  function options() {
+  function entry() {
     return (
-      <>
-        <span className="chat-film-note">
-          根据这轮问答生成带配音的视频，可能需要几分钟。生成会消耗 AI 额度，视频保存在本设备。
-        </span>
-        <button type="button" className="chat-film-create" onClick={() => void run('motion')}>
-          <Clapperboard size={15} />
-          生成原创动画
-        </button>
-        {!clip && (
-          <button type="button" onClick={() => void run('quick')}>
-            <ChartSpline size={15} />
-            快速绘制坐标图
-          </button>
+      <div
+        className="chat-film-entry"
+        onKeyDown={(e) => {
+          if (confirmed && e.key === 'Escape') {
+            e.stopPropagation();
+            confirm(false);
+            trigger.current?.focus();
+          }
+        }}
+      >
+        <div className="chat-film-row">
+          <span className="chat-film-icon" aria-hidden="true">
+            <Play size={12} fill="currentColor" />
+          </span>
+          <strong>{clip ? '制作原创动画' : '视频讲解'}</strong>
+          {busy ? (
+            <span role="status">
+              <LoaderCircle size={15} />
+              制作中…
+            </span>
+          ) : (
+            <button
+              type="button"
+              ref={trigger}
+              className="chat-film-trigger"
+              disabled={!id}
+              aria-label={confirmed ? '收起视频讲解选项' : error ? '重试视频讲解' : '生成视频讲解'}
+              aria-expanded={confirmed}
+              aria-controls={confirmed ? optionsId : undefined}
+              onClick={() => confirm(!confirmed)}
+            >
+              {confirmed ? '收起' : error ? '重试' : '生成'}
+              <ChevronDown aria-hidden size={14} />
+            </button>
+          )}
+        </div>
+        {confirmed && (
+          <div id={optionsId} className="chat-film-options">
+            <button type="button" onClick={() => void run('motion')}>
+              <Clapperboard size={17} />
+              生成原创动画
+            </button>
+            {!clip && (
+              <button type="button" onClick={() => void run('quick')}>
+                <ChartSpline size={17} />
+                快速绘制坐标图
+              </button>
+            )}
+            <span className="chat-film-note">
+              生成带配音的视频会消耗 AI 额度，可能需要几分钟。视频保存在本设备。
+            </span>
+          </div>
         )}
-        <button type="button" onClick={() => confirm(false)}>
-          取消
-        </button>
-      </>
+        {error && !confirmed && <small role="alert">{error}</small>}
+      </div>
     );
   }
   if (clip && clip.id === id && url)
@@ -142,39 +181,9 @@ export function ChatVideo(props: Props) {
             <Download size={16} />
           </a>
         </figcaption>
-        {clip.mode !== 'motion' && available && (
-          <div className="chat-film-entry">
-            {busy ? (
-              <span role="status">正在制作动画…</span>
-            ) : confirmed ? (
-              options()
-            ) : (
-              <button type="button" onClick={() => confirm(true)}>
-                制作原创动画
-              </button>
-            )}
-            {error && <small role="alert">{error}</small>}
-          </div>
-        )}
+        {clip.mode !== 'motion' && available && entry()}
       </figure>
     );
   if (!available && !busy) return null;
-  return (
-    <div className="chat-film-entry">
-      {busy ? (
-        <span role="status">
-          <LoaderCircle size={15} />
-          正在制作视频，可能需要几分钟…
-        </span>
-      ) : confirmed ? (
-        options()
-      ) : (
-        <button type="button" disabled={!id} onClick={() => confirm(true)}>
-          <Video size={16} />
-          视频讲解
-        </button>
-      )}
-      {error && <small role="alert">{error}</small>}
-    </div>
-  );
+  return entry();
 }

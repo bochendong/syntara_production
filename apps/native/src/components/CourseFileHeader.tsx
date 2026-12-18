@@ -1,5 +1,7 @@
 import {
   Fragment,
+  useLayoutEffect,
+  type KeyboardEvent,
   useRef,
   type DragEventHandler,
   type MouseEvent,
@@ -154,9 +156,54 @@ export function useFileActivation(onOpen: () => void) {
   };
 }
 
+type Rename = { suffix: string; finish: (value?: string) => void };
+function RenameField({ name, rename }: { name: string; rename: Rename }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const done = useRef(false);
+  const stem = name.slice(0, name.length - rename.suffix.length);
+  useLayoutEffect(() => {
+    ref.current?.focus();
+    ref.current?.select();
+  }, []);
+  function finish(cancel = false) {
+    if (done.current) return;
+    done.current = true;
+    const text = ref.current?.value.trim();
+    rename.finish(
+      cancel || !text
+        ? undefined
+        : text.toLowerCase().endsWith(rename.suffix.toLowerCase())
+          ? text
+          : text + rename.suffix,
+    );
+  }
+  return (
+    <input
+      ref={ref}
+      className="cf-rename"
+      aria-label="重命名"
+      defaultValue={stem}
+      onContextMenu={(e) => e.stopPropagation()}
+      onBlur={() => finish()}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.nativeEvent.isComposing) return;
+        if (e.key === 'Escape' || e.key === 'Enter') {
+          e.preventDefault();
+          finish(e.key === 'Escape');
+        }
+      }}
+    />
+  );
+}
+
 export function FileItem({
   name,
   icon,
+  hint,
+  rename,
+  onFileKey,
+  folderId,
   detail,
   syncLabel,
   dirty,
@@ -173,6 +220,10 @@ export function FileItem({
   onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
   name: string;
   icon: ReactNode;
+  hint?: string;
+  rename?: Rename;
+  onFileKey?: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  folderId?: WorkspaceFolder;
   detail?: string;
   syncLabel?: string;
   dirty?: boolean;
@@ -180,16 +231,26 @@ export function FileItem({
   onOpen: () => void;
 }) {
   const activation = useFileActivation(onOpen);
+  if (rename)
+    return (
+      <div className="cf-item cf-renaming">
+        {typeof icon === 'string' ? <img src={icon} alt="" /> : icon}
+        <RenameField name={name} rename={rename} />
+      </div>
+    );
   const item = (
     <button
       type="button"
       className="cf-item"
+      data-folder-id={folderId}
+      onKeyDown={onFileKey}
       onFocus={onSelect}
       data-selected={onSelect && current ? true : undefined}
       aria-current={current}
       draggable={!!onDragStart}
       onDragStart={onDragStart}
-      title={syncLabel ? name + ' · ' + syncLabel : name}
+      title={hint ? undefined : syncLabel ? name + ' · ' + syncLabel : name}
+      aria-label={hint ? [name, detail, hint].filter(Boolean).join('，') : undefined}
       onContextMenu={onContextMenu}
       {...(singleClick ? { onClick: onOpen } : activation)}
     >
@@ -197,7 +258,7 @@ export function FileItem({
       <span className="cf-label">
         <span>{name}</span>
         {detail && (
-          <small>
+          <small data-hint={hint}>
             {syncLabel && syncLabel + ' · '}
             {detail}
           </small>

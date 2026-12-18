@@ -6,6 +6,9 @@ import {
   copyFilename,
   documentFilename,
   folderTrail,
+  handoutFolder,
+  visibleHandoutFolders,
+  courseSharingHint,
   saveLocations,
   courseChats,
   workspaceFolders,
@@ -227,6 +230,43 @@ test('only submissions for the current question after the reset, newest first', 
   assert.deepEqual(studentAnswers('q', rows, 1), [last, first]);
 });
 
+test('handout folders respect course visibility, legacy publications and draft precedence', () => {
+  const folders = ['学生讲义', '老师讲义', '草稿'];
+  assert.deepEqual(visibleHandoutFolders(true, false), folders);
+  assert.deepEqual(visibleHandoutFolders(false, false), ['学生讲义']);
+  assert.deepEqual(visibleHandoutFolders(false, true), folders.slice(0, 2));
+  assert.equal(handoutFolder({}), '学生讲义');
+  assert.equal(handoutFolder({ teacherHandout: true }), '老师讲义');
+  assert.equal(handoutFolder({ draft: true, teacherHandout: true }), '草稿');
+  for (const folder of folders) {
+    assert.deepEqual(
+      folderTrail(folder, []).map((part) => part.id),
+      ['讲义', folder],
+    );
+  }
+});
+
+test('only student-facing folders carry sharing badges and mixed parents are distinguished', () => {
+  for (const folder of ['讲义', '题库'])
+    assert.equal(courseSharingHint(folder, true), '含共享内容');
+  for (const folder of ['学生讲义', '题目'])
+    assert.equal(courseSharingHint(folder, false), '课程共享');
+  assert.equal(courseSharingHint('老师讲义', false), undefined);
+  assert.equal(courseSharingHint('老师讲义', true), '课程共享');
+  for (const folder of [
+    '草稿',
+    '笔记',
+    '错题本',
+    '记忆',
+    '聊天',
+    '课堂',
+    '学生',
+    '临时文件',
+    'local:1',
+  ])
+    assert.equal(courseSharingHint(folder, true), undefined);
+});
+
 test('only notes accept folders and handouts accept individual imports', async () => {
   const { uploadDestination, fileLocations, noteDirectoryPath } =
     await import('../../apps/native/src/lib/course-files.ts');
@@ -234,8 +274,12 @@ test('only notes accept folders and handouts accept individual imports', async (
     assert.equal(uploadDestination(target), null);
     assert.equal(isNoteFolder(target), false);
   }
-  for (const target of ['讲义', '笔记', 'local:123'])
-    assert.equal(uploadDestination(target), target);
+  assert.equal(uploadDestination('讲义', true), null);
+  for (const target of ['学生讲义', '老师讲义', '草稿']) {
+    assert.equal(uploadDestination(target, true), target);
+    assert.equal(uploadDestination(target, false), null);
+  }
+  for (const target of ['笔记', 'local:123']) assert.equal(uploadDestination(target), target);
   assert.equal(isNoteFolder('讲义'), false);
   assert.deepEqual(
     fileLocations([]).map((row) => row.id),

@@ -15,6 +15,7 @@ const readRoutes = new Set([
   'v1/courses',
   'v1/usage',
   'v1/course-data',
+  'v1/workspace-files',
   'v1/notebooks',
   'v1/mini-lectures',
   'v1/conversations',
@@ -210,6 +211,7 @@ export function stagingPreviewPlugin() {
       if (!enabled) return;
       return {
         define: {
+          'import.meta.env.VITE_SYNTARA_STAGING_PREVIEW': 'true',
           'import.meta.env.VITE_SYNTARA_HOME_URL': JSON.stringify(
             process.env.SYNTARA_STAGING_PREVIEW_HOME_URL || `${stagingOrigin}/`,
           ),

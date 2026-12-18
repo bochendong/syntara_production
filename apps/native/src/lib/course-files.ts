@@ -39,11 +39,34 @@ export type LocalFolder = { id: LocalFolderId; name: string; parent: CourseFolde
 // Only 笔记 and the personal folders below it hold editable workspace files.
 export const workspaceFolders = [...folders, '聊天'] as const;
 export const bankFolders = ['题目', '错题本'] as const;
+export const handoutFolders = ['学生讲义', '老师讲义', '草稿'] as const;
+export type HandoutFolder = (typeof handoutFolders)[number];
+export function isHandoutFolder(id: WorkspaceFolder | null): id is HandoutFolder {
+  return handoutFolders.some((name) => name === id);
+}
+export function handoutFolder(item: { draft?: true; teacherHandout?: true }): HandoutFolder {
+  return item.draft ? '草稿' : item.teacherHandout ? '老师讲义' : '学生讲义';
+}
+export function visibleHandoutFolders(manage: boolean, teacherVisible: boolean) {
+  return handoutFolders.filter(
+    (name) => manage || name === '学生讲义' || (teacherVisible && name === '老师讲义'),
+  );
+}
+export function courseSharingHint(folder: WorkspaceFolder, teacherVisible: boolean) {
+  if (folder === '讲义' || folder === '题库') return '含共享内容';
+  if (
+    folder === '题目' ||
+    (isHandoutFolder(folder) && visibleHandoutFolders(false, teacherVisible).includes(folder))
+  )
+    return '课程共享';
+  return undefined;
+}
 export type StudentFolder = '学生' | `students:${string}`;
 export type WorkspaceFolder =
   | CourseFolder
   | '聊天'
   | (typeof bankFolders)[number]
+  | HandoutFolder
   | '临时文件'
   | StudentFolder;
 export function studentFolder(id: WorkspaceFolder | null): id is StudentFolder {
@@ -63,6 +86,7 @@ export function folderTrail(id: WorkspaceFolder | null, local: LocalFolder[]) {
     if (!isLocalFolder(id)) {
       trail.unshift({ id, name: id });
       if (bankFolders.some((page) => page === id)) trail.unshift({ id: '题库', name: '题库' });
+      if (isHandoutFolder(id)) trail.unshift({ id: '讲义', name: '讲义' });
       break;
     }
     const row = local.find((item) => item.id === id);
@@ -124,8 +148,9 @@ export function saveLocations(local: LocalFolder[]) {
 
 export type WorkspaceFileKind = 'doc' | 'ink' | 'slides' | 'pdf' | 'text' | 'image';
 
-export function uploadDestination(folder: WorkspaceFolder | null) {
-  return folder === '讲义' || isNoteFolder(folder) ? folder : null;
+export function uploadDestination(folder: WorkspaceFolder | null, canManageHandouts = false) {
+  if (isHandoutFolder(folder)) return canManageHandouts ? folder : null;
+  return isNoteFolder(folder) ? folder : null;
 }
 
 // A directory picker reports paths relative to the selected directory's parent.

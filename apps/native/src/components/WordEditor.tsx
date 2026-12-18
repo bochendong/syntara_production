@@ -773,7 +773,7 @@ function HandoutEditor(props: Props) {
                     }))
                   )
                     throw Error('已有相同修订稿。');
-                  setNotice('已创建待发布修订稿，请在待发布区打开。');
+                  setNotice('已创建修订稿，请在「草稿」中打开。');
                 })
               }
             >
@@ -833,7 +833,7 @@ function HandoutEditor(props: Props) {
             remember({ before: lesson, after: next.record.savedAt });
             setLesson(next);
             show(undefined);
-            setNotice('已保存到待发布稿。');
+            setNotice('已保存到草稿。');
           }}
         />
       )}

@@ -92,7 +92,7 @@ export function PaperAgent({
               ? '在第 ' + position + ' 段后新增，保留原文'
               : '在正文开头新增'
             : '修改第 ' + (position + 1) + ' 段的互动'}{' '}
-        · 仅在确认后写入待发布稿
+        · 仅在确认后写入草稿
       </div>
       {prose && (
         <div className="pa-actions">

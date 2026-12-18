@@ -628,7 +628,7 @@
   border-radius: 50%;
   flex: none;
 }
-/* Share the course cell with the file browser. Keep the voice and send cells fixed. */
+/* Keep the voice and send cells fixed while sharing the course cell. */
 .composer-course-tools {
   display: flex;
   align-items: center;
@@ -644,37 +644,45 @@
   flex: 0 1 auto;
   min-width: 0;
 }
-.composer-course-tools .composer-files {
-  flex: none;
+.composer-access {
+  position: relative;
   display: inline-flex;
   align-items: center;
+  flex: none;
   gap: 5px;
-  height: 32px;
+  height: 30px;
   padding: 0 8px;
-  color: #536884;
-  background: transparent;
+  border-radius: 9px;
+  color: #45638a;
+  background: #eef4fc;
   font-size: 12px;
   white-space: nowrap;
-  border: 0;
-  border-radius: 9px;
+}
+.composer-access:hover {
+  color: #215ca6;
+  background: #e3efff;
+}
+.composer-access:has(select:focus-visible) {
+  outline: 2px solid #619aff;
+  outline-offset: 2px;
+}
+.composer-access select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
   cursor: pointer;
 }
-.composer-files:is(:hover, [aria-expanded='true']) {
-  color: #215ca6;
-  background: #2871d411;
-}
-@container course-tools (max-width: 174px) {
-  .composer-files span {
+@container course-tools (max-width: 223px) {
+  .composer-access span {
     display: none;
   }
 }
 @media (min-width: 1100px) {
   .course-workspace .is-empty-chat .conversation-composer .composer-course-tools {
-    flex: 0 1 202px;
-    max-width: 42%;
-  }
-  .course-workspace .is-empty-chat .composer-course-tools .composer-files {
-    order: 3;
+    flex: 0 1 256px;
+    max-width: 48%;
   }
 }
 
@@ -758,6 +766,29 @@
   font: inherit;
   background: none;
   color: #24252a;
+}
+.cf-drop-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.cf-drop-hint {
+  position: absolute;
+  pointer-events: none;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #eff5ff;
+  color: #34567c;
+  font-size: 13px;
+  box-shadow: 0 2px 12px #18243914;
+  overflow-wrap: anywhere;
 }
 .cf-scroll,
 .cf-bank .pb-page .pb-scroll {
@@ -895,6 +926,23 @@
   position: relative;
   min-width: 0;
 }
+.cf-items .cf-renaming {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.cf-rename {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  text-align: inherit;
+  border-radius: 4px;
+  border: 1px solid #5794ea;
+  outline: 2px solid #5794ea33;
+  padding: 2px;
+  user-select: text;
+  -webkit-user-select: text;
+}
 .cf-items .cf-item[draggable='true'] {
   cursor: grab;
 }
@@ -958,7 +1006,7 @@
 [data-view='list'] .cf-item .cp-unsaved {
   position: static;
 }
-.cf-chats .cf-item[aria-current] {
+.cf-chats .cf-item[aria-current='true'] {
   background: #eaf3ff;
   box-shadow: inset 0 0 0 1px #bdd8ff;
   color: #1359af;
@@ -1077,43 +1125,92 @@
   }
 }
 
-.cf-bar.cf-handout-bar {
-  justify-content: space-between;
-  padding-top: 0;
-  flex-wrap: wrap;
-  font-size: 12px;
-}
-.cf-handout-bar .cf-pill button {
-  padding: 0 11px;
-  width: auto;
-  gap: 5px;
-  white-space: nowrap;
-}
 .cf-cancel-ai {
   margin-inline-start: 12px;
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.cf-handout-bar [aria-pressed] span {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.7;
+[data-view='grid'] .cf-handout-folders {
+  grid-template-columns: repeat(3, minmax(0, 112px));
+  gap: 4px;
 }
-.cf-handout-bar svg {
-  width: 15px;
-  height: 15px;
+[data-view='grid'] .cf-handout-folders .cf-label small {
+  display: block;
 }
-.cf-handout-bar button:disabled {
-  opacity: 0.45;
-  cursor: default;
+.cf-shared-folder {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  pointer-events: none;
 }
-@container preview (max-width: 390px) {
-  .cf-handout-bar button:not([aria-pressed]) span {
-    display: none;
-  }
-  .cf-handout-bar .cf-pill button {
-    padding: 0 8px;
-  }
+[data-view='grid'] .cf-folders:not(.cf-handout-folders) .cf-item:has(small[data-hint]) {
+  padding-bottom: 25px;
+}
+[data-view='grid']
+  .cf-folders:not(.cf-handout-folders)
+  .cf-item:is(:hover, :focus-visible):not([data-menu-open])
+  small[data-hint] {
+  display: block;
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.cf-item:is(:hover, :focus-visible):not([data-menu-open]) small[data-hint] {
+  font-size: 0;
+}
+.cf-item:is(:hover, :focus-visible):not([data-menu-open]) small[data-hint]::after {
+  content: attr(data-hint);
+  font-size: 11.5px;
+}
+.cf-shared-folder svg {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 50%;
+  background: white;
+  color: #2873ad;
+  box-shadow: var(--file-shadow);
+}
+[data-view='list'] .cf-shared-folder svg {
+  right: -3px;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  padding: 1px;
+}
+.cf-handout-empty {
+  margin: 0 5px;
+  color: #79808b;
+  font-size: 13px;
+  line-height: 2;
+  text-align: center;
+}
+.cf-handout-empty .cf-draft-upload {
+  width: 100%;
+  min-height: 78px;
+  flex-wrap: wrap;
+  align-content: center;
+  padding: 10px;
+  border: 1px dashed #c2d1e5;
+  border-radius: 12px;
+  background: #f8faff;
+  color: #286ac3;
+  line-height: 1.4;
+  row-gap: 4px;
+}
+.cf-handout-empty .cf-draft-upload:hover {
+  border-color: #77a7eb;
+  background: #eff6ff;
+}
+.cf-draft-upload small {
+  width: 100%;
+  color: #707b8c;
+  font-size: 12px;
 }
 .cf-readonly {
   display: inline-flex;
@@ -1313,30 +1410,6 @@
   .cf-bank .cf-bar {
     padding-inline: 10px;
     gap: 6px;
-  }
-}
-
-.cp-agent-access {
-  flex: none;
-  padding: 5px 7px;
-  border: 1px solid var(--cp-line-color, rgb(15 23 42 / 9%));
-  border-radius: 10px;
-  color: #435577;
-  background: #f7f8fc;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-@container preview (width < 380px) {
-  .cp-tabs:has(.cp-agent-access) .cp-workspace {
-    font-size: 0;
-    gap: 0;
-  }
-  .cp-tabs:has(.cp-agent-access) .cp-hide {
-    font-size: 0;
-    gap: 0;
-    padding-inline: 6px;
   }
 }
 

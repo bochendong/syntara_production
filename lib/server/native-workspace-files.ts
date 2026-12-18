@@ -47,6 +47,7 @@ const metadata = {
       localHandout: z.literal(true),
       sharedHandout: z.literal(true),
       draft: z.literal(true).optional(),
+      teacherHandout: z.literal(true).optional(),
       templated: z.literal(true).optional(),
       activities: z
         .string()
@@ -90,6 +91,7 @@ const command = z.union([
       metadata: z.record(z.string(), z.unknown()),
       dataBase64: z.string().max(Math.ceil(maxBytes / 3) * 4),
       deleted: z.literal(false).optional(),
+      destination: z.enum(['student', 'teacher']).optional(),
     })
     .strict(),
   mutation.extend({ deleted: z.literal(true) }).strict(),
@@ -99,8 +101,57 @@ const publish = mutation
   .extend({
     bucket: z.literal('handout'),
     action: z.literal('publish'),
+    destination: z.enum(['student', 'teacher']).default('student'),
   })
   .strict();
+
+const setVisibility = scope
+  .extend({
+    action: z.literal('setTeacherHandoutsVisible'),
+    visible: z.boolean(),
+  })
+  .strict();
+
+// Course notebooks also power learning history. Manage their directory entries
+// separately so removing a handout never cascades into a learner's records.
+const directory = scope
+  .extend({
+    action: z.literal('handoutDirectory'),
+    expectedRevision: z.number().int().nonnegative(),
+    entries: z
+      .array(
+        z
+          .object({
+            id: identifier,
+            source: identifier,
+            name,
+            folder: z.enum(['学生讲义', '老师讲义', '草稿', 'removed']),
+          })
+          .strict(),
+      )
+      .max(5000),
+  })
+  .strict();
+const transfer = mutation
+  .extend({
+    bucket: z.literal('handout'),
+    action: z.literal('transferHandout'),
+    destination: z.enum(['student', 'teacher', 'draft']),
+    name,
+    copyId: identifier.optional(),
+  })
+  .strict();
+
+function isTeacherHandout(row: Pick<NativeWorkspaceFile, 'bucket' | 'metadata'>) {
+  const meta = row.metadata;
+  return (
+    row.bucket === 'handout' &&
+    !!meta &&
+    typeof meta === 'object' &&
+    'teacherHandout' in meta &&
+    meta.teacherHandout === true
+  );
+}
 
 function isDraft(row: Pick<NativeWorkspaceFile, 'bucket' | 'metadata'>) {
   const meta = row.metadata;
@@ -250,6 +301,16 @@ export async function readWorkspaceFiles(db: PrismaClient, userId: string, param
   if (!parsed.success) invalid();
   const input = parsed.data;
   const canManageHandouts = await access(db, userId, input);
+  const teacherHandoutsVisible =
+    input.courseId !== generalChat &&
+    (
+      await db.course.findUnique({
+        where: { id: input.courseId },
+        select: { teacherHandoutsVisible: true },
+      })
+    )?.teacherHandoutsVisible === true;
+  const canRead = (row: Pick<NativeWorkspaceFile, 'bucket' | 'metadata'>) =>
+    canManageHandouts || (!isDraft(row) && (teacherHandoutsVisible || !isTeacherHandout(row)));
   if (!('bucket' in input)) {
     const rows = await db.nativeWorkspaceFile.findMany({
       where:
@@ -257,24 +318,45 @@ export async function readWorkspaceFiles(db: PrismaClient, userId: string, param
           ? { courseId: null, ownerId: userId, bucket: 'chat' }
           : {
               courseId: input.courseId,
-              OR: [{ ownerId: userId }, { bucket: 'handout', ownerId: null }],
+              OR: [
+                { ownerId: userId },
+                { bucket: 'handout', ownerId: null },
+                { bucket: 'handoutDirectory', ownerId: null },
+              ],
             },
       select,
       orderBy: { key: 'asc' },
     });
+    const index = rows.find((row) => row.bucket === 'handoutDirectory');
+    const entries = index ? directory.shape.entries.parse(index.metadata) : [];
     return {
+      directory: {
+        revision: index?.revision ?? 0,
+        entries: canManageHandouts
+          ? entries
+          : entries.flatMap((entry) => {
+              if (
+                entry.folder === '学生讲义' ||
+                (entry.folder === '老师讲义' && teacherHandoutsVisible)
+              )
+                return [entry];
+              return entry.id === entry.source
+                ? [{ ...entry, name: '-', folder: 'removed' as const }]
+                : [];
+            }),
+      },
       items: rows
-        .filter((row) => canManageHandouts || !isDraft(row))
+        .filter((row) => row.bucket !== 'handoutDirectory' && canRead(row))
         .map((row) => visibleItem(row, canManageHandouts)),
       canManageHandouts,
+      teacherHandoutsVisible,
     };
   }
   const row = await db.nativeWorkspaceFile.findUnique({
     where: { ...identity(input), deleted: false },
     select: { ...select, data: true },
   });
-  if (!row || (!canManageHandouts && isDraft(row)))
-    throw new WorkspaceApiError(404, '文件不存在。');
+  if (!row || !canRead(row)) throw new WorkspaceApiError(404, '文件不存在。');
   const { data, ...fields } = row;
   return {
     item: visibleItem(fields, canManageHandouts),
@@ -307,7 +389,61 @@ function contents(input: z.infer<typeof command>) {
 }
 
 export async function writeWorkspaceFile(db: PrismaClient, userId: string, body: unknown) {
-  const parsed = z.union([command, publish]).safeParse(body);
+  const edit = directory.safeParse(body);
+  if (edit.success) {
+    const { courseId, expectedRevision, entries } = edit.data;
+    if (!(await access(db, userId, edit.data))) forbidden();
+    if (
+      Buffer.byteLength(JSON.stringify(entries)) > maxMetadata ||
+      new Set(entries.map((e) => e.id)).size !== entries.length
+    )
+      invalid();
+    const bucket = 'handoutDirectory';
+    const key = createHash('sha256')
+      .update(JSON.stringify([courseId, bucket]))
+      .digest('hex');
+    if (!expectedRevision) {
+      try {
+        await db.nativeWorkspaceFile.create({
+          data: {
+            key,
+            courseId,
+            ownerId: null,
+            bucket,
+            id: bucket,
+            metadata: entries,
+            size: 0,
+            sha256: '',
+            deleted: false,
+          },
+          select,
+        });
+      } catch (error) {
+        if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002')
+          conflict();
+        throw error;
+      }
+    } else {
+      const [updated] = await db.nativeWorkspaceFile.updateManyAndReturn({
+        where: { key, courseId, bucket, revision: expectedRevision },
+        data: { metadata: entries, revision: { increment: 1 } },
+        select,
+      });
+      if (!updated) conflict();
+    }
+    return { revision: expectedRevision + 1, entries };
+  }
+  const change = setVisibility.safeParse(body);
+  if (change.success) {
+    const input = change.data;
+    if (!(await access(db, userId, input))) forbidden();
+    return db.course.update({
+      where: { id: input.courseId },
+      data: { teacherHandoutsVisible: input.visible },
+      select: { teacherHandoutsVisible: true },
+    });
+  }
+  const parsed = z.union([command, publish, transfer]).safeParse(body);
   if (!parsed.success) invalid();
   const input = parsed.data;
   const canManageHandouts = await access(db, userId, input);
@@ -317,10 +453,65 @@ export async function writeWorkspaceFile(db: PrismaClient, userId: string, body:
   // Existing handouts without the draft marker remain published.
   const where = { ...key, revision: input.expectedRevision, deleted: false };
   let draft = input.bucket === 'handout';
+  let teacherHandout = false;
+  if ('action' in input && input.action === 'transferHandout') {
+    const prior = await db.nativeWorkspaceFile.findUnique({
+      where,
+      select: { ...select, data: true },
+    });
+    if (!prior || !prior.data) conflict();
+    const sourceFolder = isDraft(prior) ? 'draft' : isTeacherHandout(prior) ? 'teacher' : 'student';
+    // Rename in place. A different destination always requires a new file.
+    if (!input.copyId && input.destination !== sourceFolder) conflict();
+    const {
+      draft: _draft,
+      teacherHandout: _teacher,
+      ...source
+    } = metadata.handout.parse(prior.metadata);
+    if (
+      input.destination !== 'draft' &&
+      source.activities &&
+      readBook(source.activities).items.some((s) => s.review && s.activity.kind === 'scene')
+    )
+      conflict();
+    const next = {
+      ...source,
+      name: input.name,
+      savedAt: Math.max(Date.now(), source.savedAt + 1),
+      ...(input.destination === 'draft'
+        ? { draft: true }
+        : input.destination === 'teacher'
+          ? { teacherHandout: true }
+          : {}),
+    };
+    if (input.copyId) {
+      const copy = identity({ ...input, id: input.copyId });
+      const row = await db.nativeWorkspaceFile.create({
+        data: {
+          ...copy,
+          metadata: next,
+          data: prior.data,
+          size: prior.size,
+          sha256: prior.sha256,
+          deleted: false,
+        },
+        select,
+      });
+      return { item: item(row) };
+    }
+    const [row] = await db.nativeWorkspaceFile.updateManyAndReturn({
+      where,
+      data: { metadata: next, revision: { increment: 1 } },
+      select,
+    });
+    if (!row) conflict();
+    return { item: item(row) };
+  }
   if (draft && input.expectedRevision > 0) {
     const prior = await db.nativeWorkspaceFile.findUnique({ where, select });
     if (!prior) conflict();
     draft = isDraft(prior);
+    teacherHandout = isTeacherHandout(prior);
     if (
       !draft &&
       !('action' in input) &&
@@ -338,7 +529,11 @@ export async function writeWorkspaceFile(db: PrismaClient, userId: string, body:
         throw new WorkspaceApiError(409, '请先核对 AI 制作的互动。');
       const [row] = await db.nativeWorkspaceFile.updateManyAndReturn({
         where,
-        data: { metadata: published, revision: { increment: 1 } },
+        data: {
+          metadata:
+            input.destination === 'teacher' ? { ...published, teacherHandout: true } : published,
+          revision: { increment: 1 },
+        },
         select,
       });
       if (!row) conflict();
@@ -347,6 +542,20 @@ export async function writeWorkspaceFile(db: PrismaClient, userId: string, body:
   }
   if ('action' in input) invalid();
   const data = contents(input);
+  // Only a new upload can specify a folder. Legacy writes default to drafts.
+  if (!input.deleted && input.destination) {
+    if (
+      input.bucket !== 'handout' ||
+      input.expectedRevision !== 0 ||
+      input.metadata.draft ||
+      input.metadata.activities
+    )
+      invalid();
+    draft = false;
+    teacherHandout = input.destination === 'teacher';
+  }
+  if ('teacherHandout' in data.metadata && !teacherHandout) conflict();
+  if (teacherHandout && !input.deleted) data.metadata = { ...data.metadata, teacherHandout: true };
   if (draft) data.metadata = { ...data.metadata, draft: true };
   else if ('draft' in data.metadata) conflict();
   if (input.expectedRevision === 0) {

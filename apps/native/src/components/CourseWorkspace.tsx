@@ -52,7 +52,6 @@ import {
   LockKeyhole,
   FileQuestion,
   FolderUp,
-  FolderOpen,
   Menu,
   PanelLeft,
   PanelRight,
@@ -183,17 +182,13 @@ import {
   type PendingChatFile,
 } from '../data/chat-files';
 import {
-  createNativeMiniLecture,
   getNativePlatformCapabilities,
   getNativeMiniLecture,
   markNativeCourseUpdateSeen,
   uploadNativeMaterial,
   type NativePlatformCapabilities,
 } from '../data/platform-api-client';
-import {
-  miniLectureManifestToPersistence,
-  miniLectureManifestToRuntime,
-} from '../data/mini-lecture-persistence';
+import { miniLectureManifestToRuntime } from '../data/mini-lecture-persistence';
 import type { NativeSyncedMiniLecture } from '../data/platform-api-contracts';
 import {
   deleteRemoteConversation,
@@ -229,6 +224,7 @@ import {
 } from '../domain/learning-experiences';
 import type { StudentRecords } from './CourseFiles';
 import { CoursePreview, useCoursePreview } from './CoursePreview';
+import { AgentAccessPicker } from './AgentAccessPicker';
 import { LocalResourceViewer, type LocalResourceDocument } from './LocalResourceViewer';
 import { PendingCourseApplications } from './PendingCourseApplications';
 import {
@@ -238,12 +234,7 @@ import {
   LearningCalendarGrid,
   LearningCalendarMini,
 } from './LearningCalendarGrid';
-import {
-  MiniLectureClassroom,
-  MiniLectureGenerateCard,
-  MiniLectureInviteCard,
-  type MiniLectureGenerationState,
-} from './MiniLectureClassroom';
+import { MiniLectureClassroom } from './MiniLectureClassroom';
 import { NativeLearningActions } from './NativeLearningActions';
 import { recommendedPracticeIds, practiceLaunchForResults } from '../data/problem-practice-scope';
 import { marbleImages } from '../lib/learning-action-marbles';
@@ -257,7 +248,6 @@ import {
   type LoadMoreState,
   GlassSpinner,
 } from './GlassLoadMore';
-import { MarbleCatcher, type MarbleCatch } from './MarbleCatcher';
 import {
   STALE_FRESHNESS,
   markMemoryReviewed,
@@ -535,36 +525,6 @@ function AssistantMessageContent({
       }}
     />
   );
-}
-
-// 「生成课堂讲解」主要听平台 AI 的判断（lectureSuggested）；关键词兜底：
-// 学生自己说要课堂、小课、幻灯片、图解时一定给。普通的“讲解一下”不算。
-const LECTURE_REQUEST =
-  /课堂|小课|微课|讲一节|上一节|做成.{0,6}(课|讲解|幻灯片)|生成.{0,8}讲解|幻灯片|slides?|ppt|图解|配图|画图.{0,4}讲|可视化|动画|视频|lecture|lesson/i;
-
-function isLectureEligibleMessage(message: LocalMessage, askedBy: string): boolean {
-  if (message.role !== 'assistant' || message.id.startsWith('stream-')) return false;
-  if (message.metadata?.lectureEligibilityReason === 'bundled_reference') return true;
-  if (message.metadata?.lectureSuggested === true) return true;
-  // 旧版平台把每条课程回答都标成可生成，这里再看一眼学生这一问有没有要课堂。
-  if (message.metadata?.lectureEligible === true && LECTURE_REQUEST.test(askedBy)) return true;
-  if (
-    message.metadata?.learningActions?.some(
-      (action) => action.kind === 'classroom.propose_temporary_explanation',
-    )
-  ) {
-    return true;
-  }
-  return false;
-}
-
-async function miniLectureIdempotencyKey(message: LocalMessage, question: string): Promise<string> {
-  const bytes = new TextEncoder().encode(`${message.id}\n${question}\n${message.text}`);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  const hash = Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
-  return `native-mini-lecture-${hash}`;
 }
 
 function payloadRecord(value: unknown): Record<string, unknown> {
@@ -2987,11 +2947,21 @@ export function CourseWorkspace({
     | 'problems'
     | null
   >(() => initialPage ?? readOpenPhonePage());
+  const wordScope = JSON.stringify([accountId ?? null, workspace.course.id]);
+  const [cloud, setCloud] = useState({
+    scope: '',
+    status: '',
+    manage: false,
+    teacherHandoutsVisible: false,
+  });
+  const currentCloud = cloud.scope === wordScope ? cloud : null;
   // In compact layouts the workspace would cover the new chat entirely.
-  const preview = useCoursePreview(!compactLayout && !initialConversationId && !phonePage);
+  const preview = useCoursePreview(
+    !compactLayout && !initialConversationId && !phonePage,
+    currentCloud?.manage || currentCloud?.teacherHandoutsVisible,
+  );
   const { openWorkspace, setExpanded: setWorkspaceExpanded } = preview;
   const studySession = useStudySession(selectedConversationId);
-  const wordScope = JSON.stringify([accountId ?? null, workspace.course.id]);
   const [archive, setArchive] = useState<{
     item: PracticeCopy;
     scope: string;
@@ -3001,8 +2971,6 @@ export function CourseWorkspace({
     archive?.scope === wordScope && archive.conversation === selectedConversationId
       ? archive.item
       : null;
-  const [cloud, setCloud] = useState({ scope: '', status: '', manage: false });
-  const currentCloud = cloud.scope === wordScope ? cloud : null;
   useEffect(() => {
     if (!accountId) return;
     let active = true;
@@ -3011,7 +2979,9 @@ export function CourseWorkspace({
     const update = (changes: Partial<typeof cloud>) => {
       if (active)
         setCloud((prev) => ({
-          ...(prev.scope === wordScope ? prev : { scope: wordScope, status: '', manage: false }),
+          ...(prev.scope === wordScope
+            ? prev
+            : { scope: wordScope, status: '', manage: false, teacherHandoutsVisible: false }),
           ...changes,
         }));
     };
@@ -3023,7 +2993,7 @@ export function CourseWorkspace({
           stop = enableWorkspaceSync(
             wordScope,
             (status) => update({ status }),
-            (manage) => update({ manage }),
+            (manage, teacherHandoutsVisible) => update({ manage, teacherHandoutsVisible }),
           );
       })
       .catch(() => update({ status: '文件同步未连接，改动已留在本机。' }));
@@ -3105,7 +3075,6 @@ export function CourseWorkspace({
     setPendingMaterialUpload({ kind, files });
     setPhonePage('materials');
   };
-  const [marbleCatch, setMarbleCatch] = useState<MarbleCatch | null>(null);
   const [courseLearningState, setCourseLearningState] = useState<LocalCourseLearningState | null>(
     null,
   );
@@ -3114,9 +3083,6 @@ export function CourseWorkspace({
   >(() => new Map());
   const [miniLectureLoadingDeckId, setMiniLectureLoadingDeckId] = useState<string | null>(null);
   const [activeMiniLecture, setActiveMiniLecture] = useState<RuntimeMiniLectureDeck | null>(null);
-  const [miniLectureGenerationByMessageId, setMiniLectureGenerationByMessageId] = useState<
-    Map<string, MiniLectureGenerationState>
-  >(() => new Map());
   const [reviewPlanStatusRevision, setReviewPlanStatusRevision] = useState(0);
   const [busyLearningActionId, setBusyLearningActionId] = useState<string | null>(null);
   const [conversationToDelete, setConversationToDelete] = useState<LocalConversation | null>(null);
@@ -3164,8 +3130,6 @@ export function CourseWorkspace({
   const platformReady =
     platformAiAccess.status === 'ready' && platformAiAccess.capabilities?.available === true;
   const chatAvailable = platformReady && platformAiAccess.capabilities?.capabilities.chat === true;
-  const miniLectureAvailable =
-    platformReady && platformAiAccess.capabilities?.capabilities.miniLecture === true;
   const syllabusAvailable =
     platformReady && platformAiAccess.capabilities?.capabilities.syllabus === true;
 
@@ -3359,7 +3323,6 @@ export function CourseWorkspace({
     miniLectureLoadRequestRef.current += 1;
     setMiniLectureLoadingDeckId(null);
     setActiveMiniLecture(null);
-    setMiniLectureGenerationByMessageId(new Map());
     setVisibleMessageCount(LIST_WINDOW_SIZE);
     setOlderMessageCursor(null);
     setOlderMessagesState('idle');
@@ -4637,149 +4600,6 @@ export function CourseWorkspace({
     }
   }, []);
 
-  const generateMiniLecture = useCallback(
-    async (message: LocalMessage) => {
-      if (
-        message.role !== 'assistant' ||
-        miniLectureGenerationByMessageId.get(message.id)?.status === 'running'
-      ) {
-        return;
-      }
-      if (!miniLectureAvailable) {
-        setError(platformAiAccess.message);
-        return;
-      }
-      const messageIndex = messages.findIndex((item) => item.id === message.id);
-      const question =
-        messages
-          .slice(0, Math.max(0, messageIndex))
-          .reverse()
-          .find((item) => item.role === 'user')
-          ?.text.trim() || '请讲解这段课程内容。';
-      setMiniLectureGenerationByMessageId((current) => {
-        const next = new Map(current);
-        next.set(message.id, {
-          status: 'running',
-          step: 'image_generation',
-        });
-        return next;
-      });
-      setError(null);
-
-      try {
-        const idempotencyKey = await miniLectureIdempotencyKey(message, question);
-        const sourceEvidence = (message.metadata?.evidence ?? []).slice(0, 12);
-        const manifest = await createNativeMiniLecture(
-          {
-            idempotencyKey,
-            course: {
-              id: workspace.course.id,
-              name: workspace.course.name,
-              description: (workspace.course.description || '本机课程').slice(0, 2000),
-              courseCode: workspace.course.courseCode ?? undefined,
-              purpose: workspace.course.purpose,
-            },
-            message: { id: message.id, text: question.slice(0, 2000) },
-            answer: {
-              id: message.id,
-              title: `${workspace.course.courseCode || workspace.course.name} 课堂讲解`,
-              text: message.text.slice(0, 24_000),
-            },
-            source: {
-              id: `native-context:${message.id}`,
-              title: `${workspace.course.name} 本机学习依据`,
-              text:
-                workspace.course.description ||
-                '依据当前对话回答与本机课程上下文生成，不额外上传整库数据。',
-              references: sourceEvidence.map((evidence, index) => ({
-                id: evidence.id ?? `${message.id}-evidence-${index + 1}`,
-                title: (evidence.title ?? evidence.sourceType).slice(0, 240),
-                excerpt: (evidence.excerpt ?? evidence.reason ?? '本机学习证据').slice(0, 2000),
-              })),
-            },
-            pageCount: message.text.length > 2600 ? 2 : 1,
-            language: workspace.course.language,
-            ttsVoice: 'marin',
-          },
-          { model: aiModel },
-        );
-        setMiniLectureGenerationByMessageId((current) => {
-          const next = new Map(current);
-          next.set(message.id, {
-            status: 'running',
-            step: 'packaging',
-            progress: 92,
-          });
-          return next;
-        });
-
-        const repository = await getLocalRepository();
-        const savedDeck = await repository.saveMiniLectureDocument(
-          miniLectureManifestToPersistence(manifest, message.id),
-        );
-        const nextMetadata = {
-          ...(message.metadata ?? {}),
-          schemaVersion: 1 as const,
-          lectureDeckId: savedDeck.id,
-        };
-        await repository.updateMessageMetadata(message.id, nextMetadata);
-        await saveChatLecture(wordScope, message.conversationId, savedDeck).catch(() =>
-          setNotice('讲解已保存，未能添加到临时文件。'),
-        );
-        const conversation = workspace.conversations.find(
-          (item) => item.id === message.conversationId,
-        );
-        if (conversation)
-          void pushConversation(repository, conversation).catch((cause) =>
-            console.warn('[chat-sync] card update queued', cause),
-          );
-        setMessages((current) =>
-          current.map((item) =>
-            item.id === message.id ? { ...item, metadata: nextMetadata } : item,
-          ),
-        );
-        setMiniLectureDecksByMessageId((current) => {
-          const next = new Map(current);
-          next.set(message.id, savedDeck);
-          return next;
-        });
-        setMiniLectureGenerationByMessageId((current) => {
-          const next = new Map(current);
-          next.delete(message.id);
-          return next;
-        });
-        await openMiniLecture(savedDeck);
-      } catch (cause) {
-        const messageText = errorMessage(cause);
-        setMiniLectureGenerationByMessageId((current) => {
-          const next = new Map(current);
-          next.set(message.id, {
-            status: 'failed',
-            step: 'image_generation',
-            error: messageText,
-          });
-          return next;
-        });
-      }
-    },
-    [
-      messages,
-      aiModel,
-      wordScope,
-      miniLectureGenerationByMessageId,
-      miniLectureAvailable,
-      workspace.conversations,
-      openMiniLecture,
-      platformAiAccess.message,
-      workspace.course.courseCode,
-      workspace.course.description,
-      workspace.course.id,
-      workspace.course.language,
-      workspace.course.name,
-      workspace.course.purpose,
-    ],
-  );
-
   const executeLearningAction = useCallback(
     async (message: LocalMessage, action: NativeLearningAction, undo = false) => {
       if (busyLearningActionId) return;
@@ -4822,14 +4642,6 @@ export function CourseWorkspace({
         onOpenPractice(launch, refreshReviewPracticeStatus);
         return;
       }
-      if (
-        action.kind === 'classroom.propose_temporary_explanation' ||
-        action.kind === 'image.propose_generation'
-      ) {
-        await generateMiniLecture(message);
-        return;
-      }
-
       setBusyLearningActionId(action.id);
       setError(null);
       const payload = payloadRecord(action.payload);
@@ -4949,7 +4761,7 @@ export function CourseWorkspace({
           if (!text) throw new Error('这个记忆提案缺少可写入的学习结论。');
           const kind = payloadText(memoryValue, 'kind') || 'learner_state';
           const notebookId = payloadText(memoryValue, 'notebookId');
-          // 星图按这些字符串连线：section:笔记节、concept:概念、problem:题目。
+          // 保留记忆检索使用的笔记节、概念和题目引用。
           const references = payloadStringList(memoryValue.sourceReferences);
           // Keep separate observations across chats. Merging would also break conversation deletion.
           const requestedId = payloadText(memoryValue, 'id', 'memoryId');
@@ -4987,7 +4799,7 @@ export function CourseWorkspace({
             kind,
             status: 'active',
             source: 'ai-proposal-confirmed',
-            // 合并进旧珠子时，它还算最初记下它的那条对话。
+            // 更新记忆时保留最初的对话来源。
             conversationId: existing ? (existing.conversationId ?? null) : message.conversationId,
             title: payloadText(memoryValue, 'title') || action.label,
             text,
@@ -5008,22 +4820,9 @@ export function CourseWorkspace({
           });
           if (existing) markMemoryReviewed(existing.id, timestamp);
           await onWorkspaceChanged();
-          // 推到服务器，iPad / 电脑上也能看到这颗珠子（网页看不到）。
           void syncAppMemories(repository, workspace.course.id).catch((cause) =>
             console.warn('[memory-sync] push failed', cause),
           );
-          // 记住了：右下角浮出这门课的小星图，卡片上的珠子飞进去，再蹦到它的章节旁边。
-          setMarbleCatch({
-            key: `${memory.id}:${Date.now()}`,
-            courseId: workspace.course.id,
-            courseLabel: workspace.course.courseCode || workspace.course.name,
-            notebooks: workspace.notebooks,
-            memories: workspace.memories.filter((item) => item.id !== memory.id),
-            incoming: memory,
-            from: document.querySelector(
-              `[data-learning-action-id="${CSS.escape(action.id)}"] .learning-confirmation-mark`,
-            ),
-          });
           summary = `已写入本机学习记忆：${memory.title}`;
           output = { memoryId: memory.id };
         } else if (action.kind === 'review_mode.request_choice') {
@@ -5073,7 +4872,7 @@ export function CourseWorkspace({
             item.id === message.id ? { ...item, metadata: nextMetadata } : item,
           ),
         );
-        setNotice(summary);
+        if (action.kind !== 'memory.propose_write') setNotice(summary);
       } catch (cause) {
         const failure = errorMessage(cause);
         if (undo) {
@@ -5118,7 +4917,6 @@ export function CourseWorkspace({
       wordScope,
       preview.tabs,
       workspace,
-      generateMiniLecture,
       onOpenPractice,
       onWorkspaceChanged,
       openMemoryDialog,
@@ -6481,15 +6279,6 @@ export function CourseWorkspace({
                 ) : null}
                 {messages.slice(messageWindowStart).map((message, offset) => {
                   const index = messageWindowStart + offset;
-                  const miniLecture =
-                    message.role === 'assistant'
-                      ? (miniLectureDecksByMessageId.get(message.id) ?? null)
-                      : null;
-                  const miniLectureGeneration = miniLectureGenerationByMessageId.get(
-                    message.id,
-                  ) ?? {
-                    status: 'idle' as const,
-                  };
                   let askedBy = '';
                   for (let back = index - 1; back >= 0 && message.role === 'assistant'; back -= 1) {
                     if (messages[back].role === 'user') {
@@ -6497,10 +6286,6 @@ export function CourseWorkspace({
                       break;
                     }
                   }
-                  // 已经点过生成（进行中或失败）的，卡片留着，好看进度或重试。
-                  const showLectureCard =
-                    miniLectureGeneration.status !== 'idle' ||
-                    (isLectureEligibleMessage(message, askedBy) && !/视频|video/i.test(askedBy));
                   const nonLectureActions = (message.metadata?.learningActions ?? []).filter(
                     (action) =>
                       (agentAccess !== 'read' ||
@@ -6578,6 +6363,19 @@ export function CourseWorkspace({
                             actions={nonLectureActions}
                             busyActionId={busyLearningActionId}
                             compact
+                            onViewMemory={(memoryId) => {
+                              const memory = visibleWorkspace(
+                                workspace,
+                                readCourseLayers(workspace.course.id),
+                              ).memories.find((item) => item.id === memoryId);
+                              if (!memory) return setError('这条记忆已删除或不可用。');
+                              preview.show({
+                                kind: 'memory',
+                                id: 'memory:' + memoryId,
+                                memoryId,
+                                name: memory.title || memory.text,
+                              });
+                            }}
                             onExecute={(action) => void executeLearningAction(message, action)}
                             onUndo={
                               agentAccess === 'confirm'
@@ -6598,22 +6396,6 @@ export function CourseWorkspace({
                             question={askedBy}
                             reply={message.text}
                             available={chatAvailable}
-                          />
-                        ) : null}
-                        {miniLecture ? (
-                          <MiniLectureInviteCard
-                            deck={miniLecture}
-                            busy={miniLectureLoadingDeckId === miniLecture.id}
-                            compact
-                            onOpen={() => void openMiniLecture(miniLecture)}
-                          />
-                        ) : showLectureCard ? (
-                          <MiniLectureGenerateCard
-                            state={miniLectureGeneration}
-                            disabled={!miniLectureAvailable}
-                            unavailableReason={platformAiAccess.message}
-                            compact
-                            onGenerate={() => void generateMiniLecture(message)}
                           />
                         ) : null}
                         <time>{formatRelativeTime(message.createdAt)}</time>
@@ -6692,21 +6474,7 @@ export function CourseWorkspace({
                 locked={!scopeReady || busy || messages.length > 0}
                 onChange={onChangeChatScope ? (id) => onChangeChatScope(id, draft) : undefined}
               />
-              <button
-                type="button"
-                className="composer-files"
-                title="工作空间"
-                aria-label="工作空间"
-                aria-expanded={previewOpen && !preview.practice && !preview.active}
-                onClick={
-                  previewOpen && !preview.practice && !preview.active
-                    ? preview.hide
-                    : preview.openWorkspace
-                }
-              >
-                <FolderOpen size={16} aria-hidden />
-                <span>工作空间</span>
-              </button>
+              <AgentAccessPicker value={agentAccess} onChange={setAgentAccess} />
             </div>
             <textarea
               ref={composerTextareaRef}
@@ -6787,9 +6555,9 @@ export function CourseWorkspace({
           study={study}
           preview={{ ...preview, shown: previewOpen }}
           layered={enrolledCourse}
+          courseVisibility={courseMeta[workspace.course.id]?.visibility}
           wordScope={wordScope}
           agentAccess={agentAccess}
-          onAgentAccess={setAgentAccess}
           onQuote={(name, text) => {
             const quote = [
               draft.trimEnd(),
@@ -6831,6 +6599,12 @@ export function CourseWorkspace({
           studentRecords={studentRecords}
           syncEnabled={!!currentCloud}
           canManageHandouts={currentCloud?.manage === true}
+          teacherHandoutsVisible={currentCloud?.teacherHandoutsVisible === true}
+          onTeacherVisibilityChange={(teacherHandoutsVisible) =>
+            setCloud((prev) =>
+              prev.scope === wordScope ? { ...prev, teacherHandoutsVisible } : prev,
+            )
+          }
           onOpenPractice={openArchivedPractice}
           teacherOwner={teacherOwner}
           canBrowseStudents={teacherOwner || canAskStudents}
@@ -7541,14 +7315,6 @@ export function CourseWorkspace({
               : undefined
           }
           onClose={() => setResource(null)}
-        />
-      ) : null}
-      {marbleCatch ? (
-        <MarbleCatcher
-          key={marbleCatch.key}
-          request={marbleCatch}
-          backgroundUrl={profileThemeForAvatar(courseAvatarUrl)?.galaxyUrl}
-          onDone={() => setMarbleCatch(null)}
         />
       ) : null}
       <NativeWorkspaceDialog

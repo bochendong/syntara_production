@@ -1,7 +1,10 @@
 import { liveQuery, type Dexie } from 'dexie';
 import { fileDigest } from '../lib/file-digest';
+import { installDirectory, type Directory } from './handout-directory';
+import type { HandoutFolder } from '../lib/course-files';
 import {
   workspaceDB,
+  setTeacherFolderAccess,
   forgetFileHistory,
   WorkspaceError,
   type WorkspaceRecord,
@@ -23,7 +26,26 @@ import {
 
 type Local = Details & { id: string; scope: string };
 type Identity = { accountId: string; courseId: string };
-type Listing = { items: RemoteFile[]; canManageHandouts: boolean };
+type Listing = {
+  directory?: Directory;
+  items: RemoteFile[];
+  canManageHandouts: boolean;
+  teacherHandoutsVisible?: boolean;
+};
+type Visibility = { action: 'setTeacherHandoutsVisible'; visible: boolean };
+type EditDirectory = {
+  action: 'handoutDirectory';
+  expectedRevision: number;
+  entries: Directory['entries'];
+};
+type Transfer = Ref & {
+  action: 'transferHandout';
+  destination: 'student' | 'teacher' | 'draft';
+  name: string;
+  copyId?: string;
+  expectedRevision: number;
+};
+type Permissions = (manage: boolean, teacherHandoutsVisible: boolean) => void;
 type VideoInput = { question: string; reply: string; mode?: 'motion' | 'quick' };
 type VideoResult = { title: string; seconds: number; dataBase64: string };
 type Movie = VideoInput & { action: 'chatVideo' };
@@ -37,7 +59,8 @@ type Organize = {
 };
 type Write = Ref & {
   expectedRevision: number;
-  action?: 'publish';
+  action?: never;
+  destination?: 'teacher' | 'student';
   deleted?: true;
   metadata?: Details;
   dataBase64?: string;
@@ -45,14 +68,19 @@ type Write = Ref & {
 type Cloud = {
   list: () => Promise<Listing>;
   download: (ref: Ref) => Promise<{ item: RemoteFile; dataBase64: string }>;
-  write: (payload: Write) => Promise<{ item: RemoteFile }>;
+  write: (payload: Write | Transfer) => Promise<{ item: RemoteFile }>;
+  editDirectory: (payload: EditDirectory) => Promise<Directory>;
+  visibility: (visible: boolean) => Promise<{ teacherHandoutsVisible: boolean }>;
   video: (input: VideoInput) => Promise<VideoResult>;
   propose: (input: Suggest['request']) => Promise<unknown>;
   organize: (batch: Organize['batch']) => Promise<unknown>;
 };
 
 function connection(identity: Identity, signal: AbortSignal): Cloud {
-  async function request<T>(ref?: Ref, write?: Write | Organize | Suggest | Movie): Promise<T> {
+  async function request<T>(
+    ref?: Ref,
+    write?: Write | Organize | Suggest | Movie | Visibility | EditDirectory | Transfer,
+  ): Promise<T> {
     signal.throwIfAborted();
     const query = { ...identity, ...ref };
     const payload = { ...identity, ...write };
@@ -95,6 +123,8 @@ function connection(identity: Identity, signal: AbortSignal): Cloud {
     list: () => request(),
     download: (ref) => request(ref),
     write: (payload) => request(undefined, payload),
+    editDirectory: (payload) => request(undefined, payload),
+    visibility: (visible) => request(undefined, { action: 'setTeacherHandoutsVisible', visible }),
   };
 }
 
@@ -135,7 +165,7 @@ function table(ref: Ref) {
 }
 function details(row?: Local): Details | undefined {
   if (!row) return;
-  const { scope: _scope, id: _id, ...rest } = row;
+  const { scope: _scope, id: _id, accessRevoked: _revoked, ...rest } = row;
   return rest;
 }
 const key = ({ bucket, id }: Ref) => bucket + ':' + id;
@@ -230,6 +260,7 @@ async function install(
         if (bucket === 'handout') {
           delete copy.sharedHandout;
           delete copy.draft;
+          delete copy.teacherHandout;
           delete copy.templated;
           delete copy.activities;
           delete copy.localHandout;
@@ -309,6 +340,8 @@ async function reconcile(scope: string, entry: SyncEntry, cloud: Cloud, canManag
     if (plan === 'delete') body.deleted = true;
     else {
       body.metadata = serverMetadata(entry);
+      if (plan === 'create' && bucket === 'handout' && !body.metadata.draft)
+        body.destination = body.metadata.teacherHandout ? 'teacher' : 'student';
       const bytes = await localBytes(scope, entry);
       if (bytes.byteLength > 25 * 1024 * 1024) throw Error('超出云端文件大小上限');
       body.dataBase64 = base64(bytes);
@@ -349,69 +382,129 @@ async function reconcile(scope: string, entry: SyncEntry, cloud: Cloud, canManag
 
 // Publish only the acknowledged snapshot. A stale confirmation must never
 // release a different version, even if another tab has since saved the file.
-export async function publishHandout(scope: string, file: WorkspaceRecord) {
+export async function saveDirectory(
+  scope: string,
+  expectedRevision: number,
+  entries: Directory['entries'],
+) {
   const [accountId, courseId] = JSON.parse(scope);
-  const { id } = file;
-  const ref = { bucket: 'handout', id } as const;
+  return connection({ accountId, courseId }, new AbortController().signal)
+    .editDirectory({ action: 'handoutDirectory', expectedRevision, entries })
+    .catch(() => {
+      throw new WorkspaceError('无法保存讲义目录，请同步后重试。');
+    });
+}
+
+export async function transferHandout(
+  scope: string,
+  file: WorkspaceRecord,
+  folder: HandoutFolder,
+  name: string,
+  copyId?: string,
+) {
+  const [accountId, courseId] = JSON.parse(scope);
+  const destination = folder === '草稿' ? 'draft' : folder === '老师讲义' ? 'teacher' : 'student';
   const db = workspaceDB;
-  const stampKey = [scope, ref.bucket, id];
-  const snapshot = await db.transaction('r', ['files', 'cloud'], async () => {
-    const row = await db.table<Local>('files').get([scope, id]);
-    const stamp = await db.table<SyncStamp>('cloud').get(stampKey);
-    const local = details(row);
-    if (
-      !local?.draft ||
-      local.savedAt !== file.savedAt ||
-      !stamp ||
-      stamp.local !== signature(local)
-    )
-      throw new WorkspaceError('请等讲义同步完成后，重新确认要发布的版本。');
-    return stamp;
-  });
+  const source = [scope, file.id];
+  const stampKey = [scope, 'handout', file.id];
+  const stamp = await db.table<SyncStamp>('cloud').get(stampKey);
+  const row = await db.table<Local>('files').get(source);
+  if (!row || row.savedAt !== file.savedAt || !stamp || stamp.local !== signature(details(row)))
+    throw new WorkspaceError('请等讲义同步完成后重试。');
   const cloud = connection({ accountId, courseId }, new AbortController().signal);
   const { item } = await cloud
-    .write({ ...ref, action: 'publish', expectedRevision: snapshot.revision })
+    .write({
+      action: 'transferHandout',
+      bucket: 'handout',
+      id: file.id,
+      expectedRevision: stamp.revision,
+      copyId,
+      destination,
+      name,
+    })
     .catch(() => {
-      throw new WorkspaceError('未能确认发布结果，请检查网络和讲义版本，同步后重试。');
+      throw new WorkspaceError('未能确认讲义操作，请同步后检查。');
     });
   if (
-    key(item) !== key(ref) ||
-    item.metadata.draft ||
+    item.id !== (copyId ?? file.id) ||
+    item.bucket !== 'handout' ||
     item.deleted ||
-    item.revision !== snapshot.revision + 1
+    item.metadata.name !== name ||
+    !!item.metadata.draft !== (destination === 'draft') ||
+    !!item.metadata.teacherHandout !== (destination === 'teacher')
   )
-    throw new WorkspaceError('请同步后确认讲义发布状态。');
-  // The server changed metadata only. Reuse the original bytes and leave
-  // concurrent local edits for the usual conflict reconciliation.
-  await db.transaction('rw', ['files', 'cloud'], async () => {
-    const row = await db.table<Local>('files').get([scope, id]);
-    const stamp = await db.table<SyncStamp>('cloud').get(stampKey);
-    if (stamp?.revision !== snapshot.revision || signature(details(row)) !== snapshot.local) return;
-    await db.table('files').put({ ...item.metadata, scope, id });
-    await db
-      .table('cloud')
-      .put({ ...ref, scope, revision: item.revision, local: signature(item.metadata) });
+    throw new WorkspaceError('请同步后确认讲义状态。');
+  await db.transaction('rw', ['files', 'content', 'cloud'], async () => {
+    const current = await db.table<Local>('files').get(source);
+    const data = await db.table('content').get(source);
+    if (
+      !data ||
+      signature(details(current)) !== stamp.local ||
+      (await db.table('cloud').get(stampKey))?.revision !== stamp.revision
+    )
+      return;
+    if (copyId) {
+      if (await db.table('files').get([scope, copyId])) return;
+      await db.table('content').put({ ...data, id: copyId });
+    }
+    await db.table('files').put({ ...item.metadata, scope, id: item.id });
+    await db.table('cloud').put({
+      scope,
+      bucket: 'handout',
+      id: item.id,
+      revision: item.revision,
+      local: signature(item.metadata),
+    });
   });
+}
+
+export async function setTeacherHandoutsVisible(scope: string, visible: boolean) {
+  const [accountId, courseId] = JSON.parse(scope);
+  const cloud = connection({ accountId, courseId }, new AbortController().signal);
+  const result = await cloud.visibility(visible).catch(() => null);
+  if (result?.teacherHandoutsVisible !== visible)
+    throw new WorkspaceError('未能确认老师讲义的可见性，请刷新后重试。');
 }
 
 export async function syncWorkspaceOnce(
   scope: string,
   cloud: Cloud,
-  onPermission: (allowed: boolean) => void,
+  onPermission: Permissions,
   signal: AbortSignal,
 ) {
-  const { items, canManageHandouts } = await cloud.list().catch((error) => {
-    if (!signal.aborted) onPermission(false);
-    throw error;
-  });
+  const { items, canManageHandouts, teacherHandoutsVisible, directory } = await cloud
+    .list()
+    .catch((error) => {
+      if (!signal.aborted) {
+        setTeacherFolderAccess(scope, false);
+        onPermission(false, false);
+      }
+      throw error;
+    });
   signal.throwIfAborted();
-  onPermission(canManageHandouts === true);
+  setTeacherFolderAccess(scope, canManageHandouts === true || teacherHandoutsVisible === true);
+  if (directory) installDirectory(scope, directory);
+  onPermission(canManageHandouts === true, teacherHandoutsVisible === true);
   const entries = await localIndex(workspaceDB, scope);
   for (const [k, row] of await localIndex(temporaryDB, scope)) entries.set(k, row);
   for (const remote of items) {
     const k = key(remote);
     entries.set(k, { ...entries.get(k), bucket: remote.bucket, id: remote.id, remote });
   }
+  // A previously public handout can move back to drafts or a hidden folder.
+  // Preserve cached bytes and the sync stamp without sending a deletion or edit.
+  await workspaceDB.transaction('rw', ['files'], async () => {
+    const files = workspaceDB.table('files');
+    const allowed = new Set(
+      items.filter((item) => item.bucket === 'handout' && !item.deleted).map((item) => item.id),
+    );
+    for (const row of await files.where('scope').equals(scope).toArray()) {
+      if (!row.sharedHandout) continue;
+      const revoked = !canManageHandouts && !allowed.has(row.id);
+      if (!!row.accessRevoked !== revoked)
+        await files.update([scope, row.id], { accessRevoked: revoked || undefined });
+    }
+  });
   let failed = 0;
   let conflicts = 0;
   // Keep memory bounded for large courses. Continue past a broken file so an
@@ -450,10 +543,10 @@ export async function syncWorkspaceOnce(
 export function enableWorkspaceSync(
   scope: string,
   onStatus: (message: string) => void,
-  onPermission: (allowed: boolean) => void,
+  onPermission: Permissions,
 ) {
   const [accountId, courseId] = JSON.parse(scope);
-  onPermission(false);
+  onPermission(false, false);
   if (!platformAvailable() || !accountId || !courseId) return () => {};
   const controller = new AbortController();
   const { signal } = controller;
@@ -513,6 +606,7 @@ export function enableWorkspaceSync(
   schedule(0);
   return () => {
     controller.abort();
+    setTeacherFolderAccess(scope, false);
     window.clearTimeout(timer);
     for (const sub of subscriptions) sub.unsubscribe();
     window.removeEventListener('online', changed);

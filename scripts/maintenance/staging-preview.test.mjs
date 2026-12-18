@@ -107,7 +107,14 @@ test('gateway only forwards read routes and strips device session and upstream c
   assert.equal(read.status, 200);
   await read.text();
   assert.equal(calls[1].url, `${stagingOrigin}/api/native/v1/teach?sessionId=fixture`);
+  const workspace = '/api/native/v1/workspace-files?accountId=fixture-user&courseId=fixture';
+  const listing = await fetch(local + workspace);
+  assert.equal(listing.status, 200);
+  await listing.text();
+  assert.equal(calls[2].url, stagingOrigin + workspace);
+  assert.equal(calls[2].init.method, 'GET');
   for (const [path, method] of [
+    [workspace, 'POST'],
     ['/api/native/v1/teach', 'POST'],
     ['/api/native/v1/courses', 'DELETE'],
     ['/api/native/v1/courses', 'PATCH'],
@@ -125,7 +132,7 @@ test('gateway only forwards read routes and strips device session and upstream c
   });
   assert.equal(crossSite.status, 403);
   await crossSite.text();
-  assert.equal(calls.length, 2, 'blocked requests must not acquire credentials or reach staging');
+  assert.equal(calls.length, 3, 'blocked requests must not acquire credentials or reach staging');
 });
 
 test('upstream failures do not expose credential or transport error text', async (t) => {

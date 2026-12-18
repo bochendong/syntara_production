@@ -25,7 +25,12 @@ import {
   type LocalFolderId,
   type WorkspaceFileKind,
 } from '../lib/course-files';
-export type Source = { id: string; name: string; temporaryId?: string } & (
+export type Source = {
+  id: string;
+  name: string;
+  temporaryId?: string;
+  teacherHandout?: boolean;
+} & (
   | {
       kind: Extract<WorkspaceFileKind, 'doc' | 'ink' | 'slides'>;
       file?: File;
@@ -52,7 +57,7 @@ async function wordExample(): Promise<Source> {
   };
 }
 
-export function useCoursePreview(initiallyShown = false) {
+export function useCoursePreview(initiallyShown = false, canReadTeacherHandouts = false) {
   const [dirty, setDirty] = useState<Set<string>>(() => new Set());
   const markDirty = useCallback((id: string, value: boolean) => {
     setDirty((previous) => {
@@ -72,8 +77,10 @@ export function useCoursePreview(initiallyShown = false) {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
-  const [tabs, setTabs] = useState<Source[]>([]);
-  const [active, setActive] = useState<string | null>(null);
+  const [allTabs, setTabs] = useState<Source[]>([]);
+  const [activeId, setActive] = useState<string | null>(null);
+  const tabs = canReadTeacherHandouts ? allTabs : allTabs.filter((tab) => !tab.teacherHandout);
+  const active = tabs.some((tab) => tab.id === activeId) ? activeId : null;
   const [shown, setShown] = useState(initiallyShown);
   const [expanded, setExpanded] = useState(false);
   const [practice, setPractice] = useState(false);
@@ -118,12 +125,13 @@ export function useCoursePreview(initiallyShown = false) {
   );
   const current = tabs.find((tab) => tab.id === active);
   const openAttachment = useCallback(
-    (attachment: ChatAttachment) => {
+    (attachment: ChatAttachment, teacherHandout = false) => {
       if (!('kind' in attachment)) {
         show({
           id: attachment.id,
           name: attachmentName(attachment),
           kind: 'image',
+          teacherHandout,
           thumbnail: attachment.thumbnailDataUrl,
           src: 'data:image/jpeg;base64,' + attachment.dataBase64,
         });
@@ -144,7 +152,7 @@ export function useCoursePreview(initiallyShown = false) {
     if (dirty.has(id) && !window.confirm('文档还有未保存的修改。确定放弃并关闭吗？')) return;
     markDirty(id, false);
     const index = tabs.findIndex((tab) => tab.id === id);
-    setTabs(tabs.filter((tab) => tab.id !== id));
+    setTabs(allTabs.filter((tab) => tab.id !== id));
     if (id === active) setActive(tabs[index + 1]?.id ?? tabs[index - 1]?.id ?? null);
   }
   const [history, setHistory] = useState<FolderHistory>({ entries: [null], index: 0 });
@@ -219,7 +227,6 @@ export function WorkspaceFrame({
   preview,
   compact,
   agentAccess,
-  onAgentAccess,
   children,
   study,
 }: {
@@ -227,7 +234,6 @@ export function WorkspaceFrame({
   preview: Preview;
   compact: boolean;
   agentAccess: WorkspaceAgentAccess;
-  onAgentAccess: (value: WorkspaceAgentAccess) => void;
   children: ReactNode;
 }) {
   const { tabs, active, show, close, browse, expanded, setExpanded, hide } = preview;
@@ -352,20 +358,6 @@ export function WorkspaceFrame({
               ))}
             </select>
           </label>
-        )}
-        {!active && (
-          <select
-            className="cp-agent-access"
-            aria-label="Agent 工作空间权限"
-            title="Agent 对讲义、题面和作答记录仅有读取权限。修改个人笔记、记忆和日历需要逐次确认。"
-            value={agentAccess}
-            onChange={(event) =>
-              onAgentAccess(event.target.value === 'confirm' ? 'confirm' : 'read')
-            }
-          >
-            <option value="read">Agent · 只读</option>
-            <option value="confirm">Agent · 修改需确认</option>
-          </select>
         )}
         {!compact && (
           <button

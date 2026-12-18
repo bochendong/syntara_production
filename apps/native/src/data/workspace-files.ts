@@ -1,6 +1,8 @@
 import Dexie, { liveQuery, type Table } from 'dexie';
 import {
   copyFilename,
+  handoutFolder,
+  type HandoutFolder,
   isLocalFolder,
   personalFolder,
   isNoteFolder,
@@ -11,7 +13,7 @@ import {
 } from '../lib/course-files';
 
 type DocumentInfo = { id: string; name: string; savedAt: number };
-type HandoutState = { draft?: true; templated?: true; activities?: string };
+type HandoutState = { draft?: true; teacherHandout?: true; templated?: true; activities?: string };
 export type WorkspaceRecord = DocumentInfo &
   HandoutState & { folder: CourseFolder; kind: WorkspaceFileKind };
 // Neither field is indexed. Legacy records without a kind are Word documents.
@@ -22,6 +24,7 @@ type Metadata = DocumentInfo &
     kind?: WorkspaceFileKind;
     localHandout?: boolean;
     sharedHandout?: boolean;
+    accessRevoked?: boolean;
     byteLength?: number;
     mimeType?: string;
   };
@@ -43,6 +46,13 @@ const files: Table<Metadata, DocumentKey> = database.table('files');
 const content: Table<Content, DocumentKey> = database.table('content');
 const type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
+// A cached file is not an access grant. Require this session's course listing.
+const teacherFolderAccess = new Set<string>();
+export function setTeacherFolderAccess(scope: string, allowed: boolean) {
+  if (allowed) teacherFolderAccess.add(scope);
+  else teacherFolderAccess.delete(scope);
+}
+
 // Keep legacy locations projected into notes. Only explicitly imported handouts belong here.
 function storedFolder(row: Metadata): CourseFolder {
   return row.sharedHandout && row.folder === '讲义' ? '讲义' : personalFolder(row.folder);
@@ -53,7 +63,12 @@ export async function listWorkspaceFiles(
 ): Promise<WorkspaceRecord[]> {
   const rows = await files.where('scope').equals(scope).reverse().sortBy('savedAt');
   return rows
-    .filter((row) => includeDrafts || !row.draft)
+    .filter(
+      (row) =>
+        !row.accessRevoked &&
+        (includeDrafts || !row.draft) &&
+        (!row.teacherHandout || teacherFolderAccess.has(scope)),
+    )
     .map((row) => ({
       ...row,
       kind: row.kind ?? 'doc',
@@ -65,7 +80,9 @@ export async function getWorkspaceFolder(scope: string, id: string): Promise<Cou
 }
 export async function workspaceLocation(scope: string, id: string) {
   const row = await files.get([scope, id]);
-  return row ? { folder: storedFolder(row), draft: !!row.draft } : null;
+  return row
+    ? { folder: storedFolder(row), draft: !!row.draft, teacherHandout: !!row.teacherHandout }
+    : null;
 }
 // Compare and insert in the same write transaction so simultaneous imports cannot
 // both win. Legacy files without byteLength are compared directly on first use.
@@ -75,8 +92,15 @@ export async function importWorkspaceFile(
   folder: CourseFolder,
   kind: Exclude<WorkspaceFileKind, 'ink'>,
   path: string[] = [],
-  handout?: { canManage: boolean; templated?: boolean; activities?: string; revision?: boolean },
+  handout?: {
+    canManage: boolean;
+    destination?: HandoutFolder;
+    templated?: boolean;
+    activities?: string;
+    revision?: boolean;
+  },
 ) {
+  const destination = handout?.destination ?? '草稿';
   const bytes = await file.arrayBuffer();
   const incoming = new Uint8Array(bytes);
   return database.transaction('rw', files, content, directories, async () => {
@@ -102,7 +126,7 @@ export async function importWorkspaceFile(
       }
     }
     for (const row of await files.where('scope').equals(scope).toArray()) {
-      if (handout?.revision && !row.draft) continue;
+      if (folder === '讲义' && handoutFolder(row) !== destination) continue;
       if (storedFolder(row) !== folder || (row.kind ?? 'doc') !== kind) continue;
       if (row.byteLength !== undefined && row.byteLength !== bytes.byteLength) continue;
       const existing = await content.get([scope, row.id]);
@@ -121,7 +145,11 @@ export async function importWorkspaceFile(
       name: file.name,
       ...(folder === '讲义'
         ? {
-            draft: true as const,
+            ...(destination === '草稿'
+              ? { draft: true as const }
+              : destination === '老师讲义'
+                ? { teacherHandout: true as const }
+                : {}),
             ...(handout?.activities ? { activities: handout.activities } : {}),
             ...(handout?.templated ? { templated: true as const } : {}),
           }
@@ -171,6 +199,7 @@ export async function saveWorkspaceFile(
       kind,
       ...(activities ? { activities } : {}),
       ...(old?.draft ? { draft: true as const } : {}),
+      ...(old?.teacherHandout ? { teacherHandout: true as const } : {}),
       ...(old?.templated ? { templated: true as const } : {}),
       localHandout: folder === '讲义',
       sharedHandout: folder === '讲义',
@@ -184,7 +213,13 @@ export async function loadWorkspaceFile(scope: string, id: string, expected?: nu
   return database.transaction('r', files, content, async () => {
     const key: DocumentKey = [scope, id];
     const [meta, data] = await Promise.all([files.get(key), content.get(key)]);
-    if (!meta || !data) throw new Error('文件不存在');
+    if (
+      !meta ||
+      !data ||
+      meta.accessRevoked ||
+      (meta.teacherHandout && !teacherFolderAccess.has(scope))
+    )
+      throw new Error('文件不存在');
     if (expected !== undefined && meta.savedAt !== expected) throw new Error('文件版本已更改');
     return new File([data.bytes], meta.name, {
       type:
