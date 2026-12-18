@@ -1,3 +1,4 @@
+import { verifyProblemPdfDrafts } from './verify-problem-pdf-drafts.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -352,6 +353,13 @@ try {
           (await tx.notebookProblemAttempt.findUnique({ where: { id: historic.id } })).answerJson,
           oldAnswer,
         );
+        await verifyProblemPdfDrafts({
+          db: transactional,
+          teacher: manager.id,
+          student: student.id,
+          jiti,
+          root,
+        });
         throw rollback;
       },
       { timeout: 60000 },

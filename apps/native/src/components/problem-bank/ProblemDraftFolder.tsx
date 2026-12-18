@@ -1,0 +1,310 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronRight, FileUp, Pencil, RefreshCw, Send, Trash2 } from 'lucide-react';
+import folder from '../../assets/course-files/folder.png?url';
+import {
+  getManagedProblemGroups,
+  importProblemPdf,
+  listProblemDrafts,
+  publishProblemDrafts,
+  undoManagedCourseContent,
+  type ProblemDraftItem,
+} from '../../data/platform-api-client';
+import { problemTypeLabel } from '../../data/local-problem-grading';
+import { ProblemEditor, type ProblemGroupTargets } from '../CourseContentEditor';
+import { ProblemPreview } from '../CourseContentPreview';
+import { CourseModal } from '../CourseModal';
+import '../course-content-manager.css';
+import './problem-drafts.css';
+
+type Props = { courseId: string; onChanged?: () => Promise<void> | void };
+export function ProblemDraftButton({ disabled, ...props }: Props & { disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="pd-folder" disabled={disabled} onClick={() => setOpen(true)}>
+        <img src={folder} alt="" />
+        草稿<small>上传 PDF · 审核题目</small>
+        <ChevronRight size={16} />
+      </button>
+      {open && (
+        <CourseModal title="题库草稿" onClose={() => setOpen(false)}>
+          <ProblemDraftFolder key={props.courseId} {...props} />
+        </CourseModal>
+      )}
+    </>
+  );
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : '操作失败，请重试。');
+export function ProblemDraftFolder({ courseId, onChanged }: Props) {
+  const [items, setItems] = useState<ProblemDraftItem[]>([]);
+  const [checked, setChecked] = useState<string[]>([]);
+  const [busy, setBusy] = useState('正在读取草稿…');
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [review, setReview] = useState<ProblemDraftItem | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [loadingEditor, setLoadingEditor] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [targets, setTargets] = useState<ProblemGroupTargets>({ chapters: [], notebooks: [] });
+  const input = useRef<HTMLInputElement>(null);
+  const selected = items.filter((row) => checked.includes(row.id));
+  const refresh = useCallback(async () => {
+    const result = await listProblemDrafts(courseId);
+    setItems(result.items);
+    setChecked([]);
+  }, [courseId]);
+  useEffect(() => {
+    let active = true;
+    listProblemDrafts(courseId)
+      .then((result) => {
+        if (active) setItems(result.items);
+      })
+      .catch((e) => {
+        if (active) setError(message(e));
+      })
+      .finally(() => {
+        if (active) setBusy('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [courseId]);
+  async function run(progress: string, operation?: () => Promise<string>) {
+    if (busy) return;
+    setBusy(progress);
+    setError('');
+    setNotice('');
+    try {
+      if (operation) setNotice(await operation());
+      await refresh();
+      if (operation) await onChanged?.();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy('');
+    }
+  }
+  function upload(file?: File) {
+    if (!file) return;
+    void run('正在识别 ' + file.name + ' 中的题目和答案…', async () => {
+      const { inserted, skipped, replayed } = await importProblemPdf(courseId, file);
+      return replayed
+        ? '这份 PDF 已导入，请查看草稿或已发布的题目。'
+        : '已生成 ' +
+            inserted +
+            ' 道草稿' +
+            (skipped ? '，跳过 ' + skipped + ' 道重复题' : '') +
+            '。';
+    });
+  }
+  function publish() {
+    if (
+      !selected.length ||
+      !window.confirm('发布选中的 ' + selected.length + ' 道题？发布后学生即可作答。')
+    )
+      return;
+    void run('正在校验并发布…', async () => {
+      await publishProblemDrafts(courseId, selected);
+      return '已发布 ' + selected.length + ' 道题。';
+    });
+  }
+  function close() {
+    if (dirty && !window.confirm('放弃未保存的修改？')) return;
+    setDirty(false);
+    setEditing(false);
+    setReview(null);
+  }
+  const groups = new Map<string, ProblemDraftItem[]>();
+  for (const item of items) {
+    const name = item.pdfDigest || item.sourceFileName || '其他草稿';
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name)!.push(item);
+  }
+  return (
+    <section className="pd-pane" aria-label="题目草稿">
+      <div className="pd-actions">
+        <input
+          hidden
+          type="file"
+          accept=".pdf,application/pdf"
+          ref={input}
+          onChange={(e) => {
+            upload(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+        <button
+          type="button"
+          className="pd-primary"
+          disabled={!!busy}
+          onClick={() => input.current?.click()}
+        >
+          <FileUp />
+          上传 PDF
+        </button>
+        <button
+          type="button"
+          aria-label="刷新草稿"
+          disabled={!!busy}
+          onClick={() => void run('正在读取草稿…')}
+        >
+          <RefreshCw />
+        </button>
+        {items.length > 0 && (
+          <button
+            type="button"
+            className="pd-publish"
+            disabled={!!busy || !selected.length || selected.length > 100}
+            onClick={publish}
+          >
+            <Send />
+            发布所选{selected.length ? ' · ' + selected.length : ''}
+          </button>
+        )}
+      </div>
+      <p>AI 会拆分题目并生成参考答案。请核对后再发布，草稿对学生不可见。</p>
+      <p>每份 PDF 最多 10 MB、60 页、100 题。</p>
+      {(busy || notice) && <p role="status">{busy || notice}</p>}
+      {(error || selected.length > 100) && <p role="alert">{error || '一次最多发布 100 道题。'}</p>}
+      {!items.length && !busy && !error && (
+        <div className="pd-empty">
+          <img src={folder} alt="" />
+          还没有草稿
+        </div>
+      )}
+      {[...groups].map(([name, rows]) => {
+        const all = rows.every((r) => checked.includes(r.id));
+        return (
+          <div key={name} className="pd-group">
+            <label>
+              <input
+                type="checkbox"
+                disabled={!!busy}
+                checked={all}
+                onChange={() =>
+                  setChecked((current) =>
+                    all
+                      ? current.filter((id) => !rows.some((row) => row.id === id))
+                      : [...new Set([...current, ...rows.map((r) => r.id)])],
+                  )
+                }
+              />
+              <strong>{rows[0].sourceFileName || '其他草稿'}</strong>
+              <span>{rows.length} 题</span>
+            </label>
+            {rows.map((row) => (
+              <div className="pd-row" key={row.id}>
+                <input
+                  type="checkbox"
+                  disabled={!!busy}
+                  aria-label={'选择' + row.title}
+                  checked={checked.includes(row.id)}
+                  onChange={() =>
+                    setChecked((current) =>
+                      current.includes(row.id)
+                        ? current.filter((id) => id !== row.id)
+                        : [...current, row.id],
+                    )
+                  }
+                />
+                <button type="button" disabled={!!busy} onClick={() => setReview(row)}>
+                  <span>
+                    {row.pdfIndex ? row.pdfIndex + '. ' : ''}
+                    {row.title}
+                  </span>
+                  <small>
+                    {problemTypeLabel(row.type)}
+                    {row.pageStart ? ' · 第 ' + row.pageStart + ' 页' : ''}
+                    {row.warnings.length
+                      ? ' · 需核对'
+                      : row.status === 'published'
+                        ? ' · 待发布'
+                        : ''}
+                  </small>
+                </button>
+                <ChevronRight size={16} />
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      {review && (
+        <CourseModal
+          title={review.title}
+          subtitle={review.sourceFileName}
+          busy={loadingEditor}
+          onClose={close}
+        >
+          <div className="pd-review">
+            {review.warnings.length > 0 && <p role="alert">{review.warnings.join('；')}</p>}
+            {editing ? (
+              <ProblemEditor
+                problem={review}
+                draftRevision={review.updatedAt}
+                courseId={courseId}
+                targets={targets}
+                onDirty={setDirty}
+                onSaved={() => {
+                  setEditing(false);
+                  setReview(null);
+                  void run('正在更新…', async () => '已保存草稿。');
+                }}
+                onClose={() => {
+                  if (!dirty || window.confirm('放弃未保存的修改？')) {
+                    setEditing(false);
+                    setDirty(false);
+                  }
+                }}
+              />
+            ) : (
+              <>
+                <ProblemPreview problem={review} />
+                <div className="pd-actions">
+                  <button
+                    type="button"
+                    disabled={loadingEditor}
+                    onClick={async () => {
+                      setLoadingEditor(true);
+                      try {
+                        setTargets(await getManagedProblemGroups(courseId));
+                        setEditing(true);
+                      } catch (e) {
+                        window.alert(message(e));
+                      } finally {
+                        setLoadingEditor(false);
+                      }
+                    }}
+                  >
+                    <Pencil />
+                    编辑草稿
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loadingEditor}
+                    onClick={() => {
+                      if (!window.confirm('删除这道未发布的题目？')) return;
+                      setReview(null);
+                      void run('正在删除…', async () => {
+                        await undoManagedCourseContent(
+                          courseId,
+                          'problems',
+                          review.id,
+                          review.updatedAt,
+                        );
+                        return '草稿已删除。';
+                      });
+                    }}
+                  >
+                    <Trash2 />
+                    删除
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </CourseModal>
+      )}
+    </section>
+  );
+}

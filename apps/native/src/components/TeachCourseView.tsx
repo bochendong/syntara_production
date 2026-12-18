@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MoreHorizontal, Search, Send, Store, Upload, UserRoundPen } from 'lucide-react';
 import { bundledMarbleAvatar, nativeAccountAvatarUrl, resolveNativeCourseAvatar } from '../assets';
+import { ProblemDraftButton } from './problem-bank/ProblemDraftFolder';
 import { CourseContentManager } from './CourseContentManager';
 import { CourseAgentRulesView } from './CourseAgentRulesView';
 import { CourseUploadSheet } from './CourseUploadSheet';
@@ -346,6 +347,16 @@ export function TeachCourseView({
           </div>
         ) : null}
 
+        {publication && activeTab === 'problems' && canEditMaterials && (
+          <ProblemDraftButton
+            courseId={courseId}
+            onChanged={async () => {
+              setContentRevision((v) => v + 1);
+              await contentChanged();
+            }}
+            disabled={contentDirty}
+          />
+        )}
         {publication && (activeTab === 'notes' || activeTab === 'problems') ? (
           <CourseContentManager
             key={activeTab}

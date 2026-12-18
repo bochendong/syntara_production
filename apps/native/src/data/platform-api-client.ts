@@ -1606,6 +1606,49 @@ export function getManagedCourseContent(
 ): Promise<ManagedContentPage> {
   return invokeQuery('native_get_store', { managementOf: courseId, kind, page, query, group });
 }
+export type ProblemDraftItem = LocalProblem & {
+  sourceFileName?: string;
+  pdfIndex?: number;
+  pageStart?: number;
+  pdfDigest?: string;
+  warnings: string[];
+};
+export function listProblemDrafts(courseId: string): Promise<{ items: ProblemDraftItem[] }> {
+  return invokeJson('native_sync_workspace_file', {
+    requestId: crypto.randomUUID(),
+    payload: { action: 'listProblemDrafts', courseId },
+  });
+}
+export async function importProblemPdf(
+  courseId: string,
+  file: File,
+): Promise<{ inserted: number; skipped: number; replayed: boolean }> {
+  if (!/\.pdf$/i.test(file.name) || !file.size || file.size > 10 * 1024 * 1024)
+    throw Error('请选择不超过 10 MB 的 PDF 文件。');
+  const dataBase64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(Error('文件读取失败，请重新选择。'));
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.readAsDataURL(file);
+  });
+  return invokeJson('native_sync_workspace_file', {
+    requestId: crypto.randomUUID(),
+    payload: { action: 'importProblemPdf', courseId, fileName: file.name, dataBase64 },
+  });
+}
+export function publishProblemDrafts(
+  courseId: string,
+  items: ProblemDraftItem[],
+): Promise<{ version: number }> {
+  return invokeJson('native_sync_workspace_file', {
+    requestId: crypto.randomUUID(),
+    payload: {
+      action: 'publishProblemDrafts',
+      courseId,
+      selection: items.map(({ id, updatedAt }) => ({ id, updatedAt })),
+    },
+  });
+}
 export type ManagedProblemGroup = { key: string; id: string; name: string; count: number };
 export type ManagedProblemGroups = {
   chapters: ManagedProblemGroup[];
@@ -1840,6 +1883,7 @@ export function updateManagedCourseProblem(
   id: string,
   patch: {
     title?: string;
+    draftRevision?: number;
     status?: 'draft' | 'published';
     difficulty?: 'easy' | 'medium' | 'hard';
     chapterId?: string | null;
@@ -1884,9 +1928,10 @@ export function undoManagedCourseContent(
   courseId: string,
   kind: ManagedContentKind,
   id: string,
+  draftRevision?: number,
 ): Promise<unknown> {
   return invokeJson('native_store_action', {
     requestId: crypto.randomUUID(),
-    payload: { action: 'undo-managed-content', courseId, kind, id },
+    payload: { action: 'undo-managed-content', courseId, kind, id, draftRevision },
   });
 }

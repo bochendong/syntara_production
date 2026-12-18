@@ -38,7 +38,10 @@ export type CourseFolder = (typeof folders)[number] | LocalFolderId;
 export type LocalFolder = { id: LocalFolderId; name: string; parent: CourseFolder | null };
 // Only 笔记 and the personal folders below it hold editable workspace files.
 export const workspaceFolders = [...folders, '聊天'] as const;
-export const bankFolders = ['题目', '错题本'] as const;
+export const bankFolders = ['题目', '错题本', '草稿'] as const;
+export function visibleBankFolders(canManage = false) {
+  return bankFolders.filter((name) => name !== '草稿' || canManage);
+}
 export type StudentFolder = '学生' | `students:${string}`;
 export type WorkspaceFolder =
   | CourseFolder

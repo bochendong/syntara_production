@@ -175,8 +175,8 @@ try {
           text: '# New',
         });
         await stageContent(tx, owner.id, course.id, 'problems', null, {
+          // New questions infer their type from publicContent. Top-level type requests a conversion.
           title: 'New question',
-          type: 'short_answer',
           status: 'published',
           publicContent: { type: 'short_answer', stem: 'Explain odd numbers.' },
           grading: {

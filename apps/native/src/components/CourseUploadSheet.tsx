@@ -1,10 +1,16 @@
 import { materialText, officeKind } from '../data/office';
 import { useState, type DragEvent } from 'react';
 import { Check, FileText, UploadCloud, X } from 'lucide-react';
-import { addManagedCourseContent, type ManagedContentKind } from '../data/platform-api-client';
+import {
+  importProblemPdf,
+  addManagedCourseContent,
+  type ManagedContentKind,
+} from '../data/platform-api-client';
 import { CourseModal } from './CourseModal';
 
-const ACCEPT = '.docx,.pptx,.txt,.markdown,.csv,text/plain,text/markdown,text/csv';
+const isPdf = (file: File) => /\.pdf$/i.test(file.name);
+const ACCEPT =
+  '.pdf,application/pdf,.docx,.pptx,.txt,.markdown,.csv,text/plain,text/markdown,text/csv';
 const MAX_BYTES = 1_000_000;
 const limit = (kind: ManagedContentKind) => (kind === 'problems' ? 12000 : MAX_BYTES);
 
@@ -14,6 +20,7 @@ type Upload = {
   kind: ManagedContentKind;
   title: string;
   status: 'waiting' | 'uploading' | 'done' | 'failed';
+  result?: string;
   error?: string;
 };
 
@@ -39,9 +46,9 @@ export function CourseUploadSheet({
       ...[...files].map((file) => ({
         id: crypto.randomUUID(),
         file,
-        kind: 'notes' as const,
+        kind: isPdf(file) ? ('problems' as const) : ('notes' as const),
         title: file.name.replace(/\.[^.]+$/, ''),
-        ...(!officeKind(file) && file.size > MAX_BYTES
+        ...(!isPdf(file) && !officeKind(file) && file.size > MAX_BYTES
           ? { status: 'failed' as const, error: '超过 1 MB' }
           : { status: 'waiting' as const }),
       })),
@@ -58,6 +65,15 @@ export function CourseUploadSheet({
     for (const item of waiting) {
       patch(item.id, { status: 'uploading', error: undefined });
       try {
+        if (isPdf(item.file)) {
+          const result = await importProblemPdf(courseId, item.file);
+          patch(item.id, {
+            status: 'done',
+            result: result.replayed ? '已导入' : result.inserted + ' 道草稿',
+          });
+          onUploaded('problems');
+          continue;
+        }
         const text = (await materialText(item.file)).trim();
         if (!text) throw new Error('文件是空的');
         if (text.length > limit(item.kind)) throw new Error('内容太长');
@@ -80,7 +96,7 @@ export function CourseUploadSheet({
       : item.status === 'uploading'
         ? '上传中…'
         : item.status === 'done'
-          ? '已上传'
+          ? item.result || '已上传'
           : item.error || '失败';
   return (
     <CourseModal title="上传资料" busy={running} onClose={onClose}>
@@ -106,7 +122,7 @@ export function CourseUploadSheet({
           <UploadCloud size={30} aria-hidden />
           <strong>把文件拖到这里，或点一下选择</strong>
           <small>
-            Word / PPT 提取文字（10 MB 内） · TXT / MD / CSV（1 MB 内） · 题目限 12000 字
+            PDF 拆题、Word / PPT 提取文字（10 MB 内） · TXT / MD / CSV（1 MB 内） · 题目限 12000 字
           </small>
         </label>
         {queue.length ? (
@@ -117,34 +133,39 @@ export function CourseUploadSheet({
                 <input
                   aria-label="名称"
                   value={item.title}
-                  disabled={item.status !== 'waiting' && item.status !== 'failed'}
+                  disabled={
+                    isPdf(item.file) || (item.status !== 'waiting' && item.status !== 'failed')
+                  }
                   onChange={(event) => patch(item.id, { title: event.target.value })}
                 />
                 <span className="cce-seg" aria-label="上传成">
-                  {(['notes', 'problems'] as const).map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      aria-pressed={item.kind === kind}
-                      disabled={item.status === 'uploading' || item.status === 'done'}
-                      onClick={() =>
-                        patch(item.id, {
-                          kind,
-                          ...(item.status === 'failed' && item.file.size <= MAX_BYTES
-                            ? { status: 'waiting', error: undefined }
-                            : {}),
-                        })
-                      }
-                    >
-                      {kind === 'notes' ? '笔记' : '题目'}
-                    </button>
-                  ))}
+                  {isPdf(item.file)
+                    ? '题库草稿'
+                    : (['notes', 'problems'] as const).map((kind) => (
+                        <button
+                          key={kind}
+                          type="button"
+                          aria-pressed={item.kind === kind}
+                          disabled={item.status === 'uploading' || item.status === 'done'}
+                          onClick={() =>
+                            patch(item.id, {
+                              kind,
+                              ...(item.status === 'failed' && item.file.size <= MAX_BYTES
+                                ? { status: 'waiting', error: undefined }
+                                : {}),
+                            })
+                          }
+                        >
+                          {kind === 'notes' ? '笔记' : '题目'}
+                        </button>
+                      ))}
                 </span>
                 <span className={`cus-status is-${item.status}`}>
                   {item.status === 'done' ? <Check size={13} aria-hidden /> : null}
                   {statusText(item)}
                 </span>
-                {item.status === 'failed' && item.file.size <= MAX_BYTES ? (
+                {item.status === 'failed' &&
+                item.file.size <= (isPdf(item.file) ? 10 * 1024 * 1024 : MAX_BYTES) ? (
                   <button
                     type="button"
                     className="cus-retry"
@@ -169,8 +190,8 @@ export function CourseUploadSheet({
           </ul>
         ) : null}
         <p className="cus-hint">
-          每个文件会创建一条笔记或一道题；CSV
-          不会自动拆分成多道题。题目先存为草稿，可在题库里编辑并设为待发布；发布课程更新后才向学生开放。
+          PDF 由 AI 自动拆题，每份最多 60 页、100 题。请在「题库 →
+          草稿」核对题面和参考答案后发布。其他文件每份创建一条笔记或一道题。
         </p>
         <div className="ccm-actions">
           <button type="button" className="ccm-ghost" disabled={running} onClick={onClose}>

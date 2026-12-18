@@ -26,21 +26,14 @@ export async function organizeHandoutBatch(
   } catch {
     throw new HandoutGenerationError('暂时无法使用云端 AI，请检查账号额度或稍后重试。');
   }
-  const client = new OpenAI({
-    apiKey: config.apiKey,
-    baseURL: config.baseUrl,
-    // The Node SDK streams multipart file bodies. Node fetch requires half-duplex for streams.
-    fetch: ((url: string, init: RequestInit) => {
-      const options = { ...init, duplex: 'half' as const };
-      return proxyFetch(url, options);
-    }) as typeof fetch,
-    timeout: 135000,
-    maxRetries: 0,
-  });
+  const client = pdfFileClient(config);
   // Only the server can attach a provider file. Never accept a caller-supplied file ID.
   const batch: HandoutInput =
     'pdf' in input
-      ? { fileId: await uploadSlides(client, input.pdf, signal), pageCount: input.pageCount }
+      ? {
+          fileId: await uploadTemporaryPdf(client, input.pdf, signal, 'slides.pdf'),
+          pageCount: input.pageCount,
+        }
       : input;
   const result = await requestHandoutModel(client, batch, signal).finally(async () => {
     if ('fileId' in batch)
@@ -89,9 +82,28 @@ export async function organizeHandoutBatch(
   return parseHandoutModel(batch, result.output_text);
 }
 
-async function uploadSlides(client: OpenAI, pdf: Buffer, signal: AbortSignal) {
+export function pdfFileClient(config: { apiKey: string; baseUrl?: string }) {
+  return new OpenAI({
+    apiKey: config.apiKey,
+    baseURL: config.baseUrl,
+    // The Node SDK streams multipart file bodies. Node fetch requires half-duplex for streams.
+    fetch: ((url: string, init: RequestInit) => {
+      const options = { ...init, duplex: 'half' as const };
+      return proxyFetch(url, options);
+    }) as typeof fetch,
+    timeout: 135000,
+    maxRetries: 0,
+  });
+}
+
+export async function uploadTemporaryPdf(
+  client: OpenAI,
+  pdf: Buffer,
+  signal: AbortSignal,
+  name: string,
+) {
   const params = {
-    file: await toFile(pdf, 'slides.pdf', { type: 'application/pdf' }),
+    file: await toFile(pdf, name, { type: 'application/pdf' }),
     purpose: 'user_data' as const,
     expires_after: { anchor: 'created_at', seconds: 3600 },
   };

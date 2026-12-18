@@ -690,10 +690,17 @@ function AuthenticatedApp({
       <div className="native-course-subview is-bank-active">
         <ProblemBankPage
           workspace={workspace}
+          canManageDrafts={
+            canAdmin ||
+            (accountRole === 'TEACHER' && courseMeta[workspace.course.id]?.accessRole === 'owner')
+          }
           onBack={backFromProblemBank}
           onPractice={openPractice}
           onUpload={() => void openRecentCourse(workspace.course.id, { page: 'materials' })}
-          onContentChanged={refreshWorkspace}
+          onContentChanged={async () => {
+            await syncCourseProblems(await getLocalRepository(), workspace.course.id);
+            await refreshWorkspace();
+          }}
         />
       </div>
     );

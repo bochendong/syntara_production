@@ -590,6 +590,7 @@ function cleanPiece(content: Json, grading: Json) {
 
 /** 改题：名称、状态、难度、章节，加上题面和答案。没有作答区。 */
 export function ProblemEditor({
+  draftRevision,
   courseId,
   problem,
   targets,
@@ -598,6 +599,7 @@ export function ProblemEditor({
   onSaved,
 }: {
   courseId: string;
+  draftRevision?: number;
   problem: LocalProblem;
   targets: ProblemGroupTargets;
   onDirty: (dirty: boolean) => void;
@@ -649,6 +651,7 @@ export function ProblemEditor({
         ({ content, grading } = cleanPiece(content, grading));
       }
       await updateManagedCourseProblem(courseId, problem.id, {
+        draftRevision,
         title: draft.title.trim(),
         status: draft.status as 'draft' | 'published',
         difficulty: draft.difficulty,
@@ -674,19 +677,24 @@ export function ProblemEditor({
     <div className="cce">
       <div className="cce-meta">
         <span className="cce-type">{problemTypeLabel(problem.type)}</span>
-        <span className="cce-seg" aria-label="学生可见状态">
-          {(['draft', 'published'] as const).map((status) => (
-            <button
-              key={status}
-              type="button"
-              aria-pressed={draft.status === status}
-              onClick={() => edit({ status })}
-            >
-              <img src={status === 'published' ? marbleImages.green : marbleImages.amber} alt="" />
-              {status === 'published' ? '待发布' : '草稿'}
-            </button>
-          ))}
-        </span>
+        {draftRevision === undefined && (
+          <span className="cce-seg" aria-label="学生可见状态">
+            {(['draft', 'published'] as const).map((status) => (
+              <button
+                key={status}
+                type="button"
+                aria-pressed={draft.status === status}
+                onClick={() => edit({ status })}
+              >
+                <img
+                  src={status === 'published' ? marbleImages.green : marbleImages.amber}
+                  alt=""
+                />
+                {status === 'published' ? '待发布' : '草稿'}
+              </button>
+            ))}
+          </span>
+        )}
         <span className="cce-seg" aria-label="难度">
           {(['easy', 'medium', 'hard'] as const).map((difficulty) => (
             <button

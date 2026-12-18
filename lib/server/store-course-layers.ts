@@ -1,5 +1,9 @@
 import { requireCourseMaterialWriter } from './course-admissions';
-import { applyContentDrafts, summarizeContentDrafts } from './course-content-drafts';
+import {
+  applyContentDrafts,
+  summarizeContentDrafts,
+  type DraftSelection,
+} from './course-content-drafts';
 import { Prisma } from '@/lib/server/generated-prisma';
 import {
   formatCourseUpdateSummary,
@@ -230,6 +234,7 @@ export async function releaseCourseVersion(
   courseId: string,
   actorId?: string,
   expectedProblemIds?: string[],
+  selection?: DraftSelection,
 ): Promise<CourseRelease> {
   return db.$transaction(
     async (tx) => {
@@ -238,7 +243,7 @@ export async function releaseCourseVersion(
     `;
       if (!course) throw new CourseContentNotFoundError();
       if (actorId) await requireCourseMaterialWriter(tx, actorId, courseId);
-      const changes = await applyContentDrafts(tx, courseId, expectedProblemIds);
+      const changes = await applyContentDrafts(tx, courseId, expectedProblemIds, selection);
       const { draftCount: _draftCount, ...summary } = summarizeContentDrafts(changes);
       if (!changes.length) return { version: course.contentVersion, ...summary };
       const version = course.contentVersion + 1;

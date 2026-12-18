@@ -99,6 +99,7 @@ export const browserEndpoints: Record<string, { path: string; method?: string }>
   native_get_problems: { path: '/api/native/v1/problems' },
   native_upload_problem_attempts: { path: '/api/native/v1/problems', method: 'POST' },
   native_get_store: { path: '/api/native/v1/store' },
+  native_sync_workspace_file: { path: '/api/native/v1/workspace-files', method: 'POST' },
   native_store_action: { path: '/api/native/v1/store', method: 'POST' },
   native_get_classroom: { path: '/api/native/v1/classroom' },
   native_classroom_action: { path: '/api/native/v1/classroom', method: 'POST' },
