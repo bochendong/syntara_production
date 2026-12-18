@@ -11,17 +11,19 @@ export type HandoutChoice = {
 export function HandoutChoiceDialog({
   name,
   pdf,
+  pptx,
   onClose,
   onGenerate,
 }: {
   name: string;
   pdf: boolean;
+  pptx: boolean;
   onClose: () => void;
   onGenerate: (choice: HandoutChoice) => void;
 }) {
   const [choice, setChoice] = useState<HandoutChoice>({
     mode: 'faithful',
-    slides: false,
+    slides: pptx,
     pictures: true,
     language: 'zh',
   });
@@ -80,6 +82,12 @@ export function HandoutChoiceDialog({
               生成可打印的 Word 静态插图
             </label>
           )}
+          {pptx && (
+            <p className="cp-muted">
+              系统会自动将可见幻灯片转成 PDF，供 AI
+              读取图表、公式与正文。隐藏页和讲者备注不参与整理。
+            </p>
+          )}
           {pdf && (
             <label className="cp-muted">
               <input
@@ -97,7 +105,7 @@ export function HandoutChoiceDialog({
         </div>
         <footer className="cp-form-actions">
           <button type="button" onClick={onClose}>
-            取消
+            仅保留原稿
           </button>
           <button type="submit" className="cp-primary">
             生成草稿

@@ -219,6 +219,7 @@ export const slidePlan = z
                   'question',
                   'answer',
                   'formula',
+                  'code',
                   'figure',
                 ]),
                 text: z.string(),
@@ -235,12 +236,17 @@ export const slidePlan = z
 
 export type SlideSection = z.infer<typeof slidePlan>['sections'][number];
 export function checkSlidePlan(batch: HandoutBatch, value: unknown) {
+  if (!batch.pages) throw Error('缺少幻灯片图像。');
+  return checkSlideRange(batch.blocks[0].id, batch.blocks.at(-1)!.id, value);
+}
+
+export function checkSlideRange(first: number, last: number, value: unknown) {
   const parsed = slidePlan.parse(value);
-  let next = batch.blocks[0].id;
+  let next = first;
   const invalid = () => {
     throw Error('幻灯片内容不完整，未生成副本。请重试。');
   };
-  if (!batch.pages || !parsed.sections.length) invalid();
+  if (!parsed.sections.length) invalid();
   for (const { start, end, title, items } of parsed.sections) {
     if (
       start !== next ||
@@ -264,11 +270,16 @@ export function checkSlidePlan(batch: HandoutBatch, value: unknown) {
           box[3] <= box[1]
         )
           invalid();
-      } else if (!text.trim() || box.length || text.split('$').length % 2 !== 1) invalid();
+      } else if (
+        !text.trim() ||
+        box.length ||
+        (kind !== 'code' && text.split('$').length % 2 !== 1)
+      )
+        invalid();
     }
     next = end + 1;
   }
-  if (next !== batch.blocks.at(-1)!.id + 1) invalid();
+  if (next !== last + 1) invalid();
   return parsed;
 }
 

@@ -225,6 +225,31 @@ export async function authorizeChatVideo(db: PrismaClient, userId: string, body:
   };
 }
 
+const prepareSlides = scope
+  .extend({
+    action: z.literal('prepareSlides'),
+    dataBase64: z
+      .string()
+      .min(4)
+      .max(Math.ceil((10 * 1024 * 1024) / 3) * 4),
+  })
+  .strict();
+
+export async function authorizeSlides(db: PrismaClient, userId: string, body: unknown) {
+  const parsed = prepareSlides.safeParse(body);
+  if (!parsed.success) invalid();
+  if (!(await access(db, userId, parsed.data))) forbidden();
+  const bytes = Buffer.from(parsed.data.dataBase64, 'base64');
+  if (
+    bytes.length > 10 * 1024 * 1024 ||
+    bytes.toString('base64') !== parsed.data.dataBase64 ||
+    bytes.length < 4 ||
+    bytes.readUInt16LE(0) !== 0x4b50
+  )
+    invalid();
+  return { courseId: parsed.data.courseId, bytes };
+}
+
 const organize = scope
   .extend({
     action: z.literal('organizeHandout'),

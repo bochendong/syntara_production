@@ -308,6 +308,12 @@ async function slideHandout(
         blocks.push({ role: 'boundary', text: '', picture, page: item.page });
         if (!item.text.trim()) continue;
       }
+      if (item.kind === 'code') {
+        for (const line of item.text.split(/\r?\n/)) {
+          if (line.trim()) blocks.push({ role: 'code', text: line.trimEnd(), page: item.page });
+        }
+        continue;
+      }
       const formula = item.kind === 'formula';
       const role = item.kind === 'figure' || item.kind === 'formula' ? 'body' : item.kind;
       const text = item.text.trim().replace(/[\r\n]+/g, ' ');

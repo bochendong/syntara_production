@@ -51,7 +51,6 @@ export interface NativeChatProposals {
   moves?: z.infer<typeof workspaceMoves>;
   reads?: WorkspaceRequest[];
   actions: NativeChatAction[];
-  classroom: { title: string; reason: string } | null;
   problemSelection: NativeChatProblemSelection | null;
 }
 
@@ -183,18 +182,6 @@ export function createNativeChatTools(
             event: { ...(eventId ? { id: eventId } : {}), title, date, kind, note: note ?? '' },
           },
         });
-        return ACCEPTED;
-      },
-    }),
-
-    suggest_classroom: tool({
-      description: '建议把这个内容做成一节带图和讲解的小课堂，学生点卡片后生成。',
-      inputSchema: z.object({
-        title: z.string().min(1).max(40),
-        reason: z.string().max(120).describe('为什么课堂比文字更好，一句话'),
-      }),
-      execute: async ({ title, reason }) => {
-        proposals.classroom = { title, reason };
         return ACCEPTED;
       },
     }),

@@ -12,6 +12,7 @@ const {
   WorkspaceApiError,
   authorizeChatVideo,
   authorizeHandoutBatch,
+  authorizeSlides,
   authorizePaperProposal,
 } = await jiti.import('../../lib/server/native-workspace-files.ts');
 
@@ -779,4 +780,44 @@ test('course chat videos allow enrolled readers without granting publishing righ
   await rejected(grant('alice', { mode: 'motion', program: 'external' }), 400);
   await rejected(grant('alice', { dataBase64: 'hidden' }), 400);
   await rejected(grant('alice', { reply: 'a'.repeat(20001) }), 400);
+});
+
+test('only course managers can request slide rendering, with bounded bytes and no remote file IDs', async () => {
+  const { db } = fixture();
+  const input = {
+    accountId: 'teacher',
+    courseId: 'course',
+    action: 'prepareSlides',
+    dataBase64: 'UEsDBA==',
+  };
+  assert.equal((await authorizeSlides(db, 'teacher', input)).bytes.length, 4);
+  for (const user of ['ta', 'alice', 'other-teacher', 'inactive'])
+    await assert.rejects(authorizeSlides(db, user, { ...input, accountId: user }), { status: 403 });
+  await assert.rejects(authorizeSlides(db, 'alice', input), { status: 403 });
+  for (const extra of [
+    { fileId: 'file-1' },
+    { dataBase64: 'QQ==' },
+    { dataBase64: 'UEsDBA==!' },
+    { dataBase64: 'UEsD' + 'A'.repeat(14000000) },
+  ])
+    await assert.rejects(authorizeSlides(db, 'teacher', { ...input, ...extra }), { status: 400 });
+});
+
+test('whole-slide file input requires complete coverage and keeps code indentation and dollar signs', async () => {
+  const { requestHandoutModel, parseHandoutModel } = await jiti.import(
+    '../../lib/server/handout-model.ts',
+  );
+  const file = { fileId: 'file-fixture', pageCount: 2 };
+  const request = await requestHandoutModel(
+    { responses: { create: (params) => params } },
+    file,
+    new AbortController().signal,
+  );
+  assert.deepEqual(request.input[0].content[1], { type: 'input_file', file_id: file.fileId });
+  assert.equal(request.store, false);
+  const code = { kind: 'code', text: 'if n:\\n    print("$")', page: 2, box: [] };
+  const result = { sections: [{ title: 'Price', start: 1, end: 2, items: [code] }] };
+  assert.deepEqual(parseHandoutModel(file, JSON.stringify(result)), result);
+  for (const pageCount of [1, 3])
+    assert.throws(() => parseHandoutModel({ ...file, pageCount }, JSON.stringify(result)));
 });

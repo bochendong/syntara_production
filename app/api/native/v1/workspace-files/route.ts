@@ -9,6 +9,7 @@ import {
 } from '@/lib/server/public-api';
 import {
   authorizeChatVideo,
+  authorizeSlides,
   authorizeHandoutBatch,
   authorizePaperProposal,
   readWorkspaceFiles,
@@ -54,6 +55,50 @@ async function handle(request: NextRequest) {
     const db = getOptionalPrisma();
     if (db) {
       const body = request.method === 'POST' ? await readBody(request) : null;
+      if (body?.action === 'prepareSlides') {
+        const { courseId, bytes } = await authorizeSlides(db, principal.userId, body);
+        const { renderPresentation } = await import('@/lib/server/handout-renderer');
+        const { organizeHandoutBatch, HandoutGenerationError } =
+          await import('@/lib/server/native-handout');
+        let rendered = false;
+        try {
+          const { pdf, pageCount } = await renderPresentation(bytes, request.signal);
+          rendered = true;
+          // Longer decks use the existing bounded page-image batches to avoid truncated output.
+          const plan =
+            pageCount <= 20
+              ? await organizeHandoutBatch(
+                  { pdf, pageCount },
+                  principal.userId,
+                  courseId,
+                  request.signal,
+                )
+              : undefined;
+          return publicApiSuccess(
+            requestId,
+            { dataBase64: pdf.toString('base64'), plan },
+            { headers: { 'Cache-Control': 'private, no-store' } },
+          );
+        } catch (error) {
+          if (error instanceof WorkspaceApiError) throw error;
+          console.warn(
+            'PPTX conversion failed',
+            rendered ? 'plan' : 'render',
+            error instanceof Error ? error.name : 'unknown',
+            error instanceof Error && 'status' in error ? error.status : undefined,
+          );
+          return publicApiError(
+            requestId,
+            502,
+            'generation_failed',
+            error instanceof HandoutGenerationError
+              ? error.message
+              : rendered
+                ? 'AI 未能完整读取课件，请按章拆分或重试。'
+                : 'PPTX 渲染失败，请检查课件或稍后重试。',
+          );
+        }
+      }
       if (body?.action === 'chatVideo') {
         const { courseId, input } = await authorizeChatVideo(db, principal.userId, body);
         const { generateChatVideo, MovieUnavailable } = await import('@/lib/server/chat-video');

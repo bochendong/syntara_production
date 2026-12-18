@@ -11,20 +11,16 @@ import {
   problemPromptImages,
   type ProblemPromptImage,
 } from '@/lib/chat/problem-prompt-images';
-import { coachAllowsClassroom } from '@/lib/problem-bank/problem-coach';
 import { loadCourseAiRulesForChat } from '@/lib/server/course-ai-rules';
 import { getOptionalPrisma } from '@/lib/server/prisma-safe';
 import { getRequestContext } from '@/lib/server/request-context';
 import { resolveModelFromHeaders } from '@/lib/server/resolve-model';
 
 import { fileTextBlock, readNativeChatFiles } from './attachments';
+import { shouldSuggestClassroom } from './classroom';
 import { buildNativeChatSystemPrompt } from './prompt';
 import type { NativeChatRequest } from './schema';
 import { createNativeChatTools, latestQuestion, type NativeChatProposals } from './tools';
-
-/** 学生自己明说要课堂 / 幻灯片 / 图解时，模型没建议也给课堂卡片（关键词兜底）。 */
-const LECTURE_REQUEST =
-  /课堂|小课|微课|讲一节|上一节|做成.{0,6}(课|讲解|幻灯片)|生成.{0,8}讲解|幻灯片|slides?|ppt|图解|配图|画图.{0,4}讲|可视化|动画|视频|lecture|lesson/i;
 
 const MAX_STEPS = 4;
 
@@ -70,17 +66,10 @@ async function loadProblemReference(
   }
 }
 
-/**
- * 做题「问 Agent」时不弹选题卡片；讲题课堂只在「完整解答」和自由追问时给，
- * 提示、下一步、帮我看看不给，免得课堂把答案讲穿。
- */
 function chatTools(input: NativeChatRequest, proposals: NativeChatProposals) {
   if (input.scope === 'general') return undefined;
   const tools = createNativeChatTools(input, proposals);
-  const coach = input.context.problemCoach;
-  if (!coach) return tools;
-  delete tools.select_practice;
-  if (!coachAllowsClassroom(coach.move)) delete tools.suggest_classroom;
+  if (input.context.problemCoach) delete tools.select_practice;
   return tools;
 }
 
@@ -161,6 +150,7 @@ function sse(event: string, data: unknown): Uint8Array {
 function messageMetadata(
   input: NativeChatRequest,
   proposals: NativeChatProposals,
+  answer: string,
   model: Record<string, unknown>,
 ) {
   if (input.scope === 'general') {
@@ -173,8 +163,10 @@ function messageMetadata(
       model,
     };
   }
-  const askedForLecture = LECTURE_REQUEST.test(latestQuestion(input));
-  const lectureSuggested = Boolean(proposals.classroom) || askedForLecture;
+  const lectureSuggested =
+    !proposals.reads &&
+    !proposals.problemSelection &&
+    shouldSuggestClassroom(input, latestQuestion(input), answer);
   return {
     schemaVersion: 1 as const,
     aiVersion: 'native-v2',
@@ -182,7 +174,6 @@ function messageMetadata(
     lectureEligible: lectureSuggested,
     lectureEligibilityReason: lectureSuggested ? ('course_answer' as const) : undefined,
     lectureSuggested: lectureSuggested || undefined,
-    lectureTitle: proposals.classroom?.title,
     workspaceReads: proposals.reads,
     workspaceMoves: proposals.moves,
     workspaceChange: proposals.change,
@@ -229,7 +220,7 @@ export async function runNativeChat(
     loadCourseRules(input),
     loadProblemReference(input, resolved.modelInfo?.capabilities?.vision !== false),
   ]);
-  const proposals: NativeChatProposals = { actions: [], classroom: null, problemSelection: null };
+  const proposals: NativeChatProposals = { actions: [], problemSelection: null };
   const result = await streamLLM(
     {
       model: resolved.model,
@@ -262,7 +253,7 @@ export async function runNativeChat(
           }
         }
         const usage = await result.totalUsage;
-        const metadata = messageMetadata(input, proposals, {
+        const metadata = messageMetadata(input, proposals, text, {
           provider: resolved.providerId,
           model: resolved.modelString,
           inputTokens: usage.inputTokens ?? null,

@@ -57,6 +57,7 @@ type Organize = {
   action: 'organizeHandout';
   batch: import('../../../../lib/handout-plan').HandoutBatch;
 };
+type Prepare = { action: 'prepareSlides'; dataBase64: string };
 type Write = Ref & {
   expectedRevision: number;
   action?: never;
@@ -73,13 +74,14 @@ type Cloud = {
   visibility: (visible: boolean) => Promise<{ teacherHandoutsVisible: boolean }>;
   video: (input: VideoInput) => Promise<VideoResult>;
   propose: (input: Suggest['request']) => Promise<unknown>;
+  prepare: (dataBase64: string) => Promise<{ dataBase64: string; plan?: unknown }>;
   organize: (batch: Organize['batch']) => Promise<unknown>;
 };
 
 function connection(identity: Identity, signal: AbortSignal): Cloud {
   async function request<T>(
     ref?: Ref,
-    write?: Write | Organize | Suggest | Movie | Visibility | EditDirectory | Transfer,
+    write?: Prepare | Write | Organize | Suggest | Movie | Visibility | EditDirectory | Transfer,
   ): Promise<T> {
     signal.throwIfAborted();
     const query = { ...identity, ...ref };
@@ -88,11 +90,16 @@ function connection(identity: Identity, signal: AbortSignal): Cloud {
       if (browserAccountId() !== identity.accountId) throw Error('账号已切换');
       const path = '/api/native/v1/workspace-files';
       const timeout =
-        write?.action === 'chatVideo'
-          ? AbortSignal.any([signal, AbortSignal.timeout(write.mode === 'quick' ? 164000 : 360000)])
-          : write?.action === 'organizeHandout' || write?.action === 'proposePaper'
-            ? AbortSignal.any([signal, AbortSignal.timeout(155_000)])
-            : AbortSignal.timeout(90_000);
+        write?.action === 'prepareSlides'
+          ? AbortSignal.any([signal, AbortSignal.timeout(235000)])
+          : write?.action === 'chatVideo'
+            ? AbortSignal.any([
+                signal,
+                AbortSignal.timeout(write.mode === 'quick' ? 164000 : 360000),
+              ])
+            : write?.action === 'organizeHandout' || write?.action === 'proposePaper'
+              ? AbortSignal.any([signal, AbortSignal.timeout(155_000)])
+              : AbortSignal.timeout(90_000);
       return write
         ? browserRequest(path, {
             signal: timeout,
@@ -119,6 +126,7 @@ function connection(identity: Identity, signal: AbortSignal): Cloud {
   return {
     video: (input) => request(undefined, { ...input, action: 'chatVideo' }),
     propose: (input) => request(undefined, { action: 'proposePaper', request: input }),
+    prepare: (dataBase64) => request(undefined, { action: 'prepareSlides', dataBase64 }),
     organize: (batch) => request(undefined, { action: 'organizeHandout', batch }),
     list: () => request(),
     download: (ref) => request(ref),
@@ -147,6 +155,22 @@ export function paperPlanner(scope: string, signal: AbortSignal) {
 export function handoutPlanner(scope: string, signal: AbortSignal) {
   const [accountId, courseId] = JSON.parse(scope);
   return connection({ accountId, courseId }, signal).organize;
+}
+
+export async function prepareSlides(
+  scope: string,
+  file: File,
+  ai: import('./handout-ai').OrganizeOptions,
+) {
+  const [accountId, courseId] = JSON.parse(scope);
+  ai.progress('正在转换 PPTX 并读取幻灯片、公式和图表…');
+  const result = await connection({ accountId, courseId }, ai.signal).prepare(
+    base64(await file.arrayBuffer()),
+  );
+  ai.signal.throwIfAborted();
+  const pdf = Uint8Array.from(atob(result.dataBase64), (c) => c.charCodeAt(0));
+  ai.slidePlan = result.plan;
+  return new File([pdf], file.name.replace(/\.pptx$/i, '.pdf'), { type: 'application/pdf' });
 }
 
 function base64(bytes: ArrayBuffer) {

@@ -139,6 +139,7 @@ export async function importWorkspaceFile(
     }
     const id = (folder === '讲义' ? 'handout:' : '') + crypto.randomUUID();
     await content.add({ scope, id, bytes });
+    const savedAt = Date.now();
     await files.add({
       scope,
       id,
@@ -162,9 +163,9 @@ export async function importWorkspaceFile(
       localHandout: folder === '讲义',
       sharedHandout: folder === '讲义',
       byteLength: bytes.byteLength,
-      savedAt: Date.now(),
+      savedAt,
     });
-    return true;
+    return { id, name: file.name, kind, folder, savedAt } satisfies WorkspaceRecord;
   });
 }
 

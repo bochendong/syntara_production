@@ -2,6 +2,7 @@ import { type PDFDocumentProxy } from 'pdfjs-dist';
 import {
   handoutBatch,
   checkSlidePlan,
+  checkSlideRange,
   questionFrame,
   questionFigure,
   type SlideSection,
@@ -9,6 +10,7 @@ import {
 import type { OrganizeOptions } from './handout-ai';
 
 export async function readSlides(pdf: PDFDocumentProxy, ai: OrganizeOptions) {
+  if (ai.slidePlan) return checkSlideRange(1, pdf.numPages, ai.slidePlan).sections;
   const result: SlideSection[] = [];
   let pageBytes = 0;
   ai.pages = pdf.numPages <= 60 ? [] : undefined;

@@ -348,20 +348,20 @@ export function CourseFiles({
         if (!file.size || file.size > MAX_CHAT_FILE_BYTES)
           throw new Error('请选择非空且不超过 10 MB 的文件');
         if (kind === 'doc' || kind === 'slides') await officeArchive(file);
-        if (
-          !(await importWorkspaceFile(
-            wordScope,
-            file,
-            isHandoutFolder(target) ? '讲义' : target,
-            kind,
-            path,
-            {
-              canManage: !!canManageHandouts,
-              destination: isHandoutFolder(target) ? target : undefined,
-            },
-          ))
-        )
-          skipped++;
+        const imported = await importWorkspaceFile(
+          wordScope,
+          file,
+          isHandoutFolder(target) ? '讲义' : target,
+          kind,
+          path,
+          {
+            canManage: !!canManageHandouts,
+            destination: isHandoutFolder(target) ? target : undefined,
+          },
+        );
+        if (!imported) skipped++;
+        else if (managing && folder === target && files.length === 1 && convertible(imported))
+          setChoosing(imported);
       } catch (cause) {
         errors.push(
           (file.webkitRelativePath || file.name) +
@@ -378,7 +378,9 @@ export function CourseFiles({
     setError(messages.join('；'));
   }
   function convertible(item: WorkspaceRecord) {
-    return !item.templated && (item.kind === 'doc' || item.kind === 'pdf');
+    return (
+      !item.templated && (item.kind === 'doc' || item.kind === 'pdf' || item.kind === 'slides')
+    );
   }
   const [choosing, setChoosing] = useState<WorkspaceRecord>();
   async function convert(item: WorkspaceRecord, mode: HandoutChoice | 'light' | 'template') {
@@ -390,7 +392,7 @@ export function CourseFiles({
     organizing.current = job;
     setProgress(job ? '正在读取讲义正文…' : '正在生成 Word 讲义…');
     try {
-      const file = await loadWorkspaceFile(wordScope, item.id, item.savedAt);
+      let file = await loadWorkspaceFile(wordScope, item.id, item.savedAt);
       const ai: import('../data/handout-ai').OrganizeOptions | undefined = job
         ? {
             signal: job.signal,
@@ -403,8 +405,14 @@ export function CourseFiles({
             ),
           }
         : undefined;
+      if (item.kind === 'slides') {
+        if (!ai) throw Error('请使用 AI 整理讲义。');
+        ai.slides = true;
+        const { prepareSlides } = await import('../data/workspace-cloud');
+        file = await prepareSlides(wordScope, file, ai);
+      }
       const copy =
-        item.kind === 'pdf'
+        item.kind === 'pdf' || item.kind === 'slides'
           ? await (
               await import('../data/handout-pdf')
             ).convertPdfHandout(file, courseName, setProgress, ai?.slides ? ai : undefined)
@@ -599,11 +607,15 @@ export function CourseFiles({
                         label: 'AI 整理讲义',
                         run: () => setChoosing(item),
                       },
-                      {
-                        icon: FilePlus2,
-                        label: '仅套用模板',
-                        run: () => convert(item, 'template'),
-                      },
+                      ...(item.kind === 'slides'
+                        ? []
+                        : [
+                            {
+                              icon: FilePlus2,
+                              label: '仅套用模板',
+                              run: () => convert(item, 'template'),
+                            },
+                          ]),
                       ...(item.kind === 'doc'
                         ? [
                             {
@@ -886,6 +898,7 @@ export function CourseFiles({
           <HandoutChoiceDialog
             name={choosing.name}
             pdf={choosing.kind === 'pdf'}
+            pptx={choosing.kind === 'slides'}
             onClose={() => setChoosing(undefined)}
             onGenerate={(choice) => {
               setChoosing(undefined);

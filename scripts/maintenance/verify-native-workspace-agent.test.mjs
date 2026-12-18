@@ -317,6 +317,7 @@ test('a course turn asks once, reads on device, and returns only real sources wi
     },
     '@/lib/server/request-context': { getRequestContext: () => null },
     '@/lib/server/prisma-safe': { getOptionalPrisma: () => null },
+    './classroom': await jiti.import('../../features/native-ai/server/classroom.ts'),
     './tools': tools,
     './prompt': prompt,
     './chat-activities': await jiti.import('../../features/native-ai/server/chat-activities.ts'),
@@ -326,6 +327,7 @@ test('a course turn asks once, reads on device, and returns only real sources wi
       streamLLM: async (opts) => {
         assert.match(opts.messages.at(-1).content, /仅作历史参考.*\n.*复习偏好/);
         assert.doesNotMatch(opts.system, /复习偏好/);
+        assert.equal('suggest_classroom' in opts.tools, false);
         if (requests.length === 1) {
           await opts.tools.read_workspace.execute({
             requests: [
