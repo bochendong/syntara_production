@@ -228,6 +228,7 @@ import {
   type RuntimeMiniLectureDeck,
 } from '../domain/learning-experiences';
 import type { StudentRecords } from './CourseFiles';
+import { WorkspaceDivider } from './WorkspaceDivider';
 import { CoursePreview, useCoursePreview } from './CoursePreview';
 import { LocalResourceViewer, type LocalResourceDocument } from './LocalResourceViewer';
 import { PendingCourseApplications } from './PendingCourseApplications';
@@ -6782,6 +6783,7 @@ export function CourseWorkspace({
         </footer>
       </main>
 
+      {previewOpen && !previewCoversChat && <WorkspaceDivider />}
       {(preview.shown || preview.tabs.length > 0 || preview.bankPage) && (
         <CoursePreview
           study={study}
