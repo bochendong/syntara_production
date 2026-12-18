@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { OrbitHome } from '@/components/home/orbit/orbit-home';
+import { SyntaraLanding } from '@/components/home/landing/syntara-landing';
 import { HomeLanding } from '@/components/home/home-landing';
 
 export const metadata: Metadata = {
@@ -9,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return process.env.SYNTARA_APP_ENV === 'staging' ? <OrbitHome /> : <HomeLanding />;
+  return process.env.SYNTARA_APP_ENV === 'staging' ? (
+    <SyntaraLanding googleTest />
+  ) : (
+    <HomeLanding />
+  );
 }

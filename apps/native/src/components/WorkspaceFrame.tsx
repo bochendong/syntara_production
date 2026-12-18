@@ -57,7 +57,11 @@ async function wordExample(): Promise<Source> {
   };
 }
 
-export function useCoursePreview(initiallyShown = false, canReadTeacherHandouts = false) {
+export function useCoursePreview(
+  initiallyShown = false,
+  canReadTeacherHandouts = false,
+  scope?: string,
+) {
   const [dirty, setDirty] = useState<Set<string>>(() => new Set());
   const markDirty = useCallback((id: string, value: boolean) => {
     setDirty((previous) => {
@@ -156,7 +160,22 @@ export function useCoursePreview(initiallyShown = false, canReadTeacherHandouts 
     if (id === active) setActive(tabs[index + 1]?.id ?? tabs[index - 1]?.id ?? null);
   }
   const [history, setHistory] = useState<FolderHistory>({ entries: [null], index: 0 });
-  const [fileView, setFileView] = useState<'grid' | 'list'>('grid');
+  const viewKey = scope && 'syntara.workspace-view.v1:' + scope;
+  const [fileView, changeFileView] = useState<'grid' | 'list'>(() => {
+    try {
+      return viewKey && localStorage.getItem(viewKey) === 'list' ? 'list' : 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
+  function setFileView(view: 'grid' | 'list') {
+    changeFileView(view);
+    try {
+      if (viewKey) localStorage.setItem(viewKey, view);
+    } catch {
+      // The current workspace still works without device storage.
+    }
+  }
   const [query, setQuery] = useState('');
   function navigate(next: WorkspaceFolder | null) {
     setHistory((current) => visitFolder(current, next));

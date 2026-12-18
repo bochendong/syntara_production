@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Check, Plus } from 'lucide-react';
 
 import {
@@ -8,6 +8,7 @@ import {
 } from '../data/platform-api-client';
 import { useAppNavigation } from './app-navigation-context';
 import { classSessionLabel } from '../lib/class-session-label';
+import { usePolled } from './teach-shared';
 import './teach-session.css';
 
 /**
@@ -20,37 +21,16 @@ export function useTeachLiveCourse(courseId: string) {
     navigation?.onOpenTeach &&
     (!navigation.assistantCourseId || navigation.assistantCourseId === courseId),
   );
-  const [snapshot, setSnapshot] = useState<{
-    courseId: string;
-    live: TeachLiveCourse | null;
-  } | null>(null);
+  const load = useCallback(
+    async () => ({ courseId, live: await getTeachLiveCourse(courseId) }),
+    [courseId],
+  );
+  const { data: snapshot, reload: refresh } = usePolled(enabled ? load : null, (current) =>
+    current?.courseId === courseId && current.live ? 5_000 : 20_000,
+  );
   const live = enabled && snapshot?.courseId === courseId ? snapshot.live : null;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const refresh = useCallback(async () => {
-    if (!enabled) return;
-    try {
-      const liveCourse = await getTeachLiveCourse(courseId);
-      setSnapshot({ courseId, live: liveCourse });
-    } catch {
-      // 读不到就保持上一次的状态，不影响题库。
-    }
-  }, [courseId, enabled]);
-  const isLive = Boolean(live);
-  useEffect(() => {
-    if (!enabled) return;
-    const first = window.setTimeout(() => void refresh(), 0);
-    const timer = window.setInterval(
-      () => {
-        if (document.visibilityState === 'visible') void refresh();
-      },
-      isLive ? 5_000 : 20_000,
-    );
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(timer);
-    };
-  }, [enabled, isLive, refresh]);
 
   const toggle = useCallback(
     async (problemId: string) => {

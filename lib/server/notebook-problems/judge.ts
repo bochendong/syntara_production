@@ -1540,7 +1540,8 @@ export async function judgeNotebookCodeProblem(args: {
     });
 
     if (weighted && (args.kind === 'submit' || runTarget === 'public')) {
-      const rows = content.publicTests.map((test, index) => {
+      const criteria = args.secretJudge?.courseRubricCriteria ?? content.publicTests;
+      const rows = criteria.map((test, index) => {
         const result = publicCaseResults.find((row) =>
           row.id.endsWith('.test_visible_' + (index + 1)),
         );
@@ -1554,12 +1555,16 @@ export async function judgeNotebookCodeProblem(args: {
       const earned = rows.reduce((sum, row) => sum + (row.passed ? row.points : 0), 0);
       const score = total ? (problem.points * earned) / total : 0;
       const correct = total > 0 && earned === total;
-      const feedback = [
-        earned + ' / ' + total + ' 分',
-        ...rows
-          .filter((row) => !row.passed)
-          .map((row) => row.test.description + '（−' + row.points + '） ' + row.reason),
-      ].join('\n');
+      const pointsText =
+        locale === 'zh-CN' ? `${earned} / ${total} 分` : `${earned} / ${total} points`;
+      const feedback = usesWorksheet
+        ? pointsText
+        : [
+            pointsText,
+            ...rows
+              .filter((row) => !row.passed)
+              .map((row) => row.test.description + '（−' + row.points + '） ' + row.reason),
+          ].join('\n');
       return {
         status: correct ? 'passed' : earned ? 'partial' : 'failed',
         score,
@@ -1567,8 +1572,17 @@ export async function judgeNotebookCodeProblem(args: {
           correct,
           feedback,
           earnedPoints: score,
-          publicCases: publicCaseResults,
-          publicSummary,
+          publicCases: usesWorksheet ? [] : publicCaseResults,
+          ...(usesWorksheet
+            ? {
+                secretSummary: codeCaseSummary({
+                  total: publicCaseResults.length,
+                  passed: publicPassed,
+                  label: 'secret',
+                  locale,
+                }),
+              }
+            : { publicSummary }),
         },
       };
     }
@@ -1605,14 +1619,14 @@ export async function judgeNotebookCodeProblem(args: {
       }),
     );
     const secretPassed = secretCases.filter((caseResult) => caseResult.passed).length;
+    const failedSecretCases = secretCases.length - secretPassed;
     const secretSummary = codeCaseSummary({
-      total: secretCases.length,
-      passed: secretPassed,
+      total: secretCases.length + (usesWorksheet ? publicCaseResults.length : 0),
+      passed: secretPassed + (usesWorksheet ? publicPassed : 0),
       label: 'secret',
       locale,
     });
-    const secretFailed = secretSummary.failed;
-    const allPassed = publicFailed === 0 && secretFailed === 0;
+    const allPassed = publicFailed === 0 && failedSecretCases === 0;
     const evaluated: CodeJudgeEvaluation = {
       status: allPassed ? 'passed' : publicPassed > 0 || secretPassed > 0 ? 'partial' : 'failed',
       score: allPassed ? problem.points : 0,
@@ -1620,11 +1634,11 @@ export async function judgeNotebookCodeProblem(args: {
         correct: allPassed,
         feedback: usesWorksheet
           ? locale === 'zh-CN'
-            ? `正确性用例通过 ${secretPassed}/${secretCases.length}。`
-            : `Correctness tests passed: ${secretPassed}/${secretCases.length}.`
+            ? `正确性用例通过 ${secretSummary.passed}/${secretSummary.total}。`
+            : `Correctness tests passed: ${secretSummary.passed}/${secretSummary.total}.`
           : codeSubmitFeedback({ allPassed, publicSummary, secretSummary, locale }),
         earnedPoints: allPassed ? problem.points : 0,
-        publicCases: publicCaseResults,
+        publicCases: usesWorksheet ? [] : publicCaseResults,
         ...(usesWorksheet ? {} : { publicSummary }),
         secretSummary,
       },

@@ -33,7 +33,9 @@ assert.doesNotMatch(
   read('apps/native/src-tauri/src/platform_api.rs'),
   /\/api\/native\/v1\/(?:turn|review-plans)/,
 );
-assert.match(read('apps/native/src/ai/chat.ts'), /runNativeChatTurn\(/);
+const chat = read('apps/native/src/ai/chat.ts');
+assert.match(chat, /runTurn\s*=\s*runNativeChatTurn\b/);
+assert.match(chat, /await runTurn\(/);
 assert.match(read('apps/native/src/components/CourseWorkspace.tsx'), /capabilities\.chat === true/);
 
 // Run the real capability handler against in-memory auth/config adapters.

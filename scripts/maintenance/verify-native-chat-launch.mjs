@@ -22,6 +22,13 @@ assert.equal(
 assert.equal(carryPracticeEntry('/test', '?courseId=course-1'), '/test');
 assert.equal(carryPracticeEntry('/test', '?courseId=course-1&problemId=%2Fbad'), '/test');
 
+const setEntry = carryPracticeEntry('/test/app', practiceSearch + '&paperSet=Mock+Final+A');
+assert.deepEqual(practiceEntry(new URL(setEntry, 'http://localhost').searchParams), {
+  courseId: 'course-1',
+  problemId: 'problem_2',
+  paperSet: 'Mock Final A',
+});
+
 const courses = [
   { id: 'a', updatedAt: 10 },
   { id: 'b', updatedAt: 20 },

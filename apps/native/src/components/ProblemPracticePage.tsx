@@ -30,7 +30,10 @@ import {
   type TemporaryInk,
 } from '../data/handwriting-draft';
 import { visibleCodeTests } from '../../../../lib/problem-bank/visible-code-tests';
-import { fillBlankPrompt } from '../../../../lib/problem-bank/fill-blank-presentation';
+import {
+  fillBlankPrompt,
+  inlinePythonBlanks,
+} from '../../../../lib/problem-bank/fill-blank-presentation';
 import { PhotoAnswerInput } from './problem-bank/photo-answer-input';
 import { PhoneConfirm } from './PhonePages';
 import { useBackDismiss } from '../lib/use-back-dismiss';
@@ -137,7 +140,7 @@ import { CodeAnswerEditor } from './problem-bank/code-answer-editor';
 import { isRacketLanguage } from '../../../../lib/problem-bank/racket-editor';
 import type { ServerCodeTestRun } from './problem-bank/native-code-tests';
 import type { BrowserScriptResult } from '../../../../lib/client/browser-python';
-import { NativeCodeSlots } from './problem-bank/native-code-slots';
+import { NativeCodeSlots, NativeInlineCodeBlanks } from './problem-bank/native-code-slots';
 import { NativeCodePlayground } from './problem-bank/native-code-playground';
 import { WorksheetChecklist } from './problem-bank/worksheet-checklist';
 import {
@@ -548,7 +551,8 @@ export function ProblemPracticePage({
   const currentProblem = problemMap.get(currentId) || null;
   const canSwitchLanguage = currentProblem ? hasBilingualProblem(currentProblem) : false;
   const language =
-    languageChoice ?? (canSwitchLanguage ? DEFAULT_PROBLEM_CONTENT_LANGUAGE : 'zh-CN');
+    languageChoice ??
+    (canSwitchLanguage ? (launch.preferredLanguage ?? DEFAULT_PROBLEM_CONTENT_LANGUAGE) : 'zh-CN');
   const resetAt = currentProblem && bankResetTimes(currentProblem.courseId)[currentProblem.id];
   const draftScope = mistakeRoundId
     ? `mistake:${mistakeRoundId}`
@@ -677,10 +681,18 @@ export function ProblemPracticePage({
     : isTrace
       ? PythonShellTrace
       : NativeTableAnswer;
+  const inlineBlanks = useMemo(
+    () =>
+      publicContent.type === 'fill_blank'
+        ? inlinePythonBlanks({ ...publicContent, stemTemplate: rawStem })
+        : null,
+    [publicContent, rawStem],
+  );
   const memoryModel = useMemo(() => readProblemMemoryDiagram(publicContent), [publicContent]);
   const stem =
     displayedProblem?.type === 'fill_blank'
-      ? fillBlankPrompt(
+      ? inlineBlanks?.stem ||
+        fillBlankPrompt(
           rawStem,
           Array.isArray(publicContent.blanks)
             ? publicContent.blanks.map((blank) => (blank as { id: string }).id)
@@ -1262,7 +1274,7 @@ export function ProblemPracticePage({
           ) {
             const missing = tableCells.filter((cell) => !cell.correct);
             const trace = currentProblem.id.endsWith('q2');
-            if (trace) {
+            if (trace && currentProblem.grading.scoring !== 'complete_rows') {
               const rows = (currentProblem.publicContent as NotebookProblemPublicTable).rows.length;
               grade.score = 1 - new Set(missing.map((cell) => cell.key.split(':')[0])).size / rows;
               grade.status = grade.score === 1 ? 'passed' : grade.score > 0 ? 'partial' : 'failed';
@@ -1298,6 +1310,7 @@ export function ProblemPracticePage({
         }
         let aiGradingError: string | null = null;
         if (
+          import.meta.env.VITE_SYNTARA_STAGING_PREVIEW !== true &&
           grade.status === 'pending' &&
           submittedAnswer.kind === 'text' &&
           ['short_answer', 'calculation', 'proof', 'fill_blank'].includes(currentProblem.type)
@@ -1587,6 +1600,7 @@ export function ProblemPracticePage({
               tableCells = tableResult.cells;
             }
             if (
+              import.meta.env.VITE_SYNTARA_STAGING_PREVIEW !== true &&
               grade.status === 'pending' &&
               (part.type === 'short_answer' ||
                 part.type === 'proof' ||
@@ -3043,6 +3057,20 @@ export function ProblemPracticePage({
                               : current,
                           );
                         },
+                      }}
+                    />
+                  ) : inlineBlanks && answer?.kind === 'blanks' ? (
+                    <NativeInlineCodeBlanks
+                      template={inlineBlanks.template}
+                      values={answer.blanks}
+                      disabled={submitting}
+                      onChange={(id, value) => {
+                        setFeedback(null);
+                        setAnswer((current) =>
+                          current?.kind === 'blanks'
+                            ? { ...current, blanks: { ...current.blanks, [id]: value } }
+                            : current,
+                        );
                       }}
                     />
                   ) : currentProblem.type === 'fill_blank' && answer?.kind === 'blanks' ? (

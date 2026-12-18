@@ -2,6 +2,8 @@ import type { LocalProblem } from '../../domain/models';
 import type {
   NotebookCodeFile,
   NotebookProblemGradingFillBlank,
+  NotebookProblemGradingTable,
+  NotebookProblemPublicTable,
 } from '../../../../../lib/problem-bank/schema';
 import type { NotebookProblemPublicContent } from './types';
 import { problemOptions } from '../../data/local-problem-grading';
@@ -16,6 +18,8 @@ import {
 import { CodeProblemStatement } from './code-problem-statement';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import { ProblemMemoryIllustration, ProblemMemoryModel } from './problem-memory-diagram';
+import { NativeTableAnswer } from './native-table-answer';
+import { tableReferenceValues } from '../../../../../lib/problem-bank/table-problem';
 import type { ProblemContentLanguage } from '../../lib/problem-language';
 
 export function asCodeContent(
@@ -183,6 +187,10 @@ export function ProblemReferenceAnswer({
 }) {
   const solution = problemSolution(problem, locale);
   const memoryReference = memoryModelReference(problem);
+  const tableReference =
+    problem.type === 'table' && Array.isArray(problem.grading.cells)
+      ? tableReferenceValues(problem.grading as NotebookProblemGradingTable)
+      : null;
   const parts =
     problem.type === 'multipart' && Array.isArray(problem.publicContent.parts)
       ? (problem.publicContent.parts as Array<{ label: string; content: Record<string, unknown> }>)
@@ -239,6 +247,14 @@ export function ProblemReferenceAnswer({
               diagram={memoryReference.diagram}
               locale={locale}
               referenceValues={memoryReference.values}
+            />
+          ) : tableReference && Object.keys(tableReference).length ? (
+            <NativeTableAnswer
+              content={problem.publicContent as NotebookProblemPublicTable}
+              locale={locale}
+              values={tableReference}
+              onChange={() => {}}
+              reference
             />
           ) : solution.answer ? (
             <ProblemRichText content={solution.answer} />

@@ -19,9 +19,10 @@ export type CourseOpenTarget = {
 export function practiceEntry(params: URLSearchParams | null) {
   const courseId = params?.get('courseId');
   const problemId = params?.get('problemId');
+  const paperSet = params?.get('paperSet')?.trim();
   const id = /^[A-Za-z0-9_-]{1,200}$/;
   return courseId && problemId && id.test(courseId) && id.test(problemId)
-    ? { courseId, problemId }
+    ? { courseId, problemId, ...(paperSet && paperSet.length <= 100 ? { paperSet } : {}) }
     : null;
 }
 

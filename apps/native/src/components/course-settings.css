@@ -1,0 +1,228 @@
+.cf-settings-folder {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.cf-settings-folder img,
+.cf-settings-folder svg {
+  grid-area: 1 / 1;
+}
+.course-preview .cf-folders .cf-settings-folder svg.lucide {
+  width: 40%;
+  height: 40%;
+  transform: translateY(15%);
+  color: white;
+  opacity: 0.94;
+}
+
+.course-settings {
+  --cs-muted: #70747c;
+  --cs-pad: 13px;
+
+  .cs-body {
+    max-width: 760px;
+    margin-inline: auto;
+    padding: 1px 2px 8px;
+  }
+  .cs-body h3 {
+    margin: 19px 4px 7px;
+    border: 0;
+    padding: 0;
+    color: #656972;
+  }
+  .cs-body p {
+    margin: 6px 4px 0;
+    color: var(--cs-muted);
+    text-align: left;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .cs-group {
+    border: var(--cp-line);
+    border-radius: 13px;
+    overflow: hidden;
+  }
+  .cs-group .cs-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px var(--cs-pad);
+    text-align: left;
+    list-style: none;
+  }
+  summary {
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .cs-group :is(summary, button).cs-row:hover {
+    background: #f7f8fa;
+  }
+  .cs-group > .cs-row:not(:first-child)::before,
+  .cs-group > details:not(:first-child) summary::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: calc(var(--cs-pad) + 27px);
+    right: 0;
+    border-top: var(--cp-line);
+  }
+  .cs-row > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .cs-row small {
+    color: var(--cs-muted);
+    font-size: 12px;
+    max-width: 46%;
+    overflow-wrap: anywhere;
+  }
+  .cs-row > svg:last-child {
+    color: #999da5;
+  }
+  details[open] summary svg:last-child {
+    transform: rotate(90deg);
+  }
+  .cs-group .cs-profile {
+    padding-block: 11px;
+    background: #f7f8fa;
+  }
+  .cs-profile img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .cs-profile strong {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .cs-profile small {
+    color: #2462b4;
+  }
+  .cs-row > .cs-icon {
+    color: #616b7a;
+  }
+  .cs-views {
+    height: 30px;
+    padding: 2px;
+    box-shadow: none;
+    background: #f0f1f4;
+    font-size: 12px;
+    color: #5e636c;
+  }
+  .cs-views button {
+    width: 39px;
+    height: 26px;
+  }
+  .cs-strength button {
+    width: 31px;
+  }
+  .cs-views [aria-pressed='true'] {
+    background: white;
+    color: #21242a;
+    box-shadow: var(--cp-shadow);
+  }
+  .cs-switch {
+    flex: none;
+    width: 38px;
+    padding: 2px;
+    border-radius: 99px;
+    background: #d9dce1;
+  }
+  .cs-switch::before {
+    content: '';
+    display: block;
+    width: 19px;
+    height: 19px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px #0003;
+  }
+  [aria-checked='true'] .cs-switch {
+    background: #3079dd;
+  }
+  [aria-checked='true'] .cs-switch::before {
+    transform: translateX(15px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cs-switch {
+      transition: background-color 180ms;
+    }
+    .cs-switch::before {
+      transition: transform 180ms;
+    }
+  }
+  .cs-info,
+  form {
+    padding: 0 var(--cs-pad) 12px;
+    overflow-wrap: anywhere;
+    color: var(--cs-muted);
+  }
+  .cs-info {
+    white-space: pre-wrap;
+    padding-left: calc(var(--cs-pad) + 26px);
+  }
+  .cs-info strong {
+    display: block;
+    color: #24252a;
+  }
+  form {
+    display: grid;
+    gap: 8px;
+  }
+  form label {
+    display: grid;
+    gap: 5px;
+    justify-content: stretch;
+    cursor: text;
+  }
+  form label:hover {
+    background: transparent;
+  }
+  input,
+  textarea {
+    font: inherit;
+    width: 100%;
+    padding: 9px 11px;
+    border: var(--cp-line);
+    border-radius: 9px;
+    background: #f7f8fa;
+    color: #24252a;
+  }
+  form button {
+    color: #2462b4;
+    min-height: 40px;
+    border-radius: 9px;
+  }
+  [role='alert'] {
+    color: #b3261e;
+  }
+}
+@container preview (width < 450px) {
+  .course-settings {
+    --cs-pad: 11px;
+    .cs-body {
+      padding-inline: 0;
+    }
+    .cs-group .cs-row {
+      min-height: 48px;
+    }
+    .cs-views button {
+      height: 30px;
+    }
+    .cs-views {
+      height: 34px;
+    }
+    input,
+    textarea {
+      font-size: 16px;
+    }
+  }
+}

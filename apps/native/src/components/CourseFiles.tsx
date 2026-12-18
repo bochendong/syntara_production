@@ -19,6 +19,7 @@ import {
   NotebookPen,
   FolderOpen,
   FolderUp,
+  Settings,
   LayoutGrid,
   Upload,
   List,
@@ -214,6 +215,15 @@ export function CourseFiles({
     ? courseVisibility === 'public'
     : layered || canManageHandouts;
   function folderAppearance(name: WorkspaceFolder) {
+    if (name === '设置')
+      return {
+        icon: (
+          <span className="cf-settings-folder" aria-hidden>
+            <img src={folderIcon} alt="" draggable={false} />
+            <Settings />
+          </span>
+        ),
+      };
     const hint = sharedCourse ? courseSharingHint(name, visible) : undefined;
     if (!hint) return { icon: folderIcon };
     return {
@@ -698,6 +708,7 @@ export function CourseFiles({
     }
     if (studentFolder(name)) return '按学期 · 只读';
     if (name === '临时文件') return temporary.length + files.length + chatNotes.length + ' 项';
+    if (name === '设置') return '课程设置';
     if (name === '题目') return bank.length + ' 题';
     if (name === '题库草稿') return '上传 PDF · 审核题目';
     if (name === '错题本') return '复习错题';
@@ -976,6 +987,7 @@ export function CourseFiles({
                     : []),
                 ])}
                 {...folderAppearance(name)}
+                singleClick={name === '设置'}
                 detail={folderDetail(name)}
               />
             ))}

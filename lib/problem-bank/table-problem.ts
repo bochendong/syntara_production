@@ -1,3 +1,4 @@
+import { samePythonFragment } from './blank-answer-variants';
 import type {
   NotebookProblemPublicTable,
   NotebookProblemGradingTable,
@@ -37,14 +38,23 @@ export function scoreTableAnswers(
   return { correct, total: units.size, fraction: available > 0 ? points / available : 0 };
 }
 
+export function tableReferenceValues(grading: NotebookProblemGradingTable): Record<string, string> {
+  return Object.fromEntries(
+    grading.cells.flatMap(({ rowId, colId, acceptedAnswers }) =>
+      acceptedAnswers.length ? [[tableCellKey(rowId, colId), acceptedAnswers[0]]] : [],
+    ),
+  );
+}
+
 export function tableAnswerColumns(content: NotebookProblemPublicTable): NotebookTableColumn[] {
   return content.columns.filter((column) => column.role === 'answer');
 }
 
 /** Keep execution setup available to the runner without repeating code already in the prompt. */
 export function tableSetupNeedsDisplay(
-  content: Pick<NotebookProblemPublicTable, 'stem' | 'setupCode'>,
+  content: Pick<NotebookProblemPublicTable, 'stem' | 'setupCode' | 'expressionWorkspace'>,
 ): boolean {
+  if (content.expressionWorkspace) return false;
   const setup = content.setupCode?.trim();
   if (!setup) return false;
   const blocks = [...content.stem.matchAll(/```(?:python|py)?\s*\n([\s\S]*?)```/g)].map((match) =>
@@ -147,6 +157,8 @@ export function matchTableCellLocally(
   }
   if (isKeyword(trimmed, 'ERROR') || trimmed.toUpperCase() === 'NOTHING') return false;
   if (cell.matcher === 'python_value' || cell.matcher === 'run_check') return null;
+  if (cell.matcher === 'python_tokens')
+    return cell.acceptedAnswers.some((accepted) => samePythonFragment(trimmed, accepted));
   if (cell.matcher === 'sexp') {
     const normalized = normalizeSexp(trimmed);
     return cell.acceptedAnswers.some((accepted) => normalizeSexp(accepted) === normalized);

@@ -22,6 +22,7 @@ import { ProblemBankPage, type ProblemBankLaunch } from './components/ProblemBan
 import { ProblemPracticePage } from './components/ProblemPracticePage';
 import { PracticeOverlay } from './components/PracticeOverlay';
 import { NativeToast } from './components/NativeToast';
+import { problemPaperSets, usesCsc108PaperNames } from './data/problem-bank-filters';
 import { syncPlatformCourses } from './data/chat-sync';
 import { getLocalRepository, type LocalBackendKind } from './data/repository';
 import {
@@ -54,6 +55,7 @@ import { SpeedupPhoneDialog } from './components/SpeedupPhoneDialog';
 import { completeOnboardingStep, PLATFORM_TUTORIAL_COURSE_ID } from './lib/onboarding';
 import { guideCourseCreated } from './lib/onboarding-guide';
 import { deleteNativeCourse, editNativeCourse } from './data/platform-api-client';
+import { courseSettingsRole, readCoursePreferences } from './lib/course-preferences';
 import { teachesCourse } from './lib/platform-course-meta';
 import { usePlatformCourseMeta } from './lib/use-platform-course-meta';
 import { resolveNativeCourseAvatar } from './assets';
@@ -429,15 +431,20 @@ function AuthenticatedApp({
       problems: LocalCourseWorkspace['problems'],
       onReturn?: () => void,
     ) => {
+      const courseId = problems.find((problem) => problem.id === launch.initialProblemId)?.courseId;
+      const preferredLanguage =
+        courseId && !launch.teacherPreview
+          ? readCoursePreferences(accountId, courseId).language
+          : undefined;
       setPracticeMinimized(false);
       setPracticeSession((previous) => ({
         id: (previous?.id ?? 0) + 1,
-        launch,
+        launch: { ...launch, preferredLanguage },
         problems,
         onReturn,
       }));
     },
-    [],
+    [accountId],
   );
 
   const openPractice = useCallback(
@@ -448,7 +455,7 @@ function AuthenticatedApp({
   );
 
   const openLinkedPractice = useCallback(
-    async ({ courseId, problemId }: NonNullable<ReturnType<typeof practiceEntry>>) => {
+    async ({ courseId, problemId, paperSet }: NonNullable<ReturnType<typeof practiceEntry>>) => {
       openCourse(courseId, undefined, { page: 'problems' });
       const request = navigationRequest.current;
       try {
@@ -463,9 +470,21 @@ function AuthenticatedApp({
           setToast('这道题暂时不可用。');
           return;
         }
+        const set = paperSet
+          ? problemPaperSets(
+              loaded.problems.filter((item) => item.status === 'published'),
+              usesCsc108PaperNames(loaded.course),
+            ).find(
+              (item) => item.name === paperSet && item.problems.some((p) => p.id === problemId),
+            )
+          : undefined;
         setWorkspace(loaded);
         startPractice(
-          { problemIds: [problem.id], initialProblemId: problem.id, title: problem.title },
+          {
+            problemIds: set?.problems.map((item) => item.id) ?? [problem.id],
+            initialProblemId: problem.id,
+            title: set?.name ?? problem.title,
+          },
           loaded.problems,
         );
       } catch {
@@ -715,6 +734,7 @@ function AuthenticatedApp({
       <CourseWorkspace
         accountId={accountId}
         teacherAccount={accountRole === 'TEACHER'}
+        settingsRole={courseSettingsRole(accountRole, courseMeta[workspace.course.id])}
         studentRecords={
           studentClassroomEnabled
             ? {
@@ -906,7 +926,10 @@ function AuthenticatedApp({
             }}
             onCancel={() => setManagedCourse(null)}
             onCreated={async () => {
-              await refreshWorkspace();
+              // The synced profile must reach local storage before reloading the open course.
+              await loadCourses(selectedCourseId ?? undefined);
+              if (selectedCourseId === managedCourse.course.id)
+                await loadWorkspace(selectedCourseId);
               setManagedCourse(null);
             }}
           />

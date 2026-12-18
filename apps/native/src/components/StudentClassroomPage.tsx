@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
-import { ChevronRight, LayoutGrid, List, LogIn, Radio } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronRight, LayoutGrid, List } from 'lucide-react';
 
 import { profileThemeForAvatar, resolveNativeCourseAvatar } from '../assets';
 import type { LocalCourse } from '../domain/models';
@@ -11,6 +11,7 @@ import {
   type NativeClassroomState,
 } from '../data/platform-api-client';
 import type { ClassroomOpenProblem } from './ClassroomPanel';
+import { CourseModal } from './CourseModal';
 import { PhoneEmpty, PhonePage } from './PhonePages';
 import { SheetCell, progressStatus } from './problem-bank/answer-sheet';
 import { ProblemTitleText } from './problem-bank/problem-rich-text';
@@ -135,11 +136,11 @@ function ClassroomHome({
       onState({ sessions: result.sessions, past: result.past ?? [] });
       await onJoinedCourse(result.joined.courseId);
       setCode('');
+      setShowCode(false);
       if (result.joined.kind === 'session' && result.joined.sessionId) {
         onEnter(result.joined.sessionId);
       } else {
         onSelectCourse(result.joined.courseId);
-        setShowCode(false);
         setMessage({ tone: 'ok', text: '已进班' });
       }
     } catch (cause) {
@@ -161,47 +162,65 @@ function ClassroomHome({
           <h1>{title}</h1>
           <button
             type="button"
-            className="tp-course-card-publish"
+            className="tp-course-card-publish tc-code-toggle"
             aria-expanded={showCode}
-            aria-controls="student-classroom-code"
-            onClick={() => setShowCode((value) => !value)}
+            aria-haspopup="dialog"
+            disabled={Boolean(busy)}
+            onClick={() => {
+              setMessage(null);
+              setShowCode(true);
+            }}
           >
             输入课堂码 / 班级码
           </button>
         </header>
         {showCode ? (
-          <form
-            id="student-classroom-code"
-            className="tc-code"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (code.length === 6) void join({ action: 'join-code', code });
+          <CourseModal
+            title="输入课堂码 / 班级码"
+            busy={busy === 'code'}
+            onClose={() => {
+              setShowCode(false);
+              setMessage(null);
             }}
           >
-            <input
-              autoFocus
-              value={code}
-              onChange={(event) =>
-                setCode(
-                  event.target.value
-                    .toUpperCase()
-                    .replace(/[^0-9A-Z]/g, '')
-                    .slice(0, 6),
-                )
-              }
-              inputMode="text"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="课堂码 / 班级码"
-              aria-label="输入 6 位课堂码或班级码"
-            />
-            <button type="submit" disabled={code.length !== 6 || busy === 'code'}>
-              <LogIn size={16} aria-hidden />
-              {busy === 'code' ? '进入中' : '进入'}
-            </button>
-          </form>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!busy && code.length === 6) void join({ action: 'join-code', code });
+              }}
+            >
+              <label className="cp-field">
+                6 位课堂码或班级码
+                <input
+                  value={code}
+                  onChange={(event) =>
+                    setCode(
+                      event.target.value
+                        .toUpperCase()
+                        .replace(/[^0-9A-Z]/g, '')
+                        .slice(0, 6),
+                    )
+                  }
+                  disabled={busy === 'code'}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="输入 6 位字母或数字"
+                />
+              </label>
+              {message?.tone === 'error' ? (
+                <p className="cp-error" role="alert">
+                  {message.text}
+                </p>
+              ) : null}
+              <div className="cp-form-actions">
+                <button className="cp-primary" type="submit" disabled={code.length !== 6 || !!busy}>
+                  {busy === 'code' ? '进入中' : '进入'}
+                </button>
+              </div>
+            </form>
+          </CourseModal>
         ) : null}
-        {message ? (
+        {!showCode && message ? (
           <p className={`tc-message is-${message.tone}`} role="status">
             {message.text}
           </p>
@@ -211,33 +230,15 @@ function ClassroomHome({
           <>
             {teachingSection}
             {(courses.length > 0 || !teachingSection) && (
-              <>
-                <div className="tp-courses-heading">
-                  <h2>{teachingSection ? '我修读的课程' : '我的课程'}</h2>
-                  <span>{courses.length} 门课程</span>
-                </div>
-                {courses.length ? (
-                  <div className="tp-course-grid">
-                    {courses.map((entry) => (
-                      <ClassroomCourseCard
-                        key={entry.id}
-                        course={entry}
-                        sessions={state.sessions.filter((session) => session.courseId === entry.id)}
-                        past={state.past.filter((session) => session.courseId === entry.id)}
-                        onOpen={() => {
-                          setMessage(null);
-                          onSelectCourse(entry.id);
-                        }}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <PhoneEmpty
-                    title="还没有课程"
-                    hint="添加课程，或输入老师给你的课堂码 / 班级码。"
-                  />
-                )}
-              </>
+              <ClassroomCourseList
+                assisted={!!teachingSection}
+                courses={courses}
+                state={state}
+                onOpen={(id) => {
+                  setMessage(null);
+                  onSelectCourse(id);
+                }}
+              />
             )}
           </>
         ) : (
@@ -311,68 +312,78 @@ function ClassroomHome({
   );
 }
 
-function ClassroomCourseCard({
-  course,
-  sessions,
-  past,
+function ClassroomCourseList({
+  assisted,
+  courses,
+  state,
   onOpen,
 }: {
-  course: ClassroomCourse;
-  sessions: NativeClassroomSession[];
-  past: NativeClassroomSession[];
-  onOpen: () => void;
+  assisted: boolean;
+  courses: ClassroomCourse[];
+  state: NativeClassroomState;
+  onOpen: (id: string) => void;
 }) {
-  const label = courseLabel(course);
-  const avatar = resolveNativeCourseAvatar(course.id, course.courseCode);
-  const scene = profileThemeForAvatar(avatar)?.backgroundUrl;
+  if (!courses.length) {
+    return <PhoneEmpty title="还没有课程" hint="添加课程，或输入老师给你的课堂码 / 班级码。" />;
+  }
+  const liveIds = new Set(state.sessions.map((session) => session.courseId));
+  const featured = courses.find((entry) => liveIds.has(entry.id));
+  const remaining = courses.filter((entry) => entry.id !== featured?.id);
+  const avatar = featured && resolveNativeCourseAvatar(featured.id, featured.courseCode);
+  const scene = avatar && profileThemeForAvatar(avatar)?.backgroundUrl;
   return (
-    <article
-      className={`tp-course-card tc-course-card${scene ? ' has-course-scene' : ''}`}
-      aria-label={label}
-      style={
-        scene
-          ? ({ '--tp-card-scene': `url(${JSON.stringify(scene)})` } as CSSProperties)
-          : undefined
-      }
-    >
-      <div className="tp-course-card-head">
-        <img className="tp-course-marble" src={avatar} alt="" />
-        <div className="tp-course-card-title">
-          <h3>{label}</h3>
-        </div>
-      </div>
-      <dl className="tp-course-card-stats tc-course-stats">
-        <div>
-          <dt>正在上课</dt>
-          <dd>
-            {sessions.length}
-            <span> 节</span>
-          </dd>
-        </div>
-        <div>
-          <dt>上过的课</dt>
-          <dd>
-            {past.length}
-            <span> 节</span>
-          </dd>
-        </div>
-      </dl>
-      <div className="tp-course-card-footer">
-        <span className={`tp-course-state${sessions.length ? ' is-ready' : ''}`}>
-          {sessions.length ? '老师正在上课' : '暂无正在上的课'}
-        </span>
-        <button
-          type="button"
-          className="tp-course-card-open tp-course-card-classroom tc-course-open"
-          aria-label={`进入课堂：${label}`}
-          onClick={onOpen}
-        >
-          {sessions.length ? <Radio size={14} aria-hidden /> : null}
-          {sessions.length ? '上课' : '查看课堂'}
-          <ChevronRight size={15} aria-hidden />
-        </button>
-      </div>
-    </article>
+    <div className="tc-course-directory">
+      {featured && (
+        <article className="tc-featured-course">
+          <img className="tc-featured-cover" src={scene || avatar} alt="" />
+          <div className="tc-featured-copy">
+            <span className="tc-course-status is-live">正在上课</span>
+            <h2>{courseLabel(featured)}</h2>
+            <div className="tc-featured-actions">
+              <img src={avatar} alt="" />
+              <button type="button" onClick={() => onOpen(featured.id)}>
+                进入课堂 <ChevronRight size={18} aria-hidden />
+              </button>
+            </div>
+          </div>
+        </article>
+      )}
+      {remaining.length > 0 && (
+        <section>
+          <header className="tc-directory-heading">
+            <h2>{featured ? '其他课程' : assisted ? '我修读的课程' : '我的课程'}</h2>
+            <span>{remaining.length} 门课程</span>
+          </header>
+          <ul className="tc-directory-list">
+            {remaining.map((entry) => {
+              const image = resolveNativeCourseAvatar(entry.id, entry.courseCode);
+              const live = liveIds.has(entry.id);
+              const pastCount = state.past.filter(
+                (session) => session.courseId === entry.id,
+              ).length;
+              return (
+                <li key={entry.id}>
+                  <button type="button" onClick={() => onOpen(entry.id)}>
+                    <img src={profileThemeForAvatar(image)?.backgroundUrl || image} alt="" />
+                    <span className="tc-directory-copy">
+                      <strong>{courseLabel(entry)}</strong>
+                      <span className={`tc-course-status${live ? ' is-live' : ''}`}>
+                        {live
+                          ? '正在上课'
+                          : pastCount
+                            ? `上过 ${pastCount} 节课`
+                            : '暂无正在上的课'}
+                      </span>
+                    </span>
+                    <ChevronRight size={20} aria-hidden />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }
 

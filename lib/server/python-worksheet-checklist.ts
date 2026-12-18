@@ -143,7 +143,85 @@ def worksheet_test_group(fn, rule):
     return len(inputs) >= minimum and len(expects) >= minimum
 
 
+def worksheet_reference_data(student, reference, starter):
+    supplied = data_definitions(starter)
+    submitted = data_definitions(student)
+    for name, expected in data_definitions(reference).items():
+        if supplied.get(name, ())[:2] == expected[:2]:
+            continue
+        own = submitted.get(name)
+        item("data_definition", name, own is not None and own[:2] == expected[:2],
+             "Define the required data representation and annotate its fields.")
+        expected_text = section_text(reference_text, reference, expected[2])
+        own_text = section_text(student_text, student, own[2]) if own else ""
+        if re.search(r"#\s*interp\.?\s", expected_text, re.I):
+            item("interpretation", name, re.search(r"#\s*interp\.?\s+\S", own_text, re.I),
+                 "Describe what this data represents in an interpretation comment.")
+        if re.search(r"#.*\brange\b", "\n".join(source_lines(reference_text, expected[2])), re.I):
+            item("range_comment", name, re.search(r"#.*\brange\b", own_text, re.I),
+                 "Document the range in a type comment.")
+
+    given, own = functions(starter), functions(student)
+    for name, expected in functions(reference).items():
+        if not name.startswith("fn_for_") or (name in given and same_body(given[name], expected)):
+            continue
+        fn = next((f for n, f in own.items() if n.lower() == name.lower()), None)
+        reference_origins = template_origins(comments(reference_text, expected))
+        origins = template_origins(comments(student_text, fn)) if fn else []
+        if reference_origins:
+            item("template_origin", name, covers_origin(origins, reference_origins),
+                 "State which data definition rule the template follows.")
+        item("template", name, fn is not None and template_shape(fn) == template_shape(expected),
+             "Follow the data definition's structure and apply the reference rule where needed.")
+
+
+def worksheet_reference_functions(student, reference, starter, rules):
+    given, expected, submitted = functions(starter), functions(reference), functions(student)
+    supplied_tests = {ast.dump(call) for call in worksheet_test_calls(starter)}
+    target_tests = {call.func.id for call in worksheet_test_calls(reference)
+                    if ast.dump(call) not in supplied_tests}
+    written_tests = {call.func.id for call in worksheet_test_calls(student)
+                     if ast.dump(call) not in supplied_tests}
+    for name, fn in expected.items():
+        original = given.get(name)
+        if name.startswith("fn_for_") or not original:
+            continue
+        if name in target_tests and not rules.get("testHelpers"):
+            item("test_coverage", name, name in written_tests,
+                 "Include an expect(...) example in a start_testing()/summary() block.")
+        if same_body(original, fn):
+            continue
+        mine = submitted.get(name)
+        item("signature", name, mine and signature_text(mine) == signature_text(fn),
+             "Keep the given name and required parameter and return types.")
+        if not mine:
+            continue
+        if has_typecheck(fn):
+            item("typecheck", name, has_typecheck(mine), "Place @typecheck above the function.")
+        if ast.get_docstring(fn):
+            item("purpose", name, bool((ast.get_docstring(mine) or "").strip()),
+                 "Keep a purpose docstring explaining what the function returns.")
+        reference_comments = comments(reference_text, fn)
+        student_comments = comments(student_text, mine)
+        if any(is_stub_comment(line) for line in reference_comments):
+            item("stub", name, any(is_stub_comment(line) for line in student_comments),
+                 "Keep the original stub as a comment.")
+        origin = template_origins(reference_comments)
+        if origin:
+            item("template_origin", name, covers_origin(template_origins(student_comments), origin),
+                 "Name the template that guided the function's design.")
+
+
 def public_worksheet_checklist(student, reference, starter, rules):
+    if rules.get("syntaxOnly"):
+        item("read", "Python syntax", True)
+        return
+    if rules.get("dataDesignFromReference"):
+        worksheet_reference_data(student, reference, starter)
+    if rules.get("functionDesignFromReference"):
+        item("read", "Python syntax", True)
+        worksheet_reference_functions(student, reference, starter, rules)
+        return
     expected_fns, submitted, given = functions(reference), functions(student), functions(starter)
     checks = rules.get("functions", {})
     templates = rules.get("templates", [])
@@ -178,7 +256,8 @@ def public_worksheet_checklist(student, reference, starter, rules):
             item("range_comment", name, re.search(r"#.*\brange\b", text, re.I),
                  "Document the range in a type comment.")
 
-    helpers = {name for name in submitted if name not in given and name not in checks and name not in templates}
+    helpers = {name for name in submitted if name not in given and name not in checks and name not in templates
+               and not (rules.get("dataDesignFromReference") and name.lower().startswith("fn_for_"))}
     if rules.get("noNewHelpers"):
         item("helper_usage", next(iter(checks), ""), not helpers,
              "Complete the task using only the supplied helpers.")

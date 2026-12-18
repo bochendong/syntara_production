@@ -27,7 +27,7 @@ assert.match(
 assert.match(app, /GlobalCalendarApp/);
 assert.doesNotMatch(app, /LearnHome|ProfileCenterApp|HaruLive2D/);
 assert.match(read('apps/native/src/components/CourseWorkspace.tsx'), /streamNativeChat\(/);
-assert.match(read('apps/native/src/ai/chat.ts'), /runNativeChatTurn\(/);
+// verify-retired-chat below verifies the default native chat transport and its invocation.
 assert.match(read('apps/native/src/components/CourseWorkspace.tsx'), /capabilities\.chat === true/);
 assert.match(read('apps/native/src/components/PhonePages.tsx'), /useBackDismiss\(editing/);
 assert.match(read('apps/native/src/data/browser-repository.ts'), /Syntara-Native-Preview-Staging/);

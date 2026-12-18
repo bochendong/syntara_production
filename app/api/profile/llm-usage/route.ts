@@ -1,4 +1,6 @@
-import { apiSuccess } from '@/lib/server/api-response';
+import { parseTrendQuery } from '@/lib/usage-trend';
+import { readUsageTrend } from '@/lib/server/usage-trend';
+import { apiError, apiSuccess } from '@/lib/server/api-response';
 import { requireUserId } from '@/lib/server/api-auth';
 import { getOptionalPrisma } from '@/lib/server/prisma-safe';
 import {
@@ -303,6 +305,14 @@ export async function GET(request: Request) {
   );
 
   const prisma = getOptionalPrisma();
+  if (url.searchParams.has('trend')) {
+    const trend = parseTrendQuery(url.searchParams);
+    if (!trend) return apiError('INVALID_REQUEST', 400, '无效的统计区间');
+    if (!prisma) return apiError('INTERNAL_ERROR', 503, '暂时无法读取用量趋势');
+    return apiSuccess({
+      trend: await readUsageTrend(prisma, { kind: 'personal', userId: auth.userId }, trend),
+    });
+  }
   if (!prisma) {
     return apiSuccess({
       databaseEnabled: false,

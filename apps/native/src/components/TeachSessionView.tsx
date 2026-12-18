@@ -1,3 +1,4 @@
+import { dequal } from 'dequal/lite';
 import { ProblemPracticePage } from './ProblemPracticePage';
 import { PracticeOverlay } from './PracticeOverlay';
 import { ClassroomSessionProblems, type ClassroomProblemView } from './StudentClassroomPage';
@@ -5,7 +6,18 @@ import { createTeacherPracticeStore } from '../data/teacher-practice-store';
 import { progressStatus } from './problem-bank/answer-sheet';
 import type { ClassroomOpenProblem } from './ClassroomPanel';
 import type { ProblemBankLaunch } from './ProblemBankPage';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  memo,
+  useContext,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowDown,
@@ -73,6 +85,24 @@ import './course-content-manager.css';
 
 type Tab = 'grid' | 'practice';
 
+// 作答编辑器保持挂载，只有打开统计面板时才订阅实时数据。
+const TeacherPracticePage = memo(ProblemPracticePage);
+const StatsContext = createContext<TeachSession | null>(null);
+function PracticeStats({ problemId }: { problemId: string }) {
+  const data = useContext(StatsContext);
+  if (!data) return null;
+  const index = data.items.findIndex((item) => item.problemId === problemId);
+  if (index < 0) return <PhoneEmpty title="这道题已移出课堂" hint="" />;
+  return (
+    <div className="ts-practice-stats">
+      <ProblemStats item={data.items[index]} index={index} studentCount={data.students.length} />
+    </div>
+  );
+}
+const renderPracticeStats = (problemId: string) => (
+  <PracticeStats key={problemId} problemId={problemId} />
+);
+
 export function TeachSessionView({
   sessionId,
   onBack,
@@ -81,7 +111,13 @@ export function TeachSessionView({
   onBack: (classId: string | null) => void;
 }) {
   const load = useCallback(() => getTeachSession(sessionId), [sessionId]);
-  const { data, setData, error, setError, reload } = usePolled<TeachSession>(load, 3_000);
+  const { data, setData, error, setError, reload } = usePolled<TeachSession>(load, (current) =>
+    current?.session.status === 'ended'
+      ? 30_000
+      : current?.session.status === 'draft'
+        ? 15_000
+        : 3_000,
+  );
   const [busy, setBusy] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<Tab>('grid');
@@ -149,6 +185,11 @@ export function TeachSessionView({
   const [deleting, setDeleting] = useState(false);
   const [viewing, setViewing] = useState<{ userId: string; problemId: string } | null>(null);
 
+  const openAnswer = useCallback(
+    (userId: string, problemId: string) => setViewing({ userId, problemId }),
+    [],
+  );
+
   const act = async (key: string, payload: Parameters<typeof teachSessionAction>[0]) => {
     setBusy(key);
     setError('');
@@ -210,35 +251,28 @@ export function TeachSessionView({
     ? (data?.items.find((item) => item.problemId === viewing.problemId) ?? null)
     : null;
 
-  const minimizePractice = () => setPracticeMinimized(true);
-  const renderPracticeStats = (problemId: string) => {
-    const index = data?.items.findIndex((item) => item.problemId === problemId) ?? -1;
-    if (!data || index < 0) return <PhoneEmpty title="这道题已移出课堂" hint="" />;
-
-    return (
-      <div className="ts-practice-stats" key={problemId}>
-        <ProblemStats item={data.items[index]} index={index} studentCount={data.students.length} />
-      </div>
-    );
-  };
+  const minimizePractice = useCallback(() => setPracticeMinimized(true), []);
   const practiceOverlay = practice
     ? createPortal(
         <PracticeOverlay
           key={practice.id}
           minimized={practiceMinimized}
+          animateMarble={false}
           onClose={minimizePractice}
           onRestore={() => setPracticeMinimized(false)}
           onDismiss={() => setPractice(null)}
         >
-          <ProblemPracticePage
-            problems={practice.problems}
-            launch={practice.launch}
-            teacherPracticeStore={teacherPracticeStore}
-            renderClassroomStats={data && status !== 'draft' ? renderPracticeStats : undefined}
-            showClassroomStatsInitially={practice.showStats}
-            onBack={minimizePractice}
-            onMinimize={minimizePractice}
-          />
+          <StatsContext.Provider value={practiceMinimized ? null : data}>
+            <TeacherPracticePage
+              problems={practice.problems}
+              launch={practice.launch}
+              teacherPracticeStore={teacherPracticeStore}
+              renderClassroomStats={data && status !== 'draft' ? renderPracticeStats : undefined}
+              showClassroomStatsInitially={practice.showStats}
+              onBack={minimizePractice}
+              onMinimize={minimizePractice}
+            />
+          </StatsContext.Provider>
         </PracticeOverlay>,
         document.body,
       )
@@ -397,7 +431,7 @@ export function TeachSessionView({
                 data={data}
                 editable={status === 'live'}
                 onOpenStats={(problemId) => void openSessionPractice(problemId, true)}
-                onOpenAnswer={(userId, problemId) => setViewing({ userId, problemId })}
+                onOpenAnswer={openAnswer}
                 onRemove={(problemId) =>
                   void act(`remove:${problemId}`, { action: 'remove', sessionId, problemId })
                 }
@@ -815,13 +849,6 @@ function SessionGrid({
   onOpenAnswer: (userId: string, problemId: string) => void;
   onRemove: (problemId: string) => void;
 }) {
-  const results = useMemo(() => {
-    const map = new Map<string, TeachSessionItem['results'][number]>();
-    for (const item of data.items) {
-      for (const row of item.results) map.set(`${row.userId}:${item.problemId}`, row);
-    }
-    return map;
-  }, [data.items]);
   if (!data.students.length) {
     return <PhoneEmpty title="还没有人进来" hint="让学生输课堂码。" />;
   }
@@ -857,59 +884,7 @@ function SessionGrid({
               ))}
             </tr>
           </thead>
-          <tbody>
-            {data.students.map((student) => {
-              const done = data.items.filter((item) =>
-                results.has(`${student.userId}:${item.problemId}`),
-              ).length;
-              return (
-                <tr key={student.userId} className={student.present ? undefined : 'is-absent'}>
-                  <th className="ts-grid-name" scope="row">
-                    <strong>
-                      <span className="ts-grid-student-name">{student.name}</span>
-                      {student.phoneLast4 ? (
-                        <span className="ts-grid-phone-tail">尾号 {student.phoneLast4}</span>
-                      ) : null}
-                    </strong>
-                    <small>{student.present ? `${done}/${data.items.length}` : '没来'}</small>
-                  </th>
-                  {data.items.map((item) => {
-                    const row = results.get(`${student.userId}:${item.problemId}`);
-                    const status = row?.status ?? 'none';
-                    const solutionViewed =
-                      item.solutionViewedUserIds?.includes(student.userId) ?? false;
-                    const previouslyIncorrect =
-                      item.type === 'multipart' ? (row?.hasIncorrectAttempt ?? false) : undefined;
-                    const statusLabel = teachResultStatus(
-                      status,
-                      row?.attempts,
-                      solutionViewed,
-                      previouslyIncorrect,
-                    ).label;
-                    return (
-                      <td key={item.id}>
-                        <button
-                          type="button"
-                          className="ts-cell"
-                          aria-label={`${student.name} · ${item.title} · ${statusLabel}`}
-                          title={`${statusLabel}${row && row.attempts > 1 ? ` · ${row.attempts} 次` : ''}`}
-                          onClick={() => onOpenAnswer(student.userId, item.problemId)}
-                        >
-                          <Marble
-                            status={status}
-                            attempts={row?.attempts}
-                            solutionViewed={solutionViewed}
-                            previouslyIncorrect={previouslyIncorrect}
-                            size={24}
-                          />
-                        </button>
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
-          </tbody>
+          <SessionRows students={data.students} items={data.items} onOpenAnswer={onOpenAnswer} />
         </table>
       </div>
       {!data.items.length ? <p className="ts-grid-hint">还没有题，点「加题」。</p> : null}
@@ -917,6 +892,116 @@ function SessionGrid({
     </div>
   );
 }
+
+type OpenAnswer = (userId: string, problemId: string) => void;
+type GridCell = Pick<TeachSessionItem, 'id' | 'problemId' | 'title'> & {
+  status: TeachSessionItem['results'][number]['status'] | 'none';
+  attempts?: number;
+  solutionViewed: boolean;
+  previouslyIncorrect?: boolean;
+};
+
+// 列统计和作答时间不影响单元格。先按题建索引，再只把本行显示所需的数据交给 React。
+const SessionRows = memo(function SessionRows({
+  students,
+  items,
+  onOpenAnswer,
+}: Pick<TeachSession, 'students' | 'items'> & { onOpenAnswer: OpenAnswer }) {
+  const columns = items.map((item) => ({
+    item,
+    results: new Map(item.results.map((result) => [result.userId, result])),
+    viewed: new Set(item.solutionViewedUserIds),
+  }));
+  return (
+    <tbody>
+      {students.map(({ userId, name, phoneLast4, present }) => {
+        const cells = columns.map(({ item, results, viewed }): GridCell => {
+          const result = results.get(userId);
+          return {
+            id: item.id,
+            problemId: item.problemId,
+            title: item.title,
+            status: result?.status ?? 'none',
+            attempts: result?.attempts,
+            solutionViewed: viewed.has(userId),
+            previouslyIncorrect:
+              item.type === 'multipart' ? (result?.hasIncorrectAttempt ?? false) : undefined,
+          };
+        });
+        return (
+          <SessionRow
+            key={userId}
+            userId={userId}
+            name={name}
+            phoneLast4={phoneLast4}
+            present={present}
+            cells={cells}
+            onOpenAnswer={onOpenAnswer}
+          />
+        );
+      })}
+    </tbody>
+  );
+});
+
+type SessionRowProps = Pick<
+  TeachSession['students'][number],
+  'userId' | 'name' | 'phoneLast4' | 'present'
+> & {
+  cells: GridCell[];
+  onOpenAnswer: OpenAnswer;
+};
+
+const SessionRow = memo(function SessionRow({
+  userId,
+  name,
+  phoneLast4,
+  present,
+  cells,
+  onOpenAnswer,
+}: SessionRowProps) {
+  const done = cells.filter((cell) => cell.status !== 'none').length;
+  return (
+    <tr className={present ? undefined : 'is-absent'}>
+      <th className="ts-grid-name" scope="row">
+        <strong>
+          <span className="ts-grid-student-name">{name}</span>
+          {phoneLast4 ? <span className="ts-grid-phone-tail">尾号 {phoneLast4}</span> : null}
+        </strong>
+        <small>{present ? `${done}/${cells.length}` : '没来'}</small>
+      </th>
+      {cells.map(
+        ({ id, problemId, title, status, attempts, solutionViewed, previouslyIncorrect }) => {
+          const statusLabel = teachResultStatus(
+            status,
+            attempts,
+            solutionViewed,
+            previouslyIncorrect,
+          ).label;
+          return (
+            <td key={id}>
+              <button
+                type="button"
+                className="ts-cell"
+                aria-label={`${name} · ${title} · ${statusLabel}`}
+                title={`${statusLabel}${attempts && attempts > 1 ? ` · ${attempts} 次` : ''}`}
+                onClick={() => onOpenAnswer(userId, problemId)}
+              >
+                <Marble
+                  status={status}
+                  attempts={attempts}
+                  solutionViewed={solutionViewed}
+                  previouslyIncorrect={previouslyIncorrect}
+                  size={24}
+                />
+              </button>
+            </td>
+          );
+        },
+      )}
+    </tr>
+  );
+}, dequal);
 
 function ProblemStats({
   item,

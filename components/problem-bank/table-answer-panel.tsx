@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { highlightPython } from './code-answer-editor';
 import { ProblemRichText } from './problem-rich-text';
 import { CodeFileChips } from './code-files';
+import { TableExpressionWorkspace } from './table-expression-workspace';
 import { runPythonRowsInBrowser, type BrowserRowResult } from '@/lib/client/browser-python';
 import {
   tableAnswerColumns,
@@ -95,7 +96,8 @@ export function TableAnswerPanel({
           <code>{highlightPython(content.setupCode ?? '')}</code>
         </pre>
       ) : null}
-      {content.files?.length ? (
+      {content.expressionWorkspace ? <TableExpressionWorkspace content={content} /> : null}
+      {!content.expressionWorkspace && content.files?.length ? (
         <CodeFileChips files={content.files.map((file) => ({ ...file }))} locale={locale} />
       ) : null}
       <div

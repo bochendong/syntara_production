@@ -224,6 +224,13 @@ import {
 } from '../domain/learning-experiences';
 import type { StudentRecords } from './CourseFiles';
 import { WorkspaceDivider } from './WorkspaceDivider';
+import {
+  type courseSettingsRole,
+  type CourseLearningPreferences,
+  readCoursePreferences,
+  saveCoursePreferences,
+} from '../lib/course-preferences';
+import { CourseSettings } from './CourseSettings';
 import { CoursePreview, useCoursePreview } from './CoursePreview';
 import { AgentAccessPicker } from './AgentAccessPicker';
 import { LocalResourceViewer, type LocalResourceDocument } from './LocalResourceViewer';
@@ -845,6 +852,7 @@ type CourseWorkspaceProps = {
   studentRecords?: StudentRecords;
   accountId?: string | null;
   teacherAccount?: boolean;
+  settingsRole?: ReturnType<typeof courseSettingsRole>;
   chatHomeRef?: Ref<() => void>;
   onProblemBankVisibilityChange?: (visible: boolean) => void;
   initialDraft?: string;
@@ -2684,7 +2692,7 @@ function CourseToolsPanel({
                 <button
                   type="button"
                   className="tool-action-row course-avatar-picker-row"
-                  onClick={onOpenAvatarPicker}
+                  onClick={() => onOpenAvatarPicker()}
                   disabled={courseSettingsBusy}
                 >
                   <img
@@ -2774,6 +2782,7 @@ export function CourseWorkspace({
   studentRecords,
   accountId,
   teacherAccount,
+  settingsRole = 'student',
   chatHomeRef,
   onProblemBankVisibilityChange,
   initialDraft = '',
@@ -2894,6 +2903,14 @@ export function CourseWorkspace({
       // 存不了就只在这次打开里生效。
     }
   }, []);
+  const [preferences, setPreferences] = useState(() =>
+    readCoursePreferences(accountId ?? null, workspace.course.id),
+  );
+  const changePreferences = (next: CourseLearningPreferences) => {
+    saveCoursePreferences(accountId ?? null, workspace.course.id, next);
+    setPreferences(next);
+  };
+  const courseStrength = preferences.strength ?? phoneResponseStrength;
   const [librarySearchQuery, setLibrarySearchQuery] = useState('');
   const [librarySearchResults, setLibrarySearchResults] = useState<LocalCourseSearchResult[]>([]);
   const [librarySearchBusy, setLibrarySearchBusy] = useState(false);
@@ -2960,6 +2977,7 @@ export function CourseWorkspace({
   const preview = useCoursePreview(
     !compactLayout && !initialConversationId && !phonePage,
     currentCloud?.manage || currentCloud?.teacherHandoutsVisible,
+    wordScope,
   );
   const { openWorkspace, setExpanded: setWorkspaceExpanded } = preview;
   const studySession = useStudySession(selectedConversationId);
@@ -3095,7 +3113,7 @@ export function CourseWorkspace({
   const [courseAvatarIdDraft, setCourseAvatarIdDraft] = useState<string | null>(() =>
     readStoredCourseAvatarId(workspace.course.id),
   );
-  const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
+  const [avatarDialog, setAvatarDialog] = useState<'draft' | 'workspace' | null>(null);
   const [avatarPickerId, setAvatarPickerId] = useState<string | null>(() =>
     readStoredCourseAvatarId(workspace.course.id),
   );
@@ -3155,16 +3173,23 @@ export function CourseWorkspace({
     return COURSE_AVATAR_PRESETS.slice(start, start + avatarPageSize);
   }, [avatarPickerPage]);
 
-  const openAvatarPicker = useCallback(() => {
-    setAvatarPickerId(courseAvatarIdDraft || readStoredCourseAvatarId(workspace.course.id));
-    setAvatarPickerPage(0);
-    setAvatarDialogOpen(true);
-  }, [courseAvatarIdDraft, workspace.course.id]);
+  const openAvatarPicker = useCallback(
+    (mode: 'draft' | 'workspace' = 'draft') => {
+      setAvatarPickerId(
+        mode === 'workspace' ? readStoredCourseAvatarId(workspace.course.id) : courseAvatarIdDraft,
+      );
+      setAvatarPickerPage(0);
+      setAvatarDialog(mode);
+    },
+    [courseAvatarIdDraft, workspace.course.id],
+  );
 
   const confirmAvatarPicker = useCallback(() => {
+    if (avatarDialog === 'workspace')
+      writeStoredCourseAvatarId(workspace.course.id, avatarPickerId);
     setCourseAvatarIdDraft(avatarPickerId);
-    setAvatarDialogOpen(false);
-  }, [avatarPickerId]);
+    setAvatarDialog(null);
+  }, [avatarPickerId, avatarDialog, workspace.course.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -5282,7 +5307,7 @@ export function CourseWorkspace({
                 : context,
           },
           {
-            responseStrength: phoneResponseStrength,
+            responseStrength: courseStrength,
             model: aiModel,
             practiceSource: turn?.practice
               ? currentSource?.kind === 'problem'
@@ -5460,7 +5485,7 @@ export function CourseWorkspace({
       messages,
       onWorkspaceChanged,
       phoneLayout,
-      phoneResponseStrength,
+      courseStrength,
       platformAiAccess.message,
       selectedConversationId,
       workspace,
@@ -5726,7 +5751,13 @@ export function CourseWorkspace({
   // 安卓返回键：依次关掉最上层的确认框、阅读器、课堂、二级页面和抽屉。
   useBackDismiss(scheduleDialogOpen, closeScheduleEditor, 20);
   useBackDismiss(Boolean(conversationToDelete), () => setConversationToDelete(null));
-  useBackDismiss(previewOpen, preview.hide);
+  useBackDismiss(
+    previewOpen,
+    preview.folder === '设置' && !preview.active && !preview.practice
+      ? (preview.back ?? preview.hide)
+      : preview.hide,
+  );
+  useBackDismiss(!!avatarDialog, () => setAvatarDialog(null), 50);
   useBackDismiss(Boolean(resource), () => setResource(null));
   useBackDismiss(Boolean(activeMiniLecture), () => setActiveMiniLecture(null));
   useBackDismiss(Boolean(phonePage), closePhonePage);
@@ -6585,6 +6616,22 @@ export function CourseWorkspace({
             window.setTimeout(() => composerTextareaRef.current?.focus({ preventScroll: true }), 0);
             return true;
           }}
+          courseSettings={
+            <CourseSettings
+              course={workspace.course}
+              role={settingsRole}
+              preferences={preferences}
+              defaultStrength={phoneResponseStrength}
+              onPreferences={changePreferences}
+              summary={courses.find((course) => course.id === workspace.course.id)}
+              meta={courseMeta[workspace.course.id]}
+              preview={preview}
+              agentAccess={agentAccess}
+              onAgentAccess={setAgentAccess}
+              onAvatar={() => openAvatarPicker('workspace')}
+              onWorkspaceChanged={onWorkspaceChanged}
+            />
+          }
           problemBank={
             <ProblemBankPage
               {...bankProps}
@@ -6995,12 +7042,12 @@ export function CourseWorkspace({
         </NativeWorkspaceDialog>
       ) : null}
 
-      {avatarDialogOpen ? (
+      {avatarDialog ? (
         <div className="native-dialog-layer">
           <button
             type="button"
             className="native-dialog-backdrop"
-            onClick={() => setAvatarDialogOpen(false)}
+            onClick={() => setAvatarDialog(null)}
             aria-label="关闭头像选择"
           />
           <section
@@ -7017,14 +7064,16 @@ export function CourseWorkspace({
               <button
                 type="button"
                 className="round-ghost-button"
-                onClick={() => setAvatarDialogOpen(false)}
+                onClick={() => setAvatarDialog(null)}
                 aria-label="关闭"
               >
                 <X size={17} />
               </button>
             </header>
             <p className="native-avatar-dialog-copy">
-              选择一张头像后确认；仍需在侧边栏点击保存才会写入本机。
+              {avatarDialog === 'workspace'
+                ? '确认后仅更改这门课在本机的头像。'
+                : '确认后请在课程设置中点击保存。'}
             </p>
             <div className="native-avatar-preview-row">
               <div className="native-avatar-preview">
@@ -7100,7 +7149,7 @@ export function CourseWorkspace({
               <button
                 type="button"
                 className="secondary-button"
-                onClick={() => setAvatarDialogOpen(false)}
+                onClick={() => setAvatarDialog(null)}
               >
                 取消
               </button>

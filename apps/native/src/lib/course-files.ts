@@ -71,12 +71,13 @@ export type WorkspaceFolder =
   | (typeof bankFolders)[number]
   | HandoutFolder
   | '临时文件'
+  | '设置'
   | StudentFolder;
 export function studentFolder(id: WorkspaceFolder | null): id is StudentFolder {
   return id === '学生' || !!id?.startsWith('students:');
 }
 export function courseRootFolders(canBrowseStudents: boolean): WorkspaceFolder[] {
-  return [...workspaceFolders, ...(canBrowseStudents ? ['学生' as const] : []), '临时文件'];
+  return [...workspaceFolders, ...(canBrowseStudents ? ['学生' as const] : []), '临时文件', '设置'];
 }
 
 export function isLocalFolder(id: WorkspaceFolder | null): id is LocalFolderId {

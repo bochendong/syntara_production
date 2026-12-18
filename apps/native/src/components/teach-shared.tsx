@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { dequal } from 'dequal/lite';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { createTeachReader } from '../lib/teach-reader';
 import type { TeachAttemptStatus } from '../data/platform-api-client';
 import { marbleImages } from '../lib/learning-action-marbles';
 
@@ -99,30 +101,50 @@ export function clock(timestamp: number) {
   });
 }
 
-/** 读一次，之后静默刷新（页面在后台时不刷）。 */
-export function usePolled<T>(load: () => Promise<T>, intervalMs: number) {
-  const [data, setData] = useState<T | null>(null);
+// 自动刷新不排队。手动刷新或操作成功后，之前的读请求即使晚到也不能回写。
+export function usePolled<T>(
+  load: (() => Promise<T>) | null,
+  interval: number | ((data: T | null) => number),
+) {
+  const [data, updateData] = useState<T | null>(null);
   const [error, setError] = useState('');
-  // load 要是稳定的函数（模块函数或 useCallback），换了就重新读。
+  const reader = useRef<ReturnType<typeof createTeachReader> | null>(null);
+  const setData = useCallback((value: Parameters<typeof updateData>[0]) => {
+    reader.current?.invalidate();
+    updateData(value);
+  }, []);
   const reload = useCallback(async () => {
-    try {
-      setData(await load());
-      setError('');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '读取失败');
-    }
-  }, [load]);
+    await reader.current?.reload();
+  }, []);
+  const poll = useCallback(() => {
+    if (document.visibilityState === 'visible') reader.current?.poll();
+  }, []);
   useEffect(() => {
-    const first = window.setTimeout(() => void reload(), 0);
-    const timer = intervalMs
-      ? window.setInterval(() => {
-          if (document.visibilityState === 'visible') void reload();
-        }, intervalMs)
-      : 0;
+    if (!load) return;
+    const current = createTeachReader(
+      load,
+      (next) => {
+        updateData((prior) => (dequal(prior, next) ? prior : next));
+        setError('');
+      },
+      (cause) => setError(cause instanceof Error ? cause.message : '读取失败'),
+    );
+    reader.current = current;
+    const first = window.setTimeout(poll, 0);
+    document.addEventListener('visibilitychange', poll);
     return () => {
+      current.invalidate();
+      reader.current = null;
       window.clearTimeout(first);
-      if (timer) window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', poll);
     };
-  }, [intervalMs, reload]);
+  }, [load, poll]);
+
+  const intervalMs = typeof interval === 'function' ? interval(data) : interval;
+  useEffect(() => {
+    if (!load || !intervalMs) return;
+    const timer = window.setInterval(poll, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [intervalMs, load, poll]);
   return { data, setData, error, setError, reload };
 }

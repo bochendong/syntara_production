@@ -59,11 +59,13 @@ export function CoursePreview({
   onQuote,
   study,
   problemBank,
+  courseSettings,
   syncEnabled = false,
   ...files
 }: CourseFilesProps & {
   syncEnabled?: boolean;
   problemBank: ReactNode;
+  courseSettings: ReactNode;
   study?: StudyOptions;
   agentAccess: WorkspaceAgentAccess;
   onRead: (note: LocalNotebook) => void;
@@ -95,7 +97,9 @@ export function CoursePreview({
       {/* Preserve the current list, scroll position and expanded records across file tabs.
           Re-entering the workspace also restarts its local document query. */}
       <Activity mode={active || preview.practice || !preview.shown ? 'hidden' : 'visible'}>
-        {inBank ? (
+        {preview.folder === '设置' ? (
+          courseSettings
+        ) : inBank ? (
           problemBank
         ) : studentFolder(preview.folder) && files.canBrowseStudents ? (
           <Suspense fallback={<p role="status">正在打开学生目录…</p>}>

@@ -309,6 +309,11 @@ export const notebookProblemPublicTableSchema = notebookProblemPublicBaseSchema.
   stem: z.string().trim().min(1).max(16000),
   /// 每行运行前先跑的共享代码（表格上方给的代码）
   setupCode: z.string().max(40000).optional(),
+  expressionWorkspace: z
+    .object({
+      placeholder: z.string().trim().min(1).max(160),
+    })
+    .optional(),
   files: z.array(notebookCodeFileSchema).max(8).optional(),
   columns: z.array(notebookTableColumnSchema).min(2).max(8),
   rows: z.array(notebookTableRowSchema).min(1).max(40),
@@ -545,7 +550,7 @@ export const notebookTableCellGradingSchema = z.object({
   /// output 按 print 输出比；python_value 解析成 Python 值比；run_check 把答案代入 check 运行；
   /// sexp 按 Racket/HtDP 表达式比（忽略空白、注释，[] 与 () 等价）
   matcher: z
-    .enum(['output', 'python_value', 'normalized_exact', 'run_check', 'sexp'])
+    .enum(['output', 'python_value', 'python_tokens', 'normalized_exact', 'run_check', 'sexp'])
     .default('output'),
   /// run_check：含 {answer} 的 Python 表达式，结果为 True 就算对
   check: z.string().max(4000).optional(),
@@ -632,6 +637,9 @@ const pythonIdentifier = z
   .max(80);
 const worksheetRulesSchema = z
   .object({
+    dataDesignFromReference: z.literal(true).optional(),
+    functionDesignFromReference: z.literal(true).optional(),
+    syntaxOnly: z.literal(true).optional(),
     functions: z.record(
       pythonIdentifier,
       z
@@ -691,6 +699,10 @@ export const notebookProblemSecretJudgeSchema = z.object({
   worksheetChecklist: worksheetRulesSchema.optional(),
   requiredWorksheetCheck: z.enum(['composition', 'helper_usage']).optional(),
   courseRubricSuite: z.string().max(80000).optional(),
+  courseRubricCriteria: z
+    .array(notebookCodeTestSchema.pick({ description: true, coursePoints: true }))
+    .max(24)
+    .optional(),
   /// Private reference helpers, added only after the student's locked ranges are validated.
   supportCode: z.string().max(40000).optional(),
   language: z.string().trim().min(1).max(40).default('python'),

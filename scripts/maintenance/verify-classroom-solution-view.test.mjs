@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
 import { createJiti } from 'jiti';
-const require = createRequire(import.meta.url);
+import { resolve } from 'node:path';
 const jiti = createJiti(import.meta.url, { alias: { '@': process.cwd() } });
 function load(path, mocks) {
+  const require = createRequire(resolve(path));
   const source = ts.transpileModule(readFileSync(path, 'utf8'), {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
@@ -261,6 +262,7 @@ test('teacher can load the whole lesson and only its public problems for practic
 });
 test('blue overrides answer colors, while unseen answers keep existing colors', () => {
   const ui = load('apps/native/src/components/teach-shared.tsx', {
+    '../lib/teach-reader': load('apps/native/src/lib/teach-reader.ts', {}),
     '../lib/learning-action-marbles': {
       marbleImages: {
         blue: 'blue',

@@ -6,6 +6,8 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useAuthStore } from '@/lib/store/auth';
+import { UsageTrendPanel } from '@/components/usage-trend';
+import type { UsageInterval, UsageTrend } from '@/lib/usage-trend';
 import { backendJson } from '@/lib/utils/backend-api';
 import { formatUsdLabel } from '@/lib/utils/credits';
 import { TokenUsageSpendChart } from './token-usage-spend-chart';
@@ -186,6 +188,13 @@ const LOCAL_DEMO_USAGE: ProfileUsageResponse = {
   pagination: { page: 1, pageSize: 8, totalCount: 2, totalPages: 1 },
 };
 
+async function loadTrend(interval: UsageInterval, offset: number) {
+  const { trend } = await backendJson<{ trend: UsageTrend }>(
+    `/api/profile/llm-usage?trend=${interval}&offset=${offset}`,
+  );
+  return trend;
+}
+
 function formatNumber(value: number) {
   return new Intl.NumberFormat('zh-CN').format(value);
 }
@@ -236,6 +245,7 @@ export function TokenUsageAccountPanel({
   );
   const [usageLoading, setUsageLoading] = useState(false);
   const [usageError, setUsageError] = useState<string | null>(null);
+  const [trendRevision, setTrendRevision] = useState(0);
   const [recordsPage, setRecordsPage] = useState(1);
   const modelRows = [...(usage?.modelBreakdown ?? [])].sort((a, b) => {
     const costDiff = (b.estimatedCostUsd ?? 0) - (a.estimatedCostUsd ?? 0);
@@ -278,6 +288,11 @@ export function TokenUsageAccountPanel({
     void loadUsage(1);
   }, [loadUsage]);
 
+  const refresh = () => {
+    setTrendRevision((value) => value + 1);
+    void loadUsage(recordsPage);
+  };
+
   const body = (
     <div className={variant === 'card' ? 'mt-4 space-y-3' : 'space-y-3'}>
       {!isLoggedIn ? (
@@ -299,7 +314,11 @@ export function TokenUsageAccountPanel({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2">
+      {!localDemo && usage?.databaseEnabled && (
+        <UsageTrendPanel title="我的用量趋势" load={loadTrend} revision={trendRevision} />
+      )}
+      <h3 className="pt-2 text-sm font-semibold">累计用量</h3>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         <div className="rounded-xl border bg-background/60 p-3">
           <div className="text-[11px] text-muted-foreground">总调用次数</div>
           <div className="mt-1 text-lg font-semibold">
@@ -342,7 +361,10 @@ export function TokenUsageAccountPanel({
         </p>
       </div>
 
-      <TokenUsageSpendChart data={usage?.spendChart} />
+      <details open={localDemo}>
+        <summary className="cursor-pointer py-2 text-sm font-medium">按模型查看累计花费</summary>
+        <TokenUsageSpendChart data={usage?.spendChart} />
+      </details>
 
       <Separator />
 
@@ -502,9 +524,9 @@ export function TokenUsageAccountPanel({
       <>
         <div className="mb-2 flex flex-col items-end gap-1 sm:flex-row sm:items-start sm:justify-between">
           <p className="w-full text-left text-xs text-muted-foreground sm:order-first sm:max-w-[28rem]">
-            按当前账号统计模型调用、token 变化与实际扣费估算，已含 50% 平台加价
+            统计当前账号的模型调用和 Token 用量，成本按模型单价估算。
           </p>
-          <RefreshTokenButton loading={usageLoading} onClick={() => void loadUsage(recordsPage)} />
+          <RefreshTokenButton loading={usageLoading} onClick={refresh} />
         </div>
         {body}
       </>
@@ -517,10 +539,10 @@ export function TokenUsageAccountPanel({
         <div>
           <h2 className="text-base font-semibold text-foreground">Token 用量</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            按当前账号统计模型调用、token 变化与实际扣费估算，已含 50% 平台加价
+            统计当前账号的模型调用和 Token 用量，成本按模型单价估算。
           </p>
         </div>
-        <RefreshTokenButton loading={usageLoading} onClick={() => void loadUsage(recordsPage)} />
+        <RefreshTokenButton loading={usageLoading} onClick={refresh} />
       </div>
       {body}
     </Card>

@@ -1,3 +1,4 @@
+export const stagingPreview = import.meta.env?.VITE_SYNTARA_STAGING_PREVIEW === true;
 export const browserApp = import.meta.env?.VITE_SYNTARA_WEB_APP === '1';
 export const previewChat =
   import.meta.env?.DEV &&

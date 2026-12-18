@@ -75,6 +75,16 @@
   position: relative;
   min-width: 144px;
 }
+.native-table-answer[data-compact] :is(thead th, tbody td, tbody th) {
+  padding: 8px;
+}
+.native-table-answer[data-compact] .native-table-input-wrap {
+  min-width: 94px;
+}
+.native-table-answer[data-compact] textarea:not([data-kind='output']) {
+  min-height: 36px;
+  padding: 6px;
+}
 .native-table-answer textarea {
   display: block;
   box-sizing: border-box;

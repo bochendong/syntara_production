@@ -183,6 +183,7 @@ export function NativeCodePlayground({
   const visibleInputFiles = files.filter(
     (file) => file.role !== 'expected_output' && file.visible !== false,
   );
+  const ExpressionPanel = checklist ? 'details' : 'section';
   return (
     <>
       {visibleInputFiles.length ? (
@@ -207,10 +208,13 @@ export function NativeCodePlayground({
       )}
       {!onRunTests || onRunScript ? (
         <>
-          <section
-            aria-label="自己试"
+          <ExpressionPanel
+            aria-label={checklist ? 'Try an expression' : '自己试'}
             className={cn('native-code-playground space-y-2', className)}
           >
+            {checklist ? (
+              <summary className="cursor-pointer text-xs font-semibold">Try an expression</summary>
+            ) : null}
             {stdin !== undefined || /\binput\s*\(/.test(code) ? (
               <label className="block text-xs font-semibold text-slate-600">
                 模拟键盘输入 · 每行一次
@@ -325,7 +329,7 @@ export function NativeCodePlayground({
             >
               <Plus size={14} /> 添加测试
             </button>
-          </section>
+          </ExpressionPanel>
         </>
       ) : null}
       {onViewHiddenTests ? (

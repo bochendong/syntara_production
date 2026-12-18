@@ -1,7 +1,7 @@
 import { isValidPhotoAnswerUpload } from '../../../../lib/problem-bank/photo-answer';
 import type { PhotoAnswerImage } from './local-problem-grading';
 import { bankResetTimes, bankRoundStorageKey } from './problem-bank-round';
-import { accountStorageKey } from './browser-runtime';
+import { accountStorageKey, stagingPreview } from './browser-runtime';
 import type { LocalProblem, LocalProblemAttempt, LocalProblemProgress } from '../domain/models';
 import { SYNTARA_ARCHIVE_FORMAT, SYNTARA_ARCHIVE_VERSION, type SyntaraArchiveV1 } from './archive';
 import { isPlatformCourse } from './chat-sync';
@@ -306,6 +306,7 @@ export async function queueProblemAttempt(
   /** 从课堂入口提交时带上这节课；离线排队也不会丢。 */
   classSessionId?: string,
 ): Promise<void> {
+  if (stagingPreview) return;
   if (!(await isPlatformCourse(repository, courseId))) return;
   const baseUpload = uploadOf(attempt);
   if (!baseUpload || baseUpload.id.length < 8) return;
@@ -345,6 +346,7 @@ export async function queueProblemTestRun(
     feedback?: string;
   },
 ): Promise<void> {
+  if (stagingPreview) return;
   if (!(await isPlatformCourse(repository, input.courseId))) return;
   const upload: NativeProblemAttemptUpload = {
     id: `run_${crypto.randomUUID().replace(/-/g, '')}`,
@@ -365,6 +367,7 @@ export async function queueProblemTestRun(
 }
 
 async function flushProblemAttempts(repository: LocalRepository, courseId: string): Promise<void> {
+  if (stagingPreview) return;
   for (;;) {
     const pending = readJson<Outbox>(OUTBOX_KEY, {})[courseId] ?? [];
     if (!pending.length) return;

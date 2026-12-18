@@ -4,6 +4,8 @@ import {
   bankFolders,
   visibleBankFolders,
   courseQuestions,
+  courseRootFolders,
+  uploadDestination,
   copyFilename,
   documentFilename,
   folderTrail,
@@ -86,6 +88,19 @@ test('only course managers see the drafts folder and all bank folders have indep
     assert.equal(back.entries[back.index], '题库');
     assert.deepEqual(moveFolder(back, 1), opened);
   }
+});
+
+test('course settings is a root destination for both roles and never accepts files', () => {
+  for (const canBrowseStudents of [true, false]) {
+    assert.equal(courseRootFolders(canBrowseStudents).filter((name) => name === '设置').length, 1);
+  }
+  assert.equal(isNoteFolder('设置'), false);
+  assert.equal(uploadDestination('设置'), null);
+  assert.ok(!saveLocations([]).some(({ id }) => id === '设置'));
+  const opened = visitFolder({ entries: [null], index: 0 }, '设置');
+  const back = moveFolder(opened, -1);
+  assert.equal(back.entries[back.index], null);
+  assert.deepEqual(moveFolder(back, 1), opened);
 });
 
 test('back and forward keep the root and stop at either end', () => {

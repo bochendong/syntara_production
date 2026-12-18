@@ -32,7 +32,7 @@ export function TeacherUsageAppClient() {
       testId="teacher-usage-app"
       title="用量统计"
       eyebrow="AI USAGE"
-      description="通过每日聚合桶查看 Token 趋势；明细只读取最近 10 条生成记录。"
+      description="按日、周、月或年查看用量变化，了解各模型的成本和调用明细。"
       Icon={BarChart3}
       accentClassName="bg-gradient-to-br from-violet-400 via-violet-600 to-violet-900"
     >

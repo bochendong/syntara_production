@@ -17,13 +17,6 @@
   font-size: 13px;
 }
 
-@media (min-width: 1280px) {
-  .phone-large-head.tp-teaching-head,
-  .cp-management .phone-large-head.tp-head {
-    padding-left: 0;
-  }
-}
-
 /* 每门管理中的课程独立成卡。 */
 .tp-courses-heading {
   display: flex;

@@ -16,12 +16,14 @@ import './course-pages.css';
 export function PracticeOverlay({
   onClose,
   minimized,
+  animateMarble = true,
   onRestore,
   onDismiss,
   children,
 }: {
   onClose: () => void;
   minimized: boolean;
+  animateMarble?: boolean;
   onRestore: () => void;
   onDismiss: () => void;
   children: ReactNode;
@@ -176,7 +178,11 @@ export function PracticeOverlay({
             if (!didDrag.current || event.detail === 0) onRestore();
           }}
         >
-          <PracticeMarble active={minimized} />
+          {animateMarble ? (
+            <PracticeMarble active={minimized} />
+          ) : (
+            <span className="practice-marble-glass" aria-hidden style={{ animation: 'none' }} />
+          )}
         </button>
         <button
           type="button"

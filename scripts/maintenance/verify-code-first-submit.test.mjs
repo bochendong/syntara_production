@@ -49,7 +49,9 @@ function harness({
   const calls = { transactions: 0, progress: 0, jobs: 0, grades: 0, gamePoints: 0 };
   const rewarded = new Set();
   const tx = {
-    $executeRaw: async () => 1,
+    $executeRaw: async () => {
+      assert(inTransaction, 'The attempt lock is acquired inside the transaction');
+    },
     notebookProblemAttempt: {
       findFirst: async ({ where }) =>
         [...rows.values()].find(

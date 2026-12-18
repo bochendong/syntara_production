@@ -40,11 +40,68 @@ function InlineCodeSlots({
   segments,
 }: SlotProps & { segments: NonNullable<ReturnType<typeof parseCodeTemplate>> }) {
   const { values, update } = useCodeSlotDraft(template, value, onChange);
+  return (
+    <InlineCodeFields
+      values={values}
+      update={update}
+      disabled={disabled}
+      className={className}
+      locale={locale}
+      segments={segments}
+      lineCount={value.split('\n').length}
+    />
+  );
+}
+
+export function NativeInlineCodeBlanks({
+  template,
+  values,
+  onChange,
+  disabled,
+}: {
+  template: CodeSlotTemplate;
+  values: Record<string, string>;
+  onChange: (id: string, value: string) => void;
+  disabled?: boolean;
+}) {
+  const segments = useMemo(
+    () => parseCodeTemplate(template.template, template.slots) ?? [],
+    [template],
+  );
+  return (
+    <InlineCodeFields
+      values={values}
+      update={onChange}
+      disabled={disabled}
+      locale="en-US"
+      segments={segments}
+      lineCount={template.template.split('\n').length}
+    />
+  );
+}
+
+function InlineCodeFields({
+  values,
+  update,
+  disabled,
+  className,
+  locale,
+  segments,
+  lineCount,
+}: {
+  values: Record<string, string>;
+  update: (id: string, value: string) => void;
+  disabled?: boolean;
+  className?: string;
+  locale: SlotProps['locale'];
+  segments: NonNullable<ReturnType<typeof parseCodeTemplate>>;
+  lineCount: number;
+}) {
   const slots = segments.filter((part) => part.kind === 'slot');
   return (
     <div className={`native-slot-sheet ${className ?? ''}`}>
       <div className="native-slot-numbers" aria-hidden="true">
-        {value.split('\n').map((_, i) => (
+        {Array.from({ length: lineCount }, (_, i) => (
           <div key={i}>{i + 1}</div>
         ))}
       </div>
@@ -114,7 +171,9 @@ function BlockCodeSlots({ template, value, onChange, disabled, className, locale
         .filter((range) => !current.document.text.slice(range.start, range.end).trim())
         .map((range) => ({
           offset: range.end,
-          text: locale === 'zh-CN' ? '在这里写代码' : 'Write code here',
+          text:
+            template.slots.find((slot) => slot.id === range.id)?.placeholder ??
+            (locale === 'zh-CN' ? '在这里写代码' : 'Write code here'),
         }))}
       className={`native-unified-code ${className ?? ''}`}
       onChange={(text, caretAfterEdit) => {

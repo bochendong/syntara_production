@@ -25,6 +25,7 @@
     "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/plugin-opener": "^2.5.0",
     "@tauri-apps/plugin-sql": "^2.4.0",
+    "dequal": "^2.0.3",
     "dexie": "^4.2.1",
     "docx-preview": "0.3.7",
     "echarts": "^6.0.0",

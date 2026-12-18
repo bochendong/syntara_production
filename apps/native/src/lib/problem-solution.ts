@@ -1,6 +1,9 @@
 import { isCsc108TestDesign } from '../../../../lib/problem-bank/csc108-test-design';
 import type { LocalProblem } from '../domain/models';
 import { problemOptions } from '../data/local-problem-grading';
+import { inlinePythonBlanks } from '../../../../lib/problem-bank/fill-blank-presentation';
+import { assembleCodeFromSlots } from '../../../../lib/problem-bank/code-slots';
+import type { NotebookProblemPublicFillBlank } from '../../../../lib/problem-bank/schema';
 
 export type ProblemSolution = { answer: string; explanation: string; code: string };
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
@@ -94,13 +97,26 @@ export function problemSolution(
           ? item.acceptedAnswers.map(text).filter(Boolean)
           : [];
         return accepted.length
-          ? `**${text(item.rowId)} · ${text(item.colId)}**: ${accepted.join(' / ')}`
+          ? `**${text(item.rowId)} · ${text(item.colId)}**: ${accepted[0]}`
           : '';
       })
       .filter(Boolean)
       .join('\n\n');
   } else if (problem.type === 'fill_blank' && Array.isArray(grading.blanks)) {
     const content = problem.publicContent;
+    const inline = inlinePythonBlanks(content as unknown as NotebookProblemPublicFillBlank);
+    if (inline) {
+      const values = Object.fromEntries(
+        grading.blanks.map(({ id, acceptedAnswers }) => [id, acceptedAnswers?.[0] ?? '']),
+      );
+      if (inline.template.slots.every(({ id }) => values[id]?.trim())) {
+        return {
+          answer: '',
+          code: assembleCodeFromSlots(inline.template.template, inline.template.slots, values),
+          explanation,
+        };
+      }
+    }
     const blanks = Array.isArray(content.blanks) ? content.blanks : [];
     const pythonCodeReading =
       content.taskKind === 'code_reading' &&

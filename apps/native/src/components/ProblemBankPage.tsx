@@ -80,6 +80,7 @@ import type { BankComparison } from '../../../../lib/problem-bank/bank-compariso
 import { localizeProblem, type ProblemContentLanguage } from '../lib/problem-language';
 
 export type ProblemBankLaunch = {
+  preferredLanguage?: ProblemContentLanguage;
   language?: ProblemContentLanguage;
   problemIds: string[];
   initialProblemId: string;

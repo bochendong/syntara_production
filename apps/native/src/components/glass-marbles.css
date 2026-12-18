@@ -22,6 +22,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 课堂等全屏页面盖住聊天区时，让星图的 IntersectionObserver 暂停 WebGL 绘制。 */
+.app-chat-surface[inert] .memory-galaxy canvas {
+  display: none;
+}
+
 .galaxy-labels {
   position: absolute;
   inset: 0;

@@ -12,6 +12,7 @@ import {
 } from '../../../../../lib/problem-bank/table-problem';
 import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
 import { runPythonRowsInBrowser } from '../../../../../lib/client/browser-python';
+import { TableExpressionWorkspace } from '../../../../../components/problem-bank/table-expression-workspace';
 import './native-table-answer.css';
 
 const chineseOptions: Record<string, string> = {
@@ -33,6 +34,7 @@ export function NativeTableAnswer({
   results,
   disabled,
   locale,
+  reference = false,
 }: {
   content: NotebookProblemPublicTable;
   values: Record<string, string>;
@@ -40,6 +42,7 @@ export function NativeTableAnswer({
   results?: Array<{ key: string; correct: boolean }>;
   disabled?: boolean;
   locale: 'zh-CN' | 'en-US';
+  reference?: boolean;
 }) {
   const zh = locale === 'zh-CN';
   const [runs, setRuns] = useState<Record<string, string>>({});
@@ -66,8 +69,11 @@ export function NativeTableAnswer({
     }
   }
   return (
-    <div className="native-table-answer">
-      {tableSetupNeedsDisplay(content) && (
+    <div className="native-table-answer" data-compact={answerColumns.length > 2 || undefined}>
+      {content.expressionWorkspace && !reference ? (
+        <TableExpressionWorkspace content={content} />
+      ) : null}
+      {!reference && tableSetupNeedsDisplay(content) && (
         <pre className="native-table-setup">{highlightPython(content.setupCode ?? '')}</pre>
       )}
       <div className="native-table-scroll">
@@ -91,7 +97,7 @@ export function NativeTableAnswer({
                   <span className="native-table-row-label">
                     {/^(?:\d{1,2}|[a-z])$/i.test(row.id) ? row.id : index + 1}
                   </span>
-                  {results && content.runnable && (
+                  {!reference && results && content.runnable && (
                     <button
                       type="button"
                       onClick={() => void run(row.id)}
@@ -102,7 +108,7 @@ export function NativeTableAnswer({
                       <Play size={13} aria-hidden="true" />
                     </button>
                   )}
-                  {index > 0 && answerColumns.length > 1 && !disabled && (
+                  {!reference && index > 0 && answerColumns.length > 1 && !disabled && (
                     <button
                       type="button"
                       onClick={() =>
@@ -124,20 +130,31 @@ export function NativeTableAnswer({
                     </button>
                   )}
                 </th>
-                {content.columns.map((column) =>
-                  column.role === 'given' ? (
-                    <td key={column.id} className="native-table-given" data-kind={column.cellKind}>
-                      {column.cellKind === 'text' && row.cells[column.id]?.includes('`') ? (
-                        <ProblemRichText content={row.cells[column.id]} />
-                      ) : (
-                        <pre>
-                          {column.cellKind === 'code'
-                            ? highlightPython(row.cells[column.id] ?? '')
-                            : (row.cells[column.id] ?? '')}
-                        </pre>
-                      )}
-                    </td>
-                  ) : (
+                {content.columns.map((column) => {
+                  if (column.role === 'given' || reference) {
+                    const value =
+                      column.role === 'given'
+                        ? (row.cells[column.id] ?? '')
+                        : (values[tableCellKey(row.id, column.id)] ?? '');
+                    return (
+                      <td
+                        key={column.id}
+                        className="native-table-given"
+                        data-kind={column.cellKind}
+                      >
+                        {column.cellKind === 'text' && value.includes('`') ? (
+                          <ProblemRichText content={value} />
+                        ) : (
+                          <pre>
+                            {column.cellKind === 'code' || column.cellKind === 'python_value'
+                              ? highlightPython(value)
+                              : value}
+                          </pre>
+                        )}
+                      </td>
+                    );
+                  }
+                  return (
                     <td key={column.id} className="native-table-answer-cell">
                       <div className="native-table-input-wrap">
                         {content.answerOptions?.[tableCellKey(row.id, column.id)] ? (
@@ -219,8 +236,8 @@ export function NativeTableAnswer({
                         </span>
                       )}
                     </td>
-                  ),
-                )}
+                  );
+                })}
               </tr>
             ))}
           </tbody>
