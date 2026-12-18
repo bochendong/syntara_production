@@ -193,7 +193,7 @@ const { runNativeChat } = await load('features/native-ai/server/run-chat.ts', {
   '@/lib/chat/problem-prompt-images': url(
     'export const appendProblemImages=messages=>messages;export const problemPromptImages=()=>[];',
   ),
-  '@/lib/problem-bank/problem-coach': url('export const coachAllowsClassroom=()=>false;'),
+  './classroom': url('export function shouldSuggestClassroom(){throw Error("general chat");}'),
   '@/lib/server/resolve-model': url(
     `export const resolveModelFromHeaders=async()=>({model:{},providerId:'fixture',modelString:'fixture'});`,
   ),

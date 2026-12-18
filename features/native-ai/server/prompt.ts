@@ -1,10 +1,6 @@
 import { activityGuide } from './chat-activities';
 import { AGENT_IDENTITY_RULE } from '@/lib/chat/agent-identity';
-import {
-  coachAllowsClassroom,
-  problemCoachInstruction,
-  problemCoachRules,
-} from '@/lib/problem-bank/problem-coach';
+import { problemCoachInstruction, problemCoachRules } from '@/lib/problem-bank/problem-coach';
 import {
   coachMethodSection,
   detectExplainSubject,
@@ -25,6 +21,31 @@ function problemExcerpt(excerpt: string): string {
 
 function section(title: string, lines: string[]): string {
   return lines.length ? `## ${title}\n${lines.join('\n')}` : '';
+}
+
+// 客户端已经按相关度排列题库。选题、回顾作答和相关追问保留全部细节。
+function needsPracticeDetails(input: NativeChatRequest): boolean {
+  if (input.images?.length || input.files?.length) return true;
+  const recent =
+    input.messages
+      ?.slice(-3)
+      .map((message) => message.text)
+      .join('\n') ?? '';
+  const lower = recent.toLowerCase();
+  const mentions = (item: { title: string; id?: string; problemId?: string }) => {
+    const id = item.id ?? item.problemId;
+    return (
+      (item.title.length > 1 && lower.includes(item.title.toLowerCase())) ||
+      (id && id.length > 1 && lower.includes(id.toLowerCase()))
+    );
+  };
+  if (input.context.problems.some(mentions) || input.context.attempts.some(mentions)) return true;
+  return (
+    !recent.trim() ||
+    /题|练习|作业|做过|作答|提交|批改|错因|反馈|复习|薄弱|成绩|进度|上次|之前|再来|换一|继续|推荐|挑几|考考|哪道|\b(?:practi[cs]e|exercises?|problems?|homework|assignments?|questions?|quizzes|quiz|attempts?|feedback|grades?|mistakes?|review|progress|another|more|previous|continue|recommend|pick|select|q\d+)\b/i.test(
+      recent,
+    )
+  );
 }
 
 /** 老师在「管理课程 → Agent 规则」里设的规则包；排在通用回答习惯之前。 */
@@ -123,8 +144,6 @@ export function buildNativeChatSystemPrompt(
   const english = course.language === 'en-US';
   const phone = surface === 'phone';
   const coach = context.problemCoach;
-  // 讲题课堂会把解法讲透，所以只在「完整解答」和自由追问时给，提示/下一步/帮我看看不给。
-  const coachClassroom = coach ? coachAllowsClassroom(coach.move) : false;
   const practiceEnabled = !phone && !coach && context.problems.length > 0;
   const subject = detectExplainSubject({
     courseCode: course.code,
@@ -174,11 +193,6 @@ export function buildNativeChatSystemPrompt(
             ]
           : []),
         ...(writable ? ['- propose_calendar：只有学生主动要求安排日程时才用。'] : []),
-        ...(coachClassroom
-          ? [
-              '- suggest_classroom：把这道题做成一节带图、带语音的分步讲题课堂。解法有多个步骤、要看执行过程（trace、递归展开、代换、循环变量变化）、要画图（树、图、表格、几何、函数图像），或学生说没懂、想再听一遍时就用；简单一步的题、只问一个小点时不用。卡片只是一个可选按钮，拿不准时偏向用。',
-            ]
-          : []),
       ].join('\n')
     : [
         '## 工具',
@@ -193,14 +207,13 @@ export function buildNativeChatSystemPrompt(
               '- propose_calendar：学生要求安排、修改或删除日程时用。日期用 YYYY-MM-DD，相对日期按“今天”换算。',
             ]
           : []),
-        '- suggest_classroom：课堂是一节带图、带语音的分步小讲解，学生点卡片才会生成。这些情况主动用：讲一个概念、原理、算法、证明或推导的来龙去脉；讲一道题怎么做（讲题、拍题问怎么解）；内容是多步骤过程或执行过程（trace、递归展开、代换、算法每一步）；内容和图形、空间、结构有关（树、图、矩阵、几何、函数图像、电路）；学生说没懂、还是不懂、能不能再讲一遍；或学生直接要课堂、幻灯片、图解。一句话就能答完的事实问题、闲聊、日程和记忆类请求不用。卡片只是一个可选按钮，拿不准时偏向用。',
         ...(input.supportsActivities
           ? [
               '- 学生明确要求聊天内专项活动时优先按下文 activity 格式回答，以下题库工具要求仅用于题库练习。',
             ]
           : []),
         quiz
-          ? '- 学生要求新出交互小测时，直接按聊天内交互小测格式出原创题，不使用 select_practice 或 suggest_classroom，也不改写题库。'
+          ? '- 学生要求新出交互小测时，直接按聊天内交互小测格式出原创题，不使用 select_practice，也不改写题库。'
           : practiceEnabled
             ? '- select_practice：学生想练题时，只从下方题库列表里挑真实题号，不要编题。不要选状态是已通过 / 已完成 / 做过的题，除非学生要求重做；没有合适的新题就直说。'
             : '- 这台设备不提供题库：学生想练题时，可以在回答里出一两道口头小题，或建议到 iPad/电脑上做题库。',
@@ -289,28 +302,32 @@ export function buildNativeChatSystemPrompt(
         `- ${event.date} ${event.title}（${event.kind}${event.status && event.status !== 'active' ? `，${event.status}` : ''}，id=${event.id}）`,
     ),
   );
+  const fullDetails = needsPracticeDetails(input);
+  const focusedId = coach?.problemId ?? context.focusProblem?.id;
   const attempts = section(
     '最近做题',
-    context.attempts.map(
-      (attempt) =>
-        `- ${attempt.title}（${attempt.status}）${attempt.answer ? ` 学生答：${attempt.answer}` : ''}${
-          attempt.feedback ? ` 反馈：${attempt.feedback}` : ''
-        }`,
-    ),
+    context.attempts.map((attempt, index) => {
+      const status = `- ${attempt.title}（${attempt.status}）`;
+      if (!fullDetails && index >= 2 && attempt.problemId !== focusedId) return status;
+      return (
+        status +
+        (attempt.answer ? ` 学生答：${attempt.answer}` : '') +
+        (attempt.feedback ? ` 反馈：${attempt.feedback}` : '')
+      );
+    }),
   );
   const problems = practiceEnabled
     ? section(
         '题库（可选题）',
-        context.problems.map(
-          (problem) =>
-            `- id=${problem.id} ${problem.title}${problem.tags.length ? ` [${problem.tags.join(', ')}]` : ''}${
-              problem.difficulty ? ` 难度:${problem.difficulty}` : ''
-            }${problem.status ? ` 状态:${problem.status}` : ''}${
-              problem.excerpt && problemExcerpt(problem.excerpt)
-                ? `\n  摘要：${problemExcerpt(problem.excerpt)}`
-                : ''
-            }`,
-        ),
+        context.problems.map((problem, index) => {
+          const title = `- id=${problem.id} ${problem.title}`;
+          const status = problem.status ? ` 状态:${problem.status}` : '';
+          if (!fullDetails && index >= 3 && problem.id !== focusedId) return title + status;
+          const tags = problem.tags.length ? ` [${problem.tags.join(', ')}]` : '';
+          const difficulty = problem.difficulty ? ` 难度:${problem.difficulty}` : '';
+          const stem = problem.excerpt && problemExcerpt(problem.excerpt);
+          return title + tags + difficulty + status + (stem ? `\n  摘要：${stem}` : '');
+        }),
       )
     : '';
 
