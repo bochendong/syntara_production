@@ -10,6 +10,7 @@ import {
   documentFilename,
   folderTrail,
   handoutFolder,
+  handoutCreationTargets,
   visibleHandoutFolders,
   courseSharingHint,
   saveLocations,
@@ -26,6 +27,18 @@ import {
   studentAnswers,
   splitCourseNotebooks,
 } from '../../apps/native/src/lib/course-files.ts';
+
+test('new Word handouts target their folder and never grant write access to readers', () => {
+  const all = ['学生讲义', '老师讲义', '草稿'];
+  assert.deepEqual(handoutCreationTargets('讲义', true), all);
+  for (const folder of all) {
+    assert.deepEqual(handoutCreationTargets(folder, true), [folder]);
+    assert.deepEqual(handoutCreationTargets(folder, false), []);
+  }
+  assert.deepEqual(handoutCreationTargets('讲义', false), []);
+  for (const folder of [null, '笔记', '聊天', '题库草稿'])
+    assert.deepEqual(handoutCreationTargets(folder, true), []);
+});
 
 test('only joined sessions of this course, newest first, with the latest live record', () => {
   const older = { id: 'last', courseId: 'a', joined: true, startedAt: 1 };

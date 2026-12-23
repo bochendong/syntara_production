@@ -795,6 +795,20 @@
   justify-content: center;
   border-radius: 16px;
 }
+@container preview (min-width: 510px) {
+  .cf-pill button.cf-new-handout {
+    width: auto;
+    padding: 0 10px 0 7px;
+    gap: 4px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+@container preview (max-width: 509.99px) {
+  .cf-new-handout span {
+    display: none;
+  }
+}
 .cf-bar .cf-pill button[aria-pressed='true'] {
   background: #e9e9eb;
   color: #303137;

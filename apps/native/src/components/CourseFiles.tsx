@@ -60,6 +60,7 @@ import {
   type LocalFolder,
   folderTrail,
   handoutFolder,
+  handoutCreationTargets,
   visibleHandoutFolders,
   courseSharingHint,
   isHandoutFolder,
@@ -339,7 +340,31 @@ export function CourseFiles({
     icon: FolderUp,
     run: () => folderInput.current?.click(),
   };
-  const creation = noteFolder ? [...actions.create(folder), uploadDirectory] : [];
+  function newHandouts(location: WorkspaceFolder | null) {
+    return handoutCreationTargets(location, canManageHandouts).map((target) => ({
+      label: location === '讲义' ? '新建 Word 讲义到「' + target + '」' : '新建 Word 讲义',
+      icon: FilePlus2,
+      run: () => {
+        const names = new Set(
+          [
+            ...saved.filter((row) => row.folder === '讲义' && handoutFolder(row) === target),
+            ...preview.tabs.filter((tab) => tab.kind === 'doc' && tab.newHandout === target),
+          ].map((item) => item.name),
+        );
+        let name = '未命名讲义.docx';
+        for (let i = 2; names.has(name); i++) name = '未命名讲义 ' + i + '.docx';
+        preview.show({
+          kind: 'doc',
+          id: 'handout:' + crypto.randomUUID(),
+          name,
+          newHandout: target,
+          teacherHandout: target === '老师讲义',
+        });
+      },
+    }));
+  }
+  const creation = noteFolder ? [...actions.create(folder), uploadDirectory] : newHandouts(folder);
+  const directCreate = managing && creation.length === 1 ? creation[0] : undefined;
   async function upload(files: File[], directory = false, target = destination) {
     if (!target || !files.length || progress || (directory && !isNoteFolder(target))) return;
     setError('');
@@ -869,12 +894,14 @@ export function CourseFiles({
           <div className="cf-pill">
             <button
               type="button"
-              title="新建"
+              className={managing ? 'cf-new-handout' : undefined}
+              title={directCreate?.label ?? '新建'}
               aria-label="新建"
-              aria-haspopup="menu"
-              onClick={(event) => actions.open(event, creation)}
+              aria-haspopup={directCreate ? undefined : 'menu'}
+              onClick={directCreate ? directCreate.run : (event) => actions.open(event, creation)}
             >
               <Plus />
+              {managing && <span>新建</span>}
             </button>
           </div>
         )}
@@ -975,6 +1002,7 @@ export function CourseFiles({
                 key={name}
                 folderId={name}
                 {...actions.item(name, () => navigate(name), [
+                  ...newHandouts(name),
                   ...handoutActions.pasteActions(name),
                   ...(name === '老师讲义' && managing
                     ? [

@@ -27,6 +27,7 @@ import {
   type FolderHistory,
   type WorkspaceFolder,
   type CourseFolder,
+  type HandoutFolder,
   type LocalFolderId,
   type WorkspaceFileKind,
 } from '../lib/course-files';
@@ -40,6 +41,7 @@ export type Source = {
       kind: Extract<WorkspaceFileKind, 'doc' | 'ink' | 'slides'>;
       file?: File;
       initialFolder?: CourseFolder;
+      newHandout?: HandoutFolder;
     }
   | { kind: 'image'; src: string; thumbnail: string }
   | { kind: 'memory'; memoryId: string }
@@ -227,6 +229,14 @@ export function useCoursePreview(
     tabs,
     dirty,
     markDirty,
+    finishHandout: (id: string, target: HandoutFolder) => {
+      setTabs((items) =>
+        items.map((item) =>
+          item.kind === 'doc' && item.id === id ? { ...item, newHandout: undefined } : item,
+        ),
+      );
+      navigate(target);
+    },
     rename: (id: string, name: string) =>
       setTabs((items) => items.map((item) => (item.id === id ? { ...item, name } : item))),
     active,

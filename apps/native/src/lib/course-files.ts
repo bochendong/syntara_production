@@ -152,6 +152,15 @@ export function saveLocations(local: LocalFolder[]) {
 
 export type WorkspaceFileKind = 'doc' | 'ink' | 'slides' | 'pdf' | 'text' | 'image';
 
+export function handoutCreationTargets(
+  folder: WorkspaceFolder | null,
+  canManage: boolean,
+): readonly HandoutFolder[] {
+  if (!canManage) return [];
+  if (folder === '讲义') return handoutFolders;
+  return isHandoutFolder(folder) ? [folder] : [];
+}
+
 export function uploadDestination(folder: WorkspaceFolder | null, canManageHandouts = false) {
   if (isHandoutFolder(folder)) return canManageHandouts ? folder : null;
   return isNoteFolder(folder) ? folder : null;

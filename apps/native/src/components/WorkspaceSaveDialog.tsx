@@ -7,6 +7,7 @@ import {
   documentFilename,
   type WorkspaceFileKind,
   type CourseFolder,
+  type HandoutFolder,
 } from '../lib/course-files';
 
 export type WorkspaceEditorProps = {
@@ -18,6 +19,7 @@ export type WorkspaceEditorProps = {
   wordScope: string;
   courseName: string;
   initialFolder?: CourseFolder;
+  newHandout?: HandoutFolder;
   onSaved: (folder: CourseFolder) => void;
   active: boolean;
   dirty: boolean;
@@ -31,6 +33,7 @@ type Props = {
   id: string;
   course: string;
   initialName: string;
+  newHandout?: HandoutFolder;
   initialFolder?: CourseFolder;
   busy: boolean;
   error: string;
@@ -44,6 +47,7 @@ export default function WorkspaceSaveDialog({
   id,
   course,
   initialName,
+  newHandout,
   initialFolder,
   busy,
   error,
@@ -52,11 +56,13 @@ export default function WorkspaceSaveDialog({
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [label, setLabel] = useState(initialName);
-  const [draft, setDraft] = useState(false);
-  const [teacherHandout, setTeacherHandout] = useState(false);
+  const [draft, setDraft] = useState(newHandout === '草稿');
+  const [teacherHandout, setTeacherHandout] = useState(newHandout === '老师讲义');
   const [original, setOriginal] = useState<CourseFolder | null>(null);
-  const [folder, setFolder] = useState<CourseFolder | null>(null);
-  const [locations, setLocations] = useState(() => fileLocations([]));
+  const [folder, setFolder] = useState<CourseFolder | null>(newHandout ? '讲义' : null);
+  const [locations, setLocations] = useState<ReturnType<typeof fileLocations>>(() =>
+    newHandout ? [{ id: '讲义', name: newHandout }] : fileLocations([]),
+  );
   const labelFor = (id: CourseFolder) => locations.find((entry) => entry.id === id)?.name;
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -64,6 +70,7 @@ export default function WorkspaceSaveDialog({
     const node = dialog.current!;
     node.showModal();
     node.querySelector('input')?.select();
+    if (newHandout) return () => node.close();
     let active = true;
     Promise.all([workspaceLocation(scope, id), listWorkspaceFolders(scope)]).then(
       ([location, local]) => {
@@ -84,7 +91,7 @@ export default function WorkspaceSaveDialog({
       active = false;
       node.close();
     };
-  }, [scope, id, initialFolder]);
+  }, [scope, id, initialFolder, newHandout]);
 
   return (
     <dialog
@@ -148,10 +155,10 @@ export default function WorkspaceSaveDialog({
                 ? '正在读取保存位置…'
                 : folder === '讲义'
                   ? draft
-                    ? '保存后仍在「草稿」中，学生不可见。'
+                    ? '保存到「草稿」，学生不可见。'
                     : teacherHandout
-                      ? '保存后仍在「老师讲义」中，学生能否查看取决于文件夹设置。'
-                      : '这份讲义在「学生讲义」中。保存并同步后，学生将看到此次修改。'
+                      ? '保存到「老师讲义」，学生能否查看取决于文件夹设置。'
+                      : '保存到「学生讲义」并同步后，本课程学生可见。'
                   : original && original !== folder
                     ? '保存后将从「' + labelFor(original) + '」移到「' + labelFor(folder) + '」。'
                     : '文档先保存到本机，已登录的平台课程会同步。'}

@@ -94,6 +94,9 @@ export async function importWorkspaceFile(
   path: string[] = [],
   handout?: {
     canManage: boolean;
+    // A new editor tab already owns a unique id. Unlike uploads, two new
+    // documents may legitimately contain identical text or be empty.
+    newDocumentId?: string;
     destination?: HandoutFolder;
     templated?: boolean;
     activities?: string;
@@ -125,19 +128,30 @@ export async function importWorkspaceFile(
         }
       }
     }
-    for (const row of await files.where('scope').equals(scope).toArray()) {
-      if (folder === '讲义' && handoutFolder(row) !== destination) continue;
-      if (storedFolder(row) !== folder || (row.kind ?? 'doc') !== kind) continue;
-      if (row.byteLength !== undefined && row.byteLength !== bytes.byteLength) continue;
-      const existing = await content.get([scope, row.id]);
-      if (!existing) continue;
-      if (row.byteLength === undefined)
-        await files.update([scope, row.id], { byteLength: existing.bytes.byteLength });
-      if (existing.bytes.byteLength !== bytes.byteLength) continue;
-      const saved = new Uint8Array(existing.bytes);
-      if (saved.every((byte, index) => byte === incoming[index])) return false;
+    const newId = handout?.newDocumentId;
+    if (
+      newId !== undefined &&
+      (folder !== '讲义' ||
+        kind !== 'doc' ||
+        !handout?.destination ||
+        !newId.startsWith('handout:'))
+    )
+      throw new WorkspaceError('无效的讲义。');
+    if (!newId) {
+      for (const row of await files.where('scope').equals(scope).toArray()) {
+        if (folder === '讲义' && handoutFolder(row) !== destination) continue;
+        if (storedFolder(row) !== folder || (row.kind ?? 'doc') !== kind) continue;
+        if (row.byteLength !== undefined && row.byteLength !== bytes.byteLength) continue;
+        const existing = await content.get([scope, row.id]);
+        if (!existing) continue;
+        if (row.byteLength === undefined)
+          await files.update([scope, row.id], { byteLength: existing.bytes.byteLength });
+        if (existing.bytes.byteLength !== bytes.byteLength) continue;
+        const saved = new Uint8Array(existing.bytes);
+        if (saved.every((byte, index) => byte === incoming[index])) return false;
+      }
     }
-    const id = (folder === '讲义' ? 'handout:' : '') + crypto.randomUUID();
+    const id = newId ?? (folder === '讲义' ? 'handout:' : '') + crypto.randomUUID();
     await content.add({ scope, id, bytes });
     const savedAt = Date.now();
     await files.add({

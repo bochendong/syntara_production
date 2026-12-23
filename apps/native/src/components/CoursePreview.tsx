@@ -138,6 +138,7 @@ export function CoursePreview({
                   readOnly={tab.id.startsWith('handout:') && !files.canManageHandouts}
                   syncLabel={fileLabels?.get(tab.id)}
                   initialFolder={tab.initialFolder}
+                  newHandout={tab.newHandout}
                   {...(tab.kind === 'doc'
                     ? {
                         onOpenDocx: (file: File) =>
@@ -150,7 +151,10 @@ export function CoursePreview({
                           }),
                       }
                     : {})}
-                  onSaved={preview.navigate}
+                  onSaved={(folder) => {
+                    if (tab.newHandout) preview.finishHandout(tab.id, tab.newHandout);
+                    else preview.navigate(folder);
+                  }}
                   onBrowse={browse}
                   courseTitle={currentCourse.name}
                   active={preview.shown && active === tab.id}

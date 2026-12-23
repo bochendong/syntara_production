@@ -537,6 +537,31 @@ export function DocumentEditor(
         if (!workspace) return;
         const { id, wordScope, onRename, onSaved, onDirty } = workspace;
         const { name, folder } = destination;
+        if (workspace.newHandout) {
+          if (readOnly || folder !== '讲义') throw Error('没有新建讲义的权限。');
+          if (blob.size > MAX_CHAT_FILE_BYTES)
+            throw Error('讲义大小不能超过 10 MB，请缩小图片或导出副本。');
+          if (current !== version.current) throw Error('内容已变化，请重新保存。');
+          const created = await importWorkspaceFile(
+            wordScope,
+            new File([blob], name, {
+              type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            }),
+            '讲义',
+            'doc',
+            [],
+            {
+              canManage: !readOnly,
+              destination: workspace.newHandout,
+              newDocumentId: id,
+            },
+          );
+          if (!created) throw Error('未能新建讲义，请重新保存。');
+          onRename(id, name);
+          onDirty(id, false);
+          onSaved(folder);
+          return;
+        }
         const checked = lesson?.book.items.length
           ? await reconcileEdit(lesson, new File([blob], name, { type: lesson.file.type }))
           : undefined;
@@ -1170,6 +1195,7 @@ export function DocumentEditor(
           course={workspace.courseName}
           initialName={label}
           initialFolder={workspace.initialFolder}
+          newHandout={workspace.newHandout}
           busy={busy}
           error={saveError}
           onCancel={() => {
@@ -1183,7 +1209,7 @@ export function DocumentEditor(
 }
 
 export default function WordEditor(props: Props) {
-  return props.id.startsWith('handout:') ? (
+  return props.id.startsWith('handout:') && !props.newHandout ? (
     <HandoutEditor {...props} />
   ) : (
     <DocumentEditor {...props} />
