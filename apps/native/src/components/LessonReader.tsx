@@ -1,3 +1,4 @@
+import { WordPending } from './WordOpening';
 import { ensureWordFonts } from '../data/word-fonts';
 import {
   MessageSquareQuote,
@@ -462,7 +463,7 @@ export default function LessonReader({
           {paper ? (
             <Pages {...controls} notes={extra.notes} paper={paper} lesson={lesson} />
           ) : (
-            <p role="status">正在排版…</p>
+            <WordPending />
           )}
         </div>
       </PaperInk.Provider>

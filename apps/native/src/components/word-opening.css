@@ -1,0 +1,109 @@
+.word-surface {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  background: var(--chat-workspace-bg, #f4f5f7);
+}
+.word-pending {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.word-opening {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 180ms ease-out,
+    visibility 0s 180ms;
+}
+.cp-document[data-current='true'][data-side] .word-opening {
+  top: var(--split-height, 0px);
+}
+.word-surface:has(.word-pending) > .word-opening,
+.cp-library > .word-pending + .word-opening {
+  --word-motion: running;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 160ms ease-out 100ms;
+  @starting-style {
+    opacity: 0;
+  }
+}
+.cp-library:has(> .word-pending) {
+  position: relative;
+}
+.word-surface .word-canvas {
+  transition: opacity 180ms ease-out;
+}
+.word-surface .word-canvas:has(> .word-pending) {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+.cp-library > .word-opening {
+  background: var(--chat-workspace-bg, #f4f5f7);
+  pointer-events: auto;
+}
+.word-opening .file-visual {
+  width: 52px;
+  height: 52px;
+}
+.word-opening-name {
+  max-width: min(82%, 340px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font:
+    500 13px/20px system-ui,
+    sans-serif;
+  color: #495569;
+}
+.word-opening-track {
+  width: min(132px, 68%);
+  height: 3px;
+  border-radius: 3px;
+  background: #dce4f1;
+  overflow: hidden;
+}
+.word-opening-track::after {
+  display: block;
+  content: '';
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #3378ec 40% 60%, transparent);
+  animation: word-glide 1.35s cubic-bezier(0.4, 0, 0.25, 1) infinite;
+  animation-play-state: var(--word-motion, paused);
+}
+@keyframes word-glide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .word-opening-track::after {
+    animation: none;
+  }
+  .word-surface .word-canvas,
+  .word-surface:has(.word-pending) > .word-opening,
+  .word-surface > .word-opening,
+  .cp-library > .word-pending + .word-opening {
+    transition: none;
+  }
+}

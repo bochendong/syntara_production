@@ -9,11 +9,17 @@ export async function prepareWordFile(
   file: File,
   transform?: (xml: string) => string,
   prepareFonts?: (zip: JSZip) => Promise<boolean>,
+  signal?: AbortSignal,
 ) {
-  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  signal?.throwIfAborted();
+  const bytes = await file.arrayBuffer();
+  signal?.throwIfAborted();
+  const zip = await JSZip.loadAsync(bytes);
+  signal?.throwIfAborted();
   const part = zip.file('word/document.xml');
   if (!part) return file;
   const original = await part.async('string');
+  signal?.throwIfAborted();
   let xml = original;
   const root = /^\s*(?:<\?xml[^>]*>\s*)?(<w:document\s[^>]*>)/.exec(xml);
   if (root && !/\sxmlns:r\s*=/.test(root[1])) {
@@ -22,13 +28,16 @@ export async function prepareWordFile(
   }
   if (transform) xml = transform(xml);
   const changedFonts = await prepareFonts?.(zip);
+  signal?.throwIfAborted();
   const selectors = await headerWashouts(zip).catch(() => []);
+  signal?.throwIfAborted();
   if (xml === original && !changedFonts) {
     washouts.set(file, selectors);
     return file;
   }
   zip.file(part.name, xml);
   const data = await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
+  signal?.throwIfAborted();
   const prepared = new File([data], file.name, {
     type: file.type,
     lastModified: file.lastModified,

@@ -4,6 +4,8 @@ import folderIcon from '../assets/course-files/folder.png?url';
 import { workspaceLocation, listWorkspaceFolders } from '../data/workspace-files';
 import {
   fileLocations,
+  wordSaveLocations,
+  isHandoutFolder,
   documentFilename,
   type WorkspaceFileKind,
   type CourseFolder,
@@ -20,14 +22,23 @@ export type WorkspaceEditorProps = {
   courseName: string;
   initialFolder?: CourseFolder;
   newHandout?: HandoutFolder;
-  onSaved: (folder: CourseFolder) => void;
+  onSaved: (folder: CourseFolder, handout?: HandoutFolder) => void;
   active: boolean;
   dirty: boolean;
   onDirty: (id: string, dirty: boolean) => void;
   onRename: (id: string, name: string) => void;
 };
 
+export type SaveTarget = {
+  name: string;
+  folder: CourseFolder;
+  handout?: HandoutFolder;
+  copy?: boolean;
+};
+type Location = { id: CourseFolder | HandoutFolder; name: string };
 type Props = {
+  canManageHandouts?: boolean;
+  saveAs?: boolean;
   scope: string;
   kind?: WorkspaceFileKind;
   id: string;
@@ -38,11 +49,13 @@ type Props = {
   busy: boolean;
   error: string;
   onCancel: () => void;
-  onSave: (destination: { name: string; folder: CourseFolder }) => void;
+  onSave: (destination: SaveTarget) => void;
 };
 
 export default function WorkspaceSaveDialog({
   scope,
+  canManageHandouts,
+  saveAs,
   kind = 'doc',
   id,
   course,
@@ -56,32 +69,43 @@ export default function WorkspaceSaveDialog({
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [label, setLabel] = useState(initialName);
-  const [draft, setDraft] = useState(newHandout === '草稿');
-  const [teacherHandout, setTeacherHandout] = useState(newHandout === '老师讲义');
-  const [original, setOriginal] = useState<CourseFolder | null>(null);
-  const [folder, setFolder] = useState<CourseFolder | null>(newHandout ? '讲义' : null);
-  const [locations, setLocations] = useState<ReturnType<typeof fileLocations>>(() =>
-    newHandout ? [{ id: '讲义', name: newHandout }] : fileLocations([]),
-  );
-  const labelFor = (id: CourseFolder) => locations.find((entry) => entry.id === id)?.name;
+  const word = canManageHandouts !== undefined;
+  const [handout, setHandout] = useState<HandoutFolder>('学生讲义');
+  const [original, setOriginal] = useState<Location['id'] | null>(null);
+  const [folder, setFolder] = useState<Location['id'] | null>(null);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const labelFor = (id: Location['id']) => locations.find((entry) => entry.id === id)?.name;
+  const selected =
+    folder && isHandoutFolder(folder) ? folder : folder === '讲义' ? handout : undefined;
+  const copying = !!(word && saveAs && original);
+  const title = saveAs ? '另存为' : '保存到工作空间';
   const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     const node = dialog.current!;
     node.showModal();
     node.querySelector('input')?.select();
-    if (newHandout) return () => node.close();
+
     let active = true;
     Promise.all([workspaceLocation(scope, id), listWorkspaceFolders(scope)]).then(
       ([location, local]) => {
         if (!active) return;
+        const section = location?.draft
+          ? '草稿'
+          : location?.teacherHandout
+            ? '老师讲义'
+            : '学生讲义';
+        setHandout(section);
         const current = location?.folder ?? null;
-        setDraft(!!location?.draft);
-        setTeacherHandout(!!location?.teacherHandout);
-        setOriginal(current);
-        const entries = fileLocations(local, current);
+        const here = word && current === '讲义' ? section : current;
+        setOriginal(here);
+        const entries = word
+          ? wordSaveLocations(local, canManageHandouts)
+          : fileLocations(local, current);
         setLocations(entries);
-        setFolder(current ?? entries.find((entry) => entry.id === initialFolder)?.id ?? '笔记');
+        const preferred = here ?? newHandout ?? initialFolder;
+        setFolder(entries.find((entry) => entry.id === preferred)?.id ?? '笔记');
+        if (word && saveAs && current) setLabel(initialName.slice(0, 87) + ' 副本');
       },
       () => {
         if (active) setLoadFailed(true);
@@ -91,13 +115,13 @@ export default function WorkspaceSaveDialog({
       active = false;
       node.close();
     };
-  }, [scope, id, initialFolder, newHandout]);
+  }, [scope, id, initialFolder, newHandout, word, canManageHandouts, saveAs, initialName]);
 
   return (
     <dialog
       className="word-insert word-save"
       ref={dialog}
-      aria-label="保存到工作空间"
+      aria-label={title}
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) onCancel();
@@ -111,11 +135,17 @@ export default function WorkspaceSaveDialog({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (folder && !busy) onSave({ name: documentFilename(label, kind), folder });
+          if (folder && !busy && locations.some((item) => item.id === folder))
+            onSave({
+              name: documentFilename(label, kind),
+              folder: isHandoutFolder(folder) ? '讲义' : folder,
+              handout: word ? selected : undefined,
+              copy: copying,
+            });
         }}
       >
         <header>
-          <h3>保存到工作空间</h3>
+          <h3>{title}</h3>
         </header>
         <fieldset disabled={busy}>
           <div className="wsd-name">
@@ -153,15 +183,17 @@ export default function WorkspaceSaveDialog({
             <span role="status">
               {!folder
                 ? '正在读取保存位置…'
-                : folder === '讲义'
-                  ? draft
+                : selected
+                  ? selected === '草稿'
                     ? '保存到「草稿」，学生不可见。'
-                    : teacherHandout
+                    : selected === '老师讲义'
                       ? '保存到「老师讲义」，学生能否查看取决于文件夹设置。'
                       : '保存到「学生讲义」并同步后，本课程学生可见。'
-                  : original && original !== folder
-                    ? '保存后将从「' + labelFor(original) + '」移到「' + labelFor(folder) + '」。'
-                    : '文档先保存到本机，已登录的平台课程会同步。'}
+                  : copying
+                    ? '创建独立副本，原文件保持不变。'
+                    : original && original !== folder
+                      ? '保存后将从「' + labelFor(original) + '」移到「' + labelFor(folder) + '」。'
+                      : '文档先保存到本机，已登录的平台课程会同步。'}
             </span>
           )}
         </fieldset>

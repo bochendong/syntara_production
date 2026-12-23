@@ -6174,6 +6174,9 @@ select,
   --phone-header-height: calc(64px + env(safe-area-inset-top));
   --phone-composer-space: calc(128px + env(safe-area-inset-bottom));
   position: relative;
+}
+
+.course-workspace :is(.conversation-workspace, .chat-new-tab) {
   background:
     radial-gradient(120% 60% at 100% 0%, rgb(224 231 255 / 55%), transparent 60%),
     radial-gradient(90% 50% at 0% 100%, rgb(241 245 249 / 70%), transparent 60%), #fbfbfd;
@@ -6293,7 +6296,7 @@ select,
   pointer-events: auto;
 }
 
-.course-workspace .conversation-composer {
+.course-workspace :is(.conversation-composer, .cnt-search) {
   border: 1px solid rgb(255 255 255 / 75%);
   background: linear-gradient(135deg, rgb(255 255 255 / 82%), rgb(255 255 255 / 64%));
   box-shadow:

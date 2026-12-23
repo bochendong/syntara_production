@@ -345,3 +345,21 @@ test('only apply the Word washout preset to picture watermarks, not headers or f
   assert.equal(isWashedPicture('Logo', '19661f', '22938f'), false);
   assert.equal(isWashedPicture('PowerPlusWaterMarkObject2', '19661f', '22938f'), false);
 });
+
+test('Switching away during a DOCX read cancels obsolete preparation before XML and font work', async () => {
+  const { prepareWordFile } =
+    await import('../../apps/native/src/components/word-relationships.ts');
+  const controller = new AbortController();
+  let reads = 0;
+  const file = {
+    async arrayBuffer() {
+      reads++;
+      controller.abort();
+      return new ArrayBuffer(0);
+    },
+  };
+  const open = () => prepareWordFile(file, assert.fail, assert.fail, controller.signal);
+  await assert.rejects(open(), { name: 'AbortError' });
+  await assert.rejects(open(), { name: 'AbortError' });
+  assert.equal(reads, 1);
+});

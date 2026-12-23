@@ -8,14 +8,15 @@
   min-height: 0;
   min-width: 0;
   isolation: isolate;
-  background: #f4f5f7;
+  background: var(--chat-workspace-bg, #f4f5f7);
   --word-blue: #205bb8;
+  --wr-header-height: 32px;
+  --wr-command-height: 64px;
+  --wr-strip-height: calc(var(--wr-command-height) + 10px);
 }
 .word-ribbon {
   --wr-divider: 1px solid #d0d0d0;
-  --wr-command-height: 64px;
   --wr-command-icon: 32px;
-  --wr-strip-height: calc(var(--wr-command-height) + 10px);
   --wr-caption: 500 10px/12px -apple-system, 'PingFang SC', sans-serif;
   --wr-hover: #e6e6e6;
   --wr-down: #ccc;
@@ -23,8 +24,14 @@
   z-index: 3;
   flex: none;
   color: #292d33;
-  background: #f5f5f5;
-  padding: 0 8px;
+  background: transparent;
+  --wr-inset: 8px;
+  padding-inline: var(--wr-inset);
+}
+.word-ribbon > .wr-header {
+  margin-inline: calc(-1 * var(--wr-inset));
+  padding-inline: var(--wr-inset);
+  background: var(--chat-workspace-bg, #f5f5f5);
 }
 .word-ribbon[data-collapsed] > .wr-strip[data-tab] {
   display: none;
@@ -41,7 +48,7 @@
 }
 .wr-header {
   justify-content: space-between;
-  min-height: 32px;
+  min-height: var(--wr-header-height, 32px);
   min-width: 0;
 }
 .wr-tabs {
@@ -366,7 +373,8 @@
   margin-left: auto;
 }
 .word-canvas {
-  margin-top: 16px;
+  --word-page-gap: 16px;
+  margin-top: var(--word-page-gap);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -446,11 +454,6 @@
   font-size: 13px;
   overflow-wrap: anywhere;
   pointer-events: none;
-}
-.word-loading {
-  padding: 24px;
-  text-align: center;
-  color: #626878;
 }
 .word-insert {
   margin: auto;
@@ -720,6 +723,26 @@
   padding: 6px 16px;
 }
 @media screen {
+  /* Extend only the scroller behind the commands. Keep canvas coordinates
+     unchanged for editing overlays and let the first-page gap scroll away. */
+  .word-ribbon:has(> .wr-header) + .word-canvas {
+    --wr-overlap: var(--wr-strip-height);
+    --wr-page-inset: calc(var(--wr-overlap) + var(--word-page-gap));
+
+    .superdoc-wrapper {
+      margin-top: calc(-1 * var(--wr-page-inset));
+    }
+    .superdoc__sub-document {
+      padding-top: var(--wr-page-inset);
+      scroll-padding-top: var(--wr-page-inset);
+    }
+  }
+  .word-ribbon[data-collapsed] + .word-canvas {
+    --wr-overlap: 0px;
+  }
+  .cp-document[data-side][data-current='false'] .word-ribbon + .word-canvas {
+    --wr-overlap: max(0px, var(--split-height, 0px) - var(--wr-header-height));
+  }
   .word-pane .superdoc__sub-document {
     box-shadow: 0 2px 12px #15254314;
   }
@@ -835,7 +858,7 @@
 }
 @container preview (max-width: 535px) {
   .word-ribbon {
-    padding-inline: 4px;
+    --wr-inset: 4px;
   }
   .word-ribbon .wr-tabs button {
     min-width: 36px;
@@ -930,6 +953,14 @@
   margin-top: 6px;
   overflow-wrap: anywhere;
   font-weight: 600;
+}
+.word-save [role='radiogroup'] {
+  max-height: min(40vh, 310px);
+  overflow-y: auto;
+}
+.word-save .wsd-row:has(:focus-visible) {
+  outline: 2px solid var(--word-blue);
+  outline-offset: -2px;
 }
 .word-save .wsd-row {
   display: flex;

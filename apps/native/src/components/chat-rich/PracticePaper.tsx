@@ -1,4 +1,5 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { WordSurface } from '../WordOpening';
+import { lazy, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Keyboard, PenLine } from 'lucide-react';
 import { MAX_CHAT_IMAGES, type PendingChatImage } from '../../data/chat-images';
 import { wordFilename } from '../../lib/course-files';
@@ -234,7 +235,7 @@ export default function PracticePaper({
           }}
         />
       ) : (
-        <Suspense fallback={<p role="status">正在加载 Word 编辑器…</p>}>
+        <WordSurface name={wordFilename(title + ' · 第 ' + (index + 1) + ' 题')}>
           <PracticeWord
             active={active}
             tools={tools}
@@ -248,7 +249,7 @@ export default function PracticePaper({
             save={() => void flush()}
             draw={() => switchMode(true)}
           />
-        </Suspense>
+        </WordSurface>
       )}
       {full && <div className="paper-full">{prompt}</div>}
       <div className="paper-end">

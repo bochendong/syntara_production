@@ -36,12 +36,10 @@
 .cf-items .file-visual {
   width: 64px;
   height: 64px;
-  padding: 2px;
 }
 [data-view='list'] .cf-items .file-visual {
-  width: 32px;
-  height: 32px;
-  padding: 0;
+  width: 25px;
+  height: 25px;
 }
 .cp-tab .file-visual {
   width: 21px;

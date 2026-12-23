@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import JSZip from 'jszip';
 import {
   blankWordStyles,
+  loadWordMathFonts,
   wordDefaults,
   resolveWordFont,
 } from '../../apps/native/src/data/word-defaults.ts';
@@ -33,6 +34,34 @@ test('bundled Word template changes only default run typography, preserving head
   const rest = (xml) => xml.replace(/<w:rPrDefault>[\s\S]*?<\/w:rPrDefault>/, '');
   assert.equal(rest(updated), rest(original));
   assert.equal(blankWordStyles(updated), updated);
+});
+
+test('Word settles unused bundled math faces without touching other document fonts', async () => {
+  const loads = [];
+  function font(family, status = 'unloaded', fails = false) {
+    return {
+      family,
+      status,
+      async load() {
+        loads.push(family);
+        this.status = fails ? 'error' : 'loaded';
+        if (fails) throw new Error('missing optional face');
+        return this;
+      },
+    };
+  }
+  const faces = new Set([
+    font('KaTeX_AMS'),
+    font('"KaTeX_Main"', 'unloaded', true),
+    font('KaTeX_Math', 'loading'),
+    font('KaTeX_Size1', 'loaded'),
+    font('KaTeX_Size2', 'error'),
+    font('Noto Sans SC'),
+    font('Custom_KaTeX_Font'),
+  ]);
+  await loadWordMathFonts(faces);
+  await loadWordMathFonts(faces);
+  assert.deepEqual(loads, ['KaTeX_AMS', '"KaTeX_Main"']);
 });
 
 function canvas(hasYaHei) {

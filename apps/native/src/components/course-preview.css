@@ -72,26 +72,15 @@
 .course-workspace[data-preview='split'] > .learning-workspace {
   right: var(--preview-width);
 }
-/* The outer shell reserves the navigation rail as padding. Keep the editor
-   mounted while the preview occupies both columns of the chat shell. */
+/* Only standalone previews cover navigation. Desktop previews fill the shared content pane. */
 .syntara-native-shell.has-global-navigation:has(
-    > .app-chat-surface:not([inert]) .course-workspace[data-preview='full']
+    > .app-chat-surface:not([inert])
+      .course-workspace[data-preview='full']:not(.has-persistent-sidebar)
   ) {
   padding-left: 0;
 
   > .app-navigation-rail {
     display: none;
-  }
-}
-.course-workspace.persistent-chat-workspace:has(
-    > .persistent-chat-content > [data-preview='full']
-  ) {
-  > .workspace-sidebar-left {
-    display: none;
-  }
-
-  > .persistent-chat-content {
-    grid-column: 1 / -1;
   }
 }
 .course-workspace[data-preview='full'] > .workspace-sidebar-left,
@@ -100,6 +89,10 @@
 }
 .course-workspace[data-preview] > .course-preview {
   top: var(--workspace-titlebar-height, 0px);
+}
+/* A full preview fills its own pane, even when an outer chat split sets --preview-width. */
+.course-workspace[data-preview='split'] > .course-preview {
+  width: var(--preview-width);
 }
 .course-workspace[data-preview='full'] > .course-preview {
   border-left: 0;
@@ -110,7 +103,6 @@
   justify-self: end;
   gap: 8px;
 }
-.cp-trigger,
 .course-preview button:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)),
 .course-preview label:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)) {
   display: inline-flex;
@@ -123,19 +115,6 @@
   border: 0;
   padding: 0;
   font: inherit;
-}
-.cp-trigger {
-  width: 33px;
-  height: 33px;
-  border-radius: 50%;
-  color: #34373c;
-  background: #ffffffde;
-  border: 1px solid #16182110;
-  box-shadow: 0 2px 7px #1618210a;
-}
-.cp-trigger:hover,
-.cp-trigger[aria-expanded='true'] {
-  background: #ebebed;
 }
 .course-workspace:has(> .conversation-workspace .cp-trigger)
   .learning-workspace-bar:not(.is-compact) {
@@ -235,7 +214,7 @@
 .course-preview {
   position: absolute;
   inset: 0 0 0 auto;
-  width: var(--preview-width, 100%);
+  width: 100%;
   z-index: 34;
   display: flex;
   flex-direction: column;
@@ -259,8 +238,7 @@
   display: none;
 }
 .course-preview
-  svg:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *, .file-visual *)),
-.cp-trigger svg {
+  svg:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *, .file-visual *)) {
   stroke-width: 1.7;
   flex: none;
 }
@@ -282,7 +260,7 @@
 .course-preview :focus-visible:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)),
 .course-preview
   label:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)):focus-within,
-.cp-trigger:focus-visible {
+.phone-chat-header .phone-glass-button:focus-visible {
   outline: 2px solid #5073ac;
   outline-offset: -2px;
 }
@@ -324,6 +302,16 @@
   flex: none;
   border-radius: 8px;
 }
+.cp-view-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-left: var(--cp-line);
+  padding-left: 8px;
+}
+.course-preview .word-actions .cp-view-actions button {
+  padding-inline: 6px;
+}
 .cp-tabs .cp-hide {
   width: auto;
   padding: 0 7px 0 11px;
@@ -336,6 +324,9 @@
 }
 .cp-tabs .cp-hide:hover {
   background: #e7e8ea;
+}
+.course-preview .word-actions .cp-view-actions .cp-hide {
+  display: none;
 }
 .cp-spacer {
   flex: 1;
@@ -795,20 +786,6 @@
   justify-content: center;
   border-radius: 16px;
 }
-@container preview (min-width: 510px) {
-  .cf-pill button.cf-new-handout {
-    width: auto;
-    padding: 0 10px 0 7px;
-    gap: 4px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-}
-@container preview (max-width: 509.99px) {
-  .cf-new-handout span {
-    display: none;
-  }
-}
 .cf-bar .cf-pill button[aria-pressed='true'] {
   background: #e9e9eb;
   color: #303137;
@@ -921,12 +898,16 @@
 }
 .cf-items {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 5px 2px;
+  /* Finder's 112 pt pitch stays constant as columns wrap. */
+  --cf-cell: 110px;
+  grid-template-columns: repeat(auto-fill, min(100%, var(--cf-cell)));
+  gap: 2px;
   align-items: start;
 }
 .cf-items .cf-item,
 .cf-record summary {
+  display: flex;
+  align-items: center;
   flex-direction: column;
   position: relative;
   width: 100%;
@@ -942,6 +923,27 @@
   text-align: center;
   border-radius: 10px;
 }
+[data-view='grid'] .cf-items .cf-item,
+[data-view='grid'] .cf-record:not([open]) summary {
+  height: var(--cf-cell);
+  padding: 4px 4px 3px;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 16px;
+}
+[data-view='grid'] .cf-item .cf-label > span {
+  line-height: 16px;
+}
+[data-view='grid'] .cf-record:not([open]) .cf-label {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+[data-view='grid'] .cf-handout-folders .cf-label:has(small) > span,
+[data-view='grid'] .cf-item .cf-label:has(.cf-sync-pending) > span {
+  -webkit-line-clamp: 1;
+}
 .cf-items img,
 .cf-items .cf-label,
 .cf-item .cp-unsaved {
@@ -953,8 +955,38 @@
   object-fit: contain;
   flex: none;
 }
-.cf-items:not(.cf-folders) img {
+[data-view='grid'] .cf-items .cf-item:not([data-folder-id]) > img {
   padding: 3px;
+}
+.cf-create-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  margin: 3px;
+  border: 1.5px dashed #91b5ea;
+  border-radius: 11px;
+  background: #f7faff;
+  color: #316dd1;
+}
+.cf-items .cf-item .cf-create-icon svg {
+  width: 46%;
+  height: 46%;
+}
+.cf-item:is(:hover, :focus-visible) .cf-create-icon {
+  border-color: currentColor;
+  background: #eaf2ff;
+}
+[data-view='list'] .cf-create-icon {
+  width: 25px;
+  height: 25px;
+  margin: 0;
+  border-radius: 6px;
+}
+[data-view='list'] .cf-create-icon svg {
+  min-width: 15px;
+  min-height: 15px;
 }
 .cf-label {
   min-width: 0;
@@ -982,7 +1014,8 @@
   display: block;
   color: #9a540b;
   font-size: 11px;
-  line-height: 1.35;
+  line-height: 16px;
+  margin-top: 0;
 }
 [data-view='list'] .cf-item .cf-sync-pending {
   display: none;
@@ -1169,11 +1202,6 @@
   font-size: 11.5px;
   padding: 0 5px;
 }
-@container preview (min-width: 600px) {
-  .cf-items {
-    grid-template-columns: repeat(auto-fill, 110px);
-  }
-}
 @container preview (max-width: 449px) {
   .cf-bar {
     flex-wrap: wrap;
@@ -1186,27 +1214,16 @@
     box-shadow: none;
   }
 }
-@container preview (max-width: 419px) {
-  .cf-items {
-    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
-  }
-  .cf-folders {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .cf-cancel-ai {
   margin-inline-start: 12px;
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-[data-view='grid'] .cf-handout-folders {
-  grid-template-columns: repeat(3, minmax(0, 112px));
-  gap: 4px;
-}
 [data-view='grid'] .cf-handout-folders .cf-label small {
   display: block;
+  margin-top: 0;
+  line-height: 16px;
 }
 .cf-shared-folder {
   position: relative;
@@ -1214,16 +1231,13 @@
   flex: none;
   pointer-events: none;
 }
-[data-view='grid'] .cf-folders:not(.cf-handout-folders) .cf-item:has(small[data-hint]) {
-  padding-bottom: 25px;
-}
 [data-view='grid']
   .cf-folders:not(.cf-handout-folders)
   .cf-item:is(:hover, :focus-visible):not([data-menu-open])
   small[data-hint] {
   display: block;
   position: absolute;
-  bottom: 6px;
+  bottom: 3px;
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
@@ -1259,28 +1273,6 @@
   font-size: 13px;
   line-height: 2;
   text-align: center;
-}
-.cf-handout-empty .cf-draft-upload {
-  width: 100%;
-  min-height: 78px;
-  flex-wrap: wrap;
-  align-content: center;
-  padding: 10px;
-  border: 1px dashed #c2d1e5;
-  border-radius: 12px;
-  background: #f8faff;
-  color: #286ac3;
-  line-height: 1.4;
-  row-gap: 4px;
-}
-.cf-handout-empty .cf-draft-upload:hover {
-  border-color: #77a7eb;
-  background: #eff6ff;
-}
-.cf-draft-upload small {
-  width: 100%;
-  color: #707b8c;
-  font-size: 12px;
 }
 .cf-readonly {
   display: inline-flex;

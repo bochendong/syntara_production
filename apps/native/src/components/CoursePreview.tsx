@@ -1,3 +1,4 @@
+import { WordSurface } from './WordOpening';
 import { useFileSyncLabels } from './useFileSyncLabels';
 import { workspaceDB } from '../data/workspace-files';
 import { temporaryDB } from '../data/chat-temporary-files';
@@ -37,7 +38,7 @@ import { ChatProblemPeek } from './problem-bank/ChatProblemPeek';
 import { refreshCourseLayers } from '../lib/course-layers';
 import { useMemoryLibrary, type MemoryLibrary } from './useMemoryLibrary';
 import { MemoryView } from './MemoryView';
-import { studentFolder } from '../lib/course-files';
+import { studentFolder, type HandoutFolder, type CourseFolder } from '../lib/course-files';
 import { CourseFiles, type CourseFilesProps } from './CourseFiles';
 import { WorkspaceFrame, type Source } from './WorkspaceFrame';
 import './course-preview.css';
@@ -79,56 +80,79 @@ export function CoursePreview({
   } = files;
   const course = currentCourse.courseCode || currentCourse.name;
   const { tabs, active, browse } = preview;
+  // Keep one warm tab in single-pane mode. In split mode the two visible
+  // editors consume the entire clean-document budget. Dirty tabs stay pinned.
+  const [recent, remember] = useState<string[]>([]);
+  const lastWord = tabs.find((t) => t.id === active && t.kind === 'doc')?.id;
+  if (lastWord && recent[0] !== lastWord)
+    remember([lastWord, ...recent.filter((id) => id !== lastWord)].slice(0, 2));
   const library = useMemoryLibrary(files);
   const fileLabels = useFileSyncLabels(workspaceDB, wordScope, syncEnabled && preview.shown);
   const chatLabels = useFileSyncLabels(
     temporaryDB,
     wordScope,
-    syncEnabled && preview.shown && !active,
+    syncEnabled && preview.shown && (!active || !!preview.split.picker),
   );
   const inBank = Boolean(preview.bankPage);
+  const browsing = (!active || !!preview.split.picker) && !preview.practice && preview.shown;
   useEffect(() => {
-    if (files.layered && preview.shown && !preview.practice && !active && !inBank) {
+    if (files.layered && browsing && !inBank) {
       void refreshCourseLayers(currentCourse.id).catch(() => undefined);
     }
-  }, [files.layered, currentCourse.id, preview.shown, preview.practice, active, inBank]);
+  }, [files.layered, currentCourse.id, browsing, inBank]);
   return (
     <WorkspaceFrame study={study} preview={preview} compact={compact} agentAccess={agentAccess}>
       {/* Preserve the current list, scroll position and expanded records across file tabs.
           Re-entering the workspace also restarts its local document query. */}
-      <Activity mode={active || preview.practice || !preview.shown ? 'hidden' : 'visible'}>
-        {preview.folder === '设置' ? (
-          courseSettings
-        ) : inBank ? (
-          problemBank
-        ) : studentFolder(preview.folder) && files.canBrowseStudents ? (
-          <Suspense fallback={<p role="status">正在打开学生目录…</p>}>
-            <StudentFiles
-              teacherOwner={files.teacherOwner}
-              key={wordScope}
-              chatFiles={files.chatFiles}
-              preview={preview}
-              folder={preview.folder}
-              courseId={currentCourse.id}
-              courseName={course}
+      <div className="ws-library" data-picker={preview.split.picker}>
+        <Activity mode={browsing ? 'visible' : 'hidden'}>
+          {preview.folder === '设置' ? (
+            courseSettings
+          ) : inBank ? (
+            problemBank
+          ) : studentFolder(preview.folder) && files.canBrowseStudents ? (
+            <Suspense fallback={<p role="status">正在打开学生目录…</p>}>
+              <StudentFiles
+                teacherOwner={files.teacherOwner}
+                key={wordScope}
+                chatFiles={files.chatFiles}
+                preview={preview}
+                folder={preview.folder}
+                courseId={currentCourse.id}
+                courseName={course}
+              />
+            </Suspense>
+          ) : (
+            <CourseFiles
+              {...files}
+              fileLabels={fileLabels}
+              chatLabels={chatLabels}
+              workspace={{ ...files.workspace, memories: library.memories }}
+              onDeleteMemory={library.remove}
             />
-          </Suspense>
-        ) : (
-          <CourseFiles
-            {...files}
-            fileLabels={fileLabels}
-            chatLabels={chatLabels}
-            workspace={{ ...files.workspace, memories: library.memories }}
-            onDeleteMemory={library.remove}
-          />
-        )}
-      </Activity>
+          )}
+        </Activity>
+      </div>
       {tabs.map((tab) => {
+        const pair = preview.split.visible;
+        const side = pair?.left === tab.id ? 'left' : pair?.right === tab.id ? 'right' : undefined;
+        const activate = () => {
+          if (side && active !== tab.id) preview.show(tab);
+        };
+        const Boundary = tab.kind === 'doc' ? WordSurface : Suspense;
         const Editor = tab.kind === 'ink' ? InkEditor : WordEditor;
         return (
-          <div className="cp-document" key={tab.id} hidden={tab.id !== active}>
+          <div
+            className="cp-document"
+            key={tab.id}
+            hidden={!side && tab.id !== active}
+            data-side={side}
+            data-current={active === tab.id}
+            onPointerDownCapture={activate}
+            onFocusCapture={activate}
+          >
             {tab.kind === 'doc' || tab.kind === 'ink' ? (
-              <Suspense fallback={<p role="status">正在加载编辑器…</p>}>
+              <Boundary name={tab.name} fallback={<p role="status">正在加载编辑器…</p>}>
                 <Editor
                   id={tab.id}
                   name={tab.name}
@@ -141,6 +165,28 @@ export function CoursePreview({
                   newHandout={tab.newHandout}
                   {...(tab.kind === 'doc'
                     ? {
+                        visible: preview.shown && (!!side || active === tab.id),
+                        quickReturn: preview.recentWord && active === tab.id,
+                        resident: preview.shown && (pair ? !!side : recent.includes(tab.id)),
+                        canManageHandouts: !!files.canManageHandouts,
+                        onSavedCopy: (
+                          id: string,
+                          file: File,
+                          folder: CourseFolder,
+                          handout?: HandoutFolder,
+                        ) =>
+                          preview.openSavedCopy(
+                            tab.id,
+                            {
+                              kind: 'doc',
+                              id,
+                              name: file.name,
+                              file,
+                              initialFolder: folder,
+                              teacherHandout: handout === '老师讲义',
+                            },
+                            handout ?? folder,
+                          ),
                         onOpenDocx: (file: File) =>
                           preview.show({
                             kind: 'doc',
@@ -151,8 +197,8 @@ export function CoursePreview({
                           }),
                       }
                     : {})}
-                  onSaved={(folder) => {
-                    if (tab.newHandout) preview.finishHandout(tab.id, tab.newHandout);
+                  onSaved={(folder, handout?: HandoutFolder) => {
+                    if (tab.newHandout) preview.finishHandout(tab.id, handout ?? tab.newHandout);
                     else preview.navigate(folder);
                   }}
                   onBrowse={browse}
@@ -163,7 +209,7 @@ export function CoursePreview({
                   onRename={preview.rename}
                   onQuote={onQuote}
                 />
-              </Suspense>
+              </Boundary>
             ) : (
               <DocumentView
                 active={preview.shown && active === tab.id}

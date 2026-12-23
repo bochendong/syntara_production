@@ -1,12 +1,11 @@
 import type { WorkspaceChat } from '../lib/use-chat-file-drop';
 import {
   CopyPlus,
-  FilePlus2,
   FolderInput,
   FolderPlus,
   History,
   Pencil,
-  NotebookPen,
+  FilePlus2,
   Trash2,
   X,
 } from 'lucide-react';
@@ -41,21 +40,14 @@ export function useCourseFileActions(
   canManageHandouts = false,
 ) {
   const { open, prompt, ...ui } = useFileMenu(chatFiles);
-  function newWord(initialFolder: CourseFolder = '笔记') {
-    preview.show({ kind: 'doc', id: crypto.randomUUID(), name: '未命名文档.docx', initialFolder });
-  }
-  function newInk(initialFolder: CourseFolder = '笔记') {
-    preview.show({
-      kind: 'ink',
-      id: crypto.randomUUID(),
-      name: documentFilename('', 'ink'),
-      initialFolder,
-    });
+  function newNote(initialFolder: CourseFolder) {
+    preview.show({ kind: 'doc', id: crypto.randomUUID(), name: '未命名笔记.docx', initialFolder });
   }
   function create(parent: WorkspaceFolder | null): FileAction[] {
     const location = parent;
     if (!isNoteFolder(location)) return [];
     return [
+      { label: '新建文件', icon: FilePlus2, run: () => newNote(location) },
       {
         label: '新建文件夹',
         icon: FolderPlus,
@@ -70,8 +62,6 @@ export function useCourseFileActions(
             },
           }),
       },
-      { label: '新建 Word 文档', icon: FilePlus2, run: () => newWord(location) },
-      { label: '新建手写笔记', icon: NotebookPen, run: () => newInk(location) },
     ];
   }
   function folderActions(folder: LocalFolder): FileAction[] {
@@ -236,7 +226,5 @@ export function useCourseFileActions(
     folderActions,
     documentActions,
     tabActions,
-    newWord,
-    newInk,
   };
 }

@@ -58,7 +58,8 @@ export function cropBackground(crop: CropRect) {
 }
 // V2 paints the entire bitmap into wp:extent, ignoring a:srcRect. Paint
 // the same source within that exact box, keeping hit testing and layout intact.
-function paint(img: HTMLImageElement, p: PictureProps) {
+type PicturePaint = Pick<PictureProps, 'crop' | 'transform'>;
+function paint(img: HTMLImageElement, p: PicturePaint) {
   const crop = { ...uncropped, ...p.crop };
   const cropped = Object.values(crop).some(Boolean);
   const transform = p.transform;
@@ -100,41 +101,71 @@ export async function readPicture(doc: WordDoc, el: HTMLElement): Promise<Pictur
 export function paintWordPictures(root: HTMLElement, instance: SuperDocInstance) {
   const api = instance.activeEditor?.doc?.images;
   if (!api) return;
-  let frame = 0,
-    epoch = 0;
+  // Virtual pages recreate drawings (including repeated headers). Keep only
+  // geometry for this document revision, never image bytes or detached nodes.
+  const geometry = new Map<string, Promise<PicturePaint>>();
+  let painted = new WeakMap<HTMLImageElement, string>();
+  let frame = 0;
   function schedule() {
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
-      const ticket = ++epoch;
+      const current = painted;
       for (const el of root.querySelectorAll<HTMLElement>(pictureSelector)) {
         const imageId = el.dataset.sdImageMutationId;
         const img = el instanceof HTMLImageElement ? el : el.querySelector('img');
-        if (!imageId || !img) continue;
-        void Promise.resolve(api?.get({ imageId }))
-          .then((result) => {
-            if (result && epoch === ticket && root.contains(img)) paint(img, result.properties);
+        if (!imageId || !img || current.get(img) === imageId) continue;
+        current.set(img, imageId);
+        let lookup = geometry.get(imageId);
+        if (!lookup) {
+          lookup = Promise.resolve().then(async () => {
+            const {
+              properties: { crop, transform },
+            } = await api!.get({ imageId });
+            return { crop, transform };
+          });
+          geometry.set(imageId, lookup);
+        }
+        void lookup
+          .then((props) => {
+            if (current === painted && current.get(img) === imageId && root.contains(img))
+              paint(img, props);
           })
           .catch(() => {
-            /* A removed drawing can outlive its model by one paint. */
+            if (geometry.get(imageId) === lookup) geometry.delete(imageId);
+            if (current.get(img) === imageId) current.delete(img);
           });
       }
     });
   }
-  const observer = new MutationObserver(schedule);
+  function invalidate() {
+    painted = new WeakMap();
+    geometry.clear();
+    schedule();
+  }
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      if (record.attributeName === 'src' && record.target instanceof HTMLImageElement)
+        painted.delete(record.target);
+      if (record.attributeName || record.addedNodes.length) schedule();
+    }
+  });
   observer.observe(root, {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ['src', 'data-sd-worker-dom-commit', 'data-sd-image-mutation-id'],
+    attributeFilter: ['src', 'data-sd-image-mutation-id'],
   });
-  root.addEventListener('word-picture-change', schedule);
+  const off = instance.ui.document.onChange(invalidate);
+  root.addEventListener('word-picture-change', invalidate);
   schedule();
   return () => {
-    epoch++;
+    off();
+    painted = new WeakMap();
+    geometry.clear();
     cancelAnimationFrame(frame);
     observer.disconnect();
-    root.removeEventListener('word-picture-change', schedule);
+    root.removeEventListener('word-picture-change', invalidate);
   };
 }
 

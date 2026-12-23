@@ -61,7 +61,6 @@ import {
   AlignRight,
   Bold,
   ChevronDown,
-  ChevronUp,
   Pilcrow,
   Paintbrush,
   Subscript,
@@ -127,7 +126,7 @@ import {
   removeEquation,
 } from './word-insert';
 
-const tabs = ['开始', '插入', '绘图', '布局', '视图'] as const;
+const tabs = ['开始', '文件', '插入', '绘图', '布局', '视图'] as const;
 export default function WordRibbon({
   canvas,
   headerHost,
@@ -141,6 +140,9 @@ export default function WordRibbon({
   promptBlocks,
   instance,
   actions,
+  renderSave,
+  fileActions,
+  viewActions,
   lesson,
   notice,
   changed,
@@ -152,6 +154,9 @@ export default function WordRibbon({
   promptBlocks?: RefObject<Set<string>>;
   instance: SuperDocInstance | null;
   actions: ReactNode;
+  renderSave?: (compact: boolean) => ReactNode;
+  fileActions?: ReactNode;
+  viewActions?: ReactNode;
   drawing?: ReactNode;
   writing: boolean;
   pasteHistory?: { action: 'undo' | 'redo'; run: (action: 'undo' | 'redo') => void };
@@ -1073,7 +1078,7 @@ export default function WordRibbon({
   }, [activeTab, headerHost]);
 
   const visibleTabs = [
-    ...tabs,
+    ...tabs.filter((name) => name !== '文件' || renderSave || fileActions),
     ...(table || formula?.anchor?.cell ? tableTabs : []),
     ...(formula ? ['公式' as const] : picture.selected ? ['图片格式' as const] : []),
   ];
@@ -1141,18 +1146,7 @@ export default function WordRibbon({
         {instance && <WordSearch instance={instance} canvas={canvas} replaceable={!promptBlocks} />}
         {tab === '插入' && !formula && lesson}
         {actions}
-        <WordRibbonTip
-          label={wordKeyLabel(expanded ? '收起 Word 工具栏' : '展开 Word 工具栏', 'ribbon')}
-        >
-          <button
-            type="button"
-            aria-label={expanded ? '收起 Word 工具栏' : '展开 Word 工具栏'}
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded ? <ChevronUp /> : <ChevronDown />}
-          </button>
-        </WordRibbonTip>
+        {viewActions}
       </div>
     </div>
   );
@@ -1741,6 +1735,12 @@ export default function WordRibbon({
               changed={changed}
             />
           )}
+          {tab === '文件' && (
+            <div className="wr-commands">
+              {renderSave?.(false)}
+              {fileActions}
+            </div>
+          )}
           {tab === '开始' && (
             <>
               <div className="wr-stack wr-history">
@@ -1748,7 +1748,10 @@ export default function WordRibbon({
                   {command('undo', '撤销', Undo2)}
                   {command('redo', '重做', Redo2)}
                 </div>
-                {command('copy-format', '格式刷', Paintbrush)}
+                <div className="wr-row">
+                  {command('copy-format', '格式刷', Paintbrush)}
+                  {renderSave?.(true)}
+                </div>
               </div>
               <div className="wr-stack wr-type">
                 <div className="wr-row wr-font">

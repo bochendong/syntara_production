@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  paintWordPictures,
   splitAtPicture,
   cropSize,
   cropBackground,
@@ -89,4 +90,109 @@ test('Word splits before an inline drawing, after a final picture and before tra
   }
   doc.images.move = () => ({ success: false, failure: { code: 'INVALID_TARGET' } });
   await assert.rejects(splitAtPicture(doc, item, false, false), /保留图片位置/);
+});
+
+test('Word drawing paint shares geometry across pages and forgets it on edit, undo and teardown', async (t) => {
+  const frames = new Map();
+  let frame = 0,
+    notify,
+    edited,
+    reads = 0;
+  class Image {
+    dataset = { sdImageMutationId: 'repeated' };
+    style = {};
+    src = 'photo.png';
+  }
+  const globals = {
+    HTMLImageElement: Image,
+    MutationObserver: class {
+      constructor(fn) {
+        notify = fn;
+      }
+      observe() {}
+      disconnect() {
+        notify = null;
+      }
+    },
+    requestAnimationFrame(fn) {
+      frames.set(++frame, fn);
+      return frame;
+    },
+    cancelAnimationFrame(id) {
+      frames.delete(id);
+    },
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { value, configurable: true });
+    t.after(() => {
+      if (previous) Object.defineProperty(globalThis, key, previous);
+      else delete globalThis[key];
+    });
+  }
+  const images = [new Image(), new Image()];
+  const root = Object.assign(new EventTarget(), {
+    querySelectorAll: () => images,
+    contains: (el) => images.includes(el),
+  });
+  let properties = { crop: { right: 20 }, transform: { rotation: 90 } };
+  const instance = {
+    activeEditor: {
+      doc: {
+        images: {
+          get() {
+            reads++;
+            return { properties };
+          },
+        },
+      },
+    },
+    ui: {
+      document: {
+        onChange(fn) {
+          edited = fn;
+          return () => {
+            edited = null;
+          };
+        },
+      },
+    },
+  };
+  async function paint() {
+    for (const [id, fn] of frames) {
+      frames.delete(id);
+      fn();
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  const stop = paintWordPictures(root, instance);
+  await paint();
+  assert.equal(reads, 1);
+  assert.equal(images[0].style.rotate, '90deg');
+  assert.equal(images[1].style.backgroundSize, '125% 100%');
+  images.push(new Image());
+  notify([{ addedNodes: [images[2]] }]);
+  await paint();
+  assert.equal(reads, 1);
+  assert.equal(images[2].style.rotate, '90deg');
+  images[2].src = 'update.png';
+  notify([{ attributeName: 'src', target: images[2] }]);
+  await paint();
+  assert.match(images[2].style.backgroundImage, /update.png/);
+  properties = {};
+  edited();
+  await paint();
+  assert.equal(reads, 2);
+  assert.equal(images[0].style.rotate, '');
+  assert.equal(images[0].style.objectPosition, '');
+  properties = { transform: { rotation: 180 } };
+  root.dispatchEvent(new Event('word-picture-change'));
+  await paint();
+  assert.equal(images[0].style.rotate, '180deg');
+  edited();
+  stop();
+  await paint();
+  assert.equal(reads, 3);
+  assert.equal(edited, null);
+  assert.equal(notify, null);
 });

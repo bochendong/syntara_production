@@ -1,4 +1,4 @@
-import { notoFont, wordFont, yaheiFont } from './word-defaults';
+import { loadWordMathFonts, notoFont, wordFont, yaheiFont } from './word-defaults';
 
 const sources = [
   { weight: '400', url: new URL('../assets/fonts/NotoSansSC-Regular.ttf', import.meta.url).href },
@@ -27,6 +27,9 @@ export function wordFontFiles() {
 // both weights together, including in the separate document used for print.
 const registrations = new WeakMap<Document, Promise<void>>();
 async function register(doc: Document) {
+  // Start alongside the document fonts. Math fonts are optional and must
+  // never block opening a document, even on an offline cache miss.
+  void loadWordMathFonts(doc.fonts);
   const fonts = await wordFontFiles();
   const names = wordFont === notoFont ? [notoFont, yaheiFont, '微软雅黑'] : [notoFont];
   const faces = await Promise.all(

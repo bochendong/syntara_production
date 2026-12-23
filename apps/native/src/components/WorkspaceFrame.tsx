@@ -1,3 +1,10 @@
+import { ChatSplitButton, useChatPane } from './ChatDesk';
+import { ChatSidebarToggle } from './ChatWorkspaceShell';
+import { useWordSplit, useSplitLayout } from './useWordSplit';
+import { Columns2, ArrowRightLeft, Link2 } from 'lucide-react';
+import './word-split.css';
+import { createPortal } from 'react-dom';
+import { WorkspaceHeaderHost } from './WorkspaceHeaderSlot';
 import {
   PracticeTab,
   StudyPanel,
@@ -7,8 +14,8 @@ import {
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode } from 'react';
 import {
   BookOpen,
+  Plus,
   ChevronRight,
-  ChevronDown,
   NotebookPen,
   FileQuestion,
   FolderOpen,
@@ -69,6 +76,12 @@ export function useCoursePreview(
   canReadTeacherHandouts = false,
   scope?: string,
 ) {
+  const pane = useChatPane();
+  const destination = pane?.startFiles ? pane.request : undefined;
+  const consume = pane?.consume;
+  const origin = pane?.key;
+  const courseId = pane?.courseId;
+  const beside = pane && !pane.startFiles ? pane.openBeside : undefined;
   const [dirty, setDirty] = useState<Set<string>>(() => new Set());
   const markDirty = useCallback((id: string, value: boolean) => {
     setDirty((previous) => {
@@ -95,15 +108,30 @@ export function useCoursePreview(
   const [shown, setShown] = useState(initiallyShown);
   const [expanded, setExpanded] = useState(false);
   const [practice, setPractice] = useState(false);
-  const show = useCallback((source: Source) => {
-    setPractice(false);
-    setTabs((items) => (items.some((item) => item.id === source.id) ? items : [...items, source]));
-    setActive(source.id);
-    setShown(true);
-  }, []);
+  const [request, requestTab] = useState<{ id: string } | null>(null);
+  const show = useCallback(
+    (source: Source) => {
+      if (beside && courseId && origin !== undefined) {
+        beside(origin, courseId, { source });
+        return;
+      }
+      requestTab({ id: source.id });
+      setPractice(false);
+      setTabs((items) =>
+        items.some((item) => item.id === source.id) ? items : [...items, source],
+      );
+      setActive(source.id);
+      setShown(true);
+    },
+    [beside, courseId, origin],
+  );
   // Local preview links can open only the bundled lesson, never an arbitrary file URL.
   useEffect(() => {
-    if (!import.meta.env.DEV || new URLSearchParams(location.search).get('example') !== 'word')
+    if (
+      !import.meta.env.DEV ||
+      (origin !== undefined && origin !== 0) ||
+      new URLSearchParams(location.search).get('example') !== 'word'
+    )
       return;
     let active = true;
     void wordExample().then(
@@ -117,7 +145,7 @@ export function useCoursePreview(
     return () => {
       active = false;
     };
-  }, [show]);
+  }, [show, origin]);
   const openNote = useCallback(
     ({ id, name, kind }: LocalNotebook) =>
       show({ id, name, kind: 'note', markdown: kind === 'markdown' }),
@@ -155,18 +183,18 @@ export function useCoursePreview(
     },
     [show],
   );
-  function hide() {
-    setShown(false);
-    setExpanded(false);
-  }
   function close(id: string) {
     if (dirty.has(id) && !window.confirm('文档还有未保存的修改。确定放弃并关闭吗？')) return;
     markDirty(id, false);
     const index = tabs.findIndex((tab) => tab.id === id);
     setTabs(allTabs.filter((tab) => tab.id !== id));
-    if (id === active) setActive(tabs[index + 1]?.id ?? tabs[index - 1]?.id ?? null);
+    if (id === active)
+      setActive(split.nextOnClose(id) ?? tabs[index + 1]?.id ?? tabs[index - 1]?.id ?? null);
   }
-  const [history, setHistory] = useState<FolderHistory>({ entries: [null], index: 0 });
+  const [history, setHistory] = useState<FolderHistory>(
+    () => pane?.history ?? { entries: [null], index: 0 },
+  );
+  const [fileBusy, setFileBusy] = useState(false);
   const viewKey = scope && 'syntara.workspace-view.v1:' + scope;
   const [fileView, changeFileView] = useState<'grid' | 'list'>(() => {
     try {
@@ -197,14 +225,43 @@ export function useCoursePreview(
     setActive(null);
     setShown(true);
   }, []);
-  const openWorkspace = useCallback(() => {
+  function hide() {
+    if (pane?.startFiles && pane.tabHeader) {
+      browse();
+      return;
+    }
+    setShown(false);
+    setExpanded(false);
+  }
+  // Apply a navigation request before painting the previous folder or document.
+  const [applied, setApplied] = useState<typeof destination>(undefined);
+  if (destination !== applied) {
+    setApplied(destination);
+    if (destination && 'source' in destination) show(destination.source);
+    else if (destination) {
+      navigate(destination.folder);
+      browse();
+    }
+  }
+  useLayoutEffect(() => {
+    if (destination && origin !== undefined) consume?.(origin, destination);
+  }, [consume, origin, destination]);
+  const resetFolders = useCallback(() => {
     setHistory({ entries: [null], index: 0 });
     setQuery('');
+  }, [setHistory, setQuery]);
+  const openWorkspace = useCallback(() => {
+    resetFolders();
     browse();
-  }, [browse]);
+  }, [browse, resetFolders]);
+  const split = useWordSplit(tabs, active, expanded, setExpanded, resetFolders, setActive, request);
   const folder = history.entries[history.index];
   return {
     folder,
+    history,
+    fileBusy,
+    setFileBusy,
+    recentWord: pane?.recentWord,
     practice,
     // Switching back to a practice tab keeps the current split or expanded view.
     showPractice: () => {
@@ -229,10 +286,20 @@ export function useCoursePreview(
     tabs,
     dirty,
     markDirty,
+    split,
+    openSavedCopy: (id: string, copy: Source, target: WorkspaceFolder) => {
+      split.replace(id, copy.id);
+      markDirty(id, false);
+      setTabs((items) => items.map((item) => (item.id === id ? copy : item)));
+      setActive((previous) => (previous === id ? copy.id : previous));
+      navigate(target);
+    },
     finishHandout: (id: string, target: HandoutFolder) => {
       setTabs((items) =>
         items.map((item) =>
-          item.kind === 'doc' && item.id === id ? { ...item, newHandout: undefined } : item,
+          item.kind === 'doc' && item.id === id
+            ? { ...item, newHandout: undefined, teacherHandout: target === '老师讲义' }
+            : item,
         ),
       );
       navigate(target);
@@ -272,28 +339,193 @@ export function WorkspaceFrame({
 }) {
   const { tabs, active, show, close, browse, expanded, setExpanded, hide } = preview;
   const current = tabs.find((tab) => tab.id === active);
+  const { split } = preview;
+  const pair = split.visible;
+  const grid = useSplitLayout(!!pair, !!pair?.right && split.linked, active);
+  const dragging = useRef<string | null>(null);
+  const [drop, setDrop] = useState<'left' | 'right' | null>(null);
+  const [menu, setMenu] = useState<string | null>(null);
   const tabBar = useRef<HTMLDivElement>(null);
+  const pane = useChatPane();
   useLayoutEffect(() => {
     if (!preview.shown) return;
     const selected = tabBar.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
     selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if ((selected && pair) || pane?.tabHeader) return;
     if (selected) selected.focus({ preventScroll: true });
     else if (!compact && !preview.practice)
       tabBar.current?.parentElement?.querySelector<HTMLInputElement>('input[type=search]')?.focus();
-  }, [active, preview.shown, compact, preview.folder, preview.practice]);
-  const expandLabel = expanded ? '恢复分屏' : '全屏预览';
+  }, [active, preview.shown, compact, preview.folder, preview.practice, pair, pane?.tabHeader]);
+  const expandLabel = expanded ? '恢复分屏' : '展开工作空间';
+  const [headerHost, setHeaderHost] = useState<HTMLDivElement | null>(null);
+  const dock = expanded && !study?.visible && current?.kind === 'doc';
+  function renderTab(tab: Source) {
+    return (
+      <div
+        key={tab.id}
+        className="cp-tab"
+        draggable={!compact && tab.kind === 'doc' && !!current}
+        onDragStart={(e) => {
+          dragging.current = tab.id;
+          e.dataTransfer.setData('application/x-syntara-tab', tab.id);
+          e.dataTransfer.effectAllowed = 'move';
+        }}
+        onDragEnd={() => {
+          dragging.current = null;
+          setDrop(null);
+        }}
+        onContextMenu={(e) => {
+          if (!compact && current?.kind === 'doc' && tab.kind === 'doc' && tab.id !== active) {
+            e.preventDefault();
+            setMenu(tab.id);
+          }
+        }}
+        data-visible={(pair && (pair.left === tab.id || pair.right === tab.id)) || undefined}
+        data-selected={tab.id === active}
+      >
+        <button
+          type="button"
+          title={tab.kind === 'problem' ? tab.title : tab.name}
+          aria-pressed={tab.id === active}
+          onClick={() => (pair && tab.kind === 'doc' ? split.activateTab(tab.id) : show(tab))}
+        >
+          {tab.kind === 'problem' ? (
+            <FileQuestion size={15} />
+          ) : tab.kind === 'note' ? (
+            tab.markdown ? (
+              <FileVisual kind="markdown" name={tab.name} />
+            ) : (
+              <BookOpen size={15} />
+            )
+          ) : tab.kind === 'ink' ? (
+            <NotebookPen className="cp-ink-icon" size={15} />
+          ) : (
+            <FileVisual
+              name={tab.name}
+              kind={tab.kind}
+              thumbnail={tab.kind === 'image' ? tab.thumbnail : undefined}
+            />
+          )}
+          <span>{tab.name}</span>
+          {preview.dirty.has(tab.id) && <i className="cp-unsaved" aria-label="未保存" />}
+        </button>
+        <button type="button" aria-label={'关闭 ' + tab.name} onClick={() => close(tab.id)}>
+          <X size={14} />
+        </button>
+      </div>
+    );
+  }
+  function add(side: 'left' | 'right') {
+    if (split.picker === side && (preview.folder || !pair?.right))
+      return (
+        <button
+          type="button"
+          className="ws-workspace-label"
+          title="返回工作空间根目录"
+          aria-label="返回工作空间根目录"
+          onClick={() => preview.navigate(null)}
+        >
+          <FolderOpen size={16} />
+          工作空间
+        </button>
+      );
+    const label = side === 'left' ? '在左侧打开文档' : '在右侧打开文档';
+    return (
+      <button
+        type="button"
+        className="ws-add"
+        title={label}
+        aria-label={label}
+        aria-pressed={split.picker === side}
+        onClick={() => {
+          if (split.picker === side) split.pick();
+          else split.pick(side);
+        }}
+      >
+        <Plus />
+      </button>
+    );
+  }
+  const controls = pane?.managed ? (
+    <>
+      {!pane.tabHeader && !active && (
+        <>
+          <button type="button" className="cd-new" onClick={() => pane.open(pane.courseId)}>
+            <Plus size={15} />
+            新聊天
+          </button>
+          <button type="button" className="cd-history" onClick={() => preview.navigate('聊天')}>
+            聊天记录
+          </button>
+        </>
+      )}
+      {!pane.tabHeader && <ChatSplitButton />}
+      {((!pane.tabHeader && !pane.split) || pane.hasChat) && (
+        <button
+          type="button"
+          className="cp-return-chat"
+          title="返回聊天"
+          aria-label="返回聊天"
+          onClick={hide}
+        >
+          <ChevronRight size={16} />
+        </button>
+      )}
+    </>
+  ) : (
+    <>
+      {!compact && current?.kind === 'doc' && (
+        <button
+          type="button"
+          title={pair ? '退出并排显示' : '并排显示'}
+          aria-label={pair ? '退出并排显示' : '并排显示'}
+          aria-pressed={!!pair}
+          className="ws-split-toggle"
+          onClick={() => (pair ? split.exit() : split.open())}
+        >
+          <Columns2 />
+        </button>
+      )}
+      {!compact && (
+        <button
+          type="button"
+          title={expandLabel}
+          aria-label={expandLabel}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            if (pair) split.exit();
+            setExpanded(!expanded);
+          }}
+        >
+          {expanded ? <Minimize2 /> : <Maximize2 />}
+        </button>
+      )}
+      <button type="button" className="cp-hide" title="收起" aria-label="收起" onClick={hide}>
+        <span>收起</span>
+        <ChevronRight size={14} aria-hidden />
+      </button>
+    </>
+  );
   return (
     <aside
       className="course-preview"
       data-expanded={expanded || undefined}
+      data-dual={pair ? 'true' : undefined}
+      style={
+        {
+          '--word-left': split.ratio + '%',
+          '--word-tab-start': split.ratio + 'cqw',
+        } as React.CSSProperties
+      }
       aria-label="资料预览"
-      hidden={!preview.shown}
+      hidden={!preview.shown && !(preview.recentWord && current?.kind === 'doc')}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented) {
           if (event.target instanceof Element && event.target.closest('dialog, [role="menu"]'))
             return;
           event.stopPropagation();
-          if (study?.visible) browse();
+          if (split.picker) split.pick();
+          else if (study?.visible) browse();
           else if (!active && preview.back) preview.back();
           else if (expanded) setExpanded(false);
           else hide();
@@ -301,6 +533,7 @@ export function WorkspaceFrame({
       }}
     >
       <div className="cp-tabs" ref={tabBar}>
+        {!pane?.tabHeader && (pane?.managed || expanded || compact) && <ChatSidebarToggle />}
         <button
           type="button"
           className="cp-workspace"
@@ -312,107 +545,68 @@ export function WorkspaceFrame({
           <FolderOpen size={16} />
           工作空间
         </button>
-        <div className="cp-strip">
-          {study && <PracticeTab study={study} browse={browse} />}
-          {tabs.map((tab) => {
-            return (
-              <div key={tab.id} className="cp-tab" data-selected={tab.id === active}>
-                <button
-                  type="button"
-                  title={tab.kind === 'problem' ? tab.title : tab.name}
-                  aria-pressed={tab.id === active}
-                  onClick={() => show(tab)}
-                >
-                  {tab.kind === 'problem' ? (
-                    <FileQuestion size={15} />
-                  ) : tab.kind === 'note' ? (
-                    tab.markdown ? (
-                      <FileVisual kind="markdown" name={tab.name} />
-                    ) : (
-                      <BookOpen size={15} />
-                    )
-                  ) : tab.kind === 'ink' ? (
-                    <NotebookPen className="cp-ink-icon" size={15} />
-                  ) : (
-                    <FileVisual
-                      name={tab.name}
-                      kind={tab.kind}
-                      thumbnail={tab.kind === 'image' ? tab.thumbnail : undefined}
-                    />
-                  )}
-                  <span>{tab.name}</span>
-                  {preview.dirty.has(tab.id) && <i className="cp-unsaved" aria-label="未保存" />}
-                </button>
-                <button type="button" aria-label={'关闭 ' + tab.name} onClick={() => close(tab.id)}>
-                  <X size={14} />
-                </button>
-              </div>
-            );
-          })}
+        <div className="ws-tab-group">
+          <div className="cp-strip">
+            {study && <PracticeTab study={study} browse={browse} />}
+            {tabs.filter((t) => split.side(t.id) === 'left').map(renderTab)}
+          </div>
+          {pair?.right && add('left')}
         </div>
-        <div className="cp-spacer" />
-        {study && <StudyToggle study={study} browse={browse} />}
-        {study && current && ['note', 'doc', 'ink', 'slides', 'problem'].includes(current.kind) && (
-          <label
-            className="study-source"
-            title={preview.dirty.has(current.id) ? '请先保存当前笔记' : '根据当前资料在聊天中出题'}
-          >
-            出题 <ChevronDown size={12} />
-            <select
-              value=""
-              aria-label="根据当前资料出题"
-              disabled={!study.onPractice || preview.dirty.has(current.id)}
-              onChange={(event) => {
-                if (event.target.value) study.onPractice?.(event.target.value);
-              }}
-            >
-              <option value="" disabled>
-                根据当前资料在聊天中练习
-              </option>
-              {[
-                '3 道互动选择题小测',
-                '一道填空题',
-                '一组记忆卡',
-                '一道预测输出题',
-                '一道找错行练习',
-                '一道分步推导题',
-                '一道顺序重排题',
-                '一道术语配对题',
-                '一道真值表练习',
-                '一张可编辑数据表',
-                '一张可调函数图像',
-                '一个栈或队列的动态演示',
-                '一个随机实验',
-                '一张知识图谱',
-                '一个可运行的 Python 示例',
-                '5 道手写练习题',
-                '一道手写答题',
-                '一道口头复述题',
-              ].map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-          </label>
+        {pair && (
+          <div className="ws-tab-group ws-right-tabs">
+            <div className="cp-strip">
+              {tabs.filter((t) => split.side(t.id) === 'right').map(renderTab)}
+            </div>
+            {add('right')}
+          </div>
         )}
-        {!compact && (
+        {pair?.right && (
+          <>
+            <button
+              type="button"
+              aria-label="交换左右文档"
+              title="交换左右文档"
+              onClick={split.swap}
+            >
+              <ArrowRightLeft />
+            </button>
+            <button
+              type="button"
+              className="ws-sync"
+              aria-pressed={split.linked}
+              title="同步滚动"
+              aria-label="同步滚动"
+              onClick={() => split.link(!split.linked)}
+            >
+              <Link2 />
+              <span>同步滚动</span>
+              <i />
+            </button>
+          </>
+        )}
+        {menu && (
           <button
             type="button"
-            title={expandLabel}
-            aria-label={expandLabel}
-            onClick={(event) => {
-              event.currentTarget.focus({ preventScroll: true });
-              setExpanded(!expanded);
+            autoFocus
+            className="ws-open-right"
+            onBlur={() => setMenu(null)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                setMenu(null);
+              }
+            }}
+            onClick={() => {
+              split.open(menu);
+              setMenu(null);
             }}
           >
-            {expanded ? <Minimize2 /> : <Maximize2 />}
+            在右侧打开
           </button>
         )}
-        <button type="button" className="cp-hide" title="收起" aria-label="收起" onClick={hide}>
-          收起
-          <ChevronRight size={14} aria-hidden />
-        </button>
+        <div className="cp-spacer" />
+        {study && <StudyToggle study={study} browse={browse} />}
+        {headerHost && dock ? createPortal(controls, headerHost) : controls}
       </div>
       {study && (
         <div className="study-view" hidden={!study.visible}>
@@ -431,8 +625,54 @@ export function WorkspaceFrame({
           />
         </div>
       )}
-      <div hidden={study?.visible} className="study-view">
-        {children}
+      <div
+        hidden={study?.visible}
+        className="study-view"
+        ref={grid}
+        data-drop={drop}
+        onDragOver={(e) => {
+          if (!dragging.current || current?.kind !== 'doc') return;
+          e.preventDefault();
+          const rect = grid.current!.getBoundingClientRect();
+          setDrop(e.clientX < rect.left + rect.width / 2 ? 'left' : 'right');
+        }}
+        onDrop={(e) => {
+          if (!dragging.current || !drop) return;
+          e.preventDefault();
+          split.open(dragging.current, drop);
+          setDrop(null);
+          dragging.current = null;
+        }}
+      >
+        {pair && (
+          <div
+            className="ws-divider"
+            role="separator"
+            aria-label="调整文档宽度"
+            aria-orientation="vertical"
+            aria-valuemin={25}
+            aria-valuemax={75}
+            aria-valuenow={Math.round(split.ratio)}
+            tabIndex={0}
+            onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerMove={(e) => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                const box = grid.current!.getBoundingClientRect();
+                split.resize((100 * (e.clientX - box.left)) / box.width);
+              }
+            }}
+            onDoubleClick={() => split.resize(50)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                split.resize(split.ratio + (e.key === 'ArrowLeft' ? -2 : 2));
+              } else if (e.key === 'Home') split.resize(50);
+            }}
+          />
+        )}
+        <WorkspaceHeaderHost.Provider value={dock ? setHeaderHost : null}>
+          {children}
+        </WorkspaceHeaderHost.Provider>
       </div>
     </aside>
   );

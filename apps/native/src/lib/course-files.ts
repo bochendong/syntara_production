@@ -76,7 +76,11 @@ export type WorkspaceFolder =
 export function studentFolder(id: WorkspaceFolder | null): id is StudentFolder {
   return id === '学生' || !!id?.startsWith('students:');
 }
-export function courseRootFolders(canBrowseStudents: boolean): WorkspaceFolder[] {
+export function courseRootFolders(
+  canBrowseStudents: boolean,
+  filesOnly = false,
+): WorkspaceFolder[] {
+  if (filesOnly) return ['讲义', '笔记', '临时文件'];
   return [...workspaceFolders, ...(canBrowseStudents ? ['学生' as const] : []), '临时文件', '设置'];
 }
 
@@ -177,6 +181,11 @@ export function noteDirectoryPath(relativePath: string) {
   )
     throw new Error('文件夹路径无效');
   return parts.slice(0, -1).map((part) => part.trim());
+}
+
+export function wordSaveLocations(local: LocalFolder[], manage: boolean) {
+  const notes = saveLocations(local);
+  return manage ? [...handoutFolders.map((id) => ({ id, name: id })), ...notes] : notes;
 }
 
 export function fileLocations(local: LocalFolder[], current?: CourseFolder | null) {

@@ -1,7 +1,9 @@
+import { WordOpening, WordPending } from './WordOpening';
 import { HandoutChoiceDialog, type HandoutChoice } from './HandoutChoiceDialog';
 import {
   Fragment,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -78,6 +80,7 @@ import {
   studentSessions,
 } from '../lib/course-files';
 import { useListWindow, type LoadMoreState } from './GlassLoadMore';
+import type { FileAction } from './CourseFileMenu';
 import { useCourseFileActions } from './useCourseFileActions';
 import { useHandoutActions } from './useHandoutActions';
 import { CourseFileHeader, CourseFilePath, FileItem, useFileActivation } from './CourseFileHeader';
@@ -306,11 +309,15 @@ export function CourseFiles({
     });
     return () => subscription.unsubscribe();
   }, [wordScope, setError]);
+  const [opening, setOpening] = useState('');
   async function openTemporary(row: TemporaryFile) {
+    if (row.kind === 'doc') setOpening(row.name);
     try {
       await openTemporaryFile(preview, wordScope, row, onOpenChatLecture, onOpenPractice);
     } catch {
       setError('无法打开这份临时文件。');
+    } finally {
+      setOpening('');
     }
   }
   async function downloadOriginal(source: Promise<File>) {
@@ -335,11 +342,6 @@ export function CourseFiles({
     [wordScope, managing],
   );
   const noteFolder = isNoteFolder(folder);
-  const uploadDirectory = {
-    label: '上传文件夹…',
-    icon: FolderUp,
-    run: () => folderInput.current?.click(),
-  };
   function newHandouts(location: WorkspaceFolder | null) {
     return handoutCreationTargets(location, canManageHandouts).map((target) => ({
       label: location === '讲义' ? '新建 Word 讲义到「' + target + '」' : '新建 Word 讲义',
@@ -363,8 +365,21 @@ export function CourseFiles({
       },
     }));
   }
-  const creation = noteFolder ? [...actions.create(folder), uploadDirectory] : newHandouts(folder);
-  const directCreate = managing && creation.length === 1 ? creation[0] : undefined;
+  const additions: FileAction[] = noteFolder ? actions.create(folder) : newHandouts(folder);
+  if (destination && !progress) {
+    additions.push({
+      label: '上传文件…',
+      icon: Upload,
+      divider: additions.length > 0,
+      run: () => fileInput.current?.click(),
+    });
+    if (noteFolder)
+      additions.push({
+        label: '上传文件夹…',
+        icon: FolderUp,
+        run: () => folderInput.current?.click(),
+      });
+  }
   async function upload(files: File[], directory = false, target = destination) {
     if (!target || !files.length || progress || (directory && !isNoteFolder(target))) return;
     setError('');
@@ -418,6 +433,13 @@ export function CourseFiles({
     );
   }
   const [choosing, setChoosing] = useState<WorkspaceRecord>();
+  const { setFileBusy } = preview;
+  const fileBusy = Boolean(progress || opening || choosing);
+  useLayoutEffect(() => {
+    setFileBusy(fileBusy);
+    return () => setFileBusy(false);
+  }, [fileBusy, setFileBusy]);
+
   async function convert(item: WorkspaceRecord, mode: HandoutChoice | 'light' | 'template') {
     if (!managing || progress || organizing.current || !convertible(item)) return;
     setError('');
@@ -549,10 +571,7 @@ export function CourseFiles({
   const blankMenu = (event: MouseEvent<HTMLElement>) => {
     actions.open(event, [
       ...handoutActions.pasteActions(folder),
-      ...creation,
-      ...(destination
-        ? [{ label: '上传文件…', icon: Upload, run: () => fileInput.current?.click() }]
-        : []),
+      ...additions,
       ...(noteFolder
         ? [
             {
@@ -571,10 +590,13 @@ export function CourseFiles({
     ]);
   };
   async function openSaved(item: WorkspaceRecord) {
+    if (item.kind === 'doc' && !preview.tabs.some((t) => t.id === item.id)) setOpening(item.name);
     try {
       await openSavedFile(preview, wordScope, item);
     } catch {
       setError('无法打开这份课程文件。');
+    } finally {
+      setOpening('');
     }
   }
   function renderNotebook(note: LocalNotebook) {
@@ -749,8 +771,10 @@ export function CourseFiles({
   }
   const needle = query.trim().toLowerCase();
   const root = !folder && !needle;
+  const filesOnly = !!preview.split.picker;
+  const roots = courseRootFolders(canBrowseStudents, filesOnly);
   const matches = (text: string) => text.toLowerCase().includes(needle);
-  const show = (key: WorkspaceFolder) => !root && (!folder || folder === key);
+  const show = (key: WorkspaceFolder) => !root && (folder ? folder === key : roots.includes(key));
   const includeChats = show('聊天');
   const chats = useMemo(
     () => (includeChats ? courseChats(course.id, workspace.conversations, query) : []),
@@ -761,7 +785,7 @@ export function CourseFiles({
     ? []
     : saved.filter((item) => {
         if (!matches(item.name)) return false;
-        if (!folder) return true;
+        if (!folder) return !filesOnly || item.folder === '讲义' || isNoteFolder(item.folder);
         if (folder === '讲义') return !!needle && item.folder === '讲义';
         if (isHandoutFolder(folder))
           return item.folder === '讲义' && handoutFolder(item) === folder;
@@ -777,14 +801,16 @@ export function CourseFiles({
   const archived = show('临时文件') ? temporary.filter((row) => matches(row.name)) : [];
   const generated = folder === '临时文件' ? chatNotes.filter((row) => matches(row.name)) : [];
   const uploads = show('临时文件') ? files.filter(({ item }) => matches(attachmentName(item))) : [];
-  const exercises = !folder && needle ? bank.filter((item) => matches(item.title)) : [];
-  const directories = root
-    ? courseRootFolders(canBrowseStudents)
-    : folder === '讲义'
-      ? handoutDirectories.filter(matches)
-      : folder === '题库'
-        ? visibleBankFolders(canManageHandouts).filter(matches)
-        : [];
+  const exercises =
+    !filesOnly && !folder && needle ? bank.filter((item) => matches(item.title)) : [];
+  const directories =
+    root || (filesOnly && !folder)
+      ? roots.filter(matches)
+      : folder === '讲义'
+        ? handoutDirectories.filter(matches)
+        : folder === '题库'
+          ? visibleBankFolders(canManageHandouts).filter(matches)
+          : [];
   const recall = show('记忆')
     ? memories.filter((item) => matches(item.title + ' ' + item.text))
     : [];
@@ -825,9 +851,32 @@ export function CourseFiles({
     JSON.stringify([folder, query]),
     40,
   );
+  const addTile = !needle && additions.length > 0 && (
+    <button
+      type="button"
+      className="cf-item"
+      aria-haspopup="menu"
+      onClick={(event) => actions.open(event, additions)}
+    >
+      <span className="cf-create-icon" aria-hidden>
+        <Plus />
+      </span>
+      <span className="cf-label">
+        <span>新增</span>
+      </span>
+    </button>
+  );
+  const noteGrid = noteFolder && fileView === 'grid';
+  const noteListTile = noteFolder && !noteGrid && addTile;
   const total = groups.reduce((sum, items) => sum + items.length, directories.length);
   return (
     <div className="cp-library" data-view={fileView} onKeyDown={handoutActions.onKeyDown}>
+      {opening && (
+        <>
+          <WordPending />
+          <WordOpening name={opening} />
+        </>
+      )}
       <CourseFileHeader
         navigation={preview}
         title={title}
@@ -835,102 +884,64 @@ export function CourseFiles({
         badge={
           inHandouts && !canManageHandouts && <span className="cf-readonly">课程原件只读</span>
         }
-      >
-        {destination && (
-          <div className="cf-pill">
-            <input
-              ref={fileInput}
-              type="file"
-              hidden
-              multiple
-              accept={CHAT_ATTACH_ACCEPT}
-              disabled={!!progress}
-              onChange={(e) => {
-                const files = Array.from(e.currentTarget.files ?? []);
-                e.currentTarget.value = '';
-                void upload(files);
-              }}
-            />
-            <button
-              type="button"
-              disabled={!!progress}
-              aria-label={'上传文件到' + title}
-              title={'上传文件到「' + title + '」'}
-              onClick={() => fileInput.current?.click()}
-            >
-              <Upload />
-            </button>
-            {noteFolder && (
-              <>
-                <input
-                  ref={(node) => {
-                    folderInput.current = node;
-                    node?.setAttribute('webkitdirectory', '');
-                  }}
-                  hidden
-                  multiple
-                  type="file"
-                  disabled={!!progress}
-                  onChange={(event) => {
-                    const files = Array.from(event.currentTarget.files ?? []);
-                    event.currentTarget.value = '';
-                    void upload(files, true);
-                  }}
-                />
-                <button
-                  type="button"
-                  disabled={!!progress}
-                  aria-label="上传文件夹"
-                  title="上传文件夹，保留子目录"
-                  onClick={uploadDirectory.run}
-                >
-                  <FolderUp />
-                </button>
-              </>
-            )}
-          </div>
-        )}
-        {creation.length > 0 && (
-          <div className="cf-pill">
-            <button
-              type="button"
-              className={managing ? 'cf-new-handout' : undefined}
-              title={directCreate?.label ?? '新建'}
-              aria-label="新建"
-              aria-haspopup={directCreate ? undefined : 'menu'}
-              onClick={directCreate ? directCreate.run : (event) => actions.open(event, creation)}
-            >
-              <Plus />
-              {managing && <span>新建</span>}
-            </button>
-          </div>
-        )}
-        {noteFolder && (
-          <input
-            hidden
-            type="file"
-            ref={input}
-            accept=".docx,.pptx,.pdf,.md,.markdown,.txt,.csv,.json,text/*"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (!file) return;
-              const kind = chatFileKind(file);
-              if (kind !== 'pdf' && kind !== 'text' && kind !== 'doc' && kind !== 'slides')
-                return setError('请选择 Word (.docx)、PPT (.pptx)、PDF、Markdown 或文本文件。');
-              if (!file.size || file.size > MAX_CHAT_FILE_BYTES)
-                return setError('请选择非空且不超过 10 MB 的文件。');
-              preview.show({
-                kind,
-                id: crypto.randomUUID(),
-                name: file.name,
-                file,
-                ...(kind === 'doc' && isNoteFolder(folder) ? { initialFolder: folder } : {}),
-              });
-            }}
-          />
-        )}
-      </CourseFileHeader>
+      />
+      {destination && (
+        <input
+          ref={fileInput}
+          type="file"
+          hidden
+          multiple
+          accept={CHAT_ATTACH_ACCEPT}
+          disabled={!!progress}
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            event.currentTarget.value = '';
+            void upload(files);
+          }}
+        />
+      )}
+      {noteFolder && (
+        <input
+          ref={(node) => {
+            folderInput.current = node;
+            node?.setAttribute('webkitdirectory', '');
+          }}
+          hidden
+          multiple
+          type="file"
+          disabled={!!progress}
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            event.currentTarget.value = '';
+            void upload(files, true);
+          }}
+        />
+      )}
+      {noteFolder && (
+        <input
+          hidden
+          type="file"
+          ref={input}
+          accept=".docx,.pptx,.pdf,.md,.markdown,.txt,.csv,.json,text/*"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (!file) return;
+            const kind = chatFileKind(file);
+            if (kind !== 'pdf' && kind !== 'text' && kind !== 'doc' && kind !== 'slides')
+              return setError('请选择 Word (.docx)、PPT (.pptx)、PDF、Markdown 或文本文件。');
+            if (!file.size || file.size > MAX_CHAT_FILE_BYTES)
+              return setError('请选择非空且不超过 10 MB 的文件。');
+            preview.show({
+              kind,
+              id: crypto.randomUUID(),
+              name: file.name,
+              file,
+              ...(kind === 'doc' && isNoteFolder(folder) ? { initialFolder: folder } : {}),
+            });
+          }}
+        />
+      )}
       {managing &&
         choosing &&
         docs.some((item) => item.id === choosing.id && item.savedAt === choosing.savedAt) && (
@@ -991,7 +1002,7 @@ export function CourseFiles({
           </p>
         )}
         {error && <p role="alert">{error}</p>}
-        {(directories.length > 0 || children.length > 0) && (
+        {(noteGrid || directories.length > 0 || children.length > 0) && (
           <div
             className={
               folder === '讲义' ? 'cf-items cf-folders cf-handout-folders' : 'cf-items cf-folders'
@@ -1032,9 +1043,12 @@ export function CourseFiles({
                 )}
               />
             ))}
+            {noteGrid && notes.slice(0, limit).map(renderNotebook)}
+            {noteGrid && docs.slice(0, limit).map(renderDocument)}
+            {(noteGrid || folder === '讲义') && addTile}
           </div>
         )}
-        {root && preview.tabs.length > 0 && (
+        {root && !filesOnly && preview.tabs.length > 0 && (
           <>
             <h3>已打开</h3>
             <div className="cf-items">
@@ -1072,27 +1086,17 @@ export function CourseFiles({
             </div>
           </>
         )}
-        {isHandoutFolder(folder) ? (
+        {noteGrid ? null : isHandoutFolder(folder) ? (
           <>
-            {(docs.length > 0 || handouts.length > 0) && (
+            {(addTile || docs.length > 0 || handouts.length > 0) && (
               <div className="cf-items">
                 {docs.slice(0, limit).map(renderDocument)}
                 {handouts.slice(0, limit).map(renderNotebook)}
+                {addTile}
               </div>
             )}
             {folder === '草稿' && !needle && !docs.length && !handouts.length && (
-              <div className="cf-handout-empty">
-                <button
-                  className="cf-draft-upload"
-                  type="button"
-                  disabled={!!progress}
-                  onClick={() => fileInput.current?.click()}
-                >
-                  <Upload />
-                  拖入文件或点击上传
-                  <small>每份不超过 10 MB</small>
-                </button>
-              </div>
+              <p className="cf-handout-empty">也可拖入文件，每份不超过 10 MB</p>
             )}
           </>
         ) : (
@@ -1107,14 +1111,20 @@ export function CourseFiles({
                 items.length > 0 && (
                   <Fragment key={heading}>
                     <h3>{heading}</h3>
-                    <div className="cf-items">{items.slice(0, limit).map(renderNotebook)}</div>
+                    <div className="cf-items">
+                      {items.slice(0, limit).map(renderNotebook)}
+                      {items === notes && !docs.length && noteListTile}
+                    </div>
                   </Fragment>
                 ),
             )}
-            {docs.length > 0 && (
+            {(docs.length > 0 || (noteListTile && !notes.length)) && (
               <>
-                <h3>课程文件</h3>
-                <div className="cf-items">{docs.slice(0, limit).map(renderDocument)}</div>
+                {docs.length > 0 && <h3>课程文件</h3>}
+                <div className="cf-items">
+                  {docs.slice(0, limit).map(renderDocument)}
+                  {noteListTile}
+                </div>
               </>
             )}
           </>
@@ -1369,6 +1379,7 @@ export function CourseFiles({
         {(folder !== '草稿' || needle) &&
           !root &&
           !total &&
+          !addTile &&
           !moreChats &&
           (needle || folder !== '课堂' || studentRecords) && (
             <p role="status">
@@ -1383,18 +1394,6 @@ export function CourseFiles({
                       : '这个文件夹还是空的。'}
             </p>
           )}
-        {folder === '笔记' && !needle && (
-          <>
-            <button className="cf-link" type="button" onClick={() => actions.newWord('笔记')}>
-              新建 Word 笔记
-              <FilePlus2 />
-            </button>
-            <button className="cf-link" type="button" onClick={() => actions.newInk('笔记')}>
-              新建手写笔记
-              <NotebookPen />
-            </button>
-          </>
-        )}
         {folder === '课堂' && !needle && (
           <button className="cf-link" type="button" onClick={() => onOpenPage('classroom')}>
             查看 Agent 课堂讲解

@@ -1,0 +1,71 @@
+.chat-flight {
+  display: block;
+  align-self: center;
+  flex: none;
+  width: min(94%, 360px, 51vh);
+  height: auto;
+  margin: 0 auto 14px;
+  pointer-events: none;
+  overflow: visible;
+}
+.general-chat-welcome .chat-flight {
+  margin-bottom: 0;
+}
+@keyframes flight-glide {
+  0%,
+  100% {
+    transform: translate(-3px, 3px) rotate(1.5deg);
+  }
+  50% {
+    transform: translate(4px, -4px) rotate(-2deg);
+  }
+}
+@keyframes flight-drift {
+  0%,
+  100% {
+    transform: translate(2px, -2px);
+  }
+  50% {
+    transform: translate(-3px, 2px);
+  }
+}
+@keyframes flight-trace {
+  to {
+    stroke-dashoffset: 22;
+  }
+}
+@keyframes flight-twinkle {
+  0%,
+  100% {
+    opacity: 0.52;
+  }
+  48% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flight-plane {
+    transform-origin: 204px 54px;
+    animation: flight-glide 5.6s ease-in-out infinite;
+  }
+  .flight-wake {
+    animation: flight-drift 5.6s ease-in-out infinite;
+  }
+  .flight-route {
+    animation: flight-trace 3.4s linear infinite;
+  }
+  .flight-sparks {
+    animation: flight-twinkle 2.8s ease-in-out infinite;
+  }
+  .app-chat-surface[inert] .chat-flight *,
+  .conversation-workspace[inert] .chat-flight * {
+    animation-play-state: paused;
+  }
+}
+
+@media (max-height: 660px) {
+  .chat-flight {
+    width: min(90%, 34vh);
+    margin-bottom: 6px;
+  }
+}

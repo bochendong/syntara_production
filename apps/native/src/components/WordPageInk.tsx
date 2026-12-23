@@ -163,9 +163,10 @@ export function WordPageInk({
     document.addEventListener('keydown', shortcut, true);
     return () => document.removeEventListener('keydown', shortcut, true);
   }, [active, canvas, mode, pen, undoStroke, redoStroke]);
+  const showSheets = !!mode || value.marks.length > 0;
   const [sheets, setSheets] = useState<Sheet[]>([]);
   useLayoutEffect(() => {
-    if (!canvas.current) return;
+    if (!canvas.current || !showSheets) return;
     const root = canvas.current;
     function sync() {
       const next = Array.from(root.querySelectorAll<HTMLElement>('.superdoc-page'), (node, i) => ({
@@ -200,8 +201,11 @@ export function WordPageInk({
       attributeFilter: ['data-page-index'],
     });
     sync();
-    return () => observer.disconnect();
-  }, [canvas]);
+    return () => {
+      observer.disconnect();
+      setSheets([]);
+    };
+  }, [canvas, showSheets]);
   return (
     <PaperInk.Provider value={value}>
       {mode && tools}

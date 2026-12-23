@@ -18,6 +18,16 @@ export function resolveWordFont(
     : notoFont;
 }
 
+// SuperDoc subscribes to FontFace.loaded for every face in the document.
+// An unused KaTeX glyph family can stay unloaded forever, pinning a callback
+// for every editor ever mounted. Only start loads for our bundled math fonts.
+export async function loadWordMathFonts(fonts: FontFaceSet) {
+  const pending = Array.from(fonts).filter(
+    (face) => face.status === 'unloaded' && /^["']?KaTeX_/.test(face.family),
+  );
+  await Promise.allSettled(pending.map(async (face) => face.load()));
+}
+
 export const wordFont =
   typeof document === 'undefined'
     ? yaheiFont

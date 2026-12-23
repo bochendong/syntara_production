@@ -36,7 +36,7 @@ export function CourseFileHeader({
 }) {
   return (
     <div className="cf-bar">
-      <div className="cf-pill">
+      <div className="cf-pill cf-navigation">
         <button type="button" aria-label="后退" disabled={!back} onClick={back}>
           <ChevronLeft />
         </button>
@@ -238,6 +238,7 @@ export function FileItem({
         <RenameField name={name} rename={rename} />
       </div>
     );
+  const extension = !folderId && name.match(/\.[a-z0-9]{1,8}$/i)?.index;
   const item = (
     <button
       type="button"
@@ -256,7 +257,17 @@ export function FileItem({
     >
       {typeof icon === 'string' ? <img src={icon} alt="" draggable={false} /> : icon}
       <span className="cf-label">
-        <span>{name}</span>
+        <span>
+          {extension ? (
+            <>
+              {name.slice(0, extension)}
+              <wbr />
+              {name.slice(extension)}
+            </>
+          ) : (
+            name
+          )}
+        </span>
         {detail && (
           <small data-hint={hint}>
             {syncLabel && syncLabel + ' · '}

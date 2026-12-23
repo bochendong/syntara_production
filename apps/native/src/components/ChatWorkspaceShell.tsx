@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { PanelLeft } from 'lucide-react';
 import './chat-workspace-shell.css';
 
 type ChatShell = {
@@ -73,10 +74,29 @@ export function useChatWorkspaceShell() {
   return useContext(ChatShellContext);
 }
 
-/** Update handlers and selection without changing the sidebar's React identity. */
-export function usePublishChatSidebar(content: ReactNode) {
+export function ChatSidebarToggle({ inDrawer = false }: { inDrawer?: boolean }) {
   const shell = useChatWorkspaceShell();
-  const publish = shell?.publishSidebar;
+  if (!shell || shell.collapsed === inDrawer) return null;
+  const label = inDrawer ? '收起侧边栏' : '显示侧边栏';
+  return (
+    <button
+      type="button"
+      className="phone-glass-button chat-sidebar-toggle"
+      title={label}
+      aria-label={label}
+      aria-expanded={inDrawer}
+      data-onboarding={inDrawer ? undefined : 'drawer'}
+      onClick={shell.toggleSidebar}
+    >
+      <PanelLeft size={20} strokeWidth={1.8} aria-hidden />
+    </button>
+  );
+}
+
+/** Update handlers and selection without changing the sidebar's React identity. */
+export function usePublishChatSidebar(content: ReactNode, focused = true) {
+  const shell = useChatWorkspaceShell();
+  const publish = focused ? shell?.publishSidebar : undefined;
   useLayoutEffect(() => {
     if (publish) publish(content);
     // Keep the last sidebar during asynchronous content loading, until its replacement is ready.

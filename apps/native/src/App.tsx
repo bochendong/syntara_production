@@ -1,3 +1,4 @@
+import { ChatDesk, type ChatTab } from './components/ChatDesk';
 import { flushPendingAccountChanges } from './data/pending-sync';
 import { syncAccountPreferences } from './data/preferences-sync';
 import { subscribeVisibleRefresh } from './lib/visible-refresh';
@@ -630,6 +631,81 @@ function AuthenticatedApp({
     );
   }
 
+  const renderGeneral = (tab?: ChatTab) => (
+    <GeneralChatWorkspace
+      accountId={accountId}
+      homeHref={appHomeHref}
+      initialConversationId={tab ? tab.conversationId : initialGeneralConversationId}
+      onOpenRecentChat={openRecentChat}
+      key={chatDraft.revision}
+      initialDraft={tab?.draft ?? chatDraft.text}
+      onChangeChatScope={changeChatScope}
+      courses={launchCourses}
+      onCreateCourse={() => setCreatingCourse(true)}
+      onCreateCourseChat={(id) => openCourse(id)}
+      onOpenCourseTool={(id, page) => void openRecentCourse(id, { page })}
+      responseStrength={responseStrength}
+    />
+  );
+
+  const renderCourse = (
+    workspace: LocalCourseWorkspace,
+    tab?: ChatTab,
+    refresh = refreshWorkspace,
+  ) => (
+    <CourseWorkspace
+      accountId={accountId}
+      teacherAccount={accountRole === 'TEACHER'}
+      settingsRole={courseSettingsRole(accountRole, courseMeta[workspace.course.id])}
+      studentRecords={
+        studentClassroomEnabled
+          ? {
+              state: studentClassroom,
+              openSession: (id) => {
+                cancelPendingNavigation();
+                setClassroomVisit((visit) => visit + 1);
+                setClassroomTarget(id);
+                setGlobalPage('classroom');
+              },
+            }
+          : undefined
+      }
+      chatHomeRef={tab ? undefined : chatHomeRef}
+      onProblemBankVisibilityChange={tab ? undefined : setWorkspaceBankVisible}
+      homeHref={appHomeHref}
+      onOpenRecentChat={openRecentChat}
+      key={`${workspace.course.id}:${launchRevision}`}
+      initialDraft={tab?.draft ?? chatDraft.text}
+      onChangeChatScope={changeChatScope}
+      workspace={workspace}
+      backendLabel={backendLabel}
+      courses={launchCourses}
+      onBack={openChat}
+      onCreateCourse={browserApp ? () => setCreatingCourse(true) : undefined}
+      onNewChat={browserApp ? () => openGeneralChat() : undefined}
+      onSwitchCourse={(courseId) => void openRecentCourse(courseId)}
+      onCreateCourseChat={(id) => openCourse(id)}
+      onOpenCourseTool={(id, page) => void openRecentCourse(id, { page })}
+      initialConversationId={tab ? tab.conversationId : initialConversationId}
+      initialPage={tab ? tab.page : initialPage}
+      newEventDate={tab ? undefined : newEventDate}
+      calendarDate={tab ? undefined : calendarDate}
+      onOpenProblemBank={openProblemBank}
+      onOpenPractice={
+        tab ? (launch, back) => startPractice(launch, workspace.problems, back) : openPractice
+      }
+      problemChatRequest={
+        !tab && problemChatRequest?.attachment.courseId === workspace.course.id
+          ? problemChatRequest
+          : null
+      }
+      onProblemChatHandled={(id) =>
+        setProblemChatRequest((current) => (current?.id === id ? null : current))
+      }
+      onWorkspaceChanged={refresh}
+    />
+  );
+
   let content: ReactNode = null;
   if (surface === 'launch') {
     content = (
@@ -679,22 +755,7 @@ function AuthenticatedApp({
       </div>
     );
   } else if (surface === 'general') {
-    content = (
-      <GeneralChatWorkspace
-        accountId={accountId}
-        homeHref={appHomeHref}
-        initialConversationId={initialGeneralConversationId}
-        onOpenRecentChat={openRecentChat}
-        key={chatDraft.revision}
-        initialDraft={chatDraft.text}
-        onChangeChatScope={changeChatScope}
-        courses={launchCourses}
-        onCreateCourse={() => setCreatingCourse(true)}
-        onCreateCourseChat={(id) => openCourse(id)}
-        onOpenCourseTool={(id, page) => void openRecentCourse(id, { page })}
-        responseStrength={responseStrength}
-      />
-    );
+    content = renderGeneral();
   } else if (!workspace || workspace.course.id !== selectedCourseId) {
     content = (
       <div className="launch-state launch-state-light">
@@ -730,57 +791,7 @@ function AuthenticatedApp({
       </div>
     );
   } else {
-    content = (
-      <CourseWorkspace
-        accountId={accountId}
-        teacherAccount={accountRole === 'TEACHER'}
-        settingsRole={courseSettingsRole(accountRole, courseMeta[workspace.course.id])}
-        studentRecords={
-          studentClassroomEnabled
-            ? {
-                state: studentClassroom,
-                openSession: (id) => {
-                  cancelPendingNavigation();
-                  setClassroomVisit((visit) => visit + 1);
-                  setClassroomTarget(id);
-                  setGlobalPage('classroom');
-                },
-              }
-            : undefined
-        }
-        chatHomeRef={chatHomeRef}
-        onProblemBankVisibilityChange={setWorkspaceBankVisible}
-        homeHref={appHomeHref}
-        onOpenRecentChat={openRecentChat}
-        key={`${workspace.course.id}:${launchRevision}`}
-        initialDraft={chatDraft.text}
-        onChangeChatScope={changeChatScope}
-        workspace={workspace}
-        backendLabel={backendLabel}
-        courses={launchCourses}
-        onBack={openChat}
-        onCreateCourse={browserApp ? () => setCreatingCourse(true) : undefined}
-        onNewChat={browserApp ? () => openGeneralChat() : undefined}
-        onSwitchCourse={(courseId) => void openRecentCourse(courseId)}
-        onCreateCourseChat={(id) => openCourse(id)}
-        onOpenCourseTool={(id, page) => void openRecentCourse(id, { page })}
-        initialConversationId={initialConversationId}
-        initialPage={initialPage}
-        newEventDate={newEventDate}
-        calendarDate={calendarDate}
-        onOpenProblemBank={openProblemBank}
-        onOpenPractice={openPractice}
-        problemChatRequest={
-          problemChatRequest?.attachment.courseId === workspace.course.id
-            ? problemChatRequest
-            : null
-        }
-        onProblemChatHandled={(id) =>
-          setProblemChatRequest((current) => (current?.id === id ? null : current))
-        }
-        onWorkspaceChanged={refreshWorkspace}
-      />
-    );
+    content = renderCourse(workspace);
   }
 
   const showingBank = surface === 'problem-bank' || (surface === 'course' && workspaceBankVisible);
@@ -865,7 +876,28 @@ function AuthenticatedApp({
         )}
         <div className="app-chat-surface" inert={globalPage !== null || practiceExpanded}>
           <ChatWorkspaceShell enabled={!phoneLayout} onLocalNavigation={cancelPendingNavigation}>
-            {content}
+            {surface === 'general' ||
+            (surface === 'course' && workspace?.course.id === selectedCourseId) ? (
+              <ChatDesk
+                key={chatDraft.revision}
+                courseId={selectedCourseId}
+                courses={launchCourses}
+                workspace={workspace}
+                refresh={refreshWorkspace}
+                allowed={(id) =>
+                  id
+                    ? launchCourses.some((c) => c.id === id)
+                    : browserApp || canTeach || surface === 'general'
+                }
+                render={(tab, data, refresh) =>
+                  data ? renderCourse(data, tab, refresh) : renderGeneral(tab)
+                }
+              >
+                {content}
+              </ChatDesk>
+            ) : (
+              content
+            )}
           </ChatWorkspaceShell>
         </div>
         {practiceSession ? (

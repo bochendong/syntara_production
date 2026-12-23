@@ -14,6 +14,7 @@ import {
   visibleHandoutFolders,
   courseSharingHint,
   saveLocations,
+  wordSaveLocations,
   courseChats,
   workspaceFolders,
   wordFilename,
@@ -344,4 +345,28 @@ test('attachment identity ignores name and timestamp but distinguishes same-size
   const first = await digest('abc', 'notes.txt', 1);
   assert.equal(first, await digest('abc', 'copy.txt', 2));
   assert.notEqual(first, await digest('abd', 'notes.txt', 1));
+});
+
+test('Word save destinations respect handout permissions and nested personal folders', () => {
+  const folders = [
+    { id: 'local:a', name: '课堂', parent: '笔记' },
+    { id: 'local:b', name: '练习', parent: 'local:a' },
+  ];
+  const personal = wordSaveLocations(folders, false);
+  assert.deepEqual(
+    personal.map((x) => x.name),
+    ['笔记', '笔记 / 课堂', '笔记 / 课堂 / 练习'],
+  );
+  assert.deepEqual(
+    wordSaveLocations(folders, true).map((x) => x.id),
+    ['学生讲义', '老师讲义', '草稿', '笔记', 'local:a', 'local:b'],
+  );
+});
+
+test('Split workspace only lists file locations without changing the full course workspace', () => {
+  for (const canBrowseStudents of [false, true]) {
+    assert.deepEqual(courseRootFolders(canBrowseStudents, true), ['讲义', '笔记', '临时文件']);
+    assert.ok(courseRootFolders(canBrowseStudents).includes('聊天'));
+    assert.ok(courseRootFolders(canBrowseStudents).includes('记忆'));
+  }
 });

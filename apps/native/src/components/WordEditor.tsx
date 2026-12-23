@@ -1,3 +1,11 @@
+import { WordPending, WordFirstPage } from './WordOpening';
+import {
+  PreparedWordFiles,
+  captureWordPosition,
+  restoreWordPosition,
+  type WordSession,
+} from './word-session';
+import { WorkspaceHeaderSlot } from './WorkspaceHeaderSlot';
 import { officePage, officeDocument } from './word-paste-document';
 import {
   browserPasteKey,
@@ -57,16 +65,25 @@ import { insertionPoint, insertWordContent } from './word-insert';
 import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { PageMetricsSnapshot } from 'superdoc/ui';
 import { SuperDocEditor, type SuperDocRef, type SuperDocInstance } from '@superdoc/react';
-import { Download, Save, MessageSquareQuote, LoaderCircle } from 'lucide-react';
+import { Download, Save, SaveAll, LoaderCircle } from 'lucide-react';
 import { accountStorageKey } from '../data/browser-runtime';
 import {
   listWorkspaceFiles,
+  workspaceLocation,
   importWorkspaceFile,
   saveWorkspaceFile,
 } from '../data/workspace-files';
 import '@superdoc/react/style.css';
-import { wordFilename, type CourseFolder } from '../lib/course-files';
-import WorkspaceSaveDialog, { type WorkspaceEditorProps } from './WorkspaceSaveDialog';
+import {
+  wordFilename,
+  type CourseFolder,
+  type HandoutFolder,
+  isHandoutFolder,
+} from '../lib/course-files';
+import WorkspaceSaveDialog, {
+  type WorkspaceEditorProps,
+  type SaveTarget,
+} from './WorkspaceSaveDialog';
 import WordRibbon from './WordRibbon';
 import { alignDocumentCaret } from './word-equation-edit';
 import { bindWordZoom } from './word-zoom';
@@ -102,6 +119,12 @@ function showParagraphMarks(key: string) {
 }
 
 type Props = WorkspaceEditorProps & {
+  resident?: boolean;
+  quickReturn?: boolean;
+  visible?: boolean;
+  session?: WordSession;
+  canManageHandouts?: boolean;
+  onSavedCopy?: (id: string, file: File, folder: CourseFolder, handout?: HandoutFolder) => void;
   onOpenDocx?: (file: File) => void;
   onBrowse?: () => void;
   courseTitle?: string;
@@ -118,6 +141,8 @@ type AnswerProps = Pick<Props, 'name' | 'file' | 'active'> & {
   };
 };
 
+const preparedFiles = new PreparedWordFiles();
+
 export function DocumentEditor(
   props: (Props | AnswerProps) & {
     lesson?: Snapshot;
@@ -125,6 +150,8 @@ export function DocumentEditor(
     onCommit?: (reading?: Snapshot) => void;
     readAction?: Ref<() => void>;
     drawLesson?: () => void;
+    readLesson?: () => void;
+    pendingReviews?: number;
   },
 ) {
   const { file, name, active, lesson, onLesson, onCommit, readAction } = props;
@@ -172,35 +199,44 @@ export function DocumentEditor(
   }, [file, readOnly]);
   const [copy, setCopy] = useState<{ source: File; file: File; marks?: Mark[] }>();
   const source = reading?.file ?? (readOnly ? undefined : file);
+  const cacheable = editableInk && !!workspace?.session;
+  // A rapid switch can leave a still-opening tab in the warm slot. Resume
+  // it when shown, but never tear down an editor that already mounted.
+  const deferred = workspace?.visible === false && !dirty && !copy;
   useEffect(() => {
-    if (!source || fontState !== 'ready') return;
-    let live = true;
+    if (!source || deferred || fontState !== 'ready') return;
+    const controller = new AbortController();
     let marks: Mark[] | undefined;
-    const prepared = reading
-      ? exportLesson(reading, 'reading')
-      : prepareWordFile(
-          source,
-          editableInk
-            ? (xml) => {
-                const result = unpackInk(xml);
-                marks = result.marks;
-                return prepareCellMath(result.xml, measureCellMath);
-              }
-            : (xml) => prepareCellMath(xml, measureCellMath),
-          useBundledWordFonts,
-        );
+    const cached = cacheable && preparedFiles.get(source);
+    const prepared = cached
+      ? Promise.resolve(cached)
+      : reading
+        ? exportLesson(reading, 'reading')
+        : prepareWordFile(
+            source,
+            editableInk
+              ? (xml) => {
+                  const result = unpackInk(xml);
+                  marks = result.marks;
+                  return prepareCellMath(result.xml, measureCellMath);
+                }
+              : (xml) => prepareCellMath(xml, measureCellMath),
+            useBundledWordFonts,
+            controller.signal,
+          );
     void prepared.then(
       (file) => {
-        if (live) setCopy({ source, file, marks });
+        if (controller.signal.aborted) return;
+        // Embedded ink is extracted separately and must survive a remount.
+        if (cacheable && !cached && !marks) preparedFiles.remember(source, file);
+        setCopy({ source, file, marks });
       },
       () => {
-        if (live) setCopy({ source, file: source });
+        if (!controller.signal.aborted) setCopy({ source, file: source });
       },
     );
-    return () => {
-      live = false;
-    };
-  }, [reading, source, editableInk, fontState]);
+    return () => controller.abort();
+  }, [reading, source, editableInk, fontState, cacheable, deferred]);
   const canvas = useRef<HTMLDivElement>(null);
   const version = useRef(0);
   // A paste into a new, untouched document can carry sections, headers,
@@ -413,7 +449,82 @@ export function DocumentEditor(
     }
     workspace.onOpenDocx(files[0]);
   }
-  function chooseFolder() {
+  const [saveAs, setSaveAs] = useState(false);
+  const locating = useRef(false);
+  const session = workspace?.session;
+  const composing = useRef(false);
+  const lastView = useRef<WordSession['position']>(undefined);
+  useEffect(() => {
+    const host = canvas.current?.querySelector<HTMLElement>('.superdoc__sub-document');
+    if (!instance || !host || !session) return;
+    let timer: number;
+    const record = () => {
+      if (host.clientHeight) lastView.current = captureWordPosition(host, instance);
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(record, 100);
+    };
+    host.addEventListener('scroll', schedule);
+    return () => {
+      clearTimeout(timer);
+      host.removeEventListener('scroll', schedule);
+    };
+  }, [instance, session]);
+  useEffect(() => {
+    if (!session || !instance || !canvas.current || !session.position) return;
+    const position = session.position;
+    session.position = undefined;
+    return restoreWordPosition(canvas.current, instance, position);
+  }, [instance, session]);
+  useEffect(() => {
+    if (!session) return;
+    session.capture = () => {
+      const root = canvas.current;
+      if (
+        dirty ||
+        composing.current ||
+        busy ||
+        choosing ||
+        tool ||
+        layingOutPaste ||
+        pasting.current ||
+        locating.current ||
+        turningPage ||
+        root?.closest('.word-pane')?.querySelector('.we-mode,dialog[open]')
+      )
+        return null;
+      const host = root?.querySelector<HTMLElement>('.superdoc__sub-document');
+      if (host && instance && !host.clientHeight && lastView.current) {
+        return {
+          ...lastView.current,
+          selection: captureWordPosition(host, instance).selection ?? lastView.current.selection,
+        };
+      }
+      return host && instance
+        ? captureWordPosition(host, instance)
+        : (session.position ?? { top: 0, left: 0, fraction: 0 });
+    };
+    return () => {
+      session.capture = undefined;
+    };
+  }, [session, dirty, busy, choosing, tool, layingOutPaste, turningPage, instance]);
+  async function saveInPlace() {
+    if (!workspace || readOnly || !loaded || busy || locating.current) return;
+    locating.current = true;
+    try {
+      const location = await workspaceLocation(workspace.wordScope, workspace.id);
+      if (!editor.current) return;
+      if (!location) return chooseFolder();
+      await save({ name: filename, folder: location.folder });
+    } catch {
+      setNotice('无法读取保存位置，请重试。');
+    } finally {
+      locating.current = false;
+    }
+  }
+  function chooseFolder(copy = false) {
+    setSaveAs(copy);
     if (!loaded || busy) return;
     setNotice('');
     setSaveError('');
@@ -527,7 +638,7 @@ export function DocumentEditor(
     }
   });
 
-  async function save(destination?: { name: string; folder: CourseFolder }, readAfter = false) {
+  async function save(destination?: SaveTarget, readAfter = false) {
     const instance = editor.current?.getInstance();
     if (!instance || busy || !loaded) return;
     const current = version.current;
@@ -569,35 +680,50 @@ export function DocumentEditor(
         if (!workspace) return;
         const { id, wordScope, onRename, onSaved, onDirty } = workspace;
         const { name, folder } = destination;
-        if (workspace.newHandout) {
-          if (readOnly || folder !== '讲义') throw Error('没有新建讲义的权限。');
-          if (blob.size > MAX_CHAT_FILE_BYTES)
-            throw Error('讲义大小不能超过 10 MB，请缩小图片或导出副本。');
-          if (current !== version.current) throw Error('内容已变化，请重新保存。');
-          const created = await importWorkspaceFile(
-            wordScope,
-            new File([blob], name, {
-              type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            }),
-            '讲义',
-            'doc',
-            [],
-            {
-              canManage: !readOnly,
-              destination: workspace.newHandout,
-              newDocumentId: id,
-            },
-          );
-          if (!created) throw Error('未能新建讲义，请重新保存。');
-          onRename(id, name);
-          onDirty(id, false);
-          onSaved(folder);
-          return;
-        }
+        const { handout, copy: saveCopy } = destination;
+        if (readOnly || (folder === '讲义' && !workspace.canManageHandouts))
+          throw Error('没有保存讲义的权限。');
+        if (handout && (!isHandoutFolder(handout) || folder !== '讲义'))
+          throw Error('无效的讲义位置。');
         const checked = lesson?.book.items.length
           ? await reconcileEdit(lesson, new File([blob], name, { type: lesson.file.type }))
           : undefined;
         const activities = lesson && serializeBook(checked?.book || lesson.book);
+        const switchFile = saveCopy || !!handout !== !!workspace.newHandout;
+        if (handout || switchFile) {
+          if (switchFile && !workspace.onSavedCopy) throw Error('当前工作空间不支持另存为。');
+          const content = checked?.file || blob;
+          if (handout && content.size > MAX_CHAT_FILE_BYTES)
+            throw Error('讲义大小不能超过 10 MB，请缩小图片后重试。');
+          if (current !== version.current) throw Error('内容已变化，请重新保存。');
+          const nextId = switchFile ? (handout ? 'handout:' : '') + crypto.randomUUID() : id;
+          const saved = new File([content], name, {
+            type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          });
+          if (handout) {
+            await importWorkspaceFile(wordScope, saved, '讲义', 'doc', [], {
+              canManage: !!workspace.canManageHandouts,
+              destination: handout,
+              newDocumentId: nextId,
+              activities,
+              templated: lesson?.record.templated,
+            });
+          } else {
+            await saveWorkspaceFile(wordScope, nextId, name, saved, folder, 'doc');
+          }
+          setChoosing(false);
+          if (current !== version.current) {
+            setNotice('已保存副本，当前文档仍有新修改。');
+            return;
+          }
+          if (switchFile) workspace.onSavedCopy?.(nextId, saved, folder, handout);
+          else {
+            onRename(id, name);
+            onDirty(id, false);
+            onSaved(folder, handout);
+          }
+          return;
+        }
         const savedAt = await saveWorkspaceFile(
           wordScope,
           id,
@@ -622,7 +748,15 @@ export function DocumentEditor(
           setInkHistory(scope);
         }
         const unchanged = current === version.current;
-        if (unchanged) savedVersion.current = current;
+        if (unchanged) {
+          savedVersion.current = current;
+          // Retain the exact committed bytes without replacing a live editor's input.
+          if (session && !lesson)
+            session.saved = new File([checked?.file || blob], name, {
+              type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+              lastModified: savedAt,
+            });
+        }
         if (readAfter && unchanged && lesson) {
           const file = new File([checked?.file || blob], name, { type: lesson.file.type });
           onRename(id, name);
@@ -652,13 +786,16 @@ export function DocumentEditor(
     } catch (e) {
       if (readAfter)
         setNotice(e instanceof Error && e.message ? e.message : '保存失败，已保留编辑内容。');
-      else if (destination)
-        setSaveError(
+      else if (destination && choosing)
+        setSaveError(e instanceof Error && e.message ? e.message : '本机保存失败，请重试。');
+      else
+        setNotice(
           e instanceof Error && e.message
             ? e.message
-            : '本机保存失败，请重试或取消后导出 DOCX 副本。',
+            : destination
+              ? '保存失败，请重试。'
+              : '导出失败，请重试。',
         );
-      else setNotice(e instanceof Error && e.message ? e.message : '导出失败，请重试。');
     } finally {
       setBusy(false);
     }
@@ -719,7 +856,8 @@ export function DocumentEditor(
       event.preventDefault();
       event.stopPropagation();
       if (answer) answer.save();
-      else chooseFolder();
+      else if (event.shiftKey) chooseFolder(true);
+      else void saveInPlace();
     }
   }
   useEffect(() => {
@@ -727,15 +865,6 @@ export function DocumentEditor(
     const timer = window.setTimeout(() => setNotice(''), 4500);
     return () => window.clearTimeout(timer);
   }, [notice]);
-  function quote() {
-    const selection = editor.current?.getInstance()?.ui.selection.getSnapshot();
-    const text =
-      selection?.status === 'ready' && !selection.empty ? selection.quotedText.trim() : '';
-    if (!text) return setNotice('请先在文档里选中一段文字');
-    if (!workspace?.onQuote(filename, text))
-      return setNotice('引用后将超过 4000 字，请缩短选文或草稿。');
-    setNotice('选文已放入聊天输入框');
-  }
   if (fontState === 'error')
     return (
       <p role="alert">
@@ -745,11 +874,9 @@ export function DocumentEditor(
         </button>
       </p>
     );
-  if (
-    !failed &&
-    (fontState !== 'ready' || (!file && !readOnly && !blank) || (source && copy?.source !== source))
-  )
-    return <p role="status">正在打开文档…</p>;
+  // Mount the ribbon immediately so file preparation never collapses the shared header.
+  const preparing =
+    fontState !== 'ready' || (!file && !readOnly && !blank) || (source && copy?.source !== source);
   if (failed)
     return (
       <p role="alert">无法打开这份 Word 文档。请检查文件是否损坏或加密，再用 .docx 格式重试。</p>
@@ -771,7 +898,8 @@ export function DocumentEditor(
                   !(e.target as Element).closest('dialog')
                 ) {
                   e.preventDefault();
-                  chooseFolder();
+                  if (e.shiftKey) chooseFolder(true);
+                  else void saveInPlace();
                 }
               }
             : keyDown
@@ -780,15 +908,14 @@ export function DocumentEditor(
       {readOnly ? (
         <div className="word-actions">
           <span>讲义 · 只读</span>
-          <button type="button" disabled={!loaded} onClick={quote}>
-            引用
-          </button>
           <button type="button" disabled={!loaded || busy} onClick={() => void save()}>
             导出
           </button>
+          {active && <WorkspaceHeaderSlot />}
         </div>
       ) : (
         <WordRibbon
+          viewActions={active && <WorkspaceHeaderSlot />}
           canvas={canvas}
           headerHost={answer?.tools}
           guides={guides}
@@ -851,54 +978,77 @@ export function DocumentEditor(
             )
           }
           actions={
-            <>
-              {workspace && (
-                <>
-                  <WordRibbonTip label="引用选中的文字到聊天">
-                    <button
-                      type="button"
-                      aria-label="引用到聊天"
-                      disabled={!loaded || !!tool}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={quote}
-                    >
-                      <MessageSquareQuote />
-                      <span>引用</span>
-                    </button>
-                  </WordRibbonTip>
-                  <WordRibbonTip
-                    label={['保存到工作空间 (⌘/Ctrl S)', dirty ? '有未保存的修改' : syncLabel]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  >
-                    <button
-                      type="button"
-                      aria-label="保存到工作空间"
-                      disabled={!loaded || busy}
-                      aria-haspopup="dialog"
-                      onClick={chooseFolder}
-                    >
-                      {busy ? <LoaderCircle /> : <Save />}
-                      <span>保存</span>
-                    </button>
-                  </WordRibbonTip>
-                </>
-              )}
+            onLesson && (
               <WordRibbonTip
-                label={editableInk ? '导出 Word 副本（含正文页笔迹）' : '导出 Word 副本'}
+                label={
+                  props.pendingReviews ? `讲义助手 · ${props.pendingReviews} 项待审核` : '讲义助手'
+                }
               >
                 <button
                   type="button"
-                  aria-label="导出 DOCX"
-                  className="word-primary"
+                  aria-label="讲义助手"
                   disabled={!loaded || busy}
-                  onClick={() => void save()}
+                  onClick={() => onLesson()}
                 >
-                  <Download />
-                  <span>导出</span>
+                  <Sparkles />
+                  <span>讲义助手</span>
+                  {props.pendingReviews || null}
                 </button>
               </WordRibbonTip>
-            </>
+            )
+          }
+          renderSave={
+            workspace &&
+            ((compact) => (
+              <WordRibbonTip
+                label={['保存到工作空间 (⌘/Ctrl S)', dirty ? '有未保存的修改' : syncLabel]
+                  .filter(Boolean)
+                  .join(' · ')}
+              >
+                <button
+                  type="button"
+                  aria-label="保存到工作空间"
+                  disabled={!loaded || busy}
+                  onClick={() => void saveInPlace()}
+                >
+                  {busy ? <LoaderCircle /> : <Save />}
+                  {!compact && <span>保存</span>}
+                </button>
+              </WordRibbonTip>
+            ))
+          }
+          fileActions={
+            workspace && (
+              <>
+                {workspace.onSavedCopy && (
+                  <WordRibbonTip label="另存为 (⇧⌘/Ctrl Shift S)">
+                    <button
+                      type="button"
+                      aria-label="另存为"
+                      aria-haspopup="dialog"
+                      disabled={!loaded || busy}
+                      onClick={() => chooseFolder(true)}
+                    >
+                      <SaveAll />
+                      <span>另存为</span>
+                    </button>
+                  </WordRibbonTip>
+                )}
+                {props.readLesson && (
+                  <WordRibbonTip label={dirty ? '保存草稿并阅读' : '阅读和手写批注'}>
+                    <button
+                      type="button"
+                      aria-label="阅读"
+                      disabled={!loaded || busy}
+                      onClick={props.readLesson}
+                    >
+                      <BookOpen />
+                      <span>阅读</span>
+                    </button>
+                  </WordRibbonTip>
+                )}
+              </>
+            )
           }
         />
       )}
@@ -928,6 +1078,12 @@ export function DocumentEditor(
           e.preventDefault();
           e.stopPropagation();
           openFile(files, true);
+        }}
+        onCompositionStartCapture={() => {
+          composing.current = true;
+        }}
+        onCompositionEndCapture={() => {
+          composing.current = false;
         }}
         onPasteCapture={(event) => {
           if (
@@ -1210,35 +1366,38 @@ export function DocumentEditor(
       >
         <style ref={watermarkRules} />
         <style ref={guideRules} />
-        <SuperDocEditor
-          ref={editor}
-          key={mountKey.current}
-          document={editorFile}
-          hideToolbar
-          ui={wordUi}
-          contained
-          documentMode={readOnly || tool ? 'viewing' : 'editing'}
-          layoutEngineOptions={layoutOptions}
-          telemetry={{ enabled: false }}
-          zoom={{ mode: 'fit-width', fitWidth: { max: 110, padding: 24 } }}
-          renderLoading={() => (
-            <div role="status" className="word-loading">
-              正在打开文档…
-            </div>
-          )}
-          onReady={({ superdoc }) => {
-            ready.current = true;
-            setInstance(superdoc);
-          }}
-          onEditorUpdate={readOnly || tool ? undefined : changed}
-          onContentError={() => {
-            if (!ready.current) setFailed(true);
-            else setNotice('部分内容无法显示，请核对原件。');
-          }}
-          onException={() => {
-            if (!ready.current) setFailed(true);
-            else setNotice('编辑器遇到问题，请核对文档。');
-          }}
+        {!preparing && (
+          <SuperDocEditor
+            ref={editor}
+            key={mountKey.current}
+            document={editorFile}
+            hideToolbar
+            ui={wordUi}
+            contained
+            documentMode={readOnly || tool ? 'viewing' : 'editing'}
+            layoutEngineOptions={layoutOptions}
+            telemetry={{ enabled: false }}
+            zoom={{ mode: 'fit-width', fitWidth: { max: 110, padding: 24 } }}
+            renderLoading={() => null}
+            onReady={({ superdoc }) => {
+              ready.current = true;
+              setInstance(superdoc);
+            }}
+            onEditorUpdate={readOnly || tool ? undefined : changed}
+            onContentError={() => {
+              if (!ready.current) setFailed(true);
+              else setNotice('部分内容无法显示，请核对原件。');
+            }}
+            onException={() => {
+              if (!ready.current) setFailed(true);
+              else setNotice('编辑器遇到问题，请核对文档。');
+            }}
+          />
+        )}
+        <WordFirstPage
+          key={'first-' + mountKey.current}
+          canvas={canvas}
+          ready={!preparing && loaded}
         />
       </div>
       {workspace?.onOpenDocx && !readOnly && (
@@ -1309,6 +1468,8 @@ export function DocumentEditor(
           initialName={label}
           initialFolder={workspace.initialFolder}
           newHandout={workspace.newHandout}
+          canManageHandouts={!!workspace.canManageHandouts}
+          saveAs={saveAs}
           busy={busy}
           error={saveError}
           onCancel={() => {
@@ -1322,6 +1483,38 @@ export function DocumentEditor(
 }
 
 export default function WordEditor(props: Props) {
+  const [session] = useState<WordSession>(() => ({}));
+  const keep = props.resident !== false || props.active || props.dirty;
+  const [sleeping, sleep] = useState(!keep);
+  const [source, setSource] = useState(props.file);
+  if (keep && sleeping) sleep(false);
+  useEffect(
+    () => () => {
+      if (source) preparedFiles.delete(source);
+    },
+    [source],
+  );
+  useEffect(() => {
+    if (keep || sleeping) return;
+    let timer: number;
+    const release = () => {
+      const view = session.capture?.();
+      if (view === null) {
+        timer = window.setTimeout(release, 1000);
+        return;
+      }
+      if (view) session.position = view;
+      if (session.saved) setSource(session.saved);
+      sleep(true);
+    };
+    // Delay eviction only for an already mounted recent editor. Never wake a sleeping one.
+    timer = window.setTimeout(release, props.quickReturn ? 12000 : 0);
+    return () => clearTimeout(timer);
+  }, [keep, sleeping, session, props.quickReturn]);
+  if (sleeping) return null;
+  return <MountedWordEditor {...props} session={session} file={source} />;
+}
+function MountedWordEditor(props: Props) {
   return props.id.startsWith('handout:') && !props.newHandout ? (
     <HandoutEditor {...props} />
   ) : (
@@ -1344,9 +1537,20 @@ function HandoutEditor(props: Props) {
   useEffect(() => {
     if (dirty && !readOnly) return;
     let generation = 0;
+    let requested: Snapshot['record'] | undefined;
     const subscription = liveQuery(() => listWorkspaceFiles(scope, !readOnly)).subscribe({
       next: (records) => {
         const row = records.find((row) => row.id === id);
+        // Unrelated saves notify every open handout in this course. Avoid
+        // reading the same version from storage again for each notification.
+        if (
+          row &&
+          requested?.savedAt === row.savedAt &&
+          requested.draft === row.draft &&
+          requested.activities === row.activities
+        )
+          return;
+        requested = row;
         const ticket = ++generation;
         if (!row) {
           setLesson(undefined);
@@ -1370,7 +1574,10 @@ function HandoutEditor(props: Props) {
             );
           },
           () => {
-            if (ticket === generation) setNotice('请刷新讲义后重试。');
+            if (ticket === generation) {
+              requested = undefined;
+              setNotice('请刷新讲义后重试。');
+            }
           },
         );
       },
@@ -1383,7 +1590,7 @@ function HandoutEditor(props: Props) {
   }, [scope, id, dirty, readOnly]);
   const student = useMemo(() => lesson && { ...lesson, book: publicBook(lesson.book) }, [lesson]);
   if (!lesson || (readOnly && lesson.record.draft))
-    return <p role="status">{notice || '正在打开讲义…'}</p>;
+    return notice ? <p role="alert">{notice}</p> : <WordPending />;
   const pending = lesson.book.items.filter((i) => i.review && i.activity.kind === 'scene').length;
   // Keep older unpublished drafts reviewable before publication.
   const RevisionDialog = pending ? LessonDialog : WordRevision;
@@ -1433,163 +1640,148 @@ function HandoutEditor(props: Props) {
   const nextZoom = levels.find((v) => v > ratio + 0.001);
   return (
     <section className="word-pane wl-workspace" data-mode={editing ? 'edit' : 'read'}>
-      <div className="wl-toolbar">
-        <div className="wl-identity">
-          {props.onBrowse && (
-            <button aria-label="返回讲义" title="返回讲义" onClick={props.onBrowse}>
-              <ChevronLeft />
-            </button>
-          )}
-          <FileVisual kind="doc" name={props.name} />
-          <span>{props.courseName}</span>
-          <ChevronRight />
-          <strong title={props.name}>{props.name.replace(/\.docx$/i, '')}</strong>
-          {props.syncLabel && (
-            <span title={props.syncLabel} aria-label={props.syncLabel}>
-              {props.syncLabel === '已同步' ? <CloudCheck /> : <Cloud />}
-            </span>
-          )}
-        </div>
-        {canEdit ? (
-          <div className="wl-modes" role="group" aria-label="讲义模式">
-            <button
-              aria-pressed={editing}
-              onClick={() => {
-                setNotice('');
-                pen(undefined);
-                setMode('edit');
-              }}
-            >
-              <Keyboard />
-              编辑
-            </button>
-            <button
-              title={dirty ? '保存草稿并阅读' : '阅读和手写批注'}
-              aria-pressed={!editing}
-              onClick={() => {
-                pen(undefined);
-                readAction.current?.();
-              }}
-            >
+      {!editing && (
+        <div className="wl-toolbar">
+          <div className="wl-identity">
+            {props.onBrowse && (
+              <button aria-label="返回讲义" title="返回讲义" onClick={props.onBrowse}>
+                <ChevronLeft />
+              </button>
+            )}
+            <FileVisual kind="doc" name={props.name} />
+            <span>{props.courseName}</span>
+            <ChevronRight />
+            <strong title={props.name}>{props.name.replace(/\.docx$/i, '')}</strong>
+            {props.syncLabel && (
+              <span title={props.syncLabel} aria-label={props.syncLabel}>
+                {props.syncLabel === '已同步' ? <CloudCheck /> : <Cloud />}
+              </span>
+            )}
+          </div>
+          {canEdit ? (
+            <div className="wl-modes" role="group" aria-label="讲义模式">
+              <button
+                aria-pressed={editing}
+                onClick={() => {
+                  setNotice('');
+                  pen(undefined);
+                  setMode('edit');
+                }}
+              >
+                <Keyboard />
+                编辑
+              </button>
+              <button aria-pressed="true" disabled>
+                <BookOpen />
+                阅读
+              </button>
+            </div>
+          ) : (
+            <span className="wl-reading-label">
               <BookOpen />
               阅读
-            </button>
-          </div>
-        ) : (
-          <span className="wl-reading-label">
-            <BookOpen />
-            阅读
-          </span>
-        )}
-        <div className="wl-options">
-          {editing && (
-            <button className="wl-assistant" onClick={() => open()}>
-              <Sparkles />
-              讲义助手{pending ? ' · ' + pending + ' 项待审核' : ''}
-            </button>
+            </span>
           )}
-          {!editing && (
-            <>
-              {!readOnly && (
-                <button
-                  className="wl-preview-toggle"
-                  aria-pressed={preview}
-                  aria-label="学生视角"
-                  title={preview ? '退出学生视角' : '学生视角'}
-                  onClick={() => setPreview(!preview)}
-                >
-                  <Eye />
-                  <span>学生视角</span>
-                </button>
-              )}
-              <div className="wl-zoom">
-                <button
-                  aria-label="缩小"
-                  title="缩小"
-                  disabled={!prevZoom}
-                  onClick={() => prevZoom && setZoom(prevZoom)}
-                >
-                  <Minus />
-                </button>
-                <label>
-                  <span>{Math.round(ratio * 100)}%</span>
-                  <select
-                    aria-label="讲义缩放"
-                    value={zoom}
-                    onChange={(e) => setZoom(+e.target.value)}
-                  >
-                    <option value={0}>适合页宽</option>
-                    <option value={-1}>整页</option>
-                    {levels.map((v) => (
-                      <option key={v} value={v}>
-                        {Math.round(v * 100)}%
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  aria-label="放大"
-                  title="放大"
-                  disabled={!nextZoom}
-                  onClick={() => nextZoom && setZoom(nextZoom)}
-                >
-                  <Plus />
-                </button>
-              </div>
+          <div className="wl-options">
+            {!readOnly && (
               <button
-                className="wl-print"
-                title={printLabel}
-                aria-label={printLabel}
-                onClick={() =>
-                  void handle(async () =>
-                    printPaper(teacher ? await exportLesson(current, 'teacher') : current.file),
-                  )
-                }
+                className="wl-preview-toggle"
+                aria-pressed={preview}
+                aria-label="学生视角"
+                title={preview ? '退出学生视角' : '学生视角'}
+                onClick={() => setPreview(!preview)}
               >
-                <Printer />
+                <Eye />
+                <span>学生视角</span>
               </button>
-              <details
-                className="wl-exports"
-                onBlur={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    e.currentTarget.open = false;
-                    e.currentTarget.querySelector('summary')?.focus();
-                  }
+            )}
+            <div className="wl-zoom">
+              <button
+                aria-label="缩小"
+                title="缩小"
+                disabled={!prevZoom}
+                onClick={() => prevZoom && setZoom(prevZoom)}
+              >
+                <Minus />
+              </button>
+              <label>
+                <span>{Math.round(ratio * 100)}%</span>
+                <select
+                  aria-label="讲义缩放"
+                  value={zoom}
+                  onChange={(e) => setZoom(+e.target.value)}
+                >
+                  <option value={0}>适合页宽</option>
+                  <option value={-1}>整页</option>
+                  {levels.map((v) => (
+                    <option key={v} value={v}>
+                      {Math.round(v * 100)}%
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                aria-label="放大"
+                title="放大"
+                disabled={!nextZoom}
+                onClick={() => nextZoom && setZoom(nextZoom)}
+              >
+                <Plus />
+              </button>
+            </div>
+            <button
+              className="wl-print"
+              title={printLabel}
+              aria-label={printLabel}
+              onClick={() =>
+                void handle(async () =>
+                  printPaper(teacher ? await exportLesson(current, 'teacher') : current.file),
+                )
+              }
+            >
+              <Printer />
+            </button>
+            <details
+              className="wl-exports"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.currentTarget.open = false;
+                  e.currentTarget.querySelector('summary')?.focus();
+                }
+              }}
+            >
+              <summary aria-label="导出">
+                <Download />
+                <span>导出</span>
+                <ChevronDown />
+              </summary>
+              <div
+                onClick={(e) => {
+                  e.currentTarget.closest('details')!.open = false;
                 }}
               >
-                <summary aria-label="导出">
-                  <Download />
-                  <span>导出</span>
-                  <ChevronDown />
-                </summary>
-                <div
-                  onClick={(e) => {
-                    e.currentTarget.closest('details')!.open = false;
+                <button onClick={() => exportFile('practice')}>导出练习版</button>
+                {teacher && <button onClick={() => exportFile('teacher')}>含解答版</button>}
+                <button
+                  onClick={() => {
+                    const link = document.createElement('a');
+                    const url = URL.createObjectURL(current.file);
+                    link.href = url;
+                    link.download = current.file.name;
+                    link.click();
+                    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
                   }}
                 >
-                  <button onClick={() => exportFile('practice')}>导出练习版</button>
-                  {teacher && <button onClick={() => exportFile('teacher')}>含解答版</button>}
-                  <button
-                    onClick={() => {
-                      const link = document.createElement('a');
-                      const url = URL.createObjectURL(current.file);
-                      link.href = url;
-                      link.download = current.file.name;
-                      link.click();
-                      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
-                    }}
-                  >
-                    下载讲义原文
-                  </button>
-                </div>
-              </details>
-            </>
-          )}
+                  下载讲义原文
+                </button>
+              </div>
+            </details>
+          </div>
         </div>
-      </div>
+      )}
       {(editing || (published && teacher)) && (
         <div className="wl-bar">
           {canEdit && previous?.after === lesson.record.savedAt && !dirty && (
@@ -1646,6 +1838,11 @@ function HandoutEditor(props: Props) {
           file={lesson.file}
           lesson={lesson}
           readAction={readAction}
+          pendingReviews={pending}
+          readLesson={() => {
+            pen(undefined);
+            readAction.current?.();
+          }}
           drawLesson={() => {
             pen('pen');
             readAction.current?.();

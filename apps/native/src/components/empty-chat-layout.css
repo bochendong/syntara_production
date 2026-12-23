@@ -62,3 +62,18 @@
   button {
   min-height: 42px;
 }
+
+/* A wide window can still have a narrow chat column beside course files. */
+@media (min-width: 1100px) {
+  @container (max-width: 680px) {
+    .course-workspace
+      .conversation-workspace.is-empty-chat
+      .conversation-composer:has(> .composer-course-tools) {
+      display: grid;
+
+      .composer-course-tools {
+        max-width: none;
+      }
+    }
+  }
+}

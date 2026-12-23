@@ -367,8 +367,8 @@ importers:
         specifier: ^1.1.19
         version: 1.1.19
       '@superdoc/react':
-        specifier: 2.34.0
-        version: 2.34.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(superdoc@2.39.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(pdfjs-dist@5.7.284)(react@19.2.3)(typescript@5.9.3)(yjs@13.6.33))
+        specifier: 2.37.0
+        version: 2.37.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(superdoc@2.42.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(pdfjs-dist@5.7.284)(react@19.2.3)(typescript@5.9.3)(yjs@13.6.33))
       '@tauri-apps/api':
         specifier: ^2.12.4
         version: 2.12.4
@@ -412,8 +412,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.3(react@19.2.3)
       superdoc:
-        specifier: 2.39.0
-        version: 2.39.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(pdfjs-dist@5.7.284)(react@19.2.3)(typescript@5.9.3)(yjs@13.6.33)
+        specifier: 2.42.0
+        version: 2.42.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(pdfjs-dist@5.7.284)(react@19.2.3)(typescript@5.9.3)(yjs@13.6.33)
     devDependencies:
       '@tailwindcss/vite':
         specifier: ^4.3.3
@@ -3044,12 +3044,13 @@ packages:
     peerDependencies:
       eslint: '>=9.0.0'
 
-  '@superdoc/docx-engine@0.38.0':
-    resolution: {integrity: sha512-NRf8OOSrY5cu1uHRV1gkFhEmuD8RwGDiNAMeQD3ATP5DPA+IsENdbCK+a66ofG5nGZEbEOxVdNnF7JdeU+ry7w==}
+  '@superdoc/docx-engine@0.41.0':
+    resolution: {integrity: sha512-9rRejmHjWq6ZRgS0F/h44LpnQgN1gPiuJQzwDo5N70LDc+9MurauG03QhFpvRonfBTzwJnyUUAMdU0lUnbEfgw==}
     peerDependencies:
       '@hocuspocus/provider': ^2.13.6 || ^3.4.4 || ^4.2.0
       '@liveblocks/client': ^3.15.5
       '@liveblocks/yjs': ^3.15.5
+      '@napi-rs/canvas': ^0.1.88 || ^1.1.0
       vue: ^3.5.0
       y-websocket: ^3.0.0
       yjs: ^13.6.19
@@ -3060,15 +3061,17 @@ packages:
         optional: true
       '@liveblocks/yjs':
         optional: true
+      '@napi-rs/canvas':
+        optional: true
       y-websocket:
         optional: true
 
-  '@superdoc/react@2.34.0':
-    resolution: {integrity: sha512-EvfpiT6Wu1rcewta8BRmAnYAfPkKtmnEwBU/KjxfvP8UMq7XF6a67oQW49j6zK/LWg8YAnb03VY7jtSo18nlpQ==}
+  '@superdoc/react@2.37.0':
+    resolution: {integrity: sha512-lSvB718pG2scZySQnmEV/wKerPKeSDmpgt7sFkTYCwCRIC5AkLbl7460a3aUf3zTqhWyV5eRZp+GfnAT4nk1QA==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
-      superdoc: 2.39.0
+      superdoc: 2.42.0
 
   '@swc/helpers@0.5.15':
     resolution: {integrity: sha512-JQ5TuMi45Owi4/BIMAJBoSQoOJu12oOk/gADqlcUL9JEdHB8vyjUSsxqeNXnmXHjYKMi2WcYtezGEEhqUI/E2g==}
@@ -7359,10 +7362,6 @@ packages:
     resolution: {integrity: sha512-h4EdYQczmGhbOlqc3PPZwxevn7ApdWPbovAuWXOB/DjIyigSnwfy2oze7c6mRcSr9XgLp3eN3EeL4DyySTPMFw==}
     engines: {node: '>=22.13.0 || >=24'}
 
-  pdfjs-dist@6.5.438:
-    resolution: {integrity: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==}
-    engines: {node: '>=22.13.0 || >=24'}
-
   perfect-debounce@1.0.0:
     resolution: {integrity: sha512-xCy9V055GLEqoFaHoC1SoLIaLmWctgCUaBaWxDZ7/Zx4CTyX7cJQLJOok/orfjZAh9kEYpjJa4d0KcJmCbctZA==}
 
@@ -7929,10 +7928,6 @@ packages:
   safer-buffer@2.1.2:
     resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
 
-  sax@1.6.1:
-    resolution: {integrity: sha512-42tBVwLWnaQvW5zc4HbZrTuWccECCZfBi92FDuwtqxasH+JbPB3/FOKb1m222K42R4WxuxzzMsTswfzgtSu64Q==}
-    engines: {node: '>=11.0.0'}
-
   scheduler@0.27.0:
     resolution: {integrity: sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q==}
 
@@ -8288,8 +8283,8 @@ packages:
       babel-plugin-macros:
         optional: true
 
-  superdoc@2.39.0:
-    resolution: {integrity: sha512-7XqEa+/8cTCHl9GZRC9WhpaaaaxzC3TfHyb6dHBHkYyJ6s1+cerumuWZrl0LEXLdcuJIqQz225GzUP1VNGJ/6A==}
+  superdoc@2.42.0:
+    resolution: {integrity: sha512-acltf7fRtH5Ah9nswlZkf19nrmCbevM51z6xgT2zYk4DejIckEvMW2HtqknOfNfey0KXB+bf3+EcYYX/q4pjRQ==}
     peerDependencies:
       '@hocuspocus/provider': ^2.13.6 || ^3.4.4 || ^4.2.0
       '@hocuspocus/server': ^2.15.3 || ^3.4.4 || ^4.2.0
@@ -8713,10 +8708,6 @@ packages:
     resolution: {integrity: sha512-0/A9rDy9P7cJ+8w1c9WD9V//9Wj15Ce2MPz8Ri6032usz+NfePxx5AcN3bN+r6ZL6jEo066/yNYB3tn4pQEx+A==}
     hasBin: true
 
-  uuid@11.1.1:
-    resolution: {integrity: sha512-vIYxrBCC/N/K+Js3qSN88go7kIfNPssr/hHCesKCQNAjmgvYS2oqr69kIufEG+O4+PfezOH4EbIeHCfFov8ZgQ==}
-    hasBin: true
-
   uuid@13.0.0:
     resolution: {integrity: sha512-XQegIaBTVUjSHliKqcnFqYypAd4S+WCYt5NIeRs6w/UAry7z8Y9j5ZwRRL4kzq9U3sD6v+85er9FvkEaBpji2w==}
     hasBin: true
@@ -8949,10 +8940,6 @@ packages:
   xml-formatter@3.6.7:
     resolution: {integrity: sha512-IsfFYJQuoDqtUlKhm4EzeoBOb+fQwzQVeyxxAQ0sThn/nFnQmyLPTplqq4yRhaOENH/tAyujD2TBfIYzUKB6hg==}
     engines: {node: '>= 16'}
-
-  xml-js@1.6.11:
-    resolution: {integrity: sha512-7rVi2KMfwfWFl+GpPg6m80IVMWXLRjO+PxTq7V2CDhoGak0wzYzFgUY2m4XJ47OGdXd8eLE8EmwfAmdjw7lC1g==}
-    hasBin: true
 
   xml-parser-xo@4.1.5:
     resolution: {integrity: sha512-TxyRxk9sTOUg3glxSIY6f0nfuqRll2OEF8TspLgh5mZkLuBgheCn3zClcDSGJ58TvNmiwyCCuat4UajPud/5Og==}
@@ -11589,21 +11576,20 @@ snapshots:
       - supports-color
       - typescript
 
-  '@superdoc/docx-engine@0.38.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(vue@3.5.47(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.33))(yjs@13.6.33)':
+  '@superdoc/docx-engine@0.41.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(vue@3.5.47(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.33))(yjs@13.6.33)':
     dependencies:
       vue: 3.5.47(typescript@5.9.3)
-      xml-js: 1.6.11
       yjs: 13.6.33
     optionalDependencies:
       '@hocuspocus/provider': 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
-      '@napi-rs/canvas': 0.1.100
+      '@napi-rs/canvas': 1.2.1
       y-websocket: 3.1.0(yjs@13.6.33)
 
-  '@superdoc/react@2.34.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(superdoc@2.39.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(pdfjs-dist@5.7.284)(react@19.2.3)(typescript@5.9.3)(yjs@13.6.33))':
+  '@superdoc/react@2.37.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(superdoc@2.42.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(pdfjs-dist@5.7.284)(react@19.2.3)(typescript@5.9.3)(yjs@13.6.33))':
     dependencies:
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
-      superdoc: 2.39.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(pdfjs-dist@5.7.284)(react@19.2.3)(typescript@5.9.3)(yjs@13.6.33)
+      superdoc: 2.42.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(pdfjs-dist@5.7.284)(react@19.2.3)(typescript@5.9.3)(yjs@13.6.33)
 
   '@swc/helpers@0.5.15':
     dependencies:
@@ -16623,10 +16609,6 @@ snapshots:
     optionalDependencies:
       '@napi-rs/canvas': 0.1.100
 
-  pdfjs-dist@6.5.438:
-    optionalDependencies:
-      '@napi-rs/canvas': 1.2.1
-
   perfect-debounce@1.0.0: {}
 
   picocolors@0.2.1: {}
@@ -17376,8 +17358,6 @@ snapshots:
 
   safer-buffer@2.1.2: {}
 
-  sax@1.6.1: {}
-
   scheduler@0.27.0: {}
 
   semver-greatest-satisfied-range@2.0.0:
@@ -17847,10 +17827,10 @@ snapshots:
     optionalDependencies:
       '@babel/core': 7.29.0
 
-  superdoc@2.39.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(pdfjs-dist@5.7.284)(react@19.2.3)(typescript@5.9.3)(yjs@13.6.33):
+  superdoc@2.42.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(pdfjs-dist@5.7.284)(react@19.2.3)(typescript@5.9.3)(yjs@13.6.33):
     dependencies:
       '@hocuspocus/provider': 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
-      '@superdoc/docx-engine': 0.38.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(vue@3.5.47(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.33))(yjs@13.6.33)
+      '@superdoc/docx-engine': 0.41.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@napi-rs/canvas@1.2.1)(vue@3.5.47(typescript@5.9.3))(y-websocket@3.1.0(yjs@13.6.33))(yjs@13.6.33)
       '@types/async-lock': 1.4.2
       '@types/ws': 8.18.2
       eventemitter3: 5.0.4
@@ -17858,9 +17838,7 @@ snapshots:
       konva: 10.14.0(@napi-rs/canvas@1.2.1)
       lib0: 0.2.121
       pinia: 3.0.4(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3))
-      superdoc-pdfjs-runtime: pdfjs-dist@6.5.438
       use-sync-external-store: 1.7.0(react@19.2.3)
-      uuid: 11.1.1
       vue: 3.5.47(typescript@5.9.3)
       y-websocket: 3.1.0(yjs@13.6.33)
       yjs: 13.6.33
@@ -18292,8 +18270,6 @@ snapshots:
 
   uuid@11.1.0: {}
 
-  uuid@11.1.1: {}
-
   uuid@13.0.0: {}
 
   uuid@8.3.2: {}
@@ -18569,10 +18545,6 @@ snapshots:
   xml-formatter@3.6.7:
     dependencies:
       xml-parser-xo: 4.1.5
-
-  xml-js@1.6.11:
-    dependencies:
-      sax: 1.6.1
 
   xml-parser-xo@4.1.5: {}
 

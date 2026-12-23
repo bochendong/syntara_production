@@ -1,3 +1,4 @@
+import { ChatSplitButton, useChatPane, useChatTabStatus } from './ChatDesk';
 import { savePractice, saveSubmittedFiles, forgetChatFiles } from '../data/chat-temporary-files';
 import { ChatVideo } from './ChatVideo';
 import { GeneralFiles } from './GeneralFiles';
@@ -16,8 +17,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUp, MessageCircle, PanelLeft, SquarePen, X } from 'lucide-react';
 import { ChatScopePicker } from './ChatScopePicker';
 import { VoiceInputButton } from './VoiceInputButton';
-import { useChatWorkspaceShell, usePublishChatSidebar } from './ChatWorkspaceShell';
+import {
+  ChatSidebarToggle,
+  useChatWorkspaceShell,
+  usePublishChatSidebar,
+} from './ChatWorkspaceShell';
 import { ChatAurora } from './ChatAurora';
+import { ChatFlight } from './ChatFlight';
 import { PhoneChatDrawer } from './CourseWorkspace';
 import { ChatRichText } from './chat-rich/ChatRichText';
 import {
@@ -62,6 +68,7 @@ export function GeneralChatWorkspace({
   responseStrength: ChatResponseStrength;
   client?: GeneralChatClient;
 }) {
+  const pane = useChatPane();
   const phone = usePhoneLayout();
   const fileScope = accountId ? JSON.stringify([accountId, '__general_chat__']) : null;
   const [fileError, setFileError] = useState('');
@@ -395,7 +402,7 @@ export function GeneralChatWorkspace({
   };
   const drawer = (
     <PhoneChatDrawer
-      onOpenRecentChat={onOpenRecentChat}
+      onOpenRecentChat={pane ? pane.open : onOpenRecentChat}
       generalChatClient={client}
       homeHref={homeHref}
       learningActions={[]}
@@ -405,42 +412,58 @@ export function GeneralChatWorkspace({
       conversations={conversations}
       selectedConversationId={selected}
       onCreateCourse={() => open(onCreateCourse)}
-      onNewChat={newChat}
-      onCreateCourseChat={(id) => open(() => onCreateCourseChat(id))}
-      onOpenCourseTool={(id, page) => open(() => onOpenCourseTool(id, page))}
+      onNewChat={pane ? () => pane.open(null) : newChat}
+      onCreateCourseChat={pane ? pane.openCourse : (id) => open(() => onCreateCourseChat(id))}
+      onOpenCourseTool={(id, page) =>
+        open(() => (pane ? pane.openTool(id, page) : onOpenCourseTool(id, page)))
+      }
       newChatDisabled={busy || Boolean(pendingSave)}
-      onSelectConversation={(id) => void selectChat(id)}
+      onSelectConversation={pane ? (id) => pane.open(null, id) : (id) => void selectChat(id)}
       onDeleteConversation={(conversation) => void deleteChat(conversation)}
     />
   );
-  usePublishChatSidebar(drawer);
+  usePublishChatSidebar(drawer, pane?.focused);
   const title = conversations.find((row) => row.id === selected)?.title || '新聊天';
+  useChatTabStatus({
+    conversationId: loading ? (initialConversationId ?? null) : selected,
+    title,
+    busy: busy || preparing,
+    unsaved: !!draft || !!pending.length || !!pendingSave,
+    keep: !!error,
+    files: false,
+  });
   const emptyChat = !loading && !busy && messages.length === 0 && !streaming;
 
   return (
     <section
       ref={workspaceRef}
       className={`course-workspace is-split general-chat-workspace${chatShell ? ' has-persistent-sidebar' : ''}${sidebarVisible ? ' general-sidebar-open' : ' general-sidebar-collapsed'}`}
+      data-chat-side={pane?.managed ? (pane.visible ? pane.side : 'hidden') : undefined}
+      onPointerDownCapture={pane?.focus}
+      onFocusCapture={pane?.focus}
       aria-label="普通聊天工作台"
     >
       <main
         className={`conversation-workspace${messages.length === 0 && !streaming ? ' is-empty-chat' : ''}`}
       >
-        {emptyChat && !(phone && sidebarVisible) ? <ChatAurora /> : null}
+        {phone && emptyChat && !sidebarVisible ? <ChatAurora /> : null}
         <header className="phone-chat-header">
           <div className="chat-header-start">
-            <button
-              type="button"
-              className="phone-glass-button"
-              aria-label={sidebarVisible ? '隐藏侧边栏' : '显示侧边栏'}
-              aria-expanded={sidebarVisible}
-              data-onboarding={sidebarVisible ? undefined : 'drawer'}
-              onClick={() =>
-                chatShell ? chatShell.toggleSidebar() : setSidebarOpen((value) => !value)
-              }
-            >
-              <PanelLeft size={20} />
-            </button>
+            {chatShell ? (
+              <ChatSidebarToggle />
+            ) : (
+              <button
+                type="button"
+                className="phone-glass-button"
+                aria-label={sidebarVisible ? '隐藏侧边栏' : '显示侧边栏'}
+                aria-expanded={sidebarVisible}
+                data-onboarding={sidebarVisible ? undefined : 'drawer'}
+                onClick={() => setSidebarOpen((value) => !value)}
+              >
+                <PanelLeft size={20} />
+              </button>
+            )}
+            {pane?.singleTabs}
           </div>
           <div className="phone-chat-title">
             <span>
@@ -448,16 +471,19 @@ export function GeneralChatWorkspace({
               <small>{title}</small>
             </span>
           </div>
-          <button
-            type="button"
-            className="phone-chat-new"
-            aria-label="新聊天"
-            onClick={newChat}
-            disabled={busy || Boolean(pendingSave)}
-          >
-            <SquarePen size={18} aria-hidden />
-            <span>新聊天</span>
-          </button>
+          <div className="cp-chat-actions">
+            <button
+              type="button"
+              className="phone-chat-new"
+              aria-label="新聊天"
+              onClick={pane ? () => pane.open(null) : newChat}
+              disabled={busy || Boolean(pendingSave)}
+            >
+              <SquarePen size={18} aria-hidden />
+              <span>新聊天</span>
+            </button>
+            <ChatSplitButton />
+          </div>
         </header>
         <div
           className="conversation-content"
@@ -471,9 +497,13 @@ export function GeneralChatWorkspace({
         >
           {!messages.length && !streaming ? (
             <div className="general-chat-welcome">
-              <span className="general-chat-orb">
-                <MessageCircle size={26} strokeWidth={1.5} />
-              </span>
+              {phone ? (
+                <span className="general-chat-orb">
+                  <MessageCircle size={26} strokeWidth={1.5} />
+                </span>
+              ) : (
+                <ChatFlight />
+              )}
               <h1>今天想聊些什么？</h1>
               <p>直接开始聊天，或在侧边栏新建课程。</p>
               <span>这里的聊天不会归档到任何课程。</span>
@@ -608,7 +638,13 @@ export function GeneralChatWorkspace({
               locked={
                 pending.length > 0 || loading || busy || Boolean(pendingSave) || messages.length > 0
               }
-              onChange={onChangeChatScope ? (id) => onChangeChatScope(id, draft) : undefined}
+              onChange={
+                pane
+                  ? (id) => pane.changeScope(id, draft)
+                  : onChangeChatScope
+                    ? (id) => onChangeChatScope(id, draft)
+                    : undefined
+              }
             />
             <VoiceInputButton
               disabled={busy || Boolean(pendingSave)}

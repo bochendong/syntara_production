@@ -1,3 +1,4 @@
+import { WordPending } from '../WordOpening';
 import { useEffect, useState } from 'react';
 import type { SuperDocInstance } from '@superdoc/react';
 import { practiceDocument, type WordQuestion } from './word-question';
@@ -48,7 +49,7 @@ export default function PracticeWord({
     };
   }, [initial, name]);
   if (failed) return <p role="alert">无法打开本题的 Word 草稿，请重新打开练习。</p>;
-  if (!document) return <p role="status">正在打开作答文档…</p>;
+  if (!document) return <WordPending />;
   return (
     <DocumentEditor
       name={name}

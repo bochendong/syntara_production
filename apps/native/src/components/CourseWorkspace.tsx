@@ -1,3 +1,4 @@
+import { ChatSplitButton, useChatPane, useChatTabStatus } from './ChatDesk';
 import { ChatVideo } from './ChatVideo';
 import { StudyContext, useStudySession, type StudyOptions } from './chat-rich/StudyWorkspace';
 import {
@@ -92,9 +93,14 @@ import {
   writeStoredCourseAvatarId,
 } from '../assets';
 import { ChatScopePicker } from './ChatScopePicker';
-import { useChatWorkspaceShell, usePublishChatSidebar } from './ChatWorkspaceShell';
+import {
+  ChatSidebarToggle,
+  useChatWorkspaceShell,
+  usePublishChatSidebar,
+} from './ChatWorkspaceShell';
 import { CourseToolsMenu, GlassMenu } from './CourseToolsMenu';
 import { ChatAurora } from './ChatAurora';
+import { ChatFlight } from './ChatFlight';
 import './empty-chat-layout.css';
 import { CourseMaterialsPage, type CourseMaterialKind } from './CourseMaterialsPage';
 import { VoiceInputButton } from './VoiceInputButton';
@@ -145,6 +151,10 @@ import {
 import { questionPath } from '../../../../lib/student-chat-files';
 import { mergeSyncedProblemAttempts } from '../data/problem-sync';
 import {
+  type CourseFolder,
+  type WorkspaceFolder,
+  isNoteFolder,
+  isHandoutFolder,
   studentAnswers,
   studentSessions,
   workspaceFolders,
@@ -1067,6 +1077,7 @@ function SessionsPanel({
 
 type DrawerLearningAction = {
   id: string;
+  folder?: CourseFolder;
   label: string;
   icon: typeof BookOpen;
   open: () => void;
@@ -1171,8 +1182,10 @@ function LearningFloatSectionView({ section }: { section: LearningFloatSection }
 function LearningFloatCard({
   actions,
   sections: contextSections,
+  onOpenFolder,
 }: {
   actions: DrawerLearningAction[];
+  onOpenFolder: (folder: CourseFolder) => void;
   sections: LearningFloatSection[];
 }) {
   const byId = new Map(actions.map((action) => [action.id, action]));
@@ -1207,7 +1220,7 @@ function LearningFloatCard({
             {ids.map((id) => {
               const action = byId.get(id);
               if (!action) return null;
-              const { label, icon: Icon, open, count } = action;
+              const { label, icon: Icon, open, count, folder } = action;
               return (
                 <button
                   type="button"
@@ -1215,7 +1228,7 @@ function LearningFloatCard({
                   className="learning-float-row"
                   data-tool={id}
                   data-marble-target={id === 'memory' ? '2' : undefined}
-                  onClick={open}
+                  onClick={folder ? () => onOpenFolder(folder) : open}
                 >
                   <Icon size={16} strokeWidth={1.65} />
                   <span>{label}</span>
@@ -1568,6 +1581,7 @@ export function PhoneChatDrawer<
             </a>
           )}
         </h2>
+        <ChatSidebarToggle inDrawer />
         <button
           type="button"
           className="phone-glass-button"
@@ -1705,7 +1719,7 @@ export function PhoneChatDrawer<
                                 : undefined
                             }
                             aria-label={`${course.courseCode || course.name}${visibility ? `，${visibilityLabel}` : ''}`}
-                            title={`${course.name}${visibility ? ` · ${visibilityLabel}` : ''} · 点击新聊天，右键或长按打开课程菜单`}
+                            title={`${course.name}${visibility ? ` · ${visibilityLabel}` : ''} · 点击进入课程，右键或长按打开课程菜单`}
                             disabled={newChatDisabled}
                             aria-keyshortcuts="Shift+F10"
                             onClick={(event) => {
@@ -2810,6 +2824,11 @@ export function CourseWorkspace({
   onNewChat,
 }: CourseWorkspaceProps) {
   const chatShell = useChatWorkspaceShell();
+  const pane = useChatPane();
+  const managed = pane?.managed;
+  const inDesk = !!pane;
+  const focused = pane?.focused ?? true;
+  const visible = pane?.visible ?? true;
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(() =>
     workspace.conversations.some((conversation) => conversation.id === initialConversationId)
       ? initialConversationId
@@ -2859,14 +2878,17 @@ export function CourseWorkspace({
   // iPad 和桌面：侧边栏常驻，可以用聊天页左上角的按钮收起。
   const [localSidebarCollapsed, setLocalSidebarCollapsed] = useState(false);
   const splitSidebarCollapsed = chatShell?.collapsed ?? localSidebarCollapsed;
+  const sidebarLabel = splitSidebarCollapsed ? '显示侧边栏' : '隐藏侧边栏';
 
   // 下次启动时恢复当前课程与聊天。
   useEffect(() => {
-    writePhoneLastChat({ courseId: workspace.course.id, conversationId: selectedConversationId });
-  }, [selectedConversationId, workspace.course.id]);
+    if (focused)
+      writePhoneLastChat({ courseId: workspace.course.id, conversationId: selectedConversationId });
+  }, [focused, selectedConversationId, workspace.course.id]);
 
   // 新手引导圈住输入框时，先替用户想好第一句；已经在写的不覆盖。
   useEffect(() => {
+    if (!focused) return;
     const prefill = (event: Event) => {
       const text = (event as CustomEvent<{ text?: string }>).detail?.text;
       if (!text) return;
@@ -2875,7 +2897,7 @@ export function CourseWorkspace({
     };
     window.addEventListener(ONBOARDING_PREFILL_EVENT, prefill);
     return () => window.removeEventListener(ONBOARDING_PREFILL_EVENT, prefill);
-  }, []);
+  }, [focused]);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   useEffect(() => {
@@ -2964,7 +2986,7 @@ export function CourseWorkspace({
     | 'classroom'
     | 'problems'
     | null
-  >(() => initialPage ?? readOpenPhonePage());
+  >(() => initialPage ?? (managed ? null : readOpenPhonePage()));
   const wordScope = JSON.stringify([accountId ?? null, workspace.course.id]);
   const [cloud, setCloud] = useState({
     scope: '',
@@ -2973,9 +2995,17 @@ export function CourseWorkspace({
     teacherHandoutsVisible: false,
   });
   const currentCloud = cloud.scope === wordScope ? cloud : null;
-  // In compact layouts the workspace would cover the new chat entirely.
+  // Only the initial desktop course entry opens a companion. Closing its tab
+  // or returning to a single chat must not recreate the old inline preview.
+  const showOnEntry = !compactLayout && !initialConversationId && !phonePage;
+  const initialCompanion = useRef(showOnEntry && pane && !managed ? pane : null);
+  useLayoutEffect(() => {
+    const initial = initialCompanion.current;
+    initial?.openBeside(initial.key, workspace.course.id);
+    initialCompanion.current = null;
+  }, [workspace.course.id]);
   const preview = useCoursePreview(
-    !compactLayout && !initialConversationId && !phonePage,
+    pane ? pane.startFiles : showOnEntry,
     currentCloud?.manage || currentCloud?.teacherHandoutsVisible,
     wordScope,
   );
@@ -3049,7 +3079,7 @@ export function CourseWorkspace({
   const currentSource = previewOpen
     ? preview.tabs.find((tab) => tab.id === preview.active)
     : undefined;
-  const previewCoversChat = previewOpen && (compactLayout || preview.expanded);
+  const previewCoversChat = previewOpen && (managed || compactLayout || preview.expanded);
   const recentFiles = selectedConversationId
     ? recentAttachmentsRef.current.get(selectedConversationId)
     : undefined;
@@ -3059,7 +3089,7 @@ export function CourseWorkspace({
     return () => onProblemBankVisibilityChange?.(false);
   }, [problemBankVisible, onProblemBankVisibilityChange]);
   const [learningPages, setLearningPages] = useState<CourseLearningPage[]>(() => {
-    const page = initialPage ?? readOpenPhonePage();
+    const page = initialPage ?? (managed ? null : readOpenPhonePage());
     return page && page !== 'calendar' ? [page] : [];
   });
   const setPhonePage = useCallback(
@@ -3456,6 +3486,7 @@ export function CourseWorkspace({
     const courseId = workspace.course.id;
     let cancelled = false;
     setConversationPage({ nextCursor: null, totalCount: 0, state: 'idle' });
+    if (!visible) return;
     const stop = subscribeVisibleRefresh(async () => {
       if (busyRef.current) return;
       const repository = await getLocalRepository();
@@ -3532,7 +3563,7 @@ export function CourseWorkspace({
       cancelled = true;
       stop();
     };
-  }, [workspace.course.id]);
+  }, [workspace.course.id, visible]);
 
   const loadMoreConversations = useCallback(async () => {
     const cursor = conversationPage.nextCursor;
@@ -4139,11 +4170,11 @@ export function CourseWorkspace({
     setError(null);
     setMobilePanel(null);
     setPhonePage(null);
-    if (!compactLayout) {
+    if (!compactLayout && !inDesk) {
       setWorkspaceExpanded(false);
       openWorkspace();
     }
-  }, [setPhonePage, resetAttachments, compactLayout, openWorkspace, setWorkspaceExpanded]);
+  }, [setPhonePage, resetAttachments, compactLayout, inDesk, openWorkspace, setWorkspaceExpanded]);
 
   const selectConversation = useCallback(
     (conversationId: string) => {
@@ -4306,10 +4337,17 @@ export function CourseWorkspace({
   }
 
   function openWorkspaceChat(id: string) {
+    if (pane) return pane.open(workspace.course.id, id);
     chatShell?.onLocalNavigation();
     selectConversation(id);
     if (compactLayout) preview.hide();
     else preview.setExpanded(false);
+  }
+
+  function openFolder(folder: WorkspaceFolder) {
+    if (pane && !pane.startFiles) return pane.openBeside(pane.key, workspace.course.id, { folder });
+    preview.navigate(folder);
+    preview.browse();
   }
 
   async function openWorkspaceSource(item: NativeTeachingEvidence) {
@@ -4328,21 +4366,18 @@ export function CourseWorkspace({
           directory &&
           !(phoneLayout && ['题库', '题目', '错题本', '题库草稿', '课堂'].includes(directory))
         ) {
-          preview.navigate(directory);
-          preview.browse();
+          openFolder(directory);
           return;
         }
       } else if (id) {
         if (kind === 'studentQuestions' && id === questionPath && canAskStudents) {
-          preview.navigate(questionPath);
-          preview.browse();
+          openFolder(questionPath);
           return;
         }
         if (kind === 'directory') {
           const directory = (await listWorkspaceFolders(wordScope)).find((row) => row.id === id);
           if (!directory || activeScope.current !== wordScope) throw Error();
-          preview.navigate(directory.id);
-          preview.browse();
+          openFolder(directory.id);
           return;
         }
         if (kind === 'temporary') {
@@ -4398,6 +4433,7 @@ export function CourseWorkspace({
         setPhonePage('memory');
         return;
       }
+      if (pane) return pane.openTool(courseId, 'memory');
       try {
         window.sessionStorage.setItem(OPEN_PHONE_PAGE_KEY, 'memory');
       } catch {
@@ -4405,7 +4441,7 @@ export function CourseWorkspace({
       }
       onSwitchCourse(courseId);
     },
-    [onSwitchCourse, setPhonePage, workspace.course.id],
+    [onSwitchCourse, setPhonePage, workspace.course.id, pane],
   );
 
   useEffect(() => {
@@ -5763,7 +5799,7 @@ export function CourseWorkspace({
   useBackDismiss(scheduleDialogOpen, closeScheduleEditor, 20);
   useBackDismiss(Boolean(conversationToDelete), () => setConversationToDelete(null));
   useBackDismiss(
-    previewOpen,
+    visible && focused && previewOpen,
     preview.folder === '设置' && !preview.active && !preview.practice
       ? (preview.back ?? preview.hide)
       : preview.hide,
@@ -5781,8 +5817,17 @@ export function CourseWorkspace({
   useLayoutEffect(() => {
     const textarea = composerTextareaRef.current;
     if (!textarea) return;
-    textarea.style.height = 'auto';
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 140)}px`;
+    let width = 0;
+    const resize = () => {
+      if (!textarea.clientWidth || width === textarea.clientWidth) return;
+      width = textarea.clientWidth;
+      textarea.style.height = 'auto';
+      textarea.style.height = `${Math.min(textarea.scrollHeight, 140)}px`;
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(textarea);
+    return () => observer.disconnect();
   }, [draft]);
 
   const handleConversationScroll = () => {
@@ -5842,6 +5887,7 @@ export function CourseWorkspace({
     { id: 'materials', label: '上传', icon: FolderUp, open: () => setPhonePage('materials') },
     {
       id: 'notes',
+      folder: '笔记',
       label: '笔记',
       icon: BookOpen,
       open: openNotebookLibrary,
@@ -5850,14 +5896,22 @@ export function CourseWorkspace({
     { id: 'progress', label: '学习进度', icon: Target, open: () => setPhonePage('progress') },
     {
       id: 'memory',
+      folder: '记忆',
       label: '学习记忆',
       icon: Brain,
       open: () => openMemoryDialog(),
       count: workspace.memories.length,
     },
-    { id: 'classroom', label: '课堂', icon: Presentation, open: () => setPhonePage('classroom') },
+    {
+      id: 'classroom',
+      folder: '课堂',
+      label: '课堂',
+      icon: Presentation,
+      open: () => setPhonePage('classroom'),
+    },
     {
       id: 'problems',
+      folder: '题库',
       label: '题库',
       icon: FileQuestion,
       open: openProblemBank,
@@ -6094,15 +6148,48 @@ export function CourseWorkspace({
     else await repository.importTextProblem(input);
   };
 
+  const openFiles = managed && !preview.tabs.length ? pane.openFiles : preview.reopen;
+  // Resume the existing preview instead of opening a second copy of a document or practice.
+  const resumePreview = preview.tabs.length > 0 || preview.practice;
+  const newPaneChat = () => (pane ? pane.open(workspace.course.id) : createConversation());
+  useChatTabStatus({
+    conversationId: selectedConversationId,
+    title:
+      previewOpen && pane
+        ? preview.practice
+          ? '练习记录'
+          : currentSource?.name || '工作空间'
+        : currentConversationTitle,
+    files: !!pane && previewOpen,
+    history: pane?.startFiles ? preview.history : undefined,
+    wordCount: preview.tabs.filter((t) => t.kind === 'doc').length,
+    busy: busy || preparingAttachments || preview.fileBusy,
+    unsaved: !!draft || !!pendingAttachments.length || preview.dirty.size > 0,
+    keep:
+      (!!preview.folder &&
+        !isNoteFolder(preview.folder) &&
+        !isHandoutFolder(preview.folder) &&
+        preview.folder !== '讲义' &&
+        preview.folder !== '临时文件') ||
+      !!preview.query ||
+      preview.tabs.length > 0 ||
+      !!attachedProblem ||
+      !!openPractice ||
+      !!phonePage,
+  });
   const renderPhoneDrawer = () => (
     <PhoneChatDrawer
-      onOpenRecentChat={onOpenRecentChat}
+      onOpenRecentChat={pane ? pane.open : onOpenRecentChat}
       generalChatClient={generalChatClient}
       homeHref={homeHref}
       learningActions={[]}
       courses={courses}
       onCreateCourse={onCreateCourse}
-      onNewChat={onNewChat ?? createConversation}
+      onNewChat={
+        pane
+          ? () => pane.open(onNewChat ? null : workspace.course.id)
+          : (onNewChat ?? createConversation)
+      }
       selectedCourseId={workspace.course.id}
       selectedCourseAvatarUrl={courseAvatarUrl}
       conversations={workspace.conversations}
@@ -6110,13 +6197,14 @@ export function CourseWorkspace({
       onRemoteSearch={searchRemoteConversations}
       selectedConversationId={selectedConversationId}
       onDeleteConversation={setConversationToDelete}
-      onCreateCourseChat={onCreateCourseChat}
+      onCreateCourseChat={pane ? pane.openCourse : onCreateCourseChat}
       onOpenCourseTool={(id, page) => {
-        if (id === workspace.course.id) openFromDrawer(() => setPhonePage(page));
+        if (pane) pane.openTool(id, page);
+        else if (id === workspace.course.id) openFromDrawer(() => setPhonePage(page));
         else onOpenCourseTool(id, page);
       }}
       newChatDisabled={busy}
-      onSelectConversation={selectConversation}
+      onSelectConversation={pane ? (id) => pane.open(workspace.course.id, id) : selectConversation}
     />
   );
   const emptyChatSuggestions = (
@@ -6151,7 +6239,7 @@ export function CourseWorkspace({
     </div>
   );
   const phoneDrawer = renderPhoneDrawer();
-  usePublishChatSidebar(phoneDrawer);
+  usePublishChatSidebar(phoneDrawer, focused);
 
   const bankProps = {
     canManageDrafts: currentCloud?.manage === true,
@@ -6167,6 +6255,13 @@ export function CourseWorkspace({
   return (
     <section
       ref={workspaceRef}
+      inert={!visible}
+      data-warm-side={
+        pane?.recentWord && !visible && currentSource?.kind === 'doc' ? pane.side : undefined
+      }
+      data-chat-side={pane?.managed ? (pane.visible ? pane.side : 'hidden') : undefined}
+      onPointerDownCapture={pane?.focus}
+      onFocusCapture={pane?.focus}
       data-preview={previewOpen ? (previewCoversChat ? 'full' : 'split') : undefined}
       onTouchStart={phoneLayout ? handleWorkspaceTouchStart : undefined}
       onTouchEnd={phoneLayout ? handleWorkspaceTouchEnd : undefined}
@@ -6191,7 +6286,9 @@ export function CourseWorkspace({
         inert={previewCoversChat}
         className={`conversation-workspace${!hasMessages ? ' is-empty-chat' : ''}`}
       >
-        {emptyChat && !phonePage && mobilePanel !== 'sessions' ? <ChatAurora /> : null}
+        {phoneLayout && emptyChat && !phonePage && mobilePanel !== 'sessions' ? (
+          <ChatAurora />
+        ) : null}
         {updateNoteText ? (
           <CourseUpdateCard text={updateNoteText} onClose={() => setUpdateNote(null)} />
         ) : null}
@@ -6229,21 +6326,21 @@ export function CourseWorkspace({
               >
                 <Menu size={20} strokeWidth={1.8} />
               </button>
-            ) : phonePage !== 'problems' ? (
+            ) : phonePage === 'problems' || previewCoversChat ? null : chatShell ? (
+              <ChatSidebarToggle />
+            ) : (
               <button
                 type="button"
                 className="phone-glass-button"
-                onClick={() =>
-                  chatShell
-                    ? chatShell.toggleSidebar()
-                    : setLocalSidebarCollapsed((collapsed) => !collapsed)
-                }
-                aria-label={splitSidebarCollapsed ? '显示侧边栏' : '隐藏侧边栏'}
+                onClick={() => setLocalSidebarCollapsed((collapsed) => !collapsed)}
+                aria-label={sidebarLabel}
+                title={sidebarLabel}
                 data-onboarding={splitSidebarCollapsed ? 'drawer' : undefined}
               >
                 <PanelLeft size={20} strokeWidth={1.8} />
               </button>
-            ) : null}
+            )}
+            {!phonePage && !previewCoversChat && pane?.singleTabs}
           </div>
           <div className="phone-chat-title">
             {compactLayout ? (
@@ -6268,7 +6365,20 @@ export function CourseWorkspace({
               </button>
             ) : (
               <span>
-                <strong>{workspace.course.courseCode || workspace.course.name}</strong>
+                <strong>
+                  {pane?.split && !phonePage ? (
+                    <button
+                      type="button"
+                      className="chat-course-files"
+                      onClick={openFiles}
+                      title="打开课程工作空间"
+                    >
+                      {workspace.course.courseCode || workspace.course.name}
+                    </button>
+                  ) : (
+                    workspace.course.courseCode || workspace.course.name
+                  )}
+                </strong>
                 <small>{currentConversationTitle}</small>
               </span>
             )}
@@ -6277,24 +6387,30 @@ export function CourseWorkspace({
             <button
               type="button"
               className="phone-chat-new"
-              onClick={() => void createConversation()}
+              onClick={() => void newPaneChat()}
               disabled={busy}
               aria-label="新聊天"
             >
               <SquarePen size={18} strokeWidth={1.8} aria-hidden />
               <span>新聊天</span>
             </button>
-            {!phonePage && !previewOpen && (
-              <button
-                type="button"
-                className="cp-trigger"
-                title="资料预览"
-                aria-label="资料预览"
-                onClick={preview.reopen}
-              >
-                <PanelRight size={17} />
-              </button>
-            )}
+            {!phonePage &&
+              !previewOpen &&
+              !pane?.split &&
+              !pane?.tabHeader &&
+              (pane && !resumePreview ? (
+                <ChatSplitButton />
+              ) : (
+                <button
+                  type="button"
+                  className="phone-glass-button cp-trigger"
+                  title="资料预览"
+                  aria-label="资料预览"
+                  onClick={preview.reopen}
+                >
+                  <PanelRight size={20} strokeWidth={1.8} />
+                </button>
+              ))}
           </div>
         </header>
 
@@ -6306,6 +6422,7 @@ export function CourseWorkspace({
         >
           {!hasMessages ? (
             <div className="conversation-empty-state">
+              {!phoneLayout && !phonePage && <ChatFlight />}
               <h2>今天想从哪里开始？</h2>
               {compactLayout ? emptyChatSuggestions : null}
             </div>
@@ -6523,8 +6640,25 @@ export function CourseWorkspace({
                 courseId={workspace.course.id}
                 courseAvatarUrl={courseAvatarUrl}
                 allowGeneralChat={browserApp}
-                locked={!scopeReady || busy || messages.length > 0}
-                onChange={onChangeChatScope ? (id) => onChangeChatScope(id, draft) : undefined}
+                locked={
+                  !scopeReady ||
+                  busy ||
+                  messages.length > 0 ||
+                  !!(
+                    inDesk &&
+                    (pendingAttachments.length ||
+                      preparingAttachments ||
+                      preview.tabs.length ||
+                      attachedProblem)
+                  )
+                }
+                onChange={
+                  pane
+                    ? (id) => pane.changeScope(id, draft)
+                    : onChangeChatScope
+                      ? (id) => onChangeChatScope(id, draft)
+                      : undefined
+                }
               />
               <AgentAccessPicker value={agentAccess} onChange={setAgentAccess} />
             </div>
@@ -6606,7 +6740,11 @@ export function CourseWorkspace({
       {(preview.shown || preview.tabs.length > 0 || preview.bankPage) && (
         <CoursePreview
           study={study}
-          preview={{ ...preview, shown: previewOpen }}
+          preview={{
+            ...preview,
+            shown: previewOpen && (pane?.visible ?? true),
+            expanded: managed ? false : preview.expanded,
+          }}
           layered={enrolledCourse}
           courseVisibility={courseMeta[workspace.course.id]?.visibility}
           wordScope={wordScope}
@@ -6692,8 +6830,12 @@ export function CourseWorkspace({
           }}
         />
       )}
-      {!phoneLayout && hasMessages && !previewOpen ? (
-        <LearningFloatCard actions={courseToolActions} sections={floatSections} />
+      {!pane?.split && visible && !phoneLayout && hasMessages && !previewOpen ? (
+        <LearningFloatCard
+          actions={courseToolActions}
+          sections={floatSections}
+          onOpenFolder={openFolder}
+        />
       ) : null}
 
       {headerMenuAnchor ? (
