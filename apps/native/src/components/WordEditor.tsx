@@ -50,7 +50,7 @@ import LessonDialog, { snapshot, storeLesson, type Snapshot } from './LessonDial
 import { exportLesson, serializeBook, reconcileEdit } from '../data/teaching-paper';
 import { publicBook } from '../data/teaching';
 import { clipboardFiles } from '../lib/clipboard-files';
-import { prepareWordFile } from './word-relationships';
+import { prepareWordFile, wordWatermarkRules } from './word-relationships';
 import { paintWordPictures } from './word-picture';
 import { picture } from './WordInsertDialog';
 import { insertionPoint, insertWordContent } from './word-insert';
@@ -314,6 +314,31 @@ export function DocumentEditor(
   }, [firstEditable, active, instance, isAnswer]);
   const [guides, setGuides] = useState(true);
   const guideId = useId();
+  const editorFile = selectionDoc?.applied
+    ? selectionDoc.layout.display
+    : source && copy
+      ? copy.file
+      : (file ?? blank);
+  const watermarkRules = useRef<HTMLStyleElement>(null);
+  useEffect(() => {
+    // A prepared DOCX may be the same File on reopen. Wait for the
+    // canvas to mount even when the file reference never changes.
+    if (fontState !== 'ready' || (source && copy?.source !== source)) return;
+    const sheet = watermarkRules.current;
+    if (!sheet || !editorFile) return;
+    let live = true;
+    void wordWatermarkRules(editorFile, guideId)
+      .then((css) => {
+        if (live) sheet.textContent = css;
+      })
+      .catch(() => {
+        /* An unsupported header should not block the editor. */
+      });
+    return () => {
+      live = false;
+      sheet.textContent = '';
+    };
+  }, [editorFile, guideId, fontState, source, copy]);
   const guideRules = useRef<HTMLStyleElement>(null);
   useEffect(() => {
     const sheet = guideRules.current;
@@ -880,6 +905,7 @@ export function DocumentEditor(
       <div
         className="word-canvas"
         data-answer={isAnswer || undefined}
+        data-word-document={guideId}
         data-word-guides={guides ? guideId : undefined}
         data-lesson-reading={!!reading || undefined}
         ref={canvas}
@@ -1182,17 +1208,12 @@ export function DocumentEditor(
             });
         }}
       >
+        <style ref={watermarkRules} />
         <style ref={guideRules} />
         <SuperDocEditor
           ref={editor}
           key={mountKey.current}
-          document={
-            selectionDoc?.applied
-              ? selectionDoc.layout.display
-              : source && copy
-                ? copy.file
-                : (file ?? blank)
-          }
+          document={editorFile}
           hideToolbar
           ui={wordUi}
           contained

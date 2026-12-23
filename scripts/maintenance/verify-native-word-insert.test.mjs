@@ -332,3 +332,16 @@ test('Prepare minimal DOCX for links, pictures and section references without re
   );
   assert.equal(await prepareWordFile(prepared), prepared);
 });
+
+test('only apply the Word washout preset to picture watermarks, not headers or full-color watermarks', async () => {
+  const { isWashedPicture } =
+    await import('../../apps/native/src/components/word-relationships.ts');
+  const id = 'WordPictureWatermark42';
+  assert.equal(isWashedPicture(id, '19661f', '22938f'), true);
+  assert.equal(isWashedPicture(id, '0.3', '0.35'), true);
+  assert.equal(isWashedPicture(id, null, null), false);
+  assert.equal(isWashedPicture(id, '19661f', null), false);
+  assert.equal(isWashedPicture(id, '1', '0'), false);
+  assert.equal(isWashedPicture('Logo', '19661f', '22938f'), false);
+  assert.equal(isWashedPicture('PowerPlusWaterMarkObject2', '19661f', '22938f'), false);
+});
