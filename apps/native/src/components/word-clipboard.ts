@@ -1,3 +1,4 @@
+import { prepareOfficeParagraphs } from './word-paste-format';
 import {
   restoreMath,
   wordMarkup,
@@ -86,11 +87,15 @@ function mathXml(source: string) {
 // Never attach a source stylesheet, resource or node to the live document.
 function applyOfficeStyles(body: DocumentFragment) {
   const styles = body.querySelectorAll('style');
-  if (!styles.length || !body.querySelector('[class]') || typeof CSSStyleSheet === 'undefined')
+  if (
+    !styles.length ||
+    !body.querySelector('[class],h1,h2,h3,h4,h5,h6') ||
+    typeof CSSStyleSheet === 'undefined'
+  )
     return;
   const rules = new Map<string, string[]>();
   const allowed =
-    /^(?:font-(?:family|size|weight|style)|color|background-color|text-(?:align|decoration|indent)|line-height|vertical-align|margin-(?:top|bottom|left|right))$/;
+    /^(?:font-(?:family|size|weight|style)|color|background-color|page-break-(?:before|after)|text-(?:align|decoration(?:-line)?|indent)|line-height|vertical-align|margin-(?:top|bottom|left|right))$/;
   for (const style of styles) {
     const css = new CSSStyleSheet();
     css.replaceSync(style.textContent.replace(/<!--|-->/g, ''));
@@ -103,7 +108,7 @@ function applyOfficeStyles(body: DocumentFragment) {
       if (!props || /url\s*\(|var\s*\(/i.test(props)) continue;
       for (const selector of rule.selectorText.split(',')) {
         const key = selector.trim();
-        if (!/^(?:p|span|li|td|th|h[1-6])?\.[\w-]+$/.test(key)) continue;
+        if (!/^h[1-6]$/.test(key) && !/^(?:p|span|li|td|th|h[1-6])?\.[\w-]+$/.test(key)) continue;
         const list = rules.get(key) ?? [];
         list.push(props);
         rules.set(key, list);
@@ -111,13 +116,15 @@ function applyOfficeStyles(body: DocumentFragment) {
     }
   }
   let size = 0;
-  for (const el of body.querySelectorAll('[class]')) {
-    const props = [...el.classList]
-      .flatMap((cls) => [
-        ...(rules.get('.' + cls) ?? []),
-        ...(rules.get(el.localName + '.' + cls) ?? []),
-      ])
-      .join('');
+  for (const el of body.querySelectorAll('[class],h1,h2,h3,h4,h5,h6')) {
+    const props =
+      (rules.get(el.localName) ?? []).join('') +
+      [...el.classList]
+        .flatMap((cls) => [
+          ...(rules.get('.' + cls) ?? []),
+          ...(rules.get(el.localName + '.' + cls) ?? []),
+        ])
+        .join('');
     if (!props) continue;
     size += props.length;
     if (size > maxBytes) throw Error(useFile);
@@ -262,6 +269,9 @@ export async function parseWordPaste(doc: Doc, source: Source) {
           );
     }
   }
+  const applyParagraphs = /urn:schemas-microsoft-com|mso-style-name|Microsoft Word/i.test(html)
+    ? prepareOfficeParagraphs(body, token)
+    : undefined;
   const parsed = await doc.clipboard.parse(
     { items: [{ type: 'text/html', kind: 'string', data: template.innerHTML }] },
     { fallback: 'reject-rich' },
@@ -274,6 +284,7 @@ export async function parseWordPaste(doc: Doc, source: Source) {
       body.querySelectorAll('table').length
   )
     throw Error(useFile);
+  applyParagraphs?.(fragment);
   return { fragment: restoreMath(fragment, equations, token), missingImages, boxes };
 }
 

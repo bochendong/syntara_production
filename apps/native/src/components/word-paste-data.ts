@@ -152,12 +152,20 @@ export function wordMarkup(html: string) {
 // Office HTML wraps math runs in HTML font spans and can put their text
 // directly in m:r. Preserve the run properties and real structured OMML.
 export function officeMathRuns(xml: string) {
-  return xml
-    .replace(/<\/?(?:span|i|b|u|font|em|strong)\b[^>]*>/gi, '')
-    .replace(/&nbsp;/gi, '&#160;')
-    .replace(/(<m:r(?:\s[^>]*)?>)([\s\S]*?)<\/m:r>/gi, (_, start: string, body: string) => {
-      const parts = /^(\s*<m:rPr\b[^>]*>[\s\S]*?<\/m:rPr>)?([^<]+)$/i.exec(body);
-      if (!parts) return start + body + '</m:r>';
-      return start + (parts[1] ?? '') + '<m:t>' + parts[2] + '</m:t></m:r>';
-    });
+  return (
+    xml
+      .replace(/<\/?(?:span|i|b|u|font|em|strong)\b[^>]*>/gi, '')
+      .replace(/&nbsp;/gi, '&#160;')
+      // Word's HTML exporter may append lit after scr/sty. Native OMML
+      // requires lit first, even when the run is only a literal space.
+      .replace(
+        /(<m:rPr\b[^>]*>)(\s*(?:<m:(?:scr|sty)\b[^>]*\/>\s*)+)(<m:lit\b[^>]*\/>)/gi,
+        '$1$3$2',
+      )
+      .replace(/(<m:r(?:\s[^>]*)?>)([\s\S]*?)<\/m:r>/gi, (_, start: string, body: string) => {
+        const parts = /^(\s*<m:rPr\b[^>]*>[\s\S]*?<\/m:rPr>)?([^<]+)$/i.exec(body);
+        if (!parts) return start + body + '</m:r>';
+        return start + (parts[1] ?? '') + '<m:t>' + parts[2] + '</m:t></m:r>';
+      })
+  );
 }

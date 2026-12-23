@@ -11,6 +11,11 @@ import {
   restoreMath,
 } from '../../apps/native/src/components/word-paste-data.ts';
 
+import {
+  applyOfficeParagraphs,
+  paragraphXml,
+} from '../../apps/native/src/components/word-paste-format.ts';
+
 function paragraph(text) {
   const marks = { color: '336699', bold: true };
   return { kind: 'paragraph', runs: [{ text, marks }], inlines: [{ kind: 'text', text, marks }] };
@@ -136,4 +141,80 @@ test('RTF nested picture identifiers do not hide embedded PNG bytes', () => {
   assert.deepEqual(embeddedPictures('{\\pict\\pngblip{\\*\\blipuid 0000}89504E470D0A1a0a00}'), [
     'data:image/png;base64,iVBORw0KGgoA',
   ]);
+});
+
+function officeParagraph(style, heading = 0, border) {
+  return paragraphXml(
+    {
+      style,
+      parentElement: { closest: () => border && { style: border } },
+      querySelector: () => null,
+      getAttribute: () => null,
+    },
+    heading,
+  );
+}
+
+test('Word titles retain full paragraph shading and the border from the outer wrapper', () => {
+  const title = officeParagraph({ fontSize: '16pt', textAlign: 'center' }, 0, {
+    backgroundColor: 'rgb(8, 112, 185)',
+    borderLeftWidth: '3pt',
+    borderLeftColor: 'rgb(255, 192, 0)',
+    borderLeftStyle: 'solid',
+  });
+  assert.match(title, /<w:left w:val="single" w:sz="24" w:space="0" w:color="FFC000"/);
+  assert.match(title, /w:fill="0870B9"/);
+  assert.match(title, /<w:jc w:val="center"/);
+  assert.match(title, /<w:sz w:val="32"/);
+  const heading = officeParagraph(
+    { fontSize: '12pt', lineHeight: '125%', backgroundColor: 'rgb(233, 236, 247)' },
+    1,
+  );
+  assert.match(heading, /w:fill="E9ECF7"/);
+  assert.match(heading, /w:line="300" w:lineRule="auto"/);
+  assert.match(heading, /<w:outlineLvl w:val="0"/);
+  assert.match(heading, /<w:sz w:val="24"/);
+});
+
+test('Word list indentation, page breaks and direct spacing survive export without copying arbitrary CSS', () => {
+  const xml = officeParagraph({
+    marginLeft: '22pt',
+    textIndent: '-22pt',
+    lineHeight: '13.5pt',
+    marginTop: '8px',
+    pageBreakBefore: 'always',
+    textAlign: 'center"/><w:invalid',
+  });
+  assert.match(xml, /w:left="440" w:right="0" w:hanging="440"/);
+  assert.match(xml, /w:before="120" w:after="0" w:line="270" w:lineRule="atLeast"/);
+  assert.match(xml, /<w:pageBreakBefore\/>/);
+  assert.doesNotMatch(xml, /invalid/);
+});
+
+test('restore repeated text, table cells, empty paragraphs and math using separate transient markers', () => {
+  const p = paragraph('TESTP0ZAnd'),
+    blank = paragraph('TESTP1Z'),
+    table = cells('TESTP2ZAnd', 'TESTP3ZTEST0Z');
+  const f = { blocks: [p, blank, table] };
+  const formats = ['title', 'blank', 'cell', 'formula'];
+  applyOfficeParagraphs(f, 'TESTP', formats);
+  const [c, m] = table.rows.map((r) => r.cells[0].blocks[0]);
+  assert.deepEqual(
+    [p, blank, c, m].map((b) => b.pPrXml),
+    formats,
+  );
+  assert.deepEqual(p.runs, paragraph('And').runs);
+  assert.deepEqual(c.inlines, paragraph('And').inlines);
+  assert.deepEqual(blank.runs, []);
+  assert.equal(blank.complete, true);
+  restoreMath(f, ['sum'], 'TEST');
+  assert.deepEqual(m.inlines, [{ kind: 'math', omml: 'sum' }]);
+  assert.doesNotMatch(JSON.stringify(f), /TEST/);
+});
+
+test('Word HTML puts literal space flags after script and style, but OMML requires them first', () => {
+  const style = '<m:scr m:val="roman"/><m:sty m:val="bi"/>';
+  const expected = '<m:r><m:rPr><m:lit/>' + style + '</m:rPr><m:t> </m:t></m:r>';
+  assert.equal(officeMathRuns('<m:r><m:rPr>' + style + '<m:lit/></m:rPr> </m:r>'), expected);
+  assert.equal(officeMathRuns(expected), expected);
 });
