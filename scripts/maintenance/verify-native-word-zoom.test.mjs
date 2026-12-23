@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bindWordZoom } from '../../apps/native/src/components/word-zoom.ts';
 
-function setup(t) {
+function setup(t, reader = false) {
   let frame;
   const values = [];
   const canvas = new EventTarget();
-  const host = { scrollLeft: 0, scrollTop: 200, contains: () => true };
+  const host = reader ? canvas : { contains: () => true };
+  Object.assign(host, { scrollLeft: 0, scrollTop: 200 });
   const getZoom = () => values.at(-1) ?? 100;
   const page = {
     parentElement: host,
@@ -18,6 +19,7 @@ function setup(t) {
     },
   };
   canvas.querySelectorAll = () => [page];
+  canvas.querySelector = (selector) => (selector === '.wl-pages' ? page : null);
   canvas.contains = (target) => target === canvas;
   canvas.closest = () => null;
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600 });
@@ -30,7 +32,7 @@ function setup(t) {
   globalThis.cancelAnimationFrame = () => {
     frame = undefined;
   };
-  const stop = bindWordZoom(canvas, { getZoom, setZoom: (n) => values.push(n) });
+  const stop = bindWordZoom(canvas, { getZoom, setZoom: (n) => values.push(n) }, reader);
   t.after(() => {
     stop();
     delete globalThis.getComputedStyle;
@@ -56,7 +58,7 @@ function setup(t) {
   return { canvas, values, host, flush, send, wheel, stop };
 }
 
-test('ordinary scroll, single touch and the styles pane leave the zoom untouched', (t) => {
+test('ordinary scroll, single touch and the equation editor leave the zoom untouched', (t) => {
   const { canvas, send, wheel, flush, values } = setup(t);
   assert.equal(wheel(50, false), false);
   assert.equal(send('touchmove', { touches: [{ target: canvas }] }), false);
@@ -116,4 +118,18 @@ test('zoom is bounded and changing document tabs cancels pending work', (t) => {
   assert.equal(wheel(-80), false);
   flush();
   assert.deepEqual(values, [300, 25]);
+});
+
+test('handout pinch holds the ink point under the midpoint while a single finger scrolls', (t) => {
+  const { canvas, send, flush, values } = setup(t, true);
+  const touch = (clientX) => ({ target: canvas, clientX, clientY: 200 });
+  assert.equal(send('touchstart', { touches: [touch(230)] }), false);
+  assert.equal(send('touchstart', { touches: [touch(230), touch(330)] }), true);
+  assert.equal(send('touchmove', { touches: [touch(180), touch(380)] }), true);
+  flush();
+  assert.deepEqual(values, [200]);
+  assert.equal(canvas.scrollLeft, 200);
+  assert.equal(canvas.scrollTop, 600);
+  send('touchend');
+  assert.equal(send('touchmove', { touches: [touch(180)] }), false);
 });

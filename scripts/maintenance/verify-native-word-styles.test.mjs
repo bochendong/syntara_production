@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyWordStyle, styleGallery } from '../../apps/native/src/components/word-styles.ts';
+import {
+  applyWordStyle,
+  ribbonStyles,
+  styleGallery,
+} from '../../apps/native/src/components/word-styles.ts';
 
 function style(id, name, props = {}) {
   return {
@@ -90,4 +94,32 @@ test('A conflicting document ID cannot be replaced by a teaching preset', async 
   const stub = editor([style(title.id, 'Existing title')]);
   await assert.rejects(applyWordStyle(stub, title));
   assert.deepEqual(stub.calls, []);
+});
+
+test('Word ribbon uses the document default and localized headings without redefining styles', async () => {
+  const styles = [
+    style('SchoolBody', '正文', { default: true }),
+    style('CustomTitle', '课程标题', { aliases: ['Heading 1'] }),
+    style('CustomSection', '标题 2', { type: 'linked' }),
+  ];
+  const entries = ribbonStyles(styles);
+  const stub = editor(styles);
+  assert.deepEqual(
+    entries.map((item) => item.name),
+    ['正文', '标题 1', '标题 2'],
+  );
+  for (const item of entries) await applyWordStyle(stub, item);
+  assert.deepEqual(
+    stub.calls,
+    styles.map(({ id }) => ({ command: 'linked-style', id })),
+  );
+});
+
+test('A missing heading is created only on application and returns to normal on the next line', async () => {
+  const stub = editor();
+  const [, heading] = ribbonStyles([]);
+  await applyWordStyle(stub, heading);
+  assert.equal(stub.calls[0].paragraph.outlineLvl, 0);
+  assert.equal(stub.calls[0].next, 'Normal');
+  assert.deepEqual(stub.calls[1], { command: 'linked-style', id: 'Heading1' });
 });

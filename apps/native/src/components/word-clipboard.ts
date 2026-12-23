@@ -1,0 +1,246 @@
+import {
+  restoreMath,
+  embeddedPictures,
+  maxBytes,
+  useFile,
+  type Doc,
+  type Source,
+} from './word-paste-data';
+import { mml2omml } from 'mathml2omml';
+import { equation } from './word-insert';
+import { wordClipboardText } from './word-unicode-math';
+
+export type PasteMode = 'source' | 'merge' | 'plain' | 'picture';
+export const pasteModes = new WeakMap<ClipboardEvent, PasteMode>();
+function imageData(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(Error(useFile));
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsDataURL(file);
+  });
+}
+
+function fromMathML(source: string) {
+  const parsed = new DOMParser().parseFromString(source, 'application/xml');
+  const tree = parsed.documentElement;
+  if (tree.localName !== 'math' || parsed.querySelector('parsererror,merror,script,foreignObject'))
+    throw Error(useFile);
+  const tex = tree.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
+  const formula = tex && equation(tex);
+  if (formula) return formula.omml;
+  for (const el of tree.querySelectorAll('annotation,annotation-xml')) el.remove();
+  return mml2omml(new XMLSerializer().serializeToString(tree))
+    .replaceAll('<w:rPr/>', '')
+    .replaceAll('<m:sty m:val="undefined"/>', '')
+    .replaceAll('<m:argPr><m:scrLvl m:val="0"/></m:argPr>', '');
+}
+
+// Preserve case-sensitive OOXML names before the HTML parser lowercases them.
+const mixedCase = new Map(
+  (
+    'oMath accPr argPr barPr borderBox borderBoxPr boxPr brkBin chr ' +
+    'ctrlPr dPr begChr endChr sepChr eqArr eqArrPr fPr funcPr groupChr groupChrPr limLow limLowPr limUpp limUppPr ' +
+    'mPr mcs mcPr mcJ baseJ cGp cGpRule cSp rSp rSpRule naryPr limLoc subHide supHide phantPr rPr rFonts szCs ' +
+    'radPr degHide sPre sPrePr sSub sSubPr sSubSup sSubSupPr sSup sSupPr noBreak opEmu'
+  )
+    .split(' ')
+    .map((x) => [x.toLowerCase(), x]),
+);
+function mathXml(source: string) {
+  if (source.length > 250000) throw Error(useFile);
+  const xml = /^<math\b/i.test(source)
+    ? fromMathML(source)
+    : source.replace(
+        /(<\/?[mw]:)(\w+)/gi,
+        (_, prefix: string, tag: string) => prefix + (mixedCase.get(tag.toLowerCase()) ?? tag),
+      );
+  const root = new DOMParser().parseFromString(
+    '<root xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      xml +
+      '</root>',
+    'application/xml',
+  );
+  const math = root.documentElement.firstElementChild;
+  if (
+    !math ||
+    math.localName !== 'oMath' ||
+    math.namespaceURI !== 'http://schemas.openxmlformats.org/officeDocument/2006/math' ||
+    [...math.querySelectorAll('*')].some(
+      (node) =>
+        node.namespaceURI !== math.namespaceURI &&
+        (node.namespaceURI !== 'http://schemas.openxmlformats.org/wordprocessingml/2006/main' ||
+          !node.closest('rPr')),
+    ) ||
+    root.querySelector('parsererror') ||
+    !math.getElementsByTagNameNS('*', 't').length
+  )
+    throw Error(useFile);
+  return new XMLSerializer().serializeToString(math);
+}
+
+// Word puts most font properties in p.MsoNormal / span.* rules. Only
+// materialize portable properties of simple selectors in the inert fragment.
+// Never attach a source stylesheet, resource or node to the live document.
+function applyOfficeStyles(body: DocumentFragment) {
+  const styles = body.querySelectorAll('style');
+  if (!styles.length || !body.querySelector('[class]') || typeof CSSStyleSheet === 'undefined')
+    return;
+  const rules = new Map<string, string[]>();
+  const allowed =
+    /^(?:font-(?:family|size|weight|style)|color|background-color|text-(?:align|decoration|indent)|line-height|vertical-align|margin-(?:top|bottom|left|right))$/;
+  for (const style of styles) {
+    const css = new CSSStyleSheet();
+    css.replaceSync(style.textContent.replace(/<!--|-->/g, ''));
+    for (const rule of css.cssRules) {
+      if (!(rule instanceof CSSStyleRule)) continue;
+      const props = Array.from(rule.style)
+        .filter((k) => allowed.test(k))
+        .map((k) => k + ':' + rule.style.getPropertyValue(k) + ';')
+        .join('');
+      if (!props || /url\s*\(|var\s*\(/i.test(props)) continue;
+      for (const selector of rule.selectorText.split(',')) {
+        const key = selector.trim();
+        if (!/^(?:p|span|li|td|th|h[1-6])?\.[\w-]+$/.test(key)) continue;
+        const list = rules.get(key) ?? [];
+        list.push(props);
+        rules.set(key, list);
+      }
+    }
+  }
+  let size = 0;
+  for (const el of body.querySelectorAll('[class]')) {
+    const props = [...el.classList]
+      .flatMap((cls) => [
+        ...(rules.get('.' + cls) ?? []),
+        ...(rules.get(el.localName + '.' + cls) ?? []),
+      ])
+      .join('');
+    if (!props) continue;
+    size += props.length;
+    if (size > maxBytes) throw Error(useFile);
+    el.setAttribute('style', props + (el.getAttribute('style') ?? ''));
+  }
+}
+
+export async function parseWordPaste(doc: Doc, source: Source) {
+  const { html, rtf, text, images } = source;
+  if (html.length > maxBytes || images.reduce((n, i) => n + i.size, 0) > maxBytes)
+    throw Error(useFile);
+  const equations: string[] = [];
+  const token = 'SYN' + crypto.randomUUID().replaceAll('-', '') + 'M';
+  function placeholder(xml: string) {
+    return token + (equations.push(mathXml(xml)) - 1) + 'Z';
+  }
+  const template = document.createElement('template');
+  // Keep resources inert. Word puts native OMML and its image fallback in
+  // separate conditional branches. Only retain the fallback without OMML.
+  const markup = html
+    .replace(
+      /<!--\[if ([^\]]+)\]>([\s\S]*?)<!\[endif\]-->/gi,
+      (_, condition: string, part: string) =>
+        /<m:oMath\b/i.test(part) || /!supportLists|!vml/i.test(condition) ? part : '',
+    )
+    .replace(
+      /(<\/m:oMath(?:Para)?>)\s*(?:<!--)?<!?\[if !msEquation\]>(?:[\s\S]*?)<!\[endif\](?:--)?\s*>/gi,
+      '$1',
+    )
+    .replace(/<m:oMath\b[^]*?<\/m:oMath>|<math\b[^]*?<\/math>/gi, placeholder)
+    .replace(/<\/?m:oMathPara\b[^>]*>/gi, '');
+  template.innerHTML = markup;
+  const body = template.content;
+  if (body.querySelector('table table,object,embed,iframe,m\\:omath,math,svg'))
+    throw Error(useFile);
+  applyOfficeStyles(body);
+  for (const el of body.querySelectorAll('script,style,link,meta,title,base,source')) el.remove();
+  let previousList: { id: string; list: HTMLElement; next: number } | undefined;
+  for (const p of body.querySelectorAll('p')) {
+    if (/mso-list:\s*\w+\s+level/i.test(p.getAttribute('style') ?? '')) {
+      // Reconstruct Word's numbered/bulleted HTML paragraphs before parsing.
+      const marker = p.querySelector(
+        'span[style*="mso-list:Ignore" i],span[style*="mso-list: Ignore" i]',
+      );
+      if (!marker) continue;
+      const label = marker.textContent.trim();
+      const ordered = /^\d+[.)、]/.test(label);
+      if (!ordered && !/^[·•▪●○\-]$/.test(label)) continue;
+      const list = document.createElement(ordered ? 'ol' : 'ul');
+      if (ordered) list.setAttribute('start', String(parseInt(label, 10)));
+      marker.remove();
+      const li = document.createElement('li');
+      const id = p.getAttribute('style')?.match(/mso-list:\s*([^;]+)/i)?.[1] ?? '';
+      const ordinal = parseInt(label, 10);
+      li.append(...p.childNodes);
+      if (
+        previousList &&
+        previousList.id === id &&
+        previousList.list === p.previousElementSibling &&
+        previousList.list.localName === list.localName &&
+        (!ordered || previousList.next === ordinal)
+      ) {
+        previousList.list.append(li);
+        previousList.next++;
+        p.remove();
+      } else {
+        p.replaceWith(list);
+        list.append(li);
+        previousList = { id, list, next: ordinal + 1 };
+      }
+    }
+  }
+  const imgs = [...body.querySelectorAll('img')];
+  const linear =
+    imgs.length === 1 &&
+    !body.textContent.replace(/[\u200b\ufeff]/g, '').trim() &&
+    !body.querySelector('table') &&
+    wordClipboardText(html, text);
+  const formula = linear && equation(linear);
+  if (formula) imgs[0].replaceWith(placeholder(formula.omml));
+  else {
+    const missing = imgs.filter(
+      (i) => !/^data:image\/(?:jpeg|png);base64,/i.test(i.getAttribute('src') ?? ''),
+    );
+    if (missing.length) {
+      const bytes = embeddedPictures(rtf);
+      const files = images.filter((i) => /^image\/(png|jpeg)$/.test(i.type));
+      if (bytes.length !== missing.length && files.length !== missing.length) throw Error(useFile);
+      for (const [i, img] of missing.entries())
+        img.setAttribute(
+          'src',
+          bytes.length === missing.length ? bytes[i] : await imageData(files[i]),
+        );
+    }
+  }
+  const parsed = await doc.clipboard.parse(
+    { items: [{ type: 'text/html', kind: 'string', data: template.innerHTML }] },
+    { fallback: 'reject-rich' },
+  );
+  if (!parsed.success || parsed.plan.summary.plainFallback) throw Error(useFile);
+  const fragment = parsed.plan.fragment;
+  if (
+    parsed.plan.summary.imageRefCount !== body.querySelectorAll('img').length ||
+    fragment.blocks.filter((b) => b.kind === 'table').length !==
+      body.querySelectorAll('table').length
+  )
+    throw Error(useFile);
+  return restoreMath(fragment, equations, token);
+}
+
+export async function readPasteData(mode: PasteMode) {
+  const data = new DataTransfer();
+  if (mode === 'plain' || !navigator.clipboard.read) {
+    if (mode === 'picture') throw Error();
+    data.setData('text/plain', await navigator.clipboard.readText());
+    return data;
+  }
+  for (const item of await navigator.clipboard.read()) {
+    for (const type of ['text/plain', 'text/html', 'text/rtf', 'image/png', 'image/jpeg']) {
+      if (!item.types.includes(type)) continue;
+      const value = await item.getType(type);
+      if (type.startsWith('image/'))
+        data.items.add(new File([value], '剪贴板.' + type.slice(6), { type }));
+      else data.setData(type, await value.text());
+    }
+  }
+  return data;
+}

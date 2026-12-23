@@ -1,87 +1,223 @@
-/* Swap controls inside the existing ribbon without resizing the document viewport. */
-.word-ribbon > :is(.wr-header, .wr-strip)[inert] {
+/* Share the existing ribbon row, including the practice editor's detached header. */
+.word-ribbon:has(> .we-mode) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.word-ribbon > .wr-strip[inert],
+.we-mode {
+  grid-area: 2/1;
+}
+.word-ribbon > .wr-strip[inert] {
   visibility: hidden;
 }
 .we-mode {
-  position: absolute;
-  inset: 0;
-  padding: inherit;
-  display: grid;
-  grid-template-rows: 39px minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
-}
-.we-mode .wr-header {
-  flex-wrap: nowrap;
+  position: relative;
+  height: var(--wr-strip-height);
 }
 .we-strip-slot {
-  container: equation-strip / size;
-}
-.we-finish-hint {
-  color: #636c7b;
-  font-size: 12px;
-}
-@container preview (max-width: 800px) {
-  .we-finish-hint {
-    display: none;
-  }
-}
-.word-ribbon .we-switch {
-  display: none;
+  position: absolute;
+  inset: 0;
+  container: equation-strip/size;
 }
 .wr-strip.we-tools {
   position: relative;
   display: grid;
-  box-sizing: border-box;
-  height: 100%;
-  min-height: 0;
-  padding-block: 4px;
-  grid-template-columns: repeat(13, minmax(0, 1fr));
+  grid-template-columns: 58px 73px 60px minmax(220px, 21%) 22px repeat(11, minmax(0, 1fr));
+  padding-inline: 6px;
 }
-.we-tools .we-category {
+.we-tools .we-category,
+.we-tools .we-more {
   display: flex;
+  flex-direction: column;
+  height: var(--wr-command-height);
+  justify-content: flex-start;
   min-width: 0;
-  height: 30px;
-  gap: 4px;
-  padding: 0;
+  gap: 2px;
+  padding: 1px 0 0;
 }
 .we-category > span {
   display: flex;
   align-items: center;
-  font-size: 15px;
+  height: 36px;
+  font-size: 19px;
 }
 .we-category small {
-  font-size: 12px;
-  line-height: 15px;
-}
-.we-category > svg {
-  color: #646d7b;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  font: var(--wr-caption);
 }
 .we-category[data-tall='true'] > span {
-  font-size: 10px;
+  font-size: 13px;
 }
 .we-category[data-kind='common'] > span {
-  font-size: 19px;
+  font-size: 25px;
   color: var(--word-blue);
 }
 .we-format {
-  display: flex;
-  gap: 2px;
-  border-right: var(--wr-divider);
-  margin-right: 6px;
-  padding-right: 10px;
+  display: grid;
+  gap: 1px;
+  border-left: var(--wr-divider);
+  padding-left: 6px;
 }
 .we-format button[aria-pressed] {
-  padding-inline: 7px;
+  padding: 0;
   font-size: 12px;
+  height: 21px;
 }
+.we-tools button[aria-expanded='true'],
 .we-format button[aria-pressed='true'] {
   background: #e6efff;
   color: #164f9d;
 }
-.we-format button span {
+.we-favorites {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  border-left: var(--wr-divider);
+  padding-left: 6px;
+}
+.we-tools .we-favorites button {
+  padding: 0;
+  min-width: 0;
   font:
-    15px Georgia,
+    19px 'Cambria Math',
+    math,
     serif;
+}
+.we-more span {
+  display: none;
+}
+.we-tools .we-more {
+  justify-content: center;
+  border-right: var(--wr-divider);
+  border-radius: 4px 0 0 4px;
+}
+.we-tools .we-gallery .we-conversion > button {
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 9px;
+  height: 31px;
+  font-size: 13px;
+}
+.we-conversion .wr-font {
+  margin: 6px 8px 10px;
+}
+.we-conversion svg {
+  color: var(--word-blue);
+  width: 16px;
+}
+.we-context {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  background: white;
+  color: #222832;
+  width: min(191px, 100% - 12px);
+  max-height: calc(100% - 12px);
+  overflow: auto;
+  border: 1px solid #dfe3ea;
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow:
+    0 6px 22px #15274620,
+    0 1px 4px #15274612;
+}
+.we-surface .we-context button {
+  width: 100%;
+  height: 34px;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 10px;
+  font-size: 14px;
+  border-radius: 5px;
+}
+.we-surface .we-context button:is(:hover, :focus-visible) {
+  background: #eaf2ff;
+}
+.we-surface .we-context svg {
+  width: 17px;
+  height: 17px;
+  color: var(--word-blue);
+}
+.we-surface .we-context svg + svg {
+  margin-left: auto;
+  color: inherit;
+}
+.we-surface .we-context button[data-divider] {
+  position: relative;
+  margin-top: 9px;
+}
+.we-surface .we-context button[data-divider]::before {
+  content: '';
+  position: absolute;
+  inset: -5px 6px auto;
+  border-top: 1px solid #e4e7ee;
+}
+@container equation-strip (max-width:1290px) {
+  .wr-strip.we-tools {
+    grid-template-columns: 50px 66px 48px 15% 18px repeat(11, minmax(0, 1fr));
+  }
+  .we-favorites {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .we-favorites button:nth-child(n + 7):nth-child(-n + 10),
+  .we-favorites button:nth-child(n + 17) {
+    display: none;
+  }
+}
+@container equation-strip (max-width:1120px) {
+  .we-category small svg {
+    display: none;
+  }
+}
+@container equation-strip (max-width:1010px) {
+  .wr-strip.we-tools {
+    grid-template-columns: 48px 62px 48px 40px repeat(11, minmax(0, 1fr));
+  }
+  .we-favorites {
+    display: none;
+  }
+  .we-more span {
+    display: block;
+    font:
+      22px Georgia,
+      serif;
+    height: 32px;
+    line-height: 32px;
+  }
+}
+@container equation-strip (max-width:840px) {
+  .wr-strip.we-tools {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 2px 0;
+    padding-inline: 2px;
+  }
+  .we-tools .we-category,
+  .we-tools .we-more {
+    height: 31px;
+    justify-content: center;
+    flex-direction: row;
+  }
+  .we-category > span,
+  .we-more svg {
+    display: none;
+  }
+  .we-format {
+    grid-row: span 2;
+    padding-inline: 1px;
+    border-inline: var(--wr-divider);
+  }
+  .we-format button[aria-pressed] {
+    font-size: clamp(9px, 1.9cqw, 12px);
+  }
+  .we-category small {
+    white-space: normal;
+    line-height: 13px;
+    font-size: clamp(11px, 1.9cqw, 13px);
+  }
+  .we-more span {
+    font-size: 16px;
+  }
 }
 .we-tools .we-gallery button {
   padding: 0;
@@ -155,7 +291,7 @@
   position: absolute;
   z-index: 3;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   --field-width: min(360px, 100% - 24px);
 }
 .we-surface[data-compact='true'] {
@@ -164,10 +300,27 @@
 /* SuperDoc paints its own caret, independently of the focused input. */
 .word-canvas [data-v2-local-selection-caret][data-we-adjacent] {
   background: transparent;
-  box-shadow: 0 var(--we-caret-shift) var(--sd-caret-color, #000);
+}
+/* A box shadow loses the overlapping part of the stroke at subpixel offsets.
+   Move a real line while keeping the SDK's selection rectangle and blink. */
+.word-canvas [data-v2-local-selection-caret][data-we-adjacent]::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: var(--we-caret-height, 100%);
+  width: var(--we-caret-width, 1px);
+  background: var(--sd-caret-color, #000);
+  transform: translate(var(--we-caret-x, 0px), calc(-50% + var(--we-caret-shift, 0px)));
+  pointer-events: none;
 }
 .word-canvas:has(> .we-surface) :is(.sd-v2-local-selection-caret, [data-v2-local-selection-caret]) {
   visibility: hidden !important;
+}
+/* The SDK's resize handles use the saved row geometry until commit. */
+.word-canvas:has(> .we-surface) :is(.sd-table-resize-handle, .v2-table-resize-handle) {
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 .word-canvas:has(> .we-surface) .superdoc-wrapper [contenteditable] {
   caret-color: transparent;
@@ -262,6 +415,7 @@
 }
 /* Keep the painted Word glyphs visible until the user edits the contents. */
 .we-entry[data-show-original='true'] {
+  padding-block: 1px;
   background: transparent;
 }
 .we-entry[data-show-original='true']:not([data-state='edit']) .we-mathfield {
@@ -282,18 +436,11 @@
   overflow: auto;
   scrollbar-width: thin;
 }
-.we-entry[data-inline='true'] .we-hint {
-  position: absolute;
-  top: calc(100% + 3px);
-  left: 0;
-  background: white;
-  border-radius: 4px;
-  width: max-content;
-  max-width: min(280px, 70vw);
-}
 .we-mathfield math-field::part(container) {
   display: flex;
   min-height: 0;
+  min-width: 0;
+  flex: 1;
   padding: 0;
 }
 .we-mathfield math-field::part(content) {
@@ -307,23 +454,34 @@
   min-width: 100%;
   padding-right: max(4px, 0.22em);
 }
+.word-canvas {
+  --we-math-font: 'Cambria Math', math;
+}
 .we-entry .we-mathfield math-field {
-  display: block;
+  display: flex;
+  white-space: normal;
   width: 100%;
   min-height: 0;
   padding: 0;
   font-size: inherit;
-  color: inherit;
+  color: #000;
   background: transparent;
   border: none;
   outline: none;
   cursor: text;
   --caret-color: var(--sd-caret-color, #000);
-  --selection-background-color: #c7ddff;
-  --placeholder-color: #6a7d97;
-  --contains-highlight-background-color: #ecf3ff;
+  --selection-background-color: #cbd8ec;
+  --placeholder-color: #242933;
+  --contains-highlight-color: currentColor;
+}
+/* Keep the stroke just before a fraction inside the scrollable area. */
+.we-entry[data-show-original='true'] .we-content {
+  margin-inline: -2px;
+  padding-inline: 2px;
 }
 .we-entry[data-show-original='true'] .we-mathfield math-field {
+  height: var(--word-hit-height, auto);
+  align-items: center;
   --word-ink-visibility: hidden;
   --selection-background-color: rgb(68 136 240 / 24%);
   --contains-highlight-background-color: transparent;
@@ -356,67 +514,6 @@
 .we-preview .katex-display {
   margin: 8px 0;
 }
-.we-hint {
-  font-size: 12px;
-  color: #586985;
-  padding: 3px 5px;
-}
-@container preview (max-width: 1150px) {
-  .we-category > svg {
-    display: none;
-  }
-}
-@container preview (max-width: 900px) {
-  .we-tools .we-category[data-kind='common'],
-  .we-category > span {
-    display: none;
-  }
-  .wr-strip.we-tools {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-  }
-  .we-category > svg {
-    display: block;
-  }
-}
-@container preview (max-width: 675px) {
-  .we-category > svg {
-    display: none;
-  }
-}
-@container preview (max-width: 640px) {
-  .we-mode .we-format {
-    display: none;
-  }
-  .word-ribbon .we-switch {
-    display: inline-flex;
-  }
-}
-/* A wrapped Home tab already has space for two rows. */
-@container equation-strip (min-height: 72px) and (max-width: 600px) {
-  .wr-strip.we-tools {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    row-gap: 2px;
-  }
-}
-@container equation-strip (max-width: 475px) and (max-height: 71px) {
-  .wr-strip.we-tools {
-    grid-template-columns: 1fr 1fr 1.5fr repeat(9, minmax(0, 1fr));
-  }
-  .we-category small {
-    font-size: 11px;
-  }
-}
-@container preview (max-width: 390px) {
-  .we-mode .wr-tabs button {
-    min-width: 36px;
-    padding-inline: 3px;
-  }
-  .we-mode .word-actions button {
-    min-width: 26px;
-    padding-inline: 4px;
-  }
-}
-
 .word-canvas :is(.sd-math, [data-ts-math-id]) {
   cursor: text;
 }
@@ -436,8 +533,23 @@
 .word-canvas[data-lesson-reading] .sd-math > math,
 .word-canvas .sd-math[data-we-formatted] > math {
   position: static !important;
-  font-size: var(--we-size, inherit);
-  font-family: var(--we-family, 'Cambria Math', math) !important;
+  font-size: var(--we-fit-size, var(--we-size, inherit));
+  font-family: var(--we-family, var(--we-math-font)) !important;
+}
+/* Standalone equations are positioned against the line top. Baseline
+   alignment can push them back down into the next empty paragraph. */
+.word-canvas .sd-math[data-we-display] {
+  vertical-align: top !important;
+}
+.word-canvas .ts-line > .sd-math[data-we-display][data-we-cell-align] {
+  margin-left: auto !important;
+}
+.word-canvas .ts-line > .sd-math[data-we-display][data-we-cell-align='center'] {
+  margin-right: auto !important;
+}
+.we-mathfield > .we-ink[data-we-display],
+.word-canvas .sd-math[data-we-display] > math {
+  math-style: normal;
 }
 .word-canvas .sd-math [data-we-italic] {
   text-transform: none;
@@ -453,8 +565,209 @@
 .we-entry[data-custom-font='true'] .we-preview .mathnormal {
   font-style: italic;
 }
-@container preview (max-width: 495px) {
-  .we-mode .wr-tabs button:not([aria-pressed]) {
-    display: none;
+
+.we-highlight {
+  pointer-events: none;
+  position: absolute;
+  background: rgb(45 123 255 / 18%);
+  border-radius: 2px;
+}
+.we-ink[data-we-display] :is(munder, mover, munderover):has(> mo:first-child),
+.word-canvas .sd-math[data-we-display] :is(munder, mover, munderover):has(> mo:first-child) {
+  math-style: normal;
+}
+@container equation-strip (max-width:500px) {
+  .we-category small {
+    word-break: keep-all;
+    white-space: nowrap;
+    font-size: 10px;
   }
+  .we-category[data-short] small {
+    font-size: 0;
+    gap: 0;
+  }
+  .we-category[data-short]::after {
+    content: attr(data-short);
+    font-size: 11px;
+  }
+  .we-tools .we-category[data-short] {
+    gap: 0;
+  }
+}
+
+.we-mathfield {
+  position: relative;
+}
+/* The field draws its selection as a separate opaque layer. Paint
+   the formula above the highlight and keep the caret above both. */
+.we-mathfield > .we-ink {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  transform-origin: left top;
+  font-family: var(--we-math-font);
+  math-style: compact;
+  color: #000;
+  user-select: none;
+  pointer-events: none;
+}
+.we-mathfield :is(.we-insertion, .we-argument) {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.we-insertion {
+  z-index: 2;
+  width: 1px;
+  background: #111;
+  animation: we-blink 1.06s steps(1, end) infinite;
+}
+.we-argument {
+  background: rgb(75 93 123 / 20%);
+}
+@keyframes we-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .we-insertion {
+    animation: none;
+  }
+}
+.we-entry[data-state='selected'],
+.we-entry[data-state='options'] {
+  background: #d2def2;
+}
+.we-entry[data-show-original='true']:is([data-state='selected'], [data-state='options']) {
+  background: rgb(68 120 196 / 21%);
+}
+
+.word-canvas
+  :is(.ts-para, .superdoc-fragment, .superdoc-line, .ts-line)[style*='--we-preview-shift'] {
+  translate: 0 var(--we-preview-shift);
+}
+
+.word-canvas .ts-sel[style*='--we-highlight-width'] {
+  width: var(--we-highlight-width) !important;
+  translate: var(--we-highlight-x) 0;
+}
+
+.we-extension {
+  position: absolute;
+  pointer-events: none;
+  background: rgb(68 136 240 / 24%);
+}
+
+.word-canvas .ts-rowbox[style*='--we-mark-shift']::after {
+  translate: 0 var(--we-mark-shift);
+}
+.word-canvas
+  [data-superdoc-cell-border-overlay][style*='--we-border-delta']
+  > [data-side='bottom'] {
+  translate: 0 var(--we-border-delta);
+}
+.word-canvas
+  [data-superdoc-cell-border-overlay][style*='--we-border-scale']
+  > :is([data-side='left'], [data-side='right']) {
+  transform-origin: 0 0;
+  scale: 1 var(--we-border-scale);
+}
+.word-canvas
+  :is(
+    .ts-table,
+    .ts-tchrome-cell,
+    [data-superdoc-thin-double-border-overlay]
+  )[style*='--we-cell-height'] {
+  height: var(--we-cell-height) !important;
+}
+.word-canvas :is(.ts-tchrome-cell, .ts-para, .ts-table, svg)[style*='--we-row-shift'] {
+  translate: 0 var(--we-row-shift);
+}
+.we-entry[data-cell='true'] :is(.we-grip, .we-arrow) {
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+}
+.we-entry[data-cell='true'][data-state='raw'] textarea {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.we-entry[data-we-tight] {
+  min-height: 18px !important;
+  padding-block: 0;
+}
+.we-entry[data-we-tight] .we-content {
+  scrollbar-width: none;
+}
+.we-entry[data-narrow='true'][data-inline='true'] {
+  padding-inline: 1px;
+}
+.we-entry[data-narrow='true'] .we-grip {
+  width: 7px;
+}
+.we-entry[data-narrow='true'] .we-arrow {
+  width: 10px;
+}
+
+.word-canvas :is(.ts-page, .ts-zoom-box)[style*='--we-page-height'] {
+  height: var(--we-page-height) !important;
+}
+.word-canvas .ts-page[style*='--we-page-shift'] {
+  translate: 0 var(--we-page-shift);
+}
+
+.word-canvas .ts-page[data-we-continued] {
+  content-visibility: visible !important;
+  contain: size layout style;
+  overflow: visible;
+  z-index: 1;
+}
+.word-canvas .ts-tchrome-cell[data-we-join-below] {
+  border-bottom-color: transparent !important;
+}
+.word-canvas .ts-tchrome-cell[data-we-join-above] {
+  border-top-color: transparent !important;
+}
+
+.word-canvas .ts-table[style*='--we-end-rule']::after {
+  position: absolute;
+  content: '';
+  top: var(--we-end-y);
+  left: 0;
+  right: 0;
+  border-top: var(--we-end-rule);
+}
+.word-canvas svg[data-we-join-below] > [data-side='bottom'],
+.word-canvas svg[data-we-join-above] > [data-side='top'],
+.word-canvas :is(.ts-tchrome-cell, .ts-para, .ts-table, svg)[data-we-sliver] {
+  visibility: hidden;
+}
+
+/* The math field still owns focus, selection and the IME. Its unbroken
+   horizontal hit layer must not expand the wrapped, printed lines. */
+.we-mathfield[data-wrap] {
+  max-width: 100%;
+  overflow: hidden;
+}
+.we-mathfield[data-wrap] math-field {
+  overflow: hidden;
+  --selection-background-color: transparent;
+}
+.we-mathfield[data-wrap] .we-ink {
+  cursor: text;
+}
+.we-wrap-selection {
+  position: absolute;
+  pointer-events: none;
+  background: rgb(68 136 240 / 23%);
+}
+
+.we-entry[data-cell='true']:has(.we-mathfield[data-wrap]) {
+  padding-inline: 1px;
+}
+.we-entry:has(.we-mathfield[data-wrap]) :is(.we-grip, .we-arrow) {
+  width: 9px;
 }

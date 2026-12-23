@@ -1,3 +1,4 @@
+import { wordDefaults } from '../data/word-defaults';
 import JSZip from 'jszip';
 import { z } from 'zod';
 import { wordFilename } from '../lib/course-files';
@@ -8,7 +9,7 @@ const wordNS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const main = 'word/document.xml';
 const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 
-async function wordDocument(file?: Blob) {
+export async function wordDocument(file?: Blob) {
   const zip = new JSZip();
   let source = xml + '<w:document xmlns:w="' + wordNS + '"><w:body/></w:document>';
   if (file) {
@@ -22,7 +23,21 @@ async function wordDocument(file?: Blob) {
     zip.file(
       '[Content_Types].xml',
       xml +
-        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>',
+    );
+    zip.file(
+      'word/styles.xml',
+      xml +
+        '<w:styles xmlns:w="' +
+        wordNS +
+        '">' +
+        wordDefaults +
+        '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>',
+    );
+    zip.file(
+      'word/_rels/document.xml.rels',
+      xml +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
     );
     zip.file(
       '_rels/.rels',
@@ -33,7 +48,13 @@ async function wordDocument(file?: Blob) {
   const doc = new DOMParser().parseFromString(source, 'application/xml');
   const body = doc.getElementsByTagNameNS(wordNS, 'body')[0];
   if (!body || doc.querySelector('parsererror')) throw new Error('无法读取笔记正文。');
-  return { doc, body, zip };
+  function element(tag: string, attrs: Record<string, string> = {}) {
+    const node = doc.createElementNS(wordNS, 'w:' + tag);
+    for (const [key, value] of Object.entries(attrs))
+      node.setAttributeNS(wordNS, 'w:' + key, value);
+    return node;
+  }
+  return { doc, body, zip, element };
 }
 
 export async function wordText(file: Blob) {
@@ -85,8 +106,27 @@ export async function replaceWordFragment(file: Blob, original: string, replacem
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
 }
 
-export async function writeParagraphs(text: string, file?: Blob) {
-  const { doc, body, zip } = await wordDocument(file);
+export async function paragraphDocument(text: string, file?: Blob, layout?: 'answer') {
+  const document = await wordDocument(file);
+  const { doc, body, element } = document;
+  // Set real document margins so exported copies match the editor.
+  const answer = layout === 'answer' && !file;
+  if (answer) {
+    const section = element('sectPr');
+    section.append(
+      element('pgSz', { w: '10800', h: '15276' }),
+      element('pgMar', {
+        left: '600',
+        right: '600',
+        top: '540',
+        bottom: '540',
+        header: '240',
+        footer: '240',
+        gutter: '0',
+      }),
+    );
+    body.append(section);
+  }
   const section =
     Array.from(body.children).find(
       (el) => el.namespaceURI === wordNS && el.localName === 'sectPr',
@@ -94,6 +134,11 @@ export async function writeParagraphs(text: string, file?: Blob) {
   for (const line of text.split(/\r?\n/)) {
     const p = doc.createElementNS(wordNS, 'w:p');
     const r = doc.createElementNS(wordNS, 'w:r');
+    if (answer) {
+      const paragraph = element('pPr');
+      paragraph.append(element('spacing', { line: '360', lineRule: 'auto', after: '100' }));
+      p.append(paragraph);
+    }
     const t = doc.createElementNS(wordNS, 'w:t');
     t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
     t.textContent = line;
@@ -101,6 +146,11 @@ export async function writeParagraphs(text: string, file?: Blob) {
     p.append(r);
     body.insertBefore(p, section);
   }
+  return document;
+}
+
+export async function writeParagraphs(text: string, file?: Blob) {
+  const { doc, zip } = await paragraphDocument(text, file);
   zip.file(main, new XMLSerializer().serializeToString(doc));
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
 }

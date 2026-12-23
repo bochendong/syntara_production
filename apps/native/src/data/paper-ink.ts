@@ -69,3 +69,31 @@ export function courseInkPrefix(storage: string) {
     return;
   }
 }
+
+// Keep the original page numbers stable even when the visible order changes.
+export type NotePage = { source: number; id: string };
+export function insertNotePage(
+  notes: NotePage[],
+  source: number,
+  after: string | undefined,
+  id: string,
+) {
+  const next = notes.slice();
+  const index = after
+    ? next.findIndex((note) => note.source === source && note.id === after) + 1
+    : 0;
+  next.splice(index, 0, { source, id });
+  return next;
+}
+export function paperSheets(count: number, notes: NotePage[]) {
+  const groups = new Map<number, NotePage[]>();
+  for (const note of notes) {
+    const group = groups.get(note.source);
+    if (group) group.push(note);
+    else groups.set(note.source, [note]);
+  }
+  return Array.from({ length: count }, (_, i) => [
+    { source: i + 1, id: '' },
+    ...(groups.get(i + 1) ?? []),
+  ]).flat();
+}

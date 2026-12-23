@@ -74,13 +74,14 @@ export function HandwritingAnswerInput({ children, handwriting = false, ...props
 
 export function HandwritingPanel({
   label = '手写作答面板',
+  underlay,
   page,
   redoStrokes,
   disabled,
   onPageChange,
   onWritingChange,
   writing,
-}: HandwritingPageEditorProps & { label?: string }) {
+}: HandwritingPageEditorProps & { label?: string; underlay?: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const eraserCursor = useRef<HTMLDivElement>(null);
   const eraserPosition = useRef<{ x: number; y: number } | null>(null);
@@ -118,7 +119,7 @@ export function HandwritingPanel({
   const historySize = { undo: page.strokes.length, redo: redoStrokes.length };
   const [tool, setTool] = useState<InkStroke['tool']>('pen');
   const [width, setWidth] = useState(3);
-  const [color, setColor] = useState<InkColor>(DEFAULT_INK_COLOR);
+  const [color, setColor] = useState<InkColor>(underlay ? INK_PALETTE[1].color : DEFAULT_INK_COLOR);
   const marbleButtonRef = useRef<HTMLButtonElement>(null);
   const collapseButtonRef = useRef<HTMLButtonElement>(null);
   const focusToolbar = useRef(false);
@@ -188,6 +189,7 @@ export function HandwritingPanel({
   };
   const { areaRef, zoom, paperStyle, zoomBy, resetView, navigationProps } = useInkViewport({
     disabled,
+    anchorQuestion: Boolean(underlay),
     penIsDrawing: () => !!active.current,
   });
   const updateEraserCursor = () => {
@@ -426,6 +428,11 @@ export function HandwritingPanel({
         tabIndex={0}
         {...navigationProps}
       >
+        {underlay && (
+          <div className="ink-underlay" style={paperStyle}>
+            {underlay}
+          </div>
+        )}
         <canvas
           ref={canvas}
           width={INK_WIDTH * 2}

@@ -30,3 +30,10 @@ keyring = "4.1"
 [target.'cfg(target_os = "ios")'.dependencies]
 apple-native-keyring-store = { version = "1.0.1", features = ["protected"] }
 keyring-core = "1.0.0"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+cfb = "0.14"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSPasteboard"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSString", "NSData"] }
+zip = { version = "4.6", default-features = false, features = ["deflate-flate2"] }
+roxmltree = "0.21"

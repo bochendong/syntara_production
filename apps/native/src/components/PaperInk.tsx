@@ -1,5 +1,7 @@
 import {
   createContext,
+  memo,
+  useMemo,
   useContext,
   useRef,
   useState,
@@ -16,25 +18,85 @@ const db = new Dexie('syntara-paper-ink-v1');
 db.version(1).stores({ marks: 'id,scope' });
 const table = db.table<Mark, string>('marks');
 type Action = { mark: Mark; remove: boolean };
+export type PageEdit = { nodeId: string; after: number; depth: number };
+type Edit = Action | PageEdit;
+
+// A history copy is optional. The saved document itself owns the live marks.
+export async function archiveWordInk(scope: string, title: string, marks: Mark[]) {
+  if (marks.length)
+    await table.bulkAdd(marks.map((mark) => ({ ...mark, scope, title, id: crypto.randomUUID() })));
+}
 type Ink = {
   beginPen?: () => void;
   ready?: boolean;
   mode?: Pen;
   marks: Mark[];
+  byAnchor?: Map<string, Mark[]>;
   commit: (action: Action) => void;
 };
 export const PaperInk = createContext<Ink>({ marks: [], commit: () => {} });
-export function usePaperInk(title: string, scope?: string) {
-  const [mode, pen] = useState<Pen>();
-  const [marks, set] = useState<Mark[]>([]);
-  const [undo, history] = useState<Action[]>([]);
-  const [redo, future] = useState<Action[]>([]);
+export function usePaperInk(
+  title: string,
+  scope?: string,
+  control?: {
+    extra?: ReactNode;
+    ribbon?: boolean;
+    word?: {
+      initial?: Mark[];
+      changed: () => void;
+      dirty: boolean;
+      note: boolean;
+      historyScope?: string;
+    };
+    pageHistory?: (edit: PageEdit, redo: boolean) => Promise<boolean>;
+    mode: Pen | undefined;
+    pen: (mode?: Pen) => void;
+  },
+) {
+  const [localMode, setLocalMode] = useState<Pen>();
+  const { mode, pen } = control ?? { mode: localMode, pen: setLocalMode };
+  const word = control?.word;
+  const documentInk = !!word;
+  const initial = word?.initial;
+  const [marks, set] = useState<Mark[]>(() => initial ?? []);
+  const [undo, history] = useState<Edit[]>([]);
+  const [redo, future] = useState<Edit[]>([]);
   const [state, status] = useState(scope ? '读取笔迹…' : '临时板书');
-  const [ready, enable] = useState(!scope);
+  const [ready, enable] = useState(!scope || !!initial);
   const pending = useRef(0);
   const failed = useRef(false);
   useEffect(() => {
     if (!scope) return;
+    // Old Word files only had a local overlay. Import it once, never
+    // overwrite a live document (or a newly erased stroke) from IndexedDB.
+    if (documentInk) {
+      let live = true;
+      void table
+        .where('scope')
+        .equals(scope)
+        .sortBy('created')
+        .then(
+          (rows) => {
+            if (!live) return;
+            set((prev) => [
+              ...prev,
+              ...rows.filter(
+                (m) => m.anchor.startsWith('note:') || (!initial && m.anchor.startsWith('word:')),
+              ),
+            ]);
+            enable(true);
+            status('本机笔记');
+          },
+          () => {
+            if (!live) return;
+            status('本机笔记无法读取');
+            enable(true);
+          },
+        );
+      return () => {
+        live = false;
+      };
+    }
     const subscription = liveQuery(() =>
       table.where('scope').equals(scope).sortBy('created'),
     ).subscribe({
@@ -51,13 +113,17 @@ export function usePaperInk(title: string, scope?: string) {
       },
     });
     return () => subscription.unsubscribe();
-  }, [scope]);
+  }, [scope, documentInk, initial]);
   function apply({ mark, remove }: Action) {
     set((prev) =>
       remove
         ? prev.filter((m) => m.id !== mark.id)
         : [...prev.filter((m) => m.id !== mark.id), mark],
     );
+    if (word && !mark.anchor.startsWith('note:')) {
+      word.changed();
+      return;
+    }
     if (!scope) return;
     pending.current++;
     if (!failed.current) status('保存中…');
@@ -73,25 +139,69 @@ export function usePaperInk(title: string, scope?: string) {
         if (!pending.current && !failed.current) status('已存本机');
       });
   }
-  const commit = (action: Action) => {
-    action.mark.title = title;
-    apply(action);
+  const record = (action: Edit) => {
     history((list) => [...list.slice(-99), action]);
     future([]);
   };
+  const commit = (action: Action) => {
+    action.mark.title = title;
+    apply(action);
+    record(action);
+  };
+  const byAnchor = useMemo(() => {
+    const grouped = new Map<string, Mark[]>();
+    for (const mark of marks) {
+      const group = grouped.get(mark.anchor);
+      if (group) group.push(mark);
+      else grouped.set(mark.anchor, [mark]);
+    }
+    return grouped;
+  }, [marks]);
+  async function undoStroke() {
+    const action = undo.at(-1);
+    if (!action) return;
+    if ('mark' in action) apply({ ...action, remove: !action.remove });
+    else if (!(await control?.pageHistory?.(action, false))) return;
+    history(undo.slice(0, -1));
+    future([...redo, action]);
+  }
+  async function redoStroke() {
+    const action = redo.at(-1);
+    if (!action) return;
+    if ('mark' in action) apply(action);
+    else if (!(await control?.pageHistory?.(action, true))) return;
+    history([...undo, action]);
+    future(redo.slice(0, -1));
+  }
+  const historyScope = word?.historyScope ?? scope;
   const tools = (
     <div className="paper-pens" role="group" aria-label="纸上书写">
       {!mode ? (
         <>
           {scope && <NotebookHistory scope={scope} />}
-          <button disabled={!ready} aria-label="书写" title={state} onClick={() => pen('pen')}>
+          <button
+            disabled={!ready}
+            aria-label={control ? '手写' : '书写'}
+            title={state}
+            onClick={() => pen('pen')}
+          >
             <PenLine />
-            书写
+            {control ? '手写' : '书写'}
           </button>
         </>
       ) : (
         <>
-          <small role="status">{state}</small>
+          <small
+            role="status"
+            data-error={state.includes('无法') || state.includes('未能') || undefined}
+            title={word && !word.note ? '保存和导出 Word 时会包含正文页上的笔迹' : undefined}
+          >
+            {word && !word.note && ready && !state.includes('无法')
+              ? word.dirty
+                ? '文档待保存'
+                : '随文档保存'
+              : state}
+          </small>
           {(
             [
               ['pen', '钢笔', PenLine],
@@ -107,34 +217,29 @@ export function usePaperInk(title: string, scope?: string) {
               onClick={() => pen(key)}
             >
               <Icon />
+              {control?.ribbon && <span>{key === 'erase' ? '橡皮擦' : label}</span>}
             </button>
           ))}
           <button
             aria-label="撤销笔画"
             title="撤销笔画"
             disabled={!undo.length}
-            onClick={() => {
-              const action = undo.at(-1)!;
-              apply({ ...action, remove: !action.remove });
-              history(undo.slice(0, -1));
-              future([...redo, action]);
-            }}
+            onClick={undoStroke}
           >
             <Undo2 />
+            {control?.ribbon && <span>撤销</span>}
           </button>
           <button
             aria-label="重做笔画"
             title="重做笔画"
             disabled={!redo.length}
-            onClick={() => {
-              const action = redo.at(-1)!;
-              apply(action);
-              history([...undo, action]);
-              future(redo.slice(0, -1));
-            }}
+            onClick={redoStroke}
           >
             <Redo2 />
+            {control?.ribbon && <span>重做</span>}
           </button>
+          {control?.extra}
+          {control?.ribbon && historyScope && <NotebookHistory scope={historyScope} ribbon />}
           <button title="完成书写" aria-label="完成书写" onClick={() => pen(undefined)}>
             <Check />
             完成
@@ -143,10 +248,16 @@ export function usePaperInk(title: string, scope?: string) {
       )}
     </div>
   );
-  return { value: { ready, mode, marks, commit, beginPen: () => pen('pen') }, tools };
+  return {
+    value: { ready, mode, marks, byAnchor, commit, beginPen: () => pen('pen') },
+    tools,
+    record,
+    undoStroke,
+    redoStroke,
+  };
 }
 
-function Path({ mark: m }: { mark: Mark }) {
+const Path = memo(function Path({ mark: m }: { mark: Mark }) {
   const points = m.points.map((p) => [p.x * m.width, p.y * m.height].join(',')).join(' ');
   return (
     <svg aria-hidden="true" viewBox={'0 0 ' + m.width + ' ' + m.height} preserveAspectRatio="none">
@@ -161,9 +272,9 @@ function Path({ mark: m }: { mark: Mark }) {
       />
     </svg>
   );
-}
+});
 
-function NotebookHistory({ scope }: { scope: string }) {
+function NotebookHistory({ scope, ribbon }: { scope: string; ribbon?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [entries, list] = useState<Mark[]>([]);
   const [message, setMessage] = useState('');
@@ -190,11 +301,12 @@ function NotebookHistory({ scope }: { scope: string }) {
   return (
     <>
       <button
-        aria-label="本机笔记"
-        title="本机笔记 · 查看本课程各版笔迹"
+        aria-label={ribbon ? '笔迹历史' : '本机笔记'}
+        title="查看本机留存的各版笔迹"
         onClick={() => void open()}
       >
         <NotebookPen />
+        {ribbon && <span>笔迹历史</span>}
       </button>
       <dialog
         ref={dialog}
@@ -208,7 +320,11 @@ function NotebookHistory({ scope }: { scope: string }) {
             <X />
           </button>
         </header>
-        <p>仅展示你在本机写下的笔迹。旧版笔记保留在原版，不会自动贴到新题上。</p>
+        <p>
+          {ribbon
+            ? '这里展示本机留存的历史版本。正文页上的笔迹会随 Word 文件保存和导出。'
+            : '仅展示你在本机写下的笔迹。旧版笔记保留在原版，不会自动贴到新题上。'}
+        </p>
         {message ||
           [...groups.entries()].map(([key, items]) => {
             const m = items[0];
@@ -220,6 +336,7 @@ function NotebookHistory({ scope }: { scope: string }) {
                 <div>
                   {new Date(m.created).toLocaleString()}　{m.page ? '第 ' + m.page + ' 页　' : ''}
                   {m.frame !== undefined ? '定格 ' + (m.frame / 100).toFixed(2) + ' 秒　' : ''}
+                  {m.anchor.startsWith('note:') && '演算页　'}
                   {items.length} 笔
                 </div>
                 <div className="paper-sample" style={{ aspectRatio: m.width + '/' + m.height }}>
@@ -243,14 +360,18 @@ export function InkRegion({
   captureFrame,
   children,
   freeze,
+  page,
+  legacy,
 }: {
+  page?: number;
+  legacy?: boolean;
   anchor?: string;
   frame?: number;
   captureFrame?: () => number;
   children: ReactNode;
   freeze?: () => void;
 }) {
-  const { ready, mode, marks, commit, beginPen } = useContext(PaperInk);
+  const { ready, mode, marks, byAnchor, commit, beginPen } = useContext(PaperInk);
   const live = useRef<{ pointer: number; mark: Mark; finish: (a: Action) => void } | null>(null);
   const [draft, preview] = useState<Mark>();
   useEffect(
@@ -264,9 +385,10 @@ export function InkRegion({
     [],
   );
   if (!anchor) return <>{children}</>;
-  const visible = marks.filter((m) => m.anchor === anchor && m.frame === frame);
+  const visible = (byAnchor?.get(anchor) ?? []).filter((m) => m.frame === frame);
   function down(e: ReactPointer<HTMLDivElement>) {
     if (
+      legacy ||
       !ready ||
       !e.isPrimary ||
       e.button !== 0 ||
@@ -283,7 +405,27 @@ export function InkRegion({
     if (!mode && e.pointerType === 'pen') beginPen?.();
     freeze?.();
     if (mode === 'erase') {
-      const hit = [...visible].reverse().find((m) => hits(m, start));
+      let hit = [...visible].reverse().find((m) => hits(m, start));
+      // Older handouts stored strokes relative to individual paragraphs.
+      if (!hit && page) {
+        for (const region of el
+          .closest('.wl-pages')
+          ?.querySelectorAll<HTMLElement>('[data-legacy-ink]') ?? []) {
+          const box = region.getBoundingClientRect();
+          if (
+            e.clientX < box.left ||
+            e.clientX > box.right ||
+            e.clientY < box.top ||
+            e.clientY > box.bottom
+          )
+            continue;
+          const point = inkPoint(box, e);
+          hit = [...marks]
+            .reverse()
+            .find((m) => m.anchor === region.dataset.legacyInk && hits(m, point));
+          if (hit) break;
+        }
+      }
       if (hit) commit({ mark: hit, remove: true });
       return;
     }
@@ -292,7 +434,7 @@ export function InkRegion({
       id: crypto.randomUUID(),
       scope: '',
       anchor: anchor!,
-      page: Number(el.closest<HTMLElement>('[data-unit]')?.dataset.inkPage) || undefined,
+      page: page ?? (Number(el.closest<HTMLElement>('[data-unit]')?.dataset.inkPage) || undefined),
       frame: captureFrame?.() ?? frame,
       points: [start],
       tool: mode ?? 'pen',
@@ -323,6 +465,8 @@ export function InkRegion({
     <div
       className="paper-region"
       data-pen={mode}
+      data-paper-page={page}
+      data-legacy-ink={legacy ? anchor : undefined}
       onPointerDownCapture={down}
       onPointerMove={move}
       onPointerUp={end}

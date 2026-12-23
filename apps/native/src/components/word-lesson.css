@@ -1084,3 +1084,78 @@
 .wl-pages[data-narrow] .wl-parameter {
   min-height: 36px;
 }
+
+.word-ink-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+}
+.word-ink-sheet > .paper-region {
+  width: 100%;
+  height: 100%;
+}
+.word-ink-sheet > .paper-region[data-pen] {
+  pointer-events: auto;
+  touch-action: pan-x pan-y;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.wl-scroll {
+  touch-action: pan-x pan-y;
+}
+.wl-reader .wl-status:has(.paper-pens small) {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.wl-reader .wl-status .paper-pens:has(small) {
+  width: auto;
+  flex: none;
+}
+@container lesson (max-width:650px) {
+  .wl-reader .wl-status:has(.paper-pens small) > :not(.paper-pens):not(:last-child) {
+    display: none;
+  }
+  .wl-reader .wl-status:has(.paper-pens small) {
+    justify-content: safe center;
+  }
+}
+
+.word-ink-sheet[data-note] {
+  background: white;
+}
+.ink-note-label,
+.ink-note-nav {
+  position: absolute;
+  right: 18px;
+  top: 14px;
+  font:
+    13px/1.5 system-ui,
+    sans-serif;
+  color: #63718a;
+}
+.ink-note-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+.ink-note-nav :is(button, select) {
+  padding: 4px 9px;
+  background: #f3f7fe;
+  color: #28579e;
+  border: 1px solid #dae5f7;
+  border-radius: 7px;
+  font: inherit;
+  cursor: pointer;
+}
+.wl-reader .wl-status .paper-pens button span {
+  margin: 0;
+}
+@container lesson (max-width:460px) {
+  .wl-reader .paper-pens button[aria-label='插入空白页'] span {
+    display: none;
+  }
+}

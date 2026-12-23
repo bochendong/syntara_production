@@ -39,14 +39,22 @@ export async function saveSubmittedFiles(
   scope: string,
   conversation: string,
   uploads: ChatUpload[],
-  image?: PendingChatImage,
+  image?: PendingChatImage | PendingChatImage[],
 ) {
   if (image) {
-    const bytes = Uint8Array.from(atob(image.dataBase64), (ch) => ch.charCodeAt(0));
-    const file = new File([bytes], image.name, { type: image.mimeType });
-    return saveChatUploads(scope, conversation, [
-      { item: image, file, digest: await fileDigest(bytes.buffer) },
-    ]);
+    const images = Array.isArray(image) ? image : [image];
+    if (!images.length) return;
+    return saveChatUploads(
+      scope,
+      conversation,
+      await Promise.all(
+        images.map(async (item) => {
+          const bytes = Uint8Array.from(atob(item.dataBase64), (ch) => ch.charCodeAt(0));
+          const file = new File([bytes], item.name, { type: item.mimeType });
+          return { item, file, digest: await fileDigest(bytes.buffer) };
+        }),
+      ),
+    );
   }
   if (uploads.length) await saveChatUploads(scope, conversation, uploads);
 }

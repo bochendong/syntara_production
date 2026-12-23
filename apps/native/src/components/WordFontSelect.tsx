@@ -1,3 +1,5 @@
+import { wordFont, wordPoints, yaheiFont, notoFont } from '../data/word-defaults';
+import WordRibbonTip from './WordRibbonTip';
 import { ChevronDown } from 'lucide-react';
 
 const fonts = [
@@ -10,7 +12,8 @@ const fonts = [
   'Courier New',
   '宋体',
   '黑体',
-  '微软雅黑',
+  ...(wordFont === yaheiFont ? [yaheiFont] : []),
+  notoFont,
   '等线',
   '楷体',
   'PingFang SC',
@@ -36,6 +39,8 @@ const sizes = [
   '72',
 ];
 
+export const fontSizes = sizes.map(Number);
+
 const mathFonts = ['Cambria Math', ...fonts];
 
 export default function WordFontSelect({
@@ -53,27 +58,29 @@ export default function WordFontSelect({
   math?: boolean;
   onChange: (value: string) => void;
 }) {
+  const selected = value === '微软雅黑' || value === yaheiFont ? wordFont : value;
   const values = id === 'font-size' ? sizes : math ? mathFonts : fonts;
   return (
     <div className={'wr-select wr-' + id}>
-      <select
-        title={title}
-        aria-label={title}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {!values.includes(value) && (
-          <option value={value} disabled>
-            {value || title}
-          </option>
-        )}
-        {values.map((v) => (
-          <option key={v} value={v}>
-            {v}
-          </option>
-        ))}
-      </select>
+      <WordRibbonTip label={title}>
+        <select
+          aria-label={title}
+          value={selected}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          {!values.includes(selected) && (
+            <option value={value} disabled>
+              {value || title}
+            </option>
+          )}
+          {values.map((v) => (
+            <option key={v} value={v}>
+              {v === yaheiFont ? '微软雅黑' : v === String(wordPoints) ? '小四' : v}
+            </option>
+          ))}
+        </select>
+      </WordRibbonTip>
       <ChevronDown size={13} />
     </div>
   );

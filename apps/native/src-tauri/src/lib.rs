@@ -3,6 +3,8 @@ mod assets;
 mod auth_store;
 mod local_database;
 mod platform_api;
+#[cfg(target_os = "macos")]
+mod word_paste;
 
 use tauri_plugin_sql::{Migration, MigrationKind};
 
@@ -79,6 +81,10 @@ pub fn run() {
 
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "macos")]
+            word_paste::word_paste_package,
+            #[cfg(target_os = "macos")]
+            word_paste::word_paste_layout,
             local_database::configure_local_database,
             ai::get_ai_settings,
             ai::parse_syllabus_document,

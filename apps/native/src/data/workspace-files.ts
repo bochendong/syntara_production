@@ -223,6 +223,7 @@ export async function loadWorkspaceFile(scope: string, id: string, expected?: nu
       throw new Error('文件不存在');
     if (expected !== undefined && meta.savedAt !== expected) throw new Error('文件版本已更改');
     return new File([data.bytes], meta.name, {
+      lastModified: meta.savedAt,
       type:
         meta.mimeType ||
         (meta.kind === 'ink'

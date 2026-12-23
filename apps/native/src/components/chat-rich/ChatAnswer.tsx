@@ -48,7 +48,7 @@ function replay(canvas: HTMLCanvasElement, history: Mark[]) {
   }
 }
 
-function snapshot(canvas: HTMLCanvasElement): PendingChatImage | null {
+export function snapshot(canvas: HTMLCanvasElement): PendingChatImage | null {
   const paper = document.createElement('canvas');
   const { width, height } = canvas;
   paper.width = width;

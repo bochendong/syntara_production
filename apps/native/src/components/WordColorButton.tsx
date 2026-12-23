@@ -1,3 +1,4 @@
+import WordRibbonTip from './WordRibbonTip';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Baseline, Check, ChevronDown, Highlighter, PaintBucket, Ban } from 'lucide-react';
 
@@ -87,40 +88,42 @@ export default function WordColorButton({
   }
   return (
     <div className="wr-color" ref={root}>
-      <button
-        type="button"
-        className="wr-paint"
-        disabled={disabled}
-        title={title + ' · ' + selected[0]}
-        aria-label={title + '，' + selected[0]}
-        onClick={() => choose(selected)}
-      >
-        <Icon />
-        <span
-          aria-hidden="true"
-          style={{ backgroundColor: selected[2] ?? selected[1] }}
-          data-clear={value === 'none'}
-        />
-      </button>
-      <button
-        type="button"
-        ref={trigger}
-        className="wr-palette-toggle"
-        disabled={disabled}
-        title={'选择' + title}
-        aria-label={'选择' + title}
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        onClick={(event) => {
-          if (!open && event.detail === 0)
-            requestAnimationFrame(() =>
-              root.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus(),
-            );
-          setOpen(!open);
-        }}
-      >
-        <ChevronDown size={13} />
-      </button>
+      <WordRibbonTip label={title + ' · ' + selected[0]}>
+        <button
+          type="button"
+          className="wr-paint"
+          disabled={disabled}
+          aria-label={title + '，' + selected[0]}
+          onClick={() => choose(selected)}
+        >
+          <Icon />
+          <span
+            aria-hidden="true"
+            style={{ backgroundColor: selected[2] ?? selected[1] }}
+            data-clear={value === 'none'}
+          />
+        </button>
+      </WordRibbonTip>
+      <WordRibbonTip label={'选择' + title}>
+        <button
+          type="button"
+          ref={trigger}
+          className="wr-palette-toggle"
+          disabled={disabled}
+          aria-label={'选择' + title}
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          onClick={(event) => {
+            if (!open && event.detail === 0)
+              requestAnimationFrame(() =>
+                root.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus(),
+              );
+            setOpen(!open);
+          }}
+        >
+          <ChevronDown size={13} />
+        </button>
+      </WordRibbonTip>
       {open && (
         <div className="wr-palette" role="group" id={menuId} aria-label={title}>
           <div className="wr-palette-title">{title}</div>

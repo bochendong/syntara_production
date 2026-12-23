@@ -1043,3 +1043,70 @@ test('study exports include sources and responses, excluding unrevealed quiz ans
   assert.equal(describeStudy({ kind: 'activity', body: '{}' }), null);
   assert.equal(describeStudy({ kind: 'markdown', text: 'Hello' }), null);
 });
+
+test('practice sheets expose only validated ink prompts and optional scores', async () => {
+  const { describeStudy } = await jiti.import(
+    '../../apps/native/src/components/chat-rich/study-records.ts',
+  );
+  const ink = (question, points) =>
+    describeStudy({
+      kind: 'activity',
+      body: JSON.stringify({
+        kind: 'ink',
+        title: '积分',
+        question,
+        points,
+        answer: 'hidden',
+        text: 'hidden',
+      }),
+    });
+  assert.deepEqual(ink('  计算积分  ', 6), {
+    category: '手写答题',
+    title: '积分',
+    content: '计算积分',
+    paper: true,
+    points: 6,
+  });
+  for (const points of [0, 1.5, 101, '6']) assert.equal(ink('计算积分', points).points, undefined);
+  for (const question of [null, '', '   ', 'x'.repeat(2001)]) assert.equal(ink(question, 6), null);
+});
+
+test('Word answers preserve formulas and cell boundaries without deleted text or formatting metadata', async () => {
+  const { wordAnswerBody } = await jiti.import(
+    '../../apps/native/src/components/chat-rich/word-answer.ts',
+  );
+  const node = (localName, ...children) => ({ localName, children });
+  const t = (textContent) => ({ localName: 't', textContent });
+  const fraction = node('oMath', node('f', node('num', t('1')), node('den', t('2'))));
+  const body = node(
+    'body',
+    node('p', node('pPr', t('metadata')), node('r', t('答案为 ')), fraction, node('del', t('old'))),
+    node('tbl', node('tr', node('tc', node('p', t('a'))), node('tc', node('p', t('b'))))),
+  );
+  assert.deepEqual(wordAnswerBody(body), { text: '答案为 $\\frac{1}{2}$\na | b', ids: [] });
+  assert.throws(() => wordAnswerBody(node('p', node('oMath', node('unknown')))), /公式/);
+  assert.throws(() => wordAnswerBody(node('p', t('字'.repeat(3601)))), /3600/);
+});
+
+test('Word grading skips the embedded question but preserves legacy answers and other content controls', async () => {
+  const { wordAnswerBody } = await jiti.import(
+    '../../apps/native/src/components/chat-rich/word-answer.ts',
+  );
+  const text = (textContent) => ({ localName: 't', textContent });
+  const control = (tag, ...children) => ({
+    localName: 'sdt',
+    children,
+    getElementsByTagNameNS: (_, name) => (name === 'tag' ? [{ getAttributeNS: () => tag }] : []),
+  });
+  const question = control(
+    'syntara.practice.question',
+    text('题干'),
+    { localName: 'drawing' },
+    { localName: 'oMath' },
+  );
+  const read = (...children) => wordAnswerBody({ localName: 'body', children });
+  assert.deepEqual(read(question), { text: '', ids: [] });
+  const answer = control('student', text('学生解答'));
+  assert.deepEqual(read(question, answer), { text: '学生解答', ids: [] });
+  assert.deepEqual(read(question, answer), read(answer));
+});

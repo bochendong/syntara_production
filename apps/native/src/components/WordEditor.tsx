@@ -1,3 +1,32 @@
+import {
+  browserPasteKey,
+  pairedLayout,
+  pairBrowserSelection,
+  layoutSelection,
+  removeSelectionHints,
+  type SelectionLayout,
+} from './word-paste-layout';
+import { activeWordLayout, macWordPaste, selectionFile } from './word-paste-package';
+import { parseWordPaste, pasteModes } from './word-clipboard';
+import {
+  missingWordObjects,
+  maxBytes,
+  capturePaste,
+  isNativeFragment,
+  useFile,
+} from './word-paste-data';
+import { pasteCells } from './word-paste-cells';
+import { cellEndpoints } from './word-table-selection';
+import { contextSelection } from './word-context';
+import { MAX_CHAT_FILE_BYTES } from '../data/chat-files';
+import JSZip from 'jszip';
+import { BlankDOCX, getFileObject } from 'superdoc';
+import { embedWordFonts, useBundledWordFonts } from '../data/word-font-export';
+import { ensureWordFonts } from '../data/word-fonts';
+import { blankWordStyles } from '../data/word-defaults';
+import { prepareCellMath } from './word-cell-math';
+import { measureCellMath } from './word-cell-render';
+import WordRibbonTip from './WordRibbonTip';
 import { FileVisual } from './FileVisual';
 import {
   BookOpen,
@@ -15,18 +44,25 @@ import {
 } from 'lucide-react';
 import { liveQuery } from 'dexie';
 import { useImperativeHandle, useMemo, type Ref } from 'react';
-import { readingKey } from '../data/paper-ink';
+import { archiveWordInk } from './PaperInk';
+import { embedInk, unpackInk, pageMarks } from './word-docx-ink';
+import { wordInkAnchors } from './word-ink-pages';
+import { WordPageInk } from './WordPageInk';
+import { readingKey, type Pen, type Mark } from '../data/paper-ink';
 import LessonReader, { printPaper } from './LessonReader';
 import { WordRevision } from './WordRevision';
 import LessonDialog, { snapshot, storeLesson, type Snapshot } from './LessonDialog';
 import { exportLesson, serializeBook, reconcileEdit } from '../data/teaching-paper';
 import { publicBook } from '../data/teaching';
 import { clipboardFiles } from '../lib/clipboard-files';
+import { prepareWordFile } from './word-relationships';
+import { paintWordPictures } from './word-picture';
 import { picture } from './WordInsertDialog';
 import { insertionPoint, insertWordContent } from './word-insert';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from 'react';
+import type { PageMetricsSnapshot } from 'superdoc/ui';
 import { SuperDocEditor, type SuperDocRef, type SuperDocInstance } from '@superdoc/react';
-import { Download, Save, MessageSquareQuote, FileText, LoaderCircle } from 'lucide-react';
+import { Download, Save, MessageSquareQuote, LoaderCircle } from 'lucide-react';
 import { accountStorageKey } from '../data/browser-runtime';
 import {
   listWorkspaceFiles,
@@ -41,85 +77,168 @@ import { alignDocumentCaret } from './word-equation-edit';
 import { bindWordZoom } from './word-zoom';
 import './word-editor.css';
 
+async function newWordFile() {
+  const template = await getFileObject(
+    BlankDOCX,
+    '未命名文档.docx',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  );
+  const zip = await JSZip.loadAsync(await template.arrayBuffer());
+  const styles = await zip.file('word/styles.xml')?.async('string');
+  if (!styles) throw new Error('缺少空白文档样式');
+  zip.file('word/styles.xml', blankWordStyles(styles));
+  return new File(
+    [await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })],
+    template.name,
+    { type: template.type },
+  );
+}
+
+const wordUi = { comments: false } as const;
 const paragraphMarksKey = 'syntara.native.word.paragraph-marks.v1';
 
-function showParagraphMarks() {
+function showParagraphMarks(key: string) {
   try {
-    return localStorage.getItem(accountStorageKey(paragraphMarksKey)) !== 'false';
+    const value = localStorage.getItem(accountStorageKey(key));
+    return value === 'true';
   } catch {
-    return true;
+    return false;
   }
 }
 
 type Props = WorkspaceEditorProps & {
+  onOpenDocx?: (file: File) => void;
   onBrowse?: () => void;
   courseTitle?: string;
   onQuote: (name: string, text: string) => boolean;
 };
 
-function DocumentEditor({
-  lesson,
-  onLesson,
-  onCommit,
-  readAction,
-  id,
-  file,
-  name,
-  wordScope,
-  courseName,
-  initialFolder,
-  onSaved,
-  active,
-  dirty,
-  onDirty,
-  onRename,
-  onQuote,
-  readOnly = false,
-  syncLabel,
-}: Props & {
-  lesson?: Snapshot;
-  onLesson?: (quote?: string) => void;
-  onCommit?: (reading?: Snapshot) => void;
-  readAction?: Ref<() => void>;
-}) {
+type AnswerProps = Pick<Props, 'name' | 'file' | 'active'> & {
+  answer: {
+    promptParagraphs: number;
+    tools: HTMLDivElement | null;
+    changed: (instance: SuperDocInstance) => void;
+    save: () => void;
+    draw: () => void;
+  };
+};
+
+export function DocumentEditor(
+  props: (Props | AnswerProps) & {
+    lesson?: Snapshot;
+    onLesson?: (quote?: string) => void;
+    onCommit?: (reading?: Snapshot) => void;
+    readAction?: Ref<() => void>;
+    drawLesson?: () => void;
+  },
+) {
+  const { file, name, active, lesson, onLesson, onCommit, readAction } = props;
+  const answer = 'answer' in props ? props.answer : undefined;
+  const workspace = 'answer' in props ? undefined : props;
+  const { readOnly = false, dirty, syncLabel } = workspace ?? {};
   const editor = useRef<SuperDocRef>(null);
   const reading =
     readOnly && lesson && (lesson.record.templated || lesson.book.items.length)
       ? lesson
       : undefined;
-  const [copy, setCopy] = useState<{ source: File; file: File }>();
+  const editableInk = !!workspace && !lesson && !readOnly;
+  const [blank, setBlank] = useState<File>();
+  const [fontState, setFontState] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {
-    if (!reading) return;
+    if (fontState !== 'loading') return;
     let live = true;
-    void exportLesson(reading, 'reading').then(
-      (file) => {
-        if (live) setCopy({ source: reading.file, file });
+    void ensureWordFonts().then(
+      () => {
+        if (live) setFontState('ready');
       },
       () => {
-        if (live) setCopy({ source: reading.file, file: reading.file });
+        if (live) setFontState('error');
       },
     );
     return () => {
       live = false;
     };
-  }, [reading]);
+  }, [fontState]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (file || readOnly) return;
+    let live = true;
+    void newWordFile().then(
+      (template) => {
+        if (live) setBlank(template);
+      },
+      () => {
+        if (live) setFailed(true);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [file, readOnly]);
+  const [copy, setCopy] = useState<{ source: File; file: File; marks?: Mark[] }>();
+  const source = reading?.file ?? (readOnly ? undefined : file);
+  useEffect(() => {
+    if (!source || fontState !== 'ready') return;
+    let live = true;
+    let marks: Mark[] | undefined;
+    const prepared = reading
+      ? exportLesson(reading, 'reading')
+      : prepareWordFile(
+          source,
+          editableInk
+            ? (xml) => {
+                const result = unpackInk(xml);
+                marks = result.marks;
+                return prepareCellMath(result.xml, measureCellMath);
+              }
+            : (xml) => prepareCellMath(xml, measureCellMath),
+          useBundledWordFonts,
+        );
+    void prepared.then(
+      (file) => {
+        if (live) setCopy({ source, file, marks });
+      },
+      () => {
+        if (live) setCopy({ source, file: source });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [reading, source, editableInk, fontState]);
   const canvas = useRef<HTMLDivElement>(null);
   const version = useRef(0);
+  // A paste into a new, untouched document can carry sections, headers,
+  // anchored shapes and styles that cannot be represented by HTML.
+  const mountKey = useRef(0);
+  const [selectionDoc, setSelectionDoc] = useState<{
+    layout: SelectionLayout;
+    applied: boolean;
+    revision: number;
+  }>();
+  const [supplement, setSupplement] = useState(false);
+  const [browserPaste, setBrowserPaste] = useState<{
+    key: string;
+    plain: string;
+    revision: number;
+  }>();
+  const refPicker = useRef<HTMLInputElement>(null);
   const savedVersion = useRef(0);
   const ready = useRef(false);
   const [instance, setInstance] = useState<SuperDocInstance | null>(null);
+  const marksKey = answer ? paragraphMarksKey + '.answer' : paragraphMarksKey;
   const [layoutOptions] = useState(() => ({
-    showFormattingMarks: !readOnly && showParagraphMarks(),
+    showFormattingMarks: !readOnly && showParagraphMarks(marksKey),
   }));
   const loaded = instance !== null;
   useEffect(() => {
     if (!instance || !active) return;
     // Document tabs stay mounted. Apply the latest view preference on return.
-    instance.setShowFormattingMarks(!readOnly && showParagraphMarks());
+    instance.setShowFormattingMarks(!readOnly && showParagraphMarks(marksKey));
     if (readOnly) return;
     function remember({ showFormattingMarks }: { showFormattingMarks: boolean }) {
       try {
-        localStorage.setItem(accountStorageKey(paragraphMarksKey), String(showFormattingMarks));
+        localStorage.setItem(accountStorageKey(marksKey), String(showFormattingMarks));
       } catch {
         // The editor can still toggle marks when storage is unavailable.
       }
@@ -128,25 +247,145 @@ function DocumentEditor({
     return () => {
       instance.off('formatting-marks-change', remember);
     };
-  }, [active, instance, readOnly]);
+  }, [active, instance, readOnly, marksKey]);
   useEffect(() => {
     if (active && instance && canvas.current) return alignDocumentCaret(canvas.current, instance);
   }, [active, instance]);
   useEffect(() => {
     if (active && instance && canvas.current) return bindWordZoom(canvas.current, instance);
   }, [active, instance]);
-  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (active && instance && canvas.current) return paintWordPictures(canvas.current, instance);
+  }, [active, instance]);
+  const isAnswer = !!answer;
+  const promptParagraphs = answer?.promptParagraphs;
+  const promptBlocks = useRef(new Set<string>());
+  async function selectBody(doc: SuperDocInstance, root: HTMLElement, count: number, all: boolean) {
+    const content = await doc.activeEditor?.doc?.extract({});
+    if (!root.isConnected || !root.getClientRects().length) return false;
+    const blocks = content?.blocks ?? [];
+    const first = blocks[count];
+    const last = blocks.at(-1);
+    if (!first || !last) throw new Error();
+    promptBlocks.current = new Set(blocks.slice(0, count).map((block) => block.nodeId));
+    const start = { kind: 'text', blockId: first.nodeId, offset: 0 } as const;
+    const end = all
+      ? ({ kind: 'text', blockId: last.nodeId, offset: last.text.length } as const)
+      : start;
+    const applied = doc.ui.selection.apply({ kind: 'selection', start, end });
+    if (!applied.ok) throw new Error();
+    doc.focus({ restoreSelection: true, preventScroll: true });
+    return true;
+  }
+  const firstEditable = promptParagraphs ?? (!file && !readOnly ? 0 : undefined);
+  const focusedEditor = useRef<SuperDocInstance | null>(null);
+  const answerEdited = useEffectEvent((doc: SuperDocInstance) => answer?.changed(doc));
+  // Document changes include typing, IME commits and undo in the paginated editor.
+  useEffect(() => {
+    if (isAnswer && instance) return instance.ui.document.onChange(() => answerEdited(instance));
+  }, [isAnswer, instance]);
+  useEffect(() => {
+    if (firstEditable === undefined || !active || !instance || !canvas.current) return;
+    if (!isAnswer && focusedEditor.current === instance) return;
+    const root = canvas.current;
+    // Waiting for the first painted paragraph avoids focusing a hidden IME host.
+    let done = false;
+    const focus = () => {
+      if (done || !root.getClientRects().length) return;
+      const line = root.querySelector('.ts-para, .superdoc-fragment');
+      const rect = line?.getBoundingClientRect();
+      if (!rect?.height) return;
+      done = true;
+      if (root.querySelector('.we-surface')) return;
+      if (focusedEditor.current === instance) {
+        instance.focus({ restoreSelection: true, preventScroll: true });
+        return;
+      }
+      void selectBody(instance, root, firstEditable, false)
+        .then((ok) => {
+          if (ok) focusedEditor.current = instance;
+        })
+        .catch(() => {
+          if (isAnswer) setNotice('请在题目下方点击开始作答。');
+        });
+    };
+    const stop = instance.ui.viewport.observe(focus);
+    const frame = requestAnimationFrame(focus);
+    return () => {
+      cancelAnimationFrame(frame);
+      stop();
+    };
+  }, [firstEditable, active, instance, isAnswer]);
+  const [guides, setGuides] = useState(true);
+  const guideId = useId();
+  const guideRules = useRef<HTMLStyleElement>(null);
+  useEffect(() => {
+    const sheet = guideRules.current;
+    const metrics = instance?.activeEditor?.pageMetrics;
+    if (!sheet || !metrics || !guides || !active) return;
+    // The renderer replaces page elements even when geometry is unchanged.
+    // Keep rules on the editor and use unzoomed margins in each page's local coordinates.
+    const selector = `[data-word-guides="${guideId}"] .superdoc-page`;
+    function update({ pages }: PageMetricsSnapshot) {
+      if (!sheet) return;
+      let common = '';
+      let rules = '';
+      for (const { pageIndex, base } of pages) {
+        const margins = `--wr-left:${base.marginLeftPx}px;--wr-right:${base.marginRightPx}px;--wr-top:${base.marginTopPx}px;--wr-bottom:${base.marginBottomPx}px`;
+        if (!common) {
+          common = margins;
+          rules = `${selector}{${common}}`;
+        } else if (margins !== common) {
+          rules += `${selector}[data-page-index="${pageIndex}"]{${margins}}`;
+        }
+      }
+      if (sheet.textContent !== rules) sheet.textContent = rules;
+    }
+    update(metrics.getSnapshot());
+    return metrics.subscribe(update);
+  }, [active, guideId, guides, instance]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const [saved, setSaved] = useState(false);
+  const [tool, pen] = useState<Pen>();
+  const inkSnapshot = useRef<{ ready: boolean; marks: Mark[] } | null>(null);
+  // Keep the source scope for legacy scratch sheets. Saving only advances
+  // the history pointer, so the current pen/page undo stack stays alive.
+  const [inkHistory, setInkHistory] = useState<string>();
+  const inkVersion = file?.lastModified;
+  const [insertedPages, setInsertedPages] = useState<string[]>([]);
+  const inkStorage =
+    workspace && inkVersion
+      ? readingKey(workspace.wordScope, workspace.id, inkVersion, 'teacher')
+      : undefined;
+  const [turningPage, setTurningPage] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const [label, setLabel] = useState(name.replace(/\.docx$/i, ''));
-  useEffect(() => {
-    setLabel(name.replace(/\.docx$/i, ''));
-  }, [name]);
+  const label = name.replace(/\.docx$/i, '');
   const filename = wordFilename(label);
 
+  function draw(enabled: boolean) {
+    if (!enabled) {
+      pen(undefined);
+      return;
+    }
+    if (!loaded || busy || choosing) return;
+    if (answer) return answer.draw();
+    if (lesson) return props.drawLesson?.();
+    setNotice('');
+    pen('pen');
+  }
+
+  const docxInput = useRef<HTMLInputElement>(null);
+  const pasting = useRef(false);
+  function openFile(files: File[]) {
+    if (!workspace?.onOpenDocx || readOnly || !active || busy || tool)
+      return setNotice('请在可编辑的工作空间文档中打开文件。');
+    if (files.length !== 1 || !/[.]docx$/i.test(files[0].name))
+      return setNotice('请每次打开一份 .docx 文件。');
+    if (!files[0].size || files[0].size > MAX_CHAT_FILE_BYTES)
+      return setNotice('请选择非空且不超过 10 MB 的 Word 文档。');
+    workspace.onOpenDocx(files[0]);
+  }
   function chooseFolder() {
     if (!loaded || busy) return;
     setNotice('');
@@ -157,8 +396,88 @@ function DocumentEditor({
   function changed() {
     if (!ready.current) return;
     version.current++;
-    if (!dirty) onDirty(id, true);
+    setBrowserPaste(undefined);
+    setSupplement(false);
+    setSelectionDoc((old) => (old?.applied ? old : undefined));
+    if (answer && instance) answer.changed(instance);
+    if (workspace && !dirty) workspace.onDirty(workspace.id, true);
     setNotice('');
+  }
+
+  function pasteHistory(action: 'undo' | 'redo') {
+    if (
+      !selectionDoc ||
+      !instance ||
+      busy ||
+      !active ||
+      !!inkSnapshot.current?.marks.length ||
+      selectionDoc.applied !== (action === 'undo')
+    )
+      return;
+    const snapshot = selectionDoc;
+    const doc = instance.activeEditor?.doc;
+    if (!doc) return;
+    const revision = version.current;
+    void Promise.resolve(doc.history.get())
+      .then((history) => {
+        if (revision !== version.current || instance !== editor.current?.getInstance()) return;
+        if (history.undoDepth || (action === 'redo' && history.redoDepth)) {
+          if (action === 'undo') void doc.history.undo();
+          else void doc.history.redo();
+          return;
+        }
+        mountSelection(snapshot.layout, !snapshot.applied);
+      })
+      .catch(() => setNotice('无法恢复粘贴，请稍后再试。'));
+  }
+  function mountSelection(layout: SelectionLayout, applied: boolean) {
+    changed();
+    mountKey.current++;
+    ready.current = false;
+    setInstance(null);
+    setSelectionDoc({ layout, applied, revision: version.current });
+    setSupplement(applied && layout.incomplete);
+  }
+  async function supplementFrom(reference: File) {
+    const revision = browserPaste?.revision ?? selectionDoc?.revision;
+    if (
+      !workspace ||
+      !instance ||
+      busy ||
+      !active ||
+      version.current !== revision ||
+      inkSnapshot.current?.marks.length
+    )
+      return;
+    setBusy(true);
+    try {
+      if (reference.size > MAX_CHAT_FILE_BYTES || !/\.docx$/i.test(reference.name)) throw Error();
+      const layout = browserPaste
+        ? await pairBrowserSelection(
+            await prepareWordFile(
+              reference,
+              (xml) => prepareCellMath(xml, measureCellMath),
+              useBundledWordFonts,
+            ),
+            workspace.wordScope,
+            browserPaste,
+          )
+        : selectionDoc?.applied
+          ? await layoutSelection(selectionDoc.layout.original, workspace.wordScope, reference)
+          : undefined;
+      if (
+        !layout ||
+        version.current !== revision ||
+        editor.current?.getInstance() !== instance ||
+        inkSnapshot.current?.marks.length
+      )
+        return;
+      mountSelection(layout, true);
+    } catch {
+      setNotice('原稿与复制的完整正文不匹配，文档未更改。');
+    } finally {
+      setBusy(false);
+    }
   }
 
   // Switching modes must use the same export and anchor validation as an
@@ -166,7 +485,7 @@ function DocumentEditor({
   useImperativeHandle(readAction, () => () => {
     if (busy || choosing) return;
     if (canvas.current?.closest('.word-pane')?.querySelector('.we-mode')) {
-      setNotice('请先按回车完成公式或按 Esc 取消，再切换到阅读');
+      setNotice('请先在公式选项里完成或取消公式，再切换到阅读');
       return;
     }
     if (dirty || version.current !== savedVersion.current) {
@@ -183,14 +502,31 @@ function DocumentEditor({
     setBusy(true);
     setNotice('');
     try {
-      const blob = await instance.export({
-        triggerDownload: false,
-        commentsType: 'external',
-        isFinalDoc: false,
-      });
-      if (!blob?.size) throw new Error();
+      const metrics = instance.activeEditor?.pageMetrics;
+      const currentInk = inkSnapshot.current?.ready ? inkSnapshot.current.marks : null;
+      if (editableInk && !currentInk) throw new Error('正在读取笔迹，请稍后再试。');
+      if (currentInk?.length && !metrics?.getSnapshot().pages.length)
+        throw new Error('正在分页，请稍后再试。');
+      const strokes =
+        currentInk?.length && metrics
+          ? pageMarks(currentInk, wordInkAnchors(metrics, insertedPages))
+          : [];
+      const exported =
+        selectionDoc?.applied && selectionDoc.revision === current
+          ? selectionDoc.layout.original
+          : await instance.export({
+              triggerDownload: false,
+              commentsType: 'external',
+              isFinalDoc: false,
+            });
+      if (!exported?.size) throw new Error();
+      const clean =
+        selectionDoc?.applied && selectionDoc.revision !== current
+          ? await removeSelectionHints(exported, selectionDoc.layout.hints)
+          : exported;
+      const blob = await embedInk(clean, instance, strokes);
       if (!destination) {
-        const url = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(await embedWordFonts(blob));
         const a = document.createElement('a');
         a.href = url;
         a.download = filename;
@@ -198,6 +534,8 @@ function DocumentEditor({
         window.setTimeout(() => URL.revokeObjectURL(url), 30000);
         setNotice('已请求下载，请检查下载列表');
       } else {
+        if (!workspace) return;
+        const { id, wordScope, onRename, onSaved, onDirty } = workspace;
         const { name, folder } = destination;
         const checked = lesson?.book.items.length
           ? await reconcileEdit(lesson, new File([blob], name, { type: lesson.file.type }))
@@ -218,6 +556,14 @@ function DocumentEditor({
             : undefined,
         );
         if (!editor.current) return;
+        let inkCopyFailed = false;
+        if (editableInk) {
+          const scope = readingKey(wordScope, id, savedAt, 'teacher');
+          await archiveWordInk(scope, name, strokes).catch(() => {
+            inkCopyFailed = true;
+          });
+          setInkHistory(scope);
+        }
         const unchanged = current === version.current;
         if (unchanged) savedVersion.current = current;
         if (readAfter && unchanged && lesson) {
@@ -232,9 +578,16 @@ function DocumentEditor({
           return;
         }
         onCommit?.();
-        setLabel(name.slice(0, -5));
         onRename(id, name);
-        setSaved(true);
+        setNotice(
+          inkCopyFailed
+            ? '笔迹已写入 Word，本机笔记历史未能更新。'
+            : unchanged
+              ? strokes.length
+                ? '正文和笔迹已保存到 Word'
+                : '已保存到工作空间'
+              : '已保存，仍有新的修改未保存',
+        );
         onSaved(folder);
         setChoosing(false);
         if (unchanged) onDirty(id, false);
@@ -248,26 +601,68 @@ function DocumentEditor({
             ? e.message
             : '本机保存失败，请重试或取消后导出 DOCX 副本。',
         );
-      else setNotice('导出失败，请重试。');
+      else setNotice(e instanceof Error && e.message ? e.message : '导出失败，请重试。');
     } finally {
       setBusy(false);
     }
   }
   function keyDown(event: KeyboardEvent) {
-    if ((event.target as Element).closest('dialog')) return;
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.nativeEvent.keyCode === 229 ||
+      event.altKey ||
+      (event.target as Element).closest('dialog, [role="search"]')
+    )
+      return;
+    if (
+      selectionDoc &&
+      instance &&
+      (event.metaKey || event.ctrlKey) &&
+      (event.target as Element).closest('[data-v2-ime-host]') &&
+      !inkSnapshot.current?.marks.length
+    ) {
+      const k = event.key.toLowerCase();
+      const undo = k === 'z' && !event.shiftKey;
+      if ((undo || k === 'y' || k === 'z') && selectionDoc.applied === undo) {
+        event.preventDefault();
+        event.stopPropagation();
+        pasteHistory(undo ? 'undo' : 'redo');
+        return;
+      }
+    }
+    if (
+      active &&
+      instance &&
+      promptParagraphs &&
+      canvas.current &&
+      (event.metaKey || event.ctrlKey) &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === 'a' &&
+      (event.target as Element).closest('.superdoc-wrapper') &&
+      !event.currentTarget.querySelector('.we-mode')
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      void selectBody(instance, canvas.current, promptParagraphs, true).catch(() =>
+        setNotice('请在正文中选择作答内容。'),
+      );
+      return;
+    }
     if (
       event.currentTarget.querySelector('.we-mode') &&
       (event.metaKey || event.ctrlKey) &&
       event.key.toLowerCase() === 's'
     ) {
       event.preventDefault();
-      setNotice('请先按回车完成公式或按 Esc 取消，再保存文档');
+      setNotice('请先在公式选项里完成或取消公式，再保存文档');
       return;
     }
     if (active && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();
       event.stopPropagation();
-      chooseFolder();
+      if (answer) answer.save();
+      else chooseFolder();
     }
   }
   useEffect(() => {
@@ -280,10 +675,24 @@ function DocumentEditor({
     const text =
       selection?.status === 'ready' && !selection.empty ? selection.quotedText.trim() : '';
     if (!text) return setNotice('请先在文档里选中一段文字');
-    if (!onQuote(filename, text)) return setNotice('引用后将超过 4000 字，请缩短选文或草稿。');
+    if (!workspace?.onQuote(filename, text))
+      return setNotice('引用后将超过 4000 字，请缩短选文或草稿。');
     setNotice('选文已放入聊天输入框');
   }
-  if (reading && copy?.source !== reading.file) return <p role="status">正在打开讲义…</p>;
+  if (fontState === 'error')
+    return (
+      <p role="alert">
+        文档字体加载失败。
+        <button type="button" onClick={() => setFontState('loading')}>
+          重新加载
+        </button>
+      </p>
+    );
+  if (
+    !failed &&
+    (fontState !== 'ready' || (!file && !readOnly && !blank) || (source && copy?.source !== source))
+  )
+    return <p role="status">正在打开文档…</p>;
   if (failed)
     return (
       <p role="alert">无法打开这份 Word 文档。请检查文件是否损坏或加密，再用 .docx 格式重试。</p>
@@ -291,9 +700,25 @@ function DocumentEditor({
   return (
     <section
       className="word-pane"
-      aria-label="Word 文档"
-      inert={!!lesson && busy && !choosing}
-      onKeyDownCapture={readOnly ? undefined : keyDown}
+      aria-label={answer ? 'Word 作答' : 'Word 文档'}
+      inert={turningPage || (busy && !choosing)}
+      data-writing={tool}
+      onKeyDownCapture={
+        readOnly
+          ? undefined
+          : tool
+            ? (e) => {
+                if (
+                  (e.ctrlKey || e.metaKey) &&
+                  e.key.toLowerCase() === 's' &&
+                  !(e.target as Element).closest('dialog')
+                ) {
+                  e.preventDefault();
+                  chooseFolder();
+                }
+              }
+            : keyDown
+      }
     >
       {readOnly ? (
         <div className="word-actions">
@@ -308,7 +733,45 @@ function DocumentEditor({
       ) : (
         <WordRibbon
           canvas={canvas}
-          instance={active ? instance : null}
+          headerHost={answer?.tools}
+          guides={guides}
+          onGuides={setGuides}
+          promptBlocks={answer ? promptBlocks : undefined}
+          instance={active && !tool ? instance : null}
+          writing={!!tool}
+          pasteHistory={
+            selectionDoc && !inkSnapshot.current?.marks.length
+              ? { action: selectionDoc.applied ? 'undo' : 'redo', run: pasteHistory }
+              : undefined
+          }
+          chooseDocx={workspace?.onOpenDocx ? () => docxInput.current?.click() : undefined}
+          onDraw={draw}
+          drawing={
+            editableInk &&
+            instance && (
+              <WordPageInk
+                snapshot={inkSnapshot}
+                initial={copy?.marks}
+                dirty={!!dirty}
+                changed={changed}
+                canvas={canvas}
+                active={active}
+                title={filename}
+                storage={inkStorage}
+                historyScope={inkHistory ?? inkStorage}
+                instance={instance}
+                inserted={insertedPages}
+                onPage={(id) => {
+                  setInsertedPages((prev) => (prev.includes(id) ? [...prev] : [...prev, id]));
+                  changed();
+                }}
+                lock={setTurningPage}
+                notice={setNotice}
+                mode={tool}
+                pen={pen}
+              />
+            )
+          }
           notice={setNotice}
           changed={changed}
           lesson={
@@ -332,82 +795,300 @@ function DocumentEditor({
           }
           actions={
             <>
-              <button
-                type="button"
-                title="引用选中的文字到聊天"
-                aria-label="引用到聊天"
-                disabled={!loaded}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={quote}
+              {workspace && (
+                <>
+                  <WordRibbonTip label="引用选中的文字到聊天">
+                    <button
+                      type="button"
+                      aria-label="引用到聊天"
+                      disabled={!loaded || !!tool}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={quote}
+                    >
+                      <MessageSquareQuote />
+                      <span>引用</span>
+                    </button>
+                  </WordRibbonTip>
+                  <WordRibbonTip
+                    label={['保存到工作空间 (⌘/Ctrl S)', dirty ? '有未保存的修改' : syncLabel]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  >
+                    <button
+                      type="button"
+                      aria-label="保存到工作空间"
+                      disabled={!loaded || busy}
+                      aria-haspopup="dialog"
+                      onClick={chooseFolder}
+                    >
+                      {busy ? <LoaderCircle /> : <Save />}
+                      <span>保存</span>
+                    </button>
+                  </WordRibbonTip>
+                </>
+              )}
+              <WordRibbonTip
+                label={editableInk ? '导出 Word 副本（含正文页笔迹）' : '导出 Word 副本'}
               >
-                <MessageSquareQuote />
-                <span>引用</span>
-              </button>
-              <button
-                type="button"
-                title="保存到工作空间 (⌘/Ctrl S)"
-                aria-label="保存到工作空间"
-                disabled={!loaded || busy}
-                aria-haspopup="dialog"
-                onClick={chooseFolder}
-              >
-                {busy ? <LoaderCircle /> : <Save />}
-                <span>保存</span>
-              </button>
-              <button
-                type="button"
-                title="导出 Word 副本"
-                aria-label="导出 DOCX"
-                className="word-primary"
-                disabled={!loaded || busy}
-                onClick={() => void save()}
-              >
-                <Download />
-                <span>导出</span>
-              </button>
+                <button
+                  type="button"
+                  aria-label="导出 DOCX"
+                  className="word-primary"
+                  disabled={!loaded || busy}
+                  onClick={() => void save()}
+                >
+                  <Download />
+                  <span>导出</span>
+                </button>
+              </WordRibbonTip>
             </>
           }
         />
       )}
       <div
         className="word-canvas"
+        data-answer={isAnswer || undefined}
+        data-word-guides={guides ? guideId : undefined}
         data-lesson-reading={!!reading || undefined}
         ref={canvas}
-        onPasteCapture={(event) => {
+        onDragOverCapture={(e) => {
           if (
+            !workspace?.onOpenDocx ||
             readOnly ||
             !active ||
-            !instance ||
-            (event.target as Element).closest('input,textarea:not([data-v2-ime-host]),dialog')
+            tool ||
+            !e.dataTransfer.types.includes('Files')
           )
             return;
-          const images = clipboardFiles(event.clipboardData).filter((file) =>
-            file.type.startsWith('image/'),
-          );
-          if (!images.length) return;
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = 'copy';
+        }}
+        onDropCapture={(e) => {
+          const files = Array.from(e.dataTransfer.files);
+          if (!files.some((f) => /[.]docx$/i.test(f.name))) return;
+          e.preventDefault();
+          e.stopPropagation();
+          openFile(files);
+        }}
+        onPasteCapture={(event) => {
+          if (
+            event.defaultPrevented ||
+            readOnly ||
+            tool ||
+            !active ||
+            !instance ||
+            !canvas.current ||
+            (event.target as Element).closest(
+              'input,textarea:not([data-v2-ime-host]),dialog,math-field,[role="dialog"]',
+            )
+          )
+            return;
+          const data = event.clipboardData;
+          const mode = pasteModes.get(event.nativeEvent) ?? 'source';
+          const files = clipboardFiles(data);
+          const attachment = files.find((f) => /[.]docx$/i.test(f.name));
+          const range = cellEndpoints(instance);
+          const blankTarget =
+            mode === 'source' &&
+            !range &&
+            !!workspace &&
+            !lesson &&
+            !file &&
+            !!blank &&
+            ((!version.current && !dirty) || selectionDoc?.applied === false) &&
+            !busy &&
+            !inkSnapshot.current?.marks.length;
+          if (
+            attachment &&
+            !(blankTarget && files.length === 1 && data.types.includes('text/plain'))
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            return openFile(files);
+          }
+          if (mode === 'plain' || (mode === 'source' && isNativeFragment(data.types) && !range))
+            return;
+          const images = files.filter((f) => f.type.startsWith('image/'));
+          const source = capturePaste(data, images);
+          // Only user-initiated pastes may reuse a previously selected local file.
+          const userPaste = event.nativeEvent.isTrusted || pasteModes.has(event.nativeEvent);
+          const canUsePackage =
+            blankTarget &&
+            (!!attachment ||
+              (userPaste &&
+                !!source.text &&
+                !!(source.html || source.rtf || images.length) &&
+                macWordPaste()));
+          if (!source.html && !images.length && mode !== 'picture' && !canUsePackage) {
+            // Text and TSV keep their normal editor/rectangular range handlers.
+            if (range && source.rtf && /\\(?:pict|mmath|object)\b/i.test(source.rtf)) {
+              event.preventDefault();
+              event.stopPropagation();
+              setNotice(useFile);
+            }
+            return;
+          }
           event.preventDefault();
           event.stopPropagation();
-          if (images.length > 1) return setNotice('请每次粘贴一张图片');
+          if (pasting.current) return setNotice('正在粘贴，请稍候。');
+          if (mode === 'picture' && images.length !== 1)
+            return setNotice('剪贴板中没有单独的图片，请从 Word 复制为图片。');
+          const root = canvas.current;
+          const doc = instance.activeEditor?.doc;
           const selection = instance.ui.selection.getSnapshot();
-          const target = insertionPoint(selection.selectionTarget);
-          if (!target || selection.status !== 'ready')
-            return setNotice('请先在正文中点击要插入的位置');
+          const target = selection.selectionTarget;
+          const guard = answer ? promptBlocks.current : undefined;
+          if (
+            !doc ||
+            (!range &&
+              (selection.status !== 'ready' ||
+                !target ||
+                !insertionPoint(target) ||
+                contextSelection(undefined, target, false, guard).locked)) ||
+            (range && (guard?.has(range.start.blockId) || guard?.has(range.end.blockId)))
+          )
+            return setNotice('请先在可编辑的正文中点击粘贴位置。');
           const revision = version.current;
-          void picture(images[0])
-            .then(async (item) => {
-              if (editor.current?.getInstance() !== instance) return;
-              if (revision !== version.current) return setNotice('正文已变化，请重新粘贴');
-              await insertWordContent(instance, target, item);
-            })
-            .catch(() => setNotice('图片粘贴失败，请使用 10 MB 以内的 PNG 或 JPEG 图片'));
+          const unchanged = () =>
+            editor.current?.getInstance() === instance &&
+            root.isConnected &&
+            root.getClientRects().length > 0 &&
+            !root.closest('[inert],[data-writing]') &&
+            revision === version.current &&
+            JSON.stringify(target) ===
+              JSON.stringify(instance.ui.selection.getSnapshot().selectionTarget) &&
+            JSON.stringify(range) === JSON.stringify(cellEndpoints(instance));
+          setBrowserPaste(undefined);
+          pasting.current = true;
+          void (async () => {
+            if (canUsePackage && target?.start.kind === 'text' && target.start.offset === 0) {
+              const selected = await selectionFile(source.text, attachment).catch(() => undefined);
+              if (selected) {
+                const { blocks } = await doc.extract({});
+                if (
+                  blocks.length === 1 &&
+                  blocks[0].nodeId === target.start.blockId &&
+                  !blocks[0].text &&
+                  !blocks[0].tableContext
+                ) {
+                  const prepared = await prepareWordFile(
+                    selected,
+                    (xml) => prepareCellMath(xml, measureCellMath),
+                    useBundledWordFonts,
+                  );
+                  const layout = await layoutSelection(
+                    prepared,
+                    userPaste ? workspace.wordScope : '',
+                    undefined,
+                    userPaste && !attachment && macWordPaste()
+                      ? () => activeWordLayout(selected, source.text)
+                      : undefined,
+                  );
+                  if (!unchanged() || inkSnapshot.current?.marks.length)
+                    return setNotice('选区已变化，请重新粘贴。');
+                  mountSelection(layout, true);
+                  return;
+                }
+              }
+              if (attachment) return setNotice(useFile);
+              if (!source.html && !images.length && source.text) {
+                if (!unchanged()) return setNotice('选区已变化，请重新粘贴。');
+                const result = await doc.clipboard.insert(
+                  {
+                    target,
+                    payload: { items: [{ kind: 'string', type: 'text/plain', data: source.text }] },
+                  },
+                  { changeMode: 'direct' },
+                );
+                if (!result.success) throw Error(useFile);
+                return;
+              }
+            }
+            if (mode !== 'picture' && missingWordObjects(source.html)) {
+              if (
+                !blankTarget ||
+                !source.text.trim() ||
+                source.html.length > maxBytes ||
+                source.text.length > maxBytes ||
+                target?.start.kind !== 'text' ||
+                target.start.offset !== 0
+              )
+                return setNotice(useFile);
+              const { blocks } = await doc.extract({});
+              if (
+                blocks.length !== 1 ||
+                blocks[0].nodeId !== target.start.blockId ||
+                blocks[0].text ||
+                blocks[0].tableContext
+              )
+                return setNotice(useFile);
+              const key = await browserPasteKey(source.html, source.text);
+              if (!unchanged() || inkSnapshot.current?.marks.length)
+                return setNotice('选区已变化，请重新粘贴。');
+              const paired = userPaste && pairedLayout(workspace.wordScope, key);
+              if (paired) mountSelection(paired, true);
+              else setBrowserPaste({ key, plain: source.text, revision });
+              return;
+            }
+            if (
+              mode === 'picture' ||
+              (!source.html && !source.text.trim() && images.length === 1 && !range)
+            ) {
+              if (range || !target) return setNotice('请先在单元格内放置图片插入点。');
+              const item = await picture(images[0]);
+              if (!unchanged()) return setNotice('选区已变化，请重新粘贴。');
+              await insertWordContent(instance, target, item, root);
+              return;
+            }
+            if (!source.html) {
+              if (source.text.trim() || !images.length) return setNotice(useFile);
+              source.html = images.map(() => '<p><img></p>').join('');
+            }
+            const fragment = await parseWordPaste(doc, source);
+            if (!unchanged()) return setNotice('选区已变化，请重新粘贴。');
+            if (range)
+              await pasteCells(instance, root, fragment, mode === 'merge', guard, unchanged);
+            else {
+              if (!target) throw Error(useFile);
+              const result = await doc.clipboard.insert(
+                {
+                  target,
+                  fragment,
+                  formattingMode: mode === 'merge' ? 'match-destination' : 'preserve-source',
+                },
+                { changeMode: 'direct' },
+              );
+              if (!result.success) throw Error(useFile);
+            }
+          })()
+            .catch((error) =>
+              setNotice(
+                error instanceof Error && error.message.startsWith('请选中')
+                  ? error.message
+                  : useFile,
+              ),
+            )
+            .finally(() => {
+              pasting.current = false;
+            });
         }}
       >
+        <style ref={guideRules} />
         <SuperDocEditor
           ref={editor}
-          document={reading && copy ? copy.file : file}
+          key={mountKey.current}
+          document={
+            selectionDoc?.applied
+              ? selectionDoc.layout.display
+              : source && copy
+                ? copy.file
+                : (file ?? blank)
+          }
           hideToolbar
+          ui={wordUi}
           contained
-          documentMode={readOnly ? 'viewing' : 'editing'}
+          documentMode={readOnly || tool ? 'viewing' : 'editing'}
           layoutEngineOptions={layoutOptions}
           telemetry={{ enabled: false }}
           zoom={{ mode: 'fit-width', fitWidth: { max: 110, padding: 24 } }}
@@ -420,7 +1101,7 @@ function DocumentEditor({
             ready.current = true;
             setInstance(superdoc);
           }}
-          onEditorUpdate={readOnly ? undefined : changed}
+          onEditorUpdate={readOnly || tool ? undefined : changed}
           onContentError={() => {
             if (!ready.current) setFailed(true);
             else setNotice('部分内容无法显示，请核对原件。');
@@ -431,44 +1112,69 @@ function DocumentEditor({
           }}
         />
       </div>
-      <footer>
-        <FileText size={16} className="cp-doc-icon" />
+      {workspace?.onOpenDocx && !readOnly && (
         <input
-          aria-label="文档名称"
-          value={label}
-          disabled={readOnly || !loaded}
-          maxLength={90}
-          onChange={(e) => {
-            setLabel(e.target.value);
-            changed();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur();
-          }}
-          onBlur={() => {
-            setLabel(filename.slice(0, -5));
-            onRename(id, filename);
+          hidden
+          ref={docxInput}
+          type="file"
+          accept=".docx"
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            event.currentTarget.value = '';
+            if (files.length) openFile(files);
           }}
         />
-        <span role="status">
-          {notice ||
-            (readOnly
-              ? '讲义 · 只读'
-              : dirty
-                ? '有未保存的修改'
-                : syncLabel || (saved ? '已保存到本机' : '仅在本机编辑'))}
-        </span>
-      </footer>
-      {!readOnly && active && choosing && (
+      )}
+      {(browserPaste || (supplement && selectionDoc?.applied)) && !notice && !tool && (
+        <div className="word-notice word-paste-notice">
+          <span>{browserPaste ? '剪贴板缺少图片或文本框' : 'Word 未附带全部字段或自动分页'}</span>
+          <button
+            type="button"
+            disabled={busy || !loaded}
+            onClick={() => refPicker.current?.click()}
+          >
+            {browserPaste ? '选择原稿粘贴整篇' : '从原稿补齐'}
+          </button>
+          <input
+            type="file"
+            hidden
+            ref={refPicker}
+            accept=".docx"
+            onChange={(e) => {
+              const original = e.currentTarget.files?.[0];
+              e.currentTarget.value = '';
+              if (original) void supplementFrom(original);
+            }}
+          />
+          <button
+            type="button"
+            aria-label="关闭粘贴提示"
+            onClick={() => {
+              setBrowserPaste(undefined);
+              setSupplement(false);
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
+      {notice && (
+        <div role="status" className="word-notice">
+          {notice}
+        </div>
+      )}
+      {workspace && !readOnly && active && choosing && (
         <WorkspaceSaveDialog
-          scope={wordScope}
-          id={id}
-          course={courseName}
+          scope={workspace.wordScope}
+          id={workspace.id}
+          course={workspace.courseName}
           initialName={label}
-          initialFolder={initialFolder}
+          initialFolder={workspace.initialFolder}
           busy={busy}
           error={saveError}
-          onCancel={() => setChoosing(false)}
+          onCancel={() => {
+            setChoosing(false);
+          }}
           onSave={save}
         />
       )}
@@ -488,6 +1194,7 @@ function HandoutEditor(props: Props) {
   const [lesson, setLesson] = useState<Snapshot>();
   const [previous, remember] = useState<{ before: Snapshot; after: number }>();
   const [mode, setMode] = useState<'edit' | 'read'>('edit');
+  const [tool, pen] = useState<Pen>();
   const [preview, setPreview] = useState(false);
   const readAction = useRef<() => void>(null);
   const [dialog, show] = useState<{ quote?: string }>();
@@ -571,7 +1278,7 @@ function HandoutEditor(props: Props) {
     void handle(async () => {
       const blob = await exportLesson(current, kind);
       const link = document.createElement('a');
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(await embedWordFonts(blob));
       link.href = url;
       link.download = blob.name.replace(
         /\.docx$/i,
@@ -610,6 +1317,7 @@ function HandoutEditor(props: Props) {
               aria-pressed={editing}
               onClick={() => {
                 setNotice('');
+                pen(undefined);
                 setMode('edit');
               }}
             >
@@ -619,7 +1327,10 @@ function HandoutEditor(props: Props) {
             <button
               title={dirty ? '保存草稿并阅读' : '阅读和手写批注'}
               aria-pressed={!editing}
-              onClick={() => readAction.current?.()}
+              onClick={() => {
+                pen(undefined);
+                readAction.current?.();
+              }}
             >
               <BookOpen />
               阅读
@@ -748,6 +1459,7 @@ function HandoutEditor(props: Props) {
                 void handle(async () => {
                   await storeLesson(scope, lesson.record, previous.before);
                   remember(undefined);
+                  pen(undefined);
                   setMode('edit');
                 })
               }
@@ -795,6 +1507,10 @@ function HandoutEditor(props: Props) {
           file={lesson.file}
           lesson={lesson}
           readAction={readAction}
+          drawLesson={() => {
+            pen('pen');
+            readAction.current?.();
+          }}
           onLesson={open}
           onCommit={(next) => {
             if (next !== lesson) remember(undefined);
@@ -807,6 +1523,7 @@ function HandoutEditor(props: Props) {
       ) : (
         <LessonReader
           key={storage}
+          control={{ mode: tool, pen }}
           lesson={current}
           course={props.courseName}
           courseTitle={props.courseTitle}

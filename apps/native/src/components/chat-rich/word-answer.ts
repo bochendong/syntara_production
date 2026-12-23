@@ -1,0 +1,88 @@
+import { wordDocument } from '../../ai/workspace-word';
+import { MAX_CHAT_IMAGES, prepareChatImage, type PendingChatImage } from '../../data/chat-images';
+import { isWordQuestion } from './word-question';
+import { toLatex } from '../word-equation-edit';
+
+// Only material in the main answer body belongs in the grading request. In particular,
+// don't upload the DOCX package, metadata, deleted pictures or external relationships.
+export function wordAnswerBody(body: Element) {
+  const ids: string[] = [];
+  function read(node: Element): string {
+    const children = () => Array.from(node.children, read);
+    switch (node.localName) {
+      case 'sdt':
+        return isWordQuestion(node) ? '' : children().join('');
+      case 'oMath':
+        try {
+          return '$' + toLatex(node) + '$';
+        } catch {
+          throw new Error('这份答案中有无法识别的公式，请改用文字或手写该公式。');
+        }
+      case 'del':
+      case 'moveFrom':
+      case 'instrText':
+        return '';
+      case 't':
+        return node.textContent ?? '';
+      case 'tab':
+        return '\t';
+      case 'br':
+      case 'cr':
+        return '\n';
+      case 'p':
+        return children().join('') + '\n';
+      case 'tr':
+        return (
+          Array.from(node.children)
+            .filter((n) => n.localName === 'tc')
+            .map((n) => read(n).trim())
+            .join(' | ') + '\n'
+        );
+      case 'drawing': {
+        const blip = node.getElementsByTagNameNS('*', 'blip')[0];
+        const id = blip?.getAttributeNS(
+          'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+          'embed',
+        );
+        if (!id) throw new Error('请将绘图替换为 PNG 或 JPEG 图片后再提交。');
+        ids.push(id);
+        return '【图' + ids.length + '】';
+      }
+      default:
+        return node.localName.endsWith('Pr') ? '' : children().join('');
+    }
+  }
+  const text = read(body).trim();
+  if (text.length > 3600)
+    throw new Error('作答超过 3600 字，请精简后再提交。完整内容已保存在本机。');
+  return { text, ids };
+}
+
+export async function readWordAnswer(file: Blob, available = MAX_CHAT_IMAGES) {
+  const { body, zip } = await wordDocument(file);
+  const { text, ids } = wordAnswerBody(body);
+  if (ids.length > available)
+    throw new Error('每题最多提交 ' + MAX_CHAT_IMAGES + ' 张图片，手写作答占一张。');
+  const images: PendingChatImage[] = [];
+  if (ids.length) {
+    const xml = await zip.file('word/_rels/document.xml.rels')?.async('string');
+    const rels = new DOMParser().parseFromString(xml ?? '', 'application/xml');
+    for (const id of ids) {
+      const rel = Array.from(rels.documentElement.children).find(
+        (r) => r.getAttribute('Id') === id,
+      );
+      const target = rel?.getAttribute('Target') ?? '';
+      const path = target.startsWith('/') ? target.slice(1) : 'word/' + target;
+      const ext = /^word\/media\/[^/]+\.(png|jpe?g|webp)$/i.exec(path)?.[1];
+      const bytes =
+        ext &&
+        rel?.getAttribute('TargetMode') !== 'External' &&
+        (await zip.file(path)?.async('arraybuffer'));
+      if (!bytes) throw new Error('无法读取作答图片，请使用 PNG 或 JPEG 格式。');
+      images.push(
+        await prepareChatImage(new File([bytes], '图' + (images.length + 1) + '.' + ext)),
+      );
+    }
+  }
+  return { text, images };
+}

@@ -5,9 +5,11 @@ export interface InteractionTurn {
   prompt: string;
   practice?: boolean;
   image?: PendingChatImage;
+  answerImages?: PendingChatImage[];
 }
 
 export interface ChatInteractionActions {
+  messageId?: string;
   insertLesson?: (activity: import('../../data/teaching').TeachingActivity) => void;
   archiveInk?: (page: import('../../data/handwriting-draft').HandwritingPage) => void;
   report: (summary: string) => void;

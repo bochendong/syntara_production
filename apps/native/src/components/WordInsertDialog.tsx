@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChartColumn, ChartLine, ChartPie, Plus, Trash2, X } from 'lucide-react';
 import { chartData, type WordInsert, type ChartKind, type ChartRow } from './word-insert';
-
 const names = { chart: '图表', table: '表格', image: '图片', link: '链接' };
 export type InsertKind = keyof typeof names;
 const chartTypes = [
@@ -134,27 +133,29 @@ export async function picture(file: File): Promise<WordInsert> {
   const image = new Image();
   image.src = src;
   await image.decode();
-  const scale = Math.min(1, 480 / image.naturalWidth, 620 / image.naturalHeight);
   return {
     kind: 'image',
     src,
     alt: file.name,
-    width: Math.max(1, Math.round(image.naturalWidth * scale)),
-    height: Math.max(1, Math.round(image.naturalHeight * scale)),
+    width: image.naturalWidth,
+    height: image.naturalHeight,
   };
 }
 
 export default function WordInsertDialog({
   kind,
+  selectedText,
   insert,
   close,
 }: {
   kind: InsertKind;
+  selectedText?: string;
   insert: (item: WordInsert) => Promise<void>;
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
+  const [fit, setFit] = useState<'fitWindow' | 'fitContents' | 'fixedWidth'>('fixedWidth');
   const [chart, setChart] = useState<WordInsert | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -182,6 +183,8 @@ export default function WordInsertDialog({
           kind: 'table',
           rows: Number(fields.get('rows')),
           columns: Number(fields.get('columns')),
+          fit,
+          widthCm: fit === 'fixedWidth' ? Number(fields.get('width')) || undefined : undefined,
         };
       if (kind === 'image') {
         try {
@@ -203,6 +206,7 @@ export default function WordInsertDialog({
     <dialog
       ref={dialog}
       className="word-insert"
+      data-kind={kind}
       aria-labelledby={heading}
       onKeyDown={(e) => e.stopPropagation()}
       onCancel={(e) => {
@@ -236,6 +240,8 @@ export default function WordInsertDialog({
               />
               <input
                 name="label"
+                defaultValue={selectedText}
+                readOnly={!!selectedText}
                 aria-label="显示文字"
                 maxLength={200}
                 placeholder="显示文字（可选）"
@@ -243,14 +249,55 @@ export default function WordInsertDialog({
             </>
           )}
           {kind === 'table' && (
-            <div className="wi-table">
+            <div className="wt-size-dialog">
+              <h4>表格尺寸</h4>
               <label>
-                行数
-                <input name="rows" type="number" min={1} max={40} required defaultValue={3} />
+                列数：
+                <input name="columns" type="number" min={1} max={12} required defaultValue={5} />
               </label>
               <label>
-                列数
-                <input name="columns" type="number" min={1} max={12} required defaultValue={3} />
+                行数：
+                <input name="rows" type="number" min={1} max={40} required defaultValue={2} />
+              </label>
+              <h4>“自动调整”操作</h4>
+              <div>
+                <label>
+                  <input
+                    type="radio"
+                    name="fit"
+                    checked={fit === 'fixedWidth'}
+                    onChange={() => setFit('fixedWidth')}
+                  />
+                  固定列宽：
+                </label>
+                <input
+                  aria-label="固定列宽（厘米）"
+                  disabled={fit !== 'fixedWidth'}
+                  name="width"
+                  type="number"
+                  placeholder="自动"
+                  min="0.1"
+                  max="55"
+                  step="0.01"
+                />
+              </div>
+              <label>
+                <input
+                  type="radio"
+                  name="fit"
+                  checked={fit === 'fitContents'}
+                  onChange={() => setFit('fitContents')}
+                />
+                根据内容调整表格
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="fit"
+                  checked={fit === 'fitWindow'}
+                  onChange={() => setFit('fitWindow')}
+                />
+                根据窗口调整表格
               </label>
             </div>
           )}
@@ -274,7 +321,7 @@ export default function WordInsertDialog({
             className="word-primary"
             disabled={busy || (kind === 'chart' && !chart)}
           >
-            {busy ? '插入中…' : '插入'}
+            {busy ? '插入中…' : kind === 'table' ? '确定' : '插入'}
           </button>
         </footer>
       </form>

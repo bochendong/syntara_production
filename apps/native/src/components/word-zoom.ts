@@ -43,6 +43,7 @@ function pageAnchor(canvas: HTMLElement, point: Point) {
 export function bindWordZoom(
   canvas: HTMLElement,
   editor: Pick<SuperDocInstance, 'getZoom' | 'setZoom'>,
+  reader = false,
 ) {
   const controller = new AbortController();
   const options = { capture: true, passive: false, signal: controller.signal };
@@ -72,14 +73,27 @@ export function bindWordZoom(
     const value = pending ?? editor.getZoom();
     const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value * factor));
     if (next === value) return;
-    if (!frame) restore = pageAnchor(canvas, point);
+    if (!frame) {
+      if (reader) {
+        const pages = canvas.querySelector<HTMLElement>('.wl-pages');
+        if (!pages) return;
+        const box = pages.getBoundingClientRect();
+        const x = (point.x - box.left) / box.width,
+          y = (point.y - box.top) / box.height;
+        restore = (target) => {
+          const rect = pages.getBoundingClientRect();
+          canvas.scrollLeft += rect.left + x * rect.width - target.x;
+          canvas.scrollTop += rect.top + y * rect.height - target.y;
+        };
+      } else restore = pageAnchor(canvas, point);
+    }
     center = point;
     pending = next;
     if (!frame) frame = requestAnimationFrame(paint);
   }
 
   function consume(event: Event) {
-    if ((event.target as Element).closest('.ws-pane, .we-surface')) return false;
+    if ((event.target as Element).closest('.we-surface')) return false;
     event.preventDefault();
     event.stopPropagation();
     return true;

@@ -1,4 +1,9 @@
-import { StudyPanel, StudyToggle, type StudyOptions } from './chat-rich/StudyWorkspace';
+import {
+  PracticeTab,
+  StudyPanel,
+  StudyToggle,
+  type StudyOptions,
+} from './chat-rich/StudyWorkspace';
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode } from 'react';
 import {
   BookOpen,
@@ -199,11 +204,11 @@ export function useCoursePreview(
   return {
     folder,
     practice,
+    // Switching back to a practice tab keeps the current split or expanded view.
     showPractice: () => {
       setPractice(true);
       setActive(null);
       setShown(true);
-      setExpanded(false);
     },
     bankPage: bankFolders.find((page) => page === folder),
     back: history.index > 0 || query ? () => move(-1) : undefined,
@@ -270,6 +275,7 @@ export function WorkspaceFrame({
   return (
     <aside
       className="course-preview"
+      data-expanded={expanded || undefined}
       aria-label="资料预览"
       hidden={!preview.shown}
       onKeyDown={(event) => {
@@ -297,6 +303,7 @@ export function WorkspaceFrame({
           工作空间
         </button>
         <div className="cp-strip">
+          {study && <PracticeTab study={study} browse={browse} />}
           {tabs.map((tab) => {
             return (
               <div key={tab.id} className="cp-tab" data-selected={tab.id === active}>
@@ -368,6 +375,7 @@ export function WorkspaceFrame({
                 '一个随机实验',
                 '一张知识图谱',
                 '一个可运行的 Python 示例',
+                '5 道手写练习题',
                 '一道手写答题',
                 '一道口头复述题',
               ].map((type) => (
@@ -396,20 +404,22 @@ export function WorkspaceFrame({
           <ChevronRight size={14} aria-hidden />
         </button>
       </div>
-      {study?.visible && (
-        <StudyPanel
-          key={JSON.stringify([study.scope, study.session.scope])}
-          study={study}
-          readOnly={agentAccess === 'read'}
-          back={() => {
-            if (compact) hide();
-            else setExpanded(false);
-          }}
-          openFile={(id, name, file, folder, kind) => {
-            preview.navigate(folder);
-            show({ kind, id, name, file, initialFolder: folder });
-          }}
-        />
+      {study && (
+        <div className="study-view" hidden={!study.visible}>
+          <StudyPanel
+            key={JSON.stringify([study.scope, study.session.scope])}
+            study={study}
+            readOnly={agentAccess === 'read'}
+            back={() => {
+              if (compact) hide();
+              else setExpanded(false);
+            }}
+            openFile={(id, name, file, folder, kind) => {
+              preview.navigate(folder);
+              show({ kind, id, name, file, initialFolder: folder });
+            }}
+          />
+        </div>
       )}
       <div hidden={study?.visible} className="study-view">
         {children}

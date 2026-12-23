@@ -21,7 +21,9 @@ import {
 export function useInkViewport({
   disabled,
   penIsDrawing,
+  anchorQuestion = false,
 }: {
+  anchorQuestion?: boolean;
   disabled: boolean;
   penIsDrawing: () => boolean;
 }) {
@@ -42,11 +44,16 @@ export function useInkViewport({
     const resize = () => {
       const previous = sizeRef.current;
       const next = { width: area.clientWidth, height: area.clientHeight };
+      if (!next.width || !next.height) return;
       sizeRef.current = next;
       setPaperWidth(inkPaperSize(next, 1).width);
-      const nextView = initialized
-        ? resizeInkView(viewRef.current, previous, next)
-        : resetInkView(next);
+      // Keep the prompt visible at the top when moving from split view to full screen.
+      const atTop =
+        anchorQuestion &&
+        viewRef.current.zoom === 1 &&
+        viewRef.current.y === resetInkView(previous).y;
+      const nextView =
+        initialized && !atTop ? resizeInkView(viewRef.current, previous, next) : resetInkView(next);
       initialized = true;
       viewRef.current = nextView;
       setView(nextView);
@@ -55,7 +62,7 @@ export function useInkViewport({
     const observer = new ResizeObserver(resize);
     observer.observe(area);
     return () => observer.disconnect();
-  }, []);
+  }, [anchorQuestion]);
   useEffect(() => {
     const area = areaRef.current;
     if (!area) return;

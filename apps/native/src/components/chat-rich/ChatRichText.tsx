@@ -350,7 +350,7 @@ export const ChatRichText = memo(function ChatRichText({
         )
           return content;
         return (
-          <StudyItem key={index} segment={segment} sources={workspace}>
+          <StudyItem key={index} index={index} segment={segment} sources={workspace}>
             {content}
           </StudyItem>
         );

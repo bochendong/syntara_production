@@ -1,0 +1,256 @@
+/* Native Word uses one 36px icon slot, with the chevron beside the icon. */
+.wr-strip[data-tab='插入'] .wr-commands {
+  gap: 14px;
+}
+.word-ribbon .wr-strip[data-tab='插入'] .wr-commands > button,
+.wib-split {
+  min-width: 64px;
+  font: var(--wr-caption);
+  font-size: 11px;
+  color: #242424;
+}
+.wr-strip[data-tab='插入'] .wr-commands i {
+  gap: 3px;
+  justify-content: center;
+}
+.word-pane .word-ribbon .wr-commands svg.wib-icon {
+  width: 32px;
+  height: 32px;
+  color: #303030;
+  stroke-width: 1.1;
+}
+.word-pane .word-ribbon .wr-strip[data-tab='插入'] .wr-commands svg.lucide-chevron-down {
+  width: 10px;
+  height: 10px;
+  stroke-width: 3;
+}
+.wib-split {
+  display: flex;
+  height: var(--wr-command-height);
+  border-radius: 5px;
+}
+.wib-split:is(:hover, :has([aria-expanded='true'])) {
+  background: #f2f2f2;
+}
+.word-ribbon .wib-split button:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 1px 0 0;
+  min-width: 39px;
+  flex: 1;
+  height: 100%;
+  font: inherit;
+  gap: 2px;
+}
+.wib-split i {
+  display: flex;
+  align-items: center;
+  height: 36px;
+}
+.word-ribbon .wib-split button:last-child {
+  min-width: 17px;
+  height: 38px;
+  padding: 0;
+}
+.word-ribbon .wib-split button[aria-expanded='true'] {
+  background: var(--wr-down);
+}
+.wib-popup {
+  z-index: 1001;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 158px;
+  max-width: calc(100vw - 16px);
+  max-height: min(530px, var(--radix-popover-content-available-height));
+  overflow: auto;
+  padding: 5px;
+  background: #fafafafc;
+  color: #232323;
+  border: 1px solid #0003;
+  box-shadow:
+    0 10px 24px #0002,
+    0 1px 5px #0001;
+  border-radius: 12px;
+  font:
+    400 13px/18px -apple-system,
+    'PingFang SC',
+    sans-serif;
+  outline: none;
+}
+.wib-popup > h4 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 4px 9px;
+  color: #69696b;
+}
+.wib-popup button {
+  display: flex;
+  align-items: center;
+  background: transparent;
+  color: inherit;
+  gap: 9px;
+  border: 0;
+  font: inherit;
+  min-height: 25px;
+  padding: 3px 9px;
+  border-radius: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wib-popup > button {
+  width: 100%;
+}
+.wib-popup > button > svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+.wib-popup button:is(:hover, :focus-visible) {
+  background: #2266cb;
+  color: white;
+  outline: none;
+}
+.wib-popup hr {
+  height: 1px;
+  border: none;
+  background: #dadada;
+  margin: 5px 8px;
+}
+.wib-popup .wib-formula {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  min-height: 48px;
+  padding: 5px 10px;
+  text-align: left;
+}
+.wib-formula > span:nth-child(2) {
+  min-width: 0;
+  text-align: center;
+  font-size: 15px;
+}
+.wib-designs {
+  display: flex;
+  gap: 3px;
+}
+.wib-designs button {
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  font-size: 11px;
+}
+.wib-designs i {
+  width: 78px;
+  height: 54px;
+  background: repeating-linear-gradient(#ddd 0 1px, transparent 1px 5px) center center / 58px 19px
+    no-repeat white;
+  border: 1px solid #bcbcbc;
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 8px;
+  box-shadow: 0 1px 2px #0001;
+}
+.wib-designs i[data-kind='footer'] {
+  align-items: flex-end;
+}
+.wib-designs i[data-design='title'] {
+  justify-content: center;
+}
+.wib-designs b {
+  width: 16px;
+  height: 4px;
+  background: #6389ba;
+}
+.wib-designs i[data-design='title'] b {
+  width: 32px;
+}
+.wib-symbols {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  padding: 3px;
+}
+.wib-popup .wib-symbols button,
+.word-ribbon .wib-dialog .wib-symbols button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  font:
+    19px 'Cambria Math',
+    'STIX Two Math',
+    serif;
+}
+.word-ribbon .wib-symbols button[aria-pressed='true'] {
+  background: #2266cb;
+  color: white;
+}
+.wib-dialog label {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.course-preview .wib-dialog label:focus-within {
+  outline: 0;
+}
+.wib-dialog select {
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #c8c8ca;
+  border-radius: 6px;
+  padding: 5px;
+}
+.wib-dialog label.wib-check {
+  display: flex;
+  padding-left: calc(6em + 8px);
+}
+.wib-dialog .wib-check input {
+  width: auto;
+}
+.wib-dialog small {
+  color: #6b6b70;
+  overflow-wrap: anywhere;
+}
+@container preview (max-width:790px) {
+  .wr-strip[data-tab='插入'] .wr-commands {
+    gap: 1px;
+  }
+  .word-ribbon .wr-strip[data-tab='插入'] .wr-commands > button,
+  .wib-split {
+    min-width: 50px;
+  }
+  .wr-strip[data-tab='插入'] .wr-commands + .wr-commands {
+    padding-left: 4px;
+    margin-left: 4px;
+  }
+}
+@container preview (max-width:545px) {
+  .word-pane .word-ribbon .wr-strip[data-tab='插入'] .wr-commands svg:is(.wib-icon, .wt-icon) {
+    width: 24px;
+    height: 24px;
+  }
+  .word-ribbon .wr-strip[data-tab='插入'] .wr-commands > button,
+  .wib-split {
+    min-width: 36px;
+    font-size: 10px;
+  }
+  .word-ribbon .wib-split button:first-child {
+    min-width: 25px;
+  }
+  .word-ribbon .wib-split button:last-child {
+    min-width: 11px;
+  }
+  .wr-strip[data-tab='插入'] .wr-commands i {
+    gap: 1px;
+    padding: 0;
+  }
+  .wr-strip[data-tab='插入'] .wr-commands + .wr-commands {
+    padding-left: 2px;
+    margin-left: 2px;
+  }
+}

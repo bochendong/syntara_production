@@ -272,3 +272,63 @@ test('Word equations distinguish inherited half-points, style-only edits and reg
   assert.deepEqual(equationFormatChange(styled, 32, styled, false), styled);
   assert.equal(equationPixels(24) * 0.75, 24);
 });
+
+test('Insert Link wraps a selected phrase in either direction, without duplicating its text', async () => {
+  const calls = [];
+  const hyperlinks = {
+    wrap(input) {
+      calls.push(['wrap', input]);
+      return { success: true };
+    },
+    insert(input) {
+      calls.push(['insert', input]);
+      return { success: true };
+    },
+  };
+  const instance = { activeEditor: { doc: { hyperlinks } } };
+  const item = { kind: 'link', href: 'https://example.org', text: '课程' };
+  const point = { ...start, offset: 4 };
+  const span = { kind: 'selection', start, end: point };
+  await insertWordContent(instance, span, item);
+  await insertWordContent(instance, { ...span, start: point, end: start }, item);
+  assert.deepEqual(calls[0], calls[1]);
+  assert.deepEqual(calls[0], [
+    'wrap',
+    {
+      target: { kind: 'text', blockId: start.blockId, range: { start: 2, end: 4 } },
+      link: { destination: { href: item.href } },
+    },
+  ]);
+  await insertWordContent(instance, { ...span, end: start }, item);
+  assert.equal(calls[2][0], 'insert');
+  assert.equal(calls[2][1].text, item.text);
+  await assert.rejects(insertWordContent(instance, range, item), /跨段/);
+  assert.equal(calls.length, 3);
+});
+
+test('Prepare minimal DOCX for links, pictures and section references without rewriting Office files', async () => {
+  const { default: JSZip } = await import('jszip');
+  const { prepareWordFile } =
+    await import('../../apps/native/src/components/word-relationships.ts');
+  const zip = new JSZip();
+  const part = 'word/document.xml';
+  const xml =
+    '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p/></w:body></w:document>';
+  zip.file(part, xml);
+  zip.file('word/media/image.png', new Uint8Array([3, 1, 4]));
+  const source = new File([await zip.generateAsync({ type: 'arraybuffer' })], '练习.docx');
+  const prepared = await prepareWordFile(source);
+  const result = await JSZip.loadAsync(await prepared.arrayBuffer());
+  assert.equal(
+    await result.file(part).async('string'),
+    xml.replace(
+      '><w:body>',
+      ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>',
+    ),
+  );
+  assert.deepEqual(
+    await result.file('word/media/image.png').async('uint8array'),
+    new Uint8Array([3, 1, 4]),
+  );
+  assert.equal(await prepareWordFile(prepared), prepared);
+});

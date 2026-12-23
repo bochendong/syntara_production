@@ -39,11 +39,17 @@ export function ChatWorkspaceShell({
 
   return (
     <ChatShellContext.Provider value={enabled ? shell : null}>
-      {enabled ? (
-        <section
-          className={`course-workspace is-split persistent-chat-workspace${collapsed ? ' is-sidebar-collapsed' : ''}`}
-          aria-label="聊天工作台"
-        >
+      {/* Keep the active document and practice sheet mounted across layout changes. */}
+      <section
+        style={enabled ? undefined : { display: 'contents' }}
+        className={
+          enabled
+            ? `course-workspace is-split persistent-chat-workspace${collapsed ? ' is-sidebar-collapsed' : ''}`
+            : undefined
+        }
+        aria-label={enabled ? '聊天工作台' : undefined}
+      >
+        {enabled && (
           <aside
             className="workspace-sidebar workspace-sidebar-left"
             aria-label="聊天与课程侧边栏"
@@ -51,11 +57,14 @@ export function ChatWorkspaceShell({
           >
             {sidebar}
           </aside>
-          <div className="persistent-chat-content">{children}</div>
-        </section>
-      ) : (
-        children
-      )}
+        )}
+        <div
+          className={enabled ? 'persistent-chat-content' : undefined}
+          style={enabled ? undefined : { display: 'contents' }}
+        >
+          {children}
+        </div>
+      </section>
     </ChatShellContext.Provider>
   );
 }

@@ -74,7 +74,27 @@ export const teachingStyles = [
     run: { fontSize: 24 },
   },
 ] as const;
-type Preset = (typeof teachingStyles)[number];
+const headings = [
+  {
+    id: 'Heading1',
+    name: '标题 1',
+    paragraph: { outlineLvl: 0, keepNext: true },
+    run: { bold: true, fontSize: 32 },
+  },
+  {
+    id: 'Heading2',
+    name: '标题 2',
+    paragraph: { outlineLvl: 1, keepNext: true },
+    run: { bold: true, fontSize: 28 },
+  },
+  {
+    id: 'Heading3',
+    name: '标题 3',
+    paragraph: { outlineLvl: 2, keepNext: true },
+    run: { bold: true, fontSize: 24 },
+  },
+] as const;
+type Preset = (typeof teachingStyles)[number] | (typeof headings)[number];
 export type GalleryItem = { id: string; name: string; preset?: Preset; style?: StyleCatalogItem };
 
 function paragraph(item: StyleCatalogItem) {
@@ -98,17 +118,46 @@ export function styleGallery(catalog: readonly StyleCatalogItem[]) {
   return { quick, rest };
 }
 
+// Prefer the document's own localized styles, even if they have not been used yet.
+export function ribbonStyles(catalog: readonly StyleCatalogItem[]): GalleryItem[] {
+  return paragraphStyles(catalog).slice(0, 3);
+}
+
+export function paragraphStyles(catalog: readonly StyleCatalogItem[]): GalleryItem[] {
+  const entries = catalog.filter(paragraph);
+  const normal =
+    entries.find((item) => item.default) ?? entries.find((item) => item.id === 'Normal');
+  const titles = headings.map((preset) => {
+    const style =
+      entries.find((item) => item.id === preset.id) ??
+      entries.find((item) =>
+        [item.name, ...item.aliases].some(
+          (name) =>
+            name.replaceAll(' ', '').toLowerCase() === preset.id.toLowerCase() ||
+            name.replaceAll(' ', '') === preset.name.replaceAll(' ', ''),
+        ),
+      );
+    return { id: style?.id ?? preset.id, name: preset.name, style, preset };
+  });
+  return [{ id: normal?.id ?? 'Normal', name: '正文', style: normal }, ...titles];
+}
+
 // Materialize a missing teaching style only on explicit use. Never redefine a
 // school's own style or write anything when the user simply opens the pane.
-export async function applyWordStyle(instance: SuperDocInstance, item: GalleryItem) {
+export async function applyWordStyle(
+  instance: SuperDocInstance,
+  item: GalleryItem,
+  family = 'Microsoft YaHei',
+) {
   const doc = instance.activeEditor?.doc;
   if (!doc) throw new Error('文档未就绪');
   let id = item.id;
   if (item.preset && !item.style) {
     const catalog = await doc.styles.getCatalog({ includeHidden: true });
-    const existing = styleGallery(catalog.styles).quick.find(
-      (entry) => entry.preset === item.preset,
-    )?.style;
+    const existing = [
+      ...paragraphStyles(catalog.styles),
+      ...styleGallery(catalog.styles).quick,
+    ].find((entry) => entry.preset === item.preset)?.style;
     if (existing) id = existing.id;
     else {
       if (catalog.styles.some((style) => style.id === id)) throw new Error('样式标识已占用');
@@ -116,14 +165,14 @@ export async function applyWordStyle(instance: SuperDocInstance, item: GalleryIt
         ...item.preset,
         type: 'paragraph',
         qFormat: true,
-        priority: teachingStyles.indexOf(item.preset) + 1,
+        priority: [...teachingStyles, ...headings].indexOf(item.preset) + 1,
         next: catalog.defaults.paragraphStyleId,
         run: {
           color: { val: '000000' },
           fontFamily: {
-            ascii: 'Microsoft YaHei',
-            hAnsi: 'Microsoft YaHei',
-            eastAsia: 'Microsoft YaHei',
+            ascii: family,
+            hAnsi: family,
+            eastAsia: family,
           },
           ...item.preset.run,
         },

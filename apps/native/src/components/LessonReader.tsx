@@ -1,3 +1,4 @@
+import { ensureWordFonts } from '../data/word-fonts';
 import {
   MessageSquareQuote,
   FileText,
@@ -8,6 +9,9 @@ import {
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { renderAsync } from 'docx-preview';
+import { bindWordZoom } from './word-zoom';
+import { useNotePages } from './NotePages';
+import { paperSheets, type NotePage, type Pen } from '../data/paper-ink';
 import { readerBreaks } from '../data/handout-layout';
 import { openWord, child } from '../data/handout-template';
 import { paragraphs, type Lesson } from '../data/teaching-paper';
@@ -20,6 +24,7 @@ import formulaStyles from './lesson-math.css?inline';
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 async function renderPaper(lesson: Lesson) {
+  await ensureWordFonts();
   const paper = await openWord(lesson.file);
   const nodes = paragraphs(paper);
 
@@ -134,7 +139,7 @@ async function renderPaper(lesson: Lesson) {
   return { blocks, width, height, left, right, top, bottom };
 }
 type Paper = Awaited<ReturnType<typeof renderPaper>>;
-function paginate(el: HTMLElement, p: Paper) {
+function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
   const units = Array.from(el.querySelectorAll<HTMLElement>('[data-unit]'));
   alignDerivations(units);
   const space = p.height - p.top - p.bottom;
@@ -145,18 +150,26 @@ function paginate(el: HTMLElement, p: Paper) {
     lift: u.classList.contains('wl-plot') ? Math.max(0, p.top - 64) : 0,
   }));
   const starts = readerBreaks(metrics, space);
+  const extra = new Map<number, number>();
+  for (const note of notes) extra.set(note.source, (extra.get(note.source) ?? 0) + 1);
   let used = 0,
     pages = 1;
   for (const [i, unit] of units.entries()) {
     const split = i > 0 && starts.has(i);
     const lift = starts.has(i) ? metrics[i].lift : 0;
-    unit.style.marginTop = (split ? space - used + p.top + p.bottom + 20 : 0) - lift + 'px';
+    unit.style.marginTop =
+      (split
+        ? space - used + p.top + p.bottom + 20 + (extra.get(pages) ?? 0) * (p.height + 20)
+        : 0) -
+      lift +
+      'px';
     if (split) pages++;
     unit.dataset.inkPage = String(pages);
     used = (split ? 0 : used) - lift;
     used += metrics[i].height;
   }
-  el.style.minHeight = pages * (p.height + 20) - 20 + 'px';
+  el.style.minHeight = paperSheets(pages, notes).length * (p.height + 20) - 20 + 'px';
+  return pages;
 }
 type PageState = { index: number; count: number; scale: number };
 type ReaderControls = {
@@ -169,20 +182,36 @@ type ReaderControls = {
 };
 function Pages({
   paper: p,
+  notes,
   lesson,
   course,
   courseTitle,
   zoom,
   page,
   onPage,
+  setZoom,
 }: ReaderControls & {
   paper: Paper;
+  notes: NotePage[];
   lesson: Lesson;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [originals, setOriginals] = useState(1);
+  const sheets = paperSheets(originals, notes);
   const [fit, setFit] = useState(1);
   const scale = zoom > 0 ? zoom : fit;
   const previousScale = useRef(scale);
+  useEffect(() => {
+    const el = ref.current!;
+    return bindWordZoom(
+      el.parentElement!,
+      {
+        getZoom: () => previousScale.current * 100,
+        setZoom: (value: number) => setZoom(value / 100),
+      },
+      true,
+    );
+  }, [setZoom]);
   const resumePage = useRef(page.index);
   useLayoutEffect(() => {
     const scroller = ref.current!.parentElement!;
@@ -197,20 +226,20 @@ function Pages({
     }
   }, [scale]);
   const lecture = lesson.file.name.match(/(?:lecture|lec|第)\s*0*(\d+)/i)?.[1];
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!,
       scroller = el.parentElement!;
     const resize = new ResizeObserver(() => {
       const width = (scroller.clientWidth - 24) / p.width;
       const height = (scroller.clientHeight - 42) / p.height;
       setFit(Math.max(0.3, Math.min(1, width, zoom === -1 ? height : Infinity)));
-      paginate(el, p);
+      setOriginals(paginate(el, p, notes));
     });
     function observe() {
       resize.disconnect();
       resize.observe(scroller);
       for (const u of el.querySelectorAll('[data-unit]')) resize.observe(u);
-      paginate(el, p);
+      setOriginals(paginate(el, p, notes));
     }
     const observer = new MutationObserver((changes) => {
       // Frame labels and vector ink never add layout units.
@@ -237,7 +266,7 @@ function Pages({
       resize.disconnect();
       observer.disconnect();
     };
-  }, [p, zoom]);
+  }, [p, zoom, notes]);
   useEffect(() => {
     const el = ref.current!,
       scroller = el.parentElement!;
@@ -287,27 +316,43 @@ function Pages({
           'px)',
       }}
     >
+      {sheets.map(({ source, id }, i) => (
+        <div
+          className="word-ink-sheet"
+          key={id || 'ink-' + source}
+          data-source={source}
+          data-note={id || undefined}
+          style={{ top: i * (p.height + 20), height: p.height }}
+        >
+          <InkRegion anchor={id ? 'note:' + id : 'page:' + source} page={source}>
+            {id && <span className="ink-note-label">第 {source} 页 · 演算</span>}
+          </InkRegion>
+        </div>
+      ))}
       {p.top >= 52 &&
-        Array.from({ length: page.count }, (_, n) => (
-          <div
-            className="wl-running"
-            key={'page-' + n}
-            aria-hidden="true"
-            style={{
-              top: n * (p.height + 20) + Math.min(20, p.top - 43),
-              left: p.left,
-              right: p.right,
-            }}
-          >
-            <strong>{course}</strong>
-            {courseTitle && courseTitle !== course && <span>{courseTitle}</span>}
-            <em>
-              {lecture
-                ? 'LECTURE ' + lecture.padStart(2, '0')
-                : lesson.file.name.replace(/\.docx$/i, '')}
-            </em>
-          </div>
-        ))}
+        sheets.map(
+          ({ id }, n) =>
+            !id && (
+              <div
+                className="wl-running"
+                key={'page-' + n}
+                aria-hidden="true"
+                style={{
+                  top: n * (p.height + 20) + Math.min(20, p.top - 43),
+                  left: p.left,
+                  right: p.right,
+                }}
+              >
+                <strong>{course}</strong>
+                {courseTitle && courseTitle !== course && <span>{courseTitle}</span>}
+                <em>
+                  {lecture
+                    ? 'LECTURE ' + lecture.padStart(2, '0')
+                    : lesson.file.name.replace(/\.docx$/i, '')}
+                </em>
+              </div>
+            ),
+        )}
       {p.blocks.map(({ row, page: breakBefore, keep, index }) => {
         return (
           <div
@@ -317,7 +362,7 @@ function Pages({
             key={index}
             className="wl-static"
           >
-            <InkRegion anchor={'p:' + index}>
+            <InkRegion legacy anchor={'p:' + index}>
               <div
                 className="wl-origin"
                 ref={(el) => {
@@ -334,6 +379,7 @@ function Pages({
 export default function LessonReader({
   lesson,
   storage,
+  control,
   quote,
   fallback,
   ...controls
@@ -341,10 +387,12 @@ export default function LessonReader({
   lesson: Lesson;
   storage?: string;
   quote: (s: string) => void;
+  control: { mode: Pen | undefined; pen: (mode?: Pen) => void };
   fallback: ReactNode;
 }) {
-  const ink = usePaperInk(lesson.file.name, storage);
   const scroll = useRef<HTMLDivElement>(null);
+  const extra = useNotePages(storage, scroll, control.pen);
+  const ink = usePaperInk(lesson.file.name, storage, { ...control, extra: extra.button });
   const [excerpt, setExcerpt] = useState('');
   useEffect(() => {
     function selection() {
@@ -412,7 +460,7 @@ export default function LessonReader({
       <PaperInk.Provider value={ink.value}>
         <div className="wl-scroll" ref={scroll}>
           {paper ? (
-            <Pages {...controls} paper={paper} lesson={lesson} />
+            <Pages {...controls} notes={extra.notes} paper={paper} lesson={lesson} />
           ) : (
             <p role="status">正在排版…</p>
           )}
@@ -474,6 +522,7 @@ export async function printPaper(file: File) {
   try {
     const win = frame.contentWindow!;
     const doc = win.document;
+    await ensureWordFonts(doc);
     doc.title = file.name.replace(/\.docx$/i, '');
     const style = doc.createElement('style');
     const margins = [p.top, p.right, p.bottom, p.left].map((n) => n + 'px').join(' ');

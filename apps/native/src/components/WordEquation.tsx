@@ -1,7 +1,36 @@
+import { equationInk, measureCellMath, measureCellSource } from './word-cell-render';
+import { cellExit, type CellExit } from './word-cell-math';
+import {
+  wrapEquation,
+  syncEquationUndo,
+  officeArguments,
+  buildFraction,
+  mathCommandKey,
+  wordBackslash,
+  finishScript,
+  buildRoot,
+  equationParent,
+  equationReturn,
+  protectRowEdge,
+  deletesWholeEquation,
+  equationRows,
+  matrixStart,
+} from './word-equation-input';
+import {
+  previewEquation,
+  equationCell,
+  cellClickAnchor,
+  type EquationExtension,
+  type mixedSelection,
+} from './word-equation-layout';
+import { wordClipboardText } from './word-unicode-math';
+import { wordShortcut } from './word-shortcuts';
 import {
   memo,
   useEffect,
   useId,
+  useImperativeHandle,
+  type ReactNode,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -10,18 +39,37 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, X } from 'lucide-react';
+import { ChevronDown, Check } from 'lucide-react';
 import type { MathfieldElement } from 'mathlive';
 import katex from 'katex';
-import { equation } from './word-insert';
+import { mml2omml } from 'mathml2omml';
+import { equation, type EquationRow } from './word-insert';
+import type { SelectionTarget } from 'superdoc/ui';
+import {
+  equationJump,
+  observeEquationCaret,
+  moveWrappedLine,
+  printedOffset,
+  createEquationNavigation,
+} from './word-equation-caret';
+import { equationHit, type MathAction } from './word-equation-actions';
+import { WordEquationMenu, type EquationMenuTarget } from './WordEquationMenu';
+import WordRibbonStrip from './WordRibbonStrip';
+import WordRibbonTip from './WordRibbonTip';
 import WordFontSelect from './WordFontSelect';
 import {
+  toLatex,
+  type EquationBoundary,
   equationAt,
+  equationArrays,
   equationFrame,
   equationFamily,
   equationDefaults,
   equationFormatChange,
   equationPixels,
+  paragraphContent,
+  centerNewEquation,
+  equationLineHeight,
   formatEquation,
   type EquationFormat,
 } from './word-equation-edit';
@@ -33,13 +81,43 @@ import {
   type EquationItem,
 } from './word-equations';
 
-const common = structures
+const quickSymbols = [
+  ['加减', '±', '\\pm'],
+  ['无穷大', '∞', '\\infty'],
+  ['等于', '=', '='],
+  ['不等于', '≠', '\\ne'],
+  ['约等于', '≈', '\\approx'],
+  ['乘号', '×', '\\times'],
+  ['除号', '÷', '\\div'],
+  ['阶乘', '!', '!'],
+  ['成比例', '∝', '\\propto'],
+  ['小于', '<', '<'],
+  ['小于等于', '≤', '\\le'],
+  ['大于等于', '≥', '\\ge'],
+  ['偏微分', '∂', '\\partial'],
+  ['平方根', '√', '\\sqrt{□}'],
+  ['求和', '∑', '\\sum'],
+  ['积分符号', '∫', '\\int'],
+  ['圆周率', 'π', '\\pi'],
+  ['西塔', 'θ', '\\theta'],
+  ['阿尔法', 'α', '\\alpha'],
+  ['贝塔', 'β', '\\beta'],
+];
+export const commonEquations = structures
   .flatMap((group) => group.examples ?? [])
   .filter(([name]) =>
-    ['求根公式', '勾股定理', '幂函数积分', '等差数列求和', '三角恒等式', '自然常数'].includes(name),
+    [
+      '求根公式',
+      '勾股定理',
+      '幂函数积分',
+      '等差数列求和',
+      '三角恒等式',
+      '自然常数',
+      '等比数列求和',
+    ].includes(name),
   );
 
-const Formula = memo(function Formula({ tex }: { tex: string }) {
+export const Formula = memo(function Formula({ tex }: { tex: string }) {
   const html = katex
     .renderToString(templateLatex(tex, 'preview'), {
       output: 'html',
@@ -76,7 +154,9 @@ function Gallery({ index, add }: { index: number; add: (tex: string) => void }) 
       </>
     );
   const group =
-    index === -2 ? { name: '常用公式', items: common, examples: undefined } : structures[index];
+    index === -2
+      ? { name: '常用公式', items: commonEquations, examples: undefined }
+      : structures[index];
   function grid(items: EquationItem[], examples = false) {
     return (
       <div className="we-templates" data-columns={items.length === 4 || items.length === 8 ? 4 : 3}>
@@ -117,7 +197,11 @@ const Tools = memo(function Tools({
   add,
   menu,
   setMenu,
+  controls,
+  convert,
 }: {
+  controls: ReactNode;
+  convert: ReactNode;
   add: (tex: string) => void;
   menu: number | null;
   setMenu: (index: number | null) => void;
@@ -139,83 +223,167 @@ const Tools = memo(function Tools({
   }, [menu, setMenu]);
   function category(name: string, tex: string, index: number) {
     const expanded = menu === index;
+    const label = index === -2 ? '常用公式' : name;
     return (
-      <button
-        type="button"
-        className="we-category"
-        data-kind={index === -2 ? 'common' : index === -1 ? 'symbols' : 'structure'}
-        title={index === -2 ? '常用公式' : name}
-        aria-label={index === -2 ? '常用公式' : name}
-        data-tall={tex.includes('\\limits') || tex.includes('\\begin')}
-        key={name}
-        aria-expanded={expanded}
-        aria-controls={expanded ? menuId : undefined}
-        onClick={(event) => {
-          setLeft(event.currentTarget.offsetLeft);
-          setMenu(expanded ? null : index);
-          if (!expanded && event.detail === 0)
-            requestAnimationFrame(() =>
-              bar.current?.querySelector<HTMLButtonElement>('.we-gallery button')?.focus(),
-            );
-        }}
-      >
-        <span>
-          <Formula tex={tex} />
-        </span>
-        <small>{name}</small>
-        <ChevronDown size={13} />
-      </button>
+      <WordRibbonTip key={name} label={label}>
+        <button
+          type="button"
+          className="we-category"
+          data-short={
+            name === '大型运算符'
+              ? '求和'
+              : name === '极限和对数'
+                ? '极限'
+                : name === '标注符号'
+                  ? '标注'
+                  : undefined
+          }
+          data-kind={index === -2 ? 'common' : 'structure'}
+          aria-label={label}
+          data-tall={tex.includes('\\limits') || tex.includes('\\begin')}
+          aria-expanded={expanded}
+          aria-controls={expanded ? menuId : undefined}
+          onClick={(event) => {
+            setLeft(event.currentTarget.offsetLeft);
+            setMenu(expanded ? null : index);
+            if (!expanded && event.detail === 0)
+              requestAnimationFrame(() =>
+                bar.current?.querySelector<HTMLButtonElement>('.we-gallery button')?.focus(),
+              );
+          }}
+        >
+          <span>
+            <Formula tex={tex} />
+          </span>
+          <small>
+            {name}
+            <ChevronDown size={12} />
+          </small>
+        </button>
+      </WordRibbonTip>
     );
   }
   return (
-    <div ref={bar} className="wr-strip we-tools" data-tab="公式" role="group" aria-label="公式工具">
+    <WordRibbonStrip ref={bar} tab="公式">
       {category('公式', '\\pi', -2)}
-      {category('符号', '\\Omega', -1)}
+      {controls}
+      <button
+        type="button"
+        className="we-category we-convert"
+        aria-expanded={menu === -3}
+        aria-label="转换"
+        onClick={(e) => {
+          setLeft(e.currentTarget.offsetLeft);
+          setMenu(menu === -3 ? null : -3);
+        }}
+      >
+        <span>
+          <Formula tex="e^x" />
+        </span>
+        <small>
+          转换 <ChevronDown size={12} />
+        </small>
+      </button>
+      <div className="we-favorites">
+        {quickSymbols.map(([name, glyph, tex]) => (
+          <WordRibbonTip label={name} key={name}>
+            <button type="button" aria-label={name} onClick={() => add(tex + ' ')}>
+              {glyph}
+            </button>
+          </WordRibbonTip>
+        ))}
+      </div>
+      <WordRibbonTip label="更多数学符号">
+        <button
+          type="button"
+          className="we-more"
+          aria-label="数学符号"
+          aria-expanded={menu === -1}
+          onClick={(e) => {
+            setLeft(e.currentTarget.offsetLeft);
+            setMenu(menu === -1 ? null : -1);
+          }}
+        >
+          <span>Ω</span>
+          <ChevronDown size={13} />
+        </button>
+      </WordRibbonTip>
       {structures.map(({ name, icon }, index) => category(name, icon, index))}
       {menu !== null && (
         <div
           className="we-gallery"
           id={menuId}
           role="group"
-          aria-label={menu === -2 ? '常用公式' : (structures[menu]?.name ?? '数学符号')}
-          style={{ left: 'clamp(0px, ' + left + 'px, 100% - min(336px, 100%))' }}
+          aria-label={
+            menu === -3
+              ? '转换公式'
+              : menu === -2
+                ? '常用公式'
+                : (structures[menu]?.name ?? '数学符号')
+          }
+          style={{
+            left: 'clamp(0px, ' + left + 'px, 100% - min(336px, 100%))',
+          }}
         >
-          <Gallery key={menu} index={menu} add={add} />
+          {menu === -3 ? convert : <Gallery key={menu} index={menu} add={add} />}
         </div>
       )}
-    </div>
+    </WordRibbonStrip>
   );
 });
 
+const wordMathSymbols = new Set([
+  ...Object.values(symbols).flat(),
+  'surd',
+  'wedge',
+  'vee',
+  'sum',
+  'prod',
+  'coprod',
+  'int',
+  'iint',
+  'iiint',
+  'oint',
+  'bigcup',
+  'bigcap',
+  'leq',
+  'geq',
+  'neq',
+  'sin',
+  'cos',
+  'tan',
+  'log',
+  'ln',
+  'lim',
+  'min',
+  'max',
+  'dots',
+  'cdots',
+  'ldots',
+]);
+
 type Frame = ReturnType<typeof equationFrame>;
 export type EquationAnchor = {
+  line?: HTMLElement | null;
+  cell?: Element | null;
+  destination?: { block: string; dy: number };
   x: number;
   y: number;
   frame?: Frame;
   inkWidth?: number;
+  printed?: Element | null;
+  paragraph?: Element | null;
+  edge?: 'start' | 'end';
   fractionSeparation?: number;
+  context?: boolean;
   click?: { x: number; y: number };
 };
 
 // MathLive 0.111 renders both the fraction stack and the insertion caret
 // inside the field's shadow tree, outside the document stylesheet.
-function styleMathField(field: MathfieldElement, canvas: HTMLElement, separation?: number) {
+function styleMathField(field: MathfieldElement, separation?: number) {
   const root = field.shadowRoot;
   if (!root) return;
-  const caret = canvas.querySelector<HTMLElement>('[data-v2-local-selection-caret]');
-  const height = caret?.getBoundingClientRect().height;
-  if (caret && height) {
-    const em = parseFloat(getComputedStyle(field).fontSize);
-    if (em > 0)
-      field.style.setProperty(
-        '--word-caret-height',
-        Math.min(1.5, Math.max(1, height / em)) + 'em',
-      );
-    const color = getComputedStyle(caret).backgroundColor;
-    if (color && color !== 'transparent' && color !== 'rgba(0, 0, 0, 0)') {
-      field.style.setProperty('--caret-color', color);
-    }
-  }
   const fraction = '.ML__base > .ML__mfrac';
   const rows = '> .ML__vlist-t > .ML__vlist-r:first-child > .ML__vlist';
   const ruled = fraction + ':has(' + rows + ' > span > .ML__frac-line)';
@@ -225,8 +393,14 @@ function styleMathField(field: MathfieldElement, canvas: HTMLElement, separation
     ${ruled} { padding-block: var(--word-frac-gap, 0.23em); }
     ${stack} > :first-child { translate: 0 var(--word-frac-gap, 0.23em); }
     ${stack} > :last-child { translate: 0 calc(-1 * var(--word-frac-gap, 0.23em)); }
-    :host([data-custom-font]) :is(.ML__mathit, .ML__cmr, .ML__text, .ML__mathrm) {
-      font-family: var(--we-family);
+    /* Match Word's MathML face and variable glyphs. Keep MathLive's
+       specialised fonts for extensible delimiters and large operators. */
+    :host :is(.ML__mathit, .ML__cmr, .ML__text, .ML__mathrm) {
+      font-family: var(--we-family, var(--we-math-font));
+    }
+    :host(:not([data-custom-font])) .ML__mathit {
+      font-style: normal;
+      text-transform: math-auto;
     }
     :host([data-custom-font]) .ML__mathit { font-style: italic; }
     /* Leave MathLive's hit targets, focused caret and selection live over
@@ -234,24 +408,20 @@ function styleMathField(field: MathfieldElement, canvas: HTMLElement, separation
     :host .ML__content > .ML__latex {
       visibility: var(--word-ink-visibility, inherit);
       transform-origin: left center;
-      scale: var(--word-hit-scale, 1) 1;
+      scale: var(--word-hit-scale, 1) var(--word-hit-y, 1);
     }
-    /* Keep the original 0.76em layout footprint so moving the caret between
-       the numerator and denominator never changes the fraction height. */
-    :host :is(.ML__caret, .ML__text-caret, .ML__latex-caret)::after {
-      --_caret-width: 1px;
-      border-right: 1px solid var(--_caret-color);
-      border-radius: 0;
-      left: 0;
-      transform-origin: left center;
-      scale: calc(1 / var(--word-hit-scale, 1)) 1;
-      height: var(--word-caret-height, 1.25em);
-      margin-block: calc((0.76em - var(--word-caret-height, 1.25em)) / 2);
-      animation-duration: 1.06s;
+    :host([data-document-ink]) .ML__content > .ML__latex { opacity: 0; }
+    /* Keep MathLive's layout footprint and IME anchor. Only the visible
+       stroke moves to the unscaled layer above the printed equation. */
+    :host :is(.ML__caret,.ML__text-caret,.ML__latex-caret)::after {
+      opacity:0;
+      --_caret-width:1px;
+      animation:none;
     }
-    @media (prefers-reduced-motion: reduce) {
-      :host :is(.ML__caret, .ML__text-caret, .ML__latex-caret)::after { animation: none; }
-    }
+    .ML__contains-highlight,.ML__focused .ML__text {background:transparent!important}
+    .ML__focused .ML__content-placeholder {opacity:1; color:#4c5562}
+    .ML__focused .ML__content-placeholder .ML__text {background:#cbd8ec!important}
+    .ML__focused .ML__selected {color:inherit}
   `;
   root.append(style);
   if (separation === undefined) return;
@@ -270,6 +440,14 @@ function styleMathField(field: MathfieldElement, canvas: HTMLElement, separation
   });
 }
 
+type EquationExit =
+  | CellExit
+  | EquationBoundary
+  | 'before'
+  | 'after'
+  | 'select'
+  | 'paragraph'
+  | 'delete';
 type EquationMode = 'edit' | 'selected' | 'options';
 
 function EquationControls({
@@ -304,10 +482,12 @@ function EquationControls({
 
 export function EquationHover({
   canvas,
+  promptBlocks,
   hovered,
 }: {
   canvas: HTMLElement;
   hovered: RefObject<HTMLElement | null>;
+  promptBlocks?: RefObject<Set<string>>;
 }) {
   const [frame, setFrame] = useState<Frame | null>(null);
   useEffect(() => {
@@ -320,10 +500,16 @@ export function EquationHover({
       if (event.target instanceof Element && event.target.closest('.we-hover')) return;
       if (event.buttons || event.pointerType === 'touch') return clear();
       const run = equationAt(event, canvas);
-      if (!run) return clear();
+      if (
+        !run ||
+        promptBlocks?.current.has(
+          run.closest<HTMLElement>('[data-source-node-id]')?.dataset.sourceNodeId ?? '',
+        )
+      )
+        return clear();
       if (run === hovered.current) return;
       hovered.current = run;
-      setFrame(equationFrame(canvas, run));
+      setFrame(equationFrame(canvas, run, equationCell(run)));
     }
     canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerleave', clear);
@@ -336,15 +522,210 @@ export function EquationHover({
       canvas.removeEventListener('scroll', clear, true);
       window.removeEventListener('resize', clear);
     };
-  }, [canvas, hovered]);
+  }, [canvas, hovered, promptBlocks]);
   return (
     frame &&
     createPortal(<div className="we-frame we-hover" aria-hidden="true" style={frame} />, canvas)
   );
 }
 
+// Import only mathematical markup. Never put the source HTML on the page.
+function clipboardEquation(data: DataTransfer) {
+  if (data.getData('application/json+mathlive') || data.getData('application/x-latex')) return;
+  const markup =
+    data.getData('application/mathml+xml') ||
+    data.getData('text/html') ||
+    data.getData('text/plain');
+  if (!markup || markup.length > 250000) return;
+  const office = markup.match(/<m:oMath\b[^]*?<\/m:oMath>/g);
+  const math = markup.match(/<math\b[^]*?<\/math>/gi);
+  if (!office && !math) {
+    const source = wordClipboardText(markup, data.getData('text/plain'));
+    return source && equation(source) ? source : undefined;
+  }
+  if ((office ?? math)?.length !== 1) return;
+  try {
+    let xml = office?.[0];
+    if (!xml && math) {
+      const tree = new DOMParser().parseFromString(math[0], 'application/xml');
+      if (
+        tree.documentElement.localName !== 'math' ||
+        tree.querySelector('merror,script,foreignObject')
+      )
+        return;
+      const source = tree.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
+      if (source && equation(source)) return source;
+      for (const node of tree.querySelectorAll('annotation,annotation-xml')) node.remove();
+      xml = mml2omml(new XMLSerializer().serializeToString(tree.documentElement));
+    }
+    if (!xml) return;
+    const root = new DOMParser().parseFromString(
+      '<root xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+        xml +
+        '</root>',
+      'application/xml',
+    );
+    const omml = root.getElementsByTagNameNS(
+      'http://schemas.openxmlformats.org/officeDocument/2006/math',
+      'oMath',
+    )[0];
+    if (!omml) return;
+    const source = toLatex(omml);
+    return equation(source) ? source : undefined;
+  } catch {
+    return;
+  }
+}
+
+function renderRows(value: string) {
+  if (value.length > 1000) return null;
+  const rows = [];
+  const parts = equationRows(value);
+  if (!parts.some((part) => part.trim())) return null;
+  for (const source of parts) {
+    if (!source) {
+      rows.push({ source, omml: '', math: '', html: '' });
+      continue;
+    }
+    const output = equation(officeArguments(source));
+    if (!output) return null;
+    rows.push({ ...output, source });
+  }
+  return rows;
+}
+
+function displayCellWidth(anchor: EquationAnchor | null, originalXml?: string) {
+  if (!anchor?.cell) return;
+  if (
+    !anchor.printed?.closest('[data-we-display]') &&
+    (originalXml || paragraphContent(anchor.paragraph))
+  )
+    return;
+  const paragraph = (anchor.printed ?? anchor.paragraph)?.closest('.ts-para');
+  return (paragraph?.querySelector('.ts-line') ?? anchor.line)?.clientWidth ?? 0;
+}
+
+// An edit confined to the original inline ink must not change paragraph
+// spacing. In particular MathLive's hidden summation has stacked limits,
+// while the printed inline form has shorter, side-by-side limits.
+function fitsInline(anchor: EquationAnchor | null, field: HTMLElement | null) {
+  if (!anchor?.printed || anchor.cell || anchor.printed.closest('[data-we-display]')) return false;
+  const ink = field?.parentElement?.querySelector('.we-ink');
+  if (!ink || !field?.hasAttribute('data-document-ink')) return false;
+  const height = ink.getBoundingClientRect().height;
+  return height > 0 && Math.abs(height - anchor.printed.getBoundingClientRect().height) < 0.5;
+}
+
+// Use the same row spacing and cell clearance for the live preview and
+// the written Office Math. MathLive's own height can be smaller for matrices.
+function documentLine(math: string, size: number, omml: string, cellWidth: number) {
+  const sample = equationInk(math);
+  let line = sample ? equationLineHeight(sample, size, null) : 0;
+  if (cellWidth > 0) {
+    const item = new DOMParser().parseFromString(omml, 'application/xml').documentElement;
+    const height = measureCellMath(item, cellWidth - 2, size);
+    if (height) line = Math.max(line, Math.ceil((height + 9) * 15));
+  }
+  return line;
+}
+
+// Keep the editing model for keyboard, pointer and IME interaction. Paint
+// the same MathML as the finished page whenever every argument is complete.
+function previewInk(
+  field: MathfieldElement,
+  markup: string,
+  scale: number,
+  pixels: number,
+  centered: boolean,
+  display: boolean,
+  cellWidth: number,
+  cellRoom: number,
+  source: string,
+) {
+  const host = field.parentElement;
+  const root = field.shadowRoot;
+  const ink = equationInk(markup);
+  if (!host || !root || !ink) return;
+  ink.setAttribute('aria-hidden', 'true');
+  ink.classList.add('we-ink');
+  ink.toggleAttribute('data-we-display', display);
+  ink.style.fontSize = pixels / scale + 'px';
+  ink.style.transform = 'scale(' + scale + ')';
+  host.prepend(ink);
+  if (cellWidth > 0 && ink.getBoundingClientRect().width > (cellWidth - 2) * scale) {
+    measureCellSource(officeArguments(source), cellWidth - 2, (pixels / scale) * 0.75, ink);
+  }
+  const wrapped = ink.hasAttribute('data-cell-wrapped');
+  if (wrapped) {
+    host.setAttribute('data-wrap', '');
+    // The grip and dropdown use a few pixels on each side of the cell.
+    const room = Math.max(0, Math.min(cellWidth * scale, cellRoom - 26));
+    const width = ink.getBoundingClientRect().width;
+    if (room > 0 && width > room) ink.style.transform = 'scale(' + (scale * room) / width + ')';
+  }
+  let composing = false;
+  const align = () => {
+    const box = host.getBoundingClientRect();
+    const hit = root.querySelector('.ML__content > .ML__latex')?.getBoundingClientRect();
+    const paper = ink.getBoundingClientRect();
+    // Let MathLive own horizontal scrolling for overlong expressions.
+    const show =
+      !composing &&
+      !!hit &&
+      !!hit.width &&
+      !!paper.width &&
+      paper.height <= box.height &&
+      paper.width + 3 <= box.width &&
+      (wrapped || (hit.left >= box.left && hit.right <= box.right + 1));
+    ink.style.visibility = show ? 'visible' : 'hidden';
+    field.toggleAttribute('data-document-ink', show);
+    if (show) {
+      ink.style.top = (box.height - paper.height) / 2 + 'px';
+      ink.style.left =
+        (centered
+          ? (box.width - paper.width - (wrapped || host.closest('[data-narrow="true"]') ? 0 : 3)) /
+            2
+          : hit.left - box.left) + 'px';
+    }
+  };
+  function composition(event: Event) {
+    composing = event.type === 'compositionstart';
+    align();
+  }
+  field.addEventListener('compositionstart', composition, true);
+  field.addEventListener('compositionend', composition, true);
+  const rect = ink.getBoundingClientRect();
+  host.style.minWidth = rect.width + 5 + 'px';
+  if (wrapped) host.style.width = rect.width + 5 + 'px';
+  // A compact inline operator may have much taller hidden display limits.
+  // Keep those limits out of the frame's line measurement.
+  const compact = !display && !!ink.querySelector('munderover,mover,munder');
+  if (compact || wrapped) field.style.height = Math.ceil(rect.height) + 2 + 'px';
+  host.style.minHeight = Math.ceil(rect.height) + 2 + 'px';
+  align();
+  const resize = new ResizeObserver(align);
+  resize.observe(field);
+  root.addEventListener('scroll', align, true);
+  return () => {
+    resize.disconnect();
+    root.removeEventListener('scroll', align, true);
+    field.removeEventListener('compositionstart', composition, true);
+    field.removeEventListener('compositionend', composition, true);
+    field.removeAttribute('data-document-ink');
+    if (compact || wrapped) field.style.removeProperty('height');
+    if (wrapped) {
+      host.removeAttribute('data-wrap');
+      host.style.removeProperty('width');
+    }
+    host.style.removeProperty('min-width');
+    host.style.removeProperty('min-height');
+    ink.remove();
+  };
+}
+
 export default function WordEquation({
   canvas,
+  protectedBlocks,
   anchor,
   initialSource = '',
   initialPixels,
@@ -352,51 +733,74 @@ export default function WordEquation({
   originalXml,
   scale,
   insert,
+  remove,
   close,
-  tabs,
+  commit,
+  notice,
 }: {
+  notice: (message: string) => void;
   canvas: HTMLElement;
+  protectedBlocks?: ReadonlySet<string>;
   anchor: EquationAnchor | null;
   initialSource?: string;
   initialPixels: number;
   initialFormat?: EquationFormat;
   originalXml?: string;
   scale: number;
-  insert: (omml: string, source: string) => Promise<void>;
-  close: (tab?: string, point?: EquationAnchor) => void;
-  tabs: readonly string[];
+  remove: (extra?: EquationExtension) => Promise<SelectionTarget>;
+  insert: (rows: EquationRow[], extra?: EquationExtension) => Promise<SelectionTarget>;
+  close: (edge?: EquationExit, point?: EquationAnchor, written?: SelectionTarget) => void;
+  commit: RefObject<((select?: boolean) => Promise<boolean>) | null>;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const typingScript = useRef(false);
   const firstClick = useRef(anchor?.click);
+  const navigation = useMemo(createEquationNavigation, []);
+  const verticalOrigin = useRef<MathfieldElement['selection'] | null>(null);
+  const extension = useRef<ReturnType<typeof mixedSelection> | null>(null);
   const entry = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<EquationMode>('edit');
   const selected = mode !== 'edit';
   const field = useRef<MathfieldElement | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const [menu, setMenu] = useState<number | null>(null);
+  const hiddenLimit = useRef<{ value: string; start: number; label: string; latex: string } | null>(
+    null,
+  );
+  const [context, setContext] = useState<EquationMenuTarget | null>(null);
+  const [textMode, setTextMode] = useState(false);
   const [raw, setRaw] = useState(false);
   const [ready, setReady] = useState(false);
   const [source, setSource] = useState(initialSource);
   const [original, setOriginal] = useState(initialSource);
-  const { size: initialSize, family: initialFamily } = equationDefaults(
-    initialFormat,
-    initialPixels,
-  );
+  const run = anchor?.printed?.closest<HTMLElement>('.sd-math');
+  const fitted = run?.style.getPropertyValue('--we-fit-size') && Number(run.dataset.wePoints);
+  const documentPixels = fitted ? equationPixels(fitted) : initialPixels;
+  const { size, family: initialFamily } = equationDefaults(initialFormat, documentPixels);
   const [family, setFamily] = useState(initialFamily);
-  const [size, setSize] = useState(initialSize);
-  const fontSize =
-    (size === initialSize && !initialFormat.size ? initialPixels : equationPixels(size)) * scale;
   const font = equationFamily(family);
   const sameSource = source === original || source === initialSource;
-  const unchanged = sameSource && family === initialFamily && size === initialSize;
-  const showOriginal = !!anchor?.frame && !raw && unchanged;
+  const unchanged = sameSource && family === initialFamily;
+  const showOriginal =
+    !!anchor?.frame &&
+    !raw &&
+    unchanged &&
+    !anchor.printed?.hasAttribute('data-cell-wrapped') &&
+    (!anchor.cell ||
+      (!!anchor.printed?.closest('[data-we-display]') &&
+        anchor.frame.width + 32 < anchor.cell.getBoundingClientRect().width &&
+        anchor.frame.height >= 18));
+  // The printed formula may have been fitted to the paragraph's line budget.
+  // Keep its hit area and insertion line at that scale until editing changes it.
+  const fontSize =
+    (showOriginal ? initialPixels : initialFormat.size ? equationPixels(size) : documentPixels) *
+    scale;
   const [busy, setBusy] = useState(false);
+  const composing = useRef(false);
   const finishing = useRef(false);
-  const [error, setError] = useState('');
   const hasSlots = /□|\\placeholder\b/.test(source);
-  const preview = useMemo(() => equation(source), [source]);
+  const preview = useMemo(() => renderRows(source), [source]);
   const separation = anchor?.fractionSeparation;
-
   useEffect(() => {
     const container = host.current!;
     let cancelled = false;
@@ -412,20 +816,96 @@ export default function WordEquation({
       const node = new MathField();
       node.setAttribute('aria-label', '公式输入');
       node.mathVirtualKeyboardPolicy = 'manual';
-      node.defaultMode = 'inline-math';
-      node.placeholder = '\\text{在此处键入公式}';
+      node.defaultMode = 'math';
+      // A digit does not finish an exponent. Space or Right exits the script.
+      node.smartSuperscript = false;
+      // Keep true, independently editable space atoms in every math slot.
+      node.mathModeSpace = '\\space';
+      node.placeholderSymbol = '⬚';
+      node.environmentPopoverPolicy = 'off';
+      node.popoverPolicy = 'off';
+      node.addEventListener(
+        'paste',
+        (event) => {
+          if (!event.clipboardData || composing.current) return;
+          const latex = clipboardEquation(event.clipboardData);
+          if (!latex) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          node.insert(latex, { format: 'latex', selectionMode: 'after' });
+          setSource(node.value);
+        },
+        true,
+      );
+      node.addEventListener(
+        'copy',
+        (event) => {
+          if (!event.clipboardData || node.selectionIsCollapsed) return;
+          const source = node.getValue(node.selection, 'latex');
+          const output = equation(source);
+          if (!output) return;
+          // Retain MathLive's native structured formats, add portable MathML.
+          event.clipboardData.setData('text/html', output.math);
+          event.clipboardData.setData('application/mathml+xml', output.math);
+        },
+        true,
+      );
+      // MathLive deletes the selected atoms as soon as composition starts.
+      // Save the range before its shadow input receives the event, and
+      // restore it only if the IME ends without committing any characters.
+      let composition: { value: string; selection: MathfieldElement['selection'] } | undefined;
+      node.addEventListener(
+        'compositionstart',
+        () => {
+          composing.current = true;
+          composition = { value: node.value, selection: node.selection };
+        },
+        true,
+      );
+      node.addEventListener(
+        'compositionend',
+        (event) => {
+          const saved = composition;
+          composition = undefined;
+          queueMicrotask(() => {
+            if (!node.isConnected || field.current !== node || composition) return;
+            composing.current = false;
+            if (saved && !event.data) {
+              if (node.value !== saved.value)
+                node.setValue(saved.value, { format: 'latex', silenceNotifications: true });
+              node.selection = saved.selection;
+            }
+            setSource(node.value);
+          });
+        },
+        true,
+      );
+      node.addEventListener('mode-change', () => setTextMode(node.mode === 'text'));
+      node.placeholder =
+        anchor?.cell && anchor.cell.getBoundingClientRect().width < 158
+          ? '\\text{公式}'
+          : '\\text{在此处键入公式}';
       container.replaceChildren(node);
+      // UnicodeMath owns pending commands. A physical-key fallback must
+      // never enter MathLive's separate, unpainted LaTeX input group.
+      node.keybindings = node.keybindings.filter(
+        ({ command }) =>
+          !(Array.isArray(command) && command[0] === 'switchMode' && command[1] === 'latex'),
+      );
       if (!node.isSelectionEditable) throw new Error('MathLive failed to mount');
       if (initialSource) {
-        node.setValue(initialSource, { format: 'latex', selectionMode: 'after' });
+        node.setValue(initialSource, {
+          format: 'latex',
+          selectionMode: anchor?.edge === 'start' ? 'before' : 'after',
+        });
         setOriginal(node.value);
         setSource(node.value);
       }
-      styleMathField(node, canvas, separation);
+      styleMathField(node, separation);
       field.current = node;
       node.addEventListener('input', () => {
+        setContext((current) => (current?.value === node.value ? current : null));
         setSource(node.value);
-        setError('');
       });
       setReady(true);
     }
@@ -442,11 +922,50 @@ export default function WordEquation({
       field.current = null;
       container.replaceChildren();
     };
-  }, [canvas, initialSource, separation]);
+  }, [anchor?.edge, anchor?.cell, canvas, initialSource, separation]);
 
   useLayoutEffect(() => {
     field.current?.toggleAttribute('data-custom-font', !!font);
   }, [font, ready]);
+
+  useLayoutEffect(() => {
+    const node = field.current;
+    if (!ready || !node || raw || selected || context || busy) return;
+    return observeEquationCaret(node, anchor?.printed, syncEquationUndo);
+  }, [anchor, ready, raw, selected, context, busy]);
+
+  const centerNew = !originalXml && centerNewEquation(anchor?.paragraph);
+  const markup = preview?.length === 1 ? preview[0].math : undefined;
+  useLayoutEffect(() => {
+    const node = field.current;
+    if (!ready || !node || raw || showOriginal || hasSlots || textMode || !markup || font) return;
+    return previewInk(
+      node,
+      markup,
+      scale,
+      fontSize,
+      displayCellWidth(anchor, originalXml) !== undefined || centerNew,
+      !!anchor?.printed?.closest('[data-we-display]') ||
+        (!originalXml && !paragraphContent(anchor?.paragraph)),
+      displayCellWidth(anchor, originalXml) ?? 0,
+      anchor?.cell?.getBoundingClientRect().width ?? 0,
+      source,
+    );
+  }, [
+    ready,
+    raw,
+    showOriginal,
+    hasSlots,
+    textMode,
+    markup,
+    source,
+    centerNew,
+    font,
+    scale,
+    fontSize,
+    anchor,
+    originalXml,
+  ]);
 
   // Word and MathLive space operators differently. Match the invisible
   // hit area to the painted run before mapping the first pointer position.
@@ -456,10 +975,18 @@ export default function WordEquation({
     if (!ready || !showOriginal || !node || !width) return;
     const ink = node.shadowRoot?.querySelector('.ML__content > .ML__latex');
     const natural = ink?.getBoundingClientRect().width;
+    const box = anchor?.frame;
+    // Subtract the border and padding of the printed equation frame.
+    if (box && node.offsetHeight > box.height - 4) {
+      node.style.setProperty('--word-hit-y', String((box.height - 4) / node.offsetHeight));
+      node.style.setProperty('--word-hit-height', box.height - 4 + 'px');
+    }
     if (!natural) return;
     node.style.setProperty('--word-hit-scale', String(width / natural));
     return () => {
       node.style.removeProperty('--word-hit-scale');
+      node.style.removeProperty('--word-hit-height');
+      node.style.removeProperty('--word-hit-y');
     };
   }, [ready, showOriginal, anchor, fontSize]);
 
@@ -479,12 +1006,110 @@ export default function WordEquation({
         firstClick.current = undefined;
         // MathLive can defer focus until after the first animation frame.
         if (!node.isConnected || field.current !== node) return;
-        const offset = node.getOffsetFromPoint(point.x, point.y);
-        if (offset >= 0 && offset <= node.lastOffset) node.position = offset;
+        // A caret can scroll the hidden field before its bounds settle.
+        if (anchor?.context && openContext(node, point.x, point.y)) return;
+        const offset =
+          printedOffset(node, anchor?.printed, point.x, point.y) ??
+          node.getOffsetFromPoint(point.x, point.y);
+        if (offset >= 0 && offset <= node.lastOffset) {
+          node.position = offset;
+          syncEquationUndo(node);
+        }
+        if (anchor?.context)
+          requestAnimationFrame(() => {
+            if (node.isConnected && field.current === node) openContext(node, point.x, point.y);
+          });
       });
       return () => cancelAnimationFrame(id);
     }
-  }, [ready, raw, mode, selected]);
+  }, [ready, raw, mode, selected, anchor]);
+
+  useEffect(() => {
+    if (!context) return;
+    function resized() {
+      setContext(null);
+    }
+    window.addEventListener('resize', resized);
+    function dismiss(event: PointerEvent) {
+      if (
+        event.target instanceof Element &&
+        !event.target.closest('.we-context') &&
+        !event.target.matches('.we-surface')
+      )
+        setContext(null);
+    }
+    document.addEventListener('pointerdown', dismiss, true);
+    return () => {
+      window.removeEventListener('resize', resized);
+      document.removeEventListener('pointerdown', dismiss, true);
+    };
+  }, [context]);
+
+  function openContext(node: MathfieldElement, x: number, y: number) {
+    const hit = equationHit(node, x, y);
+    const rect = node.closest('.we-entry')?.getBoundingClientRect();
+    const parent = node.closest('.we-surface')?.getBoundingClientRect();
+    if (!hit || !rect || !parent) return false;
+    setMode('edit');
+    setMenu(null);
+    if (hit.actions[0]?.command) node.position = hit.offset;
+    else node.selection = { ranges: [[hit.start, hit.end]] };
+    const saved = hiddenLimit.current;
+    if (saved && saved.value === node.value && saved.start === hit.start) {
+      hit.actions = hit.actions.map((a) =>
+        a.label === '添加' + saved.label ? { label: '显示' + saved.label, latex: saved.latex } : a,
+      );
+    }
+    const { left, right, top, bottom } = hit.bounds;
+    setContext({
+      ...hit,
+      highlight: {
+        left: Math.max(left, rect.left) - parent.left - 1,
+        top: Math.max(top, rect.top) - parent.top - 1,
+        width: Math.max(0, Math.min(rect.right, right) - Math.max(rect.left, left) + 2),
+        height: Math.max(0, Math.min(rect.bottom, bottom) - Math.max(rect.top, top) + 2),
+      },
+      before: rect.left - parent.left - 18,
+      below: rect.bottom - parent.top + 8,
+      above: rect.top - parent.top - 8,
+      x: rect.right - parent.left + 24,
+      y: y - parent.top - 18,
+      value: node.value,
+    });
+    return true;
+  }
+  function applyAction(item: MathAction) {
+    const node = field.current;
+    setContext(null);
+    if (!node || !context || context.value !== node.value) return;
+    node.focus();
+
+    if (item.command) {
+      node.position = context.offset;
+      if (!node.executeCommand(item.command)) notice('此处无法更改行列');
+    } else if (item.latex !== undefined) {
+      node.selection = { ranges: [[context.start, context.end]] };
+      if (item.latex === '') node.executeCommand('deleteBackward');
+      else
+        node.insert(item.latex, {
+          mode: 'math',
+          format: 'latex',
+          selectionMode: 'placeholder',
+          focus: true,
+        });
+    }
+    if (item.hide)
+      hiddenLimit.current = {
+        value: node.value,
+        start: context.start,
+        label: item.hide,
+        latex: context.latex,
+      };
+    setSource(node.value);
+    requestAnimationFrame(() => {
+      if (node.isConnected) node.focus();
+    });
+  }
 
   function edit(all = false) {
     setMode('edit');
@@ -500,18 +1125,20 @@ export default function WordEquation({
 
   function switchMode() {
     setMenu(null);
-    setError('');
+
     if (!raw) {
-      setSource(source.replace(/\\placeholder\{\}/g, '□'));
+      setSource((field.current?.value ?? source).replace(/\\placeholder\{\}/g, '□'));
       setMode('edit');
       setRaw(true);
       requestAnimationFrame(() => textarea.current?.focus());
     } else {
       const node = field.current;
       if (!node) return;
-      if (source.trim() && !hasSlots && !preview) return setError('请先检查 LaTeX 语法');
+      if (source.trim() && !hasSlots && !preview) return notice('请先检查 LaTeX 语法');
       node.setValue(templateLatex(source, 'visual'), { selectionMode: 'placeholder' });
       setSource(node.value);
+      node.mode = 'math';
+      setTextMode(false);
       setRaw(false);
     }
   }
@@ -519,7 +1146,7 @@ export default function WordEquation({
   function add(tex: string) {
     setMode('edit');
     setMenu(null);
-    setError('');
+
     if (raw && textarea.current) {
       const input = textarea.current;
       const next = insertSource(source, input.selectionStart, input.selectionEnd, tex);
@@ -532,50 +1159,157 @@ export default function WordEquation({
       field.current.insert(templateLatex(tex, 'visual'), {
         format: 'latex',
         mode: 'math',
-        selectionMode: 'placeholder',
+        selectionMode: !anchor?.cell && matrixStart.test(tex) ? 'after' : 'placeholder',
         focus: true,
       });
       setSource(field.current.value);
     }
   }
 
-  async function finish(tab?: string, point?: EquationAnchor) {
-    if (finishing.current) return;
+  async function finish(
+    edge: EquationExit = 'after',
+    point?: EquationAnchor,
+    built?: string,
+    extra?: EquationExtension,
+  ) {
+    if (finishing.current || composing.current) return false;
     setMode('edit');
     setMenu(null);
-    if (!source.trim() || unchanged) {
-      close(tab, point);
-      return;
+    // MathLive can deliver input after the next keydown. Commit the live
+    // value even when the user immediately leaves with Right or Return.
+    const value = built ?? (raw ? textarea.current : field.current)?.value ?? source;
+    const originalValue = value === original || value === initialSource;
+    const pending = !!built || value !== source;
+    if (pending && !extra && edge !== 'delete') setSource(value);
+    if (!value.trim() && (originalXml || extra) && (!raw || edge === 'delete')) {
+      finishing.current = true;
+      setBusy(true);
+      try {
+        const caret = await remove(extra);
+        close(edge, point, caret);
+        return true;
+      } catch {
+        finishing.current = false;
+        setBusy(false);
+        notice('未能删除公式，原式已保留。');
+        return false;
+      }
     }
-    if (!preview) {
+    if (!value.trim() || (!extra && originalXml && originalValue && family === initialFamily)) {
+      close(edge, point);
+      return true;
+    }
+    const outputs = pending ? renderRows(value) : preview;
+    if (!outputs) {
+      if (hasSlots && matrixStart.test(value)) notice('矩阵内容为空，未写入文档。');
+      else if (!hasSlots)
+        notice(
+          value.length > 1000 ? '公式过长，请控制在 1000 字以内' : '公式格式无效，内容已保留。',
+        );
       (raw ? textarea : field).current?.focus();
-      return;
+      return false;
     }
     finishing.current = true;
     setBusy(true);
+    let written: SelectionTarget;
     try {
-      const preserve = sameSource && originalXml;
+      const preserve = originalValue && originalXml;
       const format = equationFormatChange(
         initialFormat,
-        initialPixels,
+        documentPixels,
         { family, size },
         !!preserve,
       );
-      const omml = formatEquation(preserve || preview.omml, format);
-      await insert(omml, source);
+      const room = Number(entry.current?.dataset.lineRoom);
+      const cellWidth = displayCellWidth(anchor, originalXml);
+      const rows = outputs.map((item) => {
+        let output = item;
+        // A long new expression can use an editable Office equation array.
+        // Never rewrite an imported formula just because zoom changed.
+        if (cellWidth === undefined && !preserve && item.math && room > 0) {
+          const sample = new DOMParser()
+            .parseFromString(item.math, 'text/html')
+            .querySelector('math');
+          if (sample) {
+            sample.removeAttribute('display');
+            sample.style.cssText =
+              'position:fixed;visibility:hidden;left:0;top:0;font-family:"Cambria Math",math;font-size:' +
+              size +
+              'pt';
+            document.body.append(sample);
+            const width = sample.getBoundingClientRect().width;
+            sample.remove();
+            const wrapped = wrapEquation(item.source, Math.ceil(width / room));
+            if (wrapped !== item.source) output = renderRows(wrapped)?.[0] ?? item;
+          }
+        }
+        if (!output.omml) return { omml: '', source: '' };
+        const xml = output.source.includes('\\begin{gathered}')
+          ? equationArrays(output.omml, output.math)
+          : output.omml;
+        const omml = formatEquation(preserve || xml, format);
+        // At Enter the new fraction may not have painted yet. Measure its
+        // MathML synchronously, including the document renderer's matrix gaps.
+        let line: number | undefined;
+        if (
+          (pending || !originalXml || !originalValue) &&
+          (pending || outputs.length !== 1 || output !== item || !fitsInline(anchor, field.current))
+        ) {
+          line = equationLineHeight(null, size, outputs.length === 1 ? field.current : null);
+          if (anchor?.cell || pending || outputs.length > 1 || output.math.includes('<mtable')) {
+            line = Math.max(
+              line,
+              documentLine(
+                output.math,
+                size,
+                omml,
+                cellWidth === undefined ? 0 : cellWidth || room,
+              ),
+            );
+          }
+        }
+        return { omml, source: output.source, line };
+      });
+      written = await insert(rows, extra);
     } catch {
       finishing.current = false;
       setBusy(false);
-      setError('公式未写入，内容已保留。请重试或复制公式。');
+      notice('公式未写入，内容已保留。请重试或复制公式。');
       requestAnimationFrame(() => (raw ? textarea : field).current?.focus());
-      return;
+      return false;
     }
-    close(tab, point);
+    close(edge, point, written);
+    return true;
   }
+  useImperativeHandle(commit, () => (select) => finish(select ? 'select' : 'after'));
 
   function keyDown(event: KeyboardEvent) {
     if (event.target instanceof Element && event.target.tagName === 'SELECT') return;
-    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+    const commandStart =
+      !raw &&
+      !busy &&
+      !context &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      event.target === field.current &&
+      field.current?.mode === 'math' &&
+      wordBackslash(event.key, event.code);
+    if (
+      composing.current ||
+      event.nativeEvent.isComposing ||
+      (event.nativeEvent.keyCode === 229 && !commandStart) ||
+      event.key === 'Process'
+    )
+      return;
+    // Space builds a linear power only during uninterrupted input.
+    // Navigating back into a built script turns Space into ordinary ink.
+    const freshScript = typingScript.current;
+    if (
+      event.key !== 'Shift' &&
+      (event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey)
+    )
+      typingScript.current = false;
     if (event.key === 'F2' && ready && !raw && !busy) {
       event.preventDefault();
       event.stopPropagation();
@@ -586,11 +1320,18 @@ export default function WordEquation({
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
+      if (context) {
+        setContext(null);
+        requestAnimationFrame(() => field.current?.focus());
+        return;
+      }
       if (mode === 'options') setMode('selected');
       else if (menu !== null) {
         setMenu(null);
         (raw ? textarea : field).current?.focus();
-      } else if (!finishing.current) close();
+      }
+      // Escape dismisses transient UI. Discarding an equation requires
+      // the explicit Cancel command, even with a live selection.
       return;
     }
     if (
@@ -603,129 +1344,483 @@ export default function WordEquation({
       return;
     }
     const input = raw ? textarea.current : field.current;
-    if (!input || event.target !== input || event.shiftKey) return;
-    // Keep arrow navigation inside fractions, matrices and text selections.
-    const leaveAtEnd =
-      event.key === 'ArrowRight' &&
+    if (
+      anchor?.cell &&
+      input &&
+      !busy &&
+      !context &&
+      !event.nativeEvent.isComposing &&
       !event.altKey &&
       !event.ctrlKey &&
       !event.metaKey &&
-      preview &&
-      (input instanceof HTMLTextAreaElement
-        ? input.selectionStart === input.value.length
-        : input.selectionIsCollapsed && input.position === input.lastOffset);
-    if (event.key === 'Enter' || leaveAtEnd) {
+      (event.target === input || event.target === entry.current?.querySelector('.we-grip'))
+    ) {
+      const vertical =
+        !(input instanceof HTMLTextAreaElement) &&
+        input.selectionIsCollapsed &&
+        !input.getElementInfo(input.position)?.depth &&
+        !input.value.startsWith('\\displaylines');
+      if (
+        !(input instanceof HTMLTextAreaElement) &&
+        (vertical || event.shiftKey) &&
+        (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+        moveWrappedLine(input, event.key === 'ArrowUp', event.shiftKey)
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        syncEquationUndo(input);
+        return;
+      }
+      const incomplete = hasSlots && /□|\\placeholder\b/.test(officeArguments(source));
+      const exit = cellExit(event.key, event.shiftKey, incomplete, vertical);
+      if (exit) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) void finish(exit);
+        return;
+      }
+    }
+    if (
+      mode === 'selected' &&
+      input &&
+      !busy &&
+      !raw &&
+      event.target === entry.current?.querySelector('.we-grip')
+    ) {
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) void finish('delete', undefined, '');
+        return;
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        event.stopPropagation();
+        edit();
+        if (field.current)
+          field.current.position = event.key === 'ArrowLeft' ? 0 : field.current.lastOffset;
+        return;
+      }
+    }
+    if (!input || event.target !== input) return;
+    if (!(input instanceof HTMLTextAreaElement) && input.mode === 'math' && !busy && !context) {
+      const bridge = extension.current;
+      const { key, shiftKey, altKey, ctrlKey, metaKey } = event;
+      const left = key === 'ArrowLeft' || key === 'Home';
+      const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+      const line = key === 'Home' || key === 'End' || (horizontal && metaKey);
+      if (
+        bridge &&
+        shiftKey &&
+        !altKey &&
+        !ctrlKey &&
+        !metaKey &&
+        (key === 'ArrowUp' || key === 'ArrowDown') &&
+        input.value &&
+        !input.getElementInfo(input.position)?.depth &&
+        !input.value.startsWith('\\displaylines')
+      ) {
+        const up = key === 'ArrowUp';
+        const original =
+          bridge.value?.lines && verticalOrigin.current ? verticalOrigin.current : input.selection;
+        const pos = original.ranges[0][original.direction === 'backward' ? 1 : 0];
+        const caret = entry.current?.querySelector('.we-insertion')?.getBoundingClientRect();
+        const x =
+          input.getElementInfo(pos)?.bounds?.right ??
+          caret?.left ??
+          input.getBoundingClientRect().left;
+        // The draft adds room for its grip, unlike the printed line.
+        const printedX =
+          anchor && !anchor.frame
+            ? canvas.getBoundingClientRect().left + anchor.x
+            : input.getBoundingClientRect().left;
+        if (bridge.vertical(up, x - input.getBoundingClientRect().left + printedX)) {
+          event.preventDefault();
+          event.stopPropagation();
+          navigation.reset();
+          verticalOrigin.current = original;
+          input.selection = bridge.value?.lines
+            ? {
+                ranges: [bridge.value.left ? [0, pos] : [pos, input.lastOffset]],
+                direction: bridge.value.left ? 'backward' : 'forward',
+              }
+            : original;
+          return;
+        }
+        if (bridge.value?.lines) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        if (
+          anchor?.cell &&
+          input.selectionIsCollapsed &&
+          (anchor.cell.querySelectorAll('.ts-line').length === 1 ||
+            (anchor.cell.parentElement?.classList.contains('ts-table-nested') &&
+              (anchor.paragraph ?? anchor.printed?.closest('.ts-para'))?.querySelectorAll(
+                '.ts-line',
+              ).length === 1))
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) void finish(up ? 'selectCellUp' : 'selectCellDown');
+          return;
+        }
+      }
+      if (bridge && shiftKey && !altKey && !ctrlKey && (horizontal || line) && input.value) {
+        const [a, b] = input.selection.ranges[0];
+        const edge = left ? 0 : input.lastOffset;
+        const pos = input.position;
+        if (line && !input.getElementInfo(pos)?.depth && pos !== edge) {
+          const origin = input.selection.direction === 'backward' ? b : a;
+          input.selection = {
+            ranges: [[Math.min(origin, edge), Math.max(origin, edge)]],
+            direction: left ? 'backward' : 'forward',
+          };
+        }
+        if (bridge.value || (!input.selectionIsCollapsed && input.position === edge)) {
+          bridge.move(left, line);
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+      }
+      const extra = bridge?.value;
+      if (extra && !['Shift', 'Escape', 'Control', 'Alt', 'Meta'].includes(key)) {
+        const erase = key === 'Backspace' || key === 'Delete';
+        if ((erase || /^[a-zA-Z0-9+=.,-]$/.test(key)) && !metaKey && !ctrlKey && !altKey) {
+          event.preventDefault();
+          event.stopPropagation();
+          const [a, b] = input.selection.ranges[0];
+          const replacement = erase ? '' : key;
+          if (extra.lines && input.selectionIsCollapsed) {
+            void finish(
+              extra.left ? 'before' : 'after',
+              undefined,
+              extra.left ? replacement + input.value : input.value + replacement,
+              extra,
+            );
+            return;
+          }
+          const value = extra.left
+            ? replacement + input.getValue(b, input.lastOffset, 'latex')
+            : input.getValue(0, a, 'latex') + replacement;
+          void finish(extra.left ? 'before' : 'after', undefined, value, extra);
+          return;
+        }
+        bridge.clear();
+      }
+    }
+    // Handle an empty field before the row-edge guard consumes both keys.
+    // In LaTeX mode a selection is source text and can still be edited.
+    if (
+      (event.key === 'Backspace' || event.key === 'Delete') &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !context &&
+      (input instanceof HTMLTextAreaElement ? !input.value.trim() : deletesWholeEquation(input))
+    ) {
       event.preventDefault();
       event.stopPropagation();
-      void finish();
+      if (!busy && !event.repeat) void finish('delete', undefined, '');
+      return;
+    }
+    if (!(input instanceof HTMLTextAreaElement) && input.mode === 'math' && !context && !busy) {
+      const { key, shiftKey, altKey, ctrlKey, metaKey } = event;
+      const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+      const left = key === 'Home' || key === 'ArrowLeft' || key === 'Backspace';
+      const word = horizontal && (altKey || ctrlKey) && !metaKey;
+      const line =
+        (horizontal && metaKey) || ((key === 'Home' || key === 'End') && !ctrlKey && !metaKey);
+      const atEdge = input.position === (left ? 0 : input.lastOffset);
+      const erase =
+        (key === 'Backspace' || key === 'Delete') && input.selectionIsCollapsed && !shiftKey;
+      const extend = horizontal && shiftKey && input.selectionIsCollapsed;
+      if (line || word) {
+        navigation.reset();
+        if (equationJump(input, left, shiftKey, word)) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        if (line) {
+          event.preventDefault();
+          event.stopPropagation();
+          void finish(
+            shiftKey
+              ? left
+                ? 'selectLineLeft'
+                : 'selectLineRight'
+              : left
+                ? 'lineLeft'
+                : 'lineRight',
+          );
+          return;
+        }
+      }
+      if (atEdge && (erase || extend) && !altKey && !ctrlKey && !metaKey && input.value.trim()) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (erase && anchor?.cell && anchor.printed?.closest('[data-we-display]')) return;
+        if (!event.repeat)
+          void finish(
+            erase ? (left ? 'eraseLeft' : 'eraseRight') : left ? 'extendLeft' : 'extendRight',
+          );
+        return;
+      }
+    }
+    const command = wordShortcut(event.nativeEvent, 'equation')?.[0];
+    if (command) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (busy || event.repeat || (!ready && !raw)) return;
+      if (command === 'formula') void finish();
+      else if (command === 'professional' && !raw && field.current && buildFraction(field.current))
+        setSource(field.current.value);
+      else if ((command === 'linear' && !raw) || (command === 'professional' && raw)) switchMode();
+      return;
+    }
+    if (
+      !(input instanceof HTMLTextAreaElement) &&
+      input.mode === 'math' &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !context &&
+      !busy
+    ) {
+      const key = commandStart ? '\\' : event.key;
+      if (key === '^' || key === '_') typingScript.current = true;
+      if ((key === 'Backspace' || key === 'Delete') && protectRowEdge(input, key === 'Backspace')) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (navigation.handle(input, key, event.shiftKey)) {
+        if (key.startsWith('Arrow')) syncEquationUndo(input);
+        event.preventDefault();
+        event.stopPropagation();
+        if (key === 'Backspace' || key === 'Delete' || key.length === 1) setSource(input.value);
+        return;
+      }
+      if (mathCommandKey(input, key, wordMathSymbols)) {
+        event.preventDefault();
+        event.stopPropagation();
+        setSource(input.value);
+        return;
+      }
+      if (key === '/') {
+        event.preventDefault();
+        event.stopPropagation();
+        input.insert('/', { format: 'latex', mode: 'math', selectionMode: 'after' });
+        setSource(input.value);
+        return;
+      }
+      if (key === 'Enter') {
+        event.preventDefault();
+        event.stopPropagation();
+        const result = equationReturn(input, event.shiftKey);
+        setSource(input.value);
+        if (result !== 'stay')
+          void finish('paragraph', undefined, result === 'built' ? input.value : undefined);
+        return;
+      }
+      if (
+        key === 'Tab' &&
+        (matrixStart.test(equationParent(input) ?? '') ||
+          matrixStart.test(input.getElementInfo(input.position)?.latex ?? ''))
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (key === ' ' && (finishScript(input, freshScript) || buildRoot(input))) {
+        syncEquationUndo(input);
+        event.preventDefault();
+        event.stopPropagation();
+        setSource(input.value);
+        return;
+      }
+      if ([' ', '+', '-', '=', '<', '>', ',', ';'].includes(key) && buildFraction(input)) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (key !== ' ') input.insert(key, { format: 'latex', selectionMode: 'after' });
+        setSource(input.value);
+        return;
+      }
+      if (key.length === 1) syncEquationUndo(input, key);
+    }
+    if (event.shiftKey) return;
+    // Keep arrow navigation inside fractions, matrices and text selections.
+    const left = event.key === 'ArrowLeft';
+    const boundary =
+      !context &&
+      (left || event.key === 'ArrowRight') &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      (input instanceof HTMLTextAreaElement
+        ? input.selectionStart === input.selectionEnd &&
+          input.selectionStart === (left ? 0 : input.value.length)
+        : input.selectionIsCollapsed && input.position === (left ? 0 : input.lastOffset));
+    if (event.key === 'Enter' || boundary) {
+      event.preventDefault();
+      event.stopPropagation();
+      void finish(event.key === 'Enter' ? 'paragraph' : left ? 'before' : 'after');
     }
   }
-  const hint =
-    error ||
-    (source.length > 1000
-      ? '公式过长，请控制在 1000 字以内'
-      : hasSlots
-        ? '按 Tab 跳到下一空'
-        : source.trim() && !preview
-          ? '请检查公式语法'
-          : '');
+  const emptyDraft = !raw && !source;
+  const structure =
+    preview?.length === 1 && preview[0].math.includes('<mtable') ? preview[0] : null;
+  useLayoutEffect(() => {
+    if (!anchor || (raw && !anchor.cell) || !entry.current) return;
+    const minimum =
+      structure && !raw && !showOriginal
+        ? documentLine(
+            structure.math,
+            size,
+            structure.omml,
+            displayCellWidth(anchor, originalXml) ?? 0,
+          )
+        : 0;
+    const layout = previewEquation(
+      canvas,
+      entry.current,
+      anchor,
+      showOriginal,
+      scale,
+      () =>
+        fitsInline(anchor, field.current)
+          ? 0
+          : Math.max(minimum, equationLineHeight(null, size, field.current)),
+      protectedBlocks,
+    );
+    if (!layout) return;
+    extension.current = layout.selection;
+    return () => {
+      layout.dispose();
+      extension.current = null;
+    };
+  }, [
+    anchor,
+    canvas,
+    raw,
+    scale,
+    showOriginal,
+    size,
+    protectedBlocks,
+    originalXml,
+    structure,
+    emptyDraft,
+  ]);
+
   const frame = !raw ? anchor?.frame : undefined;
   const inline = !raw && !!anchor;
-  const left = frame?.left ?? Math.max(10, (anchor?.x ?? 0) - 7);
-  const top = frame?.top ?? Math.max(0, (anchor?.y ?? 0) - 8);
-  const menuAbove = top + (frame?.height ?? 32) + 120 > canvas.clientHeight;
+  const left = Math.max(
+    12,
+    Math.min(canvas.clientWidth - 105, frame?.left ?? (anchor?.x ?? 0) - 7),
+  );
+  const top = Math.max(0, Math.min(canvas.clientHeight - 88, frame?.top ?? (anchor?.y ?? 0) - 8));
+  const menuAbove = top + (frame?.height ?? 32) + 164 > canvas.clientHeight;
   return (
-    <div className="we-mode" onKeyDownCapture={keyDown}>
-      <div className="wr-header">
-        <div className="wr-tabs" role="group" aria-label="功能区">
-          {tabs.map((tab) => (
-            <button key={tab} type="button" disabled={busy} onClick={() => void finish(tab)}>
-              {tab}
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-pressed="true"
-            onClick={() => (raw ? textarea.current?.focus() : edit())}
-          >
-            公式
-          </button>
-        </div>
-        <div className="word-actions">
-          <div className="wr-font" role="group" aria-label="整条公式格式">
-            <WordFontSelect
-              math
-              id="font-family"
-              title="公式字体"
-              value={family}
-              disabled={busy}
-              onChange={(value) => {
-                setFamily(value);
-                resumeInput();
-              }}
-            />
-            <WordFontSelect
-              math
-              id="font-size"
-              title="公式字号"
-              value={String(size)}
-              disabled={busy}
-              onChange={(value) => {
-                setSize(Number(value));
-                resumeInput();
-              }}
-            />
-          </div>
-          <div className="we-format" role="group" aria-label="公式输入模式">
-            <button
-              type="button"
-              aria-pressed={!raw}
-              disabled={!ready || busy}
-              onClick={() => raw && switchMode()}
-            >
-              <span>√x</span>可视化
-            </button>
-            <button
-              type="button"
-              aria-pressed={raw}
-              disabled={busy}
-              onClick={() => !raw && switchMode()}
-            >
-              <span>{'{}'}</span>LaTeX
-            </button>
-          </div>
-
-          {ready && (
-            <button
-              className="we-switch"
-              type="button"
-              aria-pressed={raw}
-              disabled={!ready || busy}
-              onClick={switchMode}
-              title={raw ? '返回可视化输入' : '编辑 LaTeX 源码'}
-            >
-              {raw ? '可视化' : 'LaTeX'}
-            </button>
-          )}
-          <span className="we-finish-hint">按回车或点正文完成</span>
-          <button
-            type="button"
-            title="取消公式 (Esc)"
-            aria-label="取消公式"
-            disabled={busy}
-            onClick={() => close()}
-          >
-            <X />
-          </button>
-        </div>
-      </div>
+    <div
+      className="we-mode"
+      onPointerDownCapture={() => {
+        typingScript.current = false;
+        navigation.reset();
+        extension.current?.clear();
+      }}
+      onKeyDownCapture={keyDown}
+    >
       <div className="we-strip-slot" inert={busy || (!ready && !raw)}>
-        <Tools add={add} menu={menu} setMenu={setMenu} />
+        <Tools
+          add={add}
+          menu={menu}
+          setMenu={setMenu}
+          controls={
+            <div className="we-format" role="group" aria-label="公式输入模式">
+              <WordRibbonTip label="可视化输入数学符号">
+                <button
+                  type="button"
+                  aria-pressed={!raw && !textMode}
+                  disabled={!ready}
+                  onClick={() => {
+                    if (raw) switchMode();
+                    else {
+                      edit();
+                      if (field.current) field.current.mode = 'math';
+                    }
+                  }}
+                >
+                  Unicode
+                </button>
+              </WordRibbonTip>
+              <button type="button" aria-pressed={raw} onClick={() => !raw && switchMode()}>
+                LaTeX
+              </button>
+              <WordRibbonTip label="在公式中输入普通文字">
+                <button
+                  type="button"
+                  aria-pressed={!raw && textMode}
+                  disabled={raw || !ready}
+                  onClick={() => {
+                    const node = field.current;
+                    if (node) {
+                      edit();
+                      node.mode = node.mode === 'text' ? 'math' : 'text';
+                      setTextMode(node.mode === 'text');
+                    }
+                  }}
+                >
+                  文本
+                </button>
+              </WordRibbonTip>
+            </div>
+          }
+          convert={
+            <div className="we-conversion">
+              <h4>当前公式</h4>
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => (raw ? switchMode() : resumeInput())}
+              >
+                专业型{!raw && <Check />}
+              </button>
+              <button type="button" onClick={() => (raw ? resumeInput() : switchMode())}>
+                线性（LaTeX）{raw && <Check />}
+              </button>
+              <h4>公式字体</h4>
+              <div className="wr-font" role="group" aria-label="整条公式格式">
+                <WordFontSelect
+                  math
+                  id="font-family"
+                  title="公式字体"
+                  value={family}
+                  disabled={busy}
+                  onChange={(value) => {
+                    setFamily(value);
+                    resumeInput();
+                  }}
+                />
+              </div>
+
+              <button type="button" onClick={() => void finish()}>
+                完成公式
+              </button>
+              <button type="button" onClick={() => close()}>
+                取消公式
+              </button>
+            </div>
+          }
+        />
       </div>
       {createPortal(
         <div
           className="we-surface"
-          data-compact={!raw && !source && !error}
+          data-compact={emptyDraft}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) event.preventDefault();
           }}
@@ -733,14 +1828,34 @@ export default function WordEquation({
             // Focus can also move to the symbol gallery or LaTeX input. Only a
             // click on the document behind the field should commit the draft.
             if (event.target === event.currentTarget) {
-              void finish(undefined, { x: event.clientX, y: event.clientY });
+              if (context) {
+                setContext(null);
+                edit();
+                return;
+              }
+              void finish(undefined, {
+                x: event.clientX,
+                y: event.clientY,
+                destination: anchor?.cell
+                  ? cellClickAnchor(canvas, event.clientX, event.clientY)
+                  : undefined,
+              });
             }
           }}
         >
           <div
             ref={entry}
+            onCompositionStartCapture={() => {
+              composing.current = true;
+            }}
+            onCompositionEndCapture={() => {
+              if (raw) composing.current = false;
+            }}
             className="we-entry we-frame"
+            data-cell={!!anchor?.cell}
+            data-narrow={!!anchor?.cell && anchor.cell.getBoundingClientRect().width < 120}
             data-inline={inline}
+            data-center-new={centerNew}
             data-state={raw ? 'raw' : mode}
             data-show-original={showOriginal}
             data-custom-font={!!font}
@@ -757,9 +1872,11 @@ export default function WordEquation({
                     minWidth: frame && `min(${frame.width}px, 100% - ${left + 14}px)`,
                     minHeight: frame?.height ?? 32,
                     width: 'max-content',
-                    height: frame && unchanged ? frame.height : 'auto',
+                    height: frame && showOriginal ? frame.height : 'auto',
                     maxWidth: `calc(100% - ${left + 14}px)`,
-                    maxHeight: 'calc(100% - ' + top + 'px)',
+                    // previewEquation scrolls the page with the frame. Its
+                    // full height must be measurable near the bottom edge.
+                    maxHeight: 'calc(100% - 8px)',
                   }
                 : {
                     fontSize,
@@ -797,12 +1914,26 @@ export default function WordEquation({
                     <button type="button" onClick={switchMode}>
                       编辑 LaTeX
                     </button>
+                    <button type="button" onClick={() => void finish()}>
+                      完成公式
+                    </button>
+                    <button type="button" onClick={() => close()}>
+                      取消公式
+                    </button>
                   </div>
                 )}
               </>
             )}
             <div
               className="we-content"
+              onContextMenuCapture={(e) => {
+                const node = field.current;
+                if (!node || raw) return;
+                if (openContext(node, e.clientX, e.clientY)) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }
+              }}
               hidden={raw}
               onClick={() => {
                 if (selected) edit();
@@ -814,7 +1945,12 @@ export default function WordEquation({
             {raw && (
               <>
                 {preview && (
-                  <div className="we-preview" dangerouslySetInnerHTML={{ __html: preview.html }} />
+                  <div
+                    className="we-preview"
+                    dangerouslySetInnerHTML={{
+                      __html: preview.map((row) => row.html).join('<br>'),
+                    }}
+                  />
                 )}
                 <textarea
                   ref={textarea}
@@ -825,7 +1961,6 @@ export default function WordEquation({
                   placeholder="输入 LaTeX 公式"
                   onChange={(e) => {
                     setSource(e.target.value);
-                    setError('');
                   }}
                   onKeyDown={(event) => {
                     if (
@@ -845,12 +1980,18 @@ export default function WordEquation({
                 />
               </>
             )}
-            {(hint || (raw && !ready)) && (
-              <div className="we-hint" role="status">
-                {hint || '可视化输入未加载，可用 LaTeX 或上方模板'}
-              </div>
-            )}
           </div>
+          {context && <div aria-hidden="true" className="we-highlight" style={context.highlight} />}
+          {context && (
+            <WordEquationMenu
+              target={context}
+              apply={applyAction}
+              dismiss={() => {
+                setContext(null);
+                edit();
+              }}
+            />
+          )}
         </div>,
         canvas,
       )}

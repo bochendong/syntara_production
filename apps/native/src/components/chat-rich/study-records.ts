@@ -3,7 +3,13 @@ import { parseQuiz, quizQuestionText } from './chat-quiz';
 import type { splitSegments } from './chat-segments';
 
 type Segment = ReturnType<typeof splitSegments>[number];
-export type StudyInfo = { title: string; category: string; content: string };
+export type StudyInfo = {
+  title: string;
+  category: string;
+  content: string;
+  paper?: boolean;
+  points?: number;
+};
 
 // Export readable questions rather than the model's raw activity schema or hidden keys.
 export function describeStudy(segment: Segment): StudyInfo | null {
@@ -14,6 +20,17 @@ export function describeStudy(segment: Segment): StudyInfo | null {
       const { kind, title, category } = activity;
       try {
         const data = JSON.parse(segment.body);
+        if (kind === 'ink')
+          return {
+            category,
+            title,
+            paper: true,
+            content: data.question.trim(),
+            points:
+              Number.isInteger(data.points) && data.points > 0 && data.points <= 100
+                ? data.points
+                : undefined,
+          };
         const lines = [data.question, data.problem, data.code, data.text, data.expression].filter(
           (s) => typeof s === 'string',
         );

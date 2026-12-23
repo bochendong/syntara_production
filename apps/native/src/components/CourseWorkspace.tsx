@@ -5021,7 +5021,7 @@ export function CourseWorkspace({
   const send = useCallback(
     async (event?: FormEvent, turn?: InteractionTurn) => {
       event?.preventDefault();
-      const images = turn ? (turn.image ? [turn.image] : []) : pendingImages;
+      const images = turn ? (turn.answerImages ?? (turn.image ? [turn.image] : [])) : pendingImages;
       const attachedFiles = turn ? [] : pendingFiles;
       const interaction = turn?.practice ? undefined : interactionLog.read();
       const text =
@@ -5104,7 +5104,7 @@ export function CourseWorkspace({
           wordScope,
           conversationId,
           turn ? [] : pendingAttachments,
-          turn?.image,
+          turn?.answerImages ?? turn?.image,
         ).catch(() => setNotice('消息已保存，本机空间不足或无法写入临时文件。'));
         void pushConversation(repository, {
           id: conversationId,
@@ -5123,7 +5123,7 @@ export function CourseWorkspace({
         const compact = compactHistory(messages, userMessage);
         // 这一轮没附东西时，沿用这段对话最近 6 条消息内发过的附件；这一轮有附件就换成新的。
         const recentAttachments = recentAttachmentsRef.current;
-        if (turn?.image) recentAttachments.delete(conversationId);
+        if (turn?.image || turn?.answerImages?.length) recentAttachments.delete(conversationId);
         else if (images.length || attachedFiles.length) {
           recentAttachments.set(conversationId, {
             images,
@@ -5508,6 +5508,14 @@ export function CourseWorkspace({
     onSource: openWorkspaceSource,
     visible: preview.practice,
     open: preview.showPractice,
+    submitPaper:
+      !busy && !preparingAttachments && chatAvailable
+        ? (prompt, answerImages) => {
+            if (compactLayout) preview.hide();
+            else preview.setExpanded(false);
+            void send(undefined, { prompt, answerImages });
+          }
+        : undefined,
     onPractice:
       currentSource && !busy && !preview.dirty.has(currentSource.id)
         ? (type) => {
@@ -5520,6 +5528,9 @@ export function CourseWorkspace({
                 currentSource.name +
                 '》的内容，在聊天中生成' +
                 type +
+                (type === '5 道手写练习题'
+                  ? '，每道题都用独立的手写答题活动，整组练习使用同一个主题标题'
+                  : '') +
                 '，在开头注明工作空间来源。请用原创练习，不要直接透露答案。',
             });
           }
@@ -6360,6 +6371,10 @@ export function CourseWorkspace({
                         {message.id.startsWith('stream-') && !message.text ? null : (
                           <ChatInteraction.Provider
                             value={{
+                              messageId:
+                                message.role === 'assistant' && !message.id.startsWith('stream-')
+                                  ? message.id
+                                  : undefined,
                               report: interactionLog.report,
                               ask:
                                 !busy && message.role === 'assistant'
@@ -6442,6 +6457,7 @@ export function CourseWorkspace({
                 {openPractice && (
                   <ChatInteraction.Provider
                     value={{
+                      messageId: openPractice.id,
                       report: (summary) =>
                         interactionLog.report(summary + '\n归档练习：' + openPractice.context),
                       ask: busy

@@ -5,9 +5,8 @@ const jiti = createJiti(import.meta.url);
 const { activitySchema, publicBook } = await jiti.import('../../lib/teaching-activity.ts');
 const { trainGraph, paperRequest, proposeActivity } = await jiti.import('../../lib/paper-plan.ts');
 const { slopes } = await jiti.import('../../apps/native/src/data/teaching.ts');
-const { hits, inkPoint, inkFrames, readingKey, courseInkPrefix } = await jiti.import(
-  '../../apps/native/src/data/paper-ink.ts',
-);
+const { hits, inkPoint, inkFrames, readingKey, courseInkPrefix, insertNotePage, paperSheets } =
+  await jiti.import('../../apps/native/src/data/paper-ink.ts');
 
 const base = {
   operation: 'train',
@@ -233,4 +232,26 @@ test('reading moves whole groups to a short tail and respects explicit breaks', 
   units[3].page = true;
   assert.deepEqual([...readerBreaks(units, 850)], [0, 3, 4]);
   assert.deepEqual([...readerBreaks([row(400, true), row(200, false, true)], 850)], [0, 1]);
+});
+
+test('blank sheets keep the original ink anchors across middle and end insertions', () => {
+  const first = insertNotePage([], 2, undefined, 'a');
+  const second = insertNotePage(first, 2, 'a', 'b');
+  const end = insertNotePage(second, 3, undefined, 'c');
+  const middle = insertNotePage(end, 2, 'a', 'd');
+  assert.deepEqual(first, [{ source: 2, id: 'a' }]);
+  assert.deepEqual(paperSheets(3, JSON.parse(JSON.stringify(middle))), [
+    { source: 1, id: '' },
+    { source: 2, id: '' },
+    { source: 2, id: 'a' },
+    { source: 2, id: 'd' },
+    { source: 2, id: 'b' },
+    { source: 3, id: '' },
+    { source: 3, id: 'c' },
+  ]);
+  assert.deepEqual(paperSheets(1, middle), [{ source: 1, id: '' }]);
+  assert.deepEqual(paperSheets(2, []), [
+    { source: 1, id: '' },
+    { source: 2, id: '' },
+  ]);
 });

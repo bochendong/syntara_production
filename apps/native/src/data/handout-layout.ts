@@ -8,7 +8,6 @@ export const handoutPage = {
   top: 1500,
   bottom: 1500,
 };
-export const handoutFont = 'Microsoft YaHei';
 export const bodyLine = 516;
 export const codeLine = 270;
 

@@ -254,3 +254,31 @@
   border: 0;
   cursor: pointer;
 }
+.study-item button.study-paper-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: white;
+  border: 1px solid #dfe5ec;
+  border-radius: 12px;
+  color: #205bb8;
+  font: 500 14px/1.55 system-ui;
+  cursor: pointer;
+  text-align: left;
+  margin: 8px 0;
+}
+.study-item .study-paper-link:hover {
+  background: #f5f8ff;
+}
+.study-paper-link span {
+  flex: 1;
+  color: #172131;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.study-paper-link svg,
+.study-paper-link small {
+  flex: none;
+}

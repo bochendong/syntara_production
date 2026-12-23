@@ -138,6 +138,18 @@ export function CoursePreview({
                   readOnly={tab.id.startsWith('handout:') && !files.canManageHandouts}
                   syncLabel={fileLabels?.get(tab.id)}
                   initialFolder={tab.initialFolder}
+                  {...(tab.kind === 'doc'
+                    ? {
+                        onOpenDocx: (file: File) =>
+                          preview.show({
+                            kind: 'doc',
+                            id: crypto.randomUUID(),
+                            file,
+                            name: file.name,
+                            initialFolder: tab.initialFolder,
+                          }),
+                      }
+                    : {})}
                   onSaved={preview.navigate}
                   onBrowse={browse}
                   courseTitle={currentCourse.name}

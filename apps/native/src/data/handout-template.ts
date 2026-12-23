@@ -1,9 +1,9 @@
+import { wordFont as handoutFont } from './word-defaults';
 import type JSZip from 'jszip';
 import { formatEquationRuns } from '../components/word-equation-edit';
 import {
   bodyLine,
   codeLine,
-  handoutFont,
   handoutPage,
   handoutRole,
   planHandout,

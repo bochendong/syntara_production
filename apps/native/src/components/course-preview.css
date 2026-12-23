@@ -303,6 +303,20 @@
   padding: 0 9px;
   border-bottom: var(--cp-line);
 }
+/* All expanded views share one bottom tab bar, including documents opened directly. */
+.course-preview[data-expanded] > .cp-tabs {
+  order: 1;
+  border-top: var(--cp-line);
+  border-bottom: 0;
+}
+
+/* The dev server overlays a fixed environment badge in the bottom right. */
+@media (min-width: 720px) {
+  body:has(> aside[aria-label='本地预览环境']) .course-preview[data-expanded] > .cp-tabs {
+    padding-right: 162px;
+  }
+}
+
 .cp-tabs button,
 .cp-chapters button {
   width: 30px;
