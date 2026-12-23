@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { sheetStarts } from '../../apps/native/src/components/word-paste-pagination.ts';
 import assert from 'node:assert/strict';
 import {
   capturePaste,
@@ -217,4 +218,52 @@ test('Word HTML puts literal space flags after script and style, but OMML requir
   const expected = '<m:r><m:rPr><m:lit/>' + style + '</m:rPr><m:t> </m:t></m:r>';
   assert.equal(officeMathRuns('<m:r><m:rPr>' + style + '<m:lit/></m:rPr> </m:r>'), expected);
   assert.equal(officeMathRuns(expected), expected);
+});
+
+test('Word RTF extracts nested body pictures once even with a large alternate rendering', () => {
+  const image = String.raw`{\pict{\*\picprop{\sp{\sn shapeType}{\sv 75}}}\picw42\pngblip\bliptag255{\*\blipuid ABCD}89504E470D0A1A0A00}`;
+  const rtf = String.raw`{\rtf1{\headerl${image}}{\footerr${image}}{\*\shppict${image}}{\nonshppict${image}}}`;
+  assert.deepEqual(embeddedPictures(rtf), ['data:image/png;base64,iVBORw0KGgoA']);
+  assert.deepEqual(
+    embeddedPictures(rtf.replace('nonshppict', 'nonshppict ' + '0'.repeat(21 * 1024 * 1024))),
+    embeddedPictures(rtf),
+  );
+  assert.deepEqual(embeddedPictures(rtf.slice(0, -1)), []);
+  assert.deepEqual(embeddedPictures(image.replace('0D0A1A0A', '00000000')), []);
+});
+
+test('pictures between text and math retain the correct asset even in a table', () => {
+  const pic = { kind: 'image', assetId: 'office-0', widthPx: 150, heightPx: 84 };
+  const block = cells('图TOKEN1Z和TOKEN0Z');
+  restoreMath({ version: 'v2.1', blocks: [block] }, ['sum', pic], 'TOKEN');
+  const p = block.rows[0].cells[0].blocks[0];
+  assert.deepEqual(
+    p.inlines.map((i) => i.text ?? i.omml ?? i),
+    ['图', pic, '和', 'sum'],
+  );
+  assert.deepEqual(
+    p.runs.map((i) => i.text),
+    ['图', '和'],
+  );
+});
+
+test('infer only padded sheets and never duplicate manual page starts', () => {
+  const lines = Array.from({ length: 60 }, (_, i) => ({
+    height: 31,
+    empty: i % 20 >= 10,
+    heading: i % 20 === 0,
+    manual: false,
+    reserve: 0,
+  }));
+  assert.deepEqual(sheetStarts(lines, 640), [20, 40]);
+  assert.deepEqual(
+    sheetStarts(
+      lines.map((l) => ({ ...l, empty: false })),
+      640,
+    ),
+    [],
+  );
+  lines[20].manual = true;
+  assert.deepEqual(sheetStarts(lines, 640), [40]);
+  assert.deepEqual(sheetStarts(lines.slice(0, 20), 640), []);
 });

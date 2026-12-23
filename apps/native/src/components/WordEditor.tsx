@@ -1,3 +1,4 @@
+import { officePage, officeDocument } from './word-paste-document';
 import {
   browserPasteKey,
   pairedLayout,
@@ -1075,7 +1076,17 @@ export function DocumentEditor(
               if (source.text.trim() || !images.length) return setNotice(useFile);
               source.html = images.map(() => '<p><img></p>').join('');
             }
-            const pasted = await parseWordPaste(doc, source).catch((error) => {
+            const page =
+              blankTarget &&
+              blank &&
+              target?.start.kind === 'text' &&
+              target.start.offset === 0 &&
+              source.html.length <= maxBytes &&
+              /urn:schemas-microsoft-com|mso-style-name/i.test(source.html) &&
+              (source.html.match(/<p\b/gi)?.length ?? 0) >= 3
+                ? officePage(source.html)
+                : undefined;
+            const pasted = await parseWordPaste(doc, source, !!page).catch((error) => {
               if (!request || !unchanged()) throw error;
               setBrowserPaste({ ...request, revision, message: '这次粘贴的格式无法完整读取' });
             });
@@ -1089,6 +1100,48 @@ export function DocumentEditor(
               );
             }
             if (!unchanged()) return setNotice('选区已变化，请重新粘贴。');
+            if (page && blank && fragment.blocks.length > 1) {
+              const { blocks } = await doc.extract({});
+              if (
+                blocks.length === 1 &&
+                !blocks[0].text &&
+                !blocks[0].tableContext &&
+                target?.start.kind === 'text' &&
+                blocks[0].nodeId === target.start.blockId
+              ) {
+                const assembled = await officeDocument(
+                  blank,
+                  page,
+                  fragment,
+                  pasted.backgrounds,
+                ).catch(() => undefined);
+                if (assembled) {
+                  const display = await prepareWordFile(
+                    assembled,
+                    (xml) => prepareCellMath(xml, measureCellMath),
+                    useBundledWordFonts,
+                  );
+                  if (!unchanged() || inkSnapshot.current?.marks.length)
+                    return setNotice('选区已变化，请重新粘贴。');
+                  mountSelection(
+                    { original: display, display, hints: new Map(), incomplete: false },
+                    true,
+                  );
+                  if (missingImages || boxes) {
+                    const message = [
+                      missingImages && missingImages + ' 张图片未随复制传入',
+                      boxes && '文本框已转为正文',
+                    ]
+                      .filter(Boolean)
+                      .join('，');
+                    if (request && missingImages)
+                      setBrowserPaste({ ...request, revision: version.current, message });
+                    else setNotice(message);
+                  }
+                  return;
+                }
+              }
+            }
             if (range)
               await pasteCells(instance, root, fragment, mode === 'merge', guard, unchanged);
             else {

@@ -19,28 +19,72 @@ export function isNativeFragment(types: readonly string[]) {
 
 // Word's HTML often contains file:///... links. Only use accompanying bytes,
 // never access a local path or fetch a URL from a pasted document.
+// A Word selection includes separate header, footer and fallback renderings.
+// Walk groups before decoding: even a single inline PNG can have nested
+// picprop / blipuid groups and a second WMF rendition in nonshppict.
 export function embeddedPictures(rtf: string) {
   const result: string[] = [];
-  if (rtf.length > maxBytes * 2 || /\\bin\d/.test(rtf)) return result;
-  for (const match of rtf.matchAll(/\{\\pict\b((?:[^{}]|\{[^{}]*\})*)\}/gi)) {
-    const body = match[1].replace(/\{[^{}]*\}/g, ' ');
-    const mime = /\\pngblip\b/i.test(body) ? 'png' : /\\jpegblip\b/i.test(body) ? 'jpeg' : null;
-    if (!mime) continue;
-    const magic = mime === 'png' ? '89504e470d0a1a0a' : 'ffd8ff';
-    const data = body.replace(/\s/g, '');
-    const start = data.toLowerCase().indexOf(magic);
-    if (start < 0) continue;
-    const hex = data.slice(start);
-    if (hex.length % 2 || /[^a-f0-9]/i.test(hex)) continue;
-    const bytes = new Uint8Array(hex.length / 2);
-    for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-    let binary = '';
-    for (let i = 0; i < bytes.length; i += 8192)
-      binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    result.push('data:image/' + mime + ';base64,' + btoa(binary));
-    if (result.length > 16) throw Error(useFile);
+  // Hex encoding doubles the payload. Word also includes alternate images
+  // and equation previews, so bound decoded media separately.
+  if (!rtf || rtf.length > maxBytes * 6 || /\\bin-?\d/i.test(rtf)) return result;
+  const stack: number[] = [];
+  let ignore = 0;
+  let picture = 0;
+  let head = '';
+  let start = 0;
+  let total = 0;
+  for (const match of rtf.matchAll(/\\[{}\\]|[{}]/g)) {
+    const pos = match.index;
+    if (match[0] === '{') {
+      if (stack.length >= 256) return [];
+      stack.push(pos);
+      if (ignore) continue;
+      const group = rtf.slice(pos + 1, pos + 64);
+      if (
+        /^\s*(?:\\\*\s*)?\\(?:header[flr]?|footer[flr]?|nonshppict|shprslt|object|footnote|annotation|deleted)\b/i.test(
+          group,
+        )
+      ) {
+        ignore = stack.length;
+      } else if (!picture && /^\\pict\b/i.test(group)) {
+        picture = stack.length;
+        start = pos + 6;
+        head = '';
+      }
+      if (picture && stack.length === picture + 1) {
+        if (pos - start > 65536 || head.length > 65536) return [];
+        head += rtf.slice(start, pos) + ' ';
+      }
+    } else if (match[0] === '}') {
+      if (!stack.length) return [];
+      if (stack.length === ignore) ignore = 0;
+      if (picture && stack.length === picture + 1) start = pos + 1;
+      if (stack.length === picture) {
+        picture = 0;
+        const body = head + rtf.slice(start, pos);
+        const mime = /\\pngblip\b/i.test(body) ? 'png' : /\\jpegblip\b/i.test(body) ? 'jpeg' : null;
+        if (mime) {
+          const signature = mime === 'png' ? /89504e47\s*0d0a1a0a/i : /ffd8ff/i;
+          const offset = body.search(signature);
+          if (offset < 0) return [];
+          const hex = body.slice(offset).replace(/\s/g, '');
+          if (hex.length % 2 || /[^a-f0-9]/i.test(hex)) return [];
+          total += hex.length / 2;
+          if (total > maxBytes || result.length >= 16) throw Error(useFile);
+          let binary = '';
+          for (let i = 0; i < hex.length; i += 16384) {
+            const bytes = new Uint8Array(Math.min(8192, (hex.length - i) / 2));
+            for (let j = 0; j < bytes.length; j++)
+              bytes[j] = parseInt(hex.slice(i + 2 * j, i + 2 * j + 2), 16);
+            binary += String.fromCharCode(...bytes);
+          }
+          result.push('data:image/' + mime + ';base64,' + btoa(binary));
+        }
+      }
+      stack.pop();
+    }
   }
-  return result;
+  return stack.length ? [] : result;
 }
 // Resolve the whole rectangle before clearing a single cell. A merged or
 // oversized source must never be silently tiled over a smaller destination.
@@ -76,7 +120,12 @@ function paragraphs(blocks: readonly Block[]) {
   );
 }
 
-export function restoreMath(fragment: Fragment, equations: readonly string[], token: string) {
+export type PictureInline = Extract<Inline, { kind: 'image' }>;
+export function restoreMath(
+  fragment: Fragment,
+  equations: readonly (string | PictureInline)[],
+  token: string,
+) {
   if (!equations.length) return fragment;
   const match = new RegExp(token + '(\\d+)Z', 'g');
   let inserted = 0;
@@ -89,7 +138,9 @@ export function restoreMath(fragment: Fragment, equations: readonly string[], to
       let at = 0;
       for (const m of entry.text.matchAll(match)) {
         if (m.index > at) parts.push({ ...entry, text: entry.text.slice(at, m.index) });
-        parts.push({ kind: 'math', omml: equations[Number(m[1])] });
+        const value = equations[Number(m[1])];
+        if (value === undefined) throw Error(useFile);
+        parts.push(typeof value === 'string' ? { kind: 'math', omml: value } : value);
         inserted++;
         at = m.index + m[0].length;
       }

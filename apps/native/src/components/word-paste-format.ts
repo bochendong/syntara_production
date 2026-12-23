@@ -75,8 +75,16 @@ export function paragraphXml(p: HTMLElement, heading: number) {
   if (/^(left|right|center|justify)$/.test(align))
     tags.push('<w:jc w:val="' + (align === 'justify' ? 'both' : align) + '"/>');
   if (heading) tags.push('<w:outlineLvl w:val="' + (heading - 1) + '"/>');
-  const size = points(s.fontSize);
-  if (size && size > 0) tags.push('<w:rPr><w:sz w:val="' + Math.round(size * 2) + '"/></w:rPr>');
+  // The paragraph mark controls the entire height of a blank Word line.
+  const mark = p.lastElementChild?.closest('span')?.style;
+  const face = (mark?.fontFamily || s.fontFamily || '').split(',')[0].replace(/["']/g, '').trim();
+  const size = points(mark?.fontSize || s.fontSize);
+  if (size && size > 0) {
+    const fonts = /^[\p{L}\p{N} ._-]{1,64}$/u.test(face)
+      ? '<w:rFonts w:ascii="' + face + '" w:hAnsi="' + face + '"/>'
+      : '';
+    tags.push('<w:rPr>' + fonts + '<w:sz w:val="' + Math.round(size * 2) + '"/></w:rPr>');
+  }
   return '<w:pPr>' + tags.join('') + '</w:pPr>';
 }
 

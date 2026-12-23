@@ -7,6 +7,8 @@ import {
   maxBytes,
   useFile,
   type Doc,
+  type Fragment,
+  type PictureInline,
   type Source,
 } from './word-paste-data';
 import { mml2omml } from 'mathml2omml';
@@ -134,7 +136,10 @@ function applyOfficeStyles(body: DocumentFragment) {
 
 // HTML has no floating Word text boxes. Keep their paragraphs editable,
 // and only replace an image when the clipboard carries its actual bytes.
-function inlineOfficeObjects(body: DocumentFragment) {
+function inlineOfficeObjects(
+  body: DocumentFragment,
+  floating: Map<HTMLImageElement, { left: number; top: number }>,
+) {
   const alternatives = new Map<string, HTMLImageElement>();
   for (const img of body.querySelectorAll('img')) {
     for (const id of img.getAttribute('v:shapes')?.split(/\s+/) ?? []) alternatives.set(id, img);
@@ -173,16 +178,26 @@ function inlineOfficeObjects(body: DocumentFragment) {
       if (value && /^\d+(?:\.\d+)?(?:pt|px)$/.test(value))
         img[dim] = Math.max(1, Math.round(parseFloat(value) * (value.endsWith('pt') ? 4 / 3 : 1)));
     }
+    if (
+      shape?.style.position === 'absolute' &&
+      Number(shape.style.zIndex) < 0 &&
+      shape.style.marginLeft.endsWith('pt') &&
+      shape.style.marginTop.endsWith('pt')
+    ) {
+      const left = parseFloat(shape.style.marginLeft);
+      const top = parseFloat(shape.style.marginTop);
+      if (Math.abs(left) <= 1584 && Math.abs(top) <= 1584) floating.set(img, { left, top });
+    }
     (shape ?? item).replaceWith(img);
   }
   return boxes;
 }
 
-export async function parseWordPaste(doc: Doc, source: Source) {
+export async function parseWordPaste(doc: Doc, source: Source, paper = false) {
   const { html, rtf, text, images } = source;
   if (html.length > maxBytes || images.reduce((n, i) => n + i.size, 0) > maxBytes)
     throw Error(useFile);
-  const equations: string[] = [];
+  const equations: (string | PictureInline)[] = [];
   const token = 'SYN' + crypto.randomUUID().replaceAll('-', '') + 'M';
   function placeholder(xml: string) {
     return token + (equations.push(mathXml(xml)) - 1) + 'Z';
@@ -199,7 +214,9 @@ export async function parseWordPaste(doc: Doc, source: Source) {
     el.remove();
   applyOfficeStyles(body);
   for (const el of body.querySelectorAll('style')) el.remove();
-  const boxes = inlineOfficeObjects(body);
+  const floating = new Map<HTMLImageElement, { left: number; top: number }>();
+  const backgrounds = new Map<string, { left: number; top: number }>();
+  const boxes = inlineOfficeObjects(body, floating);
   let missingImages = 0;
   if (body.querySelector('table table,object,embed,iframe,m\\:omath,math,svg'))
     throw Error(useFile);
@@ -211,7 +228,7 @@ export async function parseWordPaste(doc: Doc, source: Source) {
       const marker = p.querySelector(
         'span[style*="mso-list:Ignore" i],span[style*="mso-list: Ignore" i]',
       );
-      if (!marker) continue;
+      if (!marker || paper) continue;
       const label = marker.textContent.trim();
       const ordered = /^\d+[.)、]/.test(label);
       if (!ordered && !/^[·•▪●○\-]$/.test(label)) continue;
@@ -269,6 +286,31 @@ export async function parseWordPaste(doc: Doc, source: Source) {
           );
     }
   }
+  // Transfer large Office pictures as binary assets. Embedding megabytes
+  // of base64 in HTML exceeds the HTML converter's separate source limit.
+  const assets: NonNullable<Fragment['assets']>[number][] = [];
+  let byteCount = 0;
+  if (/urn:schemas-microsoft-com|mso-|Microsoft Word/i.test(html)) {
+    for (const img of imgs) {
+      if (!body.contains(img) || !img.width || !img.height) continue;
+      const uri = img.getAttribute('src') ?? '';
+      const mime = /^data:image\/(png|jpeg);base64,/i.exec(uri);
+      if (!mime) continue;
+      const binary = atob(uri.slice(mime[0].length));
+      byteCount += binary.length;
+      if (byteCount > maxBytes) throw Error(useFile);
+      const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+      const png = mime[1].toLowerCase() === 'png';
+      if (png ? !binary.startsWith('\x89PNG\r\n\x1a\n') : !binary.startsWith('\xff\xd8\xff'))
+        throw Error(useFile);
+      const assetId = 'office-' + assets.length;
+      assets.push({ id: assetId, bytes, mimeType: png ? 'image/png' : 'image/jpeg' });
+      const anchor = floating.get(img);
+      if (anchor) backgrounds.set(assetId, anchor);
+      equations.push({ kind: 'image', assetId, widthPx: img.width, heightPx: img.height });
+      img.replaceWith(token + (equations.length - 1) + 'Z');
+    }
+  }
   const applyParagraphs = /urn:schemas-microsoft-com|mso-style-name|Microsoft Word/i.test(html)
     ? prepareOfficeParagraphs(body, token)
     : undefined;
@@ -285,7 +327,9 @@ export async function parseWordPaste(doc: Doc, source: Source) {
   )
     throw Error(useFile);
   applyParagraphs?.(fragment);
-  return { fragment: restoreMath(fragment, equations, token), missingImages, boxes };
+  const restored = restoreMath(fragment, equations, token);
+  if (assets.length) restored.assets = [...(restored.assets ?? []), ...assets];
+  return { fragment: restored, missingImages, boxes, backgrounds };
 }
 
 export async function readPasteData(mode: PasteMode) {
