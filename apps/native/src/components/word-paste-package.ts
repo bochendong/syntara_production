@@ -12,6 +12,7 @@ export function macWordPaste() {
 // Accept only a bounded, non-macro DOCX. Never dereference clipboard URLs.
 export async function selectionFile(plain: string, attachment?: File) {
   if (!attachment && (!macWordPaste() || !plain)) return;
+  if (attachment && attachment.size > maxBytes) return;
   const bytes = attachment
     ? await attachment.arrayBuffer()
     : await invoke<ArrayBuffer>('word_paste_package', { plain });
@@ -27,8 +28,9 @@ export async function selectionFile(plain: string, attachment?: File) {
   if (!types?.includes('wordprocessingml.document.main+xml') || /macroEnabled/i.test(types)) return;
   const xml = await zip.file('word/document.xml')?.async('string');
   if (!xml || xml.length > maxBytes || /<w:(?:altChunk|object)\b/.test(xml)) return;
-  // Leave ordinary text to the cursor-aware inline clipboard path.
+  // Only native text selections should fall through to the inline clipboard.
   if (
+    !attachment &&
     !/<w:(?:drawing|pict|tbl|txbxContent|pageBreakBefore)\b|<w:br\b[^>]*w:type="page"|<m:oMath\b/.test(
       xml,
     ) &&

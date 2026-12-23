@@ -22,8 +22,8 @@ export function isNativeFragment(types: readonly string[]) {
 export function embeddedPictures(rtf: string) {
   const result: string[] = [];
   if (rtf.length > maxBytes * 2 || /\\bin\d/.test(rtf)) return result;
-  for (const match of rtf.matchAll(/\{\\pict\b([^{}]*)\}/gi)) {
-    const body = match[1];
+  for (const match of rtf.matchAll(/\{\\pict\b((?:[^{}]|\{[^{}]*\})*)\}/gi)) {
+    const body = match[1].replace(/\{[^{}]*\}/g, ' ');
     const mime = /\\pngblip\b/i.test(body) ? 'png' : /\\jpegblip\b/i.test(body) ? 'jpeg' : null;
     if (!mime) continue;
     const magic = mime === 'png' ? '89504e470d0a1a0a' : 'ffd8ff';
@@ -125,11 +125,39 @@ export function matchesWordBody(plain: string, body: string) {
   return pos === b.length;
 }
 
-export function missingWordObjects(html: string) {
-  // Word emits VML inside comments. Dropping the comments without a byte
-  // source can silently remove an entire cover.
+// Word sends native equations followed by an !msEquation picture (often
+// an inaccessible .emz). Only discard that alternative after retaining OMML.
+export function wordMarkup(html: string) {
   return (
-    /<v:textbox\b/i.test(html) ||
-    (/<v:imagedata\b/i.test(html) && !/<img\b/i.test(html) && !/<m:oMath\b/i.test(html))
+    html
+      .replace(
+        /<!--\[if ([^\]]+)\]>([\s\S]*?)<!\[endif\]-->/gi,
+        (_, condition: string, part: string) =>
+          /<m:oMath\b|<v:(?:textbox|imagedata)\b/i.test(part) ||
+          /!supportLists|!vml/i.test(condition)
+            ? part
+            : '',
+      )
+      .replace(
+        /(<\/m:oMath(?:Para)?>)\s*(?:<!--)?<!?\[if !msEquation\]>(?:[\s\S]*?)<!\[endif\](?:--)?\s*>/gi,
+        '$1',
+      )
+      // The !mso table inside a textbox is a display wrapper, not a nested table.
+      .replace(/<v:textbox\b[^>]*>[\s\S]*?<\/v:textbox>/gi, (box) =>
+        box.replace(/<!\[if !mso\]>[\s\S]*?<!\[endif\]>/gi, ''),
+      )
   );
+}
+
+// Office HTML wraps math runs in HTML font spans and can put their text
+// directly in m:r. Preserve the run properties and real structured OMML.
+export function officeMathRuns(xml: string) {
+  return xml
+    .replace(/<\/?(?:span|i|b|u|font|em|strong)\b[^>]*>/gi, '')
+    .replace(/&nbsp;/gi, '&#160;')
+    .replace(/(<m:r(?:\s[^>]*)?>)([\s\S]*?)<\/m:r>/gi, (_, start: string, body: string) => {
+      const parts = /^(\s*<m:rPr\b[^>]*>[\s\S]*?<\/m:rPr>)?([^<]+)$/i.exec(body);
+      if (!parts) return start + body + '</m:r>';
+      return start + (parts[1] ?? '') + '<m:t>' + parts[2] + '</m:t></m:r>';
+    });
 }

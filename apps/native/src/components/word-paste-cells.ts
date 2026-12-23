@@ -1,10 +1,7 @@
-import { cellPayloads } from './word-paste-data';
+import { cellPayloads, type Fragment } from './word-paste-data';
 import type { SuperDocInstance } from '@superdoc/react';
-import type { parseWordPaste } from './word-clipboard';
 import { cellGroup, currentTable, focusCell } from './word-table';
 import { clearCellRange } from './word-table-selection';
-
-type Fragment = Awaited<ReturnType<typeof parseWordPaste>>;
 
 export async function pasteCells(
   instance: SuperDocInstance,

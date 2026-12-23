@@ -1,5 +1,7 @@
 import {
   restoreMath,
+  wordMarkup,
+  officeMathRuns,
   embeddedPictures,
   maxBytes,
   useFile,
@@ -51,7 +53,7 @@ function mathXml(source: string) {
   if (source.length > 250000) throw Error(useFile);
   const xml = /^<math\b/i.test(source)
     ? fromMathML(source)
-    : source.replace(
+    : officeMathRuns(source).replace(
         /(<\/?[mw]:)(\w+)/gi,
         (_, prefix: string, tag: string) => prefix + (mixedCase.get(tag.toLowerCase()) ?? tag),
       );
@@ -123,6 +125,52 @@ function applyOfficeStyles(body: DocumentFragment) {
   }
 }
 
+// HTML has no floating Word text boxes. Keep their paragraphs editable,
+// and only replace an image when the clipboard carries its actual bytes.
+function inlineOfficeObjects(body: DocumentFragment) {
+  const alternatives = new Map<string, HTMLImageElement>();
+  for (const img of body.querySelectorAll('img')) {
+    for (const id of img.getAttribute('v:shapes')?.split(/\s+/) ?? []) alternatives.set(id, img);
+  }
+  let boxes = 0;
+  for (const box of body.querySelectorAll('v\\:textbox')) {
+    const shape = box.closest('v\\:shape') ?? box;
+    const fallback = alternatives.get(shape.id);
+    if (!box.textContent.trim() && fallback) {
+      shape.remove();
+      continue;
+    }
+    fallback?.remove();
+    // A cover's white text otherwise vanishes on the blank page.
+    for (const el of box.querySelectorAll<HTMLElement>('[style]')) {
+      if (/^(white|rgb\(255, 255, 255\))$/i.test(el.style.color)) el.style.color = '#202124';
+    }
+    const group = body.ownerDocument.createElement('div');
+    group.append(...box.childNodes);
+    shape.replaceWith(group);
+    boxes++;
+  }
+  for (const item of body.querySelectorAll('v\\:imagedata')) {
+    const shape = item.closest<HTMLElement>('v\\:shape');
+    const fallback = shape && alternatives.get(shape.id);
+    const src = item.getAttribute('src') ?? '';
+    if (fallback) {
+      if (/^data:image\/(?:png|jpeg);base64,/i.test(src)) fallback.setAttribute('src', src);
+      shape.remove();
+      continue;
+    }
+    const img = body.ownerDocument.createElement('img');
+    img.setAttribute('src', src);
+    for (const dim of ['width', 'height'] as const) {
+      const value = shape?.style[dim];
+      if (value && /^\d+(?:\.\d+)?(?:pt|px)$/.test(value))
+        img[dim] = Math.max(1, Math.round(parseFloat(value) * (value.endsWith('pt') ? 4 / 3 : 1)));
+    }
+    (shape ?? item).replaceWith(img);
+  }
+  return boxes;
+}
+
 export async function parseWordPaste(doc: Doc, source: Source) {
   const { html, rtf, text, images } = source;
   if (html.length > maxBytes || images.reduce((n, i) => n + i.size, 0) > maxBytes)
@@ -135,24 +183,20 @@ export async function parseWordPaste(doc: Doc, source: Source) {
   const template = document.createElement('template');
   // Keep resources inert. Word puts native OMML and its image fallback in
   // separate conditional branches. Only retain the fallback without OMML.
-  const markup = html
-    .replace(
-      /<!--\[if ([^\]]+)\]>([\s\S]*?)<!\[endif\]-->/gi,
-      (_, condition: string, part: string) =>
-        /<m:oMath\b/i.test(part) || /!supportLists|!vml/i.test(condition) ? part : '',
-    )
-    .replace(
-      /(<\/m:oMath(?:Para)?>)\s*(?:<!--)?<!?\[if !msEquation\]>(?:[\s\S]*?)<!\[endif\](?:--)?\s*>/gi,
-      '$1',
-    )
+  const markup = wordMarkup(html)
     .replace(/<m:oMath\b[^]*?<\/m:oMath>|<math\b[^]*?<\/math>/gi, placeholder)
     .replace(/<\/?m:oMathPara\b[^>]*>/gi, '');
   template.innerHTML = markup;
   const body = template.content;
+  for (const el of body.querySelectorAll('script,link,meta,title,base,source,xml,v\\:shapetype'))
+    el.remove();
+  applyOfficeStyles(body);
+  for (const el of body.querySelectorAll('style')) el.remove();
+  const boxes = inlineOfficeObjects(body);
+  let missingImages = 0;
   if (body.querySelector('table table,object,embed,iframe,m\\:omath,math,svg'))
     throw Error(useFile);
-  applyOfficeStyles(body);
-  for (const el of body.querySelectorAll('script,style,link,meta,title,base,source')) el.remove();
+
   let previousList: { id: string; list: HTMLElement; next: number } | undefined;
   for (const p of body.querySelectorAll('p')) {
     if (/mso-list:\s*\w+\s+level/i.test(p.getAttribute('style') ?? '')) {
@@ -203,12 +247,19 @@ export async function parseWordPaste(doc: Doc, source: Source) {
     if (missing.length) {
       const bytes = embeddedPictures(rtf);
       const files = images.filter((i) => /^image\/(png|jpeg)$/.test(i.type));
-      if (bytes.length !== missing.length && files.length !== missing.length) throw Error(useFile);
-      for (const [i, img] of missing.entries())
-        img.setAttribute(
-          'src',
-          bytes.length === missing.length ? bytes[i] : await imageData(files[i]),
-        );
+      if (bytes.length !== missing.length && files.length !== missing.length) {
+        // Partial image arrays have no reliable positional correspondence.
+        if (!/urn:schemas-microsoft-com|mso-|Microsoft Word|<v:(?:imagedata|textbox)\b/i.test(html))
+          throw Error(useFile);
+        missingImages = missing.length;
+        for (const [i, img] of missing.entries())
+          img.replaceWith('〔图片 ' + (i + 1) + ' 未传入〕');
+      } else
+        for (const [i, img] of missing.entries())
+          img.setAttribute(
+            'src',
+            bytes.length === missing.length ? bytes[i] : await imageData(files[i]),
+          );
     }
   }
   const parsed = await doc.clipboard.parse(
@@ -223,7 +274,7 @@ export async function parseWordPaste(doc: Doc, source: Source) {
       body.querySelectorAll('table').length
   )
     throw Error(useFile);
-  return restoreMath(fragment, equations, token);
+  return { fragment: restoreMath(fragment, equations, token), missingImages, boxes };
 }
 
 export async function readPasteData(mode: PasteMode) {

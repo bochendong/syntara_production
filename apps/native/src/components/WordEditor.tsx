@@ -8,13 +8,7 @@ import {
 } from './word-paste-layout';
 import { activeWordLayout, macWordPaste, selectionFile } from './word-paste-package';
 import { parseWordPaste, pasteModes } from './word-clipboard';
-import {
-  missingWordObjects,
-  maxBytes,
-  capturePaste,
-  isNativeFragment,
-  useFile,
-} from './word-paste-data';
+import { maxBytes, capturePaste, isNativeFragment, useFile } from './word-paste-data';
 import { pasteCells } from './word-paste-cells';
 import { cellEndpoints } from './word-table-selection';
 import { contextSelection } from './word-context';
@@ -220,6 +214,7 @@ export function DocumentEditor(
   const [browserPaste, setBrowserPaste] = useState<{
     key: string;
     plain: string;
+    message: string;
     revision: number;
   }>();
   const refPicker = useRef<HTMLInputElement>(null);
@@ -377,13 +372,19 @@ export function DocumentEditor(
 
   const docxInput = useRef<HTMLInputElement>(null);
   const pasting = useRef(false);
-  function openFile(files: File[]) {
+  const [layingOutPaste, setLayingOutPaste] = useState(false);
+  const pasteChange = useRef(false);
+  function openFile(files: File[], completingPaste = false) {
     if (!workspace?.onOpenDocx || readOnly || !active || busy || tool)
       return setNotice('请在可编辑的工作空间文档中打开文件。');
     if (files.length !== 1 || !/[.]docx$/i.test(files[0].name))
       return setNotice('请每次打开一份 .docx 文件。');
     if (!files[0].size || files[0].size > MAX_CHAT_FILE_BYTES)
       return setNotice('请选择非空且不超过 10 MB 的 Word 文档。');
+    if (browserPaste && browserPaste.revision === version.current && completingPaste) {
+      void supplementFrom(files[0]);
+      return;
+    }
     workspace.onOpenDocx(files[0]);
   }
   function chooseFolder() {
@@ -395,7 +396,11 @@ export function DocumentEditor(
 
   function changed() {
     if (!ready.current) return;
+    // SuperDoc emits updates per block. Notify the workspace once for one
+    // insertion, while still invalidating pending saves on every edit.
     version.current++;
+    if (pasteChange.current && pasting.current) return;
+    pasteChange.current = pasting.current;
     setBrowserPaste(undefined);
     setSupplement(false);
     setSelectionDoc((old) => (old?.applied ? old : undefined));
@@ -449,6 +454,7 @@ export function DocumentEditor(
       inkSnapshot.current?.marks.length
     )
       return;
+    setNotice('');
     setBusy(true);
     try {
       if (reference.size > MAX_CHAT_FILE_BYTES || !/\.docx$/i.test(reference.name)) throw Error();
@@ -894,7 +900,7 @@ export function DocumentEditor(
           if (!files.some((f) => /[.]docx$/i.test(f.name))) return;
           e.preventDefault();
           e.stopPropagation();
-          openFile(files);
+          openFile(files, true);
         }}
         onPasteCapture={(event) => {
           if (
@@ -924,13 +930,10 @@ export function DocumentEditor(
             ((!version.current && !dirty) || selectionDoc?.applied === false) &&
             !busy &&
             !inkSnapshot.current?.marks.length;
-          if (
-            attachment &&
-            !(blankTarget && files.length === 1 && data.types.includes('text/plain'))
-          ) {
+          if (attachment && !(blankTarget && files.length === 1)) {
             event.preventDefault();
             event.stopPropagation();
-            return openFile(files);
+            return openFile(files, true);
           }
           if (mode === 'plain' || (mode === 'source' && isNativeFragment(data.types) && !range))
             return;
@@ -985,6 +988,7 @@ export function DocumentEditor(
               JSON.stringify(instance.ui.selection.getSnapshot().selectionTarget) &&
             JSON.stringify(range) === JSON.stringify(cellEndpoints(instance));
           setBrowserPaste(undefined);
+          setNotice('');
           pasting.current = true;
           void (async () => {
             if (canUsePackage && target?.start.kind === 'text' && target.start.offset === 0) {
@@ -1002,14 +1006,16 @@ export function DocumentEditor(
                     (xml) => prepareCellMath(xml, measureCellMath),
                     useBundledWordFonts,
                   );
-                  const layout = await layoutSelection(
-                    prepared,
-                    userPaste ? workspace.wordScope : '',
-                    undefined,
-                    userPaste && !attachment && macWordPaste()
-                      ? () => activeWordLayout(selected, source.text)
-                      : undefined,
-                  );
+                  const layout = attachment
+                    ? { original: selected, display: prepared, hints: new Map(), incomplete: false }
+                    : await layoutSelection(
+                        prepared,
+                        userPaste ? workspace.wordScope : '',
+                        undefined,
+                        userPaste && macWordPaste()
+                          ? () => activeWordLayout(selected, source.text)
+                          : undefined,
+                      );
                   if (!unchanged() || inkSnapshot.current?.marks.length)
                     return setNotice('选区已变化，请重新粘贴。');
                   mountSelection(layout, true);
@@ -1030,31 +1036,30 @@ export function DocumentEditor(
                 return;
               }
             }
-            if (mode !== 'picture' && missingWordObjects(source.html)) {
-              if (
-                !blankTarget ||
-                !source.text.trim() ||
-                source.html.length > maxBytes ||
-                source.text.length > maxBytes ||
-                target?.start.kind !== 'text' ||
-                target.start.offset !== 0
-              )
-                return setNotice(useFile);
+            let request: { key: string; plain: string } | undefined;
+            if (
+              blankTarget &&
+              target?.start.kind === 'text' &&
+              target.start.offset === 0 &&
+              source.text.trim() &&
+              source.text.length <= maxBytes &&
+              source.html.length <= maxBytes &&
+              /<v:(?:textbox|imagedata)\b|<img\b/i.test(source.html)
+            ) {
               const { blocks } = await doc.extract({});
               if (
-                blocks.length !== 1 ||
-                blocks[0].nodeId !== target.start.blockId ||
-                blocks[0].text ||
-                blocks[0].tableContext
-              )
-                return setNotice(useFile);
-              const key = await browserPasteKey(source.html, source.text);
-              if (!unchanged() || inkSnapshot.current?.marks.length)
-                return setNotice('选区已变化，请重新粘贴。');
-              const paired = userPaste && pairedLayout(workspace.wordScope, key);
-              if (paired) mountSelection(paired, true);
-              else setBrowserPaste({ key, plain: source.text, revision });
-              return;
+                blocks.length === 1 &&
+                blocks[0].nodeId === target.start.blockId &&
+                !blocks[0].text &&
+                !blocks[0].tableContext
+              ) {
+                const key = await browserPasteKey(source.html, source.text);
+                if (!unchanged() || inkSnapshot.current?.marks.length)
+                  return setNotice('选区已变化，请重新粘贴。');
+                const paired = userPaste && pairedLayout(workspace.wordScope, key);
+                if (paired) return mountSelection(paired, true);
+                request = { key, plain: source.text };
+              }
             }
             if (
               mode === 'picture' ||
@@ -1070,7 +1075,19 @@ export function DocumentEditor(
               if (source.text.trim() || !images.length) return setNotice(useFile);
               source.html = images.map(() => '<p><img></p>').join('');
             }
-            const fragment = await parseWordPaste(doc, source);
+            const pasted = await parseWordPaste(doc, source).catch((error) => {
+              if (!request || !unchanged()) throw error;
+              setBrowserPaste({ ...request, revision, message: '这次粘贴的格式无法完整读取' });
+            });
+            if (!pasted) return;
+            const { fragment, missingImages, boxes } = pasted;
+            if (fragment.blocks.length > 30) {
+              setLayingOutPaste(true);
+              // Allow the browser to paint the status before synchronous table layout.
+              await new Promise<void>((resolve) =>
+                requestAnimationFrame(() => setTimeout(resolve, 0)),
+              );
+            }
             if (!unchanged()) return setNotice('选区已变化，请重新粘贴。');
             if (range)
               await pasteCells(instance, root, fragment, mode === 'merge', guard, unchanged);
@@ -1086,6 +1103,17 @@ export function DocumentEditor(
               );
               if (!result.success) throw Error(useFile);
             }
+            if (missingImages || boxes) {
+              const message = [
+                missingImages && missingImages + ' 张图片未随复制传入',
+                boxes && '文本框已转为正文',
+              ]
+                .filter(Boolean)
+                .join('，');
+              if (request && !inkSnapshot.current?.marks.length)
+                setBrowserPaste({ ...request, revision: version.current, message });
+              else setNotice(message);
+            }
           })()
             .catch((error) =>
               setNotice(
@@ -1096,6 +1124,8 @@ export function DocumentEditor(
             )
             .finally(() => {
               pasting.current = false;
+              pasteChange.current = false;
+              setLayingOutPaste(false);
             });
         }}
       >
@@ -1150,15 +1180,24 @@ export function DocumentEditor(
           }}
         />
       )}
+      {layingOutPaste && (
+        <div role="status" className="word-notice">
+          正在排版粘贴内容…
+        </div>
+      )}
       {(browserPaste || (supplement && selectionDoc?.applied)) && !notice && !tool && (
         <div className="word-notice word-paste-notice">
-          <span>{browserPaste ? '剪贴板缺少图片或文本框' : 'Word 未附带全部字段或自动分页'}</span>
+          <span>
+            {browserPaste
+              ? browserPaste.message + '。可拖入原稿补齐。'
+              : 'Word 未附带全部字段或自动分页'}
+          </span>
           <button
             type="button"
             disabled={busy || !loaded}
             onClick={() => refPicker.current?.click()}
           >
-            {browserPaste ? '选择原稿粘贴整篇' : '从原稿补齐'}
+            {browserPaste ? '选择文件' : '从原稿补齐'}
           </button>
           <input
             type="file"

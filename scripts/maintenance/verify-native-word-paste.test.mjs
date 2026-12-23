@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
   capturePaste,
   matchesWordBody,
-  missingWordObjects,
+  wordMarkup,
+  officeMathRuns,
   cellPayloads,
   embeddedPictures,
   isNativeFragment,
@@ -103,9 +104,36 @@ test('Word body comparison accepts linearized formulas but rejects partial or un
   assert.equal(matchesWordBody('课件A第二章', '课件B第二章'), false);
   assert.equal(matchesWordBody(' ', ''), false);
 });
-test('missing VML object payloads must not silently disappear in the HTML fallback', () => {
-  assert.ok(missingWordObjects('<!--[if gte vml 1]><v:textbox>Title</v:textbox><![endif]-->'));
-  assert.ok(missingWordObjects('<v:imagedata src="file:///tmp/a.png"/>'));
-  assert.equal(missingWordObjects('<v:imagedata/><img src="data:image/png;base64,AA==">'), false);
-  assert.equal(missingWordObjects('<m:oMath><m:r/></m:oMath><v:imagedata/>'), false);
+test('Word image and textbox markup survives while equation fallback images are excluded', () => {
+  const box =
+    '<!--[if gte vml 1]><v:textbox><![if !mso]><table><tr><td><![endif]><p>标题</p><![if !mso]></td></tr></table><![endif]></v:textbox><![endif]-->';
+  const img = '<v:imagedata src="file:///tmp/a.png"/>';
+  const eq =
+    '<!--[if gte msEquation 12]><m:oMath><m:r>x</m:r></m:oMath><![endif]--><![if !msEquation]><v:shape><v:imagedata src="file:///tmp/b.emz"/></v:shape><![endif]>';
+  assert.equal(
+    wordMarkup(box + eq + img),
+    '<v:textbox><p>标题</p></v:textbox><m:oMath><m:r>x</m:r></m:oMath>' + img,
+  );
+  assert.equal(
+    wordMarkup('<img src="data:image/png;base64,AA==">'),
+    '<img src="data:image/png;base64,AA==">',
+  );
+});
+test('Mac Word HTML direct math runs preserve properties and nested elements', () => {
+  const pr = '<m:rPr><m:sty m:val="p"/></m:rPr>';
+  const formula =
+    '<m:sSup><m:e><i><span lang="en"><m:r>' +
+    pr +
+    'x</m:r></span></i></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup>';
+  assert.equal(
+    officeMathRuns(formula),
+    '<m:sSup><m:e><m:r>' +
+      pr +
+      '<m:t>x</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup>',
+  );
+});
+test('RTF nested picture identifiers do not hide embedded PNG bytes', () => {
+  assert.deepEqual(embeddedPictures('{\\pict\\pngblip{\\*\\blipuid 0000}89504E470D0A1a0a00}'), [
+    'data:image/png;base64,iVBORw0KGgoA',
+  ]);
 });
