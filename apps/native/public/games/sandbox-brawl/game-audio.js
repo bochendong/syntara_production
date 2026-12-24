@@ -1,17 +1,13 @@
+import { SOUNDS } from './brawl-sounds.js';
+
 const BAR_SECONDS = 4 * 60 / 112;
 const MUSIC_VOLUME = 0.32;
 const EFFECTS = {
   hit: { gain: 0.23, interval: 0.1 },
 };
-// Synthesized layers on top of hit.wav. buffer: reuse a sample at a pitch;
-// tone: [start Hz, end Hz, seconds, gain, wave]; noise: [seconds, gain, filter Hz].
-const SYNTH = {
-  crit: { interval: 0.06, buffer: 'hit', rate: 1.45, gain: 0.3, tone: [1400, 2600, 0.08, 0.06, 'triangle'] },
-  kill: { interval: 0.05, tone: [620, 180, 0.09, 0.09, 'sine'], noise: [0.05, 0.05, 2200] },
-  bigKill: { interval: 0.12, buffer: 'hit', rate: 0.7, gain: 0.32, tone: [260, 60, 0.22, 0.2, 'sine'], noise: [0.16, 0.12, 900] },
-  hurt: { interval: 0.15, tone: [180, 70, 0.16, 0.22, 'square'], noise: [0.08, 0.1, 700] },
-  down: { interval: 1, tone: [420, 90, 0.6, 0.2, 'triangle'], noise: [0.3, 0.12, 500] },
-};
+const MAX_VOICES = 48;
+// Feedback the player must never miss, however busy the screen is.
+const IMPORTANT = new Set(['hurt', 'down', 'levelUp', 'warning', 'strike', 'bossArrive', 'bossDown', 'cardPick', 'chest', 'revive', 'win']);
 
 export function createGameAudio({ effectsOnly = false } = {}) {
   let context, output, musicGain, tensionGain;
@@ -19,6 +15,7 @@ export function createGameAudio({ effectsOnly = false } = {}) {
   const buffers = {};
   let lowHealth = false, tense = false;
   const lastEffect = {};
+  let voices = 0;
 
   async function load(file) {
     try {
@@ -38,7 +35,14 @@ export function createGameAudio({ effectsOnly = false } = {}) {
       context = new AudioContext();
       output = context.createGain();
       output.gain.value = muted || hidden ? 0 : 1;
-      output.connect(context.destination);
+      // Late in a run dozens of effects overlap; keep the sum from clipping.
+      const limiter = context.createDynamicsCompressor();
+      limiter.threshold.value = -14;
+      limiter.knee.value = 10;
+      limiter.ratio.value = 8;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.16;
+      output.connect(limiter).connect(context.destination);
       musicGain = context.createGain();
       musicGain.gain.value = 0;
       musicGain.connect(output);
@@ -112,11 +116,13 @@ export function createGameAudio({ effectsOnly = false } = {}) {
     if (active) startMusic();
   }
 
-  function play(name) {
+  // pitch multiplies every frequency, for example to climb a scale while picking up gems.
+  function play(name, pitch = 1) {
     if (hidden || muted || context?.state !== 'running') return;
     const now = context.currentTime;
-    const spec = EFFECTS[name] || SYNTH[name];
+    const spec = EFFECTS[name] || SOUNDS[name];
     if (!spec || now - (lastEffect[name] ?? -Infinity) < spec.interval) return;
+    if (voices > MAX_VOICES && !IMPORTANT.has(name)) return;
     lastEffect[name] = now;
     const sample = EFFECTS[name] ? name : spec.buffer;
     if (sample && buffers[sample]) {
@@ -129,31 +135,45 @@ export function createGameAudio({ effectsOnly = false } = {}) {
       source.connect(volume).connect(output);
       source.start(now);
     }
-    if (spec.tone) {
-      const [from, to, duration, gain, wave] = spec.tone;
-      const tone = context.createOscillator(), level = context.createGain();
-      tone.type = wave;
-      tone.frequency.setValueAtTime(from, now);
-      tone.frequency.exponentialRampToValueAtTime(to, now + duration);
-      level.gain.setValueAtTime(0.0001, now);
-      level.gain.exponentialRampToValueAtTime(gain, now + 0.006);
-      level.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      tone.connect(level).connect(output);
-      tone.start(now); tone.stop(now + duration + 0.02);
-      tone.onended = () => { tone.disconnect(); level.disconnect(); };
-    }
-    if (spec.noise) {
-      const [duration, gain, hz] = spec.noise;
+    const shift = pitch * (1 + (Math.random() * 2 - 1) * (spec.vary ?? 0));
+    for (const layer of spec.layers ?? []) playLayer(layer, now + layer.at, shift, spec.level ?? 1);
+  }
+
+  function playLayer({ kind, from, to, dur, gain, wave, type, q, attack }, start, shift, loudness) {
+    const level = context.createGain();
+    const nodes = [level];
+    let source;
+    if (kind === 'tone') {
+      source = context.createOscillator();
+      source.type = wave;
+      source.frequency.setValueAtTime(from * shift, start);
+      source.frequency.exponentialRampToValueAtTime(to * shift, start + dur);
+      source.connect(level);
+    } else {
       if (!buffers.whipNoise) makeNoise();
-      const source = context.createBufferSource(), filter = context.createBiquadFilter(), level = context.createGain();
+      source = context.createBufferSource();
       source.buffer = buffers.whipNoise;
-      filter.type = 'lowpass'; filter.frequency.value = hz;
-      level.gain.setValueAtTime(gain, now);
-      level.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      source.connect(filter).connect(level).connect(output);
-      source.start(now); source.stop(now + duration);
-      source.onended = () => { source.disconnect(); filter.disconnect(); level.disconnect(); };
+      source.loop = true;
+      const filter = context.createBiquadFilter();
+      filter.type = type;
+      filter.Q.value = q;
+      filter.frequency.setValueAtTime(from * shift, start);
+      filter.frequency.exponentialRampToValueAtTime(to * shift, start + dur);
+      source.connect(filter).connect(level);
+      nodes.push(filter);
     }
+    level.gain.setValueAtTime(0.0001, start);
+    level.gain.exponentialRampToValueAtTime(gain * loudness, start + Math.min(attack, dur * 0.8));
+    level.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    level.connect(output);
+    source.start(start, kind === 'noise' ? Math.random() * 0.2 : undefined);
+    source.stop(start + dur + 0.02);
+    voices++;
+    source.onended = () => {
+      voices--;
+      source.disconnect();
+      for (const node of nodes) node.disconnect();
+    };
   }
 
   function makeNoise() {

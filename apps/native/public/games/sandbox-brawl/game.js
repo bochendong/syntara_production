@@ -7,13 +7,16 @@ import { campusMatchCameraDistance, campusMatchHalfHeight, hallNorth, hallSouth,
 import { advanceScholar } from './scholar.js?v=front-mirror';
 import { CLASSES } from './classmates.js';
 import { studentCardGeometry, poseChibi, studentIcon, studentTexture, useStudentCells } from './student-chibi.js?v=ghost-grey';
-import { buildInkPortal, buildPortraitRoom } from './campus-models.js?v=painted-court';
+import { buildInkPortal } from './campus-models.js?v=painted-court';
+import { buildTitlePodium, buildTitleRoom } from './title-room.js';
 import { castShadowMatrix } from './campus-mesh.js';
 import { createCampusItems, ITEM } from './campus-items.js?v=active-batches';
-import { createMonsterArt, monsterIllustration } from './monster-art.js?v=active-batches';
-import { createCampus, floorPoint, campusElevation, campusStudentDrawScale, campusStudentScale, campusStudentRadius, taskSites, encounterSites, portalSites, insideCampusObstacle, resolveCampusObstacles } from './campus.js?v=eight-portals';
+import { createMonsterArt, monsterIllustration } from './monster-art.js?v=painted-motion';
+import { monsterPose } from './monster-motion.js';
+import { createHeroOutline, softCutout } from './soft-cutout.js';
+import { createCampus, floorPoint, campusElevation, campusStudentDrawScale, campusStudentScale, campusStudentRadius, taskSites, encounterSites, portalSites, insideCampusObstacle, resolveCampusObstacles } from './campus.js?v=calm-paint';
 import { createGachaTheater, spinTurns, CAST_TIME, CONTACT_TIME, CARD_TIME } from './gacha-theater.js';
-import { createGameAudio } from './game-audio.js?v=pickup-audio';
+import { createGameAudio } from './game-audio.js?v=skill-sounds';
 import { BrawlSaveConflict, createBrawlSaveQueue } from './brawl-cloud.js';
 import { DEATH_TAUNTS } from './death-taunts.js';
 import * as THREE from './vendor/three.module.js';
@@ -47,12 +50,13 @@ const gachaPreview = localPreview && !isolatedDemo && saveParams.has('gacha-prev
 const staticMatchPreview = localPreview && !isolatedDemo && saveParams.has('static-match');
 const pickupPreview = staticMatchPreview && saveParams.get('static-match') === 'pickups';
 const gameAudio = rosterMatchMode
-  ? { play(name) { if (rosterSession.audible) rosterNotify('sound', { name }); } }
+  ? { play(name) { if (rosterSession?.audible) rosterNotify('sound', { name }); } }
   : createGameAudio();
 if (!isolatedDemo && (!staticMatchPreview || pickupPreview)) {
   // 在点击的同步阶段解锁音频，包括会延迟开局的转场和联机大厅。
   document.addEventListener('click', (event) => {
     if (event.isTrusted) gameAudio.unlock();
+    if (event.isTrusted && event.target.closest?.('button') && !event.target.closest('.ucard')) gameAudio.play('tap');
   }, { capture: true });
   document.addEventListener('visibilitychange', () => gameAudio.setHidden(document.hidden));
   addEventListener('pagehide', () => gameAudio.setHidden(true));
@@ -354,7 +358,7 @@ const finalPass = new ShaderPass({
     for(int i=0;i<6;i++){ vec4 r=uRip[i]; if(r.z<0.0||r.z>0.6) continue;
       vec2 d=uv-r.xy; d.x*=asp; float L=length(d); float front=r.z*0.6;
       float w=exp(-((L-front)*20.0)*((L-front)*20.0))*(1.0-r.z/0.6)*r.w; vec2 dir=normalize(d+1e-5); dir.x/=asp; uv-=dir*w*0.03; }
-    vec2 c=uv-0.5; float ch=uChroma*0.012;
+    vec2 c=uv-0.5; float ch=uChroma*0.005;
     vec3 col; col.r=texture2D(tDiffuse,uv+c*ch).r; col.g=texture2D(tDiffuse,uv).g; col.b=texture2D(tDiffuse,uv-c*ch).b;
 
     // 调色：暗部偏青绿，亮部偏暖金，整体压饱和
@@ -647,6 +651,7 @@ class Rig {
         geometry.setAttribute('studentCell', cells);
         material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.35 });
         useStudentCells(material);
+        softCutout(material);
       }
       const m = new THREE.InstancedMesh(geometry, material, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.setColorAt(0, WHITE); scene.add(m);
       let ol = null; if (pt[6]) { ol = new THREE.InstancedMesh(OGEO[pt[0]], outlineRigMat, cap); ol.instanceMatrix.setUsage(THREE.DynamicDrawUsage); ol.frustumCulled = false; ol.count = 0; scene.add(ol); }
@@ -702,6 +707,19 @@ const SHM = new THREE.Matrix4();
 const LW = new THREE.Matrix4(), LEAN_ROT = new THREE.Matrix4(), LEAN_AX = new THREE.Vector3(); let leanAngle = 0;
 const LEAN_RIGS = new Set([...Object.keys(ET), 'dean', 'coach', 'kraken', 'minion']);
 const RIGS = {};
+const heroOutline = createHeroOutline(scene, studentCardGeometry(), useStudentCells);
+let heroCrowd = 0;
+// 怪围上来时，自己的描边变亮；被挡住的身体也会透出来
+function drawHeroOutline(rig, dt) {
+  const art = rig.parts[0];
+  if (!rig.student || state === 'title' || isolatedDemo || player.ghost || !rig.n) { heroOutline.hide(); return; }
+  let near = 0;
+  for (const e of enemies) if (!e.dead && !e.inv && Math.hypot(e.x - player.x, e.z - player.z) < 3.4 + e.r) near += e.giant || e.r > 1 ? 3 : 1;
+  heroCrowd += (clamp(near / 7, 0, 1) - heroCrowd) * Math.min(1, dt * 6);
+  heroOutline.cells.setXYZ(0, art.cells.getX(0), art.cells.getY(0), art.cells.getZ(0));
+  art.m.getMatrixAt(0, CM);
+  heroOutline.show(art.pt[7], CM, heroCrowd);
+}
 const RIG_OF = (type) => type === 'inkmini' ? 'ink' : type;
 function worldM(x, y, z, yaw, sx, sy = sx, sz = sx, pitch = 0, roll = 0) { wE.set(pitch, yaw, roll, 'YXZ'); wQ.setFromEuler(wE); return WM.compose(wP.set(x, y, z), wQ, wS.set(sx, sy, sz)); }
 
@@ -770,14 +788,14 @@ function flowDir(e, target) {
   if (!bi && !bj) return false;
   const dx = i + bi - HX + 0.5 - e.x, dz = j + bj - HZ + 0.5 - e.z, L = Math.hypot(dx, dz) || 1; FD[0] = dx / L; FD[1] = dz / L; return true;
 }
-const titleRoom = rosterMatchMode ? new THREE.Group() : buildPortraitRoom();
+const titleRoom = rosterMatchMode ? new THREE.Group() : buildTitleRoom();
 titleRoom.position.set(TX,0,TZ);
 scene.add(titleRoom);
 const shCanvas = document.createElement('canvas'); shCanvas.width = shCanvas.height = 64;
 { const c = shCanvas.getContext('2d'); const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.6, 'rgba(0,0,0,.65)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
 const shadowMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCanvas), color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }), 1400);
 shadowMesh.frustumCulled = false; shadowMesh.count = 0; scene.add(shadowMesh);
-const podium = new THREE.Group(); { const a = new THREE.Mesh(GEO.cyl, toonOf(0xff8a7a)); a.scale.set(3.0, 0.14, 3.0); a.position.y = 0.07; const b = new THREE.Mesh(GEO.cyl, toonOf(0xfff3d0)); b.scale.set(2.5, 0.1, 2.5); b.position.y = 0.17; const o = new THREE.Mesh(GEO.cyl, outlineMat); o.scale.set(3.14, 0.2, 3.14); o.position.y = 0.06; podium.add(a, b, o); } podium.position.set(TX, 0, TZ - 1); podium.visible = false; scene.add(podium);
+const podium = buildTitlePodium(); podium.position.set(TX, 0, TZ - 1); podium.visible = false; scene.add(podium);
 let shN = 0; const SH_ROT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-HP_, 0, 0));
 function shadow(x, z, r) { if (shN >= 1400) return; shadowMesh.setMatrixAt(shN++, WM.compose(wP.set(x, 0.02, z), SH_ROT, wS.set(r * 2.2, r * 2.2, 1))); }
 
@@ -981,8 +999,30 @@ function ripple(x, z, s = 1) {
 const NUMS = []; for (let k = 0; k < 60; k++) { const s = document.createElement('span'); s.style.opacity = 0; $('nums').appendChild(s); NUMS.push({ el: s, life: 0, x: 0, y: 0, z: 0 }); }
 let numI = 0;
 // 伤害数字：弹出来放大再回弹，往旁边抛一道弧线落下；暴击更大、会抖，伤害越高字越大
-const NUM_LIFE = 0.8;
-function dmgNum(x, z, v, cls = '', y = 1.3) { const n = NUMS[numI]; numI = (numI + 1) % NUMS.length; const flies = typeof v === 'number' && cls !== 'heal'; n.x = x + rnd(-0.3, 0.3); n.z = z; n.y = y; n.life = NUM_LIFE; n.vx = flies ? rnd(-2.4, 2.4) : 0; n.vy = flies ? rnd(5.5, 6.5) : 1.6; n.g = flies ? 13 : 0; n.big = typeof v === 'number' ? clamp(Math.log10(Math.max(1, v)) / 4, 0, 0.6) : 0; n.rot = cls === 'crit' ? rnd(-9, 9) : 0; n.el.textContent = typeof v === 'number' ? Math.round(v) : v; n.el.className = cls; }
+const NUM_LIFE = 0.8, heroScreen = new THREE.Vector3();
+// owner：同一只怪 0.35 秒内的小伤害合成一个数字；数字多的时候只留大的，不把主角盖住
+const NUM_MERGE = 0.35, NUM_CROWD = 16;
+function dmgNum(x, z, v, cls = '', y = 1.3, owner = null) {
+  const number = typeof v === 'number', flies = number && cls !== 'heal' && cls !== 'hurt';
+  if (owner && number) {
+    const same = NUMS.find((q) => q.life > 0 && q.owner === owner && q.cls === cls && realTime - q.born < NUM_MERGE);
+    if (same) {
+      same.sum += v; same.el.textContent = numText(same.sum, cls); same.pop = realTime;
+      same.big = clamp(Math.log10(Math.max(1, same.sum)) / 4, 0, 0.6);
+      return;
+    }
+    if ((cls === '' || cls === 'burn') && Math.random() < 0.75 && NUMS.reduce((n, q) => n + Number(q.life > 0), 0) >= NUM_CROWD) return;
+  }
+  const n = NUMS[numI]; numI = (numI + 1) % NUMS.length;
+  Object.assign(n, {
+    x: x + rnd(-0.3, 0.3), z, y, life: NUM_LIFE, owner, cls, sum: number ? v : 0, born: realTime, pop: realTime,
+    vx: flies ? rnd(-2.4, 2.4) : 0, vy: flies ? rnd(5.5, 6.5) : 1.6, g: flies ? 13 : 0,
+    big: number ? clamp(Math.log10(Math.max(1, v)) / 4, 0, 0.6) : 0, rot: cls === 'crit' ? rnd(-9, 9) : 0,
+  });
+  n.el.textContent = number ? numText(v, cls) : v;
+  n.el.className = cls;
+}
+function numText(v, cls) { return (cls === 'hurt' ? '-' : '') + Math.max(1, Math.round(v)); }
 /* ---------- 打击感：顿帧、受击停顿、击退、冲击线 ---------- */
 // 顿帧只在单人时停整个世界（联机由房主推进，停了会不同步）；同一段时间里只留最长的一次
 let hitStopT = 0, hitStopAt = -9, camPunch = 0; const camKick = { x: 0, z: 0 };
@@ -1013,6 +1053,7 @@ function spray(x, y, z, dx, dz, color, n, spd = 7) {
 }
 
 function healFeedback(target, amount) {
+  if (target === player) sfx('heal');
   dmgNum(target.x, target.z, '+' + amount, 'heal', 2.7);
   spark(target.x, 0.9, target.z, 0x55db91, 8, 1.6, 0.25, 0.45, -2);
 }
@@ -1291,7 +1332,7 @@ function checkAch(inRun, final) {
   }
 }
 const achEl = document.createElement('div'); achEl.id = 'achT'; document.body.appendChild(achEl); const achQ = []; let achBusy = false;
-function achToast(a) { achQ.push(a); if (!achBusy) nextToast(); }
+function achToast(a) { gameAudio.play('achievement'); achQ.push(a); if (!achBusy) nextToast(); }
 function nextToast() { const a = achQ.shift(); if (!a) { achBusy = false; return; } achBusy = true; achEl.innerHTML = `${illustration('ach', a.id)}<div><b>成就达成：${a.n}</b><small>获得${achReward(a)}${a.note ? '，' + a.note : ''}</small></div>`; achEl.classList.add('on'); setTimeout(() => { achEl.classList.remove('on'); setTimeout(nextToast, 450); }, 2800); }
 /* ---------- 皮肤 + 抽卡才有的终极形态 ---------- */
 // 第二种终极形态：只能抽卡拿到。抽到后技能升到 Lv 10 时，原来的终极形态和它二选一
@@ -1581,7 +1622,7 @@ function hitEnemy(e, dmg, kx = 0, kz = 0, tag = '', opts = {}) {
     e.kz += kz * force;
   }
   if (state === 'play' && v > 0) gameAudio.play(crit ? 'crit' : 'hit');
-  if (Math.random() < 0.5 || crit) dmgNum(e.x, e.z, v, crit ? 'crit' : '', e.r * 2 + 0.6);
+  dmgNum(e.x, e.z, v, crit ? 'crit' : '', e.r * 2 + 0.6, e);
   if (crit && A('vamp')) restoreHealth(player, Math.min(player.maxHp * VAMP_HEAL_MAX_HP_RATE, v * VAMP_HEAL_RATE));
   if (xs) { if (xs.stun && e.type !== 'boss' && Math.random() < 0.15) { e.frz = Math.max(e.frz || 0, 0.8); spark(e.x, e.r * 2 + 0.5, e.z, 0xffe07a, 5, 2, 0.3, 0.5, 0); } if (xs.mark) e.stink = Math.max(e.stink || 0, 3); }
   if (els && els.length && !e.dead) applyElems(e, v, els, baseHit);
@@ -1748,13 +1789,14 @@ function hurtPlayer(v, source) {
   }
   if (wasStanding && player.hp <= 0) defeatSource = source || null;
   player.hit = 1; player.warn = 1; player.hurtAt = realTime; if (big > 0.5) hitStop(0.04 + big * 0.07, 0.25); kickCam(rnd(-1, 1), rnd(-1, 1), 0.15 + big * 0.25); if (state === 'play') gameAudio.play('hurt'); bump($('pcard'), 'hurt'); $('hurtFx').style.setProperty('--k', (0.5 + big * 0.5).toFixed(2)); bump($('hurtFx'), 'hit'); hurt = Math.min(1, hurt + 0.55 + big * 0.4); chroma = Math.max(chroma, 0.35 + big * 0.4); shake = Math.max(shake, 0.14 + big * 0.22);
-  dmgNum(player.x, player.z, '-' + Math.max(0.01, Number(v.toFixed(2))), 'hurt', 2.5); spark(player.x, 1, player.z, 0xff4a58, 10 + Math.round(big * 14), 6, 0.35, 0.4); ringFx(player.x, player.z, 1.3 + big, 0xff4a58, 0.25);
+  dmgNum(player.x, player.z, v, 'hurt', 3.4, player); spark(player.x, 1, player.z, 0xff4a58, 10 + Math.round(big * 14), 6, 0.35, 0.4); ringFx(player.x, player.z, 1.3 + big, 0xff4a58, 0.25);
   if (A('thorn')) { const cw = CW; CW = null; ringFx(player.x, player.z, 3, 0x6fd04a, 0.3); query(player.x, player.z, 3, (o, dx, dz) => { const L = Math.hypot(dx, dz) || 1; hitEnemy(o, v * 3, dx / L * 8, dz / L * 8, '', { noCrit: true, knockback: true }); }); CW = cw; }
   return true;
 }
 // 自爆闹钟：个头大、单个出现。靠近后鼓起来闪红 1.5 秒再炸，会炸到周围的怪，别的自爆闹钟被波及会连锁
 const BLAST_R = 3.8, FUSE = 1.5;
 function explodeAt(x, z) {
+  if (Math.hypot(x - player.x, z - player.z) < 18) sfx('boom');
   ringFx(x, z, BLAST_R, 0xff6a2a, 0.4); ringFx(x, z, BLAST_R * 0.55, 0xfff1a8, 0.28);
   spark(x, 0.8, z, 0xff8a3a, 70, 11, 0.5, 0.7); spark(x, 0.8, z, 0xfff1a8, 26, 7, 0.4, 0.45); burst(x, 0.5, z, 0x5a4a44, 26, 7, 0.45, 0.8, 6);
   ripple(x, z, 1.5); shake = Math.max(shake, 0.45); chroma = Math.max(chroma, 0.5); blot(x, z, 1.8, 'rgba(60,40,30,.28)', 5, 1.2);
@@ -1798,7 +1840,7 @@ function killEnemy(e, tag) {
     const heavy = e.giant || e.type === 'hourglass' || e.type === 'snail' ? 0.45 : 1, sp = rnd(6, 9) * heavy;
     corpses.push({ type: e.type, x: e.x, z: e.z, y: e.fly ? 1 : 0, vx: dx * sp, vz: dz * sp, vy: rnd(5, 7) * heavy, yaw: Math.atan2(player.x - e.x, player.z - e.z), spin: rnd(9, 14) * (Math.random() < 0.5 ? -1 : 1) * heavy, roll: rnd(-3, 3), size: e.size, seed: e.seed, t: 0, c: RIMC[e.type] ?? 0xffffff, fly: !!e.fly });
   }
-  if (state === 'play') gameAudio.play(e.giant || e.type === 'hourglass' ? 'bigKill' : 'kill');
+  if (state === 'play') gameAudio.play(e.type === 'boss' ? 'bossDown' : e.giant || e.type === 'hourglass' ? 'bigKill' : 'kill');
   if (e.giant || e.type === 'hourglass' || e.type === 'snail' || e.type === 'phone') { hitStop(0.08, 0.3); camPunch = Math.max(camPunch, 1); kickCam(e.x - player.x, e.z - player.z, 0.25); }
   const big = e.type === 'boss' ? 260 : e.type === 'hourglass' ? 70 : 14;
   burst(e.x, 0.6, e.z, RIMC[e.type], big, e.r * 6 + 3, e.r * 0.4 + 0.25, 0.8);
@@ -1900,7 +1942,7 @@ function spawn(type, x, z, forceGiant = false) {
   const e = { id: eid++, type, x, z, r: t.r, size: t.size, hp, maxHp: hp, dps: t.dps * DF().dmg * tDmg(), xp: t.xp, fly: t.fly, hit: 0, seed: Math.random(), slow: 0, kx: 0, kz: 0, cdA: rnd(1, 3), ringing: 0, dash: 0, dx: 0, dz: 0, ph: Math.random() * 6, moving: 1, spawn: 1, dead: false, sleep: 0, burn: 0, burnDps: 0, burnTick: 0, burnDamage: 0, stink: 0, fuse: 0, acid: 0, frz: 0, fb: 0, brittle: 0, warn: 0 };
   if (type === 'mole') { e.ms = 'walk'; e.mcd = rnd(0.8, 2); }
   if (giant) { e.giant = 1; e.size *= 2.4; e.r *= 2.4; e.dps *= 1.6; e.xp *= 6; }
-  if (type === 'boss') { e.hp = e.maxHp = DF().boss * (1 + bossCount * 0.7) * netHp(); e.kind = nextBossKind(); e.atk = 0; e.enraged = false; boss = e; if (state === 'play' && !meta.seen.includes(e.kind)) meta.seen.push(e.kind); }
+  if (type === 'boss') { sfx('bossArrive'); e.hp = e.maxHp = DF().boss * (1 + bossCount * 0.7) * netHp(); e.kind = nextBossKind(); e.atk = 0; e.enraged = false; boss = e; if (state === 'play' && !meta.seen.includes(e.kind)) meta.seen.push(e.kind); }
   if (type === 'bossMissile') { e.hp = e.maxHp = t.hp * DF().hp; e.spawn = 0; e.life = 6; }
   enemies.push(e); return e;
 }
@@ -1996,11 +2038,19 @@ function mopSwipe(s, evo) {
   if (task && task.type === 'mop') for (const d of task.dirt) if (d.on && Math.hypot(d.x - player.x, d.z - player.z) < range) cleanDirt(d);
   player.spinT = 0.35; shake = Math.max(shake, 0.06);
 }
+const sfx = (name, pitch) => { if (state === 'play' || state === 'dying') gameAudio.play(name, pitch); };
+// 连着捡经验时音调一路往上爬，停一下就从头开始
+const GEM_SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+let gemStreak = 0, gemAt = -9;
+function gemSound(value) {
+  gemStreak = realTime - gemAt > 0.7 ? 0 : gemStreak + 0.34; gemAt = realTime;
+  sfx('gem', 2 ** ((GEM_SCALE[Math.min(GEM_SCALE.length - 1, Math.floor(gemStreak))] - (value > 5 ? 5 : 0)) / 12));
+}
 function fire(dt) {
   const h = hand(), extraRanged = R('scratch'), rangedPierce = R('sharpener');
   for (const id in player.weapons) {
     CW = id; const s = ws(id), tag = WEAPONS[id].tag, evo = player.evo[id];
-    if (id === 'spin') continue;
+    if (id === 'spin') { if (nearest(player.x, player.z, s.rad + 1.2)) sfx('spin'); continue; }
     if (id === 'sock') { sockTick(dt, s, evo); continue; }
     if (id === 'mop' && SPX('mop', 'trail') && player.moving > 0.3) { mopTrail -= dt; if (mopTrail <= 0) { mopTrail = 0.3; addWet(player.x, player.z, s, evo); } }
     cds[id] = (cds[id] ?? 0.3) - dt; if (cds[id] > 0) continue;
@@ -2011,14 +2061,15 @@ function fire(dt) {
     if (id === 'sweep') {
       const range = s.range * area('melee') * (evo ? 1.5 : 1);
       const tg = nearest(player.x, player.z, range + 1.5); if (!tg) { cds[id] = 0.1; sweepAgain = 0; continue; }
-      const second = sweepAgain === 1; sweepAgain = SPX('sweep', 'again') && !second ? 1 : 0;
+      sfx('sweep'); const second = sweepAgain === 1; sweepAgain = SPX('sweep', 'again') && !second ? 1 : 0;
       slash(range, s.dmg * (evo ? 0.8 : 1), !!evo, Math.atan2(tg.x - player.x, tg.z - player.z)); if (player.alt.sweep && !second) quake(Math.atan2(tg.x - player.x, tg.z - player.z), s.dmg); if (sweepAgain) cds[id] = Math.min(cds[id], 0.24);
     } else if (id === 'mop') {
       if (!nearest(player.x, player.z, s.range + 1) && !(task && task.type === 'mop')) { cds[id] = 0.1; continue; }
-      mopSwipe(s, evo);
+      sfx('mop'); mopSwipe(s, evo);
     } else if (id === 'pencil') {
       const used = new Set(), n = s.n + extraRanged;
       for (let k = 0; k < n; k++) { const e = nearest(h.x, h.z, 14, used) || nearest(h.x, h.z, 14); if (!e) { cds[id] = 0.15; break; } used.add(e); shoot('pencilP', h.x, h.y, h.z, Math.atan2(e.x - h.x, e.z - h.z), 18, 1.1, s.dmg, 'ranged', { pierce: s.pierce + rangedPierce + (player.alt.pencil ? 3 : 0) }); }
+      if (used.size) sfx('pencil');
       if (used.size && clsId === 'scholar') {
         const target = used.values().next().value;
         player.scholarShotAt = realTime;
@@ -2029,31 +2080,31 @@ function fire(dt) {
       if (evo) for (let k = 0; k < 10; k++) shoot('pencilP', player.x, 0.85, player.z, k / 10 * TAU + realTime, 16, 0.9, s.dmg * 0.7, 'ranged', { pierce: 1 + rangedPierce });
     } else if (id === 'slipper') {
       const e = nearest(h.x, h.z, 12); if (!e) { cds[id] = 0.15; continue; }
-      const n = s.n + extraRanged, yaw0 = Math.atan2(e.x - h.x, e.z - h.z);
+      sfx('slipper'); const n = s.n + extraRanged, yaw0 = Math.atan2(e.x - h.x, e.z - h.z);
       for (let k = 0; k < n; k++) { const yaw = yaw0 + (k - (n - 1) / 2) * 0.35; slippers.push({ x: h.x, z: h.z, vx: Math.sin(yaw) * 17, vz: Math.cos(yaw) * 17, t: 0, out: true, dmg: s.dmg, hit: new Set(), spinA: 0, evo, small: false }); }
     } else if (id === 'stapler') {
-      if (player.alt.stapler) { const e = nearest(h.x, h.z, 18); if (!e) { cds[id] = 0.1; continue; } const yaw = Math.atan2(e.x - h.x, e.z - h.z); shoot('staple', h.x, h.y, h.z, yaw, 32, 1.0, s.dmg * 2.6 * (s.n + R('dual')), 'gun', { sc: 3.2, r: 0.7, pierce: 99 }); cds[id] *= 2.4; shake = Math.max(shake, 0.18); spark(h.x + Math.sin(yaw) * 0.5, h.y, h.z + Math.cos(yaw) * 0.5, 0xffe9a0, 14, 4, 0.3, 0.2, 0); continue; }
+      if (player.alt.stapler) { const e = nearest(h.x, h.z, 18); if (!e) { cds[id] = 0.1; continue; } sfx('staplerHeavy'); const yaw = Math.atan2(e.x - h.x, e.z - h.z); shoot('staple', h.x, h.y, h.z, yaw, 32, 1.0, s.dmg * 2.6 * (s.n + R('dual')), 'gun', { sc: 3.2, r: 0.7, pierce: 99 }); cds[id] *= 2.4; shake = Math.max(shake, 0.18); spark(h.x + Math.sin(yaw) * 0.5, h.y, h.z + Math.cos(yaw) * 0.5, 0xffe9a0, 14, 4, 0.3, 0.2, 0); continue; }
       const e = nearest(h.x, h.z, 13);
-      const n = s.n + R('dual');
+      const n = s.n + R('dual'); if (e || evo) sfx('stapler');
       if (e) { const yaw = Math.atan2(e.x - h.x, e.z - h.z); for (let k = 0; k < n; k++) { const big = SPX('stapler', 'heavy') && ++stapleN % 8 === 0; shoot('staple', h.x, h.y, h.z, yaw + (k - (n - 1) / 2) * 0.12 + rnd(-0.06, 0.06), 24, 0.7, s.dmg * (big ? 4 : 1), 'gun', big ? { sc: 2.4, r: 0.5 } : {}); } spark(h.x + Math.sin(yaw) * 0.4, h.y, h.z + Math.cos(yaw) * 0.4, 0xffe9a0, 5, 3, 0.3, 0.14, 0); hitStar(h.x + Math.sin(yaw) * 0.7, h.z + Math.cos(yaw) * 0.7, EC('stapler') ?? 0xffe9a0, 1.2, h.y); }
       if (evo) for (let k = 0; k < 4; k++) shoot('staple', player.x, 0.85, player.z, realTime * 3 + k * HP_, 22, 0.8, s.dmg, 'gun');
       if (!e && !evo) cds[id] = 0.1;
     } else if (id === 'shotgun') {
       const e = nearest(h.x, h.z, 9); if (!e) { cds[id] = 0.15; continue; }
-      const yaw = Math.atan2(e.x - h.x, e.z - h.z);
+      sfx('shotgun'); const yaw = Math.atan2(e.x - h.x, e.z - h.z);
       if (player.alt.shotgun) { const m = s.n * 3; for (let k = 0; k < m; k++) shoot('eraser', h.x, h.y, h.z, yaw + k / m * TAU, rnd(13, 16), 0.5, s.dmg, 'gun', { tint: new THREE.Color([0xff8fb1, 0x8fd3ff, 0xffffff][k % 3]), spin: rnd(5, 12) }); ringFx(player.x, player.z, 3, 0xff8fb1, 0.3); continue; }
       for (let k = 0; k < s.n; k++) shoot('eraser', h.x, h.y, h.z, yaw + (k / (s.n - 1) - 0.5) * 0.9 + rnd(-0.05, 0.05), rnd(14, 18), 0.42, s.dmg, 'gun', { tint: new THREE.Color([0xff8fb1, 0x8fd3ff, 0xffffff][k % 3]), spin: rnd(5, 12), boom: !!evo });
       if (SPX('shotgun', 'back')) for (let k = 0; k < s.n; k++) shoot('eraser', h.x, h.y, h.z, yaw + PI + (k / (s.n - 1) - 0.5) * 0.9 + rnd(-0.05, 0.05), rnd(14, 18), 0.42, s.dmg, 'gun', { tint: new THREE.Color([0xff8fb1, 0x8fd3ff, 0xffffff][k % 3]), spin: rnd(5, 12), boom: !!evo });
       shake = Math.max(shake, 0.1); spark(h.x, h.y, h.z, 0xffffff, 8, 4, 0.3, 0.15, 0); { const mx = h.x + Math.sin(yaw) * 0.9, mz = h.z + Math.cos(yaw) * 0.9, c = EC('shotgun') ?? 0xffd0e0; hitStar(mx, mz, c, 2.4, h.y); hitStar(mx, mz, 0xffffff, 1.3, h.y + 0.02); ringFx(mx, mz, 1.5, c, 0.18, 0.8); for (let k = -1; k <= 1; k++) spark(h.x + Math.sin(yaw + k * 0.35) * 1.4, h.y, h.z + Math.cos(yaw + k * 0.35) * 1.4, c, 4, 4, 0.36, 0.22, 0); }
     } else if (id === 'plane') {
-      const n = s.n + extraRanged + (evo ? 3 : 0);
+      sfx('plane'); const n = s.n + extraRanged + (evo ? 3 : 0);
       for (let k = 0; k < n; k++) planes.push({ x: h.x, y: 1.2, z: h.z, yaw: player.yaw + (k - (n - 1) / 2) * 0.5, sp: 9, life: (evo ? 5 : 3) * (SPX('plane', 'life') ? 1.7 : 1), dmg: s.dmg, target: null, pierce: (evo ? 4 : 0) + (SPX('plane', 'loop') ? 2 : 0), hit: new Set() });
     } else if (id === 'bolt') {
       let cur = nearest(h.x, h.z, SPX('bolt', 'far') ? 16 : 10); if (!cur) { cds[id] = 0.2; continue; }
-      if (player.alt.bolt) thunder(s); else chain({ x: h.x, y: 1.1, z: h.z }, cur, evo ? 14 + quantityRank('bolt') : s.n + R('ink'), s.dmg, evo);
+      sfx('bolt'); if (player.alt.bolt) thunder(s); else chain({ x: h.x, y: 1.1, z: h.z }, cur, evo ? 14 + quantityRank('bolt') : s.n + R('ink'), s.dmg, evo);
     } else if (id === 'coffee') {
       const tg = nearest(player.x, player.z, 9); if (!tg) { cds[id] = 0.3; continue; }
-      cups.push({ x0: h.x, z0: h.z, x: tg.x, z: tg.z, t: 0, rad: s.rad * area('magic') * (evo ? 1.35 : 1), dmg: s.dmg, evo });
+      sfx('coffee'); cups.push({ x0: h.x, z0: h.z, x: tg.x, z: tg.z, t: 0, rad: s.rad * area('magic') * (evo ? 1.35 : 1), dmg: s.dmg, evo });
       if (player.alt.coffee) { const used = new Set([tg]); for (let k = 0; k < 2; k++) { const t2 = nearest(player.x, player.z, 11, used); if (!t2) break; used.add(t2); cups.push({ x0: h.x, z0: h.z, x: t2.x, z: t2.z, t: -0.15 * (k + 1), rad: s.rad * area('magic'), dmg: s.dmg, evo }); } }
       if (s.n > 0) {
         const used = new Set([tg]);
@@ -2064,18 +2115,18 @@ function fire(dt) {
         }
       }
     } else if (id === 'rollcall') {
-      const n = evo ? 5 + quantityRank(id) : s.n; if (!rollCall(n, s.dmg, evo)) cds[id] = 0.3;
+      const n = evo ? 5 + quantityRank(id) : s.n; if (rollCall(n, s.dmg, evo)) sfx('rollcall'); else cds[id] = 0.3;
     } else if (id === 'minion') {
       const n = Math.min(30 - minions.length, (s.n + R('poster')) * (evo ? 2 : 1));
       for (let k = 0; k < n; k++) addMinion(s.dur);
-      if (n > 0) ripple(player.x, player.z, 0.5);
+      if (n > 0) { sfx('minion'); ripple(player.x, player.z, 0.5); }
     } else if (id === 'lamp') {
-      const n = Math.min(8 - lamps.length, s.n);
+      const n = Math.min(8 - lamps.length, s.n); if (n > 0) sfx('lamp');
       for (let k = 0; k < n; k++) { const a = rnd(0, TAU); const L = { x: clamp(player.x + Math.cos(a) * 2, -HX + 0.6, HX - 0.6), z: clamp(player.z + Math.sin(a) * 2, -HZ + 0.6, HZ - 0.6), life: s.dur, cd: 0.5, aim: 0, seed: Math.random(), drop: 1, planeCd: 1 }; lamps.push(L); ringFx(L.x, L.z, 1.4, EC('lamp') ?? 0xfff6c8, 0.3); hitStar(L.x, L.z, EC('lamp') ?? 0xfff6c8, 2, 0.8); dust(L.x, L.z, 14); ripple(L.x, L.z, 0.4); if (SPX('lamp', 'flash')) { ringFx(L.x, L.z, 3.6, 0xffffff, 0.35); spark(L.x, 1.2, L.z, 0xfff6c8, 30, 8, 0.4, 0.4); query(L.x, L.z, 3.6, (o) => { if (o.type !== 'boss') o.frz = Math.max(o.frz || 0, 1.5); }); } }
     } else if (id === 'duck') {
       const n = Math.min(12 - ducks.length, (s.n + R('poster')) * (evo ? 3 : 1));
       for (let k = 0; k < n; k++) { const a = rnd(0, TAU), r = rnd(2, 4); ducks.push({ x: clamp(player.x + Math.cos(a) * r, -HX + 0.6, HX - 0.6), z: clamp(player.z + Math.sin(a) * r, -HZ + 0.6, HZ - 0.6), life: s.dur, max: s.dur, dmg: s.dmg, evo, ph: rnd(0, 6), seed: Math.random(), moving: 1, hit: 0, drop: 1 }); }
-      if (n > 0) dmgNum(player.x, player.z, '嘎！', 'tag', 2.4);
+      if (n > 0) { sfx('duck'); dmgNum(player.x, player.z, '嘎！', 'tag', 2.4); }
     }
   }
 }
@@ -2129,7 +2180,7 @@ function sockTick(dt, s, evo) {
       enemy.sockSlow = 1;
     });
   }
-  cds.sock = (cds.sock ?? 0) - dt; if (cds.sock > 0) return; cds.sock = s.cd * cdMul('magic');
+  cds.sock = (cds.sock ?? 0) - dt; if (cds.sock > 0) return; cds.sock = s.cd * cdMul('magic'); if (nearest(player.x, player.z, rad)) sfx('sock');
   const X = player.sp.sock || {};
   query(player.x, player.z, rad, (e, dx, dz) => { e.slow = X.linger ? 2 : 0.6; if (evo) e.stink = 1.0; hitEnemy(e, s.dmg * (1 + 0.1 * R('laundry')) * (X.close ? 1 + 1.5 * Math.max(0, 1 - Math.hypot(dx, dz) / rad) : 1), 0, 0, 'magic', { noCrit: true }); });
   if (X.pulse) { sockPulse -= cds.sock; if (sockPulse <= 0) { sockPulse = 3; ringFx(player.x, player.z, rad * 2, EC('sock') ?? 0xa8e04a, 0.45); burst(player.x, 0.5, player.z, EC('sock') ?? 0x9ad04a, 40, rad * 4, 0.5, 0.6, -1); query(player.x, player.z, rad * 2, (e, dx, dz) => { const L = Math.hypot(dx, dz) || 1; hitEnemy(e, s.dmg * 4, dx / L * 5, dz / L * 5, 'magic', { knockback: true }); }); } }
@@ -2179,7 +2230,7 @@ function updateSummons(dt) {
     L.life -= dt; L.drop = Math.max(0, L.drop - dt * 3); L.cd -= dt; L.planeCd -= dt;
     const e = nearest(L.x, L.z, SPX('lamp', 'far') ? 16.5 : 11); if (e) L.aim = Math.atan2(e.x - L.x, e.z - L.z);
     if (e && L.cd <= 0) {
-      L.cd = ls.atk * cdMul('summon');
+      L.cd = ls.atk * cdMul('summon'); sfx('lampShot');
       const ox = L.x + Math.sin(L.aim) * 0.35, oz = L.z + Math.cos(L.aim) * 0.35;
       if (player.evo.lamp) {
         const len = 14, ex = ox + Math.sin(L.aim) * len, ez = oz + Math.cos(L.aim) * len;
@@ -2196,7 +2247,7 @@ function updateSummons(dt) {
     dk.life -= dt; dk.ph += dt * 7; dk.drop = Math.max(0, dk.drop - dt * 3);
     if (Math.random() < dt * 0.9) dmgNum(dk.x, dk.z, '嘎', 'tag', 1.3); if (Math.random() < dt * 8) puff('duck', dk.x + rnd(-0.4, 0.4), 0.9, dk.z + rnd(-0.4, 0.4), 1, 0.8, 0.3, 0.5);
     if (dk.life <= 0) {
-      const rad = (dk.evo ? 5 : 2.6) * (SPX('duck', 'big') ? 1.3 : 1); ringFx(dk.x, dk.z, rad, EC('duck') ?? 0xffd23f, 0.35); elemBurst('duck', dk.x, dk.z, rad); ripple(dk.x, dk.z, 0.9);
+      const rad = (dk.evo ? 5 : 2.6) * (SPX('duck', 'big') ? 1.3 : 1); sfx('duckPop'); ringFx(dk.x, dk.z, rad, EC('duck') ?? 0xffd23f, 0.35); elemBurst('duck', dk.x, dk.z, rad); ripple(dk.x, dk.z, 0.9);
       for (const c of [0xff6fa8, 0x8fd3ff, 0xffd23f, 0x8ee39a]) spark(dk.x, 0.8, dk.z, ecRand('duck') ?? c, 10, 7, 0.35, 0.7, 5);
       query(dk.x, dk.z, rad, (o) => hitEnemy(o, dk.dmg, 0, 0, 'summon'));
       if (player.duos.quack && player.weapons.rollcall) rollCall(1, ws('rollcall').dmg, false);
@@ -2347,6 +2398,7 @@ function startTask(force) {
 }
 function cleanDirt(d) { d.on = false; task.prog++; spark(d.x, 0.3, d.z, 0xffffff, 10, 3.5, 0.32, 0.45); burst(d.x, 0.2, d.z, 0x8fe6ff, 4, 2, 0.3, 0.5, 2); }
 function endTask(ok) {
+  sfx(ok ? 'taskDone' : 'taskFail');
   const el = $('task'); el.classList.add(ok ? 'done' : 'fail'); el.insertAdjacentHTML('beforeend', `<span class="stamp">${ok ? '完成' : '超时'}</span>`); taskHudT = 1.6; $('tmark').hidden = true;
   if (NET && NET.on && NET.host) NET.TE = [task.id, ok ? 1 : 0];
   if (ok) { run.tasks++; if (!netGuest()) chests.push({ x: task.x, z: task.z, sp: 1 }); for (let k = 0; k < 6; k++) { const gid = NET && NET.on ? `t${task.id}.${k}` : undefined; if (!gid || !NET.gotG.has(gid)) gems.push({ x: task.x + rnd(-1, 1), z: task.z + rnd(-1, 1), v: 3 + Math.floor(T / 90), sz: 1, pull: false, s: 0, ph: Math.random() * 6, gid }); } banner('任务完成', '走过去开宝箱，选一个技能的特殊升级'); spark(task.x, 1, task.z, 0xffd23f, 70, 8, 0.4, 0.9); ringFx(task.x, task.z, task.rad * 1.5, 0xffe07a, 0.5); ripple(task.x, task.z, 1.4); nextTask = T + 70; }
@@ -3659,7 +3711,7 @@ function netApply(m) {
     if (boss && B) {
       boss.pullAt = B[8] || 0;
       for (const [id, kind, x, z, at, a] of m.H || []) {
-        if (!bossHazards.has(id) && T - at < (bossHazardSpec(kind).linger || 0) + 0.75) bossHazards.set(id, { id, kind, x, z, at, a: a || 0 });
+        if (!bossHazards.has(id) && T - at < (bossHazardSpec(kind).linger || 0) + 0.75) { bossHazards.set(id, { id, kind, x, z, at, a: a || 0 }); if (at > T) hazardWarning(kind, x, z); }
       }
     } else bossHazards.clear();
   }
@@ -4274,13 +4326,10 @@ function optionCard(o, i, theme) {
   const icon = elementIcon ?? illustratedBadge(category, o.kind === 'x' ? o.w : o.id, c);
   const tier = theme ? choiceCardTier(o, rar) : null;
   const themeAttr = theme ? ` data-card-tier="${tier}"${tier === 'element' ? ` data-card-element="${o.id}"` : ''}` : '';
-  const hasSkillRelief = theme && (o.kind === 'w' || o.kind === 'u');
-  const skillAttr = hasSkillRelief ? ` data-card-skill="${o.id}"` : '';
-  const reliefStyle = hasSkillRelief ? `;--card-relief:url('./card-backs/skills/${o.id}.webp')` : '';
   const upgradeType = theme === 'upgrade' ? (o.kind === 's' ? 'stat' : 'skill') : '';
   const typeAttr = upgradeType ? ` data-upgrade-type="${upgradeType}"` : '';
   const tierLabel = CHOICE_CARD_LABELS[tier] ?? TIER[tier]?.n;
-  return `<button class="card ucard ${rar ? 'r-' + rar : ''}" data-i="${i}"${themeAttr}${typeAttr}${skillAttr} style="--c:${c};--i:${i}${reliefStyle}">${kind ? `<span class="kind"><i>${kind}</i>${!theme && rn ? `<em>${rn}</em>` : ''}</span>` : ''}${icon}${stars ? `<span class="stars">${'<i></i>'.repeat(stars)}</span>` : ''}<span class="name">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}${desc ? `<span class="desc">${desc}</span>` : ''}${pips}${foot}${tierLabel ? `<span class="card-tier-label">${tierLabel}</span>` : ''}<kbd>${i + 1}</kbd></button>`;
+  return `<button class="card ucard ${rar ? 'r-' + rar : ''}" data-i="${i}"${themeAttr}${typeAttr} style="--c:${c};--i:${i}">${kind ? `<span class="kind"><i>${kind}</i>${!theme && rn ? `<em>${rn}</em>` : ''}</span>` : ''}${icon}${stars ? `<span class="stars">${'<i></i>'.repeat(stars)}</span>` : ''}<span class="name">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}${desc ? `<span class="desc">${desc}</span>` : ''}${pips}${foot}${tierLabel ? `<span class="card-tier-label">${tierLabel}</span>` : ''}<kbd>${i + 1}</kbd></button>`;
 }
 function applyUpgrade(o) {
   if (o.kind === 'w') player.weapons[o.id] = 1;
@@ -4338,8 +4387,10 @@ function cardPick(opts, done) {
   const wrap = panel.querySelector('.ucards');
   const first = wrap.querySelector('.ucard');
   let busy = false;
+  gameAudio.play('cardDeal');
+  panel.querySelectorAll('.ucard').forEach((b) => b.onpointerenter = () => { if (!busy) gameAudio.play('cardHover'); });
   panel.querySelectorAll('.ucard').forEach((b) => b.onclick = () => {
-    if (busy) return; busy = true; b.classList.add('picked'); wrap.classList.add('picking');
+    if (busy) return; busy = true; gameAudio.play(['ult', 'e'].includes(opts[+b.dataset.i]?.kind) ? 'ultimate' : 'cardPick'); b.classList.add('picked'); wrap.classList.add('picking');
     const reroll = panel.querySelector('#rr');
     if (reroll) reroll.disabled = true;
     setTimeout(() => {
@@ -4379,6 +4430,7 @@ function bindReroll(options, roll, render) {
   };
 }
 function showLevelUp(replacement) {
+  if (!replacement) gameAudio.play('levelUp');
   state = 'levelup'; const L = player.lvl - pendingLevels + 1, skill = SKILL_LV.includes(L) && Object.keys(player.weapons).length < MAXW;
   const roll = () => {
     const weapons = skill ? weaponOptions() : [];
@@ -4417,6 +4469,7 @@ function showInfuse(replacement) {
   bindReroll(options, roll, showInfuse);
 }
 function showArts() {
+  gameAudio.play('chest');
   const pool = shuffle(Object.keys(ARTS).filter((a) => !A(a) && meta.arts.includes(a)));
   if (!pool.length) { if (!player.ghost) restoreHealth(player, player.maxHp); banner('遗物已经拿完了', '生命回满'); if (NET && NET.on && NET.phase) nextChoice(); return; }
   const opts = pool.slice(0, Math.random() < player.st.luck * 2 ? 4 : 3).map((id) => ({ kind: 'a', id }));
@@ -4450,6 +4503,7 @@ function chestOptions(special, gift, firstRelic) {
   return options;
 }
 function openChest(chest, replacement) {
+  if (!replacement) gameAudio.play('chest');
   state = 'levelup';
   const special = !!chest?.sp;
   const gift = chest?.relic;
@@ -4495,12 +4549,14 @@ function showDeath() {
   (player.revives > 0 ? $('rv') : $('again')).focus();
 }
 function revive() {
+  gameAudio.play('revive');
   defeatSource = null;
   player.revives--; player.hp = player.maxHp; player.healPending = 0; player.iframe = 1.5; $('stage').classList.remove('dead'); player.downAt = null; player.riseAt = realTime;
   buildGrid(); query(player.x, player.z, 7, (e, dx, dz) => { const L = Math.hypot(dx, dz) || 1; e.kx += dx / L * 20; e.kz += dz / L * 20; hitEnemy(e, 60); });
   eshots = []; ripple(player.x, player.z, 2); spark(player.x, 0.8, player.z, 0xffd23f, 160, 12, 0.45, 1); shake = 0.5; chroma = 0.6; hide(); state = 'play';
 }
 function showWin() {
+  gameAudio.play('win');
   if (NET && NET.on && NET.host) netSend({ k: 'end', win: 1 });
   if (NET && NET.on) netSend({ k: 'st', st: netStats(), revives: NET.revives });
   state = 'win';
@@ -4802,6 +4858,7 @@ function minuteEvent(m) {
   const E = timelineEventAt(m);
   if (!E) return;
   if (netGuest() && (E[0] === 'task' || E[0] === 'relic')) return;
+  sfx('event');
   const k = E[0], ringSpawn = (type, n, rad = 12) => {
     const origin = netGuest() ? null : netTarget();
     if (!origin) return;
@@ -4844,9 +4901,11 @@ const HAZ = {
   leap:     { shape: 'circle', radius: 4.4, warning: 1.05, damage: 44, color: 0x4a55d8 },
 };
 const bossHazardSpec = (kind) => HAZ[kind] || HAZ.missile;
+function hazardWarning(kind, x, z) { if (HAZ[kind]?.damage && Math.hypot(x - player.x, z - player.z) < 26) sfx('warning'); }
 function addBossHazard(kind, x, z, at, a = 0) {
   const id = ++worldSeq;
   bossHazards.set(id, { id, kind, x, z, at, a });
+  hazardWarning(kind, x, z);
 }
 const haz = (kind, x, z, delay = 0, a = 0) => addBossHazard(kind, clamp(x, -HX - 30, HX + 30), z, T + HAZ[kind].warning + delay, a);
 function hazardHits(h, sp, p) {
@@ -4858,6 +4917,7 @@ function hazardHits(h, sp, p) {
   return d < sp.radius && along > 0 && Math.acos(clamp(along / (d || 1), -1, 1)) < sp.half;
 }
 function hazardStrikeFx(h, sp) {
+  if (sp.damage) sfx('strike');
   const sn = Math.sin(h.a), cs = Math.cos(h.a);
   if (sp.shape === 'line') {
     if (!sp.damage) return;
@@ -4917,7 +4977,7 @@ function castBossAttack(e, dx, dz) {
     if (rosterSession.attack !== null) e.atk = rosterSession.attack;
     rosterNotify('attack', { label: rosterBossSkillLabel(e.kind, attack) });
   }
-  e.atkN = (e.atkN || 0) + 1;
+  e.atkN = (e.atkN || 0) + 1; sfx('bossCast');
   e.cdA = DF().cd * (e.enraged ? 0.7 : 1);
   const targets = bossTargets(), yawTo = (t) => Math.atan2(t.x - e.x, t.z - e.z), say = (text) => dmgNum(e.x, e.z, text, 'tag', 5);
   const hold = (sec) => { e.hold = T + sec; e.cdA += sec * 0.6; };
@@ -5047,6 +5107,7 @@ function updateMatch(dt) {
   const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
   const wx = mx, wz = mz; // The campus is north-up.
   player.slowT -= dt; player.iframe -= dt;
+  if (!player.ghost && player.hp > 0 && player.hp < player.maxHp * 0.25) sfx('heartbeat');
   const pullPhase = bossPullPhase();
   const pullX = boss ? boss.x - player.x : 0, pullZ = boss ? boss.z - player.z : 0;
   const pullDistance = Math.hypot(pullX, pullZ);
@@ -5153,7 +5214,7 @@ function update(dt) {
   // 地上的法阵、湿地板、爆炸
   CW = 'coffee';
   for (const c of cups) {
-    c.t += dt / 0.5; if (c.t < 1) { if (c.t > 0 && Math.random() < dt * 40) puff('coffee', c.x0 + (c.x - c.x0) * c.t, 0.9 + Math.sin(c.t * PI) * 3, c.z0 + (c.z - c.z0) * c.t, 1, 0.5, 0.32, 0.4); continue; } c.done = true; const CX = player.sp.coffee || {};
+    c.t += dt / 0.5; if (c.t < 1) { if (c.t > 0 && Math.random() < dt * 40) puff('coffee', c.x0 + (c.x - c.x0) * c.t, 0.9 + Math.sin(c.t * PI) * 3, c.z0 + (c.z - c.z0) * c.t, 1, 0.5, 0.32, 0.4); continue; } c.done = true; sfx('coffeeLand'); const CX = player.sp.coffee || {};
     elemBurst('coffee', c.x, c.z, c.rad); hitStar(c.x, c.z, EC('coffee') ?? 0xffd9a0, c.rad * 1.1, 0.4); spark(c.x, 0.4, c.z, EC('coffee') ?? 0xe0a060, 14, c.rad * 2.2, 0.4, 0.45, 8); ringFx(c.x, c.z, c.rad, EC('coffee') ?? 0xc08040, 0.4); burst(c.x, 0.3, c.z, 0x5a3418, 20, c.rad * 2, 0.35, 0.5, 9); ringMark(c.x, c.z, c.rad * 0.9, 'rgba(45,25,10,.35)', 5); shake = Math.max(shake, 0.05);
     query(c.x, c.z, c.rad, (e) => { e.slow = 2; hitEnemy(e, c.dmg, 0, 0, 'magic'); });
     if (pools.length >= POOL_MAX) pools.shift(); pools.push({ x: c.x, z: c.z, rad: c.rad, life: (c.evo ? 5 : 3.2) + (CX.long ? 2.5 : 0), max: (c.evo ? 5 : 3.2) + (CX.long ? 2.5 : 0), dmg: c.dmg * 0.4 * (1 + 0.1 * R('laundry')), tick: 0, zap: !!player.duos.zapcafe, pull: (c.evo ? 3.5 : 1.2) * (CX.pull ? 2.6 : 1) });
@@ -5212,7 +5273,7 @@ function update(dt) {
     if (bk.target && !bk.target.dead) { bk.x = bk.target.x; bk.z = bk.target.z; } if (bk.t < 0.45 && Math.random() < dt * 40) puff('rollcall', bk.x + rnd(-0.3, 0.3), bk.t / 0.45 * 7 + 0.3, bk.z + rnd(-0.3, 0.3), 1, 0.5, 0.32, 0.4);
     bk.t -= dt;
     if (bk.t <= 0) {
-      bk.done = true; ringFx(bk.x, bk.z, 2.2, EC('rollcall') ?? 0xfff1c8, 0.3); hitStar(bk.x, bk.z, EC('rollcall') ?? 0xfff1c8, 3, 0.5); ripple(bk.x, bk.z, 0.8); shake = Math.max(shake, 0.15); dust(bk.x, bk.z, 16, 5); puff('rollcall', bk.x, 0.4, bk.z, 18, 5, 0.36, 0.45);
+      bk.done = true; sfx('bookSlam'); ringFx(bk.x, bk.z, 2.2, EC('rollcall') ?? 0xfff1c8, 0.3); hitStar(bk.x, bk.z, EC('rollcall') ?? 0xfff1c8, 3, 0.5); ripple(bk.x, bk.z, 0.8); shake = Math.max(shake, 0.15); dust(bk.x, bk.z, 16, 5); puff('rollcall', bk.x, 0.4, bk.z, 18, 5, 0.36, 0.45);
       query(bk.x, bk.z, 1.3, (o) => hitEnemy(o, bk.dmg * (o.type === 'boss' || o.type === 'hourglass' ? 2 : 1), 0, 0, 'magic'));
       { const X = player.sp.rollcall || {}; elemBurst('rollcall', bk.x, bk.z, 1.6);
         if (X.fear) { ringFx(bk.x, bk.z, 3.2, 0xffffff, 0.3, 0.7); query(bk.x, bk.z, 3.2, (o) => { if (o.type !== 'boss') o.frz = Math.max(o.frz || 0, 1); }); }
@@ -5238,7 +5299,7 @@ function update(dt) {
       const damage = tickBurn(e, dt);
       if (damage > 0) {
         run.dmg += Math.max(0, Math.min(damage, e.hp)); e.hp -= damage;
-        if (Math.random() < 0.4) dmgNum(e.x, e.z, damage, 'burn', e.r * 2 + 0.3);
+        dmgNum(e.x, e.z, damage, 'burn', e.r * 2 + 0.3, e);
         spark(e.x, e.r + 0.4, e.z, 0xff7a2a, 3, 1, 0.35, 0.5, -2);
         if (e.hp <= 0) { killEnemy(e, 'magic'); continue; }
       }
@@ -5356,7 +5417,7 @@ function update(dt) {
         if (e.rushW > 0) {
           e.rushW -= dt;
           if (Math.random() < dt * 30) dust(e.x, e.z, 2, 4);
-          if (e.rushW <= 0) { e.rushT = 0.75; e.rushHit = false; shake = Math.max(shake, 0.3); }
+          if (e.rushW <= 0) { sfx('rush'); e.rushT = 0.75; e.rushHit = false; shake = Math.max(shake, 0.3); }
         } else if (e.rushT > 0) {
           e.rushT -= dt; s = 17; ux = e.ax; uz = e.az; dust(e.x, e.z, 3, 5);
           if (!e.rushHit && localDistance < e.r + 1) { e.rushHit = true; hurtPlayer(34 * DF().dmg * tDmg(), e.type); }
@@ -5369,6 +5430,7 @@ function update(dt) {
           tele.scale.setScalar(6.8 * (1 - e.slam / 0.9) + 0.5);
           tele.material.opacity = 0.15 + 0.25 * (1 - e.slam / 0.9);
           if (e.slam <= 0) {
+            sfx('strike');
             tele.visible = false; ripple(e.x, e.z, 1.8); shake = 0.6; chroma = 0.5;
             dust(e.x, e.z, 50, 9); ringMark(e.x, e.z, 6.2, 'rgba(20,10,5,.5)', 12);
             ringFx(e.x, e.z, 7, 0xff5a4a, 0.4);
@@ -5430,13 +5492,13 @@ function update(dt) {
     enemies = enemies.filter((e) => !e.dead);
     return;
   }
-  for (const g of gems) { const dx = player.x - g.x, dz = player.z - g.z, d = Math.hypot(dx, dz) || 0.01; if (d < player.magnet) g.pull = true; if (g.pull) { g.s = Math.min(g.s + dt * 40, g.vac ? 48 : 22); g.x += dx / d * g.s * dt; g.z += dz / d * g.s * dt; } if (d < 0.6) { g.got = true; netXp(g, g.v * (1 + player.st.xp) * (A('grant') ? 1.3 : 1)); } }
+  for (const g of gems) { const dx = player.x - g.x, dz = player.z - g.z, d = Math.hypot(dx, dz) || 0.01; if (d < player.magnet) g.pull = true; if (g.pull) { g.s = Math.min(g.s + dt * 40, g.vac ? 48 : 22); g.x += dx / d * g.s * dt; g.z += dz / d * g.s * dt; } if (d < 0.6) { g.got = true; gemSound(g.v); netXp(g, g.v * (1 + player.st.xp) * (A('grant') ? 1.3 : 1)); } }
   gems = gems.filter((g) => !g.got);
   // 联机：经验条全队共用，只有房主算升级，然后让所有人一起选
   if (!netGuest()) while (player.xp >= player.need) { player.xp -= player.need; player.lvl++; player.need = Math.round(3 + player.lvl * 2 + 0.2 * Math.pow(player.lvl, 2.25)); if (NET && NET.on) NET.lvQ++; else pendingLevels++; }
   if (NET && NET.on) { if (NET.host) netPickups(); }
   else if (state === 'play') for (const c of chests) if (Math.hypot(player.x - c.x, player.z - c.z) < 1.3) { chests = chests.filter((q) => q !== c); openChest(c); break; }
-  for (const d of drops) if (Math.hypot(player.x - d.x, player.z - d.z) < 1.1) { d.got = true; for (const g of gems) { g.pull = true; g.vac = true; } ringFx(player.x, player.z, 9, 0x7fe0ff, 0.6); ripple(player.x, player.z, 1.2); banner('知识吸取', '全场经验都飞过来了'); }
+  for (const d of drops) if (Math.hypot(player.x - d.x, player.z - d.z) < 1.1) { d.got = true; sfx('magnet'); for (const g of gems) { g.pull = true; g.vac = true; } ringFx(player.x, player.z, 9, 0x7fe0ff, 0.6); ripple(player.x, player.z, 1.2); banner('知识吸取', '全场经验都飞过来了'); }
   drops = drops.filter((d) => !d.got);
   for (const g of gifts) g.t += dt;
   gifts = gifts.filter((g) => g.t <= 40);
@@ -5575,7 +5637,7 @@ function drawMonsterArt(id, actor, x, y, z, yaw, sx, sy, pitch, roll = 0) {
   if (actor.acid > 0) tint.lerp(ACIDC, 0.74 + 0.1 * Math.sin(realTime * 9));
   if (actor.shock > 0 && Math.sin(realTime * 70) > 0) tint.lerp(SHOCKC, 0.8);
   const baseSize = ET[actor.type === 'inkmini' ? 'ink' : actor.type].size;
-  return monsterArt.draw(id, camera, x, y, z, yaw, sx / baseSize, sy / baseSize, tint, pitch, roll, actor.hit > 0.7);
+  return monsterArt.draw(id, camera, x, y, z, yaw, sx / baseSize, sy / baseSize, tint, pitch, roll, actor.hit > 0.7, monsterPose(id, actor, realTime, REDUCED));
 }
 
 function drawRosterCard(id, actor, x, y, z, yaw, sx = 1, sy = sx, pitch = 0, roll = 0) {
@@ -5603,7 +5665,7 @@ function draw(dt) {
   itemArt.begin();
   rosterSession?.art?.begin();
   const title = state === 'title';
-  scene.background.setHex(title ? 0xeadcc2 : 0x321c31);
+  scene.background.setHex(title ? 0xe2bf94 : 0x321c31);
   campus.group.visible = !title;
   titleRoom.visible = title && titleStep !== 'gacha';
   camera = scenePass.camera = title ? titleCamera : fieldCamera;
@@ -5785,6 +5847,7 @@ function draw(dt) {
       0.63 + tier * 0.18, g.pull ? clamp((player.x - g.x) * -0.13, -0.4, 0.4) : sway * 0.11);
     if (tier === 2 && Math.random() < dt * 3) spark(g.x, 0.9, g.z, 0xffe07a, 1, 1, 0.3, 0.5, -1);
   }
+  if (state === 'title') heroOutline.hide(); else drawHeroOutline(heroRig(clsId), dt);
   for (const id in RIGS) RIGS[id].end();
   drawImpacts(dt);
   drawFx(dt);
@@ -5845,9 +5908,10 @@ function draw(dt) {
   fadeClock += dt; if (fadeClock > 0.4) { fadeClock = 0; mctx.globalCompositeOperation = 'destination-out'; mctx.fillStyle = 'rgba(0,0,0,.025)'; mctx.fillRect(0, 0, 1024, 1024); mctx.globalCompositeOperation = 'source-over'; marksDirty = true; }
   marksClock += dt; if (marksDirty && marksClock > 0.1) { markTex.needsUpdate = true; marksDirty = false; marksClock = 0; }
   const Wd = innerWidth, Hd = innerHeight;
+  heroScreen.set(player.x, 1.4, player.z).project(camera);
   for (const nm of NUMS) { if (nm.life <= 0) continue; const ndt = Math.min(dt, 0.05); nm.life -= ndt; nm.x += (nm.vx || 0) * ndt; nm.y += (nm.vy ?? 1.4) * ndt; nm.vy = (nm.vy ?? 1.4) - (nm.g || 0) * ndt; v3.set(nm.x, nm.y, nm.z).project(camera);
-    const age = NUM_LIFE - nm.life, crit = nm.rot !== 0, pop = (age < 0.07 ? 0.5 + age / 0.07 * (crit ? 1.5 : 1.1) : 1 + (crit ? 0.6 : 0.3) * Math.exp(-(age - 0.07) * 14) * Math.cos((age - 0.07) * 30)) * (1 + (nm.big || 0)) * (nm.life < 0.2 ? 0.6 + nm.life * 2 : 1), wob = crit && age < 0.25 ? Math.sin(age * 70) * 6 * (1 - age / 0.25) : 0;
-    nm.el.style.transform = `translate(${(v3.x * 0.5 + 0.5) * Wd}px, ${(-v3.y * 0.5 + 0.5) * Hd}px) translate(-50%, -50%) rotate(${(nm.rot || 0) + wob}deg) scale(${pop})`; nm.el.style.opacity = Math.min(1, nm.life * 5); }
+    const age = realTime - (nm.pop ?? 0), crit = nm.rot !== 0, pop = (age < 0.07 ? 0.5 + age / 0.07 * (crit ? 1.5 : 1.1) : 1 + (crit ? 0.6 : 0.3) * Math.exp(-(age - 0.07) * 14) * Math.cos((age - 0.07) * 30)) * (1 + (nm.big || 0)) * (nm.life < 0.2 ? 0.6 + nm.life * 2 : 1), wob = crit && age < 0.25 ? Math.sin(age * 70) * 6 * (1 - age / 0.25) : 0;
+    nm.el.style.transform = `translate(${(v3.x * 0.5 + 0.5) * Wd}px, ${(-v3.y * 0.5 + 0.5) * Hd}px) translate(-50%, -50%) rotate(${(nm.rot || 0) + wob}deg) scale(${pop})`; const overHero = (nm.cls === '' || nm.cls === 'burn') && Math.abs((v3.x - heroScreen.x) * Wd) < 90 && Math.abs((v3.y - heroScreen.y) * Hd) < 130; nm.el.style.opacity = Math.min(1, nm.life * 5) * (overHero ? 0.3 : 1); }
   // 镜头 + 火把光
   const shk = REDUCED ? 0 : shake;
   if (state === 'title') {

@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {
   createCampus, floorPoint, campusElevation, campusStudentDrawScale, campusStudentRadius,
   insideCampusObstacle, resolveCampusObstacles, portalSites,
-} from './campus.js?v=eight-portals';
+} from './campus.js?v=calm-paint';
 import { roomViews, plateWidth, plateHeight, mapHalfDepth, hallNorth, hallSouth } from './campus-map-plan.js?v=campus-doorways';
 import { buildInkPortal } from './campus-models.js?v=continuous-campus';
 import { castShadowMatrix } from './campus-mesh.js';

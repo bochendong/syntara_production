@@ -1,7 +1,8 @@
 import { CLASSES } from './classmates.js';
 import { ALT, BOSSES, WEAPONS } from './combat-catalog.js';
 import { campusMatchHalfHeight } from './campus-map-plan.js?v=match-camera';
-import { createGameAudio } from './game-audio.js?v=pickup-audio';
+import { SOUNDS } from './brawl-sounds.js';
+import { createGameAudio } from './game-audio.js?v=skill-sounds';
 import { studentIcon } from './student-chibi.js?v=ghost-grey';
 import { ROSTER_MONSTERS } from './roster-match-art.js';
 import { createRosterActions } from './roster-actions.js?v=workbench';
@@ -27,7 +28,7 @@ const activeSkill = get('active-skill');
 const selectionName = get('selection-name');
 const selectionOpponent = get('selection-opponent');
 const audio = createGameAudio({ effectsOnly: true });
-const combatSounds = new Set(['hit', 'crit', 'kill', 'bigKill', 'hurt', 'down']);
+const combatSounds = new Set(['hit', ...Object.keys(SOUNDS)]);
 const monsterMoves = {
   sleepy: '贴身伤害 · 打盹', bat: '摆动追击', bomber: '倒计时自爆', chalk: '瞄准射击',
   cross: '贴身伤害', mole: '钻地突袭', clock: '铃声冲刺', ink: '贴身伤害 · 分裂',

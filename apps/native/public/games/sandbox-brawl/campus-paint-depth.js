@@ -17,6 +17,12 @@ function clipTriangle(polygon, line, keepTop) {
   return clipped;
 }
 
+// Monsters, pickups and the player are painted with the same strong colours as the rooms.
+// Quieten the rooms a little so the things that move stand out.
+export const CALM_PAINT = `
+vec3 calmPaint(vec3 c) { float l = dot(c, vec3(.299, .587, .114)); return mix(vec3(l), c, .74) * vec3(.93, .93, .95); }
+`;
+
 export function addCampusDepth(group, texture, fixtures, floorPoint, elevation) {
   const [width, height] = texture.userData.plateSize;
   const positions = [], uvs = [];
@@ -69,6 +75,9 @@ export function addCampusDepth(group, texture, fixtures, floorPoint, elevation) 
       '#include <project_vertex>',
       `#include <project_vertex>
       gl_Position.z = (projectionMatrix * modelViewMatrix * vec4(position.x, 0.0, position.z, 1.0)).z;`,
+    );
+    shader.fragmentShader = CALM_PAINT + shader.fragmentShader.replace(
+      '#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = calmPaint(diffuseColor.rgb);',
     );
   };
   const mesh = new THREE.Mesh(geometry, material);
