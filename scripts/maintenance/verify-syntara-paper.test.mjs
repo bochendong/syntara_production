@@ -5,7 +5,8 @@ const jiti = createJiti(import.meta.url);
 const { activitySchema, publicBook } = await jiti.import('../../lib/teaching-activity.ts');
 const { trainGraph, paperRequest, proposeActivity } = await jiti.import('../../lib/paper-plan.ts');
 const { slopes } = await jiti.import('../../apps/native/src/data/teaching.ts');
-const { hits, inkPoint, inkFrames, readingKey, courseInkPrefix, insertNotePage, paperSheets } =
+const { erasePaper, markStroke } = await jiti.import('../../apps/native/src/lib/paper-strokes.ts');
+const { inkPoint, inkFrames, readingKey, courseInkPrefix, insertNotePage, paperSheets } =
   await jiti.import('../../apps/native/src/data/paper-ink.ts');
 
 const base = {
@@ -90,15 +91,20 @@ test('whole-stroke eraser tests segments and frame history stays with its own di
   const mark = {
     anchor: 'a',
     frame: 200,
+    tool: 'pen',
     width: 400,
     height: 200,
     points: [
-      { x: 0, y: 0 },
-      { x: 1, y: 1 },
+      { x: 0, y: 0, pressure: 0.5 },
+      { x: 1, y: 1, pressure: 0.5 },
     ],
   };
-  assert.ok(hits(mark, { x: 0.5, y: 0.5 }));
-  assert.ok(!hits(mark, { x: 0.5, y: 0.8 }));
+  const strokes = [markStroke(mark)];
+  const eraser = { radius: 10, whole: true, highlighterOnly: false };
+  const middle = { x: 200, y: 100 };
+  const outside = { x: 200, y: 160 };
+  assert.deepEqual(erasePaper(strokes, middle, middle, eraser), []);
+  assert.deepEqual(erasePaper(strokes, outside, outside, eraser), strokes);
   assert.deepEqual(
     inkFrames(
       [

@@ -1,11 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { FilePlus2 } from 'lucide-react';
-import Dexie, { liveQuery } from 'dexie';
+import { liveQuery } from 'dexie';
+import { inkPages as pages } from '../data/lesson-ink-sync';
 import { insertNotePage, type NotePage, type Pen } from '../data/paper-ink';
-
-const db = new Dexie('syntara-paper-pages-v1');
-db.version(1).stores({ pages: 'scope' });
-const pages = db.table<{ scope: string; notes: NotePage[] }, string>('pages');
 
 export function currentSheet(root: HTMLElement) {
   const box = root.getBoundingClientRect();
@@ -64,7 +61,7 @@ export function useNotePages(
     setBusy(true);
     fail('');
     try {
-      await db.transaction('rw', pages, async () => {
+      await pages.db.transaction('rw', pages, async () => {
         const row = await pages.get(scope);
         await pages.put({ scope, notes: insertNotePage(row?.notes ?? [], source, after, id) });
       });
@@ -83,7 +80,7 @@ export function useNotePages(
       <button
         type="button"
         aria-label="插入空白页"
-        title="在当前页后插入空白页（仅本机）"
+        title="在当前页后插入个人空白页"
         disabled={busy}
         onClick={() => void add()}
       >

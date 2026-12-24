@@ -389,7 +389,7 @@ export default function LessonReader({
   lesson: Lesson;
   storage?: string;
   quote: (s: string) => void;
-  control: { mode: Pen | undefined; pen: (mode?: Pen) => void };
+  control: { mode: Pen | undefined; pen: (mode?: Pen) => void; syncInk?: boolean };
   fallback: ReactNode;
 }) {
   const scroll = useRef<HTMLDivElement>(null);

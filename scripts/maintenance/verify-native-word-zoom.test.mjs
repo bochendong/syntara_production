@@ -88,32 +88,25 @@ for (const reader of [false, true]) {
   });
 }
 
-test('only a primary pen starting outside the paper in drawing mode drags the document', (t) => {
-  const { canvas, send, host, stop } = setup(t);
-  Object.assign(host, { scrollHeight: 1500, clientHeight: 440 });
-  const pen = { pointerType: 'pen', pointerId: 3, isPrimary: true, button: 0, clientY: 300 };
-  const captures = [];
-  canvas.setPointerCapture = (id) => captures.push(id);
-  assert.equal(send('pointerdown', pen), false);
+test('Pencil never pans the paper or the gutter and a palm cannot initiate zoom', (t) => {
+  const { canvas, send, host, values } = setup(t);
   const query = canvas.querySelector;
   canvas.querySelector = (selector) =>
     selector === '.paper-region[data-pen]' ? {} : query(selector);
-  canvas.closest = (selector) => (selector.includes('.paper-region') ? canvas : null);
+  const pen = { pointerType: 'pen', pointerId: 3, isPrimary: true, button: 0, clientY: 300 };
+  const finger = { target: canvas, clientX: 100, clientY: 200 };
+  const stylus = { ...finger, clientX: 200, touchType: 'stylus' };
   assert.equal(send('pointerdown', pen), false);
-  canvas.closest = () => null;
-  for (const pointerType of ['touch', 'mouse'])
-    assert.equal(send('pointerdown', { ...pen, pointerType }), false);
-  assert.equal(send('pointerdown', pen), true);
-  assert.deepEqual(captures, [3]);
-  send('pointermove', { ...pen, clientY: 230, pointerId: 4 });
+  assert.equal(send('touchstart', { touches: [stylus] }), true);
+  assert.equal(send('pointermove', { ...pen, clientY: 130 }), false);
+  assert.equal(send('touchmove', { touches: [finger, stylus] }), true);
+  send('gesturestart', { scale: 1 });
+  send('gesturechange', { scale: 2 });
+  send('gestureend');
+  send('pointerup', pen);
+  assert.equal(send('touchmove', { touches: [finger] }), false);
   assert.equal(host.scrollTop, 200);
-  send('pointermove', { ...pen, clientY: 205 });
-  assert.equal(host.scrollTop, 295);
-  send('pointercancel', pen);
-  send('pointermove', pen);
-  assert.equal(host.scrollTop, 295);
-  stop();
-  assert.equal(send('pointerdown', pen), false);
+  assert.deepEqual(values, []);
 });
 
 test('trackpad events batch into one zoom and keep the same page point under the pointer', (t) => {

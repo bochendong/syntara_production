@@ -371,7 +371,12 @@ export async function readWorkspaceFiles(db: PrismaClient, userId: string, param
             }),
       },
       items: rows
-        .filter((row) => row.bucket !== 'handoutDirectory' && canRead(row))
+        .filter(
+          (row) =>
+            row.bucket !== 'handoutDirectory' &&
+            !(row.bucket === 'file' && row.id.startsWith('handout:')) &&
+            canRead(row),
+        )
         .map((row) => visibleItem(row, canManageHandouts)),
       canManageHandouts,
       teacherHandoutsVisible,
@@ -413,7 +418,135 @@ function contents(input: z.infer<typeof command>) {
   };
 }
 
+// Annotations are private even for teachers. They are never a course handout,
+// a downloadable workspace document or part of the ordinary file listing.
+const fraction = z.number().min(0).max(1);
+const inkMark = z.object({
+  id: z.string().uuid(),
+  anchor: identifier,
+  tool: z.enum(['pen', 'marker']),
+  pen: z.enum(['fountain', 'ball', 'pencil']).optional(),
+  page: time.optional(),
+  frame: z.number().finite().optional(),
+  created: z.number().finite(),
+  width: z.number().positive().max(100000),
+  height: z.number().positive().max(100000),
+  size: z.number().positive().max(1000).optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .optional(),
+  shape: z.literal(true).optional(),
+  points: z
+    .array(z.object({ x: fraction, y: fraction, pressure: fraction }))
+    .min(1)
+    .max(100000),
+});
+const inkPage = z.object({ id: z.string().uuid(), source: time.positive() });
+const inkCommand = scope
+  .extend({
+    action: z.literal('syncLessonInk'),
+    id: identifier,
+    version: time,
+    audience: z.enum(['teacher', 'student', 'preview']),
+    expectedRevision: time,
+    add: z.array(inkMark).max(50000),
+    remove: z.array(z.string().uuid()).max(50000),
+    notes: z.array(inkPage).max(2000).optional(),
+  })
+  .strict();
+async function syncLessonInk(db: PrismaClient, userId: string, raw: unknown) {
+  const parsed = inkCommand.safeParse(raw);
+  if (!parsed.success) invalid();
+  const input = parsed.data;
+  const { courseId, id, version, audience, expectedRevision } = input;
+  const manager = await access(db, userId, input);
+  if (courseId === generalChat || (!manager && audience !== 'student')) forbidden();
+  const sheet = await db.nativeWorkspaceFile.findUnique({
+    where: { ...identity({ ...input, bucket: 'handout' }), deleted: false },
+    select: { bucket: true, metadata: true },
+  });
+  if (!sheet || (!manager && isDraft(sheet))) forbidden();
+  if (
+    !manager &&
+    isTeacherHandout(sheet) &&
+    !(
+      await db.course.findUnique({
+        where: { id: courseId },
+        select: { teacherHandoutsVisible: true },
+      })
+    )?.teacherHandoutsVisible
+  )
+    forbidden();
+  if (
+    !sheet.metadata ||
+    typeof sheet.metadata !== 'object' ||
+    !('savedAt' in sheet.metadata) ||
+    sheet.metadata.savedAt !== version
+  )
+    conflict();
+  // The private file bucket requires an owner. The handout: namespace is
+  // already forbidden to ordinary file commands by identity() above.
+  const bucket = 'file';
+  const key = createHash('sha256')
+    .update(JSON.stringify([courseId, userId, 'lessonInk', id, version, audience]))
+    .digest('hex');
+  const where = { key, ownerId: userId, courseId, bucket, id };
+  const changing = !!(input.add.length || input.remove.length || input.notes);
+  const current = await db.nativeWorkspaceFile.findUnique({ where, select: { revision: true } });
+  const revision = current?.revision ?? 0;
+  if (!changing && revision === expectedRevision) return { revision };
+  const row =
+    current &&
+    (await db.nativeWorkspaceFile.findUnique({
+      where: { ...where, revision },
+      select: { data: true },
+    }));
+  if (current && !row?.data) conflict();
+  const snapshot: { marks: z.infer<typeof inkMark>[]; notes: z.infer<typeof inkPage>[] } = row?.data
+    ? JSON.parse(Buffer.from(row.data).toString('utf8'))
+    : { marks: [], notes: [] };
+  // Stale clients rebase their pending changes before sending them again.
+  if (revision !== expectedRevision) return { revision, snapshot };
+  const marks = new Map(snapshot.marks.map((m) => [m.id, m]));
+  for (const removed of input.remove) marks.delete(removed);
+  for (const mark of input.add) marks.set(mark.id, mark);
+  const notes = input.notes ?? snapshot.notes;
+  const ids = new Set(notes.map((n) => n.id));
+  if (ids.size !== notes.length || snapshot.notes.some((n) => !ids.has(n.id))) invalid();
+  const data = Buffer.from(JSON.stringify({ marks: [...marks.values()], notes }));
+  if (data.length > maxBytes || marks.size > 50000)
+    throw new WorkspaceApiError(413, '个人批注容量已满。');
+  const values = {
+    data,
+    size: data.length,
+    sha256: createHash('sha256').update(data).digest('hex'),
+  };
+  if (!current) {
+    try {
+      await db.nativeWorkspaceFile.create({
+        data: { ...where, ...values, metadata: { version, audience } },
+        select: { revision: true },
+      });
+    } catch (error) {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002')
+        conflict();
+      throw error;
+    }
+  } else {
+    const [saved] = await db.nativeWorkspaceFile.updateManyAndReturn({
+      where: { ...where, revision },
+      data: { ...values, revision: { increment: 1 } },
+      select: { revision: true },
+    });
+    if (!saved) conflict();
+  }
+  return { revision: revision + 1 };
+}
+
 export async function writeWorkspaceFile(db: PrismaClient, userId: string, body: unknown) {
+  if (body && typeof body === 'object' && 'action' in body && body.action === 'syncLessonInk')
+    return syncLessonInk(db, userId, body);
   const edit = directory.safeParse(body);
   if (edit.success) {
     const { courseId, expectedRevision, entries } = edit.data;

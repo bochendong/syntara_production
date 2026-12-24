@@ -9,7 +9,8 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import Dexie, { liveQuery } from 'dexie';
+import { liveQuery } from 'dexie';
+import { inkDB as db, inkMarks as table, watchLessonInk } from '../data/lesson-ink-sync';
 import {
   NotebookPen,
   X,
@@ -39,9 +40,6 @@ import { InkOptions } from './problem-bank/ink-toolbar';
 import './problem-bank/handwriting-answer-input.css';
 import './paper.css';
 
-const db = new Dexie('syntara-paper-ink-v1');
-db.version(1).stores({ marks: 'id,scope' });
-const table = db.table<Mark, string>('marks');
 export type PageEdit = { nodeId: string; after: number; depth: number };
 type Edit = InkEdit | PageEdit;
 
@@ -89,6 +87,7 @@ export function usePaperInk(
   scope?: string,
   control?: {
     extra?: ReactNode;
+    syncInk?: boolean;
     ribbon?: boolean;
     word?: {
       initial?: Mark[];
@@ -114,6 +113,11 @@ export function usePaperInk(
   const [redo, future] = useState<Edit[]>([]);
   const [state, status] = useState(scope ? '读取笔迹…' : '临时板书');
   const [ready, enable] = useState(!scope || !!initial);
+  const [cloud, setCloud] = useState('');
+  const syncInk = control?.syncInk;
+  useEffect(() => {
+    if (scope && syncInk && !documentInk) return watchLessonInk(scope, title, setCloud);
+  }, [scope, syncInk, title, documentInk]);
   const [saved, changeSettings] = useState(() => {
     const tools = readInkTools(true);
     return documentInk ? wordInkDefaults(tools) : tools;
@@ -246,15 +250,18 @@ export function usePaperInk(
     future(redo.slice(0, -1));
   }
   const historyScope = word?.historyScope ?? scope;
+  const inkStatus =
+    syncInk && cloud && (state === '本机笔记' || state === '已存本机') ? cloud : state;
   const tools = (
     <div className="paper-pens" role="group" aria-label="纸上书写">
       {!mode ? (
         <>
           {scope && <NotebookHistory scope={scope} />}
+          {syncInk && cloud && <span role="status">{inkStatus}</span>}
           <button
             disabled={!ready}
             aria-label={control ? '手写' : '书写'}
-            title={state}
+            title={inkStatus}
             onClick={() => pen('pen')}
           >
             <PenLine />
@@ -269,14 +276,16 @@ export function usePaperInk(
             title={
               word && !word.note
                 ? '保存 Word 后，正文页上的笔迹会随文档一起保存'
-                : '批注只保存在本机'
+                : syncInk && cloud
+                  ? '批注仅对本人可见，同一版本讲义可跨设备读取'
+                  : '批注只保存在本机'
             }
           >
             {word && !word.note && ready && !state.includes('无法')
               ? word.dirty
                 ? '文档待保存'
                 : (word.syncLabel ?? '随文档保存')
-              : state}
+              : inkStatus}
           </small>
           {word && !word.note && (
             <button
@@ -542,7 +551,7 @@ function NotebookHistory({ scope, ribbon }: { scope: string; ribbon?: boolean })
         <p>
           {ribbon
             ? '这里展示本机留存的历史版本。正文页上的笔迹会随 Word 文件保存和导出。'
-            : '仅展示你在本机写下的笔迹。旧版笔记保留在原版，不会自动贴到新题上。'}
+            : '这里展示本机留存的个人批注，包括从其他设备同步的笔迹。旧版笔记保留在原版。'}
         </p>
         {message ||
           [...groups.entries()].map(([key, items]) => {

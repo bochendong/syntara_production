@@ -1926,7 +1926,7 @@ function HandoutEditor(props: Props) {
       ) : (
         <LessonReader
           key={storage}
-          control={{ mode: tool, pen }}
+          control={{ mode: tool, pen, syncInk: !!props.syncLabel && props.visible !== false }}
           lesson={current}
           course={props.courseName}
           courseTitle={props.courseTitle}

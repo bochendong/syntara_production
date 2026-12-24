@@ -58,46 +58,25 @@ export function bindWordZoom(
   const scrollHost = () =>
     reader ? canvas : canvas.querySelector<HTMLElement>('.superdoc__sub-document');
 
-  // Only a pen stroke that starts in the gutter pans. Crossing the edge of
-  // the sheet must never switch an in-progress stroke to a drag, or vice versa.
-  let drag: { id: number; y: number; host: HTMLElement } | undefined;
+  // Pencil pointer events belong to InkRegion. Only cancel Safari's native
+  // touch gesture, never the pointer stream used to draw on the page.
+  let pencil: number | undefined;
   canvas.addEventListener(
     'pointerdown',
     (event) => {
-      if (drag || event.pointerType !== 'pen' || event.button !== 0 || !event.isPrimary) return;
-      const target = event.target as Element;
-      if (
-        target.closest(
-          '.superdoc-page,.paper-region,.ink-panel,.we-surface,button,input,select,a,[role="button"]',
-        )
-      )
-        return;
-      if (!canvas.querySelector('.paper-region[data-pen]')) return;
-      const host = scrollHost();
-      if (!host || host.scrollHeight <= host.clientHeight) return;
-      canvas.setPointerCapture(event.pointerId);
-      drag = { id: event.pointerId, y: event.clientY, host };
-      restore = undefined;
-      consume(event);
+      if (event.pointerType === 'pen' && canvas.querySelector('.paper-region[data-pen]')) {
+        pencil = event.pointerId;
+        restore = undefined;
+      }
     },
     options,
   );
-  canvas.addEventListener(
-    'pointermove',
-    (event) => {
-      if (!drag || event.pointerId !== drag.id) return;
-      drag.host.scrollTop += drag.y - event.clientY;
-      drag.y = event.clientY;
-      consume(event);
-    },
-    options,
-  );
-  function endDrag(event: PointerEvent) {
-    if (event.pointerId === drag?.id) drag = undefined;
+  function lift(event: PointerEvent) {
+    if (event.pointerId === pencil) pencil = undefined;
   }
-  canvas.addEventListener('pointerup', endDrag, options);
-  canvas.addEventListener('pointercancel', endDrag, options);
-  canvas.addEventListener('lostpointercapture', endDrag, options);
+  canvas.addEventListener('pointerup', lift, options);
+  canvas.addEventListener('pointercancel', lift, options);
+  canvas.addEventListener('lostpointercapture', lift, options);
 
   function paint() {
     frame = 0;
@@ -170,7 +149,7 @@ export function bindWordZoom(
   canvas.addEventListener(
     'gesturechange',
     (event) => {
-      if (!gestureScale || !consume(event) || touchDistance) return;
+      if (!gestureScale || !consume(event) || touchDistance || pencil !== undefined) return;
       const { scale, clientX, clientY } = event as Gesture;
       if (!(scale > 0)) return;
       const box = canvas.getBoundingClientRect();
@@ -196,11 +175,16 @@ export function bindWordZoom(
     // Safari includes Pencil contacts in TouchList. A resting hand and a
     // Pencil are not a pinch. Leave single-finger scrolling to the browser.
     if (
+      pencil !== undefined ||
       Array.from(event.touches).some(
         (t) => (t as Touch & { touchType?: string }).touchType === 'stylus',
       )
     ) {
-      if (drag && event.cancelable) event.preventDefault();
+      if (
+        event.cancelable &&
+        (pencil !== undefined || canvas.querySelector('.paper-region[data-pen]'))
+      )
+        event.preventDefault();
       touchDistance = 0;
       return;
     }

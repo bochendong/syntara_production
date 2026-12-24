@@ -821,3 +821,103 @@ test('whole-slide file input requires complete coverage and keeps code indentati
   for (const pageCount of [1, 3])
     assert.throws(() => parseHandoutModel({ ...file, pageCount }, JSON.stringify(result)));
 });
+
+const inkRequest = {
+  action: 'syncLessonInk',
+  id: shared.id,
+  version: metadata.savedAt,
+  audience: 'student',
+  add: [],
+  remove: [],
+};
+const stroke = {
+  id: crypto.randomUUID(),
+  anchor: 'page:1',
+  tool: 'pen',
+  color: '#123abc',
+  width: 816,
+  height: 1056,
+  created: 234.5,
+  points: [{ x: 0.45, y: 0.36, pressure: 0.75 }],
+};
+
+test('private annotations follow the same reader and handout across devices without modifying the shared file', async () => {
+  const { write, read } = fixture();
+  await write('teacher', { ...handout, destination: 'student' });
+  const first = await read('alice', shared);
+  const notes = [{ source: 1, id: crypto.randomUUID() }];
+  assert.deepEqual(await write('alice', { ...inkRequest, add: [stroke], notes }), { revision: 1 });
+  assert.deepEqual(await write('alice', inkRequest), {
+    revision: 1,
+    snapshot: { marks: [stroke], notes },
+  });
+  assert.deepEqual(await write('alice', { ...inkRequest, expectedRevision: 1 }), { revision: 1 });
+  assert.deepEqual(await write('bob', inkRequest), { revision: 0 });
+  await rejected(write('bob', { ...inkRequest, accountId: 'alice' }), 403);
+  await rejected(write('alice', { ...inkRequest, courseId: 'second' }), 403);
+  await rejected(write('alice', { ...inkRequest, version: 43 }), 409);
+  await rejected(write('alice', { ...inkRequest, audience: 'teacher' }), 403);
+  await rejected(read('alice', { bucket: 'file', id: shared.id }), 400);
+  assert.deepEqual(
+    (await read('alice')).items.map((i) => i.bucket),
+    ['handout'],
+  );
+  assert.deepEqual(await read('bob', shared), first);
+  await rejected(write('alice', { ...inkRequest, add: [{ ...stroke, points: [] }] }), 400);
+  await rejected(write('alice', { ...inkRequest, add: [{ ...stroke, color: 'url(x)' }] }), 400);
+});
+
+test('drafts keep teacher handwriting separate from student preview and enforce draft access', async () => {
+  const { write } = fixture();
+  await write('teacher', handout);
+  const request = { ...inkRequest, audience: 'teacher' };
+  await write('teacher', { ...request, add: [stroke] });
+  await rejected(write('alice', inkRequest), 403);
+  assert.deepEqual(await write('teacher', { ...request, audience: 'preview' }), { revision: 0 });
+  assert.deepEqual((await write('teacher', request)).snapshot.marks, [stroke]);
+});
+
+test('a stale device can merge a pending stroke, a remote erasure and a new scratch sheet', async () => {
+  const { write } = fixture();
+  const { inkDifference, mergeInkPages, lessonInkIdentity } =
+    await import('../../apps/native/src/data/lesson-ink-state.ts');
+  const { readingKey } = await import('../../apps/native/src/data/paper-ink.ts');
+  for (const audience of ['teacher', 'preview', 'student']) {
+    assert.deepEqual(
+      lessonInkIdentity(readingKey(JSON.stringify(['alice', 'course']), shared.id, 42, audience)),
+      { accountId: 'alice', courseId: 'course', id: shared.id, version: 42, audience },
+    );
+  }
+  assert.equal(lessonInkIdentity(readingKey('["a","b"]', 'plain-note', 42, 'teacher')), undefined);
+  await write('teacher', { ...handout, destination: 'student' });
+  await write('alice', { ...inkRequest, add: [stroke] });
+  const b = { ...stroke, id: crypto.randomUUID() },
+    c = { ...stroke, id: crypto.randomUUID() };
+  const remote = { id: crypto.randomUUID(), source: 1 },
+    local = { id: crypto.randomUUID(), source: 1 };
+  await write('alice', {
+    ...inkRequest,
+    expectedRevision: 1,
+    add: [b],
+    remove: [stroke.id],
+    notes: [remote],
+  });
+  const stale = await write('alice', {
+    ...inkRequest,
+    expectedRevision: 1,
+    add: [c],
+    notes: [local],
+  });
+  assert.equal(stale.revision, 2);
+  const ids = stale.snapshot.marks.map((m) => m.id);
+  assert.deepEqual(inkDifference([stroke.id], [stroke.id, c.id], ids), {
+    add: [b.id],
+    remove: [stroke.id],
+  });
+  assert.deepEqual(inkDifference(ids, ids, [b.id, c.id]), { add: [c.id], remove: [] });
+  const notes = mergeInkPages(stale.snapshot.notes, [local]);
+  assert.deepEqual(notes, [remote, local]);
+  await write('alice', { ...inkRequest, expectedRevision: 2, add: [c], notes });
+  assert.deepEqual((await write('alice', inkRequest)).snapshot, { marks: [b, c], notes });
+  assert.deepEqual(inkDifference([b.id, c.id], [c.id], [b.id, c.id]), { add: [], remove: [] });
+});
