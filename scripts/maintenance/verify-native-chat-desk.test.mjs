@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   tab,
   enterCourse,
+  activateDeskTab,
   courseToolFolders,
   remove,
   move,
@@ -187,4 +188,47 @@ test('only the last course can defer a clean Word eviction and two foreground wo
   assert.equal(recentWordPane(next), 4);
   second.unsaved = true;
   assert.equal(recentWordPane(next), undefined);
+});
+
+test('file selection resumes its owner without browsing, workspace selection keeps its folder', () => {
+  const split = fixture();
+  const history = { entries: [null, '笔记'], index: 1 };
+  Object.assign(active(split, 'right'), {
+    history,
+    title: 'Logic.docx',
+    previewTab: 'document',
+    keep: true,
+    unsaved: true,
+  });
+  split.tabs.push(tab(3, 'right', 'MAT102', 'other'));
+  for (const layout of [split, remove(split, 0)]) {
+    const chat = activateDeskTab(layout, 3);
+    const side = layout.right === null ? 'left' : 'right';
+    const file = activateDeskTab(chat, 2);
+    assert.equal(file.focus, side);
+    assert.equal(active(file, side).request, undefined);
+    const folder = activateDeskTab(chat, 2, true);
+    assert.deepEqual(active(folder, side).request, { browse: true });
+    assert.equal(active(folder, side).history, history);
+    assert.equal(active(folder, side).unsaved, true);
+    assert.equal(active(file, side).request, undefined);
+    check([folder]);
+  }
+});
+
+test('identical document names do not let stale file or workspace clicks change another course', () => {
+  const math = fixture();
+  Object.assign(active(math, 'right'), { title: 'lecture.docx', keep: true });
+  const other = enterCourse([math], 'MAT136', 3, 4, { split: true });
+  Object.assign(active(other[0], 'right'), { title: 'lecture.docx', keep: true });
+  for (const browse of [true, false]) {
+    assert.equal(activateDeskTab(other[0], 2, browse), other[0]);
+    assert.equal(activateDeskTab(math, 4, browse), math);
+  }
+  const back = enterCourse(other, 'MAT102', 5, 6);
+  assert.equal(back[0], math);
+  const folder = enterCourse(back, 'MAT136', 7, 8, { files: true });
+  assert.deepEqual(active(folder[0], 'right').request, { browse: true });
+  assert.equal(active(folder[1], 'right').request, undefined);
+  check(folder);
 });

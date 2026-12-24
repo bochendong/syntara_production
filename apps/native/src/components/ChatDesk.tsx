@@ -1,5 +1,6 @@
 import {
   createContext,
+  Fragment,
   memo,
   useContext,
   useState,
@@ -27,6 +28,7 @@ import {
   type WorkspaceRequest,
   tab,
   select,
+  activateDeskTab,
   move,
   remove,
   type Desk,
@@ -45,6 +47,8 @@ type Pane = {
   courseId: string | null;
   managed: boolean;
   tabHeader: boolean;
+  tabHost?: HTMLDivElement;
+  activate: () => void;
   singleTabs: ReactNode;
   split: boolean;
   focused: boolean;
@@ -80,14 +84,37 @@ export function useChatTabStatus({
   keep,
   history,
   wordCount,
+  previewTab,
 }: Status) {
   const pane = useChatPane();
   const key = pane?.key,
     report = pane?.report;
   useLayoutEffect(() => {
     if (key !== undefined)
-      report?.(key, { conversationId, title, busy, unsaved, files, keep, history, wordCount });
-  }, [key, report, conversationId, title, busy, unsaved, files, keep, history, wordCount]);
+      report?.(key, {
+        conversationId,
+        title,
+        busy,
+        unsaved,
+        files,
+        keep,
+        history,
+        wordCount,
+        previewTab,
+      });
+  }, [
+    key,
+    report,
+    conversationId,
+    title,
+    busy,
+    unsaved,
+    files,
+    keep,
+    history,
+    wordCount,
+    previewTab,
+  ]);
 }
 export function ChatSplitButton() {
   const pane = useChatPane();
@@ -161,6 +188,7 @@ const Panel = memo(
     a.children === b.children &&
     a.pane.focused === b.pane.focused &&
     a.pane.recentWord === b.pane.recentWord &&
+    a.pane.tabHost === b.pane.tabHost &&
     a.pane.tabHeader === b.pane.tabHeader,
 );
 
@@ -227,6 +255,18 @@ function Secondary({
   return render(initial, current, local ? refresh : load);
 }
 
+// The header owns the DOM slot. Course layouts retain no DOM or editor references.
+function PreviewSlot({
+  owner,
+  register,
+}: {
+  owner: number;
+  register: (key: number, el: HTMLDivElement | null) => void;
+}) {
+  const attach = useCallback((el: HTMLDivElement | null) => register(owner, el), [owner, register]);
+  return <div className="chat-desk-slot" ref={attach} />;
+}
+
 export function ChatDesk({
   children,
   courses,
@@ -248,6 +288,15 @@ export function ChatDesk({
   const [readCourse] = useState(createReader);
   const [desk, setDesk] = useState<Desk>(() => [single(tab(0, 'left', courseId))]);
   const state = desk[0];
+  const [hosts, setHosts] = useState(() => new Map<number, HTMLDivElement>());
+  const register = useCallback((key: number, el: HTMLDivElement | null) => {
+    setHosts((previous) => {
+      const next = new Map(previous);
+      if (el) next.set(key, el);
+      else next.delete(key);
+      return next;
+    });
+  }, []);
   const recentWord = compact ? undefined : recentWordPane(desk);
   const navigate = useCallback((update: (s: Layout) => Layout) => {
     setDesk((all) => {
@@ -262,10 +311,13 @@ export function ChatDesk({
   const showTabs =
     state.tabs.length > 1 ||
     !!state.tabs[0].choosing ||
-    (!compact && (state.tabs[0].files || state.tabs[0].workspace));
+    state.tabs[0].workspace ||
+    (!compact && state.tabs[0].files);
   const managed = showTabs || state.tabs[0].files;
-  const tabHeader = !compact && showTabs;
   const focused = state[state.focus]!;
+  // A narrow window shows only the focused pane. Keep its files in the same
+  // header on resize, without suppressing the compact chat's course menu.
+  const tabHeader = showTabs && (!compact || state.tabs.some((t) => t.key === focused && t.files));
   const sidebarOwner =
     state.tabs.find((t) => t.key === focused && !t.choosing) ??
     state.tabs.find((t) => !t.choosing && t.key === state[t.side]) ??
@@ -341,7 +393,7 @@ export function ChatDesk({
         : conversationId && s.tabs.find((t) => !t.workspace && t.conversationId === conversationId);
       if (found) {
         const layout = placeholder && found.side === side ? remove(s, placeholder.key) : s;
-        return [select(layout, found), ...all.slice(1)];
+        return [activateDeskTab(layout, found.key, files), ...all.slice(1)];
       }
       const next = tab(key, side, id, conversationId, files, draft);
       const tabs = placeholder
@@ -409,54 +461,64 @@ export function ChatDesk({
         <div className="chat-desk-tabs">
           {state.tabs
             .filter((t) => t.side === side)
-            .map((t) => (
-              <div
-                key={t.key}
-                className="chat-desk-tab"
-                data-current={current === t}
-                draggable={split}
-                onDragStart={(e) => {
-                  drag.current = t.key;
-                  e.dataTransfer.setData('application/x-syntara-chat-tab', String(t.key));
-                  e.dataTransfer.effectAllowed = 'move';
-                }}
-                onDragEnd={() => {
-                  drag.current = null;
-                }}
-              >
-                <button
-                  type="button"
-                  title={t.title}
-                  aria-pressed={current === t}
-                  onClick={() => navigate((s) => select(s, t))}
-                  ref={(el) => {
-                    if (el && current === t)
-                      el.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-                  }}
-                >
-                  {t.choosing ? (
-                    <Plus size={16} />
-                  ) : t.files ? (
-                    <FolderOpen size={15} />
-                  ) : (
-                    <MessageSquare size={14} />
-                  )}
-                  <span>{t.title}</span>
-                  {(t.busy || t.unsaved) && <i />}
-                </button>
-                {state.tabs.length > 1 && (
-                  <button
-                    type="button"
-                    disabled={t.busy}
-                    aria-label={'关闭标签 ' + t.title}
-                    title={t.busy ? '正在处理，请稍后关闭' : '关闭标签'}
-                    onClick={() => close(t)}
+            .map((t) => {
+              const merged = tabHeader && t.files;
+              const title = merged ? '工作空间' : t.title;
+              const selected =
+                current === t &&
+                (!compact || state.focus === side) &&
+                !(merged && t.previewTab === 'document');
+              return (
+                <Fragment key={t.key}>
+                  <div
+                    className="chat-desk-tab"
+                    data-current={selected}
+                    draggable={split}
+                    onDragStart={(e) => {
+                      drag.current = t.key;
+                      e.dataTransfer.setData('application/x-syntara-chat-tab', String(t.key));
+                      e.dataTransfer.effectAllowed = 'move';
+                    }}
+                    onDragEnd={() => {
+                      drag.current = null;
+                    }}
                   >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-            ))}
+                    <button
+                      type="button"
+                      title={title}
+                      aria-pressed={selected}
+                      onClick={() => navigate((s) => activateDeskTab(s, t.key, merged))}
+                      ref={(el) => {
+                        if (el && selected)
+                          el.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                      }}
+                    >
+                      {t.choosing ? (
+                        <Plus size={16} />
+                      ) : t.files ? (
+                        <FolderOpen size={15} />
+                      ) : (
+                        <MessageSquare size={14} />
+                      )}
+                      <span>{title}</span>
+                      {(t.busy || (t.unsaved && !(merged && t.previewTab))) && <i />}
+                    </button>
+                    {state.tabs.length > 1 && !(merged && t.previewTab) && (
+                      <button
+                        type="button"
+                        disabled={t.busy}
+                        aria-label={'关闭标签 ' + title}
+                        title={t.busy ? '正在处理，请稍后关闭' : '关闭标签'}
+                        onClick={() => close(t)}
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+                  {merged && <PreviewSlot owner={t.key} register={register} />}
+                </Fragment>
+              );
+            })}
         </div>
         {!current.choosing && (
           <button
@@ -543,7 +605,12 @@ export function ChatDesk({
             focused: sidebarOwner === t,
             visible,
             managed: !visible || managed,
-            tabHeader: visible ? tabHeader : !compact,
+            tabHeader: tabHeader || (!visible && !compact),
+            tabHost:
+              tabHeader && t.files && t.courseId === state.tabs[0].courseId
+                ? hosts.get(t.key)
+                : undefined,
+            activate: () => navigate((s) => activateDeskTab(s, t.key)),
             // Keep a lone chat in its own header so inline previews and learning tools still work.
             singleTabs:
               visible && !compact && !showTabs ? (

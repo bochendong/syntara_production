@@ -77,7 +77,8 @@ export function useCoursePreview(
   scope?: string,
 ) {
   const pane = useChatPane();
-  const destination = pane?.startFiles ? pane.request : undefined;
+  const destination =
+    pane?.startFiles || (pane?.request && 'browse' in pane.request) ? pane.request : undefined;
   const consume = pane?.consume;
   const origin = pane?.key;
   const courseId = pane?.courseId;
@@ -239,7 +240,7 @@ export function useCoursePreview(
     setApplied(destination);
     if (destination && 'source' in destination) show(destination.source);
     else if (destination) {
-      navigate(destination.folder);
+      if ('folder' in destination) navigate(destination.folder);
       browse();
     }
   }
@@ -347,6 +348,7 @@ export function WorkspaceFrame({
   const [menu, setMenu] = useState<string | null>(null);
   const tabBar = useRef<HTMLDivElement>(null);
   const pane = useChatPane();
+  const merged = pane?.tabHeader;
   useLayoutEffect(() => {
     if (!preview.shown) return;
     const selected = tabBar.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
@@ -355,16 +357,27 @@ export function WorkspaceFrame({
     if (selected) selected.focus({ preventScroll: true });
     else if (!compact && !preview.practice)
       tabBar.current?.parentElement?.querySelector<HTMLInputElement>('input[type=search]')?.focus();
-  }, [active, preview.shown, compact, preview.folder, preview.practice, pair, pane?.tabHeader]);
+  }, [
+    active,
+    preview.shown,
+    compact,
+    preview.folder,
+    preview.practice,
+    pair,
+    pane?.tabHeader,
+    pane?.tabHost,
+  ]);
   const expandLabel = expanded ? '恢复分屏' : '展开工作空间';
   const [headerHost, setHeaderHost] = useState<HTMLDivElement | null>(null);
   const dock = expanded && !study?.visible && current?.kind === 'doc';
   function renderTab(tab: Source) {
+    const selected = tab.id === active && (!merged || preview.shown);
     return (
       <div
         key={tab.id}
-        className="cp-tab"
-        draggable={!compact && tab.kind === 'doc' && !!current}
+        className={merged ? 'chat-desk-tab' : 'cp-tab'}
+        data-current={merged ? selected : undefined}
+        draggable={preview.shown && !compact && tab.kind === 'doc' && !!current}
         onDragStart={(e) => {
           dragging.current = tab.id;
           e.dataTransfer.setData('application/x-syntara-tab', tab.id);
@@ -375,19 +388,29 @@ export function WorkspaceFrame({
           setDrop(null);
         }}
         onContextMenu={(e) => {
-          if (!compact && current?.kind === 'doc' && tab.kind === 'doc' && tab.id !== active) {
+          if (
+            preview.shown &&
+            !compact &&
+            current?.kind === 'doc' &&
+            tab.kind === 'doc' &&
+            tab.id !== active
+          ) {
             e.preventDefault();
             setMenu(tab.id);
           }
         }}
         data-visible={(pair && (pair.left === tab.id || pair.right === tab.id)) || undefined}
-        data-selected={tab.id === active}
+        data-selected={selected}
       >
         <button
           type="button"
           title={tab.kind === 'problem' ? tab.title : tab.name}
-          aria-pressed={tab.id === active}
-          onClick={() => (pair && tab.kind === 'doc' ? split.activateTab(tab.id) : show(tab))}
+          aria-pressed={selected}
+          onClick={() => {
+            if (merged) pane.activate();
+            if (pair && tab.kind === 'doc') split.activateTab(tab.id);
+            else show(tab);
+          }}
         >
           {tab.kind === 'problem' ? (
             <FileQuestion size={15} />
@@ -409,7 +432,12 @@ export function WorkspaceFrame({
           <span>{tab.name}</span>
           {preview.dirty.has(tab.id) && <i className="cp-unsaved" aria-label="未保存" />}
         </button>
-        <button type="button" aria-label={'关闭 ' + tab.name} onClick={() => close(tab.id)}>
+        <button
+          type="button"
+          disabled={merged && preview.fileBusy}
+          aria-label={'关闭 ' + tab.name}
+          onClick={() => close(tab.id)}
+        >
           <X size={14} />
         </button>
       </div>
@@ -506,6 +534,45 @@ export function WorkspaceFrame({
       </button>
     </>
   );
+  const pairActions = pair?.right && (
+    <>
+      <button type="button" aria-label="交换左右文档" title="交换左右文档" onClick={split.swap}>
+        <ArrowRightLeft size={16} />
+      </button>
+      <button
+        type="button"
+        className="ws-sync"
+        aria-pressed={split.linked}
+        title="同步滚动"
+        aria-label="同步滚动"
+        onClick={() => split.link(!split.linked)}
+      >
+        <Link2 size={16} />
+        <span>同步滚动</span>
+        <i />
+      </button>
+    </>
+  );
+  const openMenu = menu && (
+    <button
+      type="button"
+      autoFocus
+      className="ws-open-right"
+      onBlur={() => setMenu(null)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          setMenu(null);
+        }
+      }}
+      onClick={() => {
+        split.open(menu);
+        setMenu(null);
+      }}
+    >
+      在右侧打开
+    </button>
+  );
   return (
     <aside
       className="course-preview"
@@ -532,82 +599,69 @@ export function WorkspaceFrame({
         }
       }}
     >
-      <div className="cp-tabs" ref={tabBar}>
-        {!pane?.tabHeader && (pane?.managed || expanded || compact) && <ChatSidebarToggle />}
-        <button
-          type="button"
-          className="cp-workspace"
-          title={active || study?.visible ? '返回工作空间' : '返回课程根目录'}
-          aria-label="打开工作空间"
-          aria-current={!active && !study?.visible ? 'page' : undefined}
-          onClick={active || study?.visible ? browse : () => preview.navigate(null)}
-        >
-          <FolderOpen size={16} />
-          工作空间
-        </button>
-        <div className="ws-tab-group">
-          <div className="cp-strip">
-            {study && <PracticeTab study={study} browse={browse} />}
-            {tabs.filter((t) => split.side(t.id) === 'left').map(renderTab)}
-          </div>
-          {pair?.right && add('left')}
-        </div>
-        {pair && (
-          <div className="ws-tab-group ws-right-tabs">
-            <div className="cp-strip">
-              {tabs.filter((t) => split.side(t.id) === 'right').map(renderTab)}
-            </div>
-            {add('right')}
-          </div>
-        )}
-        {pair?.right && (
-          <>
-            <button
-              type="button"
-              aria-label="交换左右文档"
-              title="交换左右文档"
-              onClick={split.swap}
-            >
-              <ArrowRightLeft />
-            </button>
-            <button
-              type="button"
-              className="ws-sync"
-              aria-pressed={split.linked}
-              title="同步滚动"
-              aria-label="同步滚动"
-              onClick={() => split.link(!split.linked)}
-            >
-              <Link2 />
-              <span>同步滚动</span>
-              <i />
-            </button>
-          </>
-        )}
-        {menu && (
+      {merged && preview.shown && openMenu}
+      {merged ? (
+        pane.tabHost &&
+        createPortal(
+          <div className="chat-desk-documents" ref={tabBar}>
+            {study && preview.shown && <PracticeTab study={study} browse={browse} />}
+            {tabs.map(renderTab)}
+            {preview.shown && (
+              <>
+                {pairActions}
+                {pair && (
+                  <button
+                    type="button"
+                    title="退出并排显示"
+                    aria-label="退出并排显示"
+                    onClick={split.exit}
+                  >
+                    <Columns2 size={16} />
+                  </button>
+                )}
+                {study && <StudyToggle study={study} browse={browse} />}
+                {controls}
+              </>
+            )}
+          </div>,
+          pane.tabHost,
+        )
+      ) : (
+        <div className="cp-tabs" ref={tabBar}>
+          {!pane?.tabHeader && (pane?.managed || expanded || compact) && <ChatSidebarToggle />}
           <button
             type="button"
-            autoFocus
-            className="ws-open-right"
-            onBlur={() => setMenu(null)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.stopPropagation();
-                setMenu(null);
-              }
-            }}
-            onClick={() => {
-              split.open(menu);
-              setMenu(null);
-            }}
+            className="cp-workspace"
+            title={active || study?.visible ? '返回工作空间' : '返回课程根目录'}
+            aria-label="打开工作空间"
+            aria-current={!active && !study?.visible ? 'page' : undefined}
+            onClick={active || study?.visible ? browse : () => preview.navigate(null)}
           >
-            在右侧打开
+            <FolderOpen size={16} />
+            工作空间
           </button>
-        )}
-        <div className="cp-spacer" />
-        {study && <StudyToggle study={study} browse={browse} />}
-        {headerHost && dock ? createPortal(controls, headerHost) : controls}
-      </div>
+          <div className="ws-tab-group">
+            <div className="cp-strip">
+              {study && <PracticeTab study={study} browse={browse} />}
+              {tabs.filter((t) => split.side(t.id) === 'left').map(renderTab)}
+            </div>
+            {pair?.right && add('left')}
+          </div>
+          {pair && (
+            <div className="ws-tab-group ws-right-tabs">
+              <div className="cp-strip">
+                {tabs.filter((t) => split.side(t.id) === 'right').map(renderTab)}
+              </div>
+              {add('right')}
+            </div>
+          )}
+          {pairActions}
+          {openMenu}
+          <div className="cp-spacer" />
+          {study && <StudyToggle study={study} browse={browse} />}
+          {headerHost && dock ? createPortal(controls, headerHost) : controls}
+        </div>
+      )}
       {study && (
         <div className="study-view" hidden={!study.visible}>
           <StudyPanel

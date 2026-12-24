@@ -109,12 +109,6 @@
       display: none;
     }
   }
-  /* Keep the document strip only while it has its own tabs or actions. */
-  > [data-chat-side]
-    > .course-preview
-    > .cp-tabs:not(:has(.cp-tab, .study-toggle, .cp-return-chat)) {
-    display: none;
-  }
 }
 .chat-desk-loading {
   display: grid;
@@ -220,6 +214,45 @@
     background: #eaf2ff;
   }
 }
+.course-preview > button.ws-open-right {
+  position: absolute;
+  z-index: 6;
+  top: 4px;
+  left: 108px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 3px 14px #0002;
+}
+.chat-desk-slot,
+.chat-desk-documents {
+  display: contents;
+}
+.chat-desk-documents {
+  .file-visual {
+    width: 19px;
+    height: 19px;
+  }
+  .ws-sync span,
+  .ws-sync i {
+    display: none;
+  }
+  .ws-sync[aria-pressed='true'],
+  .chat-desk-tab[data-visible='true']:not([data-current='true']) {
+    background: #f1f3f6;
+    color: #165bbd;
+  }
+  .study-toggle {
+    width: auto;
+    white-space: nowrap;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .study-toggle[aria-pressed='true'] {
+    color: #165bbd;
+    background: #eaf2ff;
+  }
+}
 .chat-desk-tabs {
   overflow-x: auto;
   scrollbar-width: none;
@@ -294,6 +327,12 @@
   .chat-desk-bar {
     --desk-height: 42px;
     z-index: 42;
+  }
+  .chat-desk-bar[data-header='true'] {
+    top: env(safe-area-inset-top);
+    ~ .course-workspace[data-chat-side] {
+      top: var(--desk-height, 42px);
+    }
   }
   .course-workspace:is([data-chat-side='left'], [data-chat-side='right']) {
     height: calc(100% - 42px);

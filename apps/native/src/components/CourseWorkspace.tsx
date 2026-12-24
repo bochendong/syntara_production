@@ -6161,6 +6161,13 @@ export function CourseWorkspace({
           : currentSource?.name || '工作空间'
         : currentConversationTitle,
     files: !!pane && previewOpen,
+    previewTab: !previewOpen
+      ? undefined
+      : currentSource || preview.practice
+        ? 'document'
+        : preview.tabs.length
+          ? 'folder'
+          : undefined,
     history: pane?.startFiles ? preview.history : undefined,
     wordCount: preview.tabs.filter((t) => t.kind === 'doc').length,
     busy: busy || preparingAttachments || preview.fileBusy,

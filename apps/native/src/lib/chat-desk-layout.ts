@@ -2,7 +2,7 @@ import type { CourseLearningPage } from './native-launch';
 import type { FolderHistory, WorkspaceFolder } from './course-files';
 import type { Source } from '../components/WorkspaceFrame';
 
-export type WorkspaceRequest = { folder: WorkspaceFolder } | { source: Source };
+export type WorkspaceRequest = { folder: WorkspaceFolder } | { source: Source } | { browse: true };
 export type Side = 'left' | 'right';
 export type Status = {
   conversationId: string | null;
@@ -13,6 +13,7 @@ export type Status = {
   keep: boolean;
   history?: FolderHistory;
   wordCount?: number;
+  previewTab?: 'document' | 'folder';
 };
 export type ChatTab = Status & {
   key: number;
@@ -50,6 +51,19 @@ export function tab(
 export function select(state: Layout, target: ChatTab): Layout {
   return { ...state, focus: target.side, [target.side]: target.key };
 }
+// Resolve the owner in the foreground course, even if a click was queued
+// before a course switch or drag. Browsing retains the last folder and query.
+export function activateDeskTab(state: Layout, key: number, browse = false): Layout {
+  const owner = state.tabs.find((t) => t.key === key);
+  if (!owner) return state;
+  const selected = select(state, owner);
+  if (!browse || !owner.files) return selected;
+  return {
+    ...selected,
+    tabs: state.tabs.map((t) => (t === owner ? { ...t, request: { browse: true } } : t)),
+  };
+}
+
 export function remove(state: Layout, key: number): Layout {
   const index = state.tabs.findIndex((t) => t.key === key);
   if (index < 0 || state.tabs.length === 1) return state;
@@ -224,7 +238,7 @@ export function enterCourse(
   if (!id || (!folder && !files)) return next;
   const workspace = s.tabs.find((t) => t.workspace && (t.key === s.left || t.key === s.right));
   if (workspace) {
-    const selected = select(s, workspace);
+    const selected = activateDeskTab(s, workspace.key, !folder);
     return setCurrent(
       folder
         ? {
@@ -237,11 +251,14 @@ export function enterCourse(
   const origin = s.tabs.find((t) => t.key === s[side])!;
   if (!origin.choosing)
     return setCurrent(
-      workspaceForChat(s, origin.key, id, workspaceKey, folder ? { folder } : undefined),
+      workspaceForChat(s, origin.key, id, workspaceKey, folder ? { folder } : { browse: true }),
     );
   const item = s.tabs.find((t) => t.workspace) ?? tab(workspaceKey, side, id, null, true);
   const tabs = s.tabs.filter((t) => t !== item);
   return setCurrent(
-    select({ ...s, tabs: [...tabs, folder ? { ...item, request: { folder } } : item] }, item),
+    select(
+      { ...s, tabs: [...tabs, { ...item, request: folder ? { folder } : { browse: true } }] },
+      item,
+    ),
   );
 }
