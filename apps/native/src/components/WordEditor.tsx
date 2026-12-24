@@ -49,6 +49,7 @@ import { liveQuery } from 'dexie';
 import { useImperativeHandle, useMemo, type Ref } from 'react';
 import { archiveWordInk } from './PaperInk';
 import { embedInk, unpackInk, pageMarks } from './word-docx-ink';
+import { paperPages, type WordPaper } from './word-paper';
 import { wordInkAnchors } from './word-ink-pages';
 import { WordPageInk } from './WordPageInk';
 import { readingKey, type Pen, type Mark } from '../data/paper-ink';
@@ -197,7 +198,12 @@ export function DocumentEditor(
       live = false;
     };
   }, [file, readOnly]);
-  const [copy, setCopy] = useState<{ source: File; file: File; marks?: Mark[] }>();
+  const [copy, setCopy] = useState<{
+    source: File;
+    file: File;
+    marks?: Mark[];
+    papers?: Record<string, WordPaper>;
+  }>();
   const source = reading?.file ?? (readOnly ? undefined : file);
   const cacheable = editableInk && !!workspace?.session;
   // A rapid switch can leave a still-opening tab in the warm slot. Resume
@@ -207,6 +213,7 @@ export function DocumentEditor(
     if (!source || deferred || fontState !== 'ready') return;
     const controller = new AbortController();
     let marks: Mark[] | undefined;
+    let papers: Record<string, WordPaper> | undefined;
     const cached = cacheable && preparedFiles.get(source);
     const prepared = cached
       ? Promise.resolve(cached)
@@ -218,6 +225,7 @@ export function DocumentEditor(
               ? (xml) => {
                   const result = unpackInk(xml);
                   marks = result.marks;
+                  papers = result.papers;
                   return prepareCellMath(result.xml, measureCellMath);
                 }
               : (xml) => prepareCellMath(xml, measureCellMath),
@@ -228,8 +236,8 @@ export function DocumentEditor(
       (file) => {
         if (controller.signal.aborted) return;
         // Embedded ink is extracted separately and must survive a remount.
-        if (cacheable && !cached && !marks) preparedFiles.remember(source, file);
-        setCopy({ source, file, marks });
+        if (cacheable && !cached && !marks && !papers) preparedFiles.remember(source, file);
+        setCopy({ source, file, marks, papers });
       },
       () => {
         if (!controller.signal.aborted) setCopy({ source, file: source });
@@ -409,7 +417,9 @@ export function DocumentEditor(
   // the history pointer, so the current pen/page undo stack stays alive.
   const [inkHistory, setInkHistory] = useState<string>();
   const inkVersion = file?.lastModified;
-  const [insertedPages, setInsertedPages] = useState<string[]>([]);
+  const [insertedPages, setInsertedPages] = useState<Record<string, WordPaper>>({});
+  const papers = { ...copy?.papers, ...insertedPages };
+  const insertedIds = Object.keys(insertedPages).map((key) => key.slice('word-added:'.length));
   const inkStorage =
     workspace && inkVersion
       ? readingKey(workspace.wordScope, workspace.id, inkVersion, 'teacher')
@@ -648,12 +658,11 @@ export function DocumentEditor(
       const metrics = instance.activeEditor?.pageMetrics;
       const currentInk = inkSnapshot.current?.ready ? inkSnapshot.current.marks : null;
       if (editableInk && !currentInk) throw new Error('正在读取笔迹，请稍后再试。');
-      if (currentInk?.length && !metrics?.getSnapshot().pages.length)
+      const hasLayers = currentInk?.length || Object.keys(papers).length;
+      if (hasLayers && !metrics?.getSnapshot().pages.length)
         throw new Error('正在分页，请稍后再试。');
-      const strokes =
-        currentInk?.length && metrics
-          ? pageMarks(currentInk, wordInkAnchors(metrics, insertedPages))
-          : [];
+      const anchors = hasLayers && metrics ? wordInkAnchors(metrics, insertedIds) : [];
+      const strokes = pageMarks(currentInk ?? [], anchors);
       const exported =
         selectionDoc?.applied && selectionDoc.revision === current
           ? selectionDoc.layout.original
@@ -667,7 +676,7 @@ export function DocumentEditor(
         selectionDoc?.applied && selectionDoc.revision !== current
           ? await removeSelectionHints(exported, selectionDoc.layout.hints)
           : exported;
-      const blob = await embedInk(clean, instance, strokes);
+      const blob = await embedInk(clean, instance, strokes, paperPages(anchors, papers));
       if (!destination) {
         const url = URL.createObjectURL(await embedWordFonts(blob));
         const a = document.createElement('a');
@@ -944,9 +953,11 @@ export function DocumentEditor(
                 storage={inkStorage}
                 historyScope={inkHistory ?? inkStorage}
                 instance={instance}
-                inserted={insertedPages}
-                onPage={(id) => {
-                  setInsertedPages((prev) => (prev.includes(id) ? [...prev] : [...prev, id]));
+                inserted={insertedIds}
+                papers={papers}
+                onPage={(id, paper) => {
+                  const anchor = 'word-added:' + id;
+                  setInsertedPages((prev) => ({ ...prev, [anchor]: prev[anchor] ?? paper }));
                   changed();
                 }}
                 lock={setTurningPage}

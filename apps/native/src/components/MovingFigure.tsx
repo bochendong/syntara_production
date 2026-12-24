@@ -4,7 +4,8 @@ import type { Scene } from '../../../../lib/paper-build';
 import { sceneRuntime } from '../../../../lib/paper-runtime';
 import { loadFigure, paint } from '../data/paper-canvas';
 import { inkFrames } from '../data/paper-ink';
-import { InkRegion, PaperInk } from './PaperInk';
+import { InkRegion } from './InkRegion';
+import { PaperInk } from './PaperInk';
 import './moving-figure.css';
 
 export function MovingFigure({

@@ -1,3 +1,14 @@
+# Word drawing ribbon — compact layout regression
+
+Use an editable, multipage DOCX in the course workspace. Measure the ribbon below the document tabs in CSS pixels.
+
+1. Open 绘图 from 开始. Check that one 46 px row replaces the 32 px tab row and 74 px command strip. The checkmark exits drawing. The workspace and document tabs keep their usual light background, selection highlight and spacing in both single and split views. Only the drawing toolbar turns blue.
+2. Check for an 8 px gap below the ribbon and a 48 px light palette. Undo and redo float to its left and move into the ribbon when the tool strip is narrower than 540 px. Check that the two surfaces never overlap and that narrow palettes scroll while the dotted plus stays visible. Switch between pen, marker, eraser and lasso. The document and main tool row should stay in place. Scroll the document under the palette and check that the main row remains opaque.
+3. Check that the Word ribbon shows 套索, 笔 and 橡皮. Switch among 铅笔, 圆珠笔 and 荧光笔 in the floating row. Pick a different width and color for each. Switch to 橡皮 and back to 笔. Check that the same nib, color and width are active. Open the dotted plus, choose a preset, then add a custom HEX color. Verify it is available for that nib alone.
+4. Choose 完成书写, verify the original light canvas, tabs and commands return, and re-enter drawing. Repeat at 320, 390, 635 and 1440 px viewport widths. Verify all main tools remain on one line and the checkmark stays reachable.
+
+---
+
 # Stable pages and compact answer header — 2026-10-28
 
 - Reproduced the page jump: after enlarging page 1 to 125%, adding/selecting page 2 remounted its editor and reset the paper to 100% and the top-left view. Expanded toolbar positioning also depended on measured left/top coordinates and 180ms position transitions.

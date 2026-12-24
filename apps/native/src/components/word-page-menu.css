@@ -1,0 +1,128 @@
+dialog.word-page-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - var(--menu-top) - 12px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color-scheme: light;
+  background: #f8f8fa;
+  color: #202124;
+  border: 1px solid #222a391f;
+  border-radius: 22px;
+  box-shadow:
+    0 16px 52px #17243b24,
+    0 3px 10px #17243b12;
+  &::backdrop {
+    background: transparent;
+  }
+  & > div {
+    padding: 18px 16px 20px;
+  }
+  & h2 {
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    margin: 0 0 16px;
+  }
+  & h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 18px 2px 12px;
+  }
+  & button {
+    appearance: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    border: 0;
+    cursor: pointer;
+    padding: 0;
+    &:focus-visible {
+      outline: 2px solid #2877c3;
+      outline-offset: 2px;
+    }
+  }
+}
+.word-page-positions,
+.word-page-templates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: 13px;
+  text-align: center;
+}
+.word-page-positions {
+  padding: 3px;
+  border-radius: 18px;
+  background: #e6e7ea;
+  & button {
+    min-height: 30px;
+    border-radius: 16px;
+    &:hover {
+      background: #eef0f3;
+    }
+    &[aria-pressed='true'] {
+      background: #fff;
+      box-shadow: 0 1px 4px #17243b12;
+    }
+  }
+}
+.word-page-templates {
+  gap: 14px;
+  & button {
+    display: grid;
+    gap: 7px;
+    border-radius: 6px;
+    &:hover span,
+    &:focus-visible span {
+      outline: 2px solid #59acff;
+      outline-offset: 2px;
+    }
+    &:active span {
+      opacity: 0.8;
+    }
+  }
+  & span {
+    display: block;
+    position: relative;
+    aspect-ratio: 44/57;
+    width: 100%;
+    max-width: clamp(68px, 11dvh, 98px);
+    justify-self: center;
+    border-radius: 2px 9px 9px 2px;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px #222a3914,
+      0 2px 5px #17243b12;
+  }
+}
+.word-paper-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.word-canvas .superdoc-page:has(> .word-paper-bg) {
+  isolation: isolate;
+  outline: none;
+  box-shadow:
+    0 1px 2px #312c1b29,
+    0 3px 7px #312c1b1c;
+  & > .word-paper-bg {
+    z-index: -1;
+  }
+  &::before,
+  &::after,
+  &
+    > :is(
+      .superdoc-page-header,
+      .superdoc-page-footer,
+      [data-layout-story^='header:'],
+      [data-layout-story^='footer:']
+    ) {
+    display: none;
+  }
+}

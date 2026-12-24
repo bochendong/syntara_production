@@ -1,11 +1,13 @@
 import type { SuperDocInstance } from '@superdoc/react';
-import { FilePlus2 } from 'lucide-react';
+import { PaperBackground, WordPageMenu } from './WordPageMenu';
+import { insertionIndex, type WordPaper, type PagePosition } from './word-paper';
 import { insertDrawingPage } from './word-page-tools';
 import { wordInkAnchors } from './word-ink-pages';
 import { useRef, useImperativeHandle, useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { currentSheet, useNotePages } from './NotePages';
-import { type PageEdit, InkRegion, PaperInk, usePaperInk } from './PaperInk';
+import { InkRegion } from './InkRegion';
+import { type PageEdit, PaperInk, usePaperInk } from './PaperInk';
 import type { Mark, Pen } from '../data/paper-ink';
 
 type Sheet = { node: HTMLElement; page: number };
@@ -16,6 +18,7 @@ export function WordPageInk({
   active,
   instance,
   inserted,
+  papers,
   onPage,
   notice,
   lock,
@@ -33,7 +36,8 @@ export function WordPageInk({
   active: boolean;
   instance: SuperDocInstance;
   inserted: string[];
-  onPage: (id: string) => void;
+  papers: Record<string, WordPaper>;
+  onPage: (id: string, paper: WordPaper) => void;
   notice: (message: string) => void;
   lock: (busy: boolean) => void;
   title: string;
@@ -52,19 +56,22 @@ export function WordPageInk({
   const pending = useRef(false);
   const metrics = instance.activeEditor?.pageMetrics;
   const anchors = metrics && inserted.length ? wordInkAnchors(metrics, inserted) : [];
-  async function changePage(edit?: PageEdit, redo = false) {
+  const anchorAt = (page: number) => anchors[page - 1] ?? 'word:' + page;
+  async function changePage(
+    edit?: PageEdit,
+    redo = false,
+    position: PagePosition = 'after',
+    paper: WordPaper = 'current',
+    page = 0,
+  ) {
     const root = canvas.current;
     const doc = instance.activeEditor?.doc;
     if (!root || !doc || !metrics || pending.current) return false;
-    const after = edit?.after ?? Number(currentSheet(root)?.dataset.source);
-    if (!after) {
-      notice('请先滚动到正文页。');
-      return false;
-    }
     pending.current = true;
     lock(true);
     try {
       const before = metrics.getSnapshot().pages.length;
+      const after = edit?.after ?? insertionIndex(position, page, before);
       const depth = (await doc.history.get()).undoDepth;
       if (edit && depth !== (redo ? edit.depth - 1 : edit.depth))
         throw new Error('正文已变化，请在“开始”中撤销或重做。');
@@ -89,9 +96,9 @@ export function WordPageInk({
       const expected = before + (removing ? -1 : 1);
       for (let frame = 0; frame < 30 && metrics.getSnapshot().pages.length !== expected; frame++)
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      onPage(id);
+      onPage(id, paper);
       const target = removing
-        ? after - 1
+        ? Math.max(0, after - 1)
         : (metrics.pageIndexForBodyTarget({ paraId: id }) ?? after);
       metrics.scrollToPage(target);
       return true;
@@ -103,22 +110,21 @@ export function WordPageInk({
       lock(false);
     }
   }
-  const { value, tools, record, undoStroke, redoStroke } = usePaperInk(title, storage, {
+  const { value, tools, options, record, undoStroke, redoStroke } = usePaperInk(title, storage, {
     mode,
     pen,
     ribbon: true,
     word: { initial, changed, dirty, note: !!selected, historyScope },
     pageHistory: changePage,
     extra: (
-      <button
-        type="button"
-        aria-label="插入空白页"
-        title="在当前页后插入 Word 空白页"
-        onClick={() => void changePage()}
-      >
-        <FilePlus2 />
-        <span>加页</span>
-      </button>
+      <WordPageMenu
+        current={() => {
+          const sheet = canvas.current ? currentSheet(canvas.current) : undefined;
+          const page = Number(sheet?.dataset.source);
+          return { sheet, page, paper: papers[anchorAt(page)] ?? 'current' };
+        }}
+        add={(position, paper, page) => void changePage(undefined, false, position, paper, page)}
+      />
     ),
   });
   useImperativeHandle(snapshot, () => ({ ready: value.ready, marks: value.marks }), [
@@ -152,7 +158,11 @@ export function WordPageInk({
           target.closest('dialog,input,select,textarea:not([data-v2-ime-host])'))
       )
         return;
-      if (event.key === 'Escape') pen(undefined);
+      const { selection, select: pick, commit } = value;
+      if (selection && event.key === 'Escape') pick(undefined);
+      else if (selection && (event.key === 'Backspace' || event.key === 'Delete'))
+        commit({ remove: selection.strokes.map((stroke) => stroke.mark), add: [] });
+      else if (event.key === 'Escape') pen(undefined);
       else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
         if (event.shiftKey) redoStroke();
         else undoStroke();
@@ -162,8 +172,8 @@ export function WordPageInk({
     }
     document.addEventListener('keydown', shortcut, true);
     return () => document.removeEventListener('keydown', shortcut, true);
-  }, [active, canvas, mode, pen, undoStroke, redoStroke]);
-  const showSheets = !!mode || value.marks.length > 0;
+  }, [active, canvas, mode, pen, value, undoStroke, redoStroke]);
+  const showSheets = !!mode || value.marks.length > 0 || Object.keys(papers).length > 0;
   const [sheets, setSheets] = useState<Sheet[]>([]);
   useLayoutEffect(() => {
     if (!canvas.current || !showSheets) return;
@@ -206,46 +216,55 @@ export function WordPageInk({
       setSheets([]);
     };
   }, [canvas, showSheets]);
+  const layout = metrics?.getSnapshot().pages;
   return (
     <PaperInk.Provider value={value}>
       {mode && tools}
+      {canvas.current && createPortal(options, canvas.current)}
       {sheets.map(({ node, page }) => {
-        const anchor = anchors[page - 1] ?? 'word:' + page;
+        const anchor = anchorAt(page);
+        const paper = papers[anchor];
+        const size = paper && layout?.[page - 1]?.base;
         const notes = allNotes.filter((note) => 'word:' + note.source === anchor);
         const id = mode && notes.some((n) => n.id === selected) ? selected : '';
         return createPortal(
-          <div className="word-ink-sheet" data-source={page} data-note={id || undefined}>
-            <InkRegion key={id || anchor} page={page} anchor={id ? 'note:' + id : anchor}>
-              {null}
-            </InkRegion>
-            {mode && notes.length > 0 && (
-              <div
-                className="ink-note-nav"
-                onPointerDown={(e) => e.stopPropagation()}
-                onMouseDown={(e) => e.stopPropagation()}
-              >
-                {id && (
-                  <button type="button" onClick={() => select('')}>
-                    返回原文
-                  </button>
-                )}
-                <select
-                  aria-label={'第 ' + page + ' 页演算纸'}
-                  value={id}
-                  onChange={(e) => {
-                    select(e.target.value);
-                  }}
-                >
-                  <option value="">原文 · {notes.length} 张演算纸</option>
-                  {notes.map((note, i) => (
-                    <option key={note.id} value={note.id}>
-                      演算页 {i + 1}
-                    </option>
-                  ))}
-                </select>
-              </div>
+          <>
+            {size && paper !== 'current' && (
+              <PaperBackground paper={paper} width={size.widthPx} height={size.heightPx} />
             )}
-          </div>,
+            <div className="word-ink-sheet" data-source={page} data-note={id || undefined}>
+              <InkRegion key={id || anchor} page={page} anchor={id ? 'note:' + id : anchor}>
+                {null}
+              </InkRegion>
+              {mode && notes.length > 0 && (
+                <div
+                  className="ink-note-nav"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                >
+                  {id && (
+                    <button type="button" onClick={() => select('')}>
+                      返回原文
+                    </button>
+                  )}
+                  <select
+                    aria-label={'第 ' + page + ' 页演算纸'}
+                    value={id}
+                    onChange={(e) => {
+                      select(e.target.value);
+                    }}
+                  >
+                    <option value="">原文 · {notes.length} 张演算纸</option>
+                    {notes.map((note, i) => (
+                      <option key={note.id} value={note.id}>
+                        演算页 {i + 1}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          </>,
           node,
           'word:' + page,
         );

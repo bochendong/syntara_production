@@ -2,39 +2,87 @@ import {
   createContext,
   memo,
   useMemo,
-  useContext,
+  useId,
   useRef,
   useState,
   useEffect,
+  type CSSProperties,
   type ReactNode,
-  type PointerEvent as ReactPointer,
 } from 'react';
 import Dexie, { liveQuery } from 'dexie';
-import { NotebookPen, X, PenLine, Highlighter, Eraser, Undo2, Redo2, Check } from 'lucide-react';
-import { courseInkPrefix, hits, inkPoint, type Mark, type Pen } from '../data/paper-ink';
+import {
+  NotebookPen,
+  X,
+  PenLine,
+  Pencil,
+  Highlighter,
+  Eraser,
+  LassoSelect,
+  Undo2,
+  Redo2,
+  Check,
+} from 'lucide-react';
+import {
+  courseInkPrefix,
+  editMarks,
+  markLook,
+  type InkEdit,
+  type Mark,
+  type Pen,
+} from '../data/paper-ink';
+import { strokeOutline } from '../lib/ink-stroke';
+import { readInkTools, saveInkTools, type InkToolSettings } from '../lib/ink-tools';
+import { markStroke, type PaperSheet, type PaperStroke } from '../lib/paper-strokes';
+import { wordInkDefaults } from '../lib/word-ink-colors';
+import { InkOptions } from './problem-bank/ink-toolbar';
+import './problem-bank/handwriting-answer-input.css';
 import './paper.css';
 
 const db = new Dexie('syntara-paper-ink-v1');
 db.version(1).stores({ marks: 'id,scope' });
 const table = db.table<Mark, string>('marks');
-type Action = { mark: Mark; remove: boolean };
 export type PageEdit = { nodeId: string; after: number; depth: number };
-type Edit = Action | PageEdit;
+type Edit = InkEdit | PageEdit;
 
 // A history copy is optional. The saved document itself owns the live marks.
 export async function archiveWordInk(scope: string, title: string, marks: Mark[]) {
   if (marks.length)
     await table.bulkAdd(marks.map((mark) => ({ ...mark, scope, title, id: crypto.randomUUID() })));
 }
+export type PaperSelection = {
+  frame?: number;
+  sheet: PaperSheet;
+  strokes: PaperStroke[];
+  /** Region px per screen px, so controls keep their size on a zoomed page. */
+  unzoom: number;
+};
 type Ink = {
   beginPen?: () => void;
   ready?: boolean;
   mode?: Pen;
+  settings?: InkToolSettings;
   marks: Mark[];
+  /** What is on the page right now, including an edit that is still under the pen. */
   byAnchor?: Map<string, Mark[]>;
-  commit: (action: Action) => void;
+  selection?: PaperSelection;
+  select: (selection?: PaperSelection) => void;
+  preview: (edit?: InkEdit) => void;
+  commit: (edit: InkEdit) => void;
 };
-export const PaperInk = createContext<Ink>({ marks: [], commit: () => {} });
+export const PaperInk = createContext<Ink>({
+  marks: [],
+  select: () => {},
+  preview: () => {},
+  commit: () => {},
+});
+const PENS = { pen: 'pen', marker: 'highlighter', erase: 'eraser', lasso: 'lasso' } as const;
+const WORD_NIBS = [
+  ['pencil', '铅笔', Pencil],
+  ['ball', '圆珠笔', PenLine],
+  ['marker', '荧光笔', Highlighter],
+] as const;
+type WordNib = (typeof WORD_NIBS)[number][0];
+
 export function usePaperInk(
   title: string,
   scope?: string,
@@ -54,7 +102,7 @@ export function usePaperInk(
   },
 ) {
   const [localMode, setLocalMode] = useState<Pen>();
-  const { mode, pen } = control ?? { mode: localMode, pen: setLocalMode };
+  const { mode: tool, pen } = control ?? { mode: localMode, pen: setLocalMode };
   const word = control?.word;
   const documentInk = !!word;
   const initial = word?.initial;
@@ -63,6 +111,21 @@ export function usePaperInk(
   const [redo, future] = useState<Edit[]>([]);
   const [state, status] = useState(scope ? '读取笔迹…' : '临时板书');
   const [ready, enable] = useState(!scope || !!initial);
+  const [saved, changeSettings] = useState(() => {
+    const tools = readInkTools(true);
+    return documentInk ? wordInkDefaults(tools) : tools;
+  });
+  // Word keeps one toolbar button selected while the nib changes underneath.
+  const [nib, setNib] = useState<WordNib>(() => (saved.pen.kind === 'ball' ? 'ball' : 'pencil'));
+  const mode = documentInk && tool === 'pen' && nib === 'marker' ? 'marker' : tool;
+  const settings = useMemo<InkToolSettings>(() => {
+    if (!documentInk || nib === 'marker') return saved;
+    const tip = nib === 'pencil' ? saved.pencil : saved.pen;
+    return { ...saved, pen: { ...tip, kind: nib } };
+  }, [documentInk, nib, saved]);
+  const [optionsOpen, showOptions] = useState(true);
+  const [draft, preview] = useState<InkEdit>();
+  const [chosen, select] = useState<PaperSelection>();
   const pending = useRef(0);
   const failed = useRef(false);
   useEffect(() => {
@@ -114,22 +177,21 @@ export function usePaperInk(
     });
     return () => subscription.unsubscribe();
   }, [scope, documentInk, initial]);
-  function apply({ mark, remove }: Action) {
-    set((prev) =>
-      remove
-        ? prev.filter((m) => m.id !== mark.id)
-        : [...prev.filter((m) => m.id !== mark.id), mark],
-    );
-    if (word && !mark.anchor.startsWith('note:')) {
-      word.changed();
-      return;
-    }
-    if (!scope) return;
+  function apply({ remove, add }: InkEdit) {
+    set((prev) => editMarks(prev, { remove, add }));
+    const inDocument = (mark: Mark) => !!word && !mark.anchor.startsWith('note:');
+    if (word && [...remove, ...add].some(inDocument)) word.changed();
+    const gone = remove.filter((mark) => !inDocument(mark)).map((mark) => mark.id);
+    const fresh = add.filter((mark) => !inDocument(mark));
+    if (!scope || (!gone.length && !fresh.length)) return;
     pending.current++;
     if (!failed.current) status('保存中…');
-    void Promise.resolve<void | string>(
-      remove ? table.delete(mark.id) : table.put({ ...mark, scope }),
-    )
+    // One transaction, so a cut stroke is never saved without its pieces.
+    void db
+      .transaction('rw', table, async () => {
+        await table.bulkDelete(gone);
+        await table.bulkPut(fresh.map((mark) => ({ ...mark, scope })));
+      })
       .catch(() => {
         failed.current = true;
         status('未能保存，请勿关闭');
@@ -143,24 +205,31 @@ export function usePaperInk(
     history((list) => [...list.slice(-99), action]);
     future([]);
   };
-  const commit = (action: Action) => {
-    action.mark.title = title;
-    apply(action);
-    record(action);
+  const commit = ({ remove, add }: InkEdit) => {
+    if (!remove.length && !add.length) return;
+    const edit = { remove, add: add.map((mark) => ({ ...mark, title })) };
+    apply(edit);
+    record(edit);
   };
   const byAnchor = useMemo(() => {
     const grouped = new Map<string, Mark[]>();
-    for (const mark of marks) {
+    for (const mark of draft ? editMarks(marks, draft) : marks) {
       const group = grouped.get(mark.anchor);
       if (group) group.push(mark);
       else grouped.set(mark.anchor, [mark]);
     }
     return grouped;
-  }, [marks]);
+  }, [marks, draft]);
+  // Undo or another edit can take selected ink off the page.
+  const selection = useMemo(() => {
+    if (mode !== 'lasso' || !chosen) return;
+    const present = new Set(marks.map((mark) => mark.id));
+    return chosen.strokes.every(({ mark }) => present.has(mark.id)) ? chosen : undefined;
+  }, [mode, chosen, marks]);
   async function undoStroke() {
     const action = undo.at(-1);
     if (!action) return;
-    if ('mark' in action) apply({ ...action, remove: !action.remove });
+    if ('add' in action) apply({ remove: action.add, add: action.remove });
     else if (!(await control?.pageHistory?.(action, false))) return;
     history(undo.slice(0, -1));
     future([...redo, action]);
@@ -168,7 +237,7 @@ export function usePaperInk(
   async function redoStroke() {
     const action = redo.at(-1);
     if (!action) return;
-    if ('mark' in action) apply(action);
+    if ('add' in action) apply(action);
     else if (!(await control?.pageHistory?.(action, true))) return;
     history([...undo, action]);
     future(redo.slice(0, -1));
@@ -204,22 +273,29 @@ export function usePaperInk(
           </small>
           {(
             [
-              ['pen', '钢笔', PenLine],
+              ['lasso', '套索', LassoSelect],
+              ['pen', '笔', PenLine],
               ['marker', '荧光笔', Highlighter],
-              ['erase', '整笔擦除', Eraser],
+              ['erase', '橡皮', Eraser],
             ] as const
-          ).map(([key, label, Icon]) => (
-            <button
-              key={key}
-              title={label}
-              aria-label={label}
-              aria-pressed={mode === key}
-              onClick={() => pen(key)}
-            >
-              <Icon />
-              {control?.ribbon && <span>{key === 'erase' ? '橡皮擦' : label}</span>}
-            </button>
-          ))}
+          )
+            .filter(([key]) => !documentInk || key !== 'marker')
+            .map(([key, label, Icon]) => (
+              <button
+                key={key}
+                title={label}
+                aria-label={label}
+                aria-pressed={tool === key}
+                onClick={() => {
+                  // Tapping the tool in hand shows or hides its options.
+                  showOptions(tool !== key || !optionsOpen);
+                  pen(key);
+                }}
+              >
+                <Icon />
+                {control?.ribbon && <span>{label}</span>}
+              </button>
+            ))}
           <button
             aria-label="撤销笔画"
             title="撤销笔画"
@@ -248,31 +324,156 @@ export function usePaperInk(
       )}
     </div>
   );
+  // The selection brings its own menu; the hint would only cover it.
+  const options = mode && optionsOpen && !selection && (
+    <div className="ink-panel paper-options">
+      <fieldset className="ink-tools" aria-label="当前工具选项">
+        <InkOptions
+          tool={PENS[mode]}
+          penPicker={
+            documentInk && tool === 'pen' ? (
+              <div className="ink-tool-group word-nibs" role="group" aria-label="笔的种类">
+                {WORD_NIBS.map(([key, label, Icon]) => (
+                  <button
+                    type="button"
+                    className="ink-icon-button"
+                    key={key}
+                    aria-label={label}
+                    title={label}
+                    aria-pressed={nib === key}
+                    onClick={() => setNib(key)}
+                  >
+                    <Icon size={23} strokeWidth={1.55} />
+                  </button>
+                ))}
+              </div>
+            ) : undefined
+          }
+          settings={settings}
+          onSettings={(next) => {
+            // Pencil and ballpoint have independent presets. Keep the shared
+            // pen type unchanged for notebooks and practice sheets.
+            if (documentInk) {
+              const { width, color, custom } = next.pen;
+              next = {
+                ...next,
+                pen: nib === 'ball' ? { ...next.pen, kind: saved.pen.kind } : saved.pen,
+                pencil: nib === 'pencil' ? { width, color, custom } : saved.pencil,
+              };
+            }
+            changeSettings(next);
+            saveInkTools(next);
+          }}
+        />
+      </fieldset>
+    </div>
+  );
   return {
-    value: { ready, mode, marks, byAnchor, commit, beginPen: () => pen('pen') },
+    value: {
+      ready,
+      mode,
+      settings,
+      marks,
+      byAnchor,
+      selection,
+      select,
+      preview,
+      commit,
+      beginPen: () => pen('pen'),
+    },
     tools,
+    options,
     record,
     undoStroke,
     redoStroke,
   };
 }
 
-const Path = memo(function Path({ mark: m }: { mark: Mark }) {
-  const points = m.points.map((p) => [p.x * m.width, p.y * m.height].join(',')).join(' ');
+// One small, repeatable paper tile per ink colour on a sheet. No per-stroke
+// raster filters, and no fresh random noise when a live stroke is redrawn.
+function paperGrain() {
+  let seed = 127;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const flecks = ['', ''];
+  for (let y = 0; y < 32; y++)
+    for (let x = 0; x < 32; x++) {
+      const value = random();
+      if (value < 0.42) continue;
+      flecks[value < 0.71 ? 0 : 1] += `M${x} ${y}h1`;
+    }
+  return flecks;
+}
+
+const grain = paperGrain();
+const Graphite = memo(function Graphite({ id, color }: { id: string; color: string }) {
+  return (
+    <pattern id={id} patternUnits="userSpaceOnUse" width="16" height="16" viewBox="0 0 32 32">
+      <rect width="32" height="32" fill={color} opacity=".12" />
+      <g stroke={color} transform="translate(0 .5)">
+        <path d={grain[0]} opacity=".37" />
+        <path d={grain[1]} opacity=".83" />
+      </g>
+    </pattern>
+  );
+});
+
+const Path = memo(function Path({ mark: m, texture }: { mark: Mark; texture?: string }) {
+  const { color, size, opacity } = markLook(m);
+  const { d, filled, core } = strokeOutline(markStroke(m));
   return (
     <svg aria-hidden="true" viewBox={'0 0 ' + m.width + ' ' + m.height} preserveAspectRatio="none">
-      <polyline
-        points={m.points.length === 1 ? points + ' ' + points : points}
-        fill="none"
-        stroke={m.tool === 'pen' ? '#2042a2' : '#ffd22f'}
-        strokeWidth={m.tool === 'pen' ? 1.35 + 1.8 * m.points[0].pressure : 16}
+      {core && <path d={core} fill={color} opacity={0.55} />}
+      <path
+        d={d}
+        fill={texture ? `url(#${texture}) ${color}` : filled ? color : 'none'}
+        stroke={filled ? undefined : color}
+        strokeWidth={size}
         strokeLinejoin="round"
         strokeLinecap="round"
-        opacity={m.tool === 'pen' ? 1 : 0.38}
+        opacity={texture ? 1 : opacity}
       />
     </svg>
   );
 });
+
+/** Highlighter lies under the ink and tints the page, so print stays as dark as it was. */
+export function InkSurface({ marks, style }: { marks: Mark[]; style?: CSSProperties }) {
+  const prefix = useId();
+  const textures = new Map<string, string>();
+  for (const mark of marks) {
+    if (mark.tool !== 'pen' || mark.pen !== 'pencil') continue;
+    const { color } = markLook(mark);
+    if (!textures.has(color)) textures.set(color, `${prefix}-lead-${textures.size}`);
+  }
+  return (['marker', 'pen'] as const).map((tool) => {
+    const own = marks.filter((mark) => mark.tool === tool);
+    return (
+      own.length > 0 && (
+        <div key={tool} className="paper-surface" data-tool={tool} style={style}>
+          {tool === 'pen' && textures.size > 0 && (
+            <svg aria-hidden="true" style={{ width: 0, height: 0 }}>
+              <defs>
+                {Array.from(textures, ([color, id]) => (
+                  <Graphite key={id} id={id} color={color} />
+                ))}
+              </defs>
+            </svg>
+          )}
+          {own.map((mark) => (
+            <Path
+              key={mark.id}
+              mark={mark}
+              texture={mark.pen === 'pencil' ? textures.get(markLook(mark).color) : undefined}
+            />
+          ))}
+        </div>
+      )
+    );
+  });
+}
 
 function NotebookHistory({ scope, ribbon }: { scope: string; ribbon?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -340,148 +541,12 @@ function NotebookHistory({ scope, ribbon }: { scope: string; ribbon?: boolean })
                   {items.length} 笔
                 </div>
                 <div className="paper-sample" style={{ aspectRatio: m.width + '/' + m.height }}>
-                  <div className="paper-surface">
-                    {items.map((item) => (
-                      <Path key={item.id} mark={item} />
-                    ))}
-                  </div>
+                  <InkSurface marks={items} />
                 </div>
               </section>
             );
           })}
       </dialog>
     </>
-  );
-}
-
-export function InkRegion({
-  anchor,
-  frame,
-  captureFrame,
-  children,
-  freeze,
-  page,
-  legacy,
-}: {
-  page?: number;
-  legacy?: boolean;
-  anchor?: string;
-  frame?: number;
-  captureFrame?: () => number;
-  children: ReactNode;
-  freeze?: () => void;
-}) {
-  const { ready, mode, marks, byAnchor, commit, beginPen } = useContext(PaperInk);
-  const live = useRef<{ pointer: number; mark: Mark; finish: (a: Action) => void } | null>(null);
-  const [draft, preview] = useState<Mark>();
-  useEffect(
-    () => () => {
-      const active = live.current;
-      if (active) {
-        live.current = null;
-        active.finish({ mark: active.mark, remove: false });
-      }
-    },
-    [],
-  );
-  if (!anchor) return <>{children}</>;
-  const visible = (byAnchor?.get(anchor) ?? []).filter((m) => m.frame === frame);
-  function down(e: ReactPointer<HTMLDivElement>) {
-    if (
-      legacy ||
-      !ready ||
-      !e.isPrimary ||
-      e.button !== 0 ||
-      live.current ||
-      e.pointerType === 'touch' ||
-      (!mode && e.pointerType !== 'pen')
-    )
-      return;
-    if ((e.target as Element).closest('button,input,select')) return;
-    e.stopPropagation();
-    const el = e.currentTarget;
-    const start = inkPoint(el.getBoundingClientRect(), e);
-    e.preventDefault();
-    if (!mode && e.pointerType === 'pen') beginPen?.();
-    freeze?.();
-    if (mode === 'erase') {
-      let hit = [...visible].reverse().find((m) => hits(m, start));
-      // Older handouts stored strokes relative to individual paragraphs.
-      if (!hit && page) {
-        for (const region of el
-          .closest('.wl-pages')
-          ?.querySelectorAll<HTMLElement>('[data-legacy-ink]') ?? []) {
-          const box = region.getBoundingClientRect();
-          if (
-            e.clientX < box.left ||
-            e.clientX > box.right ||
-            e.clientY < box.top ||
-            e.clientY > box.bottom
-          )
-            continue;
-          const point = inkPoint(box, e);
-          hit = [...marks]
-            .reverse()
-            .find((m) => m.anchor === region.dataset.legacyInk && hits(m, point));
-          if (hit) break;
-        }
-      }
-      if (hit) commit({ mark: hit, remove: true });
-      return;
-    }
-    el.setPointerCapture(e.pointerId);
-    const mark: Mark = {
-      id: crypto.randomUUID(),
-      scope: '',
-      anchor: anchor!,
-      page: page ?? (Number(el.closest<HTMLElement>('[data-unit]')?.dataset.inkPage) || undefined),
-      frame: captureFrame?.() ?? frame,
-      points: [start],
-      tool: mode ?? 'pen',
-      width: el.offsetWidth,
-      height: el.offsetHeight,
-      created: performance.timeOrigin + e.timeStamp,
-    };
-    live.current = { pointer: e.pointerId, mark, finish: commit };
-    preview(mark);
-  }
-  function move(e: ReactPointer<HTMLDivElement>) {
-    const a = live.current;
-    if (!a || a.pointer !== e.pointerId) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const samples = e.nativeEvent.getCoalescedEvents?.() ?? [];
-    for (const sample of samples.length ? samples : [e.nativeEvent])
-      a.mark.points.push(inkPoint(rect, sample));
-    preview({ ...a.mark });
-  }
-  function end(e: ReactPointer<HTMLDivElement>) {
-    const a = live.current;
-    if (!a || a.pointer !== e.pointerId) return;
-    live.current = null;
-    preview(undefined);
-    a.finish({ mark: a.mark, remove: false });
-  }
-  return (
-    <div
-      className="paper-region"
-      data-pen={mode}
-      data-paper-page={page}
-      data-legacy-ink={legacy ? anchor : undefined}
-      onPointerDownCapture={down}
-      onPointerMove={move}
-      onPointerUp={end}
-      onPointerCancel={end}
-      onLostPointerCapture={end}
-    >
-      {children}
-      {(visible.length > 0 || draft) && (
-        <div className="paper-surface">
-          {visible.map((m) => (
-            <Path key={m.id} mark={m} />
-          ))}
-          {draft && <Path mark={draft} />}
-        </div>
-      )}
-    </div>
   );
 }

@@ -6,7 +6,8 @@ import {
   ChevronsDown,
 } from 'lucide-react';
 import { useLayoutEffect, useState, useRef, useCallback, type ReactNode } from 'react';
-import { InkRegion } from './PaperInk';
+import { InkRegion } from './InkRegion';
+
 import { PaperScene } from './PaperScene';
 import { TrainLesson } from './TrainLesson';
 import { alignDerivations, renderFormula } from './lesson-math';

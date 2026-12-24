@@ -58,12 +58,12 @@ export async function pageFlow(doc: WordDoc, point: Point, mode: 'break' | 'blan
   return position;
 }
 
-// page is one-based. Its successor has the same zero-based layout index.
+// Number of sheets preceding the new page. Zero inserts before the first sheet.
 export async function insertDrawingPage(instance: SuperDocInstance, page: number) {
   const doc = instance.activeEditor?.doc;
   const metrics = instance.activeEditor?.pageMetrics;
   const count = metrics?.getSnapshot().pages.length;
-  if (!doc || !metrics || !count || page < 1 || page > count) throw new Error('请先滚动到正文页。');
+  if (!doc || !metrics || !count || page < 0 || page > count) throw new Error('请先滚动到正文页。');
   const next = page === count ? null : nextPageStart(metrics, (await doc.extract({})).blocks, page);
   let id = '';
   await cellGroup(doc, async () => {
@@ -79,7 +79,7 @@ export async function insertDrawingPage(instance: SuperDocInstance, page: number
     );
     if (!result.success) throw new Error('无法添加空白页。');
     id = result.paragraph.nodeId;
-    for (const target of [block(id), following]) {
+    for (const target of [page ? block(id) : null, following]) {
       if (target)
         ensure(
           await doc.format.paragraph.setFlowOptions({ target, pageBreakBefore: true }, direct),

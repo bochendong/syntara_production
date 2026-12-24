@@ -16,7 +16,8 @@ import { paperSheets, type NotePage, type Pen } from '../data/paper-ink';
 import { readerBreaks } from '../data/handout-layout';
 import { openWord, child } from '../data/handout-template';
 import { paragraphs, type Lesson } from '../data/teaching-paper';
-import { InkRegion, PaperInk, usePaperInk } from './PaperInk';
+import { InkRegion } from './InkRegion';
+import { PaperInk, usePaperInk } from './PaperInk';
 import './word-lesson.css';
 import './lesson-math.css';
 import { alignDerivations, typesetParagraph } from './lesson-math';
@@ -467,6 +468,7 @@ export default function LessonReader({
           )}
         </div>
       </PaperInk.Provider>
+      {ink.options}
       <div className="wl-status">
         <FileText />
         <span>

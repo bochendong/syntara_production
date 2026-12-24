@@ -8,5 +8,19 @@ export const INK_PALETTE = [
   { id: 'amber', label: '琥珀色', color: '#b17a28', marble: 'amber' },
 ] as const;
 
-export type InkColor = (typeof INK_PALETTE)[number]['color'];
+export const PENCIL_PALETTE = [
+  { id: 'graphite', label: '石墨灰', color: '#313338', marble: 'blue' },
+  ...INK_PALETTE,
+] as const;
+
+/** Highlighters need light, saturated colors: they sit behind writing instead of replacing it. */
+export const HIGHLIGHT_PALETTE = [
+  { id: 'amber', label: '黄色', color: '#ffc933', marble: 'amber' },
+  { id: 'green', label: '绿色', color: '#7fe07a', marble: 'green' },
+  { id: 'blue', label: '蓝色', color: '#5fd4f5', marble: 'blue' },
+  { id: 'pink', label: '粉色', color: '#ff9cc2', marble: 'pink' },
+  { id: 'purple', label: '紫色', color: '#bda4ff', marble: 'purple' },
+] as const;
+
+export type InkColor = string;
 export const DEFAULT_INK_COLOR: InkColor = INK_PALETTE[0].color;

@@ -1,7 +1,8 @@
 import { useMemo, useEffect, useRef, useState, useLayoutEffect } from 'react';
 import { MovingFigure } from './MovingFigure';
 import { RotateCcw } from 'lucide-react';
-import { InkRegion } from './PaperInk';
+import { InkRegion } from './InkRegion';
+
 import { loadFigure, paint } from '../data/paper-canvas';
 import { sceneRuntime, type Answers, type Control } from '../../../../lib/paper-runtime';
 import type { Scene } from '../../../../lib/paper-build';

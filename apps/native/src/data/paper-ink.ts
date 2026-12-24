@@ -1,4 +1,4 @@
-export type Pen = 'pen' | 'marker' | 'erase';
+export type Pen = 'pen' | 'marker' | 'erase' | 'lasso';
 export type Sample = { x: number; y: number; pressure: number };
 export type Mark = {
   id: string;
@@ -7,12 +7,40 @@ export type Mark = {
   title?: string;
   page?: number;
   frame?: number;
-  tool: Exclude<Pen, 'erase'>;
+  tool: 'pen' | 'marker';
   points: Sample[];
+  /** Region size in px when the mark was drawn. */
   width: number;
   height: number;
   created: number;
+  /** Nib in region px and ink. Marks saved before pens had settings carry neither. */
+  size?: number;
+  color?: string;
+  pen?: 'fountain' | 'ball' | 'pencil';
+  shape?: true;
 };
+export type InkEdit = { remove: Mark[]; add: Mark[] };
+
+const LEGACY_MARKER = '#ffd22f';
+
+/** How a mark looks on paper. Marks without settings keep the look they were written with. */
+export function markLook({ tool, points, size, color, pen: kind }: Mark) {
+  const pen = tool === 'pen';
+  const ink = color ?? (pen ? '#2042a2' : LEGACY_MARKER);
+  return {
+    color: ink,
+    size: size ?? (pen ? 1.35 + 1.8 * points[0].pressure : 16),
+    opacity: pen ? (kind === 'pencil' ? 0.72 : 1) : ink === LEGACY_MARKER ? 0.38 : 0.5,
+  };
+}
+
+/** Marks stay in writing order, so undoing an edit puts them back where they were. */
+export function editMarks(marks: Mark[], { remove, add }: InkEdit) {
+  const gone = new Set([...remove, ...add].map((mark) => mark.id));
+  return [...marks.filter((mark) => !gone.has(mark.id)), ...add].sort(
+    (a, b) => a.created - b.created,
+  );
+}
 
 export function inkPoint(
   rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
@@ -24,19 +52,6 @@ export function inkPoint(
     y: clamp((p.clientY - rect.top) / rect.height),
     pressure: clamp(p.pressure || 0.5),
   };
-}
-
-export function hits(mark: Mark, at: Sample, radius = 9) {
-  const { width, height, points } = mark;
-  return points.some((p, i) => {
-    const start = points[i - 1] ?? p;
-    const x = (at.x - start.x) * width,
-      y = (at.y - start.y) * height,
-      dx = (p.x - start.x) * width,
-      dy = (p.y - start.y) * height;
-    const k = Math.min(1, Math.max(0, (x * dx + y * dy) / (dx * dx + dy * dy || 1)));
-    return Math.hypot(x - dx * k, y - dy * k) <= radius;
-  });
 }
 
 export function inkFrames(marks: Mark[], anchor: string) {

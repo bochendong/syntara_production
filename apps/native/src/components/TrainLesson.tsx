@@ -1,6 +1,7 @@
 import { useState, useRef, useContext, useEffect, type PointerEvent } from 'react';
 import { Play, Pause, RotateCcw } from 'lucide-react';
-import { PaperInk, InkRegion } from './PaperInk';
+import { InkRegion } from './InkRegion';
+import { PaperInk } from './PaperInk';
 import { inkFrames } from '../data/paper-ink';
 import { slopes, type Graph } from '../data/teaching';
 import { MathText } from './LessonBlock';

@@ -6,6 +6,10 @@ export type InkStroke = {
   tool: 'pen' | 'eraser' | 'highlighter';
   width: number;
   color?: InkColor;
+  /** Ballpoints keep one width. Strokes without a kind are fountain pen. */
+  pen?: 'fountain' | 'ball' | 'pencil';
+  /** Tidied lines and shapes keep their corners instead of being smoothed. */
+  shape?: true;
   points: InkPoint[];
 };
 export type HandwritingPage = { imageId: string; strokes: InkStroke[] };

@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
+import { paperPattern, paperLabels, type WordPaper, type PaperPage } from './word-paper';
 import type { SuperDocInstance } from '@superdoc/react';
-import type { Mark } from '../data/paper-ink';
+import { markLook, type Mark } from '../data/paper-ink';
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const w14 = 'http://schemas.microsoft.com/office/word/2010/wordml';
@@ -25,7 +26,7 @@ type Size = { widthPx: number; heightPx: number };
 // Only pen samples travel with the document. Local identifiers, account,
 // history and the source filename must never appear in the shape.
 export function readStroke(text: string): Stroke {
-  const { page, width, height, tool, points } = JSON.parse(text);
+  const { page, width, height, tool, points, size, color, pen, shape } = JSON.parse(text);
   const unit = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
   if (
     !Number.isSafeInteger(page) ||
@@ -50,6 +51,12 @@ export function readStroke(text: string): Stroke {
     height,
     tool,
     points: points.map(([x, y, pressure]) => ({ x, y, pressure })),
+    // Files from before pens had settings have none of these. A value this
+    // version cannot use must not keep the document from opening.
+    ...(Number.isFinite(size) && size > 0 && size <= width && { size }),
+    ...(typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) && { color }),
+    ...((pen === 'fountain' || pen === 'ball' || pen === 'pencil') && { pen }),
+    ...(shape === true && { shape }),
   };
 }
 
@@ -64,11 +71,23 @@ export function strokeRun(mark: Stroke, size: Size, id: number, order: number) {
     height,
     tool,
     points: points.map(({ x, y, pressure }) => [x, y, pressure]),
+    size: mark.size,
+    color: mark.color,
+    pen: mark.pen,
+    shape: mark.shape,
   });
-  const pen = tool === 'pen';
-  const thickness = Math.round(
-    ((pen ? 1.35 + 1.8 * points[0].pressure : 16) * emu * size.widthPx) / width,
-  );
+  const look = markLook(mark);
+  // Word freeforms have a single width and alpha. The extension above
+  // keeps individual pressures so the editor can reconstruct the grain.
+  const pressure = points.reduce((sum, p) => sum + p.pressure, 0) / points.length;
+  const nib =
+    mark.pen === 'pencil'
+      ? 0.82 + 0.34 * pressure
+      : mark.pen === 'fountain' && !mark.shape
+        ? 0.4 + 1.4 * pressure
+        : 1;
+  const opacity = mark.pen === 'pencil' ? 0.32 + 0.5 * pressure : look.opacity;
+  const thickness = Math.round((look.size * nib * emu * size.widthPx) / width);
   let left = Infinity,
     top = Infinity,
     right = 0,
@@ -97,7 +116,7 @@ export function strokeRun(mark: Stroke, size: Size, id: number, order: number) {
       return `<a:${op}><a:pt x="${x - left}" y="${y - top}"/></a:${op}>`;
     })
     .join('');
-  const fill = `<a:solidFill><a:srgbClr val="${pen ? '2042A2' : 'FFD22F'}"><a:alpha val="${pen ? 100000 : 38000}"/></a:srgbClr></a:solidFill>`;
+  const fill = `<a:solidFill><a:srgbClr val="${look.color.slice(1).toUpperCase()}"><a:alpha val="${Math.round(opacity * 100000)}"/></a:srgbClr></a:solidFill>`;
   const geometry = tap
     ? `<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>${fill}<a:ln><a:noFill/></a:ln>`
     : `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="l" t="t" r="r" b="b"/>
@@ -117,6 +136,56 @@ export function strokeRun(mark: Stroke, size: Size, id: number, order: number) {
     </wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
 }
 
+// A single page-relative shape behind body text. Even an unmarked sheet
+// carries its paper type, and other DOCX readers can draw the ruling.
+export function paperRun({ paper, page }: PaperPage, size: Size, id: number) {
+  const width = Math.round(size.widthPx),
+    height = Math.round(size.heightPx);
+  const cx = width * emu,
+    cy = height * emu;
+  const { lines, background, color, weight, dots, step, marginRule } = paperPattern(
+    paper,
+    width,
+    height,
+  );
+  // A narrow band in the page fill keeps the red margin and the ruling
+  // together in one anchored shape. Word uses 100000 units across the fill.
+  let fill = `<a:solidFill><a:srgbClr val="${background}"/></a:solidFill>`;
+  if (marginRule) {
+    const stop = (x: number, value: string) =>
+      `<a:gs pos="${Math.round((x / width) * 100000)}"><a:srgbClr val="${value}"/></a:gs>`;
+    const left = marginRule.x - marginRule.width / 2;
+    const right = left + marginRule.width;
+    fill = `<a:gradFill><a:gsLst>${stop(0, background)}${stop(left, background)}${stop(left, marginRule.color)}${stop(right, marginRule.color)}${stop(right, background)}${stop(width, background)}</a:gsLst><a:lin ang="0" scaled="0"/></a:gradFill>`;
+  }
+  const linePaths = lines
+    .map(
+      ([x, y, u, v]) =>
+        `<a:moveTo><a:pt x="${x}" y="${y}"/></a:moveTo><a:lnTo><a:pt x="${u}" y="${v}"/></a:lnTo>`,
+    )
+    .join('');
+  const dash = dots
+    ? `<a:custDash><a:ds d="4000" sp="${Math.round(((step - 0.1) / weight) * 100000)}"/></a:custDash>`
+    : '';
+  return `<w:r xmlns:w="${w}" xmlns:wp="${wp}" xmlns:a="${a}" xmlns:wps="${wps}"><w:drawing>
+  <wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="1" layoutInCell="0" allowOverlap="1">
+  <wp:simplePos x="0" y="0"/>
+  <wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH>
+  <wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>
+  <wp:extent cx="${cx}" cy="${cy}"/><wp:wrapNone/>
+  <wp:docPr id="${id}" name="Syntara Paper ${id}"/><wp:cNvGraphicFramePr/>
+  <a:graphic><a:graphicData uri="${wps}"><wps:wsp><wps:cNvSpPr/><wps:spPr>
+  <a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>
+  <a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="l" t="t" r="r" b="b"/><a:pathLst>
+  <a:path w="${width}" h="${height}" stroke="0"><a:moveTo><a:pt x="0" y="0"/></a:moveTo><a:lnTo><a:pt x="${width}" y="0"/></a:lnTo><a:lnTo><a:pt x="${width}" y="${height}"/></a:lnTo><a:lnTo><a:pt x="0" y="${height}"/></a:lnTo><a:close/></a:path>
+  ${linePaths ? `<a:path w="${width}" h="${height}" fill="none">${linePaths}</a:path>` : ''}
+  </a:pathLst></a:custGeom>
+  ${fill}
+  <a:ln w="${Math.round(emu * weight)}" cap="rnd"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill>${dash}</a:ln>
+  <a:extLst><a:ext uri="{1AC6BB67-3A63-44B5-9571-8D89B61D1741}"><syn:paper xmlns:syn="${ink}" page="${page}" type="${paper}"/></a:ext></a:extLst>
+  </wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
+}
+
 function parse(xml: string) {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   if (doc.getElementsByTagName('parsererror').length) throw new Error('无法解析 Word 文档。');
@@ -127,22 +196,42 @@ export function unpackInk(xml: string) {
   if (!xml.includes(ink)) return { xml };
   const doc = parse(xml);
   const marks: Mark[] = [];
+  const papers: Record<string, WordPaper> = {};
   for (const drawing of Array.from(doc.getElementsByTagNameNS(w, 'drawing'))) {
     const payload = drawing.getElementsByTagNameNS(ink, 'ink')[0];
     const name = drawing.getElementsByTagNameNS(wp, 'docPr')[0]?.getAttribute('name');
-    if (!payload || !name?.startsWith('Syntara Ink ')) continue;
+    const paper = drawing.getElementsByTagNameNS(ink, 'paper')[0];
     const run = drawing.parentElement;
     if (!run || run.localName !== 'r' || run.namespaceURI !== w) continue;
-    marks.push(readStroke(payload.textContent ?? ''));
+    if (payload && name?.startsWith('Syntara Ink '))
+      marks.push(readStroke(payload.textContent ?? ''));
+    else if (paper && name?.startsWith('Syntara Paper ')) {
+      const page = Number(paper.getAttribute('page'));
+      const type = paper.getAttribute('type');
+      if (
+        !type ||
+        !Object.hasOwn(paperLabels, type) ||
+        type === 'current' ||
+        !Number.isSafeInteger(page) ||
+        page < 1
+      )
+        continue;
+      papers['word:' + page] = type as WordPaper;
+    } else continue;
     run.removeChild(drawing);
     if (!run.firstChild) run.parentNode?.removeChild(run);
   }
-  if (!marks.length) return { xml };
-  return { xml: new XMLSerializer().serializeToString(doc), marks };
+  if (!marks.length && !Object.keys(papers).length) return { xml };
+  return { xml: new XMLSerializer().serializeToString(doc), marks, papers };
 }
 
-export async function embedInk(blob: Blob, instance: SuperDocInstance, marks: Stroke[]) {
-  if (!marks.length) return blob;
+export async function embedInk(
+  blob: Blob,
+  instance: SuperDocInstance,
+  marks: Stroke[],
+  papers: PaperPage[] = [],
+) {
+  if (!marks.length && !papers.length) return blob;
   const editor = instance.activeEditor;
   const metrics = editor?.pageMetrics;
   if (!editor?.doc || !metrics) throw new Error('正在分页，请稍后再保存。');
@@ -154,7 +243,7 @@ export async function embedInk(blob: Blob, instance: SuperDocInstance, marks: St
   const paragraphs = Array.from(doc.getElementsByTagNameNS(w, 'p'));
   const byId = new Map(paragraphs.map((p) => [p.getAttributeNS(w14, 'paraId'), p]));
   const { blocks } = await editor.doc.extract({});
-  const needed = new Set(marks.map((m) => m.page));
+  const needed = new Set([...marks, ...papers].map((m) => m.page));
   const targets = new Map<number, Element>();
   // Prefer the first body paragraph on the sheet. Some minimal DOCX
   // exporters omit paraId, in which case match the same paragraph order.
@@ -172,6 +261,15 @@ export async function embedInk(blob: Blob, instance: SuperDocInstance, marks: St
     Array.from(doc.getElementsByTagNameNS(wp, 'docPr'), (n) => Number(n.getAttribute('id'))),
   );
   let id = 1;
+  for (const sheet of papers) {
+    const target = targets.get(sheet.page);
+    const size = pages[sheet.page - 1]?.base;
+    if (!target || !size)
+      throw new Error(`无法定位第 ${sheet.page} 页的纸张，请检查分页后再保存。`);
+    while (used.has(id)) id++;
+    const run = parse(paperRun(sheet, size, id++)).documentElement;
+    target.appendChild(doc.importNode(run, true));
+  }
   for (const [order, mark] of marks.entries()) {
     const target = targets.get(mark.page);
     const size = pages[mark.page - 1]?.base;
