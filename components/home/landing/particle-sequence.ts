@@ -1,9 +1,14 @@
+import { TREE_X, TREE_Y } from './tree-hover';
 import { createRenderer } from './particle-renderer';
 import { sculptures, VARIANTS } from './sculptures';
 
 // Keep the same illustrations when WebGL is unavailable, without running a
 // second animation loop or relying on downloadable image assets.
-function still(slot: HTMLElement, points: Float32Array) {
+function still(
+  slot: HTMLElement,
+  points: Float32Array,
+  tree?: { traits: Float32Array; edges: Uint16Array },
+) {
   const canvas = document.createElement('canvas');
   const word = Number(slot.dataset.scale) > 1;
   canvas.width = word ? 1440 : 960;
@@ -12,9 +17,35 @@ function still(slot: HTMLElement, points: Float32Array) {
   canvas.style.cssText = 'width:100%;height:100%;object-fit:contain';
   const ctx = canvas.getContext('2d')!;
   ctx.globalCompositeOperation = 'lighter';
+  if (tree) {
+    ctx.translate(TREE_X * scale, -TREE_Y * scale);
+    const glow = ctx.createRadialGradient(480, 480, 0, 480, 480, 105);
+    glow.addColorStop(0, '#fffbe3');
+    glow.addColorStop(0.15, '#ffcf7066');
+    glow.addColorStop(1, '#ffb13400');
+    ctx.fillStyle = glow;
+    ctx.fillRect(375, 375, 210, 210);
+    for (let k = 0; k < tree.edges.length; k += 2) {
+      const from = tree.edges[k] * 6,
+        to = tree.edges[k + 1] * 6;
+      ctx.strokeStyle = points[to + 3] > points[to + 5] ? '#ffce8099' : '#80deff88';
+      ctx.beginPath();
+      ctx.moveTo(480 + points[from] * scale, 480 - points[from + 1] * scale);
+      ctx.lineTo(480 + points[to] * scale, 480 - points[to + 1] * scale);
+      ctx.stroke();
+    }
+  }
   for (let i = 0; i < points.length; i += 6) {
     const [x, y, z, r, g, b] = points.subarray(i, i + 6);
 
+    if (tree) {
+      const size = tree.traits[i / 3 + 1];
+      ctx.globalAlpha = size ? 0.92 : 0.21;
+      const d = size ? 3.7 * size : 2;
+      ctx.fillStyle = 'rgb(' + r * 255 + ',' + g * 255 + ',' + b * 255 + ')';
+      ctx.fillRect(480 + x * scale - d / 2, 480 - y * scale - d / 2, d, d);
+      continue;
+    }
     ctx.fillStyle = `rgba(${r * 255},${g * 255},${b * 255},${0.52 + 0.31 * z})`;
     ctx.fillRect(canvas.width / 2 + x * scale, canvas.height / 2 - y * scale, 2.2, 2.2);
   }
@@ -32,10 +63,10 @@ export function mountSequence(
   const sections = slots.map((slot) => slot.closest('section')!);
   const copies = sections.map((section) => section.querySelector<HTMLElement>('[data-copy]')!);
   const nextLinks = sections.map((section) => section.querySelector<HTMLElement>('[data-next]')!);
-  const shapes = sculptures();
+  const { shapes, traits, edges } = sculptures();
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'low-power' });
-  let renderer = gl && createRenderer(gl, shapes);
+  let renderer = gl && createRenderer(gl, shapes, traits, edges);
   let fallback: HTMLCanvasElement[] = [];
   let running = !reduced.matches,
     dirty = true,
@@ -130,13 +161,15 @@ export function mountSequence(
       if (!targetLight[2] && light[2] < 0.001) light[2] = 0;
       schedule();
     }
-    const intro = Math.pow(Math.max(0, 1 - opening / 4.5), 3);
+
     renderer.draw(
       page,
       elapsed,
       box,
-      [pitch + 0.22 * intro, yaw - 0.82 * intro, zoom + 0.94 * intro],
+      [pitch, yaw, zoom],
+      opening,
       light,
+      page < 0.04 && targetLight[2] && opening >= 1.8 ? targetLight : null,
       shade,
       (page < 2 ? topics.study : topics.review).weights,
       response *
@@ -189,7 +222,7 @@ export function mountSequence(
     const scale = box[2] * (page < 0.5 ? zoom : 1);
     const x = ((2 * event.clientX - canvas.clientWidth) / h - box[0]) / scale;
     const y = (1 - (2 * event.clientY) / h - box[1]) / scale;
-    const distance = Math.hypot(x, y * (page > 3.5 ? 3 : 1));
+    const distance = page < 0.04 ? 0 : Math.hypot(x, y * (page > 3.5 ? 3 : 1));
     if (distance >= 1.35) {
       leave();
       return;
@@ -202,15 +235,18 @@ export function mountSequence(
     targetLight[2] = 0;
   }
   function rotate(dx: number, dy: number) {
+    leave();
     yaw += dx;
     pitch += dy;
     schedule();
   }
   function magnify(delta: number) {
+    leave();
     zoom = Math.min(1.9, Math.max(0.65, zoom + delta));
     schedule();
   }
   function reset(replay: boolean) {
+    leave();
     pitch = yaw = 0;
     zoom = 1;
     opening = replay ? 0 : 5;
@@ -223,7 +259,11 @@ export function mountSequence(
   function setup() {
     onReady(!!renderer);
     fallback.forEach((c) => c.remove());
-    fallback = renderer ? [] : slots.map((slot, i) => still(slot, shapes[staticPose(i)]));
+    fallback = renderer
+      ? []
+      : slots.map((slot, i) =>
+          still(slot, shapes[staticPose(i)], i === 0 ? { traits, edges } : undefined),
+        );
     resize();
   }
   function lost(event: Event) {
@@ -232,7 +272,7 @@ export function mountSequence(
     setup();
   }
   function restore() {
-    renderer = gl && createRenderer(gl, shapes);
+    renderer = gl && createRenderer(gl, shapes, traits, edges);
     setup();
   }
   const observer = new ResizeObserver(measure);

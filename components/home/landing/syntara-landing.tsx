@@ -122,6 +122,25 @@ export function SyntaraLanding({ googleTest = false }: { googleTest?: boolean })
           {target === 'home' ? <ArrowUp size={17} /> : <ArrowDown size={17} />}
           {label}
         </button>
+        {hero && (
+          <nav className={styles.rail} aria-label="章节导航">
+            {[
+              ['home', '首页'],
+              ['study', '笔记与课堂'],
+              ['practice', '题库练习'],
+              ['review', '记忆与复习'],
+              ['start', '开始学习'],
+            ].map(([id, name]) => (
+              <button
+                type="button"
+                key={id}
+                title={name}
+                aria-label={name}
+                onClick={() => jump(id)}
+              />
+            ))}
+          </nav>
+        )}
         {ready && (
           <div className={styles.actions}>
             {hero && <span>拖动旋转</span>}
@@ -199,17 +218,21 @@ export function SyntaraLanding({ googleTest = false }: { googleTest?: boolean })
 
       <section id="home" tabIndex={-1} className={styles.hero} aria-labelledby="intro-heading">
         <div className={styles.copy} data-copy>
-          <h1 id="intro-heading">Syntara</h1>
-          <p>学过的，真的记得住。</p>
+          <div className={styles.eyebrow} aria-hidden="true">
+            <i>01</i>Knowledge Tree
+          </div>
+          <h1 id="intro-heading">你的知识树</h1>
+          <div className={styles.rule} aria-hidden="true" />
+          <p>从一份讲义开始，串起笔记、练习和复习。</p>
           <Link className={styles.primary} href={loginHref}>
             进入学习空间 <ArrowUpRight size={18} />
           </Link>
         </div>
         <div
-          className={styles.planet}
-          data-scale="0.87"
+          className={styles.tree}
+          data-scale="0.68"
           role="img"
-          aria-label={ready ? '记忆星球，用方向键旋转，加减键缩放，Home 键复位' : '记忆星球'}
+          aria-label={ready ? '知识树，用方向键旋转，加减键缩放，Home 键复位' : '知识树'}
           tabIndex={ready ? 0 : undefined}
           onPointerDown={(e) => scene.current?.start(e.nativeEvent)}
           onPointerMove={(e) => scene.current?.move(e.nativeEvent)}

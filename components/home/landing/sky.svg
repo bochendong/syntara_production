@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" preserveAspectRatio="none">
+  <filter id="dust" color-interpolation-filters="sRGB">
+    <feTurbulence baseFrequency=".014 .035" numOctaves="5" seed="22"/>
+    <feColorMatrix values="0 0 0 0 .36  0 0 0 0 .65  0 0 0 0 .94  1.6 1.4 0 0 -1.42"/>
+  </filter>
+  <rect width="960" height="540" filter="url(#dust)"/>
+</svg>

@@ -1,7 +1,9 @@
+import { growTree } from './knowledge-tree';
+
 // All sculptures share a coordinate system and particle indices. Rebuilding with
 // the same seed preserves the paths through a WebGL context restoration.
 const tau = Math.PI * 2;
-const { sin, cos, sqrt, PI } = Math;
+const { sin, cos, sqrt } = Math;
 const blue = [0.12, 0.43, 1];
 const aqua = [0.04, 0.98, 0.88];
 const gold = [1, 0.62, 0.15];
@@ -46,48 +48,6 @@ export function sculptures() {
       a[k + 2] = z;
       for (let j = 0; j < 3; j++) a[k + 3 + j] = color[j] * light;
     }
-    // A marble with flowing layers and a thin ring of golden satellites.
-    if (t < 0.77) {
-      const band = Math.floor(random() * 11);
-      const b = band / 10;
-      const h =
-        (b - 0.5) * 2.53 +
-        0.16 * sin(angle * 3 + b * 6) +
-        0.1 * sin(5 * angle - b * 8) +
-        0.25 * sin(angle + b * 7) +
-        noise() * (i % 3 ? 0.13 : 0.027);
-      const r =
-        0.86 + 0.055 * sin(angle * 4 + 3 * b) + 0.04 * cos(angle * 3 - 9 * b) + noise() * 0.033;
-      const x = r * cos(h) * cos(angle),
-        y = r * sin(h),
-        z = r * cos(h) * sin(angle);
-      put(
-        0,
-        x,
-        y,
-        z,
-        band % 3 === 0 ? blue : band % 3 === 1 ? aqua : [0.11, 0.7, 1],
-        (0.56 + 0.44 * cos(5 * angle + b * 12)) * 0.86 + 0.2,
-      );
-    } else {
-      const bead = t > 0.94;
-      const a = bead ? ((i % 5) * tau) / 5 + 0.16 : angle;
-      const r = 1.31 + (bead ? 0 : noise() * (i % 2 ? 0.19 : 0.023));
-      const radius = bead ? [0.079, 0.04, 0.063, 0.025, 0.033][i % 5] : 0.018;
-      const dx = radius * sqrt(1 - u * u) * cos(v * PI);
-      const dz = radius * sqrt(1 - u * u) * sin(v * PI);
-      const x = r * cos(a) + dx,
-        y = 0.28 * r * sin(a) + radius * u;
-      put(
-        0,
-        x * 0.92 - y * 0.39,
-        y * 0.92 + x * 0.39,
-        -0.96 * r * sin(a) + dz,
-        bead ? gold : i % 4 ? gold : ice,
-        bead ? 1.3 : 0.74,
-      );
-    }
-
     // Bind curved sheets along one spine. The ruled lines follow the top page.
     const line = t < 0.105;
     const page = line ? 1 : Math.floor(random() * 8) / 7;
@@ -258,5 +218,5 @@ export function sculptures() {
       0.73,
     );
   }
-  return shapes;
+  return { shapes, ...growTree(shapes[0]) };
 }
