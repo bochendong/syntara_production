@@ -1082,7 +1082,7 @@
       color: #ffddd1;
     }
   }
-  & > button[aria-pressed]:first-of-type,
+  & > button[aria-label='套索'],
   & > button[aria-label='添加页面'] {
     margin-left: auto;
   }
@@ -1147,7 +1147,7 @@
       clip-path: inset(50%);
     }
     & > button {
-      width: clamp(30px, 11cqi, 40px);
+      width: clamp(26px, 10.7cqi, 40px);
       & > svg {
         width: 20px;
         height: 20px;

@@ -70,6 +70,7 @@ import { Download, Save, SaveAll, LoaderCircle } from 'lucide-react';
 import { accountStorageKey } from '../data/browser-runtime';
 import {
   listWorkspaceFiles,
+  loadWorkspaceFile,
   workspaceLocation,
   importWorkspaceFile,
   saveWorkspaceFile,
@@ -120,6 +121,8 @@ function showParagraphMarks(key: string) {
 }
 
 type Props = WorkspaceEditorProps & {
+  workspaceTime?: number;
+  reloadFile?: (file: File) => void;
   resident?: boolean;
   quickReturn?: boolean;
   visible?: boolean;
@@ -417,6 +420,28 @@ export function DocumentEditor(
   // the history pointer, so the current pen/page undo stack stays alive.
   const [inkHistory, setInkHistory] = useState<string>();
   const inkVersion = file?.lastModified;
+  const [savedTime, setSavedTime] = useState(inkVersion);
+  const workspaceTime = workspace?.workspaceTime;
+  const outdated =
+    editableInk &&
+    !workspace?.newHandout &&
+    workspaceTime !== undefined &&
+    savedTime !== undefined &&
+    savedTime !== workspaceTime;
+  async function reloadWord() {
+    if (!workspace?.reloadFile || !outdated || dirty || busy || tool) return;
+    const before = version.current;
+    setBusy(true);
+    try {
+      const next = await loadWorkspaceFile(workspace.wordScope, workspace.id, workspaceTime);
+      if (!editor.current || before !== version.current) return;
+      workspace.reloadFile(next);
+    } catch {
+      setNotice('读取新版失败，请稍后重试。');
+    } finally {
+      setBusy(false);
+    }
+  }
   const [insertedPages, setInsertedPages] = useState<Record<string, WordPaper>>({});
   const papers = { ...copy?.papers, ...insertedPages };
   const insertedIds = Object.keys(insertedPages).map((key) => key.slice('word-added:'.length));
@@ -521,6 +546,7 @@ export function DocumentEditor(
   }, [session, dirty, busy, choosing, tool, layingOutPaste, turningPage, instance]);
   async function saveInPlace() {
     if (!workspace || readOnly || !loaded || busy || locating.current) return;
+    if (outdated && workspace.onSavedCopy) return chooseFolder(true);
     locating.current = true;
     try {
       const location = await workspaceLocation(workspace.wordScope, workspace.id);
@@ -706,7 +732,7 @@ export function DocumentEditor(
             throw Error('讲义大小不能超过 10 MB，请缩小图片后重试。');
           if (current !== version.current) throw Error('内容已变化，请重新保存。');
           const nextId = switchFile ? (handout ? 'handout:' : '') + crypto.randomUUID() : id;
-          const saved = new File([content], name, {
+          let saved = new File([content], name, {
             type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
           });
           if (handout) {
@@ -718,7 +744,8 @@ export function DocumentEditor(
               templated: lesson?.record.templated,
             });
           } else {
-            await saveWorkspaceFile(wordScope, nextId, name, saved, folder, 'doc');
+            const time = await saveWorkspaceFile(wordScope, nextId, name, saved, folder, 'doc');
+            saved = new File([saved], name, { type: saved.type, lastModified: time });
           }
           setChoosing(false);
           if (current !== version.current) {
@@ -746,8 +773,10 @@ export function DocumentEditor(
                 activities,
               }
             : undefined,
+          editableInk && workspaceTime !== undefined ? savedTime : undefined,
         );
         if (!editor.current) return;
+        if (editableInk) setSavedTime(savedAt);
         let inkCopyFailed = false;
         if (editableInk) {
           const scope = readingKey(wordScope, id, savedAt, 'teacher');
@@ -946,6 +975,8 @@ export function DocumentEditor(
                 snapshot={inkSnapshot}
                 initial={copy?.marks}
                 dirty={!!dirty}
+                syncLabel={outdated ? '文档已更新' : syncLabel}
+                save={() => void saveInPlace()}
                 changed={changed}
                 canvas={canvas}
                 active={active}
@@ -1471,6 +1502,19 @@ export function DocumentEditor(
           {notice}
         </div>
       )}
+      {outdated && !notice && !busy && !choosing && workspace?.reloadFile && (
+        <div role="status" className="word-notice word-paste-notice">
+          {dirty
+            ? '文档已更新，请将当前修改另存为副本。'
+            : tool
+              ? '文档已更新，结束书写后可载入新版。'
+              : '工作空间中有新版本。'}
+          {dirty && workspace.onSavedCopy && (
+            <button onClick={() => chooseFolder(true)}>另存为</button>
+          )}
+          {!dirty && !tool && <button onClick={reloadWord}>载入新版</button>}
+        </div>
+      )}
       {workspace && !readOnly && active && choosing && (
         <WorkspaceSaveDialog
           scope={workspace.wordScope}
@@ -1494,7 +1538,7 @@ export function DocumentEditor(
 }
 
 export default function WordEditor(props: Props) {
-  const [session] = useState<WordSession>(() => ({}));
+  const [session, setSession] = useState<WordSession>(() => ({}));
   const keep = props.resident !== false || props.active || props.dirty;
   const [sleeping, sleep] = useState(!keep);
   const [source, setSource] = useState(props.file);
@@ -1523,7 +1567,19 @@ export default function WordEditor(props: Props) {
     return () => clearTimeout(timer);
   }, [keep, sleeping, session, props.quickReturn]);
   if (sleeping) return null;
-  return <MountedWordEditor {...props} session={session} file={source} />;
+  return (
+    <MountedWordEditor
+      key={source?.lastModified}
+      {...props}
+      session={session}
+      file={source}
+      reloadFile={(next) => {
+        setSession({ saved: next });
+        props.onRename(props.id, next.name);
+        setSource(next);
+      }}
+    />
+  );
 }
 function MountedWordEditor(props: Props) {
   return props.id.startsWith('handout:') && !props.newHandout ? (

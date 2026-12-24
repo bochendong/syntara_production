@@ -54,6 +54,50 @@ export function bindWordZoom(
   let settling = 0;
   let gestureScale = 0;
   let touchDistance = 0;
+  let midpoint: Point | undefined;
+  const scrollHost = () =>
+    reader ? canvas : canvas.querySelector<HTMLElement>('.superdoc__sub-document');
+
+  // Only a pen stroke that starts in the gutter pans. Crossing the edge of
+  // the sheet must never switch an in-progress stroke to a drag, or vice versa.
+  let drag: { id: number; y: number; host: HTMLElement } | undefined;
+  canvas.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (drag || event.pointerType !== 'pen' || event.button !== 0 || !event.isPrimary) return;
+      const target = event.target as Element;
+      if (
+        target.closest(
+          '.superdoc-page,.paper-region,.ink-panel,.we-surface,button,input,select,a,[role="button"]',
+        )
+      )
+        return;
+      if (!canvas.querySelector('.paper-region[data-pen]')) return;
+      const host = scrollHost();
+      if (!host || host.scrollHeight <= host.clientHeight) return;
+      canvas.setPointerCapture(event.pointerId);
+      drag = { id: event.pointerId, y: event.clientY, host };
+      restore = undefined;
+      consume(event);
+    },
+    options,
+  );
+  canvas.addEventListener(
+    'pointermove',
+    (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      drag.host.scrollTop += drag.y - event.clientY;
+      drag.y = event.clientY;
+      consume(event);
+    },
+    options,
+  );
+  function endDrag(event: PointerEvent) {
+    if (event.pointerId === drag?.id) drag = undefined;
+  }
+  canvas.addEventListener('pointerup', endDrag, options);
+  canvas.addEventListener('pointercancel', endDrag, options);
+  canvas.addEventListener('lostpointercapture', endDrag, options);
 
   function paint() {
     frame = 0;
@@ -149,6 +193,17 @@ export function bindWordZoom(
 
   function touch(event: TouchEvent) {
     const [a, b] = event.touches;
+    // Safari includes Pencil contacts in TouchList. A resting hand and a
+    // Pencil are not a pinch. Leave single-finger scrolling to the browser.
+    if (
+      Array.from(event.touches).some(
+        (t) => (t as Touch & { touchType?: string }).touchType === 'stylus',
+      )
+    ) {
+      if (drag && event.cancelable) event.preventDefault();
+      touchDistance = 0;
+      return;
+    }
     if (
       event.touches.length !== 2 ||
       !canvas.contains(b.target as Node) ||
@@ -159,12 +214,21 @@ export function bindWordZoom(
       return;
     }
     const distance = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
-    if (touchDistance) {
-      zoom(distance / touchDistance, {
-        x: (a.clientX + b.clientX) / 2,
-        y: (a.clientY + b.clientY) / 2,
-      });
+    const point = { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+    if (touchDistance && midpoint) {
+      // The browser's two-finger gesture was consumed above. Apply translation
+      // as well as scale, even when the fingers stay exactly the same distance apart.
+      const host = scrollHost();
+      if (host && (point.x !== midpoint.x || point.y !== midpoint.y)) {
+        if (restore) center = point;
+        else {
+          host.scrollLeft += midpoint.x - point.x;
+          host.scrollTop += midpoint.y - point.y;
+        }
+      }
+      zoom(distance / touchDistance, point);
     }
+    midpoint = point;
     touchDistance = distance;
   }
   canvas.addEventListener('touchstart', touch, options);

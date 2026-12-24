@@ -191,12 +191,16 @@ export async function saveWorkspaceFile(
   folder: CourseFolder,
   kind: WorkspaceFileKind = 'doc',
   edit?: { expected: number; activities?: string },
+  expectedFileTime?: number,
 ) {
   const bytes = await blob.arrayBuffer();
   return database.transaction('rw', files, content, directories, async () => {
     if (id.startsWith('handout:') && folder !== '讲义')
       throw new WorkspaceError('请制作个人副本。');
     const old = await files.get([scope, id]);
+    // Sync can install another device's file while Word is exporting.
+    if (expectedFileTime !== undefined && old?.savedAt !== expectedFileTime)
+      throw new WorkspaceError('文档已在其他位置更新，请另存为副本。');
     if (edit && (!old?.draft || old.savedAt !== edit.expected))
       throw new WorkspaceError('稿件已变化，请重新打开后再编辑。');
     const activities = edit ? edit.activities : old?.activities;

@@ -5,7 +5,15 @@ import { syncLabel, type SyncStamp, type Details } from '../data/workspace-recon
 type Entry = Details & { scope: string; id: string };
 // Observe only metadata and acknowledgements, never the document or image bytes.
 export function useFileSyncLabels(db: Dexie, scope: string, enabled: boolean) {
-  const [snapshot, setSnapshot] = useState<{ scope: string; labels: Map<string, string> }>();
+  return useFileSyncState(db, scope, enabled)?.labels;
+}
+
+export function useFileSyncState(db: Dexie, scope: string, enabled: boolean) {
+  const [snapshot, setSnapshot] = useState<{
+    scope: string;
+    labels: Map<string, string>;
+    savedAt: Map<string, number>;
+  }>();
   useEffect(() => {
     if (!enabled) return;
     const sub = liveQuery(() =>
@@ -14,12 +22,19 @@ export function useFileSyncLabels(db: Dexie, scope: string, enabled: boolean) {
         const stamps = await db.table<SyncStamp>('cloud').where('scope').equals(scope).toArray();
         const index = new Map(stamps.map((s) => [s.id, s]));
         const labels = new Map<string, string>();
-        for (const { scope: _scope, id, ...details } of rows)
+        const savedAt = new Map<string, number>();
+        for (const { scope: _scope, id, ...details } of rows) {
           labels.set(id, syncLabel(details, index.get(id)));
-        return { scope, labels };
+          if (
+            (details.kind === 'doc' || details.kind === undefined) &&
+            typeof details.savedAt === 'number'
+          )
+            savedAt.set(id, details.savedAt);
+        }
+        return { scope, labels, savedAt };
       }),
     ).subscribe({ next: setSnapshot, error: () => setSnapshot(undefined) });
     return () => sub.unsubscribe();
   }, [db, scope, enabled]);
-  return enabled && snapshot?.scope === scope ? snapshot.labels : undefined;
+  return enabled && snapshot?.scope === scope ? snapshot : undefined;
 }

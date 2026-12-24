@@ -21,6 +21,7 @@ import {
   Undo2,
   Redo2,
   Check,
+  Save,
 } from 'lucide-react';
 import {
   courseInkPrefix,
@@ -93,6 +94,8 @@ export function usePaperInk(
       initial?: Mark[];
       changed: () => void;
       dirty: boolean;
+      save: () => void;
+      syncLabel?: string;
       note: boolean;
       historyScope?: string;
     };
@@ -263,14 +266,29 @@ export function usePaperInk(
           <small
             role="status"
             data-error={state.includes('无法') || state.includes('未能') || undefined}
-            title={word && !word.note ? '保存和导出 Word 时会包含正文页上的笔迹' : undefined}
+            title={
+              word && !word.note
+                ? '保存 Word 后，正文页上的笔迹会随文档一起保存'
+                : '批注只保存在本机'
+            }
           >
             {word && !word.note && ready && !state.includes('无法')
               ? word.dirty
                 ? '文档待保存'
-                : '随文档保存'
+                : (word.syncLabel ?? '随文档保存')
               : state}
           </small>
+          {word && !word.note && (
+            <button
+              type="button"
+              aria-label="保存正文和笔迹"
+              title={word.dirty ? '保存正文和笔迹' : (word.syncLabel ?? '保存正文和笔迹')}
+              disabled={!ready || !word.dirty}
+              onClick={word.save}
+            >
+              <Save />
+            </button>
+          )}
           {(
             [
               ['lasso', '套索', LassoSelect],

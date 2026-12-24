@@ -19,7 +19,8 @@ function setup(t, reader = false) {
     },
   };
   canvas.querySelectorAll = () => [page];
-  canvas.querySelector = (selector) => (selector === '.wl-pages' ? page : null);
+  canvas.querySelector = (selector) =>
+    selector === '.wl-pages' ? page : selector === '.superdoc__sub-document' ? host : null;
   canvas.contains = (target) => target === canvas;
   canvas.closest = () => null;
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600 });
@@ -66,6 +67,53 @@ test('ordinary scroll, single touch and the equation editor leave the zoom untou
   assert.equal(wheel(30), false);
   flush();
   assert.deepEqual(values, []);
+});
+
+for (const reader of [false, true]) {
+  test(`two fingers pan without zoom in ${reader ? 'a handout' : 'Word'}`, (t) => {
+    const { canvas, send, host, values } = setup(t, reader);
+    const touches = (clientY) =>
+      [200, 320].map((clientX) => ({ clientX, clientY, target: canvas }));
+    send('touchstart', { touches: touches(350) });
+    send('touchmove', { touches: touches(280) });
+    assert.equal(host.scrollTop, 270);
+    send('touchend');
+    assert.equal(
+      send('touchstart', {
+        touches: [{ ...touches(320)[0], touchType: 'stylus' }, touches(320)[1]],
+      }),
+      false,
+    );
+    assert.deepEqual(values, []);
+  });
+}
+
+test('only a primary pen starting outside the paper in drawing mode drags the document', (t) => {
+  const { canvas, send, host, stop } = setup(t);
+  Object.assign(host, { scrollHeight: 1500, clientHeight: 440 });
+  const pen = { pointerType: 'pen', pointerId: 3, isPrimary: true, button: 0, clientY: 300 };
+  const captures = [];
+  canvas.setPointerCapture = (id) => captures.push(id);
+  assert.equal(send('pointerdown', pen), false);
+  const query = canvas.querySelector;
+  canvas.querySelector = (selector) =>
+    selector === '.paper-region[data-pen]' ? {} : query(selector);
+  canvas.closest = (selector) => (selector.includes('.paper-region') ? canvas : null);
+  assert.equal(send('pointerdown', pen), false);
+  canvas.closest = () => null;
+  for (const pointerType of ['touch', 'mouse'])
+    assert.equal(send('pointerdown', { ...pen, pointerType }), false);
+  assert.equal(send('pointerdown', pen), true);
+  assert.deepEqual(captures, [3]);
+  send('pointermove', { ...pen, clientY: 230, pointerId: 4 });
+  assert.equal(host.scrollTop, 200);
+  send('pointermove', { ...pen, clientY: 205 });
+  assert.equal(host.scrollTop, 295);
+  send('pointercancel', pen);
+  send('pointermove', pen);
+  assert.equal(host.scrollTop, 295);
+  stop();
+  assert.equal(send('pointerdown', pen), false);
 });
 
 test('trackpad events batch into one zoom and keep the same page point under the pointer', (t) => {

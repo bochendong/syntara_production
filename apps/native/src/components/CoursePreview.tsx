@@ -1,5 +1,5 @@
 import { WordSurface } from './WordOpening';
-import { useFileSyncLabels } from './useFileSyncLabels';
+import { useFileSyncLabels, useFileSyncState } from './useFileSyncLabels';
 import { workspaceDB } from '../data/workspace-files';
 import { temporaryDB } from '../data/chat-temporary-files';
 import type { StudyOptions } from './chat-rich/StudyWorkspace';
@@ -87,7 +87,13 @@ export function CoursePreview({
   if (lastWord && recent[0] !== lastWord)
     remember([lastWord, ...recent.filter((id) => id !== lastWord)].slice(0, 2));
   const library = useMemoryLibrary(files);
-  const fileLabels = useFileSyncLabels(workspaceDB, wordScope, syncEnabled && preview.shown);
+  // Another browser tab can update local notes even without platform sync.
+  const fileState = useFileSyncState(
+    workspaceDB,
+    wordScope,
+    preview.shown && (syncEnabled || !!lastWord),
+  );
+  const fileLabels = syncEnabled ? fileState?.labels : undefined;
   const chatLabels = useFileSyncLabels(
     temporaryDB,
     wordScope,
@@ -166,6 +172,7 @@ export function CoursePreview({
                   {...(tab.kind === 'doc'
                     ? {
                         visible: preview.shown && (!!side || active === tab.id),
+                        workspaceTime: fileState?.savedAt.get(tab.id),
                         quickReturn: preview.recentWord && active === tab.id,
                         resident: preview.shown && (pair ? !!side : recent.includes(tab.id)),
                         canManageHandouts: !!files.canManageHandouts,

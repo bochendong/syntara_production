@@ -29,6 +29,8 @@ export function WordPageInk({
   initial,
   changed,
   dirty,
+  save,
+  syncLabel,
   mode,
   pen,
 }: {
@@ -47,6 +49,8 @@ export function WordPageInk({
   initial?: Mark[];
   changed: () => void;
   dirty: boolean;
+  save: () => void;
+  syncLabel?: string;
   mode?: Pen;
   pen: (tool?: Pen) => void;
 }) {
@@ -114,7 +118,7 @@ export function WordPageInk({
     mode,
     pen,
     ribbon: true,
-    word: { initial, changed, dirty, note: !!selected, historyScope },
+    word: { initial, changed, dirty, save, syncLabel, note: !!selected, historyScope },
     pageHistory: changePage,
     extra: (
       <WordPageMenu
