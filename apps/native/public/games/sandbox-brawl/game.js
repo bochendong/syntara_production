@@ -1101,7 +1101,7 @@ const DIFFS = {
   // 2026-11-25 学生反馈太难：血量、伤害、出怪量、Boss 血量整体下调约两成。
   easy:   { name: '简单', hp: 0.7,  dmg: 0.65, rate: 0.7,  boss: 24000, cd: 4.2, enrage: false, storm: false, revive: 2, elite: 90 },
   normal: { name: '中等', hp: 0.82, dmg: 0.82, rate: 0.8,  boss: 38000, cd: 3.6, enrage: true,  storm: false, revive: 1, elite: 75 },
-  hard:   { name: '困难', hp: 1.15, dmg: 1.15, rate: 1.05, boss: 60000, cd: 3.0, enrage: true,  storm: true, revive: 1, elite: 60 },
+  hard:   { name: '困难', hp: 1.0,  dmg: 1.0,  rate: 0.92, boss: 52000, cd: 3.0, enrage: true,  storm: true, revive: 1, elite: 60 },
 };
 const MODES = {
   std:     { name: '标准' },
@@ -1537,7 +1537,7 @@ const A = (id) => !!player.arts[id];
 const W = (id) => player.weapons[id] || 0;
 // 单人中等难度每分钟刷怪血量，单位是万。第 8 格对应波内 7:00–8:00。
 const WAVE_HP_BUDGETS = [
-  [0.4, 0.9, 1.2, 1.8, 2.9, 4.5, 5.9, 9, 12.7, 17.2],
+  [0.3, 0.6, 1.0, 1.7, 2.7, 4.1, 5.9, 8.2, 11, 14.5],
   [9, 12, 15, 18, 21, 24, 27, 30, 34, 38],
   [30, 33, 36, 39, 42, 45, 48, 52, 56, 60],
 ];
@@ -1563,6 +1563,7 @@ function enemyHpScale() {
   return (base + (end - base) * clamp(waveElapsed() / BOSS_T, 0, 1)) * DF().hp * netHp();
 }
 const tDmg = () => 1 + T / 30 * 0.06 + Math.max(0, T - BOSS_T) / 60 * 0.05;
+const MAX_CONTACT_ENEMIES = 3;
 // 10 分钟时约 4.1（原 5.5），始终明显慢于玩家 5.7。
 const ENEMY_START_SPEED = 1.3, ENDLESS_WAVE_START_SPEED = 1.55, ENEMY_SPEED_PER_MINUTE = 0.28;
 // 场上所有怪都按同一波的起步速度和已用时间移动。
@@ -5286,9 +5287,10 @@ function update(dt) {
 
   CW = null;
   const chaseSpeed = enemyMoveSpeed();
-  let touching = 0, contactSource = null;
+  const touchingDps = [];
+  let contactSource = null;
   function addContact(enemy) {
-    touching += enemy.dps;
+    touchingDps.push(enemy.dps);
     if (!contactSource || enemy.dps > contactSource.dps) contactSource = enemy;
   }
   for (const e of enemies) {
@@ -5455,6 +5457,8 @@ function update(dt) {
   }
   updateBossHazards();
   // 贴身伤害按 0.45 秒结算一次，每次都能闪避
+  // 被围住时只算伤害最高的几只，避免一下暴毙
+  const touching = touchingDps.sort((a, b) => b - a).slice(0, MAX_CONTACT_ENEMIES).reduce((sum, dps) => sum + dps, 0);
   if (touching && player.iframe <= 0) { player.iframe = 0.45; contactSource.lunge = 1; hurtPlayer(touching * 0.45, contactSource.type); }
   for (const b of eshots) { b.x += b.vx * dt; b.z += b.vz * dt; b.life -= dt; if (b.life > 0 && inWall(b.x, b.z, 0.05)) { b.life = 0; burst(b.x, 1, b.z, 0xf7f4ea, 8, 3, 0.28, 0.3); dust(b.x, b.z, 3, 2); } else if (!player.ghost && player.hp > 0 && Math.hypot(b.x - player.x, b.z - player.z) < 0.6) { b.life = 0; hurtPlayer((b.dmg || 8) * DF().dmg * tDmg(), b.source); burst(b.x, 1, b.z, 0xf7f4ea, 10, 3, 0.3, 0.3); } }
   eshots = eshots.filter((b) => b.life > 0);
