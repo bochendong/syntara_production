@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { broadcastInk, openInkStream, previewInk } from './lesson-ink-live';
 import { z } from 'zod';
 import { publicBook, readBook } from '@/lib/teaching-activity';
 import { paperRequest } from '@/lib/paper-plan';
@@ -443,23 +444,23 @@ const inkMark = z.object({
     .max(100000),
 });
 const inkPage = z.object({ id: z.string().uuid(), source: time.positive() });
-const inkCommand = scope
+const inkAddress = scope.extend({
+  id: identifier,
+  version: time,
+  audience: z.enum(['teacher', 'student', 'preview']),
+});
+const inkCommand = inkAddress
   .extend({
     action: z.literal('syncLessonInk'),
-    id: identifier,
-    version: time,
-    audience: z.enum(['teacher', 'student', 'preview']),
+    session: z.string().uuid().optional(),
     expectedRevision: time,
     add: z.array(inkMark).max(50000),
     remove: z.array(z.string().uuid()).max(50000),
     notes: z.array(inkPage).max(2000).optional(),
   })
   .strict();
-async function syncLessonInk(db: PrismaClient, userId: string, raw: unknown) {
-  const parsed = inkCommand.safeParse(raw);
-  if (!parsed.success) invalid();
-  const input = parsed.data;
-  const { courseId, id, version, audience, expectedRevision } = input;
+async function inkLocation(db: PrismaClient, userId: string, input: z.infer<typeof inkAddress>) {
+  const { courseId, id, version, audience } = input;
   const manager = await access(db, userId, input);
   if (courseId === generalChat || (!manager && audience !== 'student')) forbidden();
   const sheet = await db.nativeWorkspaceFile.findUnique({
@@ -491,7 +492,42 @@ async function syncLessonInk(db: PrismaClient, userId: string, raw: unknown) {
   const key = createHash('sha256')
     .update(JSON.stringify([courseId, userId, 'lessonInk', id, version, audience]))
     .digest('hex');
-  const where = { key, ownerId: userId, courseId, bucket, id };
+  return { key, ownerId: userId, courseId, bucket, id };
+}
+
+const watch = inkAddress.extend({ action: z.literal('watchLessonInk') }).strict();
+export async function watchWorkspaceInk(
+  db: PrismaClient,
+  userId: string,
+  raw: unknown,
+  signal: AbortSignal,
+) {
+  const parsed = watch.safeParse(raw);
+  if (!parsed.success) invalid();
+  const { key } = await inkLocation(db, userId, parsed.data);
+  return openInkStream(userId, key, signal);
+}
+const preview = z
+  .object({
+    action: z.literal('previewLessonInk'),
+    session: z.string().uuid(),
+    mark: inkMark.extend({ points: inkMark.shape.points.max(512) }),
+  })
+  .strict();
+export function previewWorkspaceInk(userId: string, raw: unknown) {
+  const parsed = preview.safeParse(raw);
+  if (!parsed.success) invalid();
+  // Only a live subscription can send. No caller-supplied course or destination.
+  if (!previewInk(userId, parsed.data.session, parsed.data.mark)) forbidden();
+  return { sent: true };
+}
+
+async function syncLessonInk(db: PrismaClient, userId: string, raw: unknown) {
+  const parsed = inkCommand.safeParse(raw);
+  if (!parsed.success) invalid();
+  const input = parsed.data;
+  const { expectedRevision, version, audience } = input;
+  const where = await inkLocation(db, userId, input);
   const changing = !!(input.add.length || input.remove.length || input.notes);
   const current = await db.nativeWorkspaceFile.findUnique({ where, select: { revision: true } });
   const revision = current?.revision ?? 0;
@@ -541,6 +577,12 @@ async function syncLessonInk(db: PrismaClient, userId: string, raw: unknown) {
     });
     if (!saved) conflict();
   }
+  // Publish only after winning the revision check. Large edits use snapshot recovery.
+  const change = { add: input.add, remove: input.remove, notes: input.notes };
+  broadcastInk(where.key, input.session, {
+    revision: revision + 1,
+    change: JSON.stringify(change).length <= 131072 ? change : undefined,
+  });
   return { revision: revision + 1 };
 }
 

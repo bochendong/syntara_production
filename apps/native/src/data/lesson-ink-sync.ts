@@ -2,6 +2,7 @@ import Dexie, { liveQuery } from 'dexie';
 import { browserAccountId, browserApp, stagingPreview } from './browser-runtime';
 import { browserRequest } from './browser-platform';
 import { inkDifference, lessonInkIdentity, mergeInkPages } from './lesson-ink-state';
+import { connectInk, type LiveInk, type InkChange, type RemoteMark } from './lesson-ink-live';
 import type { Mark, NotePage } from './paper-ink';
 
 export const inkDB = new Dexie('syntara-paper-ink-v1');
@@ -13,7 +14,6 @@ const checkpoints = inkDB.table<Checkpoint, string>('checkpoints');
 const pageDB = new Dexie('syntara-paper-pages-v1');
 pageDB.version(1).stores({ pages: 'scope' });
 export const inkPages = pageDB.table<{ scope: string; notes: NotePage[] }, string>('pages');
-type RemoteMark = Omit<Mark, 'scope' | 'title'>;
 type Reply = { revision: number; snapshot?: { marks: RemoteMark[]; notes: NotePage[] } };
 const keys = (scope: string) => inkMarks.where('scope').equals(scope).primaryKeys();
 
@@ -21,6 +21,8 @@ async function exchange(
   scope: string,
   title: string,
   identity: NonNullable<ReturnType<typeof lessonInkIdentity>>,
+  session?: string,
+  localOnly = false,
 ) {
   const notes = (await inkPages.get(scope))?.notes ?? [];
   const pages = notes.map((n) => n.id);
@@ -42,6 +44,10 @@ async function exchange(
     },
   );
   if (identity.accountId !== browserAccountId()) throw Error('账号已切换');
+  const pagesChanged =
+    pages.length !== base.pages.length || pages.some((id, i) => id !== base.pages[i]);
+  // Receiving a push also triggers Dexie. Don't echo it to the server.
+  if (localOnly && !add.length && !remove.length && !pagesChanged) return false;
   const response = await browserRequest<Reply>('/api/native/v1/workspace-files', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -49,13 +55,11 @@ async function exchange(
     body: JSON.stringify({
       ...identity,
       action: 'syncLessonInk',
+      session,
       expectedRevision: base.revision,
       add,
       remove,
-      notes:
-        pages.length !== base.pages.length || pages.some((id, i) => id !== base.pages[i])
-          ? notes
-          : undefined,
+      notes: pagesChanged ? notes : undefined,
     }),
   });
   const { revision, snapshot } = response;
@@ -99,17 +103,69 @@ async function exchange(
   });
 }
 
-export function watchLessonInk(scope: string, title: string, status: (label: string) => void) {
+// Apply a contiguous push without downloading the entire notebook. Changed pages,
+// missed revisions and concurrent local writes use the ordinary merge path.
+async function applyChange(scope: string, title: string, revision: number, change: InkChange) {
+  return inkDB.transaction('rw', inkMarks, checkpoints, async () => {
+    const base = (await checkpoints.get(scope)) ?? { scope, revision: 0, ids: [], pages: [] };
+    if (base.revision >= revision) return true;
+    if (base.revision + 1 !== revision || change.notes) return false;
+    const ids = new Set(base.ids);
+    const add = change.add.filter((m) => !ids.has(m.id));
+    const remove = change.remove.filter((id) => ids.delete(id));
+    await inkMarks.bulkDelete(remove);
+    const existing = await inkMarks.bulkGet(add.map((m) => m.id));
+    await inkMarks.bulkAdd(add.filter((_, i) => !existing[i]).map((m) => ({ ...m, scope, title })));
+    for (const m of change.add) ids.add(m.id);
+    await checkpoints.put({ ...base, revision, ids: [...ids] });
+    return true;
+  });
+}
+
+export function watchLessonInk(
+  scope: string,
+  title: string,
+  status: (label: string) => void,
+  live?: LiveInk,
+) {
   const identity = lessonInkIdentity(scope);
   if (!identity || !browserApp || stagingPreview) return;
   let timer: number | undefined;
   let running = false,
     queued = false,
     closed = false;
+  let peers = 0;
+  let synced = false;
+  let needsPull = true;
+  function showStatus() {
+    if (!closed && synced) status(peers > 0 ? '批注实时同步中' : '个人批注已同步');
+  }
+  const stream =
+    live &&
+    connectInk(
+      identity,
+      scope,
+      live,
+      (count) => {
+        peers = count;
+        showStatus();
+      },
+      async (revision, change) => {
+        if (closed || identity.accountId !== browserAccountId()) return;
+        if (
+          revision &&
+          change &&
+          (await applyChange(scope, title, revision, change).catch(() => false))
+        )
+          return;
+        schedule(0);
+      },
+    );
   let delay = 2000;
   let pendingSince = 0;
-  function schedule(ms: number) {
+  function schedule(ms: number, pull = true) {
     if (closed) return;
+    if (pull && ms === 0) needsPull = true;
     if (running) {
       queued = true;
       return;
@@ -124,29 +180,38 @@ export function watchLessonInk(scope: string, title: string, status: (label: str
     }
     running = true;
     queued = false;
+    const localOnly = !!pendingSince && !needsPull;
     pendingSince = 0;
+    needsPull = false;
     let next = 15000;
     try {
-      const retry = await exchange(scope, title, identity!);
-      if (!closed && !queued && !retry) status('个人批注已同步');
-      if (retry) next = 100;
+      const retry = await exchange(scope, title, identity!, stream?.session(), localOnly);
+      synced = !queued && !retry;
+      showStatus();
+      if (retry) {
+        needsPull = true;
+        next = 100;
+      }
       delay = 2000;
     } catch {
+      needsPull = true;
+      synced = false;
       if (!closed) status('批注仅存本机，待同步');
       next = delay;
       delay = Math.min(delay * 2, 60000);
     } finally {
       running = false;
-      if (!closed && (!document.hidden || queued)) schedule(queued ? 500 : next);
+      if (!closed && (!document.hidden || queued)) schedule(queued ? 40 : next);
     }
   }
   let first = true;
   const subscription = liveQuery(() => Promise.all([keys(scope), inkPages.get(scope)])).subscribe({
     next: () => {
+      synced = false;
       status(first ? '正在同步批注…' : '批注待同步');
       // Keep batching as the pen moves, but don't wait indefinitely for a pause.
       pendingSince ||= Date.now();
-      schedule(first ? 0 : Math.max(0, Math.min(600, pendingSince + 3000 - Date.now())));
+      schedule(first ? 0 : Math.max(0, Math.min(140, pendingSince + 500 - Date.now())), false);
       first = false;
     },
     error: () => status('批注同步失败'),
@@ -159,6 +224,7 @@ export function watchLessonInk(scope: string, title: string, status: (label: str
     window.removeEventListener('online', refresh);
     document.removeEventListener('visibilitychange', refresh);
     closed = true;
+    stream?.close();
     window.clearTimeout(timer);
     if (!first && !running) void run();
   };

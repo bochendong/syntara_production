@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { liveQuery } from 'dexie';
+import { LiveInk } from '../data/lesson-ink-live';
 import { inkDB as db, inkMarks as table, watchLessonInk } from '../data/lesson-ink-sync';
 import {
   NotebookPen,
@@ -56,6 +57,7 @@ export type PaperSelection = {
   unzoom: number;
 };
 type Ink = {
+  liveInk?: LiveInk;
   beginPen?: () => void;
   ready?: boolean;
   mode?: Pen;
@@ -115,9 +117,13 @@ export function usePaperInk(
   const [ready, enable] = useState(!scope || !!initial);
   const [cloud, setCloud] = useState('');
   const syncInk = control?.syncInk;
+  const liveInk = useMemo(
+    () => (scope && syncInk && !documentInk ? new LiveInk() : undefined),
+    [scope, syncInk, documentInk],
+  );
   useEffect(() => {
-    if (scope && syncInk && !documentInk) return watchLessonInk(scope, title, setCloud);
-  }, [scope, syncInk, title, documentInk]);
+    if (scope && liveInk) return watchLessonInk(scope, title, setCloud, liveInk);
+  }, [scope, title, liveInk]);
   const [saved, changeSettings] = useState(() => {
     const tools = readInkTools(true);
     return documentInk ? wordInkDefaults(tools) : tools;
@@ -397,6 +403,7 @@ export function usePaperInk(
   );
   return {
     value: {
+      liveInk,
       ready,
       mode,
       settings,

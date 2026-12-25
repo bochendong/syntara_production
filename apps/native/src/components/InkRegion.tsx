@@ -6,6 +6,7 @@ import {
   type ReactNode,
   type PointerEvent as ReactPointer,
 } from 'react';
+import type { LiveInk } from '../data/lesson-ink-live';
 import { inkPoint, type InkEdit, type Mark } from '../data/paper-ink';
 import type { InkBox } from '../lib/ink-stroke';
 import {
@@ -53,6 +54,52 @@ function settle(active: Active) {
     active.commit(paperEdit(active.before, active.after, active.sheet));
 }
 
+function IncomingInk({
+  live,
+  anchor,
+  frame,
+  visible,
+}: {
+  live: LiveInk;
+  anchor: string;
+  frame?: number;
+  visible: Mark[];
+}) {
+  const [paths, setPaths] = useState<Mark[]>([]);
+  useEffect(() => {
+    const timers = new Map<string, number>();
+    function receive(mark?: Mark) {
+      if (!mark) {
+        timers.forEach((timer) => window.clearTimeout(timer));
+        timers.clear();
+        setPaths([]);
+        return;
+      }
+      if (mark.anchor !== anchor || mark.frame !== frame) return;
+      window.clearTimeout(timers.get(mark.id));
+      timers.set(
+        mark.id,
+        window.setTimeout(() => {
+          timers.delete(mark.id);
+          setPaths((old) => old.filter((m) => m.id !== mark.id));
+        }, 4000),
+      );
+      setPaths((old) => [...old.filter((m) => m.id !== mark.id), mark]);
+    }
+    live.listeners.add(receive);
+    return () => {
+      live.listeners.delete(receive);
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, [live, anchor, frame]);
+  // Retire previews as soon as the canonical stroke arrives, even if later erased.
+  const pending = paths.filter(
+    (m) => m.anchor === anchor && m.frame === frame && !visible.some((v) => v.id === m.id),
+  );
+  if (pending.length !== paths.length) setPaths(pending);
+  return pending.length ? <InkSurface marks={pending} /> : null;
+}
+
 /** Ink written over a page, a figure or one frozen frame of an animation. */
 export function InkRegion({
   anchor,
@@ -71,12 +118,16 @@ export function InkRegion({
   children: ReactNode;
   freeze?: () => void;
 }) {
-  const { ready, mode, settings, byAnchor, selection, commit, preview, select, beginPen } =
+  const { liveInk, ready, mode, settings, byAnchor, selection, commit, preview, select, beginPen } =
     useContext(PaperInk);
   const region = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const live = useRef<Active | null>(null);
-  const [draft, sketch] = useState<Mark>();
+  const [draft, setDraft] = useState<Mark>();
+  function sketch(mark?: Mark) {
+    setDraft(mark);
+    if (mark) liveInk?.send?.(mark);
+  }
   const [loop, circle] = useState<InkXY[]>();
   const [moving, shift] = useState<InkTransform | null>(null);
   useEffect(
@@ -326,6 +377,9 @@ export function InkRegion({
     >
       {children}
       <InkSurface marks={draft ? [...visible, draft] : visible} />
+      {liveInk && !legacy && (
+        <IncomingInk live={liveInk} anchor={anchor} frame={frame} visible={visible} />
+      )}
       {loop && (
         <svg className="paper-lasso" aria-hidden="true">
           <polygon points={loop.map(({ x, y }) => x + ',' + y).join(' ')} />

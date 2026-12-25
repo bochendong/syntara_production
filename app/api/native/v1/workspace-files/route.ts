@@ -14,6 +14,8 @@ import {
   authorizePaperProposal,
   readWorkspaceFiles,
   writeWorkspaceFile,
+  watchWorkspaceInk,
+  previewWorkspaceInk,
   WorkspaceApiError,
   maxWorkspaceBody,
 } from '@/lib/server/native-workspace-files';
@@ -55,6 +57,12 @@ async function handle(request: NextRequest) {
     const db = getOptionalPrisma();
     if (db) {
       const body = request.method === 'POST' ? await readBody(request) : null;
+      if (body?.action === 'watchLessonInk')
+        return await watchWorkspaceInk(db, principal.userId, body, request.signal);
+      if (body?.action === 'previewLessonInk')
+        return publicApiSuccess(requestId, previewWorkspaceInk(principal.userId, body), {
+          headers: { 'Cache-Control': 'private, no-store' },
+        });
       if (
         ['importProblemPdf', 'listProblemDrafts', 'publishProblemDrafts'].includes(body?.action)
       ) {

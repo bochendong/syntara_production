@@ -9,6 +9,8 @@ const jiti = createJiti(import.meta.url, { alias: { '@': root } });
 const {
   readWorkspaceFiles,
   writeWorkspaceFile,
+  watchWorkspaceInk,
+  previewWorkspaceInk,
   WorkspaceApiError,
   authorizeChatVideo,
   authorizeHandoutBatch,
@@ -920,4 +922,60 @@ test('a stale device can merge a pending stroke, a remote erasure and a new scra
   await write('alice', { ...inkRequest, expectedRevision: 2, add: [c], notes });
   assert.deepEqual((await write('alice', inkRequest)).snapshot, { marks: [b, c], notes });
   assert.deepEqual(inkDifference([b.id, c.id], [c.id], [b.id, c.id]), { add: [], remove: [] });
+});
+
+test('live ink streams a private in-progress stroke and only commits a successful revision', async (t) => {
+  const { db, write } = fixture();
+  await write('teacher', handout);
+  const address = {
+    accountId: 'teacher',
+    courseId: 'course',
+    id: shared.id,
+    version: 42,
+    audience: 'teacher',
+    action: 'watchLessonInk',
+  };
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const watch = (params = {}) =>
+    watchWorkspaceInk(db, 'teacher', { ...address, ...params }, controller.signal);
+  await rejected(watch({ accountId: 'alice' }), 403);
+  await rejected(watch({ version: 41 }), 409);
+  const connect = async (params) => {
+    const res = await watch(params);
+    assert.match(res.headers.get('content-type'), /text\/event-stream/);
+    const reader = res.body.getReader();
+    const next = async () =>
+      JSON.parse(new TextDecoder().decode((await reader.read()).value).slice(6));
+    const { session } = await next();
+    return { session, next, reader };
+  };
+  const ipad = await connect();
+  assert.deepEqual(await ipad.next(), { peers: 0 });
+  const preview = await connect({ audience: 'preview' });
+  assert.deepEqual(await preview.next(), { peers: 0 });
+  const desktop = await connect();
+  assert.deepEqual(await ipad.next(), { peers: 1 });
+  assert.deepEqual(await desktop.next(), { peers: 1 });
+  const sample = { action: 'previewLessonInk', session: ipad.session, mark: stroke };
+  assert.throws(() => previewWorkspaceInk('alice', sample), { status: 403 });
+  assert.throws(
+    () => previewWorkspaceInk('teacher', { ...sample, mark: { ...stroke, points: [] } }),
+    { status: 400 },
+  );
+  previewWorkspaceInk('teacher', sample);
+  assert.deepEqual(await desktop.next(), { mark: stroke });
+  const cmd = { ...inkRequest, audience: 'teacher', session: ipad.session };
+  assert.deepEqual(await write('teacher', cmd), { revision: 0 });
+  await write('teacher', { ...cmd, add: [stroke] });
+  assert.deepEqual(await desktop.next(), { revision: 1, change: { add: [stroke], remove: [] } });
+  await write('teacher', { ...cmd, remove: [stroke.id] }); // stale, must not publish
+  await write('teacher', { ...cmd, expectedRevision: 1, remove: [stroke.id] });
+  assert.deepEqual(await desktop.next(), { revision: 2, change: { add: [], remove: [stroke.id] } });
+  await ipad.reader.cancel();
+  assert.deepEqual(await desktop.next(), { peers: 0 });
+  assert.throws(() => previewWorkspaceInk('teacher', sample), { status: 403 });
+  controller.abort();
+  assert.equal((await preview.reader.read()).done, true);
+  assert.equal((await desktop.reader.read()).done, true);
 });
