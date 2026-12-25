@@ -64,3 +64,17 @@ test('a boss staggers once for each quarter of health and frozen monsters hold s
   const first = { ...monsterPose('cross', frozen, 1) };
   assert.deepEqual({ ...monsterPose('cross', frozen, 1.4) }, first);
 });
+
+test('the frame limiter holds 60 frames a second on faster screens', () => {
+  const source = game.match(/const FRAME_MS = [\s\S]*?\nfunction frameDue[\s\S]*?\n}/)[0];
+  const rate = (hertz) => {
+    const frameDue = new Function(`${source}\nreturn frameDue;`)();
+    let drawn = 0;
+    for (let i = 0; i < hertz * 10; i++) if (frameDue(1000 + (i * 1000) / hertz)) drawn++;
+    return drawn / 10;
+  };
+  assert.equal(rate(30), 30);
+  assert.equal(rate(60), 60);
+  for (const hertz of [75, 90, 120, 144])
+    assert.ok(Math.abs(rate(hertz) - 60) <= 1, `${hertz} Hz draws ${rate(hertz)}`);
+});

@@ -328,7 +328,9 @@ const ET = {
 /* ================= 渲染器、灯光、后期 ================= */
 // The scene is multisampled in the composer. The canvas only receives its full-screen output.
 const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance', preserveDrawingBuffer: staticMatchPreview });
-renderer.setPixelRatio(rosterMatchMode ? 1 : Math.min(devicePixelRatio, 2));
+// 高清屏按 1.5 倍渲染：像素比 2 倍少 44%，界面文字是 HTML，不受影响。
+const MAX_PIXEL_RATIO = 1.5;
+renderer.setPixelRatio(rosterMatchMode ? 1 : Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
 $('stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const monsterArt = createMonsterArt(scene);
@@ -374,6 +376,8 @@ const finalPass = new ShaderPass({
 });
 composer.addPass(finalPass);
 composer.addPass(new OutputPass());
+// 场景和泛光都画在 renderTarget2；renderTarget1 只接全屏后期，不需要抗锯齿缓存。
+composer.renderTarget1.samples = 0;
 
 /* ================= 卡通墨线材质 + 拟人骨架 ================= */
 function inkToon(mat) {
@@ -4580,11 +4584,15 @@ function showWin() {
 
 /* ================= 主循环 ================= */
 const camLook = new THREE.Vector3(), camPos = new THREE.Vector3(TX, 9, TZ + 26), camTgt = new THREE.Vector3(TX, 1, TZ - 1), tV = new THREE.Vector3(), tL = new THREE.Vector3();
+let stillSince = null;   // 暂停、选卡从什么时候开始；null 表示要继续画
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); composer.setSize(w, h); titleCamera.aspect = w / h; titleCamera.updateProjectionMatrix();
+  stillSince = null;
   finalPass.uniforms.uRes.value.set(w, h);
-  PART.mat.uniforms.uScale.value = GLOW.mat.uniforms.uScale.value = h * 0.9;
+  // 粒子大小按设备像素算，降低渲染倍率时要跟着缩，屏幕上看起来才一样大。
+  const particleScale = renderer.getPixelRatio() / Math.min(devicePixelRatio, 2);
+  PART.mat.uniforms.uScale.value = GLOW.mat.uniforms.uScale.value = h * 0.9 * particleScale;
 }
 addEventListener('resize', resize); resize();
 
@@ -5981,8 +5989,24 @@ function titleAmbience(dt) {
     e.hit = Math.max(0, e.hit - dt * 5);
   }
 }
+// 高刷屏也只跑 60 帧。允许提前 2 毫秒，避免 60Hz 屏的抖动造成掉帧。
+const FRAME_MS = 1000 / 60, FRAME_SLACK_MS = 2;
+let nextFrameAt = 0;
+function frameDue(now) {
+  if (now < nextFrameAt - FRAME_SLACK_MS) return false;
+  nextFrameAt = Math.max(nextFrameAt + FRAME_MS, now);
+  return true;
+}
+// 单机暂停或选卡时世界不动：留半秒让特效收尾，之后保留最后一帧，不再重画。
+const STILL_AFTER_MS = 500;
+function worldStill(now) {
+  if ((state !== 'paused' && state !== 'levelup') || NET?.on || rosterMatchMode || skillDemoMode) { stillSince = null; return false; }
+  stillSince ??= now;
+  return now - stillSince > STILL_AFTER_MS;
+}
 let last = performance.now();
 function frame(now) {
+  if (!frameDue(now)) { requestAnimationFrame(frame); return; }
   const raw = Math.min(0.05, (now - last) / 1000) * (rosterSession?.rate ?? 1); last = now;
   if (rosterMatchMode && (!rosterSession.playing || !rosterSession.art)) {
     if (rosterSession.art && rosterSession.redraw) {
@@ -6033,6 +6057,7 @@ function frame(now) {
       rosterSession.restartAt = realTime + (rosterSpec.monster === 'ink' ? 2.1 : 1.25);
     }
   } else if (!skillDemoMode) gameAudio.update(state, !!boss && !boss.dead, player.hp / player.maxHp);
+  if (worldStill(now)) { requestAnimationFrame(frame); return; }
   draw(skillDemoMode || state === 'play' || state === 'title' ? dt : state === 'dying' ? raw * 0.45 : raw * 0.12);
   composer.render(); requestAnimationFrame(frame);
 }
