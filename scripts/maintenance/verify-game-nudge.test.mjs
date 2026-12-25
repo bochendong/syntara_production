@@ -136,9 +136,9 @@ test('free draw beats the points banner and new rewards pop once', () => {
 });
 
 test('the points bar counts problems left to the next draw', () => {
-  assert.equal(notify.gameDrawProgress(22).label, '再 2 题就能抽一次');
-  assert.equal(notify.gameDrawProgress(0).label, '再 6 题就能抽一次');
-  assert.equal(notify.gameDrawProgress(65).label, '能抽 2 次 · 再 5 题多一次');
+  assert.equal(notify.gameDrawProgress(22).label, '再 1 题就能抽一次');
+  assert.equal(notify.gameDrawProgress(0).label, '再 3 题就能抽一次');
+  assert.equal(notify.gameDrawProgress(65).label, '能抽 2 次 · 再 3 题多一次');
   const gacha = /const GACHA = \{ one: (\d+), ten: (\d+)/.exec(gameSource);
   assert.deepEqual(
     [notify.GAME_SINGLE_DRAW, notify.GAME_TEN_DRAW],

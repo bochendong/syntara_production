@@ -533,6 +533,7 @@ body.roster-paused #hurtFx { animation-play-state: paused; }
 @keyframes shine { 0% { translate: -100% 0; } 45%, 100% { translate: 100% 0; } }
 .ucards.picking .ucard { pointer-events: none; transition: transform .28s, opacity .28s, filter .28s; transform: scale(.85) translateY(20px); opacity: 0; }
 .ucards.picking .ucard.picked { transform: scale(1.12) translateY(-14px); opacity: 1; filter: brightness(1.15); rotate: 0deg; }
+.panel .choice-timer { position: relative; z-index: 2; width: max-content; margin: 0 auto 26px; font-size: 13px; font-weight: 800; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 5px 14px; }
 .lvfoot { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 8px; animation: rise .4s .4s backwards; }
 .lvfoot > span, .lvfoot summary { font-size: 13px; font-weight: 800; background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 5px 14px; }
 .lvfoot summary { cursor: pointer; list-style: none; } .statsBox { position: relative; } .statsBox[open] .stats-grid { position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 0; width: min(420px, 90vw); }
@@ -642,4 +643,4 @@ body.roster-paused #hurtFx { animation-play-state: paused; }
 <div class="ov" id="ov" hidden><div class="panel frame" id="panel"></div></div>
 <div id="wipe"></div>
 
-<script type="module" src="./game.js?v=polish"></script>
+<script type="module" src="./game.js?v=balance"></script>

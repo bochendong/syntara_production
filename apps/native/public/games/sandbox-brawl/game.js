@@ -99,7 +99,7 @@ const RELICS = {
   ink:      { name: '荧光墨水',   tag: 'magic',  r: 1, desc: '魔法范围 +10%，闪电多跳 1 次' },
   grimoire: { name: '魔导笔记',   tag: 'magic',  r: 1, burnDamage: 0.08, desc: '燃烧伤害 +8%' },
   laundry:  { name: '脏衣篮',     tag: 'magic',  r: 0, desc: '臭气、旋风、燃烧这些持续伤害 +10%' },
-  redpen:   { name: '红笔',       tag: 'magic',  r: 0, desc: '对精英和大魔王伤害 +10%' },
+  redpen:   { name: '红笔',       tag: 'magic',  r: 0, desc: '对精英和 Boss 伤害 +10%' },
   poster:   { name: '招新海报',   tag: 'summon', r: 2, desc: '每次多召唤一个' },
   snack:    { name: '团建零食',   tag: 'summon', r: 0, summonDamage: 0.08, desc: '召唤物伤害 +8%' },
   banner:   { name: '加油横幅',   tag: 'summon', r: 0, summonSpeed: 0.08, desc: '召唤物攻速 +8%' },
@@ -195,7 +195,7 @@ const ARTS = {
 const MON_INFO = {
   cross: ['小红叉', '跑得快，喜欢成群包围'], bomber: ['自爆闹钟', '靠近 1.5 秒后爆炸，会炸到旁边的怪，还会连锁'], chalk: ['粉笔射手', '站在远处瞄准你，看到红线就横着走'],
   mole: ['钻地鼹鼠', '靠近后钻地冲过来再跳出来顶你。跳出来会晕一会，趁这时候打它'], clock: ['闹钟仔', '响完铃会猛冲过来'], ink: ['墨水史莱姆', '打死会分裂成两只'],
-  ghost: ['纸团幽灵', '飘在空中扔纸团'], phone: ['手机精', '靠近会让你分心变慢'], snail: ['拖延蜗牛', '又慢又肉，一路留黏液'],
+  ghost: ['纸团幽灵', '飘在空中扔纸团'], phone: ['手机精', '靠近会让你分心变慢'], snail: ['拖延蜗牛', '爬得很慢，但是血特别厚'],
 };
 const MON_ARRIVAL_TAUNTS = {
   bomber: '我都开始倒数了，你还打算站这儿听完？',
@@ -208,8 +208,8 @@ const MON_ARRIVAL_TAUNTS = {
   phone: '就看一眼嘛，反正你的血条也没什么好看的。',
   snail: '我爬这么慢都追上你了，你到底拖了多久？',
 };
-// 每分钟一个事件，下标是第几分钟
-const TIMELINE = [null, ['mon', 'bomber'], ['mon', 'chalk'], ['task'], ['mon', 'cross'], ['relic'], ['mon', 'mole'], ['task'], ['mon', 'clock'], ['relic'], ['elite'], ['mon', 'ink'], ['relic'], ['mon', 'ghost'], ['task'], ['mon', 'phone'], ['relic'], ['mon', 'snail'], ['task'], ['rush']];
+// 每 30 秒一个事件，下标是第几个 30 秒。最后一个任务在 8:00，联机最长的 120 秒任务也能在 Boss 出场前做完
+const TIMELINE = [null, ['mon', 'bomber'], ['mon', 'chalk'], ['task'], ['mon', 'cross'], ['relic'], ['mon', 'mole'], ['task'], ['mon', 'clock'], ['relic'], ['elite'], ['mon', 'ink'], ['task'], ['mon', 'ghost'], ['relic'], ['mon', 'phone'], ['task'], ['mon', 'snail'], ['relic'], ['rush']];
 const EV_NAME = { mon: '新怪物', task: '新任务', relic: '遗物', elite: '期中考', rush: '考前冲刺' };
 // 每把武器自己的升级项
 const UPS = {
@@ -235,22 +235,24 @@ const WBASE = {
   coffee:   { cd: 3.0, rad: 2.5, dmg: 24 },
   sock:     { cd: 0.5, rad: 2.2, dmg: 22 },
   rollcall: { cd: 4, n: 1, dmg: 176 },
-  minion:   { cd: 4.5, n: 2, dmg: 8, atk: 0.62, dur: 8 },
-  lamp:     { cd: 7, n: 1, dmg: 28, atk: 0.9, dur: 10 },
+  minion:   { cd: 4.5, n: 2, dmg: 11, atk: 0.62, dur: 8 },
+  lamp:     { cd: 7, n: 1, dmg: 34, atk: 0.9, dur: 10 },
   duck:     { cd: 7, n: 1, dmg: 300, dur: 5 },
 };
 // 技能升级：每升一级只加一样东西。Lv 4 和 Lv 8 注入元素，Lv 10 变成终极形态
 const LVUP = {
   sweep: 'dmg', spin: 'dmg', mop: 'dmg', pencil: 'dmg', plane: 'dmg', slipper: 'dmg',
-  stapler: 'rate', shotgun: 'dmg', bolt: 'dmg', coffee: 'dmg', sock: 'area', rollcall: 'dmg',
+  stapler: 'rate', shotgun: 'dmg', bolt: 'dmg', coffee: 'dmg', sock: 'dmg', rollcall: 'dmg',
   minion: 'dmg', lamp: 'rate', duck: 'dmg',
 };
-const SKILL_GAIN_LABELS = { dmg: '伤害', rate: '攻速', area: '范围' };
-const SKILL_UPGRADE_AMOUNTS = { dmg: [12, 16, 20, 24], rate: [12, 16, 20, 24], area: [2, 4, 6, 8] };
-const skillUpgradeAmount = (id, tier = 0) => SKILL_UPGRADE_AMOUNTS[LVUP[id]][tier];
+const SKILL_GAIN_LABELS = { dmg: '伤害', rate: '攻速' };
+const SKILL_UPGRADE_AMOUNTS = [12, 16, 20, 24];
+// 臭袜子一开始伤害就高，每级少加一点
+const skillUpgradeAmounts = (id) => id === 'sock' ? [8, 11, 14, 17] : SKILL_UPGRADE_AMOUNTS;
+const skillUpgradeAmount = (id, tier = 0) => skillUpgradeAmounts(id)[tier];
 const MAXLV = 10, INF_LV = [4, 8];
 // 特殊升级优先来自任务宝箱；增加数量的卡只出现在任务宝箱。
-const G = { big: '范围 +30%', cd: '冷却 -25%', twice: '45% 概率快速再放一次', crit: '这个技能暴击率 +20 个百分点，暴击倍率 +1', exec: '对血量低于 30% 的怪伤害 +80%', first: '对满血的怪伤害 +60%', knockback: '命中时击退敌人', kb: '击退力度翻倍，需要先获得本技能的一级击退', stun: '命中有 15% 概率把怪打晕 0.8 秒', mark: '打中的怪 3 秒内受到的所有伤害 +25%', elite: '对精英和大魔王伤害 +80%', boom: '用它打倒的怪会爆炸，伤到并击退周围的怪', leech: '用它打倒怪有 8% 概率回 2 点血', gem: '用它打倒的怪 20% 多掉一颗经验', long: '存在时间 +50%' };
+const G = { big: '范围 +30%', cd: '冷却 -25%', twice: '45% 概率快速再放一次', crit: '这个技能暴击率 +20 个百分点，暴击倍率 +1', exec: '对血量低于 30% 的怪伤害 +80%', first: '对满血的怪伤害 +60%', knockback: '命中时击退敌人', kb: '击退力度翻倍，需要先获得本技能的一级击退', stun: '命中有 15% 概率把怪打晕 0.8 秒', mark: '打中的怪 3 秒内受到的所有伤害 +25%', elite: '对精英和 Boss 伤害 +80%', boom: '用它打倒的怪会爆炸，伤到并击退周围的怪', leech: '用它打倒怪有 8% 概率回 2 点血', gem: '用它打倒的怪 20% 多掉一颗经验', long: '存在时间 +50%' };
 const SP = {
   sweep:    [['wave', '剑气', '每次挥砍向前甩出一道会穿透的气刃'], ['again', '二连斩', '挥完马上再挥一次，第二下打出完整伤害'], ['block', '格挡', '挥砍会打掉范围内的粉笔和子弹'], ['big', '加长尺'], ['knockback', '击退'], ['kb', '一尺拍飞'], ['exec', '收卷'], ['crit', '划重点'], ['leech', '越打越精神']],
   spin:     [['fast', '加速', '尺子转速 +40%'], ['outer', '双圈', '一半尺子绕到外圈，打得更远'], ['fling', '甩尺', '每 4 秒所有尺子向外甩一下再收回来'], ['big', '大三角尺', '绕圈半径 +30%'], ['stun', '敲脑门'], ['mark', '画记号'], ['boom', '碎尺'], ['crit', '棱角'], ['two', '多一把尺子', '绕身回旋的尺子数量 +1']],
@@ -280,7 +282,7 @@ function specialUpgradeAvailable(w, id) {
 function ws(id) {
   const b = WBASE[id], upgrade = player.wup[id], stat = LVUP[id], X = player.sp[id] || {};
   const bonus = (upgrade?.bonus ?? (upgrade?.lv || 0) * skillUpgradeAmount(id)) / 100;
-  const dm = stat === 'dmg' ? 1 + bonus : 1, rt = (stat === 'rate' ? 1 + bonus : 1) * (X.cd ? 1.33 : 1), ar = (stat === 'area' ? 1 + bonus : 1) * (X.big ? 1.3 : 1);
+  const dm = stat === 'dmg' ? 1 + bonus : 1, rt = (stat === 'rate' ? 1 + bonus : 1) * (X.cd ? 1.33 : 1), ar = X.big ? 1.3 : 1;
   return { ...b, dmg: b.dmg * dm, cd: b.cd / rt, atk: b.atk ? b.atk / rt : 0, range: (b.range || 0) * ar, rad: (b.rad || 0) * ar, n: (b.n || 0) + quantityRank(id),
     pierce: b.pierce || 0, dur: (b.dur || 0) * (X.long ? 1.5 : 1) * (1 + 0.1 * R('bath')) };
 }
@@ -1103,9 +1105,9 @@ function pushOutProps(o, r) { pushOutWalls(o, r); clampFieldPosition(o, r); }
 /* ================= 游戏状态 ================= */
 const DIFFS = {
   // 2026-11-25 学生反馈太难：血量、伤害、出怪量、Boss 血量整体下调约两成。
-  easy:   { name: '简单', hp: 0.7,  dmg: 0.65, rate: 0.7,  boss: 24000, cd: 4.2, enrage: false, storm: false, revive: 2, elite: 90 },
-  normal: { name: '中等', hp: 0.82, dmg: 0.82, rate: 0.8,  boss: 38000, cd: 3.6, enrage: true,  storm: false, revive: 1, elite: 75 },
-  hard:   { name: '困难', hp: 1.0,  dmg: 1.0,  rate: 0.92, boss: 52000, cd: 3.0, enrage: true,  storm: true, revive: 1, elite: 60 },
+  easy:   { name: '简单', hp: 0.7,  dmg: 0.65, rate: 0.7,  boss: 24000, points: 1, cd: 4.2, enrage: false, storm: false, revive: 2, elite: 90 },
+  normal: { name: '中等', hp: 0.82, dmg: 0.82, rate: 0.8,  boss: 38000, points: 1.5, cd: 3.6, enrage: true,  storm: false, revive: 1, elite: 75 },
+  hard:   { name: '困难', hp: 1.0,  dmg: 1.0,  rate: 0.92, boss: 52000, points: 2, cd: 3.0, enrage: true,  storm: true, revive: 1, elite: 60 },
 };
 const MODES = {
   std:     { name: '标准' },
@@ -1125,7 +1127,7 @@ const cloudGame = !!expectedGameAccount;
 let cloudSave = null;
 const PRICE = { heroes: 150 }, FREE_SKILLS = ['mop', 'plane'];
 const DEF0 = { heroes: ['brawler', 'scholar', 'jock'], arts: ['vamp', 'mirror', 'plate', 'koi', 'retake', 'bell'], relics: ['dumbbell', 'wrist', 'mom', 'bucket', 'scope', 'lens', 'drink', 'band', 'milk', 'magnet', 'sticky', 'powder', 'starSticker'] };
-const meta = { pts: 0, heroes: [...DEF0.heroes], arts: [...DEF0.arts], relics: [...DEF0.relics], seen: [], ach: [], skins: [], ults: [], weapons: [], top: [], unread: [], clearedDifficulties: [], skinOn: {}, growth: {}, fragments: {}, itemLevels: {}, practiceTransfer: '', study: { freeDay: '' }, stat: { runs: 0, kills: 0, wins: 0, hardWin: 0, pulls: 0, pity: 0 } };
+const meta = { pts: 0, heroes: [...DEF0.heroes], arts: [...DEF0.arts], relics: [...DEF0.relics], seen: [], ach: [], skins: [], ults: [], weapons: [], top: [], unread: [], clearedDifficulties: [], skinOn: {}, growth: {}, fragments: {}, itemLevels: {}, practiceTransfer: '', study: { freeDay: '', runDay: '', runPoints: 0 }, stat: { runs: 0, kills: 0, wins: 0, hardWin: 0, pulls: 0, pity: 0 } };
 let legacyPreviewUnlocks = false;
 function loadMeta() {
   try {
@@ -1258,8 +1260,12 @@ function buyGrowth(id) {
 const skillOpen = (w) => FREE_SKILLS.includes(w) || meta.weapons.includes(w)
   || Object.keys(CLASSES).some((id) => CLASSES[id].start === w && isOpen(id));
 let settled = false;
+// 游戏积分要比做题慢：击倒只占小头，难度按倍率给，每天有上限。做题积分不受上限影响。
+const DAILY_RUN_POINTS = 200;
+const today = () => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const runPointsLeft = () => Math.max(0, DAILY_RUN_POINTS - (meta.study.runDay === today() ? meta.study.runPoints || 0 : 0));
 function runPoints(win) {
-  let base = Math.floor(player.kills / 25) + Math.floor(T / 30) + (win ? 45 : 0);
+  let base = (Math.floor(player.kills / 100) + Math.floor(T / 30) + (win ? 30 : 0)) * DF().points;
   let rate = 100 + growthBonus('points');
   for (const [id, count] of Object.entries(player.relics)) {
     const item = RELICS[id];
@@ -1271,10 +1277,12 @@ function runPoints(win) {
     if (win && item.pointsWin) base += item.pointsWin + itemExtraLevels('arts', id);
     if (item.pointsRate) rate += item.pointsRate + itemExtraLevels('arts', id);
   }
-  return Math.floor(base * rate / 100);
+  return Math.min(runPointsLeft(), Math.floor(base * rate / 100));
 }
+const runPointsNote = (points) => points < runPointsLeft() ? '' : `每天打游戏最多拿 ${DAILY_RUN_POINTS} 积分，做题不受这个限制。`;
 function settle(win) {
   if (settled) return 0; settled = true; const p = runPoints(win); meta.pts += p;
+  const day = today(); meta.study.runPoints = (meta.study.runDay === day ? meta.study.runPoints || 0 : 0) + p; meta.study.runDay = day;
   const st = meta.stat; st.runs++; st.kills += player.kills; if (win) { st.wins++; if (diffId === 'hard') st.hardWin++; }
   if (win && modeId === 'std' && !meta.clearedDifficulties.includes(diffId)) meta.clearedDifficulties.push(diffId);
   if (modeId === 'endless' && T > 30) { meta.top.push({ t: Math.floor(T), h: clsId, d: diffId }); meta.top.sort((a, b) => b.t - a.t); meta.top.length = Math.min(5, meta.top.length); }
@@ -1395,7 +1403,7 @@ const drawableHeroes = Object.keys(CLASSES).filter((id) => !DEF0.heroes.includes
 let gachaPool = 'skills';
 const FRAGMENT_POOLS = { skills: WEAPONS, relics: RELICS, arts: ARTS };
 const FRAGMENT_LABEL = { skills: '武器', relics: '饰品', arts: '遗物' };
-const FRAGMENT_UNLOCK = 10, ITEM_MAX_LEVEL = 20, FRAGMENT_REFUND = 2;
+const FRAGMENT_UNLOCK = 10, SKILL_FRAGMENT_UNLOCK = 5, ITEM_MAX_LEVEL = 20, FRAGMENT_REFUND = 2;
 const RELIC_LEVEL_DAMAGE = 0.005, ART_LEVEL_HP = 1;
 const fragmentKey = (kind, id) => `${kind}:${id}`;
 const fragmentCount = (kind, id) => meta.fragments[fragmentKey(kind, id)] || 0;
@@ -1410,7 +1418,7 @@ const FRAGMENT_COSTS = [FRAGMENT_UNLOCK];
 for (let level = 1; level < ITEM_MAX_LEVEL; level++) {
   FRAGMENT_COSTS.push(Math.ceil(FRAGMENT_COSTS[level - 1] * 1.2));
 }
-const fragmentCost = (level) => FRAGMENT_COSTS[level];
+const fragmentCost = (kind, level) => kind === 'skills' ? SKILL_FRAGMENT_UNLOCK : FRAGMENT_COSTS[level];
 const fragmentComplete = (kind, level) => level >= (kind === 'skills' ? 1 : ITEM_MAX_LEVEL);
 const itemExtraLevels = (kind, id) => Math.max(0, itemLevel(kind, id) - 1);
 const relicLevelDamage = (id) => RELICS[id].pointsRate || RELICS[id].pointsFlat ? 0 : itemExtraLevels('relics', id) * RELIC_LEVEL_DAMAGE;
@@ -1422,8 +1430,8 @@ function grantFragments(kind, id, amount) {
   const count = fragmentCount(kind, id);
   let level = from;
   let remaining = count + amount;
-  while (!fragmentComplete(kind, level) && remaining >= fragmentCost(level)) {
-    remaining -= fragmentCost(level);
+  while (!fragmentComplete(kind, level) && remaining >= fragmentCost(kind, level)) {
+    remaining -= fragmentCost(kind, level);
     if (level === 0) meta[kind === 'skills' ? 'weapons' : kind].push(id);
     level++;
   }
@@ -1433,6 +1441,13 @@ function grantFragments(kind, id, amount) {
   meta.fragments[key] = complete ? 0 : remaining;
   return { kind, id, amount, from, level, remaining: meta.fragments[key], back, newItem: from === 0 && (count === 0 || level > 0) };
 }
+
+// 解锁武器从 10 枚碎片降到 5 枚，已经攒够的直接解锁
+function unlockSavedWeapons() {
+  for (const id of Object.keys(WEAPONS))
+    if (!skillOpen(id) && fragmentCount('skills', id) >= SKILL_FRAGMENT_UNLOCK) meta.pts += grantFragments('skills', id, 0).back;
+}
+if (!cloudGame) unlockSavedWeapons();
 
 const remainingGachaHeroes = () => drawableHeroes.filter((id) => !isOpen(id));
 const randomGachaItem = (items) => items[Math.floor(Math.random() * items.length)];
@@ -2019,19 +2034,21 @@ function slash(range, dmg, full, yaw = player.yaw) {
   shake = Math.max(shake, 0.1); ripple(player.x, player.z, 0.35);
 }
 // 拖把的水渍：留在地上，踩进去的怪减速并持续掉血
-const WET_TICK_INTERVAL = 0.4;
+const WET_TICK_INTERVAL = 0.4, MOP_EVO_DMG = 2.5;
 let nextWetTickAt = 0;
 function addWet(x, z, s, evo) {
   const X = player.sp.mop || {}, life = 4 + R('bucket') + (X.deep ? 3 : 0);
   if (wet.length >= 64) wet.shift();
-  wet.push({ x, z, life, max: life, dmg: s.dmg * 0.12 * (evo ? 2.5 : 1), r: (evo ? 1.7 : 1.2) * (X.deep ? 1.35 : 1), rot: rnd(0, TAU) });
+  wet.push({ x, z, life, max: life, dmg: s.dmg * 0.12 * (evo ? MOP_EVO_DMG : 1), r: (evo ? 1.7 : 1.2) * (X.deep ? 1.35 : 1), rot: rnd(0, TAU) });
 }
-// 拖把：朝前方 110° 拖一下，留下水渍
+// 拖把：朝最近的怪拖一下 110°，留下水渍；身边没有怪时朝前拖
 function mopSwipe(s, evo) {
-  const range = s.range * area('melee'), yaw = player.yaw;
+  const range = s.range * area('melee') * (evo ? 1.3 : 1), dmg = s.dmg * (evo ? MOP_EVO_DMG : 1);
+  const target = nearest(player.x, player.z, range + 1);
+  const yaw = target ? Math.atan2(target.x - player.x, target.z - player.z) : player.yaw;
   query(player.x, player.z, range, (o, dx, dz) => {
     const L = Math.hypot(dx, dz) || 1; let da = Math.atan2(dx, dz) - yaw; da = Math.atan2(Math.sin(da), Math.cos(da));
-    if (Math.abs(da) > 0.96) return; hitEnemy(o, s.dmg, Math.sin(yaw) * 9, Math.cos(yaw) * 9, 'melee'); o.slow = 1.5;
+    if (Math.abs(da) > 0.96) return; hitEnemy(o, dmg, Math.sin(yaw) * 9, Math.cos(yaw) * 9, 'melee'); o.slow = 1.5;
   });
   for (let k = -2; k <= 2; k++) {
     const a = yaw + k * 0.4, r = range * 0.65, x = player.x + Math.sin(a) * r, z = player.z + Math.cos(a) * r;
@@ -2126,7 +2143,7 @@ function fire(dt) {
       for (let k = 0; k < n; k++) addMinion(s.dur);
       if (n > 0) { sfx('minion'); ripple(player.x, player.z, 0.5); }
     } else if (id === 'lamp') {
-      const n = Math.min(8 - lamps.length, s.n); if (n > 0) sfx('lamp');
+      const n = Math.min(8 - lamps.length, s.n + R('poster')); if (n > 0) sfx('lamp');
       for (let k = 0; k < n; k++) { const a = rnd(0, TAU); const L = { x: clamp(player.x + Math.cos(a) * 2, -HX + 0.6, HX - 0.6), z: clamp(player.z + Math.sin(a) * 2, -HZ + 0.6, HZ - 0.6), life: s.dur, cd: 0.5, aim: 0, seed: Math.random(), drop: 1, planeCd: 1 }; lamps.push(L); ringFx(L.x, L.z, 1.4, EC('lamp') ?? 0xfff6c8, 0.3); hitStar(L.x, L.z, EC('lamp') ?? 0xfff6c8, 2, 0.8); dust(L.x, L.z, 14); ripple(L.x, L.z, 0.4); if (SPX('lamp', 'flash')) { ringFx(L.x, L.z, 3.6, 0xffffff, 0.35); spark(L.x, 1.2, L.z, 0xfff6c8, 30, 8, 0.4, 0.4); query(L.x, L.z, 3.6, (o) => { if (o.type !== 'boss') o.frz = Math.max(o.frz || 0, 1.5); }); } }
     } else if (id === 'duck') {
       const n = Math.min(12 - ducks.length, (s.n + R('poster')) * (evo ? 3 : 1));
@@ -2207,8 +2224,10 @@ function addMinion(life, x, z) {
   const m = { x: x ?? player.x + Math.cos(a) * 1.5, z: z ?? player.z + Math.sin(a) * 1.5, yaw: 0, ph: 0, moving: 1, seed: Math.random(), atk: 0, shootCd: rnd(0, 1), swing: 0, tint: new THREE.Color(TINTS[minions.length % 6]), temp: life, max: life };
   minions.push(m); spark(m.x, 0.5, m.z, TINTS[minions.length % 6], 14, 4, 0.35, 0.5); ringFx(m.x, m.z, 1.1, TINTS[minions.length % 6], 0.3, 0.9); hitStar(m.x, m.z, TINTS[minions.length % 6], 1.6, 0.6);
 }
+const SUMMON_EVO_DMG = 2.5;
 function updateSummons(dt) {
   const ms = player.weapons.minion ? ws('minion') : WBASE.minion;
+  const minionDmg = ms.dmg * (player.evo.minion ? SUMMON_EVO_DMG : 1);
   CW = 'minion';
   for (const m of minions) {
     if (Math.random() < dt * (EC('minion') != null ? 9 : 5)) puff('minion', m.x, 0.7, m.z, 1, 0.5, 0.3, 0.4);
@@ -2221,13 +2240,13 @@ function updateSummons(dt) {
     m.atk -= dt; m.swing = Math.max(0, m.swing - dt * 4);
     if (tgt && d <= reach + 0.2 && m.atk <= 0) {
       m.atk = ms.atk * cdMul('summon') * (SPX('minion', 'fast') ? 0.75 : 1); m.swing = 1;
-      hitEnemy(tgt, ms.dmg, 0, 0, 'summon');
+      hitEnemy(tgt, minionDmg, 0, 0, 'summon');
       spark(tgt.x, 0.6, tgt.z, 0xffe14d, 4, 3, 0.25, 0.25);
     }
     if (player.duos.binder) { m.shootCd -= dt; const e = tgt && d < 7 ? tgt : null; if (e && m.shootCd <= 0) { m.shootCd = 1; shoot('staple', m.x, 0.6, m.z, Math.atan2(e.x - m.x, e.z - m.z), 20, 0.5, 4 + 2 * W('stapler'), 'gun'); } }
     pushOutProps(m, 0.3);
   }
-  minions = minions.filter((m) => { if (m.temp <= 0) { spark(m.x, 0.5, m.z, 0xffe14d, 8, 3, 0.3, 0.3); if (SPX('minion', 'burst')) boom(m.x, m.z, 1.9, ms.dmg * 2.5, 'summon', EC('minion') ?? 0xffe14d, true); return false; } return true; });
+  minions = minions.filter((m) => { if (m.temp <= 0) { spark(m.x, 0.5, m.z, 0xffe14d, 8, 3, 0.3, 0.3); if (SPX('minion', 'burst')) boom(m.x, m.z, 1.9, minionDmg * 2.5, 'summon', EC('minion') ?? 0xffe14d, true); return false; } return true; });
   const ls = player.weapons.lamp ? ws('lamp') : WBASE.lamp;
   CW = 'lamp';
   for (const L of lamps) {
@@ -2239,7 +2258,7 @@ function updateSummons(dt) {
       const ox = L.x + Math.sin(L.aim) * 0.35, oz = L.z + Math.cos(L.aim) * 0.35;
       if (player.evo.lamp) {
         const len = 14, ex = ox + Math.sin(L.aim) * len, ez = oz + Math.cos(L.aim) * len;
-        for (const o of enemies) { if (o.dead) continue; const t = clamp(((o.x - ox) * (ex - ox) + (o.z - oz) * (ez - oz)) / (len * len), 0, 1); const px = ox + (ex - ox) * t, pz = oz + (ez - oz) * t; if (Math.hypot(o.x - px, o.z - pz) < o.r + 0.3) hitEnemy(o, ls.dmg, 0, 0, 'summon'); }
+        for (const o of enemies) { if (o.dead) continue; const t = clamp(((o.x - ox) * (ex - ox) + (o.z - oz) * (ez - oz)) / (len * len), 0, 1); const px = ox + (ex - ox) * t, pz = oz + (ez - oz) * t; if (Math.hypot(o.x - px, o.z - pz) < o.r + 0.3) hitEnemy(o, ls.dmg * SUMMON_EVO_DMG, 0, 0, 'summon'); }
         zap([{ x: ox, y: 0.9, z: oz }, { x: ex, y: 0.5, z: ez }], EC('lamp') ?? 0xfff1a8, 0.14, 0, EC('lamp') != null ? 4 : 1);
       } else { hitEnemy(e, ls.dmg, 0, 0, 'summon'); zap([{ x: ox, y: 0.9, z: oz }, { x: e.x, y: 0.6, z: e.z }], EC('lamp') ?? 0xfff1a8, 0.12, 0, EC('lamp') != null ? 4 : 1); }
       spark(e.x, 0.6, e.z, 0xfff1a8, 5, 3, 0.3, 0.25);
@@ -2541,9 +2560,11 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') pause(); else if (state === 'paused') resume(); }
-  if (state === 'title' && titleStep === 'prep' && ov.hidden && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) pickHero(selIdx + (e.code === 'ArrowRight' ? 1 : 4));
+  if (state === 'title' && titleStep === 'prep' && ov.hidden && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) pickHero(selIdx + (e.code === 'ArrowRight' ? 1 : CLS_IDS.length - 1));
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
+// 切到别的窗口时收不到 keyup，先全部松开，免得回来后一直往一边跑
+addEventListener('blur', () => { for (const code in keys) keys[code] = false; });
 let joy = null; const joyEl = $('joy'), knob = joyEl.firstElementChild; const cv = renderer.domElement;
 cv.addEventListener('pointerdown', (e) => { if (state !== 'play') return; joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; joyEl.style.left = e.clientX + 'px'; joyEl.style.top = e.clientY + 'px'; joyEl.hidden = false; knob.style.transform = ''; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', (e) => { if (!joy || e.pointerId !== joy.id) return; let dx = e.clientX - joy.x0, dy = e.clientY - joy.y0; const L = Math.hypot(dx, dy), M = 42; if (L > M) { dx = dx / L * M; dy = dy / L * M; } joy.dx = dx / M; joy.dy = dy / M; knob.style.transform = `translate(${dx}px, ${dy}px)`; });
@@ -2963,7 +2984,7 @@ function fragmentProgress(kind, id) {
   const next = level ? `升到 Lv ${level + 1}` : '解锁';
   const bonus = itemLevelBonus(kind, id);
   return `<div class="fragment-progress">${kind !== 'skills' && level ? `<b>Lv ${level} / ${ITEM_MAX_LEVEL}</b>` : ''}
-    ${complete ? `<span>${kind === 'skills' ? '已解锁' : '已满级'} · 再抽到返 ${FRAGMENT_REFUND} 积分 / 碎片</span>` : `<span>${next} · ${count} / ${fragmentCost(level)} 碎片</span><progress aria-label="${next}所需碎片" value="${count}" max="${fragmentCost(level)}"></progress>`}
+    ${complete ? `<span>${kind === 'skills' ? '已解锁' : '已满级'} · 再抽到返 ${FRAGMENT_REFUND} 积分 / 碎片</span>` : `<span>${next} · ${count} / ${fragmentCost(kind, level)} 碎片</span><progress aria-label="${next}所需碎片" value="${count}" max="${fragmentCost(kind, level)}"></progress>`}
     ${bonus ? `<small>局内${bonus}</small>` : ''}</div>`;
 }
 function codexItems(tab, drawPool) {
@@ -2994,7 +3015,7 @@ function codexItems(tab, drawPool) {
     const altDesc = alt && (altOwned(id)
       ? `<b>第二种终极形态「${alt.name}」</b>：${alt.desc}。Lv 10 时二选一。`
       : `第二种终极形态「${alt.name}」可通过大鹅抽卡解锁。`);
-    return { ...item, desc: `${TAGS[weapon.tag].name}。${weapon.desc}。每升一级：${SKILL_GAIN_LABELS[LVUP[id]]} +${SKILL_UPGRADE_AMOUNTS[LVUP[id]].join('%／+')}%。Lv 4 和 Lv 8 各注入一次元素，Lv 10 变成终极形态「${weapon.evo.name}」：${weapon.evo.desc}。${altDesc || ''}特殊升级（完成地图任务开宝箱拿）：${SP[id].map((x) => x[1]).join('、')}。` };
+    return { ...item, desc: `${TAGS[weapon.tag].name}。${weapon.desc}。每升一级：${SKILL_GAIN_LABELS[LVUP[id]]} +${skillUpgradeAmounts(id).join('%／+')}%。Lv 4 和 Lv 8 各注入一次元素，Lv 10 变成终极形态「${weapon.evo.name}」：${weapon.evo.desc}。${altDesc || ''}特殊升级（完成地图任务开宝箱拿）：${SP[id].map((x) => x[1]).join('、')}。` };
   });
   if (tab === 'arts' || tab === 'relics') return Object.entries(FRAGMENT_POOLS[tab]).map(([id, item]) => {
     const level = itemLevel(tab, id);
@@ -3216,8 +3237,8 @@ function showHow() {
   show(`<h2>怎么玩</h2><div class="how">
     ${row('#4aa8ff', 'move', '只管走位', '键盘 WASD，手机按住拖动。武器会自己打')}
     ${row('#ff6b6b', 'sweep', '升级三选一', '4、8、12 级各拿一个新技能；技能每级只加一样，4 级和 8 级注入元素，10 级变终极形态；完成地图任务能拿特殊升级')}
-    ${row('#3fc98a', 'flag', '每 30 秒一个新事件', '新怪物、小任务、地图遗物轮着来，10:00 大魔王出场')}
-    ${row('#a98bff', 'move', '四个教室一条走廊', '从走廊的门进出教室，怪也得走门。四个教室最外面的角落会一直出怪')}
+    ${row('#3fc98a', 'flag', '每 30 秒一个新事件', '新怪物、小任务、地图遗物轮着来，10:00 Boss 出场')}
+    ${row('#a98bff', 'move', '四个教室一条走廊', '从走廊的门进出教室，怪也得走门。地图上的八个传送门会轮流出怪')}
     ${row('#ffab2e', 'charm', '去找遗物', '金色光柱下面有遗物，三选一，效果很强')}
     ${row('#ffaa1e', 'crown', '成就和抽卡', '大鹅抽卡有技能升级、人物和皮肤三个奖池。集齐碎片会自动解锁武器、饰品或遗物，饰品和遗物还能继续升级。')}
     ${row('#ffab2e', 'flag', '解锁难度和模式', '标准模式通关简单后开放中等，通关中等后开放困难，通关困难后开放无尽模式。')}
@@ -3246,7 +3267,7 @@ function renderPrep(fresh) {
     <h3>皮肤</h3>
     <div class="skins"><button class="sk ${on ? '' : 'on'}" data-sk="">${ico(t.c, cls.start)}默认</button>${mySk.map((k) => { const own = meta.skins.includes(k); return `<button class="sk ${on === k ? 'on' : ''} ${own ? '' : 'lk'}" data-sk="${k}"${own ? '' : ' disabled'}${unreadDot(isUnread(`skins:${k}`))}>${ico(own ? RC[SKINS[k].r] : '#a89a92', own ? cls.start : 'lock')}${SKINS[k].n}${own ? '' : ' · ' + skinHow(k)}</button>`; }).join('')}</div>
     <h3>模式</h3>
-    <div class="opts2">${Object.keys(MODES).map((m) => { const lk = m === 'endless' && !endlessOpen(); return `<button class="opt ${m === modeId ? 'on' : ''} ${lk ? 'lk' : ''}" data-m="${m}" ${lk ? 'disabled' : ''}><b>${MODES[m].name}</b><small>${lk ? ENDLESS_REQUIREMENT : m === 'std' ? '10:00 打倒大魔王' : bestEndless ? `最好 ${fmt(bestEndless)}` : '能撑多久算多久'}</small></button>`; }).join('')}</div>
+    <div class="opts2">${Object.keys(MODES).map((m) => { const lk = m === 'endless' && !endlessOpen(); return `<button class="opt ${m === modeId ? 'on' : ''} ${lk ? 'lk' : ''}" data-m="${m}" ${lk ? 'disabled' : ''}><b>${MODES[m].name}</b><small>${lk ? ENDLESS_REQUIREMENT : m === 'std' ? '10:00 打倒 Boss' : bestEndless ? `最好 ${fmt(bestEndless)}` : '能撑多久算多久'}</small></button>`; }).join('')}</div>
     <h3>难度</h3>
     <div class="opts3">${difficultyOptions()}</div>`;
   const launch = `<button class="primary big prep-launch" id="go" ${locked && (aL || meta.pts < PRICE.heroes) ? 'disabled' : ''}>${aL ? '靠成就加入' : locked ? (meta.pts < PRICE.heroes ? `还差 ${PRICE.heroes - meta.pts} 积分` : `兑换 · ${PRICE.heroes} 积分`) : '出发！'}</button>`;
@@ -3361,7 +3382,7 @@ function revealGachaCard() {
     : family === 'classmate' ? '新同学' : `新 · ${item.sub}`;
   let progress = '';
   if (q.kind) {
-    const ratio = fragmentComplete(q.kind, q.level) ? 1 : q.remaining / fragmentCost(q.level);
+    const ratio = fragmentComplete(q.kind, q.level) ? 1 : q.remaining / fragmentCost(q.kind, q.level);
     progress = `<i class="grProgress" style="--fill:${ratio * 100}%"></i>`;
   }
   const rail = gch.n > 1 ? `<div class="grRail">${gch.res.map((entry, i) =>
@@ -3417,7 +3438,7 @@ function gachaResultStatus(reward) {
     : '';
   const progress = fragmentComplete(kind, level)
     ? `<small>${kind === 'skills' ? '已解锁' : `Lv ${ITEM_MAX_LEVEL} 已满级`}</small>`
-    : `<small>${level ? `升 Lv ${level + 1}` : '解锁'} · ${remaining} / ${fragmentCost(level)} 碎片</small>`;
+    : `<small>${level ? `升 Lv ${level + 1}` : '解锁'} · ${remaining} / ${fragmentCost(kind, level)} 碎片</small>`;
   return change + progress + refund;
 }
 function showGachaResults() {
@@ -3622,6 +3643,7 @@ function netTick(dt) {
   }
   player.ghostly = !!player.ghost;
   NET.sendT -= dt; if (NET.sendT > 0) return; NET.sendT = 0.1;
+  netPhaseSkipSilent();
   const me = { x: r2(player.x), z: r2(player.z), y: r2(player.yaw), m: r2(player.moving), hp: Math.ceil(player.hp), mh: Math.ceil(player.maxHp), lv: player.lvl, h: clsId, sk: skinOf(clsId), d: player.ghost ? 1 : 0, st: netStats() };
   me.skills = Object.keys(player.weapons).map((id) => [id, wLevel(id), player.evo[id] ? 'evo' : player.alt[id] ? 'alt' : 'base']);
   if (!player.ghost && player.lastHeal) me.heal = player.lastHeal;
@@ -3629,7 +3651,7 @@ function netTick(dt) {
   if (Object.keys(NET.revives).length) me.revives = NET.revives;
   netTeamHud(NET);
   if (!player.ghost && player.hp > 0 && player.weapons.sock && player.alt.sock &&
-      (state === 'play' || state === 'levelup' || state === 'paused')) me.sockAura = r2(sockAuraRadius());
+      (state === 'play' || state === 'levelup')) me.sockAura = r2(sockAuraRadius());
   if (!NET.host) {
     const Dm = []; for (const [nid, e] of NET.mir) { const d = e.base - e.hp; if (d > 0.5) { Dm.push(nid, Math.round(d)); e.base = e.hp; } if (e.dead && !e.gone) { e.gone = 1; e.deadAt = realTime; } }
     const EA = [...NET.acidHits], EI = [...NET.iceHits];
@@ -3805,7 +3827,7 @@ function netPhaseTry() {
   if (!it) return;
   const id = ++NET.phId;
   NET.PH = [id, it.kind, it.n || 0, it.a || 0, it.who || ''];
-  NET.phase = { id, done: false, wait: new Set(NET.room.players.map((p) => p.id)) };
+  NET.phase = { id, done: false, at: performance.now(), wait: new Set(NET.room.players.map((p) => p.id)) };
   netEnterPhase(NET.PH);
 }
 function netEnterPhase(PH) {
@@ -3831,13 +3853,21 @@ function netWaitText(ids) {
   const text = names.length ? `${names.join('、')} 还在选` : '马上继续';
   const el = panel.querySelector('.nwait');
   if (el && !ov.hidden) { if (el.textContent !== text) el.textContent = text; return; }
-  show(`<h2>等队友选完</h2><p class="nwait">${text}</p><p>所有人选完后一起继续，怪也在等。</p>`, 'frame nwaitp');
+  show(`<h2>等队友选完</h2><p class="nwait">${text}</p><p>所有人选完后一起继续，怪也在等。超过 ${CHOICE_SECONDS} 秒没选会自动选第一张。</p>`, 'frame nwaitp');
 }
 function netPhaseCheck() {
   const ph = NET.phase; if (!ph || !ph.wait) return;
   for (const id of [...ph.wait]) if (!NET.room.players.some((p) => p.id === id)) ph.wait.delete(id);
   if (ph.wait.size) { if (ph.done) netWaitText([...ph.wait]); return; }
   netLeavePhase();
+}
+// 切到后台的队友连消息都不发，倒计时也传不过来：太久没动静就不等了。
+function netPhaseSkipSilent() {
+  const ph = NET.phase, now = performance.now();
+  if (!NET.host || !ph?.wait || now - ph.at < CHOICE_SECONDS * 1000) return;
+  const silent = [...ph.wait].filter((id) => id !== NET.id && now - (NET.peers[id]?.sockSeen ?? ph.at) > CHOICE_SECONDS * 1000);
+  for (const id of silent) ph.wait.delete(id);
+  if (silent.length) netPhaseCheck();
 }
 function netLeavePhase() {
   NET.phase = null; NET.PH = null;
@@ -4060,7 +4090,7 @@ function netBegin(m) {
   NET.teamIds = NET.roster.map((p) => p.id);
   const idx = NET.room.players.findIndex((p) => p.id === NET.id);
   hide(); titleEl.hidden = true;
-  wipe(() => { startRun(); player.ghost = 0; player.ghostly = false; player.grave = null; player.x = (idx - (NET.n - 1) / 2) * 1.8; banner(NET.n > 1 ? `${NET.n} 人联机` : '联机（一个人）', modeId === 'std' ? '一起撑到 10:00，打倒期末大魔王' : '无尽模式：一起撑得越久越好'); });
+  wipe(() => { startRun(); player.ghost = 0; player.ghostly = false; player.grave = null; player.x = (idx - (NET.n - 1) / 2) * 1.8; banner(NET.n > 1 ? `${NET.n} 人联机` : '联机（一个人）', modeId === 'std' ? '一起撑到 10:00，打倒期末 Boss' : '无尽模式：一起撑得越久越好'); });
 }
 function netOver() {
   if (state === 'dead' || state === 'win') return;
@@ -4086,7 +4116,7 @@ const lobbyOpen = () => !ov.hidden && panel.classList.contains('lobby');
 function netLobby() { if (state === 'title') titleEl.hidden = true; renderLobby(); }
 function renderLobby(err = '') {
   if (!NET) {
-    show(`<h2>联机</h2><p>最多 4 人一起打同一局。房主负责刷怪和大魔王，经验条全队共用，升级、宝箱、遗物大家一起停下来选。</p>
+    show(`<h2>联机</h2><p>最多 4 人一起打同一局。房主负责刷怪和 Boss，经验条全队共用，升级、宝箱、遗物大家一起停下来选。</p>
       <div class="nrow"><input id="nName" maxlength="12" placeholder="你的名字" value="${netName.replace(/"/g, '')}"><button class="primary" id="nCreate">建房间</button></div>
       <div class="nrow"><input id="nCode" maxlength="4" placeholder="房间码" autocomplete="off"><button id="nJoin">加入</button></div>
       <p class="err" id="nErr">${err}</p><div class="actions"><button id="nClose">返回</button></div>`, 'frame lobby');
@@ -4163,12 +4193,12 @@ function startRun() {
   camLook.set(0, 0, 0);
   state = 'play';
   if (!netGuest()) for (let k = 0; k < 6; k++) queuedEnemySpawns.push(() => spawnNear('sleepy', 8, 13));
-  renderSlots(); renderItems(); banner('第一波', modeId === 'std' ? '撑到 10:00，期末大魔王会出现' : '无尽模式：撑得越久越好');
+  renderSlots(); renderItems(); banner('第一波', modeId === 'std' ? '撑到 10:00，期末 Boss 会出现' : '无尽模式：撑得越久越好');
 }
 $('pauseBtn').onclick = () => { if (state === 'play') pause(); };
 function pause() {
   if (NET && NET.phase) return;
-  if (NET && NET.on) { state = 'paused'; show(`<h2>暂停</h2><p>联机时世界不会停，怪也不会打你，但别离开太久。升级、宝箱、遗物出现时会自动关掉暂停，大家一起选。</p>${statsHtml()}${buildSummary()}<div class="actions"><button class="primary" id="rs">继续</button><button id="qt">离开联机</button></div>`); $('rs').onclick = resume; $('qt').onclick = () => netLeave(); $('rs').focus(); return; } state = 'paused'; show(`<h2>暂停</h2>${statsHtml()}${buildSummary()}<div class="actions"><button class="primary" id="rs">继续</button><button id="qt">换个同学</button></div>`); $('rs').onclick = resume; $('qt').onclick = () => { settle(false); wipe(() => showTitle('prep')); }; $('rs').focus(); }
+  if (NET && NET.on) { state = 'paused'; show(`<h2>暂停</h2><p>联机时世界不会停。暂停期间怪打不到你，你的技能也会停下。升级、宝箱、遗物出现时会自动关掉暂停，大家一起选。</p>${statsHtml()}${buildSummary()}<div class="actions"><button class="primary" id="rs">继续</button><button id="qt">离开联机</button></div>`); $('rs').onclick = resume; $('qt').onclick = () => netLeave(); $('rs').focus(); return; } state = 'paused'; show(`<h2>暂停</h2>${statsHtml()}${buildSummary()}<div class="actions"><button class="primary" id="rs">继续</button><button id="qt">换个同学</button></div>`); $('rs').onclick = resume; $('qt').onclick = () => { settle(false); wipe(() => showTitle('prep')); }; $('rs').focus(); }
 function resume() { hide(); state = staticMatchPreview ? 'preview' : 'play'; }
 function statsHtml() {
   return `<div class="stats-grid">${Object.keys(STATS).map((id) => `<div>${illustratedBadge('stats', id, STATS[id].c)}<span>${STATS[id].name}</span><b>${STATS[id].show(player.st[id])}</b></div>`).join('')}</div>`;
@@ -4217,7 +4247,7 @@ function showRunItems(selected) {
   const close = $('itemsClose');
   close.onclick = resume;
   // The room keeps running while the local player is paused.
-  if (NET?.on) close.insertAdjacentHTML('beforebegin', '<small>联机时，房间仍在进行。</small>');
+  if (NET?.on) close.insertAdjacentHTML('beforebegin', '<small>联机时房间仍在进行。打开这一页时怪打不到你，你的技能也会停下。</small>');
   ($('inventory-' + selected) || close).focus();
 }
 function renderItems() {
@@ -4237,21 +4267,30 @@ function renderItems() {
 }
 function evoReady() { return []; }
 function duoReady() { return Object.keys(DUOS).filter((d) => !player.duos[d] && W(DUOS[d].a) && W(DUOS[d].b)); }
-function upgradeOptions(n = A('fourth') ? 4 : 3) {
+// 从 5 级起，每次升级至少有一张已有技能的强化卡，练得越高的技能越容易出现。
+const SKILL_CARD_LV = 5;
+function takeWeighted(pool) {
+  let r = Math.random() * pool.reduce((sum, card) => sum + card.w, 0), i = 0;
+  while ((r -= pool[i].w) > 0 && i < pool.length - 1) i++;
+  return pool.splice(i, 1)[0];
+}
+function upgradeOptions(level, n = A('fourth') ? 4 : 3) {
   const pool = [], nW = Object.keys(player.weapons).length;
   for (const w of evoReady()) pool.push({ kind: 'e', id: w, w: 8 });
   for (const d of duoReady()) pool.push({ kind: 'd', id: d, w: 5 });
   for (const id in player.weapons) for (const u of WEAPONS[id].ups) { const k = (player.wup[id] || {})[u] || 0; if (k < UPS[u].max) pool.push({ kind: 'u', id, u, tier: rollTier(), w: 1.3 }); }
   for (const id in STATS) { const S = STATS[id]; if (S.max != null && player.st[id] >= S.max - 1e-6) continue; pool.push({ kind: 's', id, tier: rollTier(), w: 0.75 }); }
   const out = [];
-  while (out.length < n && pool.length) { let r = Math.random() * pool.reduce((a, b) => a + b.w, 0), i = 0; while ((r -= pool[i].w) > 0 && i < pool.length - 1) i++; out.push(pool.splice(i, 1)[0]); }
-  return out;
+  const skills = level >= SKILL_CARD_LV ? pool.filter((card) => card.kind === 'u').map((card) => ({ card, w: wLevel(card.id) })) : [];
+  if (skills.length) out.push(...pool.splice(pool.indexOf(takeWeighted(skills).card), 1));
+  while (out.length < n && pool.length) out.push(takeWeighted(pool));
+  return shuffle(out);
 }
 // 4 / 8 / 12 级固定拿一个新技能：从没有的武器里抽三把
 function weaponOptions(n = 3) {
   const pool = []; for (const id in WEAPONS) if (!W(id) && skillOpen(id)) { const t = WEAPONS[id].tag; pool.push({ kind: 'w', id, w: (t === cls.tag ? 1.6 : 1) }); }
   const out = [];
-  while (out.length < n && pool.length) { let r = Math.random() * pool.reduce((a, b) => a + b.w, 0), i = 0; while ((r -= pool[i].w) > 0 && i < pool.length - 1) i++; out.push(pool.splice(i, 1)[0]); }
+  while (out.length < n && pool.length) out.push(takeWeighted(pool));
   return out;
 }
 const OPTION_ICON_CATEGORIES = { w: 'skills', u: 'skills', e: 'ultimates', d: 'duos', x: 'skills', r: 'relics', a: 'arts', s: 'stats' };
@@ -4403,6 +4442,26 @@ function cardPick(opts, done) {
     }, REDUCED ? 0 : 300);
   });
   first?.focus({ preventScroll: true });
+  if (NET?.on && NET.phase && first) choiceCountdown(wrap, first);
+}
+// 联机选卡限时：到点替这个人选第一张，全队不用一直等。同一轮里后面的卡会很快跟着选完。
+const CHOICE_SECONDS = 30;
+function choiceCountdown(wrap, first) {
+  const phase = NET.phase, deadline = performance.now() + (phase.away ? 1 : CHOICE_SECONDS) * 1000;
+  const label = document.createElement('p');
+  label.className = 'choice-timer';
+  wrap.before(label);
+  const tick = () => {
+    if (!wrap.isConnected || wrap.classList.contains('picking')) { clearInterval(timer); return; }
+    const left = Math.ceil((deadline - performance.now()) / 1000);
+    label.textContent = `${Math.max(0, left)} 秒后自动选第一张`;
+    if (left > 0) return;
+    clearInterval(timer);
+    phase.away = true;
+    first.click();
+  };
+  const timer = setInterval(tick, 250);
+  tick();
 }
 function illustratedChoiceCards(options, theme) {
   const cards = options.map((option, index) => optionCard(option, index, theme)).join('');
@@ -4410,7 +4469,7 @@ function illustratedChoiceCards(options, theme) {
 }
 function nextChoice() { if (pendingUlt.length) showUltPick(); else if (pendingInfuse.length) showInfuse(); else if (pendingLevels > 0) showLevelUp(); else if (NET && NET.on && NET.phase) netChoiceDone(); else { hide(); state = 'play'; } }
 const lvHead = (text, small, bg) => `<div class="lvhead"><div class="sunburst"></div><div class="ribbon"${bg ? ` style="background:${bg}"` : ''}>${text}${small ? `<small>${small}</small>` : ''}</div></div>`;
-const REROLL_BASE_COST = 100;
+const REROLL_BASE_COST = 30;
 let rerollCost = REROLL_BASE_COST;
 const rerollFooter = (extra = '') => `<div class="lvfoot">
   <button id="rr" ${meta.pts < rerollCost || !Number.isSafeInteger(rerollCost) ? 'disabled' : ''}>刷新 · ${rerollCost} 积分</button>
@@ -4439,7 +4498,7 @@ function showLevelUp(replacement) {
   state = 'levelup'; const L = player.lvl - pendingLevels + 1, skill = SKILL_LV.includes(L) && Object.keys(player.weapons).length < MAXW;
   const roll = () => {
     const weapons = skill ? weaponOptions() : [];
-    return weapons.length ? weapons : upgradeOptions();
+    return weapons.length ? weapons : upgradeOptions(L);
   };
   const opts = replacement ?? roll();
   if (!skill && A('koi')) { const add = Math.min(opts.filter((o) => o.kind === 's' && o.tier === 0).length, 10 - player.koi); if (add > 0) { player.koi += add; player.st.luck = Math.min(STATS.luck.max, player.st.luck + add * 0.01); } }
@@ -4547,7 +4606,7 @@ function showDeath() {
     ${deathTauntCard(pickDeathTaunt())}
     <div class="stats"><div style="--i:0"><b>${fmt(T)}</b><small>撑了</small></div><div style="--i:1"><b>${player.kills}</b><small>击倒</small></div><div style="--i:2"><b>${player.lvl}</b><small>等级</small></div><div style="--i:3"><b>${Object.keys(player.arts).length}</b><small>遗物</small></div></div>
     ${modeId === 'endless' ? `<p>无尽最好成绩 ${fmt(bestEndless)}。</p>` : ''}${buildSummary()}
-    <p>现在结束可以拿到 ${runPoints(false)} 积分。</p>
+    <p>现在结束可以拿到 ${runPoints(false)} 积分。${runPointsNote(runPoints(false))}</p>
     <p>${player.revives > 0 ? `这局还能原地复活 ${player.revives} 次，起来时把身边的怪全震飞。` : '这局的复活已经用完了。'}</p>
     <div class="actions"><button class="primary" id="rv" ${player.revives < 1 ? 'disabled' : ''}>复活</button><button id="again">换个同学</button></div>`);
   $('rv').onclick = revive; $('again').onclick = () => { settle(false); wipe(() => showTitle('prep')); };
@@ -4573,7 +4632,7 @@ function showWin() {
   const unlockedEndless = !hadEndless && endlessOpen();
   if ((unlocked || unlockedEndless) && NET?.on) netPost({ op: 'hello', code: NET.code, key: NET.key, difficultyLevel: level, endlessUnlocked: endlessOpen() }).catch(() => {});
   show(`${confetti()}<div class="eyebrow">${MODES[modeId].name} · ${DF().name}</div><h1>通关！</h1>
-    <div class="unlock">${ico('#ffab2e', 'charm')}<div><b>积分 +${gain}</b><small>现在有 ${meta.pts} 积分，可以去大鹅抽卡或升级成长</small></div></div>
+    <div class="unlock">${ico('#ffab2e', 'charm')}<div><b>积分 +${gain}</b><small>现在有 ${meta.pts} 积分，可以去大鹅抽卡或升级成长。${runPointsNote(0)}</small></div></div>
     ${unlocked ? `<div class="unlock">${ico('#ffab2e', 'star')}<div><b>已解锁${DIFFS[unlocked].name}难度</b></div></div>` : ''}
     ${unlockedEndless ? `<div class="unlock">${ico('#ffab2e', 'star')}<div><b>已解锁无尽模式</b></div></div>` : ''}
     <div class="stats"><div style="--i:0"><b>${fmt(T)}</b><small>用时</small></div><div style="--i:1"><b>${player.kills}</b><small>击倒</small></div><div style="--i:2"><b>${player.lvl}</b><small>等级</small></div><div style="--i:3"><b>${Object.keys(player.arts).length}</b><small>遗物</small></div></div>
@@ -4886,7 +4945,7 @@ function minuteEvent(m) {
 }
 function nextEventText() {
   const m = Math.floor(T / EVT) + 1, left = m * EVT - T;
-  if (nextBoss <= m * EVT) return `下一个：大魔王 ${fmt(Math.max(0, nextBoss - T))}`;
+  if (nextBoss <= m * EVT) return `下一个：期末 Boss ${fmt(Math.max(0, nextBoss - T))}`;
   const E = timelineEventAt(m);
   return E ? `下一个：${EV_NAME[E[0]]} ${fmt(left)}` : `${MODES[modeId].name} · ${DF().name}`;
 }
@@ -5192,6 +5251,8 @@ function updateMatch(dt) {
   }
 }
 
+// 联机暂停时世界照走，自己不挨打，也不出手
+const attackPaused = () => !!NET?.on && state === 'paused';
 function update(dt) {
   if (skillDemoMode) {
     T += dt;
@@ -5199,7 +5260,7 @@ function update(dt) {
   } else {
     updateMatch(dt);
   }
-  buildGrid(); if (!player.ghost) { fire(dt); CW = null; updateSummons(dt); } CW = null; if (netGuest()) netTaskTick(dt); else updateTask(dt);
+  buildGrid(); if (!player.ghost && !attackPaused()) { fire(dt); CW = null; updateSummons(dt); } CW = null; if (netGuest()) netTaskTick(dt); else updateTask(dt);
   if (NET?.on && NET.host) {
     for (const aura of remoteSockAuras()) {
       query(aura.x, aura.z, aura.radius, (enemy) => { enemy.sockSlow = 1; });
@@ -5211,7 +5272,7 @@ function update(dt) {
   }
   // 尺子回旋
   CW = 'spin';
-  if (player.weapons.spin) {
+  if (player.weapons.spin && !attackPaused()) {
     const s = ws('spin'), evo = player.evo.spin, n = s.n * (evo ? 2 : 1), rr = s.rad * area('melee') * (evo ? 1.3 : 1);
     const hitInterval = Math.max(0.3, 0.95 * TAU / (n * spinAngularSpeed(s, evo)));
     for (let i = 0; i < n; i++) {
@@ -5523,8 +5584,8 @@ function update(dt) {
   }
   for (const a of altars) { a.age += dt; if (state === 'play' && !(NET && NET.on) && Math.hypot(player.x - a.x, player.z - a.z) < 1.6) { altars = altars.filter((q) => q !== a); showArts(); break; } }
   if (A('bell')) { bellT -= dt; if (bellT <= 0) { bellT = 30; for (const g of gems) { g.pull = true; g.vac = 1; } dmgNum(player.x, player.z, '叮铃铃', 'tag', 2.6); ringFx(player.x, player.z, 10, 0xffd23d, 0.5); } }
-  if (A('warmer') && !player.ghost) { warmT -= dt; if (warmT <= 0) { warmT = 0.5; const v = (5 + player.lvl) * dmgMul(''), cw = CW; CW = null; query(player.x, player.z, 4, (o) => { hitEnemy(o, v, 0, 0, '', { noCrit: true }); applyBurn(o, v); }); CW = cw; ringFx(player.x, player.z, 4, 0xff8a3a, 0.35, 0.35); } }
-  if (A('watch') && !player.ghost) { watchT -= dt; if (watchT <= 0) { watchT = 12; for (const e of enemies) if (e.type !== 'boss' && !e.inv) e.frz = 1.5; ringFx(player.x, player.z, 12, 0x9fe0ff, 0.6); dmgNum(player.x, player.z, '时停！', 'tag', 2.6); } }
+  if (A('warmer') && !player.ghost && !attackPaused()) { warmT -= dt; if (warmT <= 0) { warmT = 0.5; const v = (5 + player.lvl) * dmgMul(''), cw = CW; CW = null; query(player.x, player.z, 4, (o) => { hitEnemy(o, v, 0, 0, '', { noCrit: true }); applyBurn(o, v); }); CW = cw; ringFx(player.x, player.z, 4, 0xff8a3a, 0.35, 0.35); } }
+  if (A('watch') && !player.ghost && !attackPaused()) { watchT -= dt; if (watchT <= 0) { watchT = 12; for (const e of enemies) if (e.type !== 'boss' && !e.inv) e.frz = 1.5; ringFx(player.x, player.z, 12, 0x9fe0ff, 0.6); dmgNum(player.x, player.z, '时停！', 'tag', 2.6); } }
   if (A('bubble')) { if (!player.shield) { shieldT -= dt; if (shieldT <= 0) { player.shield = true; spark(player.x, 1, player.z, 0x9fe0ff, 20, 3, 0.3, 0.6, 0); } } else if (Math.random() < 0.4) spark(player.x + Math.cos(realTime * 5) * 0.8, 0.9, player.z + Math.sin(realTime * 5) * 0.8, 0x9fe0ff, 1, 0.2, 0.3, 0.4, 0); }
   enemies = enemies.filter((e) => !e.dead);
   if (pendingLevels > 0 && state === 'play' && !(NET && NET.on)) showLevelUp();
@@ -5971,7 +6032,7 @@ function draw(dt) {
   if (state !== 'title' && !isolatedDemo) {
     renderCombatStats();
     $('hpFill').style.width = (player.hp / player.maxHp * 100) + '%'; $('hpText').textContent = Math.ceil(player.hp);
-    $('xpFill').style.width = (player.xp / player.need * 100) + '%'; $('clock').textContent = fmt(T); $('wave').textContent = pickupPreview ? '拾取预览' : boss ? (boss.enraged ? '大魔王发怒' : '首领战') : nextEventText();
+    $('xpFill').style.width = (player.xp / player.need * 100) + '%'; $('clock').textContent = fmt(T); $('wave').textContent = pickupPreview ? '拾取预览' : boss ? (boss.enraged ? `${BOSSES[boss.kind].name}发怒` : BOSSES[boss.kind].name) : nextEventText();
     if (hud.points !== meta.pts) { hud.points = meta.pts; $('score').textContent = meta.pts; bump($('scPill'), 'pop'); }
     if (hud.lv !== player.lvl) { hud.lv = player.lvl; $('lv').textContent = player.lvl; bump($('lvb'), 'pop'); }
     $('kills').textContent = player.kills; $('hpGhost').style.width = (player.hp / player.maxHp * 100) + '%'; $('pcard').classList.toggle('low', player.hp < player.maxHp * 0.3);
@@ -6087,7 +6148,7 @@ const nextStudyReward = () => study && STUDY_REWARDS.find((reward) => !meta[rewa
 function applyStudy(next) {
   if (!next || typeof next.day !== 'string') return null;
   study = next;
-  if (!meta.study || typeof meta.study.freeDay !== 'string') meta.study = { freeDay: '' };
+  if (!meta.study || typeof meta.study.freeDay !== 'string') meta.study = { freeDay: '', runDay: '', runPoints: 0 };
   const unlocked = STUDY_REWARDS.filter((reward) => next.best >= reward.days && !meta[reward.kind].includes(reward.id));
   if (!unlocked.length) return null;
   for (const reward of unlocked) {
@@ -6098,8 +6159,8 @@ function applyStudy(next) {
   return unlocked;
 }
 /* ---------- 积分不够时直接回 App 做题；做题入账显示得大一点 ---------- */
-// 做对一道中等题 5 积分（lib/server/brawl-practice-points.ts），换算题数时按这个算。
-const PRACTICE_POINTS_PER_PROBLEM = 5;
+// 做对一道中等题 10 积分（lib/server/brawl-practice-points.ts），换算题数时按这个算。
+const PRACTICE_POINTS_PER_PROBLEM = 10;
 const practiceLinked = () => !!study && window.parent !== window;
 function practiceLink(missing) {
   if (!practiceLinked() || !(missing > 0)) return '';
@@ -6169,6 +6230,7 @@ function useCloudData(data) {
   for (const [key, ids] of Object.entries(DEF0))
     meta[key] = [...new Set([...ids, ...meta[key]])];
   meta.practiceTransfer = '';
+  unlockSavedWeapons();
   bestEndless = data.best;
   localStorage.setItem(META_KEY, JSON.stringify(meta));
   localStorage.setItem(BEST_KEY, String(bestEndless));

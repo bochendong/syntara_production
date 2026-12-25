@@ -1,14 +1,14 @@
 /**
  * 做题时弹的游戏通知：做对一题后，比较做题前后服务器给的游戏状态，算出这次该弹什么。
  *
- * 积分以服务器为准（做对一道没做对过的公开题：简单 3 / 中等 5 / 难 8，见
+ * 积分以服务器为准（做对一道没做对过的公开题：简单 6 / 中等 10 / 难 16，见
  * lib/server/brawl-practice-points.ts），所以「+N」是两次状态的差，不是本地估的。
  * 抽卡价格跟游戏 game.js 的 GACHA 一致。
  */
 export const GAME_SINGLE_DRAW = 30;
 export const GAME_TEN_DRAW = 270;
 /** 换算「还差几道题」时按中等题算。 */
-export const GAME_POINTS_PER_PROBLEM = 5;
+export const GAME_POINTS_PER_PROBLEM = 10;
 
 export type PracticeGameStatus = {
   gamePoints: number;
