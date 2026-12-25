@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { currentSheet, useNotePages } from './NotePages';
 import { InkRegion } from './InkRegion';
 import { type PageEdit, PaperInk, usePaperInk } from './PaperInk';
+import type { WordBase } from '../data/word-ink-sync';
 import type { Mark, Pen } from '../data/paper-ink';
 
 type Sheet = { node: HTMLElement; page: number };
@@ -26,6 +27,8 @@ export function WordPageInk({
   storage,
   historyScope,
   snapshot,
+  liveBase,
+  visible,
   initial,
   changed,
   dirty,
@@ -45,6 +48,8 @@ export function WordPageInk({
   title: string;
   storage?: string;
   historyScope?: string;
+  liveBase?: WordBase;
+  visible: boolean;
   snapshot: RefObject<{ ready: boolean; marks: Mark[] } | null>;
   initial?: Mark[];
   changed: () => void;
@@ -118,7 +123,17 @@ export function WordPageInk({
     mode,
     pen,
     ribbon: true,
-    word: { initial, changed, dirty, save, syncLabel, note: !!selected, historyScope },
+    word: {
+      initial,
+      changed,
+      dirty,
+      save,
+      syncLabel,
+      liveBase,
+      visible,
+      note: !!selected,
+      historyScope,
+    },
     pageHistory: changePage,
     extra: (
       <WordPageMenu
@@ -177,7 +192,8 @@ export function WordPageInk({
     document.addEventListener('keydown', shortcut, true);
     return () => document.removeEventListener('keydown', shortcut, true);
   }, [active, canvas, mode, pen, value, undoStroke, redoStroke]);
-  const showSheets = !!mode || value.marks.length > 0 || Object.keys(papers).length > 0;
+  const showSheets =
+    !!value.liveInk || !!mode || value.marks.length > 0 || Object.keys(papers).length > 0;
   const [sheets, setSheets] = useState<Sheet[]>([]);
   useLayoutEffect(() => {
     if (!canvas.current || !showSheets) return;

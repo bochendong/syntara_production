@@ -375,6 +375,7 @@ export async function readWorkspaceFiles(db: PrismaClient, userId: string, param
         .filter(
           (row) =>
             row.bucket !== 'handoutDirectory' &&
+            row.bucket !== 'wordInk' &&
             !(row.bucket === 'file' && row.id.startsWith('handout:')) &&
             canRead(row),
         )
@@ -447,7 +448,7 @@ const inkPage = z.object({ id: z.string().uuid(), source: time.positive() });
 const inkAddress = scope.extend({
   id: identifier,
   version: time,
-  audience: z.enum(['teacher', 'student', 'preview']),
+  audience: z.enum(['teacher', 'student', 'preview', 'word']),
 });
 const inkCommand = inkAddress
   .extend({
@@ -462,7 +463,25 @@ const inkCommand = inkAddress
 async function inkLocation(db: PrismaClient, userId: string, input: z.infer<typeof inkAddress>) {
   const { courseId, id, version, audience } = input;
   const manager = await access(db, userId, input);
-  if (courseId === generalChat || (!manager && audience !== 'student')) forbidden();
+  if (courseId === generalChat) forbidden();
+  if (audience === 'word') {
+    // Ordinary Word files are personal. A matching name or course role never
+    // grants a subscription to another owner's document.
+    const file = await db.nativeWorkspaceFile.findUnique({
+      where: { ...identity({ ...input, bucket: 'file' }), deleted: false },
+      select: { metadata: true },
+    });
+    if (!file) forbidden();
+    const info = metadata.file.safeParse(file.metadata);
+    if (!info.success || (info.data.kind ?? 'doc') !== 'doc') forbidden();
+    if (info.data.savedAt !== version) conflict();
+    const bucket = 'wordInk';
+    const key = createHash('sha256')
+      .update(JSON.stringify([courseId, userId, bucket, id, version]))
+      .digest('hex');
+    return { key, ownerId: userId, courseId, bucket, id };
+  }
+  if (!manager && audience !== 'student') forbidden();
   const sheet = await db.nativeWorkspaceFile.findUnique({
     where: { ...identity({ ...input, bucket: 'handout' }), deleted: false },
     select: { bucket: true, metadata: true },
@@ -528,6 +547,12 @@ async function syncLessonInk(db: PrismaClient, userId: string, raw: unknown) {
   const input = parsed.data;
   const { expectedRevision, version, audience } = input;
   const where = await inkLocation(db, userId, input);
+  if (
+    audience === 'word' &&
+    (input.notes ||
+      input.add.some((mark) => !/^word:[1-9]\d*$/.test(mark.anchor) || mark.frame !== undefined))
+  )
+    invalid();
   const changing = !!(input.add.length || input.remove.length || input.notes);
   const current = await db.nativeWorkspaceFile.findUnique({ where, select: { revision: true } });
   const revision = current?.revision ?? 0;
@@ -539,9 +564,11 @@ async function syncLessonInk(db: PrismaClient, userId: string, raw: unknown) {
       select: { data: true },
     }));
   if (current && !row?.data) conflict();
-  const snapshot: { marks: z.infer<typeof inkMark>[]; notes: z.infer<typeof inkPage>[] } = row?.data
-    ? JSON.parse(Buffer.from(row.data).toString('utf8'))
-    : { marks: [], notes: [] };
+  const snapshot: {
+    marks: z.infer<typeof inkMark>[];
+    notes: z.infer<typeof inkPage>[];
+    removed?: string[];
+  } = row?.data ? JSON.parse(Buffer.from(row.data).toString('utf8')) : { marks: [], notes: [] };
   // Stale clients rebase their pending changes before sending them again.
   if (revision !== expectedRevision) return { revision, snapshot };
   const marks = new Map(snapshot.marks.map((m) => [m.id, m]));
@@ -550,7 +577,21 @@ async function syncLessonInk(db: PrismaClient, userId: string, raw: unknown) {
   const notes = input.notes ?? snapshot.notes;
   const ids = new Set(notes.map((n) => n.id));
   if (ids.size !== notes.length || snapshot.notes.some((n) => !ids.has(n.id))) invalid();
-  const data = Buffer.from(JSON.stringify({ marks: [...marks.values()], notes }));
+  // Word already contains the original shapes. Keep erasures of those shapes
+  // in the overlay so a newly opened copy does not bring them back.
+  const removed = audience === 'word' ? new Set(snapshot.removed) : undefined;
+  if (removed) {
+    for (const id of input.remove) removed.add(id);
+    for (const mark of input.add) removed.delete(mark.id);
+    if (removed.size > 50000) invalid();
+  }
+  const data = Buffer.from(
+    JSON.stringify({
+      marks: [...marks.values()],
+      notes,
+      removed: removed ? [...removed] : undefined,
+    }),
+  );
   if (data.length > maxBytes || marks.size > 50000)
     throw new WorkspaceApiError(413, '个人批注容量已满。');
   const values = {

@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { liveQuery } from 'dexie';
+import { wordChannel, type WordBase } from '../data/word-ink-sync';
 import { LiveInk } from '../data/lesson-ink-live';
 import { inkDB as db, inkMarks as table, watchLessonInk } from '../data/lesson-ink-sync';
 import {
@@ -93,6 +94,8 @@ export function usePaperInk(
     ribbon?: boolean;
     word?: {
       initial?: Mark[];
+      liveBase?: WordBase;
+      visible?: boolean;
       changed: () => void;
       dirty: boolean;
       save: () => void;
@@ -117,6 +120,22 @@ export function usePaperInk(
   const [ready, enable] = useState(!scope || !!initial);
   const [cloud, setCloud] = useState('');
   const syncInk = control?.syncInk;
+  const base = word?.liveBase;
+  const channel = useMemo(() => base && wordChannel(base), [base]);
+  const [connection, setConnection] = useState('');
+  const [received, setReceived] = useState<WordBase>();
+  const remoteInk = !!base && received === base;
+  const connected = !!word?.visible && ready && !!channel;
+  useEffect(() => {
+    if (!connected || !channel) return;
+    return channel.watch(({ remove, add }) => {
+      const gone = new Set([...remove, ...add.map((m) => m.id)]);
+      set((prev) =>
+        [...prev.filter((m) => !gone.has(m.id)), ...add].sort((a, b) => a.created - b.created),
+      );
+      setReceived(base);
+    }, setConnection);
+  }, [channel, connected, base]);
   const liveInk = useMemo(
     () => (scope && syncInk && !documentInk ? new LiveInk() : undefined),
     [scope, syncInk, documentInk],
@@ -193,7 +212,10 @@ export function usePaperInk(
   function apply({ remove, add }: InkEdit) {
     set((prev) => editMarks(prev, { remove, add }));
     const inDocument = (mark: Mark) => !!word && !mark.anchor.startsWith('note:');
-    if (word && [...remove, ...add].some(inDocument)) word.changed();
+    if (word && [...remove, ...add].some(inDocument)) {
+      channel?.edit({ remove, add });
+      word.changed();
+    }
     const gone = remove.filter((mark) => !inDocument(mark)).map((mark) => mark.id);
     const fresh = add.filter((mark) => !inDocument(mark));
     if (!scope || (!gone.length && !fresh.length)) return;
@@ -288,17 +310,23 @@ export function usePaperInk(
             }
           >
             {word && !word.note && ready && !state.includes('无法')
-              ? word.dirty
-                ? '文档待保存'
-                : (word.syncLabel ?? '随文档保存')
+              ? connected && connection
+                ? connection === '实时同步中' && (word.dirty || remoteInk)
+                  ? '实时 · 待保存'
+                  : connection
+                : word.dirty || remoteInk
+                  ? '文档待保存'
+                  : (word.syncLabel ?? '随文档保存')
               : inkStatus}
           </small>
           {word && !word.note && (
             <button
               type="button"
               aria-label="保存正文和笔迹"
-              title={word.dirty ? '保存正文和笔迹' : (word.syncLabel ?? '保存正文和笔迹')}
-              disabled={!ready || !word.dirty}
+              title={
+                word.dirty || remoteInk ? '保存正文和笔迹' : (word.syncLabel ?? '保存正文和笔迹')
+              }
+              disabled={!ready || (!word.dirty && !remoteInk)}
               onClick={word.save}
             >
               <Save />
@@ -403,7 +431,7 @@ export function usePaperInk(
   );
   return {
     value: {
-      liveInk,
+      liveInk: connected ? channel?.live : liveInk,
       ready,
       mode,
       settings,

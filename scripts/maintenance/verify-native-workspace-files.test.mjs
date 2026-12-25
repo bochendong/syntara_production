@@ -979,3 +979,70 @@ test('live ink streams a private in-progress stroke and only commits a successfu
   assert.equal((await preview.reader.read()).done, true);
   assert.equal((await desktop.reader.read()).done, true);
 });
+
+test('ordinary Word ink shares a preview and erasures without overwriting the underlying docx', async (t) => {
+  const { db, write, read } = fixture();
+  await write('alice', note);
+  const saved = await read('alice', file);
+  const addr = {
+    action: 'watchLessonInk',
+    accountId: 'alice',
+    courseId: 'course',
+    id: file.id,
+    version: metadata.savedAt,
+    audience: 'word',
+  };
+  const ctl = new AbortController();
+  t.after(() => ctl.abort());
+  const connect = async () => {
+    const res = await watchWorkspaceInk(db, 'alice', addr, ctl.signal);
+    const reader = res.body.getReader();
+    const next = async () =>
+      JSON.parse(new TextDecoder().decode((await reader.read()).value).slice(6));
+    const { session } = await next();
+    await next();
+    return { session, next };
+  };
+  const a = await connect(),
+    b = await connect();
+  assert.deepEqual(await a.next(), { peers: 1 });
+  const mark = { ...stroke, anchor: 'word:1', page: 1 };
+  previewWorkspaceInk('alice', { action: 'previewLessonInk', session: a.session, mark });
+  assert.deepEqual(await b.next(), { mark });
+  const cmd = { ...addr, action: 'syncLessonInk', add: [], remove: [] };
+  const original = '00000001-0000-4000-8000-000000000001';
+  assert.deepEqual(
+    await write('alice', { ...cmd, session: a.session, add: [mark], remove: [original] }),
+    { revision: 1 },
+  );
+  assert.deepEqual(await b.next(), { revision: 1, change: { add: [mark], remove: [original] } });
+  const local = { ...mark, id: crypto.randomUUID() };
+  const stale = await write('alice', { ...cmd, add: [local] });
+  assert.deepEqual(stale.snapshot, { marks: [mark], notes: [], removed: [original] });
+  await write('alice', { ...cmd, expectedRevision: 1, add: [local] });
+  assert.deepEqual((await write('alice', cmd)).snapshot.marks, [mark, local]);
+  await write('alice', {
+    ...cmd,
+    expectedRevision: 2,
+    remove: [local.id],
+    add: [{ ...mark, id: original }],
+  });
+  assert.deepEqual((await write('alice', cmd)).snapshot.removed, [local.id]);
+  assert.deepEqual(await read('alice', file), saved);
+  assert.deepEqual(
+    (await read('alice')).items.map((r) => r.bucket),
+    ['file'],
+  );
+  await rejected(write('alice', { ...cmd, add: [stroke] }), 400);
+  await rejected(write('bob', { ...cmd, accountId: 'bob' }), 403);
+  await rejected(write('alice', { ...cmd, courseId: 'second' }), 403);
+  await rejected(
+    watchWorkspaceInk(db, 'teacher', { ...addr, accountId: 'teacher' }, ctl.signal),
+    403,
+  );
+  await write('bob', note);
+  assert.deepEqual(await write('bob', { ...cmd, accountId: 'bob' }), { revision: 0 });
+  await write('alice', { ...note, metadata: { ...metadata, savedAt: 43 }, expectedRevision: 1 });
+  await rejected(write('alice', cmd), 409);
+  assert.deepEqual(await write('alice', { ...cmd, version: 43 }), { revision: 0 });
+});

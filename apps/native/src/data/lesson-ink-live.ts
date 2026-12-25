@@ -18,6 +18,8 @@ type Message = {
 // A preview must never enter local history, erasing or the upload queue.
 export class LiveInk {
   send?: (mark: Mark) => void;
+  encode?: (mark: Mark) => Mark | undefined;
+  decode?: (mark: RemoteMark) => Mark;
   listeners = new Set<(mark?: Mark) => void>();
   receive(mark?: Mark) {
     for (const listener of this.listeners) listener(mark);
@@ -60,7 +62,8 @@ export function connectInk(
     // Send the latest path at most every 65 ms, with just one request in flight.
     // A slow connection drops intermediate samples, never the saved stroke.
     function queue(mark: Mark) {
-      latest = mark;
+      latest = live.encode ? live.encode(mark) : mark;
+      if (!latest) return;
       if (!busy && outgoing === undefined)
         outgoing = window.setTimeout(flush, Math.max(0, next - performance.now()));
     }
@@ -101,7 +104,8 @@ export function connectInk(
         controller.abort();
       } finally {
         busy = false;
-        if (latest && !signal.aborted) queue(latest);
+        if (latest && !signal.aborted)
+          outgoing = window.setTimeout(flush, Math.max(0, next - performance.now()));
       }
     }
 
@@ -137,7 +141,7 @@ export function connectInk(
             live.send = event.peers > 0 ? queue : undefined;
             presence(event.peers);
           } else if (event.mark) {
-            live.receive({ ...event.mark, scope });
+            live.receive(live.decode ? live.decode(event.mark) : { ...event.mark, scope });
           } else if (event.revision) {
             await refresh(event.revision, event.change);
           }

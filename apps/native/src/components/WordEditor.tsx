@@ -51,6 +51,7 @@ import { archiveWordInk } from './PaperInk';
 import { embedInk, unpackInk, pageMarks } from './word-docx-ink';
 import { paperPages, type WordPaper } from './word-paper';
 import { wordInkAnchors } from './word-ink-pages';
+import type { WordBase } from '../data/word-ink-sync';
 import { WordPageInk } from './WordPageInk';
 import { readingKey, type Pen, type Mark } from '../data/paper-ink';
 import LessonReader, { printPaper } from './LessonReader';
@@ -421,6 +422,23 @@ export function DocumentEditor(
   const [inkHistory, setInkHistory] = useState<string>();
   const inkVersion = file?.lastModified;
   const [savedTime, setSavedTime] = useState(inkVersion);
+  const [savedInk, setSavedInk] = useState<Pick<WordBase, 'embedded' | 'anchors'>>();
+  const liveWorkspace =
+    editableInk && !workspace?.newHandout && syncLabel ? workspace?.wordScope : undefined;
+  const liveId = workspace?.id;
+  const wordBase = useMemo<WordBase | undefined>(
+    () =>
+      liveWorkspace && liveId && savedTime !== undefined
+        ? {
+            workspace: liveWorkspace,
+            id: liveId,
+            version: savedTime,
+            embedded: savedInk?.embedded ?? copy?.marks,
+            anchors: savedInk?.anchors,
+          }
+        : undefined,
+    [liveWorkspace, liveId, savedTime, savedInk, copy?.marks],
+  );
   const workspaceTime = workspace?.workspaceTime;
   const outdated =
     editableInk &&
@@ -760,6 +778,10 @@ export function DocumentEditor(
           }
           return;
         }
+        // A peer can finish a stroke while SuperDoc is exporting. Don't
+        // advance the document version with a stale overlay.
+        if (wordBase && currentInk !== inkSnapshot.current?.marks)
+          throw Error('笔迹已更新，请重新保存。');
         const savedAt = await saveWorkspaceFile(
           wordScope,
           id,
@@ -776,7 +798,10 @@ export function DocumentEditor(
           editableInk && workspaceTime !== undefined ? savedTime : undefined,
         );
         if (!editor.current) return;
-        if (editableInk) setSavedTime(savedAt);
+        if (editableInk) {
+          setSavedInk({ embedded: strokes, anchors });
+          setSavedTime(savedAt);
+        }
         let inkCopyFailed = false;
         if (editableInk) {
           const scope = readingKey(wordScope, id, savedAt, 'teacher');
@@ -973,6 +998,8 @@ export function DocumentEditor(
             instance && (
               <WordPageInk
                 snapshot={inkSnapshot}
+                liveBase={wordBase}
+                visible={workspace?.visible !== false && !outdated}
                 initial={copy?.marks}
                 dirty={!!dirty}
                 syncLabel={outdated ? '文档已更新' : syncLabel}
