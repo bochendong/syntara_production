@@ -235,3 +235,98 @@ test('mixed Word questions map slots across runs and cells, excluding code and a
   assert.throws(() => choiceRanges(nodes.slice(1), mixed, true, codes));
   assert.deepEqual(choiceRanges(nodes.slice(3), [fill], true), []);
 });
+
+test('Word execution skips all question examples for single, range and all commands', async () => {
+  const { splitWordCode, executionQueue, exampleSource } = await jiti.import(
+    '../../apps/native/src/data/word-code.ts',
+  );
+  const questions = [
+    { ...q, after: 'end' },
+    {
+      kind: 'fill',
+      stem: 'fill',
+      after: 'after-fill',
+      fields: [{ id: '1', points: 1 }],
+      points: 1,
+    },
+    {
+      kind: 'table',
+      stem: 'grid',
+      after: 'after-grid',
+      fields: [{ id: '1', points: 1 }],
+      points: 1,
+    },
+    second,
+  ];
+  const order = [
+    'intro',
+    'p',
+    'stem-example',
+    'a',
+    'option-example',
+    'b',
+    'last-example',
+    'end',
+    'middle',
+    'fill',
+    'blank-example',
+    'after-fill',
+    'grid',
+    'grid-example',
+    'after-grid',
+    'next',
+    'legacy-example',
+    'c',
+    'd',
+    'tail',
+  ];
+  const cell = (id) => ({
+    id,
+    code: 'print("' + id + '")',
+    count: 1,
+    output: 'old result',
+    error: false,
+    collapsed: true,
+    lines: true,
+    size: 16,
+    wrap: true,
+  });
+  const samples = [
+    'stem-example',
+    'option-example',
+    'last-example',
+    'blank-example',
+    'grid-example',
+    'legacy-example',
+  ];
+  const cells = ['tail', ...samples, 'middle', 'detached', 'intro'].map(cell);
+  const { body, examples } = splitWordCode(order, questions, cells);
+  assert.deepEqual([...examples], samples);
+  assert.deepEqual(executionQueue(body), ['intro', 'middle', 'tail'].map(cell));
+  assert.deepEqual(executionQueue(body, 'middle', 'before'), ['intro', 'middle'].map(cell));
+  assert.deepEqual(executionQueue(body, 'middle', 'after'), ['middle', 'tail'].map(cell));
+  assert.deepEqual(executionQueue(body, 'middle'), [cell('middle')]);
+  for (const id of samples) {
+    for (const direction of [undefined, 'before', 'after'])
+      assert.deepEqual(executionQueue(body, id, direction), []);
+    assert.deepEqual(exampleSource(cell(id)), {
+      id,
+      code: cell(id).code,
+      lines: true,
+      size: 16,
+      wrap: true,
+    });
+  }
+  // Removing a question frame restores normal body behavior. A partial deletion
+  // must never silently turn a question example into runnable code.
+  assert.ok(
+    splitWordCode(order, questions.slice(1), cells).body.some((c) => c.id === 'option-example'),
+  );
+  assert.throws(() =>
+    splitWordCode(
+      order.filter((id) => id !== 'end'),
+      questions,
+      cells,
+    ),
+  );
+});

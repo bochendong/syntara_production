@@ -1,5 +1,6 @@
 import { PythonTools, PythonCell } from './WordPython';
 import WordRibbonStrip from './WordRibbonStrip';
+import type { WordCell } from '../../../../lib/teaching-activity';
 import { useWordPython, type Notebook } from './useWordPython';
 import { isFill, fieldPattern } from '../../../../lib/word-question';
 import ChoiceAnswer, { type Grade } from './ChoiceAnswer';
@@ -14,7 +15,15 @@ import {
   Maximize,
   Minimize,
 } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type ComponentProps,
+  type RefObject,
+} from 'react';
 import { renderAsync } from 'docx-preview';
 import { bindWordZoom } from './word-zoom';
 import { useNotePages } from './NotePages';
@@ -96,15 +105,22 @@ async function renderPaper(lesson: Lesson) {
     bottom = size('pgMar', 'bottom', 100);
   if (width - left - right < 240 || height - top - bottom < 300 || width > 3000 || height > 4000)
     throw Error('请查看原稿版面。');
-  const codes = new Set(lesson.book.cells?.map((c) => c.id));
+  const cellsById = new Map(lesson.book.cells?.map((c) => [c.id, c]));
+  const codes = new Set(cellsById.keys());
   const ranges = choiceRanges(
     nodes,
     [...(lesson.book.choices ?? []), ...(lesson.book.fills ?? [])],
     false,
     codes,
   );
-  const blocks: { row: HTMLElement; page: boolean; keep: boolean; index: number; id: string }[] =
-    [];
+  const blocks: {
+    row: HTMLElement;
+    page: boolean;
+    keep: boolean;
+    index: number;
+    id: string;
+    code?: WordCell;
+  }[] = [];
   for (let i = 0; i < rows.length; i++) {
     const p = nodes[i],
       pr = child(p, 'pPr');
@@ -187,7 +203,8 @@ async function renderPaper(lesson: Lesson) {
       if (cells.length === rendered.length)
         cells.forEach((cell, j) => typesetParagraph(cell, rendered[j]));
     }
-    blocks.push({ row, page, keep, index: i, id: paragraphKey(p) });
+    const id = paragraphKey(p);
+    blocks.push({ row, page, keep, index: i, id, code: cellsById.get(id) });
   }
   const covered = new Set<number>();
   const groups = new Map(
@@ -211,10 +228,10 @@ async function renderPaper(lesson: Lesson) {
           options: optionStarts.map((at, j) => {
             const parts = blocks.slice(at, optionStarts[j + 1] ?? end);
             const first = parts[0];
-            // A leading table has an empty paragraph for its stable Word ID.
-            // Put the answer control on the table itself in the reader.
+            // The first paragraph can be just the option's stable Word ID.
+            // Keep its answer control next to the first visible table or code.
             if (
-              parts[1]?.row.localName === 'table' &&
+              (parts[1]?.row.localName === 'table' || parts[1]?.code) &&
               !first.page &&
               !first.row.textContent?.trim() &&
               !first.row.querySelector('img, math, .katex, br')
@@ -226,7 +243,13 @@ async function renderPaper(lesson: Lesson) {
       ];
     }),
   );
+  // Question code is deliberately never part of the student's notebook:
+  // a previously cached edit cannot replace the example or enter a batch run.
+  const runnable = blocks.flatMap((b) =>
+    b.code && !covered.has(b.index) && !groups.has(b.id) ? [b.code] : [],
+  );
   return {
+    runnable,
     blocks,
     groups,
     covered,
@@ -471,8 +494,7 @@ function Pages({
         )}
       {p.blocks.map(({ row, page: breakBefore, keep, index, id }) => {
         const choice = p.groups.get(id);
-        if (choice && answers)
-          return <ChoiceAnswer notebook={notebook} key={choice.q.stem} {...choice} {...answers} />;
+        if (choice && answers) return <ChoiceAnswer key={choice.q.stem} {...choice} {...answers} />;
         if (answers && p.covered.has(index)) return null;
         const cell = notebook.cells.find((c) => c.id === id);
         return (
@@ -501,6 +523,31 @@ function Pages({
     </div>
   );
 }
+function ReaderPages({
+  storage,
+  scroll,
+  ...props
+}: Omit<ComponentProps<typeof Pages>, 'notebook'> & {
+  storage?: string;
+  scroll: RefObject<HTMLDivElement | null>;
+}) {
+  const notebook = useWordPython(props.paper.runnable, undefined, storage);
+  return (
+    <>
+      {notebook.active && (
+        <div className="word-ribbon">
+          <WordRibbonStrip tab="代码">
+            <PythonTools book={notebook} />
+          </WordRibbonStrip>
+        </div>
+      )}
+      <div className="wl-scroll" ref={scroll}>
+        <Pages notebook={notebook} {...props} />
+      </div>
+    </>
+  );
+}
+
 export default function LessonReader({
   lesson,
   storage,
@@ -516,7 +563,6 @@ export default function LessonReader({
   fallback: ReactNode;
 }) {
   const scroll = useRef<HTMLDivElement>(null);
-  const notebook = useWordPython(lesson.book.cells, undefined, storage);
   const extra = useNotePages(storage, scroll, control.pen);
   const ink = usePaperInk(lesson.file.name, storage, { ...control, extra: extra.button });
   const [excerpt, setExcerpt] = useState('');
@@ -583,27 +629,21 @@ export default function LessonReader({
     );
   return (
     <div className="wl-reader" data-focus={focus || undefined}>
-      {notebook.active && (
-        <div className="word-ribbon">
-          <WordRibbonStrip tab="代码">
-            <PythonTools book={notebook} />
-          </WordRibbonStrip>
-        </div>
-      )}
       <PaperInk.Provider value={ink.value}>
-        <div className="wl-scroll" ref={scroll}>
-          {paper ? (
-            <Pages
-              notebook={notebook}
-              {...controls}
-              notes={extra.notes}
-              paper={paper}
-              lesson={lesson}
-            />
-          ) : (
+        {paper ? (
+          <ReaderPages
+            {...controls}
+            notes={extra.notes}
+            paper={paper}
+            lesson={lesson}
+            storage={storage}
+            scroll={scroll}
+          />
+        ) : (
+          <div className="wl-scroll" ref={scroll}>
             <WordPending />
-          )}
-        </div>
+          </div>
+        )}
       </PaperInk.Provider>
       {ink.options}
       <div className="wl-status">

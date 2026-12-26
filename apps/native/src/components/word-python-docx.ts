@@ -1,4 +1,6 @@
-import type { WordCell } from '../../../../lib/teaching-activity';
+import type { WordQuestion } from '../../../../lib/word-question';
+import { exampleSource, splitWordCode } from '../data/word-code';
+import type { ActivityBook, WordCell } from '../../../../lib/teaching-activity';
 import { paragraphKey } from '../data/choice-rows';
 import { property, props, openWord } from '../data/handout-template';
 import { finishPaper } from '../data/teaching-paper';
@@ -50,16 +52,45 @@ export function preparePython(xml: string, cells?: WordCell[]) {
   }
   return new XMLSerializer().serializeToString(doc);
 }
-export async function savePython(file: File, cells: WordCell[]) {
+// Normalize legacy files in memory before preview, print or download. Never
+// rewrite the stored original merely by opening it.
+export async function withoutQuestionOutputs(file: File, book: ActivityBook) {
+  const questions = [...(book.choices ?? []), ...(book.fills ?? [])];
+  const cells = book.cells;
+  if (!questions.length || !cells?.some((c) => c.output || c.count || c.error || c.collapsed))
+    return { file, book };
   const paper = await openWord(file);
+  const nodes = [...paper.body.children];
+  const ids = nodes.map(paragraphKey);
+  const { examples } = splitWordCode(ids, questions, cells);
+  if (!examples.size) return { file, book };
+  let changed = false;
+  const clean = cells.map((cell) => {
+    if (!examples.has(cell.id)) return cell;
+    const source = exampleSource(cell);
+    if (cell.output && !cell.collapsed) {
+      write(nodes[ids.indexOf(cell.id)], source, false);
+      changed = true;
+    }
+    return source;
+  });
+  return { file: changed ? await finishPaper(paper, file) : file, book: { ...book, cells: clean } };
+}
+
+export async function savePython(file: File, cells: WordCell[], questions: WordQuestion[]) {
+  const paper = await openWord(file);
+  const { examples } = splitWordCode([...paper.body.children].map(paragraphKey), questions, cells);
   const kept: WordCell[] = [];
+  const seen = new Set<string>();
   for (const p of paper.body.children) {
     const cell = cells.find((c) => c.id === paragraphKey(p));
     if (!cell) continue;
-    if (kept.includes(cell) || p.textContent?.trim() !== 'Python')
+    if (seen.has(cell.id) || p.textContent?.trim() !== 'Python')
       throw Error('代码块所在段落已变化，请撤销正文修改后再保存。');
-    kept.push(cell);
-    write(p, cell, false);
+    seen.add(cell.id);
+    const saved = examples.has(cell.id) ? exampleSource(cell) : cell;
+    kept.push(saved);
+    write(p, saved, false);
   }
   return { file: await finishPaper(paper, file), cells: kept.length ? kept : undefined };
 }

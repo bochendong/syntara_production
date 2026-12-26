@@ -1,4 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
+import { executionQueue, splitWordCode } from '../data/word-code';
+import type { WordQuestion } from '../../../../lib/word-question';
+import { useState, useRef, useEffect, useEffectEvent } from 'react';
 import type { WordCell } from '../../../../lib/teaching-activity';
 import type { SuperDocInstance } from '@superdoc/react';
 import { cellGroup } from './word-table';
@@ -15,6 +17,7 @@ export function useWordPython(
   initial: WordCell[] = [],
   teacher?: {
     instance: SuperDocInstance | null;
+    questions: WordQuestion[];
     changed: () => void;
     notice: (s: string) => void;
   },
@@ -110,7 +113,7 @@ export function useWordPython(
     window.clearTimeout(timer.current);
     running(undefined);
   }
-  function run(queue: WordCell[]) {
+  function execute(queue: WordCell[]) {
     if (executing.current || !queue.length) return;
     const w = (worker.current ??= new Worker(
       new URL('../data/word-python.worker.ts', import.meta.url),
@@ -164,6 +167,43 @@ export function useWordPython(
   }
   const instance = teacher?.instance;
   const doc = instance?.activeEditor?.doc;
+  const questions = teacher?.questions;
+  const [examples, setExamples] = useState(
+    () => new Set<string>(questions?.length ? initial.map((c) => c.id) : []),
+  );
+  // Recheck positions on structural edits (including undo and moves). Never
+  // expose run controls for an ambiguous question while it is being repaired.
+  const [revision, refresh] = useState(0);
+  const readLayout = useEffectEvent(async () => {
+    if (!questions?.length || !cells.length) return new Set<string>();
+    if (!doc) return new Set(cells.map((c) => c.id));
+    try {
+      const { blocks } = await doc.extract({});
+      return splitWordCode(
+        blocks.map((b) => b.nodeId),
+        questions,
+        cells,
+      ).examples;
+    } catch {
+      return new Set(cells.map((c) => c.id));
+    }
+  });
+  useEffect(() => {
+    if (!questions || !cells.length) return;
+    let live = true;
+    const handle = window.setTimeout(() => {
+      void readLayout().then((ids) => {
+        if (live)
+          setExamples((old) =>
+            old.size === ids.size && [...old].every((id) => ids.has(id)) ? old : ids,
+          );
+      });
+    }, 80);
+    return () => {
+      live = false;
+      window.clearTimeout(handle);
+    };
+  }, [doc, questions, cells.length, revision]);
   async function add(before?: string) {
     if (!instance || !doc) return;
     if (cells.length >= 100) return teacher?.notice('每份讲义最多支持 100 个代码块。');
@@ -196,6 +236,7 @@ export function useWordPython(
           );
         return cell;
       });
+      if (before) setExamples((ids) => new Set(ids).add(added.id));
       set((rows) => [...rows, added]);
       focus(added.id);
       teacher?.changed();
@@ -217,17 +258,19 @@ export function useWordPython(
   }
   async function runRange(id?: string, direction?: 'before' | 'after') {
     try {
-      let ordered = cells;
-      if (doc) {
-        const ids = (await doc.extract({})).blocks.map((b) => b.nodeId);
-        ordered = cells
-          .filter((c) => ids.includes(c.id))
-          .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+      // Resolve the live document again for every command, independently of
+      // the toolbar state. The student notebook receives only body cells.
+      let body = cells;
+      if (teacher) {
+        if (!doc) return;
+        const { blocks } = await doc.extract({});
+        body = splitWordCode(
+          blocks.map((b) => b.nodeId),
+          teacher.questions,
+          cells,
+        ).body;
       }
-      if (!id) return run(ordered);
-      const index = ordered.findIndex((c) => c.id === id);
-      if (index < 0) return;
-      run(direction === 'before' ? ordered.slice(0, index + 1) : ordered.slice(index));
+      execute(executionQueue(body, id, direction));
     } catch {
       teacher?.notice('无法读取代码块顺序，请重试。');
     }
@@ -248,7 +291,10 @@ export function useWordPython(
     busy,
     patch,
     stop,
-    run,
+    examples,
+    refresh: () => {
+      if (cells.length && questions?.length) refresh((v) => v + 1);
+    },
     add,
     remove: teacher ? remove : undefined,
     instance,

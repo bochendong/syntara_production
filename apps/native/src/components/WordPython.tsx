@@ -14,12 +14,27 @@ import {
 } from 'lucide-react';
 import type { WordCell } from '../../../../lib/teaching-activity';
 import { pythonBackspaceStart } from './problem-bank/python-editor-indentation';
-import { CodeAnswerEditor } from './problem-bank/code-answer-editor';
+import { CodeAnswerEditor, highlightPython } from './problem-bank/code-answer-editor';
 import { block, codeFontSize, height, sourceHeight, type Notebook } from './useWordPython';
 import './word-python.css';
+export function QuestionCode({ cell }: { cell: WordCell }) {
+  return (
+    <pre
+      className="wp-example code-answer-highlight"
+      data-wrap={!!cell.wrap}
+      data-lines={!!cell.lines}
+      aria-label="Python 代码"
+      style={{ '--wp-font': codeFontSize(cell) + 'px' } as CSSProperties}
+    >
+      <code>{highlightPython(cell.code)}</code>
+    </pre>
+  );
+}
+
 export function PythonTools({ book: b }: { book: Notebook }) {
   const c = b.current;
   if (!c) return null;
+  const example = b.examples.has(c.id);
   function command(
     label: string,
     Icon: LucideIcon,
@@ -79,26 +94,30 @@ export function PythonTools({ book: b }: { book: Notebook }) {
           </label>
         </div>
       </div>
-      <div className="wr-commands">
-        {command('运行', Play, () => b.run([c]), !!b.busy)}
-        {command('停止', Square, b.stop, !b.busy)}
-        {command('全部运行', ListVideo, b.runAll, !!b.busy)}
-        {command('重启', RotateCcw, b.stop)}
-      </div>
-      <div className="wr-commands">
-        {command(
-          c.collapsed ? '展开输出' : '折叠输出',
-          ChevronsDownUp,
-          () => b.patch(c.id, { collapsed: !c.collapsed }),
-          !c.output,
-        )}
-        {command(
-          '清除输出',
-          Eraser,
-          () => b.patch(c.id, { output: undefined, count: undefined, error: false }),
-          !c.count,
-        )}
-      </div>
+      {!example && (
+        <>
+          <div className="wr-commands">
+            {command('运行', Play, () => b.runRange(c.id), !!b.busy)}
+            {command('停止', Square, b.stop, !b.busy)}
+            {command('全部运行', ListVideo, b.runAll, !!b.busy)}
+            {command('重启', RotateCcw, b.stop)}
+          </div>
+          <div className="wr-commands">
+            {command(
+              c.collapsed ? '展开输出' : '折叠输出',
+              ChevronsDownUp,
+              () => b.patch(c.id, { collapsed: !c.collapsed }),
+              !c.output,
+            )}
+            {command(
+              '清除输出',
+              Eraser,
+              () => b.patch(c.id, { output: undefined, count: undefined, error: false }),
+              !c.count,
+            )}
+          </div>
+        </>
+      )}
       <div className="wr-commands">
         {command('行号', ListOrdered, () => b.patch(c.id, { lines: !c.lines }), false, !!c.lines)}
         {command('自动换行', WrapText, () => b.patch(c.id, { wrap: !c.wrap }), false, !!c.wrap)}
@@ -115,6 +134,7 @@ export function PythonCell({ book: b, cell: c }: { book: Notebook; cell: WordCel
   const ref = useRef<HTMLDivElement>(null);
   const active = b.current?.id === c.id;
   const busy = b.busy === c.id;
+  const example = b.examples.has(c.id);
   useEffect(() => {
     const root = ref.current!;
     const input = root.querySelector('textarea')!;
@@ -152,40 +172,42 @@ export function PythonCell({ book: b, cell: c }: { book: Notebook; cell: WordCel
       onKeyUp={() => b.focus(c.id)}
     >
       <div className="wp-source" style={{ height: sourceHeight(c) }}>
-        <div className="wp-actions">
-          <button
-            type="button"
-            className="wp-play"
-            aria-label={busy ? '停止代码' : '运行代码'}
-            title={busy ? '停止并重置运行环境' : '运行代码'}
-            disabled={!!b.busy && !busy}
-            onClick={() => (busy ? b.stop() : b.run([c]))}
-          >
-            {busy ? <Square size={15} /> : <Play size={17} strokeWidth={1.65} />}
-          </button>
-          <label className="wp-options" title="运行选项">
-            <ChevronDown size={15} strokeWidth={1.7} />
-            <select
-              aria-label="运行选项"
-              disabled={!!b.busy}
-              value=""
-              onChange={(e) => {
-                const choice = e.target.value;
-                b.focus(c.id);
-                if (choice === 'all') void b.runAll();
-                else if (choice === 'before' || choice === 'after') void b.runRange(c.id, choice);
-              }}
+        {!example && (
+          <div className="wp-actions">
+            <button
+              type="button"
+              className="wp-play"
+              aria-label={busy ? '停止代码' : '运行代码'}
+              title={busy ? '停止并重置运行环境' : '运行代码'}
+              disabled={!!b.busy && !busy}
+              onClick={() => (busy ? b.stop() : b.runRange(c.id))}
             >
-              <option value="" disabled>
-                运行选项
-              </option>
-              <option value="before">从头运行到此处</option>
-              <option value="after">从此处运行到末尾</option>
-              <option value="all">全部运行</option>
-            </select>
-          </label>
-          {(busy || c.count) && <span className="wp-count">[{busy ? '*' : c.count}]</span>}
-        </div>
+              {busy ? <Square size={15} /> : <Play size={17} strokeWidth={1.65} />}
+            </button>
+            <label className="wp-options" title="运行选项">
+              <ChevronDown size={15} strokeWidth={1.7} />
+              <select
+                aria-label="运行选项"
+                disabled={!!b.busy}
+                value=""
+                onChange={(e) => {
+                  const choice = e.target.value;
+                  b.focus(c.id);
+                  if (choice === 'all') void b.runAll();
+                  else if (choice === 'before' || choice === 'after') void b.runRange(c.id, choice);
+                }}
+              >
+                <option value="" disabled>
+                  运行选项
+                </option>
+                <option value="before">从头运行到此处</option>
+                <option value="after">从此处运行到末尾</option>
+                <option value="all">全部运行</option>
+              </select>
+            </label>
+            {(busy || c.count) && <span className="wp-count">[{busy ? '*' : c.count}]</span>}
+          </div>
+        )}
         <span className="wp-language">Python</span>
         <CodeAnswerEditor
           plain
@@ -199,7 +221,8 @@ export function PythonCell({ book: b, cell: c }: { book: Notebook; cell: WordCel
           }
         />
       </div>
-      {c.output &&
+      {!example &&
+        c.output &&
         (c.collapsed ? (
           <button className="wp-expand" onClick={() => b.patch(c.id, { collapsed: false })}>
             展开输出 …
@@ -226,14 +249,15 @@ export function PythonLayer({
     if (!doc) return;
     for (const c of b.cells) {
       const old = sizes.current.get(c.id);
-      sizes.current.set(c.id, height(c));
-      if (old === undefined || old === height(c)) continue;
+      const size = b.examples.has(c.id) ? sourceHeight(c) + 24 : height(c);
+      sizes.current.set(c.id, size);
+      if ((old ?? height(c)) === size) continue;
       void doc.format.paragraph.setSpacing(
-        { target: block(c.id), line: height(c) * 15, lineRule: 'atLeast', before: 0, after: 0 },
+        { target: block(c.id), line: size * 15, lineRule: 'atLeast', before: 0, after: 0 },
         { changeMode: 'direct' },
       );
     }
-  }, [doc, b.cells]);
+  }, [doc, b.cells, b.examples]);
   useEffect(() => {
     const root = canvas.current,
       el = layer.current;

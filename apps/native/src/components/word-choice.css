@@ -379,8 +379,3 @@
 .wf-slot .wf-answer:disabled {
   opacity: 1;
 }
-.wc-answer .wp-cell {
-  padding-left: 48px;
-  pointer-events: auto;
-  cursor: auto;
-}

@@ -648,7 +648,8 @@ export function DocumentEditor(
     setChoosing(true);
   }
 
-  const notebook = useWordPython(lesson?.book.cells, {
+  const notebook = useWordPython(readOnly ? undefined : lesson?.book.cells, {
+    questions: choices,
     instance,
     changed,
     notice: setNotice,
@@ -791,7 +792,7 @@ export function DocumentEditor(
       const blob = await embedInk(clean, instance, strokes, paperPages(anchors, papers));
       if (!destination) {
         const download = notebook.cells.length
-          ? (await savePython(new File([blob], filename), notebook.cells)).file
+          ? (await savePython(new File([blob], filename), notebook.cells, choices)).file
           : blob;
         const url = URL.createObjectURL(await embedWordFonts(download));
         const a = document.createElement('a');
@@ -825,6 +826,7 @@ export function DocumentEditor(
           const saved = await savePython(
             new File([content], name, { type: content.type }),
             book.cells,
+            choices,
           );
           book.cells = saved.cells;
           content = saved.file;
@@ -1574,7 +1576,14 @@ export function DocumentEditor(
               ready.current = true;
               setInstance(superdoc);
             }}
-            onEditorUpdate={readOnly || tool ? undefined : changed}
+            onEditorUpdate={
+              readOnly || tool
+                ? undefined
+                : () => {
+                    changed();
+                    notebook.refresh();
+                  }
+            }
             onContentError={() => {
               if (!ready.current && room) {
                 setOffline(true);

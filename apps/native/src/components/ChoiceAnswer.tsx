@@ -1,13 +1,13 @@
 import { createPortal } from 'react-dom';
 import { isFill, questionType, type WordQuestion } from '../../../../lib/word-question';
-import { PythonCell } from './WordPython';
-import type { Notebook } from './useWordPython';
+import type { WordCell } from '../../../../lib/teaching-activity';
+import { QuestionCode } from './WordPython';
 import { useState } from 'react';
 import { InkRegion } from './InkRegion';
 import type { ChoiceGrade } from '../../../../lib/word-choice';
 export type Grade = (q: WordQuestion, selected: string[]) => Promise<ChoiceGrade>;
 type Block = {
-  id: string;
+  code?: WordCell;
   hosts?: { id: string; el: HTMLElement }[];
   row: HTMLElement;
   page: boolean;
@@ -22,15 +22,13 @@ function restore(key: string): Attempt {
     return { selected: [] };
   }
 }
-function Content({ row, id, notebook }: { row: HTMLElement; id: string; notebook: Notebook }) {
-  const cell = notebook.cells.find((c) => c.id === id);
-  if (cell)
+function Content({ row, code }: Pick<Block, 'row' | 'code'>) {
+  if (code)
     return (
-      <div className="wl-origin wc-code">
-        <PythonCell cell={cell} book={notebook} />
+      <div className="wl-origin">
+        <QuestionCode cell={code} />
       </div>
     );
-
   return (
     <div
       className="wl-origin"
@@ -43,7 +41,6 @@ function Content({ row, id, notebook }: { row: HTMLElement; id: string; notebook
 export default function ChoiceAnswer({
   q,
   stem,
-  notebook,
   options,
   grade,
   storage,
@@ -51,7 +48,6 @@ export default function ChoiceAnswer({
 }: {
   q: WordQuestion;
   stem: Block[];
-  notebook: Notebook;
   options: Block[][];
   grade: Grade;
   storage: string;
@@ -91,7 +87,7 @@ export default function ChoiceAnswer({
       data-question={q.stem}
       aria-label={'第 ' + index + ' 题 · ' + questionType(q)}
     >
-      {stem.map(({ row, id, hosts, index: at, page, keep }, i) => (
+      {stem.map(({ row, code, hosts, index: at, page, keep }, i) => (
         <div
           className="wl-static wc-stem"
           data-unit=""
@@ -100,7 +96,7 @@ export default function ChoiceAnswer({
           key={at}
         >
           <InkRegion legacy anchor={'p:' + at}>
-            <Content row={row} id={id} notebook={notebook} />
+            <Content row={row} code={code} />
             {isFill(q) &&
               hosts?.map(({ el, id: field }) => {
                 const slot = q.fields.findIndex((f) => f.id === field);
@@ -168,10 +164,18 @@ export default function ChoiceAnswer({
                 data-checked={checked}
                 data-locked={locked}
                 onClick={(e) => {
-                  if (!(e.target as Element).closest('[data-pen], .ink-panel, .wp-cell')) toggle();
+                  if ((e.target as Element).closest('[data-pen], .ink-panel')) return;
+                  const selection = window.getSelection();
+                  if (
+                    selection &&
+                    !selection.isCollapsed &&
+                    e.currentTarget.contains(selection.anchorNode)
+                  )
+                    return;
+                  toggle();
                 }}
               >
-                {parts.map(({ row, id: partId, index: at, page, keep }, j) => (
+                {parts.map(({ row, code, index: at, page, keep }, j) => (
                   <div
                     className="wl-static wc-part"
                     data-unit=""
@@ -183,8 +187,6 @@ export default function ChoiceAnswer({
                   >
                     <InkRegion legacy anchor={'p:' + at}>
                       {j === 0 && (
-                        // Keep interactive code editors and run buttons outside the radio's
-                        // accessibility subtree, even when the whole option is clickable.
                         <span
                           className="wc-label"
                           role={multiple ? 'checkbox' : 'radio'}
@@ -194,8 +196,7 @@ export default function ChoiceAnswer({
                             String.fromCharCode(65 + i) +
                             '. ' +
                             parts
-                              .filter((part) => !notebook.cells.some((c) => c.id === part.id))
-                              .map((part) => part.row.textContent)
+                              .map((part) => part.code?.code ?? part.row.textContent)
                               .join(' ')
                               .slice(0, 160)
                           }
@@ -211,7 +212,7 @@ export default function ChoiceAnswer({
                           {String.fromCharCode(65 + i)}.
                         </span>
                       )}
-                      <Content row={row} id={partId} notebook={notebook} />
+                      <Content row={row} code={code} />
                       {j === 0 && result && (correct || checked) && (
                         <span
                           className={correct ? 'wc-right' : 'wc-wrong'}
