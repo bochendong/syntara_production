@@ -1,5 +1,5 @@
 import ChoiceAnswer, { type Grade } from './ChoiceAnswer';
-import { paragraphKey } from '../data/choice-rows';
+import { choiceRanges, paragraphKey } from '../data/choice-rows';
 import { WordPending } from './WordOpening';
 import { ensureWordFonts } from '../data/word-fonts';
 import {
@@ -60,7 +60,7 @@ async function renderPaper(lesson: Lesson) {
     bottom = size('pgMar', 'bottom', 100);
   if (width - left - right < 240 || height - top - bottom < 300 || width > 3000 || height > 4000)
     throw Error('请查看原稿版面。');
-  const choices = new Map(lesson.book.choices?.map((q) => [q.stem, q]));
+  const ranges = choiceRanges(nodes, lesson.book.choices ?? []);
   const blocks: { row: HTMLElement; page: boolean; keep: boolean; index: number; id: string }[] =
     [];
   for (let i = 0; i < rows.length; i++) {
@@ -139,23 +139,28 @@ async function renderPaper(lesson: Lesson) {
         row.style.lineHeight = '1.95';
         row.dataset.statement = fill === 'EBF1F8' ? 'concept' : 'question';
       }
+    } else if (p.localName === 'tbl') {
+      const cells = Array.from(p.getElementsByTagNameNS(w, 'p'));
+      const rendered = row.querySelectorAll('p');
+      if (cells.length === rendered.length)
+        cells.forEach((cell, j) => typesetParagraph(cell, rendered[j]));
     }
     blocks.push({ row, page, keep, index: i, id: paragraphKey(p) });
   }
-  let number = 0;
-  const units = blocks.map((block, i) => {
-    const q = choices.get(block.id);
-    if (!q) return { ...block, choice: undefined };
-    if (!q.options.every((id, j) => blocks[i + 1 + j]?.id === id)) throw Error('题目段落不完整');
-    return {
-      ...block,
-      choice: { q, index: ++number, rows: rows.slice(i, i + q.options.length + 1) },
-    };
-  });
-  if (number !== choices.size) throw Error('讲义中的题目位置已变化。');
-  const options = new Set(lesson.book.choices?.flatMap((q) => q.options));
+  const covered = new Set<number>();
+  const groups = new Map(
+    ranges.map(({ q, start, first, end }, i) => {
+      for (let j = start + 1; j < end; j++) covered.add(j);
+      return [
+        q.stem,
+        { q, index: i + 1, stem: blocks.slice(start, first), options: blocks.slice(first, end) },
+      ];
+    }),
+  );
   return {
-    blocks: units.filter((b) => !options.has(b.id)),
+    blocks,
+    groups,
+    covered,
     width,
     height,
     left,
@@ -171,6 +176,7 @@ function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
   const space = p.height - p.top - p.bottom;
   const metrics = units.map((u) => ({
     height: u.offsetHeight,
+    choice: u.closest<HTMLElement>('[data-question]')?.dataset.question,
     keep: !!u.dataset.keep,
     page: !!u.dataset.page,
     lift: u.classList.contains('wl-plot') ? Math.max(0, p.top - 64) : 0,
@@ -381,7 +387,10 @@ function Pages({
               </div>
             ),
         )}
-      {p.blocks.map(({ row, page: breakBefore, keep, index, choice }) => {
+      {p.blocks.map(({ row, page: breakBefore, keep, index, id }) => {
+        const choice = p.groups.get(id);
+        if (choice && answers) return <ChoiceAnswer key={choice.q.stem} {...choice} {...answers} />;
+        if (answers && p.covered.has(index)) return null;
         return (
           <div
             data-unit=""
@@ -391,16 +400,12 @@ function Pages({
             className="wl-static"
           >
             <InkRegion legacy anchor={'p:' + index}>
-              {choice && answers ? (
-                <ChoiceAnswer {...choice} {...answers} />
-              ) : (
-                <div
-                  className="wl-origin"
-                  ref={(el) => {
-                    if (el && el.firstChild !== row) el.replaceChildren(row);
-                  }}
-                />
-              )}
+              <div
+                className="wl-origin"
+                ref={(el) => {
+                  if (el && el.firstChild !== row) el.replaceChildren(row);
+                }}
+              />
             </InkRegion>
           </div>
         );

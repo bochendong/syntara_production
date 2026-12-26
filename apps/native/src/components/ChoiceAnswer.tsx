@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { InkRegion } from './InkRegion';
 import type { ChoiceGrade, WordChoice } from '../../../../lib/word-choice';
 export type Grade = (q: WordChoice, selected: string[]) => Promise<ChoiceGrade>;
+type Block = { row: HTMLElement; page: boolean; index: number; keep: boolean };
 type Attempt = { selected: string[]; result?: ChoiceGrade };
 function restore(key: string): Attempt {
   try {
@@ -21,13 +23,15 @@ function Content({ row }: { row: HTMLElement }) {
 }
 export default function ChoiceAnswer({
   q,
-  rows,
+  stem,
+  options,
   grade,
   storage,
   index,
 }: {
   q: WordChoice;
-  rows: HTMLElement[];
+  stem: Block[];
+  options: Block[];
   grade: Grade;
   storage: string;
   index: number;
@@ -60,11 +64,70 @@ export default function ChoiceAnswer({
     }
   }
   return (
-    <section className="wc-answer" aria-label={'第' + index + '题'}>
-      <div className="wc-stem">
-        <span>{index}.</span>
-        <Content row={rows[0]} />
-        <span className={result ? (result.score ? 'wc-right' : 'wc-wrong') : ''}>
+    <section className="wc-answer" data-question={q.stem} aria-label={'第' + index + '题'}>
+      {stem.map(({ row, index: at, page, keep }, i) => (
+        <div
+          className="wl-static wc-stem"
+          data-unit=""
+          data-keep={i === 0 || i === stem.length - 1 || keep || undefined}
+          data-page={page || undefined}
+          key={at}
+        >
+          <InkRegion legacy anchor={'p:' + at}>
+            {i === 0 && <span className="wc-number">{index}.</span>}
+            <Content row={row} />
+          </InkRegion>
+        </div>
+      ))}
+      <div role={q.multiple ? 'group' : 'radiogroup'} aria-label={q.multiple ? '多选题' : '单选题'}>
+        {q.options.map((id, i) => {
+          const checked = selected.includes(id);
+          const correct = result?.answers.includes(id);
+          return (
+            <div
+              className="wl-static"
+              data-unit=""
+              data-keep="true"
+              data-page={options[i].page || undefined}
+              key={id}
+            >
+              <InkRegion legacy anchor={'p:' + options[i].index}>
+                <button
+                  type="button"
+                  className="wc-option"
+                  role={q.multiple ? 'checkbox' : 'radio'}
+                  aria-checked={checked}
+                  disabled={pending || !!result}
+                  onClick={() =>
+                    save({
+                      selected: checked
+                        ? selected.filter((x) => x !== id)
+                        : q.multiple
+                          ? [...selected, id]
+                          : [id],
+                    })
+                  }
+                >
+                  <span className="wc-dot" />
+                  <span>{String.fromCharCode(65 + i)}.</span>
+                  <Content row={options[i].row} />
+                  {result && (correct || checked) && (
+                    <span
+                      className={correct ? 'wc-right' : 'wc-wrong'}
+                      aria-label={correct ? '正确答案' : '回答错误'}
+                    >
+                      {correct ? '✓' : '✕'}
+                    </span>
+                  )}
+                </button>
+              </InkRegion>
+            </div>
+          );
+        })}
+      </div>
+      <div className="wc-actions" data-unit="" data-keep={options.at(-1)?.keep || undefined}>
+        {error && <div role="alert">{error}</div>}
+        <span className={result ? (result.score ? 'wc-right' : 'wc-wrong') : ''} aria-live="polite">
           {result && result.score + '/'}
           {q.points} 分
         </span>
@@ -72,44 +135,6 @@ export default function ChoiceAnswer({
           {result ? '重做' : pending ? '批改中' : '提交'}
         </button>
       </div>
-      <div role={q.multiple ? 'group' : 'radiogroup'} aria-label={q.multiple ? '多选题' : '单选题'}>
-        {q.options.map((id, i) => {
-          const checked = selected.includes(id);
-          const correct = result?.answers.includes(id);
-          return (
-            <button
-              type="button"
-              className="wc-option"
-              key={id}
-              role={q.multiple ? 'checkbox' : 'radio'}
-              aria-checked={checked}
-              disabled={pending || !!result}
-              onClick={() =>
-                save({
-                  selected: checked
-                    ? selected.filter((x) => x !== id)
-                    : q.multiple
-                      ? [...selected, id]
-                      : [id],
-                })
-              }
-            >
-              <span className="wc-dot" />
-              <span>{String.fromCharCode(65 + i)}.</span>
-              <Content row={rows[i + 1]} />
-              {result && (correct || checked) && (
-                <span
-                  className={correct ? 'wc-right' : 'wc-wrong'}
-                  aria-label={correct ? '正确答案' : '回答错误'}
-                >
-                  {correct ? '✓' : '✕'}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      {error && <div role="alert">{error}</div>}
     </section>
   );
 }

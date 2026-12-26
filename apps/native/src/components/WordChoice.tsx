@@ -1,6 +1,14 @@
-import { useState, useEffect, useEffectEvent, type RefObject } from 'react';
+import { useState, useEffect, useEffectEvent, type ReactNode, type RefObject } from 'react';
 import type { SuperDocInstance } from '@superdoc/react';
-import { ListChecks, ListPlus, CircleCheck, ListMinus, Text, ChevronDown } from 'lucide-react';
+import {
+  ListChecks,
+  ListPlus,
+  CircleCheck,
+  ListMinus,
+  Text,
+  ChevronDown,
+  BetweenHorizontalStart,
+} from 'lucide-react';
 import type { WordChoice } from '../../../../lib/word-choice';
 import { cellGroup } from './word-table';
 import './word-choice.css';
@@ -20,17 +28,6 @@ export function useChoiceTools(
   const [busy, working] = useState(false);
   const rows = editor?.rows;
   const q = rows?.find((row) => row.stem === current);
-  useEffect(() => {
-    if (!instance || !rows) return;
-    function read() {
-      const point = instance?.ui.selection.getSnapshot().selectionTarget?.start;
-      if (point?.kind !== 'text') return;
-      const next = rows?.find((row) => [row.stem, ...row.options].includes(point.blockId))?.stem;
-      select(next);
-    }
-    read();
-    return instance.ui.selection.observe(read);
-  }, [instance, rows]);
   useEffect(() => {
     activate(!!current);
     configure(false);
@@ -58,24 +55,67 @@ export function useChoiceTools(
       rows.flatMap((row) => [row.stem, ...row.options].map((id) => [id, row] as const)),
     );
     const marked = new Set<HTMLElement>();
+    const continuations = new Map<string, string>();
+    function read() {
+      const point = instance!.ui.selection.getSnapshot().selectionTarget?.start;
+      if (point?.kind === 'text')
+        select(byId.get(point.blockId)?.stem ?? continuations.get(point.blockId));
+    }
+    function clear(p: HTMLElement) {
+      delete p.dataset.symbol;
+      delete p.dataset.ordinal;
+      delete p.dataset.chosen;
+      delete p.dataset.choice;
+      delete p.dataset.setting;
+      delete p.dataset.letter;
+    }
     function paint() {
-      for (const old of marked) if (!el!.contains(old)) marked.delete(old);
-      let ordinal = 0;
+      const previous = new Set(marked);
+      marked.clear();
+      continuations.clear();
+      const numbered = new Set<string>();
+      let stem: WordChoice | undefined;
+      const pending: HTMLElement[] = [];
+      function mark(p: HTMLElement, row: WordChoice) {
+        marked.add(p);
+        previous.delete(p);
+        if (row === q) p.dataset.chosen = 'true';
+        else delete p.dataset.chosen;
+      }
       for (const p of el!.querySelectorAll<HTMLElement>('.ts-para[data-block-id]')) {
         const id = p.dataset.blockId!;
         const row = byId.get(id);
-        if (!row) continue;
-        const i = row.options.indexOf(id);
-        if (i < 0) p.dataset.ordinal = String(++ordinal) + '.';
-        if (i >= 0)
-          p.dataset.symbol = row === q && q.answers?.includes(id) ? '✓' : row.multiple ? '□' : '○';
-        if (row === q) p.dataset.chosen = 'true';
-        marked.add(p);
-        p.dataset.choice =
-          i < 0 ? 'stem' : row === q && q.answers?.includes(id) ? 'correct' : 'option';
-        p.dataset.letter = i < 0 ? row.points + ' 分' : String.fromCharCode(65 + i) + '.';
-        if (setting && row === q && i >= 0) p.dataset.setting = 'true';
+        if (!row || (row.stem === id && numbered.has(id))) {
+          if (stem) pending.push(p);
+          continue;
+        }
+        // Don't mark unrelated text if an anchor is removed or off screen.
+        // Cell paragraphs belong to the question but keep table navigation.
+        if (stem === row && id === row.options[0]) {
+          for (const part of pending) {
+            mark(part, row);
+            continuations.set(part.dataset.blockId!, row.stem);
+            part.dataset.choice = 'continuation';
+          }
+        }
+        pending.length = 0;
+        mark(p, row);
+        stem = row.stem === id ? row : undefined;
+        if (stem) {
+          numbered.add(id);
+          p.dataset.ordinal = numbered.size + '.';
+          p.dataset.choice = 'stem';
+          p.dataset.letter = row.points + ' 分';
+        } else {
+          const correct = row === q && q.answers?.includes(id);
+          p.dataset.choice = correct ? 'correct' : 'option';
+          p.dataset.symbol = correct ? '✓' : row.multiple ? '□' : '○';
+          p.dataset.letter = String.fromCharCode(65 + row.options.indexOf(id)) + '.';
+          if (setting && row === q) p.dataset.setting = 'true';
+        }
       }
+      previous.forEach(clear);
+      read();
     }
     function pick(e: MouseEvent) {
       const p = (e.target as Element).closest<HTMLElement>('[data-setting]');
@@ -85,6 +125,7 @@ export function useChoiceTools(
       if (e.type === 'click') onPick(p.dataset.blockId!);
     }
     paint();
+    const stop = instance.ui.selection.observe(read);
     const observer = new MutationObserver(paint);
     observer.observe(el, { subtree: true, childList: true });
     el.addEventListener('mousedown', pick, true);
@@ -93,14 +134,8 @@ export function useChoiceTools(
       observer.disconnect();
       el.removeEventListener('mousedown', pick, true);
       el.removeEventListener('click', pick, true);
-      for (const p of marked) {
-        delete p.dataset.symbol;
-        delete p.dataset.ordinal;
-        delete p.dataset.chosen;
-        delete p.dataset.choice;
-        delete p.dataset.setting;
-        delete p.dataset.letter;
-      }
+      stop();
+      marked.forEach(clear);
     };
   }, [canvas, q, setting, rows, instance]);
   useEffect(() => {
@@ -119,8 +154,18 @@ export function useChoiceTools(
       const point = instance!.ui.selection.getSnapshot().selectionTarget?.start;
       if (point?.kind !== 'text') return;
       const index = ids.indexOf(point.blockId);
-      if (index < 0) return;
-      const target = ids[index + (e.shiftKey ? -1 : 1)];
+      if (index <= 0) {
+        if (e.key !== 'Tab' || e.shiftKey) return;
+        if (index < 0) {
+          const paragraph = root.querySelector(
+            '.ts-para[data-choice="continuation"][data-block-id="' +
+              CSS.escape(point.blockId) +
+              '"]',
+          );
+          if (!paragraph || paragraph.closest('.ts-table')) return;
+        }
+      }
+      const target = ids[Math.max(0, index) + (e.shiftKey ? -1 : 1)];
       if (!target) return;
       e.preventDefault();
       e.stopPropagation();
@@ -193,6 +238,25 @@ export function useChoiceTools(
       working(false);
     }
   }
+  async function appendStem() {
+    const doc = instance?.activeEditor?.doc;
+    if (!instance || !doc || !q || busy) return;
+    working(true);
+    try {
+      const result = await doc.create.paragraph(
+        { at: { kind: 'before', target: block(q.options[0]) } },
+        direct,
+      );
+      if (!result.success) throw Error();
+      const start = { kind: 'text' as const, blockId: result.paragraph.nodeId, offset: 0 };
+      instance.ui.selection.apply({ kind: 'selection', start, end: start });
+      instance.focus({ restoreSelection: true });
+    } catch {
+      notice('无法续写题干，请检查首个选项是否完整。');
+    } finally {
+      working(false);
+    }
+  }
   async function removeOption() {
     const doc = instance?.activeEditor?.doc;
     if (!doc || !q || busy || q.options.length <= 2) return;
@@ -232,111 +296,128 @@ export function useChoiceTools(
         选择题
       </button>
     ),
-    tools: q && (
-      <div
-        className="wc-tools"
-        onMouseDown={(e) => {
-          if ((e.target as HTMLElement).closest('button')) e.preventDefault();
-        }}
-      >
-        <div className="wr-commands">
-          <div className="wr-stack wc-properties">
-            <label className="wr-row">
-              题型
-              <span className="wr-select">
-                <select
-                  aria-label="题型"
-                  value={q.multiple ? '多选题' : '单选题'}
-                  onChange={(e) =>
-                    update({ ...q, multiple: e.target.value === '多选题', answers: [] })
-                  }
+    tools: (inserts: ReactNode) =>
+      q && (
+        <div
+          className="wc-tools"
+          onMouseDown={(e) => {
+            if ((e.target as HTMLElement).closest('button')) e.preventDefault();
+          }}
+        >
+          <div className="wr-commands">
+            <div className="wr-stack wc-properties">
+              <label className="wr-row">
+                题型
+                <span className="wr-select">
+                  <select
+                    aria-label="题型"
+                    value={q.multiple ? '多选题' : '单选题'}
+                    onChange={(e) =>
+                      update({ ...q, multiple: e.target.value === '多选题', answers: [] })
+                    }
+                  >
+                    <option>单选题</option>
+                    <option>多选题</option>
+                  </select>
+                  <ChevronDown size={13} />
+                </span>
+              </label>
+              <label className="wr-row">
+                分值
+                <input
+                  type="number"
+                  min={1}
+                  max={1000}
+                  key={q.stem}
+                  defaultValue={q.points}
+                  onChange={(e) => {
+                    if (e.target.validity.valid && e.target.value)
+                      update({ ...q, points: +e.target.value });
+                  }}
+                  onBlur={(e) => {
+                    e.target.value = String(q.points);
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+          <div className="wr-commands" role="group" aria-label="题干内容">
+            <button
+              type="button"
+              title="在选项前添加一段题干。题干中按 Enter 换段，按 Tab 跳到选项。"
+              disabled={busy}
+              onClick={() => void appendStem()}
+            >
+              <i>
+                <BetweenHorizontalStart className="wib-icon" />
+              </i>
+              续写题干
+            </button>
+            {inserts}
+          </div>
+          <div className="wr-commands">
+            <button
+              type="button"
+              disabled={busy || q.options.length >= 12}
+              onClick={() => void add(q)}
+            >
+              <i>
+                <ListPlus className="wib-icon" />
+              </i>
+              添加选项
+            </button>
+            <button
+              type="button"
+              disabled={busy || q.options.length <= 2}
+              onClick={() => void removeOption()}
+            >
+              <i>
+                <ListMinus className="wib-icon" />
+              </i>
+              删除末项
+            </button>
+          </div>
+          <div className="wr-commands">
+            <button type="button" aria-pressed={setting} onClick={() => configure(!setting)}>
+              <i>
+                <CircleCheck className="wib-icon" />
+              </i>
+              {setting ? '完成设置' : '设置答案'}
+            </button>
+            <div
+              className="wc-keys"
+              role="group"
+              aria-label={q.multiple ? '正确答案，可多选' : '正确答案，单选'}
+              style={{
+                gridTemplateColumns: 'repeat(' + Math.ceil(q.options.length / 2) + ', 30px)',
+              }}
+            >
+              {q.options.map((id, i) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={q.answers?.includes(id) ?? false}
+                  onClick={() => toggle(id)}
                 >
-                  <option>单选题</option>
-                  <option>多选题</option>
-                </select>
-                <ChevronDown size={13} />
-              </span>
-            </label>
-            <label className="wr-row">
-              分值
-              <input
-                type="number"
-                min={1}
-                max={1000}
-                key={q.stem}
-                defaultValue={q.points}
-                onChange={(e) => {
-                  if (e.target.validity.valid && e.target.value)
-                    update({ ...q, points: +e.target.value });
-                }}
-                onBlur={(e) => {
-                  e.target.value = String(q.points);
-                }}
-              />
-            </label>
+                  {String.fromCharCode(65 + i)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="wr-commands">
+            <button
+              onClick={() => {
+                editor?.set(editor.rows.filter((x) => x !== q));
+                select(undefined);
+              }}
+            >
+              <i>
+                <Text className="wib-icon" />
+              </i>
+              转为正文
+            </button>
           </div>
         </div>
-        <div className="wr-commands">
-          <button
-            type="button"
-            disabled={busy || q.options.length >= 12}
-            onClick={() => void add(q)}
-          >
-            <i>
-              <ListPlus className="wib-icon" />
-            </i>
-            添加选项
-          </button>
-          <button
-            type="button"
-            disabled={busy || q.options.length <= 2}
-            onClick={() => void removeOption()}
-          >
-            <i>
-              <ListMinus className="wib-icon" />
-            </i>
-            删除末项
-          </button>
-        </div>
-        <div className="wr-commands">
-          <button type="button" aria-pressed={setting} onClick={() => configure(!setting)}>
-            <i>
-              <CircleCheck className="wib-icon" />
-            </i>
-            {setting ? '完成设置' : '设置答案'}
-          </button>
-          <div
-            className="wc-keys"
-            role="group"
-            aria-label={q.multiple ? '正确答案，可多选' : '正确答案，单选'}
-            style={{ gridTemplateColumns: 'repeat(' + Math.ceil(q.options.length / 2) + ', 30px)' }}
-          >
-            {q.options.map((id, i) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={q.answers?.includes(id) ?? false}
-                onClick={() => toggle(id)}
-              >
-                {String.fromCharCode(65 + i)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="wr-commands">
-          <button
-            onClick={() => {
-              editor?.set(editor.rows.filter((x) => x !== q));
-              select(undefined);
-            }}
-          >
-            <i>
-              <Text className="wib-icon" />
-            </i>
-            转为正文
-          </button>
-        </div>
-      </div>
-    ),
+      ),
   };
 }

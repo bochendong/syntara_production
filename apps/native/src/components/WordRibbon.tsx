@@ -123,6 +123,7 @@ import {
   insertionPoint,
   insertEquationRows,
   insertWordContent,
+  type WordInsert,
   removeEquation,
 } from './word-insert';
 
@@ -809,6 +810,14 @@ export default function WordRibbon({
       />
     );
   }
+  function canInsertTable(target: SelectionTarget) {
+    const point = target.end;
+    if (point.kind !== 'text') return false;
+    const row = choiceEditor?.rows.find((q) => q.options.includes(point.blockId));
+    if (!row || (point.offset === 0 && row.options[0] === point.blockId)) return true;
+    notice('请点击题干或选择「续写题干」后再插入表格。');
+    return false;
+  }
   function openInsert(kind: InsertKind | 'formula', source?: string) {
     if (!instance) return;
     const selection = instance.ui.selection.getSnapshot();
@@ -816,6 +825,7 @@ export default function WordRibbon({
     if (target?.end.kind === 'text' && promptBlocks?.current.has(target.end.blockId))
       return notice('请在题目下方的答题区插入内容。');
     if (!target || selection.status !== 'ready') return notice('请先在正文中点击要插入的位置');
+    if (kind === 'table' && !canInsertTable(target)) return;
     if (kind === 'formula') {
       const root = canvas.current;
       let caret: { left: number; top: number } | null | undefined =
@@ -889,13 +899,47 @@ export default function WordRibbon({
       setDialog({ kind, target: selection.selectionTarget, label: selection.quotedText });
     } else setDialog({ kind, target });
   }
+  async function createTable(
+    target: SelectionTarget,
+    item: Extract<WordInsert, { kind: 'table' }>,
+  ) {
+    const doc = instance?.activeEditor?.doc;
+    const point = target.end;
+    if (!doc || !instance || point.kind !== 'text') throw Error();
+    const atStart = point.offset === 0 && choiceEditor?.rows.some((q) => q.stem === point.blockId);
+    if (!atStart && !item.fit) return insertWordContent(instance, target, item);
+    return cellGroup(doc, async () => {
+      const options = { changeMode: 'direct' } as const;
+      let nodeId: string | undefined;
+      if (atStart) {
+        // At offset zero SuperDoc normally places a table BEFORE the paragraph.
+        // Keep the numbered anchor above the table and the original text below.
+        const anchor = { kind: 'block', nodeType: 'paragraph', nodeId: point.blockId } as const;
+        check(await doc.blocks.split({ target: anchor, offset: 0 }, options));
+        const result = await doc.create.table(
+          { at: { kind: 'after', target: anchor }, rows: item.rows, columns: item.columns },
+          options,
+        );
+        if (result.success) nodeId = result.table?.nodeId;
+      } else nodeId = await insertWordContent(instance, target, item);
+      if (!nodeId) throw new Error('表格插入失败');
+      if (item.fit) check(await doc.tables.setLayout({ nodeId, autoFitMode: item.fit }, options));
+      if (item.fit === 'fixedWidth' && item.widthCm) {
+        const widthPt = (item.widthCm * 72) / 2.54;
+        for (let columnIndex = 0; columnIndex < item.columns; columnIndex++)
+          check(await doc.tables.setColumnWidth({ nodeId, columnIndex, widthPt }, options));
+      }
+      return nodeId;
+    });
+  }
   async function insertGrid(rows: number, columns: number) {
     if (!instance) return;
     const target = insertionPoint(instance.ui.selection.getSnapshot().selectionTarget);
     if (!target || target.end.kind !== 'text' || promptBlocks?.current.has(target.end.blockId))
       return notice('请先在可编辑正文中放置光标。');
+    if (!canInsertTable(target)) return;
     try {
-      const id = await insertWordContent(instance, target, { kind: 'table', rows, columns });
+      const id = await createTable(target, { kind: 'table', rows, columns });
       changed();
       if (id) setTableTab('表格设计');
       if (id) await focusCell(instance, id).catch(() => undefined);
@@ -945,10 +989,11 @@ export default function WordRibbon({
     if (kind === 'table')
       return (
         <TableGrid
-          large={tab === '插入'}
+          large={tab === '插入' || tab === '题目'}
           canConvert={() =>
             !!instance &&
             !table &&
+            !choice.q &&
             !promptBlocks?.current.size &&
             !instance.ui.selection.getSnapshot().empty
           }
@@ -967,7 +1012,13 @@ export default function WordRibbon({
         disabled={!instance}
         onClick={() => openInsert(kind)}
       >
-        <Icon />
+        {tab === '题目' ? (
+          <i>
+            <Icon className="wib-icon" />
+          </i>
+        ) : (
+          <Icon />
+        )}
         {title}
       </button>
     );
@@ -1097,11 +1148,13 @@ export default function WordRibbon({
       return;
     }
     choice.activate(name === '题目');
+    picture.setOpen(name === '图片格式');
     if (name === '题目') {
+      setTableTab(null);
+      if (writing) onDraw(false);
       setExpanded(true);
       return;
     }
-    picture.setOpen(name === '图片格式');
     if (name === '图片格式') {
       setExpanded(true);
       return;
@@ -1747,7 +1800,14 @@ export default function WordRibbon({
               changed={changed}
             />
           )}
-          {tab === '题目' && choice.tools}
+          {tab === '题目' &&
+            choice.tools(
+              <>
+                {insert('formula', '公式', Pi)}
+                {insert('table', '表格', Table2)}
+                {insert('image', '图片', ImagePlus)}
+              </>,
+            )}
           {tab === '文件' && (
             <div className="wr-commands">
               {renderSave?.(false)}
@@ -1952,29 +2012,10 @@ export default function WordRibbon({
             requestAnimationFrame(() => instance.focus());
           }}
           insert={async (item) => {
-            const doc = instance.activeEditor?.doc;
-            let tableId: string | undefined;
-            if (item.kind === 'table' && item.fit && doc) {
-              await cellGroup(doc, async () => {
-                const nodeId = await insertWordContent(
-                  instance,
-                  dialog.target,
-                  item,
-                  canvas.current,
-                );
-                if (!nodeId) throw new Error('表格插入失败');
-                tableId = nodeId;
-                const options = { changeMode: 'direct' } as const;
-                check(await doc.tables.setLayout({ nodeId, autoFitMode: item.fit }, options));
-                if (item.fit === 'fixedWidth' && item.widthCm) {
-                  const widthPt = (item.widthCm * 72) / 2.54;
-                  for (let columnIndex = 0; columnIndex < item.columns; columnIndex++)
-                    check(
-                      await doc.tables.setColumnWidth({ nodeId, columnIndex, widthPt }, options),
-                    );
-                }
-              });
-            } else tableId = await insertWordContent(instance, dialog.target, item, canvas.current);
+            const tableId =
+              item.kind === 'table'
+                ? await createTable(dialog.target, item)
+                : await insertWordContent(instance, dialog.target, item, canvas.current);
             if (tableId) setTableTab('表格设计');
             if (tableId) await focusCell(instance, tableId).catch(() => undefined);
             changed();

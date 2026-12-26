@@ -42,7 +42,7 @@
 .ts-para[data-chosen] {
   background-color: #f6f9ff;
 }
-.ts-para[data-choice]::before {
+.ts-para[data-letter]::before {
   content: attr(data-symbol) '  ' attr(data-letter);
   position: absolute;
   right: calc(100% + 9px);
@@ -72,19 +72,62 @@
   background: #f3f7ff;
 }
 .wc-answer {
-  padding: 12px 0;
-  position: relative;
+  display: flow-root;
 }
-.wc-stem,
-.wc-answer .wc-option {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  text-align: left;
+.wc-stem {
+  position: relative;
+  padding-left: 26px;
+}
+.wc-stem:first-child {
+  padding-top: 10px;
+}
+.wc-stem:first-child .wl-origin > p {
+  margin-top: 0 !important;
+}
+.wc-number {
+  white-space: nowrap;
+  line-height: 1.6;
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 0;
+  font-weight: 600;
+  color: #46658e;
 }
 .wc-stem .wl-origin {
-  flex: 1;
-  min-width: 0;
+  display: flow-root;
+  overflow: auto;
+  max-height: calc(var(--wl-step-limit) + 100px);
+}
+.wc-stem table {
+  border-collapse: collapse;
+  max-width: 100%;
+}
+.wc-stem :is(td, th) {
+  padding: 2px 8px;
+  line-height: 1.6;
+}
+.wc-stem :is(td, th) > p {
+  min-height: 1.6em;
+  margin: 0;
+}
+.wc-stem img {
+  height: auto !important;
+  max-height: var(--wl-step-limit);
+  object-fit: contain;
+}
+.wc-answer .wc-option,
+.wc-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+}
+.wc-actions {
+  justify-content: flex-end;
+  padding: 4px 0 12px;
+}
+.wc-actions > span {
+  white-space: nowrap;
 }
 .wc-answer button {
   touch-action: manipulation;
@@ -93,13 +136,13 @@
   position: relative;
   pointer-events: auto;
 }
-.wc-answer .wc-option:disabled {
+.wc-answer .wc-option:disabled,
+.wc-answer .wc-actions button:disabled {
   opacity: 1;
 }
 .wc-answer .wc-option {
   margin-left: 24px;
   min-height: 50px;
-  align-items: center;
   padding: 3px 12px;
   background: none;
   color: inherit;
@@ -130,7 +173,7 @@
   border-color: #185dce;
   box-shadow: inset 0 0 0 3px white;
 }
-.wc-stem button {
+.wc-answer .wc-actions button {
   border-radius: 6px;
   color: white;
   background: #185dce;
@@ -138,12 +181,12 @@
   padding: 4px 15px;
   min-height: 42px;
 }
-.wc-stem button:disabled {
+.wc-answer .wc-actions button:disabled {
   background: #e3e9f2;
   color: #697990;
   border-color: transparent;
 }
-.wc-stem :is(.wc-right, .wc-wrong) + button {
+.wc-actions :is(.wc-right, .wc-wrong) + button {
   background: white;
   color: #314565;
   border-color: #c5d0df;
