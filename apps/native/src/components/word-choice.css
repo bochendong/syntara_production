@@ -39,8 +39,78 @@
 .word-ribbon .wc-tools button[aria-pressed='true'] .wib-icon {
   color: inherit;
 }
-.ts-para[data-chosen] {
-  background-color: #f6f9ff;
+.wq-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+  overflow: hidden;
+}
+.wq-frame {
+  --wq-edge: #92afd4;
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--wq-edge);
+  border-radius: 3px;
+  color: #41668e;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.wq-frame:is([data-active], :hover, :focus-within) {
+  --wq-edge: #2768c6;
+  color: #1759b4;
+  box-shadow: 0 0 0 0.5px var(--wq-edge);
+}
+.wq-frame .wq-tag,
+.wq-value {
+  position: absolute;
+  top: -1px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0 0.6em;
+  height: 1.7em;
+  border: 0;
+  white-space: nowrap;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+}
+.wq-frame .wq-tag {
+  left: 0.8em;
+  pointer-events: auto;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.word-pane[data-writing] .wq-frame .wq-tag {
+  pointer-events: none;
+}
+.wq-frame .wq-tag:is(:hover, :focus-visible) {
+  color: #114fae;
+  background: #eaf3ff;
+}
+.wq-tag svg {
+  width: 1.25em;
+  height: 1.25em;
+}
+.wq-tag span {
+  border-left: 1px solid #b1c6e2;
+  padding-left: 0.6em;
+}
+.wq-value {
+  right: 0.8em;
+}
+.wq-frame[data-tight] .wq-tag {
+  right: 100%;
+  left: auto;
+  top: 0;
+  transform: none;
+  padding-inline: 0.25em;
+}
+.wq-frame[data-tight] :is(.wq-tag span, .wq-tag svg, .wq-value) {
+  display: none;
 }
 .ts-para[data-letter]::before {
   content: attr(data-symbol) '  ' attr(data-letter);
@@ -49,19 +119,6 @@
   pointer-events: none;
   white-space: nowrap;
   color: #46658e;
-}
-.ts-para[data-choice='stem']::before {
-  content: attr(data-ordinal);
-  font-weight: 600;
-}
-.ts-para[data-choice='stem']::after {
-  content: attr(data-letter);
-  position: absolute;
-  left: calc(100% + 6px);
-  white-space: nowrap;
-  color: #46658e;
-  top: 0;
-  font-size: 13px;
 }
 .ts-para[data-choice='correct']::before {
   font-weight: 600;
@@ -72,26 +129,62 @@
   background: #f3f7ff;
 }
 .wc-answer {
+  --wq-edge: #adc2df;
   display: flow-root;
 }
-.wc-stem {
-  position: relative;
-  padding-left: 26px;
+.wc-answer:focus-within {
+  --wq-edge: #3674c6;
 }
-.wc-stem:first-child {
-  padding-top: 10px;
+/* Draw the sides on the layout units, excluding the gaps the reader reserves
+   for page breaks and handwritten note sheets. */
+.wc-answer [data-unit] {
+  position: relative;
+}
+.wc-answer [data-unit]::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0 -14px;
+  border-inline: 1px solid var(--wq-edge);
+}
+.wc-answer [data-frame-start]::before {
+  top: -14px;
+  border-top: 1px solid var(--wq-edge);
+  border-radius: 3px 3px 0 0;
+}
+.wc-answer [data-frame-end]::before {
+  bottom: -6px;
+  border-bottom: 1px solid var(--wq-edge);
+  border-bottom-left-radius: 3px;
+  border-bottom-right-radius: 3px;
+}
+.wc-answer [data-frame-start]::after {
+  content: attr(data-frame-start);
+  position: absolute;
+  left: 0;
+  top: -14px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  padding: 0 7px;
+  background: white;
+  color: #315f95;
+  font:
+    600 13px/1.6 -apple-system,
+    'PingFang SC',
+    sans-serif;
+}
+.wc-answer .wc-stem:first-child {
+  padding-top: 30px;
+}
+.wc-answer .wc-stem:first-child[data-frame-start]::before,
+.wc-answer .wc-stem:first-child[data-frame-start]::after {
+  top: 12px;
+}
+.wc-answer .wc-actions[data-frame-end]::before {
+  bottom: 4px;
 }
 .wc-stem:first-child .wl-origin > p {
   margin-top: 0 !important;
-}
-.wc-number {
-  white-space: nowrap;
-  line-height: 1.6;
-  position: absolute;
-  right: calc(100% + 8px);
-  top: 0;
-  font-weight: 600;
-  color: #46658e;
 }
 .wc-answer .wl-origin {
   display: flow-root;
@@ -121,7 +214,7 @@
   align-items: center;
   text-align: left;
   justify-content: flex-end;
-  padding: 4px 0 12px;
+  padding: 8px 0 16px;
 }
 .wc-actions > span {
   white-space: nowrap;
@@ -138,13 +231,13 @@
 }
 .wc-option {
   display: flow-root;
-  margin-left: 24px;
   text-align: left;
   touch-action: manipulation;
   /* A page break can leave a large gap between parts of one option. */
   pointer-events: none;
 }
 .wc-part {
+  padding-left: 12px;
   pointer-events: auto;
 }
 .wc-option[aria-disabled='false'] {

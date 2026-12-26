@@ -128,6 +128,7 @@ import {
 } from './word-insert';
 
 import { useChoiceTools, type ChoiceEditor } from './WordChoice';
+import { WordQuestionFrames } from './WordQuestionFrames';
 const tabs = ['开始', '文件', '插入', '绘图', '布局', '视图'] as const;
 export default function WordRibbon({
   choiceEditor,
@@ -1489,6 +1490,22 @@ export default function WordRibbon({
       <Tooltip.Provider delayDuration={320} skipDelayDuration={160} disableHoverableContent>
         {/* Keep the document header mounted while switching the tool row. */}
         {headerHost ? createPortal(header, headerHost) : header}
+        {instance && !!choiceEditor?.rows.length && (
+          <WordQuestionFrames
+            instance={instance}
+            canvas={canvas}
+            rows={choiceEditor.rows}
+            selected={choice.q?.stem}
+            choose={(id) => {
+              if (id !== choice.q?.stem) {
+                const start = { kind: 'text', blockId: id, offset: 0 } as const;
+                instance.ui.selection.apply({ kind: 'selection', start, end: start });
+              }
+              selectTab('题目');
+              instance.focus({ restoreSelection: true, preventScroll: true });
+            }}
+          />
+        )}
         {!formula && !dialog && instance && canvas.current && (
           <EquationHover
             promptBlocks={promptBlocks}

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createJiti } from 'jiti';
 import { readerBreaks } from '../../apps/native/src/data/handout-layout.ts';
+import { questionBounds, questionFragments } from '../../apps/native/src/data/question-frames.ts';
 
 const jiti = createJiti(import.meta.url);
 const { choiceRanges } = await jiti.import('../../apps/native/src/data/choice-rows.ts');
@@ -145,4 +146,48 @@ test('an oversized linked group does not reserve an entire page for every paragr
     lift: 0,
   }));
   assert.equal(readerBreaks(rows, 400).size, 3);
+});
+
+test('question outlines stop at the next question, page or ordinary text', () => {
+  const row = (choice, page = 1) => ({ choice, page });
+  assert.deepEqual(
+    questionFragments([
+      row(),
+      row('A'),
+      row('A'),
+      row('A', 2),
+      row('A', 2),
+      row('B', 2),
+      row(undefined, 2),
+      row('C', 2),
+      row('C', 4),
+      row(undefined, 4),
+    ]),
+    [
+      { id: 'A', first: 1, last: 2, continued: false },
+      { id: 'A', first: 3, last: 4, continued: true },
+      { id: 'B', first: 5, last: 5, continued: false },
+      { id: 'C', first: 7, last: 7, continued: false },
+      { id: 'C', first: 8, last: 8, continued: true },
+    ],
+  );
+});
+
+test('a frame follows the widest table and lowest picture without covering the next question', () => {
+  const page = { left: 0, right: 816, top: 0, bottom: 1056 };
+  const parts = [
+    { left: 96, right: 720, top: 100, bottom: 125 },
+    { left: 80, right: 750, top: 125, bottom: 280 },
+    { left: 96, right: 720, top: 255, bottom: 270 },
+  ];
+  const box = questionBounds(page, 1, parts, 65, 290);
+  assert.deepEqual(box, { left: 24, top: 86, width: 782, height: 197, tight: false });
+  const next = questionBounds(page, 1, [{ ...parts[0], top: 290, bottom: 325 }], 280, 340);
+  assert.ok(box.top + box.height < next.top);
+  assert.equal(next.tight, true);
+  const half = questionBounds(page, 0.5, parts, 65, 290);
+  assert.equal(half.left, 52);
+  assert.equal(half.top, 93);
+  const clipped = questionBounds(page, 1, [{ ...page }], 0, 1056);
+  assert.ok(clipped.left > 0 && clipped.left + clipped.width < page.right);
 });

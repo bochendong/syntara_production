@@ -16,6 +16,7 @@ import { bindWordZoom } from './word-zoom';
 import { useNotePages } from './NotePages';
 import { paperSheets, type NotePage, type Pen } from '../data/paper-ink';
 import { readerBreaks } from '../data/handout-layout';
+import { questionFragments } from '../data/question-frames';
 import { openWord, child } from '../data/handout-template';
 import { paragraphs, type Lesson } from '../data/teaching-paper';
 import { InkRegion } from './InkRegion';
@@ -217,6 +218,17 @@ function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
     unit.dataset.inkPage = String(pages);
     used = (split ? 0 : used) - lift;
     used += metrics[i].height;
+  }
+  for (const unit of units) {
+    delete unit.dataset.frameStart;
+    delete unit.dataset.frameEnd;
+  }
+  for (const { first, last, continued } of questionFragments(
+    metrics.map(({ choice }, i) => ({ choice, page: Number(units[i].dataset.inkPage) })),
+  )) {
+    const label = units[first].closest('[data-question]')!.getAttribute('aria-label');
+    units[first].dataset.frameStart = label + (continued ? '（续）' : '');
+    units[last].dataset.frameEnd = '';
   }
   el.style.minHeight = paperSheets(pages, notes).length * (p.height + 20) - 20 + 'px';
   return pages;

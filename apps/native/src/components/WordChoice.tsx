@@ -69,7 +69,7 @@ export function useChoiceTools(
     function clear(p: HTMLElement) {
       delete p.dataset.symbol;
       delete p.dataset.ordinal;
-      delete p.dataset.chosen;
+      delete p.dataset.questionStem;
       delete p.dataset.choice;
       delete p.dataset.setting;
       delete p.dataset.letter;
@@ -87,10 +87,8 @@ export function useChoiceTools(
         clear(p);
         marked.add(p);
         previous.delete(p);
-        if (row === q) {
-          p.dataset.chosen = 'true';
-          if (setting && anchor !== row.stem) p.dataset.setting = anchor;
-        }
+        p.dataset.questionStem = row.stem;
+        if (row === q && setting && anchor !== row.stem) p.dataset.setting = anchor;
       }
       for (const p of el!.querySelectorAll<HTMLElement>(
         '.ts-para[data-block-id], .ts-table[data-block-id]',
@@ -122,7 +120,6 @@ export function useChoiceTools(
         if (row.stem === id) {
           p.dataset.ordinal = ++ordinal + '.';
           p.dataset.choice = 'stem';
-          p.dataset.letter = row.points + ' 分';
         } else {
           const correct = row === q && q.answers?.includes(id);
           p.dataset.choice = correct ? 'correct' : 'option';
@@ -143,7 +140,12 @@ export function useChoiceTools(
     paint();
     const stop = instance.ui.selection.observe(read);
     const observer = new MutationObserver(paint);
-    observer.observe(el, { subtree: true, childList: true });
+    observer.observe(el.querySelector('.superdoc-wrapper') ?? el, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-block-id'],
+    });
     el.addEventListener('mousedown', pick, true);
     el.addEventListener('click', pick, true);
     return () => {

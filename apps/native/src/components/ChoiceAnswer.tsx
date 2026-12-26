@@ -64,7 +64,11 @@ export default function ChoiceAnswer({
     }
   }
   return (
-    <section className="wc-answer" data-question={q.stem} aria-label={'第' + index + '题'}>
+    <section
+      className="wc-answer"
+      data-question={q.stem}
+      aria-label={'第 ' + index + ' 题 · 选择题'}
+    >
       {stem.map(({ row, index: at, page, keep }, i) => (
         <div
           className="wl-static wc-stem"
@@ -74,7 +78,6 @@ export default function ChoiceAnswer({
           key={at}
         >
           <InkRegion legacy anchor={'p:' + at}>
-            {i === 0 && <span className="wc-number">{index}.</span>}
             <Content row={row} />
           </InkRegion>
         </div>
