@@ -58,7 +58,7 @@ async function handle(request: NextRequest) {
     const db = getOptionalPrisma();
     if (db) {
       const body = request.method === 'POST' ? await readBody(request) : null;
-      if (body?.action === 'gradeWordChoice')
+      if (body?.action === 'gradeWordChoice' || body?.action === 'gradeWordFill')
         return publicApiSuccess(requestId, await submitWordChoice(db, principal.userId, body), {
           headers: { 'Cache-Control': 'private, no-store' },
         });

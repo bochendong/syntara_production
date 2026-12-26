@@ -1,0 +1,236 @@
+.wp-layer {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+.wp-layer > .wp-cell {
+  position: absolute;
+  transform-origin: top left;
+  pointer-events: auto;
+}
+.wp-cell {
+  position: relative;
+  padding: 12px 0;
+  background: #fff;
+  text-align: left;
+  text-indent: 0;
+  box-sizing: border-box;
+  user-select: text;
+  line-height: normal;
+}
+.wp-source {
+  position: relative;
+  --wp-blue: #078cf0;
+  --wp-bg: #f3f3f3;
+}
+.wp-actions {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  width: 48px;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 26px 19px;
+  grid-template-rows: 30px 18px;
+  justify-content: end;
+  align-items: center;
+  color: #424242;
+  font:
+    12px/18px Menlo,
+    monospace;
+}
+.wp-actions::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 3px;
+}
+.wp-cell:is(:hover, :focus-within) .wp-actions::before {
+  background: #e5e5e5;
+}
+.wp-cell[data-current='true'] .wp-actions::before {
+  background: var(--wp-blue);
+}
+.wp-cell .wp-play,
+.wp-options {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 0;
+  width: 100%;
+  height: 30px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.wp-options select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.wp-cell .wp-play:enabled:hover,
+.wp-options:is(:hover, :focus-within) {
+  color: #1365ba;
+  background: #eef5ff;
+}
+.wp-cell .wp-play:disabled,
+.wp-options:has(select:disabled) {
+  opacity: 0.4;
+}
+.wp-count {
+  grid-column: 1/-1;
+  text-align: center;
+  color: #697382;
+}
+.wp-language {
+  position: absolute;
+  right: 8px;
+  bottom: 5px;
+  pointer-events: none;
+  user-select: none;
+  color: #636363;
+  font:
+    13px/16px -apple-system,
+    system-ui,
+    sans-serif;
+}
+.wp-cell .code-answer-editor {
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  box-shadow: none;
+  border-radius: 7px;
+  background: var(--wp-bg);
+  border: 1px solid #e6e6e6;
+  padding-bottom: 22px;
+}
+.wp-cell[data-current='true'] .code-answer-editor {
+  border-color: var(--wp-blue);
+}
+.wp-cell .code-answer-editor .code-answer-surface,
+.wp-cell .code-answer-editor .code-answer-line-column {
+  background: transparent;
+}
+.wp-cell
+  .code-answer-editor
+  :is(.code-answer-input, .code-answer-highlight, .code-answer-match, .code-answer-gutter) {
+  line-height: 22px;
+  padding-block: 12px 10px;
+}
+.wp-cell .code-answer-editor :is(.code-answer-input, .code-answer-highlight, .code-answer-match) {
+  font-size: var(--wp-font);
+}
+.wp-cell[data-lines='false']
+  .code-answer-editor
+  :is(.code-answer-input, .code-answer-highlight, .code-answer-match) {
+  padding-left: clamp(16px, 4%, 40px);
+}
+.wp-cell .code-answer-highlight {
+  color: #111;
+}
+.wp-cell .code-answer-highlight :is(.text-amber-700, .text-slate-600) {
+  color: inherit;
+}
+.wp-cell .code-answer-highlight .text-fuchsia-700 {
+  color: #0000dc;
+}
+.wp-cell .code-answer-highlight .text-emerald-700 {
+  color: #a31515;
+}
+.wp-cell .code-answer-highlight .text-slate-500 {
+  color: #38743c;
+}
+.wp-cell .code-answer-highlight .python-indent {
+  position: absolute;
+  height: 22px;
+  pointer-events: none;
+  background: repeating-linear-gradient(to right, #cecece 0 1px, transparent 1px 4ch);
+}
+@media (pointer: coarse) {
+  .wp-actions {
+    width: 61px;
+    grid-template-columns: 33px 25px;
+    grid-template-rows: 38px 18px;
+  }
+  .wp-cell .wp-play,
+  .wp-options {
+    height: 38px;
+  }
+}
+.wp-cell[data-lines='false'] .code-answer-line-column {
+  display: none;
+}
+.wp-cell[data-lines='false'] .code-answer-editor > .grid {
+  grid-template-columns: 1fr;
+}
+.wp-cell[data-wrap='true']
+  .code-answer-editor
+  :is(.code-answer-input, .code-answer-highlight, .code-answer-match) {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wp-cell .wp-out {
+  margin: 10px 0 4px;
+  padding: 0 12px;
+  overflow: auto;
+  background: white;
+  white-space: pre;
+  max-height: 176px;
+  font:
+    var(--wp-font)/22px Menlo,
+    monospace;
+  color: #253042;
+}
+.wp-cell .wp-out[data-error='true'] {
+  color: #b42318;
+}
+.wp-cell .wp-expand {
+  height: 28px;
+  font-size: 12px;
+  color: #45628e;
+}
+.word-ribbon .wr-strip[data-tab='代码'] .wr-commands {
+  gap: 4px;
+}
+
+/* Keep all actions visible at tablet width without changing the icon slots. */
+.word-pane .word-ribbon .wr-strip[data-tab='代码'] .wc-tools .wr-commands > button {
+  min-width: 52px;
+  padding-inline: 4px;
+}
+
+.wp-cell[data-wrap='true'][data-lines='true'] .code-answer-highlight {
+  counter-reset: wp-line;
+}
+.wp-cell[data-wrap='true'][data-lines='true'] .code-answer-highlight > code > span::before {
+  counter-increment: wp-line;
+  content: counter(wp-line);
+  position: absolute;
+  left: 4px;
+  width: 34px;
+  text-align: right;
+  color: #94a3b8;
+  font-size: 13px;
+}
+.wp-cell[data-wrap='true'][data-lines='true'] .code-answer-line-column {
+  display: none;
+}
+.wp-cell[data-wrap='true'][data-lines='true'] .code-answer-editor > .grid {
+  grid-template-columns: 1fr;
+}
+.wp-cell[data-wrap='true'][data-lines='true']
+  .code-answer-editor
+  :is(.code-answer-input, .code-answer-highlight, .code-answer-match) {
+  padding-left: 64px;
+}

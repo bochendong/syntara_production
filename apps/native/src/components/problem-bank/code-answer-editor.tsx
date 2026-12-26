@@ -130,8 +130,8 @@ function readSingleLineString(line: string, start: number) {
   return end;
 }
 
-function readTripleString(line: string, start: number, marker: string) {
-  const end = line.indexOf(marker, start + marker.length);
+function readTripleString(line: string, start: number, marker: string, continuation = false) {
+  const end = line.indexOf(marker, continuation ? start : start + marker.length);
   return end === -1
     ? { end: line.length, closed: false }
     : { end: end + marker.length, closed: true };
@@ -147,7 +147,7 @@ function highlightPythonLine(line: string, lineIndex: number, tripleStringMarker
     const rest = line.slice(index);
 
     if (marker) {
-      const { end, closed } = readTripleString(line, index, marker);
+      const { end, closed } = readTripleString(line, index, marker, true);
       nodes.push(tokenSpan(TOKEN_CLASS.string, line.slice(index, end), key));
       if (closed) marker = null;
       index = end;
@@ -222,8 +222,34 @@ function highlightPythonLine(line: string, lineIndex: number, tripleStringMarker
   return { nodes, tripleStringMarker: marker };
 }
 
-export function highlightPython(value: string) {
+// Continue guides across blank lines only while both sides are indented.
+function pythonIndents(lines: string[]) {
+  const widths = lines.map((line) => {
+    if (!line.trim()) return -1;
+    let width = 0;
+    for (const ch of line) {
+      if (ch === ' ') width++;
+      else if (ch === '\t') width += 4 - (width % 4);
+      else break;
+    }
+    return width;
+  });
+  let previous = 0;
+  for (let i = 0; i < widths.length; i++) {
+    if (widths[i] >= 0) {
+      previous = widths[i];
+      continue;
+    }
+    let end = i + 1;
+    while (widths[end] === -1) end++;
+    widths.fill(Math.min(previous, widths[end] ?? 0), i, end);
+    i = end - 1;
+  }
+  return widths;
+}
+export function highlightPython(value: string, guides = false) {
   const lines = value.split('\n');
+  const widths = guides ? pythonIndents(lines) : undefined;
   let tripleStringMarker: string | null = null;
 
   return lines.map((line, lineIndex) => {
@@ -231,6 +257,9 @@ export function highlightPython(value: string) {
     tripleStringMarker = result.tripleStringMarker;
     return (
       <span key={lineIndex}>
+        {!!widths?.[lineIndex] && (
+          <i className="python-indent" style={{ width: widths[lineIndex] + 'ch' }} />
+        )}
         {result.nodes}
         {lineIndex < lines.length - 1 ? '\n' : null}
       </span>
@@ -337,6 +366,7 @@ export function CodeAnswerEditor({
   locale,
   className,
   plain = false,
+  indentGuides = false,
   emptyRegionHints = [],
   language,
 }: {
@@ -347,6 +377,7 @@ export function CodeAnswerEditor({
   locale: 'zh-CN' | 'en-US';
   className?: string;
   plain?: boolean;
+  indentGuides?: boolean;
   emptyRegionHints?: Array<{ offset: number; text: string }>;
   /** publicContent.language; Racket gets paren-aware newlines and two-space tabs */
   language?: string;
@@ -510,7 +541,9 @@ export function CodeAnswerEditor({
             style={{ tabSize: 4 }}
           >
             <code>
-              {highlightCode(value, language)}
+              {indentGuides && !racket
+                ? highlightPython(value, true)
+                : highlightCode(value, language)}
               {value.endsWith('\n') ? ' ' : null}
             </code>
             {emptyRegionHints.map(({ offset, text }) => {

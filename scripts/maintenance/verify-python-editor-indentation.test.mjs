@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pythonNewlineEdit } from '../../apps/native/src/components/problem-bank/python-editor-indentation.ts';
+import {
+  pythonNewlineEdit,
+  pythonBackspaceStart,
+} from '../../apps/native/src/components/problem-bank/python-editor-indentation.ts';
 
 test('new Python blocks add one indent level, including trailing comments', () => {
   for (const line of ['def solve():', 'if ready: # start here', '    else:']) {
@@ -47,4 +50,31 @@ test('empty documents, blank lines and Unicode retain correct caret offsets', ()
   assert.equal(edit.value, `${value}\n    `);
   assert.equal(edit.caret, edit.value.length);
   assert.equal(pythonNewlineEdit('    ', 4).value, '    \n    ');
+});
+
+test('Backspace reverses one automatic Python indent and preserves following code', () => {
+  const prefix = '    if ready:';
+  const { value, caret } = pythonNewlineEdit(prefix, prefix.length);
+  const code = value + 'return 1';
+  const from = pythonBackspaceStart(code, caret);
+  assert.equal(code.slice(0, from) + code.slice(caret), prefix + '\n    return 1');
+  assert.equal(pythonBackspaceStart(code, from), prefix.length + 1);
+});
+test('partial indents and pasted tabs use visual four-column stops', () => {
+  for (const [before, after] of [
+    ['        ', '    '],
+    ['      ', '    '],
+    ['   ', ''],
+    ['\t   ', '\t'],
+    ['  \t    ', '  \t'],
+    ['  \t', ''],
+    ['\t\t', '\t'],
+  ]) {
+    assert.equal(before.slice(0, pythonBackspaceStart(before, before.length)), after);
+  }
+});
+test('ordinary text, selections and line boundaries keep native deletion', () => {
+  for (const text of ['', '    # 注释    ', '    result = "    ', 'x\n', '    pass', '🙂'])
+    assert.equal(pythonBackspaceStart(text, text.length), text.length);
+  assert.equal(pythonBackspaceStart('        x', 4, 8), 4);
 });

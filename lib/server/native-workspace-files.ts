@@ -1,3 +1,4 @@
+import { gradeFill, incomplete } from '../word-question';
 import { gradeChoice } from '../word-choice';
 import { createHash } from 'node:crypto';
 import { broadcastInk, openInkStream, previewInk } from './lesson-ink-live';
@@ -318,7 +319,10 @@ function visibleItem(row: Parameters<typeof item>[0], manage: boolean) {
     const { activities, ...rest } = meta;
     const visible = publicBook(readBook(activities));
     result.metadata =
-      visible.items.length || visible.choices?.length
+      visible.items.length ||
+      visible.choices?.length ||
+      visible.fills?.length ||
+      visible.cells?.length
         ? { ...rest, activities: JSON.stringify(visible) }
         : rest;
   }
@@ -329,18 +333,19 @@ function pendingQuestions(raw: string) {
   const book = readBook(raw);
   return (
     book.items.some((s) => s.review && s.activity.kind === 'scene') ||
-    book.choices?.some((q) => !q.answers?.length)
+    book.choices?.some(incomplete) ||
+    book.fills?.some(incomplete)
   );
 }
 
 export async function submitWordChoice(db: PrismaClient, userId: string, body: unknown) {
   const parsed = scope
     .extend({
-      action: z.literal('gradeWordChoice'),
+      action: z.enum(['gradeWordChoice', 'gradeWordFill']),
       id: identifier,
       savedAt: time,
       stem: z.string().min(1).max(128),
-      selected: z.array(z.string().max(128)).min(1).max(12),
+      selected: z.array(z.string().max(1024)).min(1).max(100),
     })
     .strict()
     .safeParse(body);
@@ -364,7 +369,17 @@ export async function submitWordChoice(db: PrismaClient, userId: string, body: u
   )
     forbidden();
   const meta = metadata.handout.parse(row.metadata);
-  const q = readBook(meta.activities).choices?.find((q) => q.stem === input.stem);
+  const book = readBook(meta.activities);
+  if (input.action === 'gradeWordFill') {
+    const row = book.fills?.find((q) => q.stem === input.stem);
+    if (!row || meta.savedAt !== input.savedAt)
+      throw new WorkspaceApiError(409, '讲义已更新，请同步后重新打开。');
+    const result = gradeFill(row, input.selected);
+    if (!result) throw new WorkspaceApiError(400, '请检查填写内容或联系老师设置答案。');
+    return result;
+  }
+  if (input.selected.length > 12 || input.selected.some((s) => s.length > 128)) invalid();
+  const q = book.choices?.find((q) => q.stem === input.stem);
   if (!q || meta.savedAt !== input.savedAt)
     throw new WorkspaceApiError(409, '讲义已更新，请同步后重新打开。');
   const grade = gradeChoice(q, input.selected);
@@ -931,7 +946,7 @@ export async function writeWorkspaceFile(db: PrismaClient, userId: string, body:
       if (!draft) conflict();
       const { draft: _draft, ...published } = metadata.handout.parse(prior.metadata);
       if (published.activities && pendingQuestions(published.activities))
-        throw new WorkspaceApiError(409, '请先核对互动并设置选择题答案。');
+        throw new WorkspaceApiError(409, '请先核对互动并设置每道题的答案。');
       const [row] = await db.nativeWorkspaceFile.updateManyAndReturn({
         where,
         data: {
@@ -957,8 +972,9 @@ export async function writeWorkspaceFile(db: PrismaClient, userId: string, body:
         input.metadata.kind !== 'doc' ||
         book.items.length ||
         book.report ||
-        !book.choices?.length ||
-        book.choices.some((q) => !q.answers?.length)
+        (!book.choices?.length && !book.fills?.length && !book.cells?.length) ||
+        book.choices?.some(incomplete) ||
+        book.fills?.some(incomplete)
       )
         invalid();
     }

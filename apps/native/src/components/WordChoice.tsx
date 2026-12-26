@@ -2,6 +2,8 @@ import { useState, useEffect, useEffectEvent, type ReactNode, type RefObject } f
 import type { SuperDocInstance } from '@superdoc/react';
 import {
   ListChecks,
+  TextCursorInput,
+  Grid2X2Check,
   ListPlus,
   CircleCheck,
   ListMinus,
@@ -10,10 +12,12 @@ import {
   BetweenHorizontalStart,
 } from 'lucide-react';
 import type { WordChoice } from '../../../../lib/word-choice';
-import { cellGroup, check } from './word-table';
+import { isFill, optionsOf, type WordQuestion, type WordFill } from '../../../../lib/word-question';
+import { FillTools, createFill } from './WordFill';
+import { cellGroup, check, type TableTarget } from './word-table';
 import './word-choice.css';
 
-export type ChoiceEditor = { rows: WordChoice[]; set: (rows: WordChoice[]) => void };
+export type ChoiceEditor = { rows: WordQuestion[]; set: (rows: WordQuestion[]) => void };
 const block = (nodeId: string) => ({ kind: 'block', nodeType: 'paragraph', nodeId }) as const;
 const direct = { changeMode: 'direct' } as const;
 export function useChoiceTools(
@@ -21,22 +25,25 @@ export function useChoiceTools(
   canvas: RefObject<HTMLDivElement | null>,
   editor: ChoiceEditor | undefined,
   notice: (s: string) => void,
+  table?: TableTarget,
 ) {
   const [current, select] = useState<string>();
   const [active, activate] = useState(false);
   const [setting, configure] = useState(false);
   const [busy, working] = useState(false);
   const rows = editor?.rows;
-  const q = current
-    ? rows?.find((row) => row.stem === current || row.options.includes(current))
+  const question = current
+    ? rows?.find((row) => row.stem === current || optionsOf(row).includes(current))
     : undefined;
+  const q = question && !isFill(question) ? question : undefined;
+  const fill = question && isFill(question) ? question : undefined;
   const option = q && current !== q.stem ? current : undefined;
-  const stem = q?.stem;
+  const stem = question?.stem;
   useEffect(() => {
     activate(!!stem);
     configure(false);
   }, [stem]);
-  function update(next: WordChoice) {
+  function update(next: WordQuestion) {
     editor?.set(editor.rows.map((row) => (row.stem === next.stem ? next : row)));
   }
   function toggle(id: string) {
@@ -56,7 +63,7 @@ export function useChoiceTools(
     const el = canvas.current;
     if (!el || !rows?.length || !instance) return;
     const byId = new Map(
-      rows.flatMap((row) => [row.stem, ...row.options].map((id) => [id, row] as const)),
+      rows.flatMap((row) => [row.stem, ...optionsOf(row)].map((id) => [id, row] as const)),
     );
     const ends = new Set(rows.map((row) => row.after));
     const marked = new Set<HTMLElement>();
@@ -83,7 +90,7 @@ export function useChoiceTools(
       let owner: string | undefined;
       let next: string | undefined;
       const pending: HTMLElement[] = [];
-      function mark(p: HTMLElement, row: WordChoice, anchor: string) {
+      function mark(p: HTMLElement, row: WordQuestion, anchor: string) {
         clear(p);
         marked.add(p);
         previous.delete(p);
@@ -111,16 +118,18 @@ export function useChoiceTools(
         owner = row ? id : undefined;
         next =
           row &&
-          (row.stem === id
-            ? row.options[0]
-            : (row.options[row.options.indexOf(id) + 1] ?? row.after));
+          (isFill(row)
+            ? row.after
+            : row.stem === id
+              ? row.options[0]
+              : (row.options[row.options.indexOf(id) + 1] ?? row.after));
         if (!row) continue;
         numbered.add(id);
         mark(p, row, id);
         if (row.stem === id) {
           p.dataset.ordinal = ++ordinal + '.';
           p.dataset.choice = 'stem';
-        } else {
+        } else if (!isFill(row)) {
           const correct = row === q && q.answers?.includes(id);
           p.dataset.choice = correct ? 'correct' : 'option';
           p.dataset.symbol = correct ? '✓' : row.multiple ? '□' : '○';
@@ -213,15 +222,15 @@ export function useChoiceTools(
     return after;
   }
   async function extendLast(blockId: string) {
-    const row = rows?.find((row) => !row.after && row.options.at(-1) === blockId);
-    if (row) await ensureEnd(row);
+    const row = rows?.find((row) => !row.after && optionsOf(row).at(-1) === blockId);
+    if (row && !isFill(row)) await ensureEnd(row);
   }
   async function add(existing?: WordChoice) {
     const doc = instance?.activeEditor?.doc;
     if (!instance || !doc || !editor || busy) return;
     const point = instance.ui.selection.getSnapshot().selectionTarget?.start;
     let anchor =
-      (existing ? existing.options.at(-1) : (q?.after ?? q?.options.at(-1))) ??
+      (existing ? existing.options.at(-1) : (question?.after ?? q?.options.at(-1))) ??
       (point?.kind === 'text' ? point.blockId : undefined);
 
     working(true);
@@ -282,12 +291,14 @@ export function useChoiceTools(
   }
   async function appendParagraph() {
     const doc = instance?.activeEditor?.doc;
-    if (!instance || !doc || !q || busy) return;
+    if (!instance || !doc || !question || busy) return;
     working(true);
     try {
-      const next = option
-        ? (q.options[q.options.indexOf(option) + 1] ?? (await ensureEnd(q)))
-        : q.options[0];
+      const next = isFill(question)
+        ? question.after
+        : option && q
+          ? (q.options[q.options.indexOf(option) + 1] ?? (await ensureEnd(q)))
+          : question.options[0];
       const result = await doc.create.paragraph(
         { at: { kind: 'before', target: block(next) } },
         direct,
@@ -315,7 +326,9 @@ export function useChoiceTools(
         throw Error();
       const limit = end.ordinal - start.ordinal;
       const range = await doc.blocks.list({ offset: start.ordinal, limit, includeText: true });
-      const protectedIds = new Set(rows?.flatMap((row) => [row.stem, ...row.options, row.after]));
+      const protectedIds = new Set(
+        rows?.flatMap((row) => [row.stem, ...optionsOf(row), row.after]),
+      );
       if (
         range.revision !== bounds.revision ||
         range.blocks.length !== limit ||
@@ -362,143 +375,221 @@ export function useChoiceTools(
       working(false);
     }
   }
+  async function insertFill(kind: WordFill['kind']) {
+    if (!editor || !instance || busy) return;
+    working(true);
+    try {
+      const { question: created, boundary } = await createFill(
+        instance,
+        kind,
+        question?.after ?? q?.options.at(-1),
+        new Set(editor.rows.map((row) => row.after)),
+        table,
+      );
+      const previous = boundary
+        ? editor.rows.map((row) => (row.after === created.stem ? { ...row, after: boundary } : row))
+        : editor.rows;
+      editor.set([...previous, created]);
+      select(created.stem);
+      activate(true);
+    } catch (e) {
+      notice(e instanceof Error && e.message ? e.message : '请在正文中插入题目。');
+    } finally {
+      working(false);
+    }
+  }
+  async function beforeCode() {
+    if (fill) return fill.after;
+    if (!q) return;
+    if (!option) return q.options[0];
+    return q.options[q.options.indexOf(option) + 1] ?? (await ensureEnd(q));
+  }
+  const content = (inserts: ReactNode) => (
+    <div className="wr-commands" role="group" aria-label={option ? '选项内容' : '题干内容'}>
+      <button
+        type="button"
+        title={
+          option
+            ? '在当前选项末尾加一段。按 Tab 跳到下一项。'
+            : fill
+              ? '在本题末尾添加一段题干。'
+              : '在选项前添加一段题干。题干中按 Enter 换段，按 Tab 跳到选项。'
+        }
+        disabled={busy}
+        onClick={() => void appendParagraph()}
+      >
+        <i>
+          <BetweenHorizontalStart className="wib-icon" />
+        </i>
+        {option ? '续写选项' : '续写题干'}
+      </button>
+      {inserts}
+    </div>
+  );
   return {
-    q,
+    q: question,
+    beforeCode,
     extendLast,
-    active: !!q && active,
+    active: !!question && active,
     activate: (on: boolean) => {
       activate(on);
       if (!on) configure(false);
     },
     insert: editor && (
-      <button
-        type="button"
-        onMouseDown={(e) => e.preventDefault()}
-        disabled={!instance || busy}
-        onClick={() => void add()}
-      >
-        <i>
-          <ListChecks className="wib-icon" />
-        </i>
-        选择题
-      </button>
+      <>
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          disabled={!instance || busy || (!question && !!table)}
+          onClick={() => void add()}
+        >
+          <i>
+            <ListChecks className="wib-icon" />
+          </i>
+          选择题
+        </button>
+        <button
+          type="button"
+          disabled={!instance || busy || (!question && !!table)}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => void insertFill('fill')}
+          title="新建填空题，或选中正文中的答案直接设空"
+        >
+          <i>
+            <TextCursorInput className="wib-icon" />
+          </i>
+          填空题
+        </button>
+        <button
+          type="button"
+          disabled={!instance || busy}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => void insertFill('table')}
+          title="新建表格题，或将选中的单元格设为答题格"
+        >
+          <i>
+            <Grid2X2Check className="wib-icon" />
+          </i>
+          表格题
+        </button>
+      </>
     ),
     tools: (inserts: ReactNode) =>
-      q && (
+      question &&
+      instance && (
         <div
           className="wc-tools"
           onMouseDown={(e) => {
             if ((e.target as HTMLElement).closest('button')) e.preventDefault();
           }}
         >
-          <div className="wr-commands">
-            <div className="wr-stack wc-properties">
-              <label className="wr-row">
-                题型
-                <span className="wr-select">
-                  <select
-                    aria-label="题型"
-                    value={q.multiple ? '多选题' : '单选题'}
-                    onChange={(e) =>
-                      update({ ...q, multiple: e.target.value === '多选题', answers: [] })
-                    }
+          {fill ? (
+            <FillTools
+              key={fill.stem}
+              q={fill}
+              table={table}
+              instance={instance}
+              update={update}
+              notice={notice}
+              extra={content(inserts)}
+            />
+          ) : (
+            q && (
+              <>
+                <div className="wr-commands">
+                  <div className="wr-stack wc-properties">
+                    <label className="wr-row">
+                      题型
+                      <span className="wr-select">
+                        <select
+                          aria-label="题型"
+                          value={q.multiple ? '多选题' : '单选题'}
+                          onChange={(e) =>
+                            update({ ...q, multiple: e.target.value === '多选题', answers: [] })
+                          }
+                        >
+                          <option>单选题</option>
+                          <option>多选题</option>
+                        </select>
+                        <ChevronDown size={13} />
+                      </span>
+                    </label>
+                    <label className="wr-row">
+                      分值
+                      <input
+                        type="number"
+                        min={1}
+                        max={1000}
+                        key={q.stem}
+                        defaultValue={q.points}
+                        onChange={(e) => {
+                          if (e.target.validity.valid && e.target.value)
+                            update({ ...q, points: +e.target.value });
+                        }}
+                        onBlur={(e) => {
+                          e.target.value = String(q.points);
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+                {content(inserts)}
+                <div className="wr-commands">
+                  <button
+                    type="button"
+                    disabled={busy || q.options.length >= 12}
+                    onClick={() => void add(q)}
                   >
-                    <option>单选题</option>
-                    <option>多选题</option>
-                  </select>
-                  <ChevronDown size={13} />
-                </span>
-              </label>
-              <label className="wr-row">
-                分值
-                <input
-                  type="number"
-                  min={1}
-                  max={1000}
-                  key={q.stem}
-                  defaultValue={q.points}
-                  onChange={(e) => {
-                    if (e.target.validity.valid && e.target.value)
-                      update({ ...q, points: +e.target.value });
-                  }}
-                  onBlur={(e) => {
-                    e.target.value = String(q.points);
-                  }}
-                />
-              </label>
-            </div>
-          </div>
-          <div className="wr-commands" role="group" aria-label={option ? '选项内容' : '题干内容'}>
-            <button
-              type="button"
-              title={
-                option
-                  ? '在当前选项末尾加一段。按 Tab 跳到下一项。'
-                  : '在选项前添加一段题干。题干中按 Enter 换段，按 Tab 跳到选项。'
-              }
-              disabled={busy}
-              onClick={() => void appendParagraph()}
-            >
-              <i>
-                <BetweenHorizontalStart className="wib-icon" />
-              </i>
-              {option ? '续写选项' : '续写题干'}
-            </button>
-            {inserts}
-          </div>
-          <div className="wr-commands">
-            <button
-              type="button"
-              disabled={busy || q.options.length >= 12}
-              onClick={() => void add(q)}
-            >
-              <i>
-                <ListPlus className="wib-icon" />
-              </i>
-              添加选项
-            </button>
-            <button
-              type="button"
-              disabled={busy || q.options.length <= 2}
-              onClick={() => void removeOption()}
-            >
-              <i>
-                <ListMinus className="wib-icon" />
-              </i>
-              删除末项
-            </button>
-          </div>
-          <div className="wr-commands">
-            <button type="button" aria-pressed={setting} onClick={() => configure(!setting)}>
-              <i>
-                <CircleCheck className="wib-icon" />
-              </i>
-              {setting ? '完成设置' : '设置答案'}
-            </button>
-            <div
-              className="wc-keys"
-              role="group"
-              aria-label={q.multiple ? '正确答案，可多选' : '正确答案，单选'}
-              style={{
-                gridTemplateColumns: 'repeat(' + Math.ceil(q.options.length / 2) + ', 30px)',
-              }}
-            >
-              {q.options.map((id, i) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={q.answers?.includes(id) ?? false}
-                  onClick={() => toggle(id)}
-                >
-                  {String.fromCharCode(65 + i)}
-                </button>
-              ))}
-            </div>
-          </div>
+                    <i>
+                      <ListPlus className="wib-icon" />
+                    </i>
+                    添加选项
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || q.options.length <= 2}
+                    onClick={() => void removeOption()}
+                  >
+                    <i>
+                      <ListMinus className="wib-icon" />
+                    </i>
+                    删除末项
+                  </button>
+                </div>
+                <div className="wr-commands">
+                  <button type="button" aria-pressed={setting} onClick={() => configure(!setting)}>
+                    <i>
+                      <CircleCheck className="wib-icon" />
+                    </i>
+                    {setting ? '完成设置' : '设置答案'}
+                  </button>
+                  <div
+                    className="wc-keys"
+                    role="group"
+                    aria-label={q.multiple ? '正确答案，可多选' : '正确答案，单选'}
+                    style={{
+                      gridTemplateColumns: 'repeat(' + Math.ceil(q.options.length / 2) + ', 30px)',
+                    }}
+                  >
+                    {q.options.map((id, i) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={q.answers?.includes(id) ?? false}
+                        onClick={() => toggle(id)}
+                      >
+                        {String.fromCharCode(65 + i)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )
+          )}
           <div className="wr-commands">
             <button
               onClick={() => {
-                editor?.set(editor.rows.filter((x) => x !== q));
+                editor?.set(editor.rows.filter((x) => x !== question));
                 select(undefined);
               }}
             >

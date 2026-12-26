@@ -219,7 +219,7 @@
 .wc-actions > span {
   white-space: nowrap;
 }
-.wc-answer button {
+.wc-actions button {
   touch-action: manipulation;
   cursor: pointer;
   font: inherit;
@@ -240,13 +240,10 @@
   padding-left: 12px;
   pointer-events: auto;
 }
-.wc-option[aria-disabled='false'] {
+.wc-option[data-locked='false'] {
   cursor: pointer;
 }
-.wc-option:focus-visible {
-  outline: none;
-}
-.wc-option:focus-visible .wc-label {
+.wc-label:focus-visible {
   outline: 2px solid #185dce;
   outline-offset: 3px;
   border-radius: 4px;
@@ -270,8 +267,8 @@
   gap: 10px;
   align-items: center;
 }
-.wc-option[aria-disabled='false']:hover .wc-part,
-.wc-option[aria-checked='true'] .wc-part {
+.wc-option[data-locked='false']:hover .wc-part,
+.wc-option[data-checked='true'] .wc-part {
   background: #f2f7ff;
 }
 .wc-part:first-child {
@@ -290,10 +287,10 @@
   flex: none;
   box-sizing: border-box;
 }
-.wc-option[role='checkbox'] .wc-dot {
+.wc-label[role='checkbox'] .wc-dot {
   border-radius: 4px;
 }
-.wc-option[aria-checked='true'] .wc-dot {
+.wc-option[data-checked='true'] .wc-dot {
   background: #185dce;
   border-color: #185dce;
   box-shadow: inset 0 0 0 3px white;
@@ -322,4 +319,59 @@
 .wc-wrong,
 .wc-answer [role='alert'] {
   color: #c53327;
+}
+
+.wf-key {
+  font-size: 13px;
+  gap: 4px;
+  text-align: left;
+}
+.wf-key input,
+.wf-select {
+  height: 28px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border: 1px solid #d1d5dd;
+  border-radius: 5px;
+  font: inherit;
+  background: white;
+  width: 142px;
+}
+.wf-select {
+  width: 82px;
+}
+.wf-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 4px;
+  max-width: 100%;
+  line-height: 1.5;
+  text-indent: 0;
+  pointer-events: auto;
+}
+.wf-slot .wf-answer {
+  color: #124486;
+  background: #f4f8ff;
+  text-align: center;
+  font: inherit;
+  border: none;
+  border-bottom: 1px solid #658ec1;
+  width: 7em;
+  min-width: 0;
+  padding: 2px 5px;
+  box-sizing: border-box;
+  border-radius: 3px 3px 0 0;
+}
+.wf-slot .wf-answer:focus {
+  outline: 2px solid #2768c6;
+}
+.wf-slot .wf-answer:disabled {
+  opacity: 1;
+}
+.wc-answer .wp-cell {
+  padding-left: 48px;
+  pointer-events: auto;
+  cursor: auto;
 }

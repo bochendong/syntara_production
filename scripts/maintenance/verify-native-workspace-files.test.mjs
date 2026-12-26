@@ -1352,3 +1352,107 @@ test('new Word choices in the teacher folder respect visibility and require answ
   assert.equal((await grade()).score, 1);
   assert.doesNotMatch((await read('alice', shared)).item.metadata.activities, /answers/);
 });
+
+test('Word Python cells publish with teacher outputs and require distinct anchors', async () => {
+  const { write, read } = fixture();
+  const cell = { id: 'p1', code: 'x=5\nprint(x)', output: '5', count: 1 };
+  const upload = (cells) => ({
+    ...handout,
+    destination: 'teacher',
+    metadata: {
+      ...handout.metadata,
+      teacherHandout: true,
+      activities: JSON.stringify({ version: 1, items: [], cells }),
+    },
+  });
+  await rejected(write('teacher', upload([cell, cell])), 400);
+  await write('teacher', upload([cell]));
+  await write('teacher', { action: 'setTeacherHandoutsVisible', visible: true });
+  assert.deepEqual(JSON.parse((await read('alice', shared)).item.metadata.activities).cells, [
+    cell,
+  ]);
+});
+
+test('Word tables and inline blanks share private grading with partial credit in mixed lessons', async () => {
+  const { write, read, db } = fixture();
+  const cell = { id: 'code', code: 'def double(n):\n    return n * 2' };
+  const single = {
+    stem: 'choose',
+    options: ['a', 'b'],
+    multiple: false,
+    answers: ['b'],
+    points: 1,
+  };
+  const inline = {
+    kind: 'fill',
+    stem: 'inline',
+    after: 'next',
+    points: 2,
+    fields: [{ id: '1', answer: '零', aliases: ['zero'], points: 2 }],
+  };
+  const table = {
+    kind: 'table',
+    stem: 'table',
+    after: 'tail',
+    points: 4,
+    fields: [
+      { id: '2', answer: '3.14', tolerance: 0.01, points: 3 },
+      { id: '1', answer: 'six', points: 1 },
+    ],
+  };
+  const upload = (fills) => ({
+    ...handout,
+    metadata: {
+      ...handout.metadata,
+      activities: JSON.stringify({
+        version: 1,
+        items: [],
+        choices: [single],
+        cells: [cell],
+        fills,
+      }),
+    },
+  });
+  const grade = (selected, extra = {}) =>
+    submitWordChoice(db, 'alice', {
+      action: 'gradeWordFill',
+      accountId: 'alice',
+      courseId: 'course',
+      savedAt: 42,
+      id: shared.id,
+      stem: 'table',
+      selected,
+      ...extra,
+    });
+  for (const bad of [
+    { ...table, stem: 'a' },
+    { ...table, after: 'code' },
+    { ...table, points: 3 },
+    { ...table, fields: table.fields.map((f) => ({ ...f, id: '1' })) },
+  ])
+    await rejected(write('teacher', upload([bad])), 400);
+  await write('teacher', upload([{ ...inline, fields: [{ id: '1', points: 2 }] }]));
+  await rejected(grade(['3.14', 'six']), 404);
+  await rejected(write('teacher', { ...shared, expectedRevision: 1, action: 'publish' }), 409);
+  await write('teacher', { ...upload([inline, table]), expectedRevision: 1 });
+  await write('teacher', { ...shared, expectedRevision: 2, action: 'publish' });
+  for (const row of [(await read('alice')).items[0], (await read('alice', shared)).item]) {
+    assert.doesNotMatch(row.metadata.activities, /answer|aliases|tolerance|zero|six|3\.14/);
+    const publicData = JSON.parse(row.metadata.activities);
+    assert.deepEqual(publicData.fills[1].fields, [
+      { id: '2', points: 3 },
+      { id: '1', points: 1 },
+    ]);
+    assert.deepEqual(publicData.cells, [cell]);
+    assert.equal(publicData.choices.length, 1);
+  }
+  assert.deepEqual(await grade(['  zero '], { stem: 'inline' }), { score: 2, answers: ['1'] });
+  assert.deepEqual(await grade(['３.１５', 'six']), { score: 4, answers: ['2', '1'] });
+  assert.deepEqual(await grade(['3.14', '']), { score: 3, answers: ['2'] });
+  assert.deepEqual(await grade(['3.16', 'SIX']), { score: 0, answers: [] });
+  for (const values of [['3.14'], [' ', ''], ['0'.repeat(1025), 'six']])
+    await rejected(grade(values), 400);
+  await rejected(grade(['0', 'six'], { accountId: 'teacher' }), 403);
+  await rejected(grade(['0', 'six'], { savedAt: 41 }), 409);
+  await rejected(grade(['0', 'six'], { action: 'gradeWordChoice' }), 409);
+});

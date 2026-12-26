@@ -1,3 +1,6 @@
+import { PythonTools } from './WordPython';
+import type { Notebook } from './useWordPython';
+import { optionsOf } from '../../../../lib/word-question';
 import {
   continuationOwner,
   equationCell,
@@ -54,6 +57,7 @@ import type {
   ZoomSlice,
 } from 'superdoc/ui';
 import {
+  CodeXml,
   Crop,
   AlignCenter,
   AlignJustify,
@@ -131,6 +135,7 @@ import { useChoiceTools, type ChoiceEditor } from './WordChoice';
 import { WordQuestionFrames } from './WordQuestionFrames';
 const tabs = ['开始', '文件', '插入', '绘图', '布局', '视图'] as const;
 export default function WordRibbon({
+  notebook,
   choiceEditor,
   canvas,
   headerHost,
@@ -151,6 +156,7 @@ export default function WordRibbon({
   notice,
   changed,
 }: {
+  notebook?: Notebook;
   choiceEditor?: ChoiceEditor;
   canvas: RefObject<HTMLDivElement | null>;
   guides: boolean;
@@ -177,16 +183,18 @@ export default function WordRibbon({
   const [tableTab, setTableTab] = useState<(typeof tableTabs)[number] | null>(null);
   const picture = useWordPicture(canvas, instance, promptBlocks, notice, changed);
   const targetPicture = picture.selected ?? picture.side?.item;
-  const choice = useChoiceTools(instance, canvas, choiceEditor, notice);
-  const tab = writing
-    ? '绘图'
-    : picture.selected && picture.open
-      ? '图片格式'
-      : table && tableTab
-        ? tableTab
-        : choice.active
-          ? '题目'
-          : normalTab;
+  const choice = useChoiceTools(instance, canvas, choiceEditor, notice, table);
+  const tab = notebook?.active
+    ? '代码'
+    : writing
+      ? '绘图'
+      : picture.selected && picture.open
+        ? '图片格式'
+        : table && tableTab
+          ? tableTab
+          : choice.active
+            ? '题目'
+            : normalTab;
   useEffect(() => {
     if (!table) setTableTab(null);
   }, [table]);
@@ -905,7 +913,7 @@ export default function WordRibbon({
         (q) =>
           q.stem === point.blockId ||
           q.after === point.blockId ||
-          q.options.includes(point.blockId),
+          optionsOf(q).includes(point.blockId),
       );
     if (!atStart && !item.fit) return insertWordContent(instance, target, item);
     return cellGroup(doc, async () => {
@@ -984,6 +992,26 @@ export default function WordRibbon({
       instance.focus();
     }
   }
+  const codeButton = notebook && (
+    <button
+      type="button"
+      disabled={!instance || !!notebook.busy || (!choice.q && !!table)}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={async () => {
+        try {
+          const before = await choice.beforeCode();
+          await notebook.add(before);
+        } catch {
+          notice('无法在此处插入代码块。');
+        }
+      }}
+    >
+      <i>
+        <CodeXml className="wib-icon" />
+      </i>
+      代码块
+    </button>
+  );
   function insert(kind: InsertKind | 'formula', title: string, Icon: LucideIcon) {
     if (kind === 'table')
       return (
@@ -1136,6 +1164,7 @@ export default function WordRibbon({
   const visibleTabs = [
     ...tabs.filter((name) => name !== '文件' || renderSave || fileActions),
     ...(table || formula?.anchor?.cell ? tableTabs : []),
+    ...(notebook?.current ? ['代码' as const] : []),
     ...(choice.q ? ['题目' as const] : []),
     ...(formula ? ['公式' as const] : picture.selected ? ['图片格式' as const] : []),
   ];
@@ -1144,6 +1173,11 @@ export default function WordRibbon({
       canvas.current
         ?.querySelector<HTMLElement>('.we-entry textarea, .we-content:not([hidden]) math-field')
         ?.focus();
+      return;
+    }
+    notebook?.activate(name === '代码');
+    if (name === '代码') {
+      setExpanded(true);
       return;
     }
     choice.activate(name === '题目');
@@ -1817,12 +1851,14 @@ export default function WordRibbon({
               changed={changed}
             />
           )}
+          {tab === '代码' && notebook && <PythonTools book={notebook} />}
           {tab === '题目' &&
             choice.tools(
               <>
                 {insert('formula', '公式', Pi)}
                 {insert('table', '表格', Table2)}
                 {insert('image', '图片', ImagePlus)}
+                {codeButton}
               </>,
             )}
           {tab === '文件' && (
@@ -1922,6 +1958,7 @@ export default function WordRibbon({
             >
               {insert('table', '表格', Table2)}
               {choice.insert}
+              {codeButton}
             </WordInsertBar>
           )}
           {tab === '布局' && (

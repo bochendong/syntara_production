@@ -1,0 +1,412 @@
+import { useEffect, useState } from 'react';
+import type { SuperDocInstance } from '@superdoc/react';
+import { CircleCheck, Eraser, Grid2X2Check, TextCursorInput } from 'lucide-react';
+import {
+  fieldMark,
+  fieldPattern,
+  withFields,
+  type WordField,
+  type WordFill,
+} from '../../../../lib/word-question';
+import { cellGroup, check, singleCellText, type TableTarget } from './word-table';
+
+type Doc = NonNullable<NonNullable<SuperDocInstance['activeEditor']>['doc']>;
+const direct = { changeMode: 'direct' } as const;
+const block = (nodeId: string) => ({ kind: 'block', nodeType: 'paragraph', nodeId }) as const;
+const range = (blockId: string, start: number, end: number) =>
+  ({
+    kind: 'selection',
+    start: { kind: 'text', blockId, offset: start },
+    end: { kind: 'text', blockId, offset: end },
+  }) as const;
+
+async function paragraph(doc: Doc, id: string) {
+  const { node } = await doc.getNode(block(id));
+  if (node.kind !== 'paragraph') throw Error('请在正文或单元格文字中设空。');
+  return node.paragraph.inlines
+    .map((child) => (child.kind === 'run' ? child.run.text : '\uFFFC'))
+    .join('');
+}
+
+async function replace(
+  doc: Doc,
+  id: string,
+  from: number,
+  to: number,
+  value: string,
+  expectedText?: string,
+) {
+  const target = range(id, from, to);
+  check(
+    from === to
+      ? await doc.insert({ target, value }, direct)
+      : await doc.replace({ target, text: value, expectedText }, direct),
+  );
+}
+
+function nextField(fields: WordField[], answer = '') {
+  if (fields.length >= 100 || answer.length > 1024)
+    throw Error('每题最多 100 空，每空答案最多 1024 字。');
+  let id = 1;
+  while (fields.some((f) => f.id === String(id))) id++;
+  const field = { id: String(id), points: 1, answer };
+  fields.push(field);
+  return fieldMark(field.id);
+}
+
+// Replace the selected text with a numbered slot. Private solutions never
+// become hidden runs, annotations or field values in the distributed DOCX.
+async function markSelection(
+  instance: SuperDocInstance,
+  doc: Doc,
+  fields: WordField[],
+  table?: TableTarget,
+) {
+  if (table) {
+    const { cells } = await doc.tables.getCells({ nodeId: table.id });
+    for (const ref of table.cells) {
+      const cell = cells.find(
+        (c) =>
+          c.nodeId === ref.nodeId ||
+          (c.rowIndex === ref.rowIndex && c.columnIndex === ref.columnIndex),
+      );
+      const id = cell?.firstParagraphNodeId;
+      if (!id) throw Error('无法定位单元格。');
+      const text = await paragraph(doc, id);
+      if (
+        text.includes('\uFFFC') ||
+        (await singleCellText(doc, { ...table, cells: [ref] }, true)) !== text
+      )
+        throw Error('请选择只含文字或数字的单元格。');
+      if (text.match(fieldPattern)) continue;
+      await replace(doc, id, 0, text.length, nextField(fields, text), text);
+    }
+    return;
+  }
+  const t = instance.ui.selection.getSnapshot().selectionTarget;
+  if (t?.start.kind !== 'text' || t.end.kind !== 'text' || t.start.blockId !== t.end.blockId)
+    throw Error('请在同一段内设空。');
+  const id = t.start.blockId;
+  const from = Math.min(t.start.offset, t.end.offset),
+    to = Math.max(t.start.offset, t.end.offset);
+  const text = await paragraph(doc, id);
+  if ([...text.matchAll(fieldPattern)].some((m) => from < m.index + m[0].length && to > m.index))
+    throw Error('选区包含已有空位。');
+  if (to > text.length || text.slice(from, to).includes('\uFFFC'))
+    throw Error('请在普通文本处设空。');
+  const mark = nextField(fields, text.slice(from, to));
+  await replace(doc, id, from, to, mark, text.slice(from, to));
+  instance.ui.selection.apply(range(id, from + mark.length, from + mark.length));
+}
+
+export async function createFill(
+  instance: SuperDocInstance,
+  kind: WordFill['kind'],
+  afterQuestion: string | undefined,
+  existingEnds: ReadonlySet<string | undefined>,
+  selectedTable?: TableTarget,
+) {
+  const doc = instance.activeEditor!.doc!;
+  const snap = instance.ui.selection.getSnapshot();
+  const point = snap.selectionTarget?.start;
+  const id = point?.kind === 'text' ? point.blockId : undefined;
+  const table = kind === 'table' && !afterQuestion ? selectedTable : undefined;
+  const convert = kind === 'fill' && !afterQuestion && !selectedTable && id && !snap.empty;
+  const anchor = afterQuestion ?? id;
+  const fields: WordField[] = [];
+  const prompt = '请输入题干';
+  const { question: q, boundary } = await cellGroup(doc, async () => {
+    let stem: string;
+    let boundary: string | undefined;
+    if (convert) {
+      stem = id!;
+      await markSelection(instance, doc, fields);
+      // The first body paragraph after a question can itself be converted.
+      // Keep the preceding question's exclusive end separate from the new stem.
+      if (existingEnds.has(stem)) {
+        const end = await doc.create.paragraph(
+          { at: { kind: 'before', target: block(stem) } },
+          direct,
+        );
+        if (!end.success) throw Error('无法分隔前一道题。');
+        boundary = end.paragraph.nodeId;
+      }
+    } else {
+      const result = await doc.create.paragraph(
+        {
+          at: table
+            ? { kind: 'before', target: { kind: 'block', nodeType: 'table', nodeId: table.id } }
+            : anchor
+              ? { kind: 'after', target: block(anchor) }
+              : { kind: 'documentEnd' },
+          text: prompt + (kind === 'fill' ? ' ' + nextField(fields) : ''),
+        },
+        direct,
+      );
+      if (!result.success) throw Error('请先点击正文段落。');
+      stem = result.paragraph.nodeId;
+      await doc.format.paragraph.setSpacing(
+        { target: block(stem), line: 380, lineRule: 'atLeast', before: 180, after: 80 },
+        direct,
+      );
+    }
+    let tableId = table?.id;
+    if (table) await markSelection(instance, doc, fields, table);
+    if (kind === 'table' && !table) {
+      const made = await doc.create.table(
+        { at: { kind: 'after', target: block(stem) }, rows: 3, columns: 2 },
+        direct,
+      );
+      if (!made.success || !made.table) throw Error('表格创建失败。');
+      tableId = made.table.nodeId;
+      const { cells } = await doc.tables.getCells({ nodeId: tableId });
+      for (const cell of cells) {
+        const text =
+          cell.rowIndex === 0
+            ? cell.columnIndex
+              ? '结果'
+              : '项目'
+            : cell.columnIndex
+              ? nextField(fields)
+              : String(cell.rowIndex);
+        check(await doc.tables.setCellText({ nodeId: cell.nodeId, text }, direct));
+      }
+    }
+    const tail = await doc.create.paragraph(
+      {
+        at: {
+          kind: 'after',
+          target: tableId ? { kind: 'block', nodeType: 'table', nodeId: tableId } : block(stem),
+        },
+      },
+      direct,
+    );
+    if (!tail.success) throw Error('无法创建题目边界。');
+    return {
+      question: { kind, stem, after: tail.paragraph.nodeId, fields, points: fields.length },
+      boundary,
+    };
+  });
+  instance.ui.selection.apply(range(q.stem, 0, convert ? 0 : prompt.length));
+  instance.focus({ restoreSelection: true });
+  return { question: q, boundary };
+}
+
+export function FillTools({
+  instance,
+  q,
+  table,
+  update,
+  notice,
+  extra,
+}: {
+  instance: SuperDocInstance;
+  q: WordFill;
+  table?: TableTarget;
+  update: (q: WordFill) => void;
+  notice: (s: string) => void;
+  extra: React.ReactNode;
+}) {
+  const [key, select] = useState<string | undefined>(q.fields[0]?.id);
+  const [detail, show] = useState(false);
+  const [busy, wait] = useState(false);
+  const current = q.fields.find((f) => f.id === key) ?? q.fields[0];
+  const first = q.fields[0]?.id;
+  useEffect(() => {
+    let rev = 0;
+    function read() {
+      const seq = ++rev;
+      const snap = instance.ui.selection.getSnapshot();
+      const p = snap.selectionTarget?.start;
+      if (!snap.empty && p?.kind === 'text' && p.blockId === q.stem && p.offset === 0) {
+        select(first);
+        return;
+      }
+      const doc = instance.activeEditor?.doc;
+      if (!doc || p?.kind !== 'text') return;
+      void paragraph(doc, p.blockId)
+        .then((text) => {
+          const hit = [...text.matchAll(fieldPattern)].find(
+            (m) => p.offset >= m.index && p.offset <= m.index + m[0].length,
+          );
+          if (hit && seq === rev) select(hit[1]);
+        })
+        .catch(() => {});
+    }
+    // Table creation moves the caret through each cell before selecting the stem.
+    // Only follow the final caret, not the intermediate formatting transactions.
+    let frame = 0;
+    function schedule() {
+      rev++;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(read);
+    }
+    schedule();
+    const stop = instance.ui.selection.observe(schedule);
+    return () => {
+      rev++;
+      cancelAnimationFrame(frame);
+      stop();
+    };
+  }, [instance, q.stem, first]);
+  function change(patch: Partial<WordField>) {
+    update(
+      withFields(
+        q,
+        q.fields.map((f) => (f === current ? { ...f, ...patch } : f)),
+      ),
+    );
+  }
+  async function edit(remove = false) {
+    const doc = instance.activeEditor?.doc;
+    if (!doc || busy) return;
+    wait(true);
+    try {
+      const fields = q.fields.slice();
+      await cellGroup(doc, async () => {
+        if (remove) {
+          const point = instance.ui.selection.getSnapshot().selectionTarget?.start;
+          if (point?.kind !== 'text' || !current) throw Error('请点击要取消的空位。');
+          const mark = fieldMark(current.id);
+          const offset = (await paragraph(doc, point.blockId)).indexOf(mark);
+          if (offset < 0) throw Error('请先点击文档中的对应空位。');
+          await replace(
+            doc,
+            point.blockId,
+            offset,
+            offset + mark.length,
+            current.answer || '____',
+            mark,
+          );
+          fields.splice(fields.indexOf(current), 1);
+        } else await markSelection(instance, doc, fields, table);
+      });
+      update(withFields(q, fields));
+      select(fields.at(-1)?.id);
+      instance.focus({ restoreSelection: true, preventScroll: true });
+    } catch (e) {
+      notice(e instanceof Error ? e.message : '设空失败，请重新选择。');
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <>
+      <div className="wr-commands">
+        <div className="wr-stack wc-properties">
+          <label className="wr-row">
+            空位
+            <select
+              className="wf-select"
+              aria-label="空位"
+              value={current?.id ?? ''}
+              onChange={(e) => select(e.target.value)}
+            >
+              {q.fields.map((f) => (
+                <option key={f.id} value={f.id}>
+                  空 {f.id}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="wr-row">
+            分值
+            <input
+              aria-label="每空分值"
+              type="number"
+              min={1}
+              max={1000}
+              disabled={!current}
+              key={current?.id}
+              defaultValue={current?.points ?? 1}
+              onChange={(e) => {
+                if (e.target.validity.valid && e.target.value) change({ points: +e.target.value });
+              }}
+              onBlur={(e) => {
+                e.target.value = String(current?.points ?? 1);
+              }}
+            />
+          </label>
+        </div>
+        <div className="wr-stack wf-key">
+          <label htmlFor={'wf-' + q.stem}>标准答案 · 共 {q.points} 分</label>
+          <input
+            id={'wf-' + q.stem}
+            aria-label="标准答案"
+            maxLength={1024}
+            disabled={!current}
+            value={current?.answer ?? ''}
+            onChange={(e) => change({ answer: e.target.value })}
+            placeholder="输入参考答案"
+          />
+        </div>
+        <button
+          type="button"
+          aria-pressed={detail}
+          disabled={!current}
+          onClick={() => show(!detail)}
+        >
+          <i>
+            <CircleCheck className="wib-icon" />
+          </i>
+          设置答案
+        </button>
+      </div>
+      {detail && current && (
+        <div className="wr-commands">
+          <div className="wr-stack wf-key" key={current.id}>
+            <input
+              aria-label="其他答案"
+              placeholder="其他答案，用 | 分隔"
+              defaultValue={current.aliases?.join('|') ?? ''}
+              onChange={(e) =>
+                change({ aliases: e.target.value.split('|').filter(Boolean).slice(0, 12) })
+              }
+            />
+            <input
+              aria-label="数值误差"
+              type="number"
+              min={0}
+              step="any"
+              placeholder="数值误差（可选）"
+              defaultValue={current.tolerance ?? ''}
+              onChange={(e) => {
+                if (e.target.validity.valid)
+                  change({ tolerance: e.target.value === '' ? undefined : +e.target.value });
+              }}
+            />
+          </div>
+        </div>
+      )}
+      <div className="wr-commands">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void edit()}
+          title={table ? '将选中的单元格设为答题格' : '选中文字设为填空，或在光标处插入空位'}
+        >
+          <i>
+            {table ? (
+              <Grid2X2Check className="wib-icon" />
+            ) : (
+              <TextCursorInput className="wib-icon" />
+            )}
+          </i>
+          {table ? '答题格' : '设为填空'}
+        </button>
+        <button
+          type="button"
+          disabled={busy || !current}
+          title="点击文档中的空位后，将该空还原为普通文本"
+          onClick={() => void edit(true)}
+        >
+          <i>
+            <Eraser className="wib-icon" />
+          </i>
+          取消填空
+        </button>
+      </div>
+      {extra}
+    </>
+  );
+}

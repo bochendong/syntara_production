@@ -191,3 +191,47 @@ test('a frame follows the widest table and lowest picture without covering the n
   const clipped = questionBounds(page, 1, [{ ...page }], 0, 1056);
   assert.ok(clipped.left > 0 && clipped.left + clipped.width < page.right);
 });
+
+test('mixed Word questions map slots across runs and cells, excluding code and adjacent text', () => {
+  const para = (id, ...runs) => ({
+    ...p(id),
+    getElementsByTagNameNS: (_, name) =>
+      name === 't' ? runs.map((textContent) => ({ textContent })) : [],
+  });
+  const tbl = (...cells) => ({
+    ...table,
+    getElementsByTagNameNS: (_, name) => (name === 'p' ? cells : []),
+  });
+  const fill = { kind: 'fill', stem: 'fill', after: 'body', fields: [{ id: '1' }] };
+  const grid = { kind: 'table', stem: 'grid', after: 'end', fields: [{ id: '1' }, { id: '2' }] };
+  const nodes = [
+    para('fill', 'before 〔空', '1〕'),
+    para('code', 'print("〔空1〕")'),
+    p('body'),
+    p('p'),
+    p('a'),
+    p('b'),
+    para('grid'),
+    tbl(para('cell1', '〔空2〕'), para('cell2', '〔空1〕')),
+    p('end'),
+  ];
+  const mixed = [grid, fill, q];
+  const codes = new Set(['code']);
+  assert.deepEqual(choiceRanges(nodes, mixed, false, codes), [
+    { q: fill, start: 0, end: 2, optionStarts: [] },
+    { q, start: 3, end: 6, optionStarts: [4, 5] },
+    { q: grid, start: 6, end: 8, optionStarts: [] },
+  ]);
+  assert.throws(() => choiceRanges(nodes, mixed));
+  for (const bad of [
+    para('x', '〔空1〕〔空2〕'),
+    tbl(para('x', '〔空1〕')),
+    tbl(para('x', '〔空1〕〔空1〕')),
+    tbl(para('x', '〔空3〕〔空2〕')),
+  ]) {
+    assert.throws(() => choiceRanges([...nodes.slice(0, 7), bad, nodes[8]], mixed, true, codes));
+  }
+  assert.throws(() => choiceRanges(nodes, [{ ...fill, after: 'grid' }, q], true, codes));
+  assert.throws(() => choiceRanges(nodes.slice(1), mixed, true, codes));
+  assert.deepEqual(choiceRanges(nodes.slice(3), [fill], true), []);
+});

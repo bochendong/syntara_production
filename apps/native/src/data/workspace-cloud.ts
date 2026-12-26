@@ -27,7 +27,7 @@ import {
 type Local = Details & { id: string; scope: string };
 import type { ChoiceGrade } from '../../../../lib/word-choice';
 type GradeRequest = {
-  action: 'gradeWordChoice';
+  action: 'gradeWordChoice' | 'gradeWordFill';
   id: string;
   savedAt: number;
   stem: string;
@@ -39,10 +39,11 @@ export function submitChoice(
   savedAt: number,
   stem: string,
   selected: string[],
+  fill = false,
 ) {
   const [accountId, courseId] = JSON.parse(scope);
   return connection({ accountId, courseId }, new AbortController().signal).grade({
-    action: 'gradeWordChoice',
+    action: fill ? 'gradeWordFill' : 'gradeWordChoice',
     id,
     savedAt,
     stem,

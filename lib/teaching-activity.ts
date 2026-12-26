@@ -1,3 +1,4 @@
+import { fillSchema } from './word-question';
 import { figure, storedOutput } from './paper-build';
 import { choiceSchema } from './word-choice';
 import { z } from 'zod';
@@ -93,9 +94,25 @@ export const activitySchema = z
   }, '请检查初始值、步数及坐标范围');
 export type TeachingActivity = z.infer<typeof activitySchema>;
 export type Graph = z.infer<typeof plot>;
+const cellSchema = z
+  .object({
+    id: z.string().min(1).max(128),
+    code: z.string().max(32000),
+    output: z.string().max(17000).optional(),
+    error: z.boolean().optional(),
+    count: z.number().int().positive().optional(),
+    size: z.union([z.literal(14), z.literal(16), z.literal(18)]).optional(),
+    wrap: z.boolean().optional(),
+    lines: z.boolean().optional(),
+    collapsed: z.boolean().optional(),
+  })
+  .strict();
+export type WordCell = z.infer<typeof cellSchema>;
 export const bookSchema = z
   .object({
     version: z.literal(1),
+    cells: z.array(cellSchema).max(100).optional(),
+    fills: z.array(fillSchema).max(100).optional(),
     choices: z.array(choiceSchema).max(100).optional(),
     // Private production notes. publicBook deliberately reconstructs only the learner's items.
     report: z
@@ -122,6 +139,10 @@ export const bookSchema = z
   .refine((book) => {
     const ids =
       book.choices?.flatMap((q) => [q.stem, ...q.options, ...(q.after ? [q.after] : [])]) ?? [];
+    ids.push(
+      ...(book.cells ?? []).map((c) => c.id),
+      ...(book.fills ?? []).flatMap((q) => [q.stem, q.after]),
+    );
     return (
       new Set(ids).size === ids.length &&
       new Set(book.items.map((i) => i.id)).size === book.items.length
@@ -136,6 +157,18 @@ export function readBook(raw?: string): ActivityBook {
 export function publicBook(book: ActivityBook): ActivityBook {
   return {
     version: 1,
+    ...(book.cells?.length ? { cells: book.cells } : {}),
+    ...(book.fills?.length
+      ? {
+          fills: book.fills.map(({ kind, stem, after, points, fields }) => ({
+            kind,
+            stem,
+            after,
+            points,
+            fields: fields.map(({ id, points }) => ({ id, points })),
+          })),
+        }
+      : {}),
     ...(book.choices?.length
       ? {
           choices: book.choices.map(({ stem, options, after, multiple, points }) => ({

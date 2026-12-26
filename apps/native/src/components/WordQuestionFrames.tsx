@@ -1,9 +1,9 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { dequal } from 'dequal/lite';
-import { ListChecks } from 'lucide-react';
+import { ListChecks, Table2, TextCursorInput } from 'lucide-react';
 import type { SuperDocInstance } from '@superdoc/react';
-import type { WordChoice } from '../../../../lib/word-choice';
+import { isFill, questionType, type WordQuestion } from '../../../../lib/word-question';
 import { questionBounds, questionFragments } from '../data/question-frames';
 
 function measure(root: HTMLElement) {
@@ -75,7 +75,7 @@ export function WordQuestionFrames({
 }: {
   instance: SuperDocInstance;
   canvas: RefObject<HTMLDivElement | null>;
-  rows: WordChoice[];
+  rows: WordQuestion[];
   selected?: string;
   choose: (id: string) => void;
 }) {
@@ -119,8 +119,16 @@ export function WordQuestionFrames({
       {frames.map(({ id, page, first, number, continued, style, tight }) => {
         const row = byId.get(id);
         if (!row) return null;
-        const caption = row.options.length + ' 项 · ' + row.points + ' 分';
-        const title = '第 ' + number + ' 题 · 选择题' + (continued ? '（续）' : '');
+        const Icon = isFill(row) ? (row.kind === 'table' ? Table2 : TextCursorInput) : ListChecks;
+        const label = questionType(row);
+        const caption =
+          (isFill(row)
+            ? row.fields.length + (row.kind === 'table' ? ' 格' : ' 空')
+            : row.options.length + ' 项') +
+          ' · ' +
+          row.points +
+          ' 分';
+        const title = '第 ' + number + ' 题 · ' + label + (continued ? '（续）' : '');
         return (
           <div
             key={id + '-' + page + '-' + first}
@@ -139,9 +147,9 @@ export function WordQuestionFrames({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(id)}
             >
-              <ListChecks aria-hidden="true" />
+              <Icon aria-hidden="true" />
               <b>第 {number} 题</b>
-              <span>{continued ? '续' : '选择题'}</span>
+              <span>{continued ? '续' : label}</span>
             </button>
             <span className="wq-value">{caption}</span>
           </div>

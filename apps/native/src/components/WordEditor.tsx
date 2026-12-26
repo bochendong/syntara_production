@@ -1,3 +1,7 @@
+import { useWordPython } from './useWordPython';
+import { PythonLayer } from './WordPython';
+import { preparePython, savePython } from './word-python-docx';
+
 import { WordPending, WordFirstPage } from './WordOpening';
 import {
   PreparedWordFiles,
@@ -59,6 +63,7 @@ import LessonReader, { printPaper } from './LessonReader';
 import { WordRevision } from './WordRevision';
 import LessonDialog, { snapshot, storeLesson, type Snapshot } from './LessonDialog';
 import { exportLesson, serializeBook, reconcileEdit } from '../data/teaching-paper';
+import type { ActivityBook } from '../../../../lib/teaching-activity';
 import { publicBook } from '../data/teaching';
 import { clipboardFiles } from '../lib/clipboard-files';
 import { prepareWordFile, wordWatermarkRules } from './word-relationships';
@@ -88,9 +93,9 @@ import WorkspaceSaveDialog, {
   type WorkspaceEditorProps,
   type SaveTarget,
 } from './WorkspaceSaveDialog';
-import { gradeChoice } from '../../../../lib/word-choice';
+import { gradeChoice, type WordChoice } from '../../../../lib/word-choice';
 import { submitChoice } from '../data/workspace-cloud';
-import type { WordChoice } from '../../../../lib/word-choice';
+import { isFill, incomplete, gradeFill, type WordQuestion } from '../../../../lib/word-question';
 import { checkChoiceRows } from '../data/choice-rows';
 import WordRibbon from './WordRibbon';
 import { alignDocumentCaret } from './word-equation-edit';
@@ -213,6 +218,7 @@ export function DocumentEditor(
     marks?: Mark[];
     papers?: Record<string, WordPaper>;
   }>();
+  const [originalCells] = useState(() => lesson?.book.cells);
   const source = reading?.file ?? (readOnly ? undefined : file);
   const cacheable = editableInk && !!workspace?.session;
   // A rapid switch can leave a still-opening tab in the warm slot. Resume
@@ -237,7 +243,7 @@ export function DocumentEditor(
                   papers = result.papers;
                   return prepareCellMath(result.xml, measureCellMath);
                 }
-              : (xml) => prepareCellMath(xml, measureCellMath),
+              : (xml) => prepareCellMath(preparePython(xml, originalCells), measureCellMath),
             useBundledWordFonts,
             controller.signal,
           );
@@ -253,7 +259,7 @@ export function DocumentEditor(
       },
     );
     return () => controller.abort();
-  }, [reading, source, editableInk, fontState, cacheable, deferred]);
+  }, [originalCells, reading, source, editableInk, fontState, cacheable, deferred]);
   const canvas = useRef<HTMLDivElement>(null);
   const version = useRef(0);
   // A paste into a new, untouched document can carry sections, headers,
@@ -274,7 +280,10 @@ export function DocumentEditor(
   const refPicker = useRef<HTMLInputElement>(null);
   const savedVersion = useRef(0);
   const ready = useRef(false);
-  const [choices, setChoices] = useState<WordChoice[]>(() => lesson?.book.choices ?? []);
+  const [choices, setChoices] = useState<WordQuestion[]>(() => [
+    ...(lesson?.book.choices ?? []),
+    ...(lesson?.book.fills ?? []),
+  ]);
   const [instance, setInstance] = useState<SuperDocInstance | null>(null);
   const marksKey = answer ? paragraphMarksKey + '.answer' : paragraphMarksKey;
   const [layoutOptions] = useState(() => ({
@@ -639,6 +648,11 @@ export function DocumentEditor(
     setChoosing(true);
   }
 
+  const notebook = useWordPython(lesson?.book.cells, {
+    instance,
+    changed,
+    notice: setNotice,
+  });
   function changed() {
     if (!ready.current) return;
     // SuperDoc emits updates per block. Notify the workspace once for one
@@ -776,7 +790,10 @@ export function DocumentEditor(
           : exported;
       const blob = await embedInk(clean, instance, strokes, paperPages(anchors, papers));
       if (!destination) {
-        const url = URL.createObjectURL(await embedWordFonts(blob));
+        const download = notebook.cells.length
+          ? (await savePython(new File([blob], filename), notebook.cells)).file
+          : blob;
+        const url = URL.createObjectURL(await embedWordFonts(download));
         const a = document.createElement('a');
         a.href = url;
         a.download = filename;
@@ -795,17 +812,36 @@ export function DocumentEditor(
         const checked = lesson?.book.items.length
           ? await reconcileEdit(lesson, new File([blob], name, { type: lesson.file.type }))
           : undefined;
-        const book = {
+        const book: ActivityBook = {
           ...(checked?.book ?? lesson?.book ?? { version: 1 as const, items: [] }),
-          choices: choices.length ? choices : undefined,
+          cells: notebook.cells.length ? notebook.cells : undefined,
+          choices: undefined,
+          fills: undefined,
         };
+        let content: Blob = checked?.file || blob;
+        if (book.cells) {
+          if (folder !== '讲义') throw Error('代码块请保存到讲义文件夹。');
+          if (notebook.busy) throw Error('请等待代码运行结束再保存。');
+          const saved = await savePython(
+            new File([content], name, { type: content.type }),
+            book.cells,
+          );
+          book.cells = saved.cells;
+          content = saved.file;
+        }
         if (choices.length) {
-          if (folder !== '讲义') throw Error('互动选择题请保存到讲义文件夹。');
-          const kept = await checkChoiceRows(new File([checked?.file || blob], name), choices);
-          book.choices = kept.length ? kept : undefined;
+          if (folder !== '讲义') throw Error('互动题请保存到讲义文件夹。');
+          const kept = await checkChoiceRows(
+            new File([content], name),
+            choices,
+            new Set(book.cells?.map((c) => c.id)),
+          );
+          const singles = kept.filter((q): q is WordChoice => !isFill(q));
+          const fills = kept.filter(isFill);
+          book.choices = singles.length ? singles : undefined;
+          book.fills = fills.length ? fills : undefined;
           if (handout && handout !== '草稿') {
-            if (kept.some((q) => !q.answers?.length))
-              throw Error('请设置每题的正确答案，或先保存到草稿。');
+            if (kept.some(incomplete)) throw Error('请设置每题的正确答案，或先保存到草稿。');
             if (book.items.length || book.report) throw Error('含其他互动的讲义请先保存到草稿。');
           }
         }
@@ -813,7 +849,7 @@ export function DocumentEditor(
         const switchFile = saveCopy || !!handout !== !!workspace.newHandout;
         if (handout || switchFile) {
           if (switchFile && !workspace.onSavedCopy) throw Error('当前工作空间不支持另存为。');
-          const content = checked?.file || blob;
+
           if (handout && content.size > MAX_CHAT_FILE_BYTES)
             throw Error('讲义大小不能超过 10 MB，请缩小图片后重试。');
           if (current !== version.current) throw Error('内容已变化，请重新保存。');
@@ -855,7 +891,7 @@ export function DocumentEditor(
           wordScope,
           id,
           name,
-          checked?.file || blob,
+          content,
           folder,
           'doc',
           lesson
@@ -884,13 +920,13 @@ export function DocumentEditor(
           savedVersion.current = current;
           // Retain the exact committed bytes without replacing a live editor's input.
           if (session && !lesson)
-            session.saved = new File([checked?.file || blob], name, {
+            session.saved = new File([content], name, {
               type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
               lastModified: savedAt,
             });
         }
         if (readAfter && unchanged && lesson) {
-          const file = new File([checked?.file || blob], name, { type: lesson.file.type });
+          const file = new File([content], name, { type: lesson.file.type });
           onRename(id, name);
           onDirty(id, false);
           onCommit?.({
@@ -1047,6 +1083,9 @@ export function DocumentEditor(
         </div>
       ) : (
         <WordRibbon
+          notebook={
+            workspace?.canManageHandouts && (lesson || workspace.newHandout) ? notebook : undefined
+          }
           choiceEditor={
             workspace?.canManageHandouts && (lesson || workspace.newHandout)
               ? {
@@ -1202,6 +1241,7 @@ export function DocumentEditor(
           }
         />
       )}
+      {!!notebook.cells.length && <PythonLayer book={notebook} canvas={canvas} />}
       <div
         className="word-canvas"
         data-answer={isAnswer || undefined}
@@ -2045,7 +2085,14 @@ function HandoutEditor(props: Props) {
           answers={{
             storage,
             grade: async (q, selected) => {
-              if (readOnly) return submitChoice(scope, id, lesson.record.savedAt, q.stem, selected);
+              if (readOnly)
+                return submitChoice(scope, id, lesson.record.savedAt, q.stem, selected, isFill(q));
+              if (isFill(q)) {
+                const original = lesson.book.fills?.find((row) => row.stem === q.stem);
+                const grade = original && gradeFill(original, selected);
+                if (!grade) throw Error('请检查各空的标准答案和填写内容。');
+                return grade;
+              }
               const original = lesson.book.choices?.find((row) => row.stem === q.stem);
               const grade = original && gradeChoice(original, selected);
               if (!grade) throw Error('请先在题目工具栏设置正确答案。');
