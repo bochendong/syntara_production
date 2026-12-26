@@ -89,7 +89,10 @@ export async function examFile(
     }
     if (c.type === 'multipart') {
       for (const [index, part] of c.parts.entries()) {
-        const page = index > 0 && ['proof', 'code', 'short_answer'].includes(part.content.type);
+        const page =
+          index > 0 &&
+          (['proof', 'code', 'short_answer'].includes(part.content.type) ||
+            (part.content.type === 'table' && part.content.rows.length >= 6));
         body +=
           paragraph(
             run('(' + part.label + ')', undefined, false, true),
@@ -121,7 +124,10 @@ export async function examFile(
           ...c.rows.map((row) =>
             c.columns.map((col) => {
               const value = row.cells[col.id] ?? '';
-              if (col.role === 'answer') return doc.field(col.header || response);
+              if (col.role === 'answer') {
+                const slots = Math.max(1, Math.min(12, Math.floor(40 / c.columns.length) - 1));
+                return doc.field(col.header || response, run('_'.repeat(slots), '7E8A99'));
+              }
               return col.cellKind === 'code' ? doc.python(value) : doc.inline(value);
             }),
           ),

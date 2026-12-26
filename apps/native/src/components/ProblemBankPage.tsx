@@ -17,6 +17,9 @@ import { difficultyLabel, problemTypeLabel } from '../data/local-problem-grading
 import {
   courseSeries,
   csc108PaperSourceTag,
+  mat102PaperSourceTag,
+  mat102PaperKind,
+  usesMat102Papers,
   courseQuestionNumber,
   paperLabels,
   matchesProblemFilters,
@@ -327,8 +330,10 @@ function ProblemRow({
           {[
             problem.chapterName,
             ...(paperSetPositions(problem.tags).length
-              ? paperSetPositions(problem.tags).map(
-                  (position) => `${position.set} ${position.label}`,
+              ? paperSetPositions(problem.tags).map((position) =>
+                  problem.tags.includes('MAT102')
+                    ? position.set
+                    : `${position.set} ${position.label}`,
                 )
               : problem.tags.some((tag) => courseSeries.test(tag))
                 ? [...paperLabels(problem.tags), courseQuestionNumber(problem.tags)]
@@ -418,6 +423,8 @@ export function ProblemBankPage({
 }: ProblemBankPageProps) {
   const courseId = workspace.course.id;
   const useCsc108Names = usesCsc108PaperNames(workspace.course);
+  const mat102 = usesMat102Papers(workspace.course);
+  const separatePapers = useCsc108Names || mat102;
   const sourceProblems = useMemo(
     () => new Map(workspace.problems.map((problem) => [problem.id, problem])),
     [workspace.problems],
@@ -603,30 +610,39 @@ export function ProblemBankPage({
     return numbers;
   }, [chapters, layered, layers]);
   // 套题：同一道题可以在好几套里，每套按原卷题号排。
-  const paperSetTitles = useCsc108Names ? CSC108_PAPER_SET_TITLES : PAPER_SET_TITLES;
+  const paperSetTitles = mat102
+    ? { ...PAPER_SET_TITLES, test: '小测与补考', final: 'Final' }
+    : useCsc108Names
+      ? CSC108_PAPER_SET_TITLES
+      : PAPER_SET_TITLES;
   const paperSetChapters = useMemo(
     () =>
       problemPaperSets(bankProblems, useCsc108Names, (a, b) =>
         problemOrder(sourceProblems.get(a.id) ?? a, sourceProblems.get(b.id) ?? b),
       ).map((set, index) => {
+        const kind = mat102 ? mat102PaperKind(set.name) : set.kind;
         const year = /20(\d{2})/.exec(set.name)?.[1] ?? null;
         const chapter: Chapter = {
           key: `${PAPER_SET_PREFIX}${set.name}`,
           number: year,
           title: set.name,
-          color: PAPER_SET_COLORS[set.kind],
-          sourceTag: useCsc108Names ? csc108PaperSourceTag(set.name) : undefined,
+          color: PAPER_SET_COLORS[kind],
+          sourceTag: mat102
+            ? mat102PaperSourceTag(set.name)
+            : useCsc108Names
+              ? csc108PaperSourceTag(set.name)
+              : undefined,
           order: index,
           ...groupProgress(set.problems, statuses),
         };
-        return { ...chapter, kind: set.kind };
+        return { ...chapter, kind };
       }),
-    [bankProblems, useCsc108Names, sourceProblems, statuses],
+    [bankProblems, useCsc108Names, sourceProblems, statuses, mat102],
   );
   const bankTabs: { mode: BankMode; label: string; count: number }[] = [
     { mode: 'chapters', label: '按章节', count: chapters.length },
   ];
-  if (useCsc108Names) {
+  if (separatePapers) {
     for (const source of ['考试原题', '模拟题'] as const) {
       bankTabs.push({
         mode: source,
@@ -639,7 +655,7 @@ export function ProblemBankPage({
   }
   const [bankModeState, setBankModeState] = useState<BankMode>(() => {
     const saved = readCourseValue<BankMode>('session', BANK_MODE_KEY, courseId);
-    return useCsc108Names && saved === 'sets' ? '考试原题' : (saved ?? 'chapters');
+    return separatePapers && saved === 'sets' ? '考试原题' : (saved ?? 'chapters');
   });
   const bankMode = bankTabs.find((tab) => tab.mode === bankModeState)?.mode ?? 'chapters';
   const visiblePaperSets = useMemo(
@@ -1640,6 +1656,12 @@ export function ProblemBankPage({
                                           <span className="pb-paper-source">{set.sourceTag}</span>
                                         )}
                                         {set.problems.length} 题
+                                        {mat102 &&
+                                          set.sourceTag === '考试原题' &&
+                                          set.problems.some((p) =>
+                                            p.tags?.includes('原卷有暂缓题'),
+                                          ) &&
+                                          ' · 部分收录'}
                                       </small>
                                     </span>
                                   </button>

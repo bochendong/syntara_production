@@ -360,3 +360,19 @@
     font: 16px/1.2 system-ui;
   }
 }
+
+.is-ut-paper .ut-previous-parts {
+  margin: 12px 0;
+  border-block: 1px solid #d2dae3;
+  padding: 9px 0;
+}
+.is-ut-paper .ut-previous-parts summary {
+  font:
+    500 13px/1.55 system-ui,
+    sans-serif;
+  cursor: pointer;
+  color: #375571;
+}
+.is-ut-paper .ut-previous-parts[open] > * + * {
+  margin-top: 10px;
+}

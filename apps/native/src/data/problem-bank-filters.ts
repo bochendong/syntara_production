@@ -44,6 +44,26 @@ export function usesCsc108PaperNames(course: { name: string; courseCode: string 
   return code.test(course.courseCode ?? '') || code.test(course.name);
 }
 
+export function usesMat102Papers(course: { name: string; courseCode: string | null }): boolean {
+  const code = /\bMAT\s*102(?:H[15][FSY]?)?\b/i;
+  return code.test(course.courseCode ?? '') || code.test(course.name);
+}
+
+// Both the original and revised editions of a mock remain practice papers,
+// even if some of their questions also appear in a past exam.
+export function mat102PaperSourceTag(name: string): PaperSourceTag | undefined {
+  if (/模拟|模考|\b(?:mock|practice|review|sample|adapted)\b/i.test(name)) return '模拟题';
+  if (/^UTM 20\d{2}[FWS]? (?:TT[12]|Final|Make-Up|Quiz)(?: [AB])?$/.test(name)) return '考试原题';
+  return undefined;
+}
+
+export function mat102PaperKind(name: string): PaperSetKind {
+  if (/^TT1| TT1\b/.test(name)) return 'tt1';
+  if (/^TT2| TT2\b/.test(name)) return 'tt2';
+  if (/\bFinal\b/.test(name)) return 'final';
+  return 'test';
+}
+
 function csc108PaperName(label: string): string {
   const name = legacyPaperAliases.get(label) ?? label;
   if (name === 'UTM Fall 2026 Term Test 1') return 'UTM-2026-Term Test 1-A';

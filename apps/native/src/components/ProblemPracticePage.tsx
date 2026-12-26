@@ -2623,6 +2623,22 @@ export function ProblemPracticePage({
                     {paper ? (
                       <ProblemImageAssets content={publicContent as NotebookProblemPublicContent} />
                     ) : null}
+                    {paper &&
+                    edition.course === 'MAT102' &&
+                    activePart &&
+                    activePart !== parts[0] ? (
+                      <details className="ut-previous-parts" key={currentId}>
+                        <summary>
+                          {language === 'zh-CN' ? '查看前面小问的条件' : 'Review earlier parts'}
+                        </summary>
+                        {parts.slice(0, parts.indexOf(activePart)).map((part) => (
+                          <ProblemRichText
+                            key={part.label}
+                            content={'(' + part.label + ') ' + part.prompt}
+                          />
+                        ))}
+                      </details>
+                    ) : null}
                     {activePart ? (
                       <section
                         className="mp-current-prompt"

@@ -88,3 +88,68 @@ test('table and inline fields stay in one multipart document with continuation f
   assert.match(xml, /w:hRule="atLeast"/);
   assert.doesNotMatch(xml, /\{\{|SYNPROTECTED/);
 });
+
+test('MAT102 separates past papers from mocks without applying CSC108 aliases', () => {
+  const { mat102PaperSourceTag, mat102PaperKind, usesMat102Papers, usesCsc108PaperNames } = load(
+    '../../apps/native/src/data/problem-bank-filters.ts',
+  );
+  const course = { name: 'UTM-MAT102', courseCode: 'MAT102H5F' };
+  assert.equal(usesMat102Papers(course), true);
+  assert.equal(usesCsc108PaperNames(course), false);
+  assert.equal(usesMat102Papers({ name: 'CSC108', courseCode: 'MAT1020' }), false);
+  for (const [name, kind] of [
+    ['UTM 2023F TT1 B', 'tt1'],
+    ['UTM 2025F TT2', 'tt2'],
+    ['UTM 2025W Final', 'final'],
+    ['UTM 2016 Quiz A', 'test'],
+    ['UTM 2025F Make-Up', 'test'],
+  ]) {
+    assert.equal(mat102PaperSourceTag(name), '考试原题');
+    assert.equal(mat102PaperKind(name), kind);
+  }
+  for (const title of ['TT1原版模拟A卷', 'TT2模拟B卷', 'UTM 2025F Final Practice'])
+    assert.equal(mat102PaperSourceTag(title), '模拟题');
+  assert.equal(mat102PaperSourceTag('Worksheet 2'), undefined);
+});
+
+test('MAT102 exact multiple choice requires all and only the keyed options', () => {
+  const { gradeLocalProblem } = load('../../apps/native/src/data/local-problem-grading.ts');
+  const problem = {
+    type: 'choice',
+    grading: { graderKind: 'exact_choice', correctOptionIds: ['A', 'C'] },
+    tags: ['MAT102', '考试原题'],
+  };
+  const answer = (selectedOptionIds) => ({ kind: 'choice', selectedOptionIds });
+  assert.equal(gradeLocalProblem(problem, answer(['C', 'A'])).score, 1);
+  for (const options of [[], ['A'], ['B'], ['B', 'C'], ['A', 'B', 'C']])
+    assert.equal(gradeLocalProblem(problem, answer(options)).score, 0);
+  assert.equal(
+    gradeLocalProblem({ ...problem, tags: ['MAT102', '模拟题'] }, answer(['C'])).status,
+    'partial',
+  );
+});
+
+test('a second full truth table starts on a new page with compact editable fields', async () => {
+  const content = {
+    type: 'table',
+    stem: 'Complete the table.',
+    columns: Array.from({ length: 8 }, (_, i) => ({
+      role: i < 3 ? 'given' : 'answer',
+      id: String(i),
+      header: String(i),
+    })),
+    rows: Array.from({ length: 8 }, () => ({ cells: { 0: 'T', 1: 'T', 2: 'F' } })),
+  };
+  const xml = await read({
+    type: 'multipart',
+    stem: 'Compare.',
+    parts: [
+      { label: 'i', content },
+      { label: 'ii', content },
+    ],
+  });
+  assert.equal(xml.match(/<w:sdt>/g).length, 80);
+  assert.match(xml, /<w:pageBreakBefore\/>/);
+  assert.match(xml, />____</);
+  assert.doesNotMatch(xml, /_____/);
+});
