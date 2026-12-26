@@ -153,12 +153,23 @@ export async function createFill(
     let tableId = table?.id;
     if (table) await markSelection(instance, doc, fields, table);
     if (kind === 'table' && !table) {
+      const rows = 3;
       const made = await doc.create.table(
-        { at: { kind: 'after', target: block(stem) }, rows: 3, columns: 2 },
+        { at: { kind: 'after', target: block(stem) }, rows, columns: 2 },
         direct,
       );
       if (!made.success || !made.table) throw Error('表格创建失败。');
       tableId = made.table.nodeId;
+      // Reserve the same space as the reader's answer control in the DOCX.
+      // Only style a new template. Converted tables keep their Word formatting.
+      for (let rowIndex = 0; rowIndex < rows; rowIndex++) {
+        check(
+          await doc.tables.setRowHeight(
+            { nodeId: tableId, rowIndex, heightPt: 27, rule: 'atLeast' },
+            direct,
+          ),
+        );
+      }
       const { cells } = await doc.tables.getCells({ nodeId: tableId });
       for (const cell of cells) {
         const text =
@@ -170,6 +181,12 @@ export async function createFill(
               ? nextField(fields)
               : String(cell.rowIndex);
         check(await doc.tables.setCellText({ nodeId: cell.nodeId, text }, direct));
+        check(
+          await doc.tables.setCellProperties(
+            { nodeId: cell.nodeId, verticalAlign: 'center' },
+            direct,
+          ),
+        );
       }
     }
     const tail = await doc.create.paragraph(

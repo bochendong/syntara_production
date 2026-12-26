@@ -195,6 +195,15 @@
   border-collapse: collapse;
   max-width: 100%;
 }
+/* Match the 27 pt minimum in WordFill, including older tables with no row
+   height. A table row can grow to fit wrapped text, equations and images. */
+.wc-answer table:has(.wf-slot) > :is(thead, tbody, tfoot) > tr,
+.wc-answer table:has(.wf-slot) > tr {
+  height: 27pt;
+}
+.wc-answer table:has(.wf-slot) :is(td, th) {
+  vertical-align: middle;
+}
 .wc-answer :is(td, th) {
   padding: 2px 8px;
   line-height: 1.6;
