@@ -1,0 +1,72 @@
+[
+  {
+    "id": "snapshot:prob-mat136-week1-riemann-docx-002",
+    "version": "68bef03fb59b8e13bda16a8b625faae8b2cfb59b96bb3da2b05bfec26e975e0b",
+    "verdict": {
+      "decision": "pass",
+      "category": "ok",
+      "reason": "速度函数、区间、单位和五个选项完整，右端点和可独立判断。",
+      "action": ""
+    }
+  },
+  {
+    "id": "snapshot:cmqaq7uy2000b8ouc9fmtftcv",
+    "version": "1fa2bd987b2fe447f1dfa2d743bbd29931ac0321f8a34d341c7e8a7d344d2f2c",
+    "verdict": {
+      "decision": "pass",
+      "category": "ok",
+      "reason": "题干明确给出函数及闭区间，书写区可列出平均值的计算过程。",
+      "action": ""
+    }
+  },
+  {
+    "id": "snapshot:cmpwkruyp000z7zcjc3euvjbp",
+    "version": "c6e97f0f3521989bd616c33da3ac7bc992c2dfdad132b7183d007a40515283ae",
+    "verdict": {
+      "decision": "pass",
+      "category": "ok",
+      "reason": "正整数约束与待证明的方程均在题中，可直接书写证明。",
+      "action": ""
+    }
+  },
+  {
+    "id": "snapshot:cmqjqeli2000j8oita79yslry",
+    "version": "7a8d68502daf07e4ad77e5aa0bf7a1862115a9a1d5a2b783835395e19e9822bd",
+    "verdict": {
+      "decision": "pass",
+      "category": "ok",
+      "reason": "列表初始化、赋值、修改及两个输出语句完整，读代码后可在纸面作答。",
+      "action": ""
+    }
+  },
+  {
+    "id": "snapshot:cmqc9eod600038ojohq47okhu",
+    "version": "2f2c36291187112ebbbc1a4c94918f9a1f964453887a2031abe24f1315e59f2a",
+    "verdict": {
+      "decision": "pass",
+      "category": "ok",
+      "reason": "函数签名给出参数顺序和类型，五个候选调用可直接比较。",
+      "action": ""
+    }
+  },
+  {
+    "id": "snapshot:cmpwoe9fe001l8onoznwp5eql",
+    "version": "c30f9f5a0d10c6bcd4101c89effb4905985b939657fc373a4375a7463ea30f81",
+    "verdict": {
+      "decision": "stop",
+      "category": "context",
+      "reason": "题干没有给出 F 与 f 的关系，无法由所给条件推出等式。",
+      "action": "从原卷补齐 F 的定义和适用条件。"
+    }
+  },
+  {
+    "id": "snapshot:cmpwoe9m4001z8onol11swla9",
+    "version": "f55a27ece5764ef487bc9e7a47b6539842365b2ca7bd9443a17da8607eec1650",
+    "verdict": {
+      "decision": "stop",
+      "category": "context",
+      "reason": "只给了前五秒的时间范围，缺少球的运动规律。",
+      "action": "从原卷找回位置函数、速度函数或对应图像。"
+    }
+  }
+]
