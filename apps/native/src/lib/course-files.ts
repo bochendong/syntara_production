@@ -1,3 +1,4 @@
+import type { WorkspaceRecord } from '../data/workspace-files';
 import type { NativeClassroomState, NativeClassroomSession } from '../data/platform-api-client';
 import type {
   LocalConversation,
@@ -70,6 +71,44 @@ export function visibleHandoutFolders(manage: boolean, teacherVisible: boolean) 
     (name) => manage || name === '学生讲义' || (teacherVisible && name === '老师讲义'),
   );
 }
+
+// Apply current permissions to the entire snapshot before counting, searching or
+// building menus. A role/visibility change can arrive before the next local emission.
+export function projectDirectory(
+  documents: WorkspaceRecord[],
+  requestedFolder: WorkspaceFolder | null,
+  canManageHandouts: boolean,
+  visible: boolean,
+) {
+  const handoutDirectories = visibleHandoutFolders(canManageHandouts, visible);
+  const folder =
+    isHandoutFolder(requestedFolder) && !handoutDirectories.includes(requestedFolder)
+      ? '讲义'
+      : requestedFolder;
+  const inHandouts = folder === '讲义' || isHandoutFolder(folder);
+  const managing = inHandouts && canManageHandouts;
+  const saved = documents.filter(
+    (item) => canManageHandouts || (!item.draft && (!item.teacherHandout || visible)),
+  );
+
+  return { folder, inHandouts, managing, saved, handoutDirectories };
+}
+
+export function matchingDocuments(
+  { folder, saved }: ReturnType<typeof projectDirectory>,
+  needle: string,
+  filesOnly: boolean,
+) {
+  if (!folder && !needle) return [];
+  return saved.filter((item) => {
+    if (!item.name.toLowerCase().includes(needle)) return false;
+    if (!folder) return !filesOnly || item.folder === '讲义' || isNoteFolder(item.folder);
+    if (folder === '讲义') return !!needle && item.folder === '讲义';
+    if (isHandoutFolder(folder)) return item.folder === '讲义' && handoutFolder(item) === folder;
+    return item.folder === folder;
+  });
+}
+
 export function courseSharingHint(folder: WorkspaceFolder, teacherVisible: boolean) {
   if (folder === '讲义' || folder === '题库') return '含共享内容';
   if (

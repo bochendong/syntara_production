@@ -1,0 +1,74 @@
+:root {
+  font-family:
+    Inter,
+    ui-sans-serif,
+    -apple-system,
+    BlinkMacSystemFont,
+    'SF Pro Display',
+    'PingFang SC',
+    sans-serif;
+  color: #24231f;
+  background: #e2e8f0;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgb(37 99 235 / 45%);
+  outline-offset: 2px;
+}
+
+.syntara-native-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 48% 0%, rgb(255 255 255 / 82%), transparent 38%), #e2e8f0;
+}
+
+.native-window-drag-region {
+  display: none;
+}
+
+.platform-macos .native-window-drag-region {
+  position: fixed;
+  z-index: 200;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: block;
+  height: 28px;
+  user-select: none;
+}
+
+.platform-macos .phone-chat-header,
+.platform-macos .phone-drawer-top {
+  user-select: none;
+}

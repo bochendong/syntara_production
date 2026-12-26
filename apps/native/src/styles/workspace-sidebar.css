@@ -1,0 +1,253 @@
+.course-workspace {
+  position: relative;
+  display: grid;
+  grid-template-columns: 236px minmax(420px, 1fr) 290px;
+  width: 100%;
+  height: 100%;
+  padding-top: env(safe-area-inset-top);
+  overflow: hidden;
+  background: #f1f5f9;
+}
+
+.workspace-sidebar {
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background: rgb(241 245 249 / 88%);
+  backdrop-filter: blur(var(--glass-blur-lg)) saturate(1.15);
+}
+
+.workspace-sidebar-left {
+  border-right: 1px solid rgb(15 23 42 / 10%);
+}
+
+.workspace-sidebar-right {
+  border-left: 1px solid rgb(15 23 42 / 10%);
+}
+
+.sessions-panel,
+.course-tools-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.sessions-back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  padding: 9px 14px 4px;
+}
+
+.plain-row-button,
+.round-ghost-button,
+.round-outline-button,
+.composer-icon-button,
+.composer-send-button {
+  border: 0;
+  cursor: pointer;
+}
+
+.plain-row-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  color: #64748b;
+  background: transparent;
+  font-size: 12px;
+}
+
+.plain-row-button:hover,
+.round-ghost-button:hover {
+  color: #33312d;
+  background: rgb(15 23 42 / 7%);
+}
+
+.round-ghost-button,
+.round-outline-button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  place-items: center;
+  border-radius: 10px;
+  background: transparent;
+}
+
+.round-outline-button {
+  border: 1px solid rgb(15 23 42 / 15%);
+  background: rgb(255 255 255 / 60%);
+}
+
+.sessions-heading,
+.course-tools-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 58px;
+  padding: 8px 17px 10px;
+}
+
+.sessions-heading h2,
+.course-tools-heading h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.sessions-heading-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.new-conversation-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  margin: 2px 16px 13px;
+  border: 1px solid rgb(15 23 42 / 12%);
+  border-radius: 11px;
+  color: #f8fafc;
+  background: #334155;
+  box-shadow: 0 8px 20px rgb(51 65 85 / 10%);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.new-conversation-button:disabled {
+  opacity: 0.45;
+}
+
+.session-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 10px 10px;
+  overflow: auto;
+}
+
+.session-group-title {
+  margin: 7px 8px;
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.session-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 2px 8px;
+  width: 100%;
+  margin: 2px 0;
+  padding: 10px 9px;
+  border: 0;
+  border-radius: 10px;
+  color: #64748b;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.session-row-shell {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  align-items: center;
+  margin: 2px 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.session-row-shell .session-row {
+  min-width: 0;
+  margin: 0;
+}
+
+.session-row-shell-active {
+  border-color: rgb(226 232 240 / 84%);
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(15 23 42 / 6%);
+}
+
+.session-row-shell-active .session-row {
+  background: transparent;
+  box-shadow: none;
+}
+
+.session-delete-button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  color: #94a3b8;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.session-row-shell:hover .session-delete-button,
+.session-delete-button:focus-visible {
+  opacity: 1;
+}
+
+.session-delete-button:hover {
+  color: #e11d48;
+  background: #fff1f2;
+}
+
+.session-row svg {
+  margin-top: 2px;
+}
+
+.session-row span {
+  overflow: hidden;
+  color: #334155;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-row time {
+  grid-column: 2;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.session-row:hover {
+  background: rgb(255 255 255 / 66%);
+}
+
+.sessions-empty-copy {
+  padding: 8px;
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.sessions-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgb(15 23 42 / 8%);
+}
+
+.sessions-footer > span {
+  min-width: 22px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  color: #64748b;
+  background: rgb(15 23 42 / 7%);
+  font-size: 10px;
+  text-align: center;
+}

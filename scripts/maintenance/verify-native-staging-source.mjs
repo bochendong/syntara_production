@@ -26,7 +26,10 @@ assert.match(
 );
 assert.match(app, /GlobalCalendarApp/);
 assert.doesNotMatch(app, /LearnHome|ProfileCenterApp|HaruLive2D/);
-assert.match(read('apps/native/src/components/CourseWorkspace.tsx'), /streamNativeChat\(/);
+const course = 'apps/native/src/components/';
+assert.match(read(course + 'CourseWorkspace.tsx'), /useCourseChatSend\(/);
+assert.match(read(course + 'course-workspace/useCourseChatSend.ts'), /requestCourseReply\(/);
+assert.match(read(course + 'course-workspace/request-course-reply.ts'), /streamNativeChat\(/);
 // verify-retired-chat below verifies the default native chat transport and its invocation.
 assert.match(read('apps/native/src/components/CourseWorkspace.tsx'), /capabilities\.chat === true/);
 assert.match(read('apps/native/src/components/PhonePages.tsx'), /useBackDismiss\(editing/);

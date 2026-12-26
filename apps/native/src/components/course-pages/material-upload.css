@@ -1,0 +1,47 @@
+/* 笔记 / 题库：搜索框旁的上传键，文件交给资料页整理。 */
+.material-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.material-search-row > label {
+  min-width: 0;
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.pb-column > .material-search-row {
+  margin-bottom: 14px;
+}
+
+.material-upload-pill {
+  display: inline-flex;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 0 14px;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 30% 20%, rgb(255 255 255 / 95%), transparent 60%),
+    linear-gradient(135deg, rgb(var(--marble-blue-rgb) / 22%), rgb(var(--marble-purple-rgb) / 22%));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 4px 16px rgb(var(--marble-blue-rgb) / 18%);
+  color: var(--marble-blue-ink);
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 0.15s ease;
+}
+
+.material-upload-pill:active {
+  transform: scale(0.96);
+}
+
+.material-upload-pill:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}

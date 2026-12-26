@@ -1,0 +1,423 @@
+/* ---------- 题库：章节地图 ---------- */
+/* 章节弹珠：笔记的颜色，编号印在上面。 */
+.pb-chapter-marble {
+  position: relative;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+}
+
+.pb-chapter-marble img {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 3px 5px rgb(15 23 42 / 18%));
+  transition: transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pb-chapter-marble b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgb(15 23 42 / 50%);
+}
+
+.pb-chapter-marble-empty {
+  width: 28px;
+  height: 28px;
+  border: 1.5px dashed rgb(15 23 42 / 18%);
+  border-radius: 50%;
+}
+
+/* 一根玻璃管：通过绿、部分对琥珀、错了粉，按比例排开。 */
+.pb-tube-meter {
+  display: inline-flex;
+  min-width: 0;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.pb-tube-meter-track {
+  display: flex;
+  overflow: hidden;
+  width: 72px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 7%);
+  box-shadow: inset 0 1px 1px rgb(15 23 42 / 8%);
+}
+
+.pb-tube-meter-track i {
+  height: 100%;
+  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pb-tube-meter-track .is-passed {
+  background: linear-gradient(90deg, var(--marble-green-mid), #16a34a);
+}
+
+.pb-tube-meter-track .is-partial {
+  background: var(--marble-amber-mid);
+}
+
+.pb-tube-meter-track .is-failed {
+  background: var(--marble-pink-mid);
+}
+
+.pb-tube-meter small {
+  color: #64748b;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 章节墙上的错题重练入口。 */
+.pb-hero {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+
+.pb-hero-card {
+  --accent-rgb: var(--marble-blue-rgb);
+  --accent-ink: var(--marble-blue-ink);
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: 56px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 14px 14px 12px;
+  border: 1px solid rgb(255 255 255 / 92%);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(80% 150% at 0% 0%, rgb(var(--accent-rgb) / 26%), transparent 62%),
+    rgb(255 255 255 / 80%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 12px 30px rgb(var(--accent-rgb) / 16%);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: pb-row-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: transform 180ms ease;
+}
+
+.pb-hero-card:active {
+  transform: scale(0.985);
+}
+
+.pb-hero-stack {
+  position: relative;
+  width: 56px;
+  height: 56px;
+}
+
+.pb-hero-stack img {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  filter: drop-shadow(0 4px 6px rgb(15 23 42 / 18%));
+  animation: pb-hero-hop 3.2s ease-in-out infinite;
+}
+
+.pb-hero-stack img:nth-child(1) {
+  top: 2px;
+  left: 2px;
+}
+
+.pb-hero-stack img:nth-child(2) {
+  top: 8px;
+  right: 0;
+  animation-delay: 0.2s;
+}
+
+.pb-hero-stack img:nth-child(3) {
+  bottom: 0;
+  left: 12px;
+  animation-delay: 0.4s;
+}
+
+@keyframes pb-hero-hop {
+  0%,
+  70%,
+  100% {
+    transform: translateY(0);
+  }
+
+  80% {
+    transform: translateY(-6px) rotate(-30deg);
+  }
+}
+
+.pb-hero-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pb-hero-copy small {
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pb-hero-copy strong {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pb-hero-go {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: #0f172a;
+  color: #fff;
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (pointer: fine) {
+  .pb-hero-card:hover .pb-hero-go {
+    transform: scale(1.08);
+  }
+}
+
+.pb-wall-title {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+
+.pb-bank-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 18px 0 10px;
+}
+
+.pb-bank-toolbar .pb-bank-summary {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 章节墙 / 套题墙切换：一条玻璃药丸。 */
+.pb-mode-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 62%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+.pb-mode-switch button {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    color 180ms ease;
+}
+
+.pb-mode-switch button small {
+  color: #94a3b8;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.pb-mode-switch button.is-active {
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(15 23 42 / 10%);
+  color: #0f172a;
+}
+
+.pb-mode-switch button:focus-visible {
+  outline: 2px solid rgb(var(--marble-blue-rgb) / 60%);
+  outline-offset: 1px;
+}
+
+/* 套题卡：卷名两行以内，下面一行写题数。 */
+.pb-set-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 3px;
+}
+
+.pb-set-card .pb-set-copy strong {
+  min-height: 0;
+  padding-top: 0;
+}
+
+.pb-set-copy small {
+  color: #64748b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-paper-source {
+  display: inline-block;
+  margin-inline-end: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #edf1f7;
+  color: #43536a;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pb-set-group + .pb-set-group .pb-wall-title {
+  margin-top: 22px;
+}
+
+/* 每章一张卡：弹珠 + 章节名，下面是进度管和「继续刷」。 */
+.pb-wall {
+  display: grid;
+  gap: 10px;
+}
+
+.pb-wall-card {
+  --accent-rgb: var(--marble-blue-rgb);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(90% 140% at 0% 0%, rgb(var(--accent-rgb) / 15%), transparent 60%),
+    rgb(255 255 255 / 84%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  animation: pb-row-in 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition:
+    transform 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.pb-wall-open {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0f172a;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pb-wall-open strong {
+  display: -webkit-box;
+  overflow: hidden;
+  min-height: 2.9em;
+  padding-top: 5px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pb-wall-open .pb-chapter-marble,
+.pb-wall-open .pb-chapter-marble img {
+  width: 40px;
+  height: 40px;
+}
+
+.pb-wall-open .pb-chapter-marble b {
+  font-size: 13px;
+}
+
+.pb-wall-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pb-wall-go {
+  display: inline-flex;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 160ms ease;
+}
+
+.pb-wall-go:active {
+  transform: scale(0.95);
+}
+
+.pb-wall-card.is-done .pb-wall-go {
+  background: rgb(15 23 42 / 7%);
+  color: #334155;
+}
+
+/* 整章都过了：弹珠外面一圈绿光。 */
+.pb-wall-card.is-done .pb-chapter-marble::after {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid rgb(var(--marble-green-rgb) / 70%);
+  border-radius: 50%;
+  content: '';
+}
+
+@media (pointer: fine) {
+  .pb-wall-card:hover {
+    box-shadow: 0 12px 28px rgb(var(--accent-rgb) / 16%);
+    transform: translateY(-2px);
+  }
+
+  .pb-wall-card:hover .pb-chapter-marble img {
+    transform: rotate(-160deg);
+  }
+}
+
+.course-workspace.is-split .pb-wall {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+}
+
+.course-workspace.is-split .pb-hero {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}

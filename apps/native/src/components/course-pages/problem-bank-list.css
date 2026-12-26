@@ -1,0 +1,645 @@
+/* 题库、做题、笔记阅读和课堂：和聊天、学习记忆同一套玻璃风格。 */
+
+/* ---------- 题库 ---------- */
+.pb-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 50% at 100% 0%, rgb(224 231 255 / 45%), transparent 60%), #f4f4f6;
+  color: #0f172a;
+}
+
+.pb-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top)) 18px 10px;
+  border-bottom: 1px solid rgb(255 255 255 / 55%);
+  background: linear-gradient(to bottom, rgb(255 255 255 / 80%), rgb(255 255 255 / 55%));
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+}
+
+.pb-title {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pb-title strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.pb-title small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.pb-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(84px + env(safe-area-inset-top)) 20px 120px;
+}
+
+.pb-column {
+  width: min(820px, 100%);
+  margin-inline: auto;
+}
+
+.pb-search {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 14px;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 70%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 4px 16px rgb(15 23 42 / 5%);
+  color: #94a3b8;
+}
+
+.pb-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #0f172a;
+  font-size: 15px;
+}
+
+.pb-search button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(15 23 42 / 8%);
+  color: #475569;
+}
+
+.pb-bank-search-row {
+  flex-wrap: wrap;
+}
+
+.pb-bank-search-row > .pb-search {
+  flex: 1 1 220px;
+}
+
+.pb-series-panel {
+  min-width: 0;
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 65%);
+}
+
+.pb-series-panel h3 {
+  margin: 0 0 10px;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pb-series-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.pb-series-options button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid rgb(15 23 42 / 7%);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 70%);
+  color: #475569;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pb-series-options button small {
+  color: inherit;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-series-options button.is-active {
+  border-color: #0f172a;
+  background: #0f172a;
+  color: #fff;
+}
+
+.pb-series-options button:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: -2px;
+}
+
+.pb-series-options button:hover:not(.is-active) {
+  border-color: #c4b5fd;
+  background: #f5f3ff;
+}
+
+.pb-series-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.pb-series-summary strong {
+  color: #0f172a;
+}
+
+@media (max-width: 600px) {
+  .pb-bank-search-row > .pb-search {
+    flex-basis: 100%;
+  }
+}
+
+.pb-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px -20px 18px;
+  padding: 2px 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pb-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-chips button {
+  display: inline-flex;
+  flex: none;
+  height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px solid rgb(15 23 42 / 7%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 75%);
+  color: #334155;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.pb-chips button img {
+  width: 18px;
+  height: 18px;
+  margin-left: -6px;
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pb-chips button.is-active {
+  border-color: transparent;
+  background: #0f172a;
+  color: #fff;
+}
+
+.pb-chips button.is-active img {
+  transform: rotate(-200deg) scale(1.12);
+}
+
+.pb-chips button:active {
+  transform: scale(0.95);
+}
+
+.pb-chips-divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  background: rgb(15 23 42 / 12%);
+}
+
+.pb-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pb-list li {
+  animation: pb-row-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pb-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.pb-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 34px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 14px 14px 16px;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 82%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.pb-row-marble {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 3px 5px rgb(15 23 42 / 14%));
+  transition: transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pb-row-copy {
+  min-width: 0;
+}
+
+.pb-row-copy strong,
+.pb-row-copy small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pb-row-copy strong {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.pb-row-copy small {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.pb-row-type {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 5%);
+  color: #475569;
+}
+
+.pb-row-play {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(15 23 42 / 5%);
+  color: #475569;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.pb-row:active {
+  transform: scale(0.985);
+}
+
+@media (pointer: fine) {
+  .pb-row:hover {
+    box-shadow: 0 10px 28px rgb(15 23 42 / 8%);
+    transform: translateY(-1px);
+  }
+
+  .pb-row:hover .pb-row-marble img {
+    transform: rotate(-120deg);
+  }
+
+  .pb-row:hover .pb-row-play {
+    background: #0f172a;
+    color: #fff;
+  }
+}
+
+.pb-more {
+  display: block;
+  margin: 18px auto 0;
+  padding: 10px 20px;
+  border: 1px solid rgb(15 23 42 / 8%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 80%);
+  color: #334155;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+@keyframes pb-marble-bob {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.pb-start {
+  position: absolute;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 6;
+  display: inline-flex;
+  height: 50px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #0f172a;
+  box-shadow: 0 12px 30px rgb(15 23 42 / 25%);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: transform 160ms ease;
+}
+
+.pb-start:active {
+  transform: translateX(-50%) scale(0.96);
+}
+
+/* 难度玻璃管：三段按题数分，弹珠 + 题数，点一段只看这一档。 */
+.pb-tube {
+  display: flex;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 62%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -1px 2px rgb(15 23 42 / 4%),
+    0 6px 18px rgb(15 23 42 / 5%);
+  backdrop-filter: blur(var(--glass-blur-sm)) saturate(1.6);
+  -webkit-backdrop-filter: blur(var(--glass-blur-sm)) saturate(1.6);
+}
+
+.pb-tube-seg {
+  --seg-rgb: var(--marble-blue-rgb);
+  --seg-ink: var(--marble-blue-ink);
+  display: flex;
+  min-width: 0;
+  height: 44px;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(var(--seg-rgb) / 24%), rgb(var(--seg-rgb) / 10%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%);
+  color: var(--seg-ink);
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    flex-grow 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    filter 220ms ease,
+    transform 160ms ease;
+}
+
+.pb-tube-seg.is-green {
+  --seg-rgb: var(--marble-green-rgb);
+  --seg-ink: var(--marble-green-ink);
+}
+
+.pb-tube-seg.is-amber {
+  --seg-rgb: var(--marble-amber-rgb);
+  --seg-ink: var(--marble-amber-ink);
+}
+
+.pb-tube-seg.is-pink {
+  --seg-rgb: var(--marble-pink-rgb);
+  --seg-ink: var(--marble-pink-ink);
+}
+
+.pb-tube-seg img {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  filter: drop-shadow(0 3px 5px rgb(var(--seg-rgb) / 45%));
+  transition: transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pb-tube-seg span {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pb-tube-seg b {
+  margin-left: auto;
+  padding-left: 4px;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-tube.has-filter .pb-tube-seg:not(.is-active) {
+  opacity: 0.42;
+  filter: saturate(0.5);
+}
+
+.pb-tube-seg.is-active {
+  background: linear-gradient(180deg, rgb(var(--seg-rgb) / 42%), rgb(var(--seg-rgb) / 22%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 80%),
+    0 4px 12px rgb(var(--seg-rgb) / 30%);
+}
+
+.pb-tube-seg.is-active img {
+  transform: rotate(-360deg) scale(1.08);
+}
+
+.pb-tube-seg:active {
+  transform: scale(0.97);
+}
+
+@media (pointer: fine) {
+  .pb-tube-seg:hover img {
+    transform: translateY(-3px) rotate(-40deg);
+  }
+
+  .pb-tube-seg.is-active:hover img {
+    transform: rotate(-360deg) scale(1.08);
+  }
+}
+
+.pb-chips button small {
+  margin-left: 2px;
+  opacity: 0.5;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 题目行：从弹珠那边透出难度色；做过的题弹珠右下角有个小记号。 */
+.pb-row {
+  --row-rgb: var(--marble-blue-rgb);
+  --row-ink: var(--marble-blue-ink);
+  background:
+    linear-gradient(90deg, rgb(var(--row-rgb) / 13%), transparent 34%), rgb(255 255 255 / 84%);
+}
+
+.pb-row.is-green {
+  --row-rgb: var(--marble-green-rgb);
+  --row-ink: var(--marble-green-ink);
+}
+
+.pb-row.is-amber {
+  --row-rgb: var(--marble-amber-rgb);
+  --row-ink: var(--marble-amber-ink);
+}
+
+.pb-row.is-pink {
+  --row-rgb: var(--marble-pink-rgb);
+  --row-ink: var(--marble-pink-ink);
+}
+
+span.pb-row-marble {
+  position: relative;
+  display: grid;
+  place-items: center;
+  filter: none;
+}
+
+span.pb-row-marble img {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 3px 5px rgb(var(--row-rgb) / 40%));
+}
+
+.pb-row-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  width: 15px;
+  height: 15px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #94a3b8;
+  color: #fff;
+}
+
+.pb-row.is-passed .pb-row-badge {
+  background: #16a34a;
+}
+
+.pb-row.is-failed .pb-row-badge {
+  background: var(--marble-pink-mid);
+}
+
+.pb-row.is-partial .pb-row-badge {
+  background: var(--marble-amber-mid);
+}
+
+/* 通过的题标题稍微淡一点，没做的更显眼。 */
+.pb-row.is-passed .pb-row-copy strong {
+  color: #475569;
+}
+
+@media (pointer: fine) {
+  .pb-row:hover {
+    box-shadow: 0 12px 28px rgb(var(--row-rgb) / 18%);
+  }
+
+  .pb-row:hover .pb-row-play {
+    background: var(--row-ink);
+  }
+}
+
+.pb-start-marbles {
+  display: inline-flex;
+  margin-right: 2px;
+}
+
+.pb-start-marbles img {
+  width: 20px;
+  height: 20px;
+  margin-left: -7px;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 30%));
+  animation: pb-start-roll 2.8s ease-in-out infinite;
+}
+
+.pb-start-marbles img:first-child {
+  margin-left: 0;
+}
+
+.pb-start-marbles img:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.pb-start-marbles img:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+@keyframes pb-start-roll {
+  0%,
+  70%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  80% {
+    transform: translateY(-5px) rotate(-120deg);
+  }
+}
+
+.pb-start small {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 18%);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

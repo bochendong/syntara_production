@@ -10,7 +10,7 @@ import {
   type Block,
 } from './handout-layout';
 import type { ImportedParagraph } from './handout-pdf';
-import { officeArchive, officeXmlReader } from './office';
+import type { officeXmlReader } from './office';
 import { MAX_CHAT_FILE_BYTES } from './chat-files';
 
 const ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -355,6 +355,7 @@ function writePart(zip: JSZip, path: string, doc: XMLDocument) {
 }
 
 export async function openWord(file: File) {
+  const { officeArchive, officeXmlReader } = await import('./office');
   const zip = await officeArchive(file);
   const read = officeXmlReader(zip, 'Word 文档');
   const doc = await read(main);

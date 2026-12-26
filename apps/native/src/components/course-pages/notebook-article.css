@@ -1,0 +1,383 @@
+/* ---------- 笔记阅读：弹珠点缀 ---------- */
+.nr-page {
+  --nr-light: var(--marble-blue-light);
+  background:
+    radial-gradient(90% 40% at 100% 0%, rgb(var(--nr-rgb) / 16%), transparent 62%),
+    radial-gradient(70% 36% at 0% 100%, rgb(var(--nr-rgb) / 9%), transparent 70%), #f4f4f6;
+}
+
+/* 顶栏下沿一根细玻璃管：读到哪，弹珠就滚到哪。 */
+.nr-meter {
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 3px;
+  pointer-events: none;
+}
+
+.nr-meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--nr-read, 0) * 100%);
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, rgb(var(--nr-rgb) / 30%), rgb(var(--nr-rgb)));
+}
+
+.nr-meter img {
+  position: absolute;
+  top: -6px;
+  left: calc(var(--nr-read, 0) * (100% - 15px));
+  width: 15px;
+  height: 15px;
+  filter: drop-shadow(0 1px 2px rgb(var(--nr-rgb) / 60%));
+  /* 还没往下读时先藏起来，一滚就出现。 */
+  opacity: clamp(0, calc(var(--nr-read, 0) * 30), 1);
+  transform: rotate(calc(var(--nr-read, 0) * 900deg));
+}
+
+.nr-article {
+  position: relative;
+  overflow: hidden;
+}
+
+.nr-article::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 150px;
+  background:
+    radial-gradient(60% 120% at 0% 0%, rgb(var(--nr-rgb) / 18%), transparent 70%),
+    linear-gradient(180deg, rgb(var(--nr-rgb) / 7%), transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.nr-article > * {
+  position: relative;
+}
+
+.nr-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.nr-eyebrow-marble {
+  position: relative;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+}
+
+.nr-eyebrow-marble img {
+  width: 36px;
+  height: 36px;
+  filter: drop-shadow(0 4px 6px rgb(var(--nr-rgb) / 40%));
+  animation: pp-marble-drop 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nr-eyebrow-marble b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgb(15 23 42 / 50%);
+}
+
+/* 正文：标题前一颗小弹珠，重点像荧光笔划过，引用是一块有颜色的玻璃。 */
+.nr-article .local-markdown {
+  overflow-wrap: anywhere;
+}
+
+.nr-article .local-markdown h2,
+.nr-article .local-markdown h3 {
+  position: relative;
+}
+
+.nr-article .local-markdown h2 {
+  padding-left: 22px;
+}
+
+.nr-article .local-markdown h2::before {
+  position: absolute;
+  top: 0.32em;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #fff 0 14%,
+    rgb(var(--nr-rgb)) 50%,
+    var(--nr-ink) 100%
+  );
+  box-shadow: 0 2px 4px rgb(var(--nr-rgb) / 45%);
+  content: '';
+}
+
+.nr-article .local-markdown h3 {
+  color: var(--nr-ink);
+}
+
+.nr-article .local-markdown strong {
+  padding: 0 2px;
+  background: linear-gradient(transparent 60%, rgb(var(--nr-rgb) / 26%) 0);
+  color: #0f172a;
+}
+
+.nr-article .local-markdown ul {
+  padding-left: 22px;
+  list-style: none;
+}
+
+.nr-article .local-markdown ul > li {
+  position: relative;
+}
+
+.nr-article .local-markdown ul > li::before {
+  position: absolute;
+  top: 0.72em;
+  left: -16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 12%, rgb(var(--nr-rgb)) 60%);
+  content: '';
+}
+
+.nr-article .local-markdown ul ul > li::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--nr-rgb) / 70%);
+}
+
+.nr-article .local-markdown ol > li::marker {
+  color: var(--nr-ink);
+  font-weight: 700;
+}
+
+.nr-article .local-markdown blockquote {
+  margin: 20px 0;
+  padding: 14px 16px 14px 44px;
+  border: 1px solid rgb(var(--nr-rgb) / 22%);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, rgb(var(--nr-rgb) / 13%), rgb(255 255 255 / 55%));
+  color: #334155;
+  position: relative;
+}
+
+.nr-article .local-markdown blockquote::before {
+  position: absolute;
+  top: 17px;
+  left: 15px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #fff 0 14%,
+    rgb(var(--nr-rgb)) 52%,
+    var(--nr-ink) 100%
+  );
+  box-shadow: 0 2px 5px rgb(var(--nr-rgb) / 45%);
+  content: '';
+}
+
+.nr-article .local-markdown blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* 分隔线换成三颗小珠子。 */
+.nr-article .local-markdown hr {
+  width: 54px;
+  height: 10px;
+  margin: 30px auto;
+  background: radial-gradient(circle, rgb(var(--nr-rgb) / 65%) 3px, transparent 3.5px) center / 18px
+    10px repeat-x;
+}
+
+.nr-article .local-markdown :not(pre) > code {
+  border-color: rgb(var(--nr-rgb) / 22%);
+  background: rgb(var(--nr-rgb) / 9%);
+  color: var(--nr-ink);
+}
+
+.nr-article .local-markdown table {
+  border-color: rgb(15 23 42 / 8%);
+  background: rgb(255 255 255 / 60%);
+}
+
+.nr-article .local-markdown th {
+  background: rgb(var(--nr-rgb) / 10%);
+  color: #0f172a;
+}
+
+.nr-article .local-markdown .katex-display {
+  padding: 12px 14px;
+  border: 1px solid rgb(15 23 42 / 6%);
+  border-radius: var(--radius-sm);
+  background: rgb(248 250 252 / 80%);
+}
+
+/* 读完一节：下一节是一张玻璃卡，弹珠在右边等着往前滚。 */
+.nr-next {
+  display: flex;
+  width: min(760px, 100%);
+  align-items: center;
+  gap: 14px;
+  margin: 14px auto 0;
+  padding: 16px 18px 16px 22px;
+  border: 1px solid rgb(255 255 255 / 92%);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(70% 160% at 100% 50%, rgb(var(--nr-rgb) / 20%), transparent 70%),
+    rgb(255 255 255 / 78%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: nr-article-in 420ms 120ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition:
+    transform 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.nr-next-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nr-next-copy small {
+  color: var(--nr-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nr-next-copy strong {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nr-next-marble img {
+  display: block;
+  width: 38px;
+  height: 38px;
+  filter: drop-shadow(0 4px 6px rgb(var(--nr-rgb) / 40%));
+  transition: transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nr-next:active {
+  transform: scale(0.985);
+}
+
+.nr-next:active .nr-next-marble img {
+  transform: translateX(8px) rotate(220deg);
+}
+
+@media (pointer: fine) {
+  .nr-next:hover {
+    box-shadow: 0 12px 30px rgb(var(--nr-rgb) / 18%);
+    transform: translateY(-2px);
+  }
+
+  .nr-next:hover .nr-next-marble img {
+    transform: translateX(6px) rotate(200deg);
+  }
+}
+
+/* 最后一节：读过几节就有几颗弹珠落进玻璃槽，点一下再弹一次。 */
+.nr-finish {
+  display: flex;
+  width: min(760px, 100%);
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 14px auto 0;
+  padding: 26px 18px 22px;
+  border: 1px solid rgb(255 255 255 / 92%);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(70% 120% at 50% 0%, rgb(var(--nr-rgb) / 18%), transparent 70%),
+    rgb(255 255 255 / 78%);
+  animation: nr-article-in 420ms 120ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.nr-finish-tray {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 5%);
+  box-shadow: inset 0 2px 4px rgb(15 23 42 / 8%);
+  cursor: pointer;
+}
+
+.nr-finish-tray img {
+  width: 24px;
+  height: 24px;
+  opacity: 0.22;
+  filter: grayscale(1);
+  animation: nr-finish-drop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.nr-finish-tray img.is-lit {
+  opacity: 1;
+  filter: drop-shadow(0 2px 3px rgb(var(--nr-rgb) / 50%));
+}
+
+@keyframes nr-finish-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-34px) rotate(-180deg);
+  }
+}
+
+.nr-finish strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.nr-finish-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.nr-finish-actions button {
+  display: inline-flex;
+  height: 38px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 1px solid rgb(15 23 42 / 8%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 85%);
+  color: #334155;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.nr-finish-actions button.is-primary {
+  border-color: transparent;
+  background: #0f172a;
+  color: #fff;
+}
+
+/* 手机/窄窗口：阅读器挂在课程工作区上，盖住上面的「返回 + 页面名」。 */
+.course-workspace.is-compact > .nr-layer {
+  z-index: 260;
+}

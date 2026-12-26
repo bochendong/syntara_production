@@ -27,7 +27,6 @@ import type {
 import {
   miniLectureAssetIds,
   type LocalCourseEvent,
-  type PersistedMiniLectureAction,
   type PersistedMiniLectureDeck,
   type PersistedMiniLecturePage,
   type RuntimeMiniLectureAction,
@@ -54,31 +53,7 @@ import type {
   SaveMiniLectureInput,
   UpdateCourseInput,
 } from './repository';
-import {
-  bundledMockConversationVersion,
-  legacyMockConversationIds,
-  legacyMockMessageIds,
-  seedConversations,
-  seedCourses,
-  seedMessages,
-  seedNotebooks,
-  seedProblems,
-} from './seed';
-import { bundledProblemSnapshotVersion, legacyDemoProblemIds } from './bundled-problem-snapshot';
-import {
-  bundledLearningContentVersion,
-  bundledLearningMarkdownSections,
-  bundledLearningMemories,
-  bundledLearningNotebooks,
-} from './bundled-learning-content';
-import {
-  bundledMiniLectureVersion,
-  bundledMockMiniLectures,
-  type NativeMiniLectureDeck,
-} from './mock-mini-lectures';
 import { withAppBase } from './app-base';
-import { NATIVE_MAT136_MOCK_EXAM } from './mock-review-plan';
-import { sparseMemoryPreviewCourses, sparseMemoryPreviewMemories } from './sparse-memory-preview';
 
 type LocalAppMetadata = {
   key: string;
@@ -97,6 +72,8 @@ function eventCoursesById(events: LocalCourseEvent[]): Map<string, string> {
   }
   return coursesById;
 }
+
+export type { NativePreviewDatabase };
 
 class NativePreviewDatabase extends Dexie {
   courses!: EntityTable<LocalCourse, 'id'>;
@@ -199,118 +176,6 @@ class NativePreviewDatabase extends Dexie {
   }
 }
 
-const BUNDLED_LECTURE_PACKAGE_NAME = 'mat136-image2-openai-tts';
-
-function bundledAssetId(kind: 'image' | 'audio', sourceId: string): string {
-  return `bundled-mini-lecture:${kind}:${sourceId}`;
-}
-
-function staticAsset(
-  id: string,
-  path: string,
-  mimeType: string,
-  sizeBytes: number,
-  sha256: string,
-  timestamp: number,
-): LocalAsset {
-  return {
-    id,
-    path,
-    mimeType,
-    sizeBytes,
-    sha256,
-    source: 'bundled-static-url',
-    dataBase64: null,
-    storagePath: null,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  };
-}
-
-function persistBundledMiniLecture(
-  lecture: NativeMiniLectureDeck,
-  timestamp: number,
-): {
-  deck: PersistedMiniLectureDeck;
-  pages: PersistedMiniLecturePage[];
-  assets: LocalAsset[];
-} {
-  const assets: LocalAsset[] = [];
-  const pages = lecture.pages.map((page, order): PersistedMiniLecturePage => {
-    const imageAssetId = bundledAssetId('image', page.id);
-    assets.push(
-      staticAsset(
-        imageAssetId,
-        page.imageUrl,
-        'image/png',
-        page.imageBytes,
-        page.imageSha256,
-        timestamp,
-      ),
-    );
-
-    const actions: PersistedMiniLectureAction[] = page.actions.map((action) => {
-      if (action.type === 'spotlight') return { ...action };
-      const audioAssetId = bundledAssetId('audio', action.id);
-      assets.push(
-        staticAsset(
-          audioAssetId,
-          action.audioUrl,
-          'audio/mpeg',
-          action.audioBytes,
-          action.audioSha256,
-          timestamp,
-        ),
-      );
-      return {
-        id: action.id,
-        type: action.type,
-        regionId: action.regionId,
-        title: action.title,
-        text: action.text,
-        audioAssetId,
-        audioProvider: action.audioProvider,
-        audioModel: action.audioModel,
-        audioVoice: action.audioVoice,
-        audioSha256: action.audioSha256,
-        audioBytes: action.audioBytes,
-      };
-    });
-
-    return {
-      id: page.id,
-      deckId: lecture.id,
-      order,
-      title: page.title,
-      imageAssetId,
-      width: page.width,
-      height: page.height,
-      recoveryStatus: page.recoveryStatus,
-      regions: page.regions,
-      actions,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-  });
-
-  return {
-    deck: {
-      id: lecture.id,
-      messageId: lecture.sourceMessageId,
-      title: lecture.title,
-      origin: 'bundled',
-      packageName: BUNDLED_LECTURE_PACKAGE_NAME,
-      packageVersion: 1,
-      status: lecture.status,
-      generatorMeta: lecture.generatedBy,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    },
-    pages,
-    assets,
-  };
-}
-
 function browserAssetUrl(asset: LocalAsset | undefined): string | null {
   if (!asset) return null;
   if (asset.dataBase64) return `data:${asset.mimeType};base64,${asset.dataBase64}`;
@@ -329,215 +194,16 @@ export class BrowserLocalRepository implements LocalRepository {
   readonly kind = 'indexeddb' as const;
   private readonly database = new NativePreviewDatabase();
 
-  private async installBundledCourseEvents(): Promise<void> {
-    const metadataKey = 'bundled-course-events-version';
-    const version = 'mat136-stage-exam-v1';
-    const metadata = await this.database.appMetadata.get(metadataKey);
-    if (metadata?.value === version) return;
-
-    const timestamp = Date.now();
-    await this.database.transaction(
-      'rw',
-      [this.database.courseEvents, this.database.appMetadata],
-      async () => {
-        const existing = await this.database.courseEvents.get(NATIVE_MAT136_MOCK_EXAM.id);
-        if (!existing) {
-          await this.database.courseEvents.put({
-            ...NATIVE_MAT136_MOCK_EXAM,
-            courseId: 'course-mat136-local',
-            kind: 'exam',
-            source: 'bundled',
-            status: 'active',
-            createdAt: timestamp,
-            updatedAt: timestamp,
-          });
-        }
-        await this.database.appMetadata.put({
-          key: metadataKey,
-          value: version,
-          updatedAt: timestamp,
-        });
-      },
-    );
-  }
-
-  private async installBundledMiniLectures(): Promise<void> {
-    const metadataKey = 'bundled-mini-lecture-version';
-    const metadata = await this.database.appMetadata.get(metadataKey);
-    if (metadata?.value === bundledMiniLectureVersion) return;
-
-    const timestamp = Date.now();
-    const documents = bundledMockMiniLectures().map((lecture) =>
-      persistBundledMiniLecture(lecture, timestamp),
-    );
-    const decks = documents.map((document) => document.deck);
-    const pages = documents.flatMap((document) => document.pages);
-    const assets = documents.flatMap((document) => document.assets);
-
-    await this.database.transaction(
-      'rw',
-      [
-        this.database.assets,
-        this.database.lectureDecks,
-        this.database.lecturePages,
-        this.database.appMetadata,
-      ],
-      async () => {
-        const previousDecks = await this.database.lectureDecks
-          .where('packageName')
-          .equals(BUNDLED_LECTURE_PACKAGE_NAME)
-          .toArray();
-        const previousDeckIds = previousDecks.map((deck) => deck.id);
-        const previousPages = previousDeckIds.length
-          ? await this.database.lecturePages.where('deckId').anyOf(previousDeckIds).toArray()
-          : [];
-        const previousAssetIds = previousPages.flatMap((page) => [
-          page.imageAssetId,
-          ...page.actions.flatMap((action) =>
-            action.type === 'speech' ? [action.audioAssetId] : [],
-          ),
-        ]);
-
-        if (previousAssetIds.length) {
-          await this.database.assets.bulkDelete([...new Set(previousAssetIds)]);
-        }
-        if (previousPages.length) {
-          await this.database.lecturePages.bulkDelete(previousPages.map((page) => page.id));
-        }
-        if (previousDeckIds.length) {
-          await this.database.lectureDecks.bulkDelete(previousDeckIds);
-        }
-        if (assets.length) await this.database.assets.bulkPut(assets);
-        if (decks.length) await this.database.lectureDecks.bulkPut(decks);
-        if (pages.length) await this.database.lecturePages.bulkPut(pages);
-        await this.database.appMetadata.put({
-          key: metadataKey,
-          value: bundledMiniLectureVersion,
-          updatedAt: timestamp,
-        });
-      },
-    );
-  }
-
-  private async installBundledMockConversations(): Promise<void> {
-    const metadataKey = 'bundled-mock-conversation-version';
-    const metadata = await this.database.appMetadata.get(metadataKey);
-    if (metadata?.value === bundledMockConversationVersion) return;
-
-    await this.database.transaction(
-      'rw',
-      [this.database.conversations, this.database.messages, this.database.appMetadata],
-      async () => {
-        await this.database.messages.bulkDelete(legacyMockMessageIds);
-        await this.database.conversations.bulkDelete(legacyMockConversationIds);
-        await this.database.conversations.bulkPut(seedConversations);
-        await this.database.messages.bulkPut(seedMessages);
-        await this.database.appMetadata.put({
-          key: metadataKey,
-          value: bundledMockConversationVersion,
-          updatedAt: Date.now(),
-        });
-      },
-    );
-  }
-
-  private async installBundledLearningContent(): Promise<void> {
-    const metadataKey = 'bundled-learning-content-version';
-    const metadata = await this.database.appMetadata.get(metadataKey);
-    if (metadata?.value === bundledLearningContentVersion) return;
-
-    await this.database.transaction(
-      'rw',
-      [
-        this.database.notebooks,
-        this.database.markdownSections,
-        this.database.studyMemories,
-        this.database.appMetadata,
-      ],
-      async () => {
-        await this.database.notebooks.bulkPut(bundledLearningNotebooks);
-        await this.database.markdownSections.bulkPut(bundledLearningMarkdownSections);
-        await this.database.studyMemories.bulkPut(bundledLearningMemories);
-        await this.database.appMetadata.put({
-          key: metadataKey,
-          value: bundledLearningContentVersion,
-          updatedAt: Date.now(),
-        });
-      },
-    );
-  }
-
-  private async installSparseMemoryPreview(): Promise<void> {
-    const key = 'sparse-memory-ui-preview-v1';
-    if (await this.database.appMetadata.get(key)) return;
-    await this.database.transaction(
-      'rw',
-      [this.database.courses, this.database.studyMemories, this.database.appMetadata],
-      async () => {
-        for (const course of sparseMemoryPreviewCourses) {
-          if (!(await this.database.courses.get(course.id)))
-            await this.database.courses.add(course);
-        }
-        for (const memory of sparseMemoryPreviewMemories) {
-          if (!(await this.database.studyMemories.get(memory.id)))
-            await this.database.studyMemories.add(memory);
-        }
-        await this.database.appMetadata.put({ key, value: '1', updatedAt: Date.now() });
-      },
-    );
-  }
-
   async bootstrap(): Promise<void> {
     if (browserApp) {
       await this.database.open();
       return;
     }
-    const isNewDatabase = (await this.database.courses.count()) === 0;
-    if (isNewDatabase) {
-      await this.database.transaction(
-        'rw',
-        [
-          this.database.courses,
-          this.database.notebooks,
-          this.database.conversations,
-          this.database.messages,
-        ],
-        async () => {
-          await this.database.courses.bulkPut(seedCourses);
-          await this.database.notebooks.bulkPut(seedNotebooks);
-          await this.database.conversations.bulkPut(seedConversations);
-          await this.database.messages.bulkPut(seedMessages);
-        },
-      );
-    }
 
-    const metadataKey = 'bundled-problem-snapshot-version';
-    const metadata = await this.database.appMetadata.get(metadataKey);
-    if (metadata?.value !== bundledProblemSnapshotVersion) {
-      await this.database.transaction(
-        'rw',
-        [this.database.courses, this.database.problems, this.database.appMetadata],
-        async () => {
-          const existingCourses = await this.database.courses.bulkGet(
-            seedCourses.map((course) => course.id),
-          );
-          const missingCourses = seedCourses.filter((_, index) => !existingCourses[index]);
-          if (missingCourses.length) await this.database.courses.bulkAdd(missingCourses);
-          await this.database.problems.bulkDelete(legacyDemoProblemIds);
-          await this.database.problems.bulkPut(seedProblems);
-          await this.database.appMetadata.put({
-            key: metadataKey,
-            value: bundledProblemSnapshotVersion,
-            updatedAt: Date.now(),
-          });
-        },
-      );
-    }
-    await this.installBundledLearningContent();
-    await this.installBundledMockConversations();
-    await this.installBundledCourseEvents();
-    await this.installBundledMiniLectures();
-    if (import.meta.env.DEV) await this.installSparseMemoryPreview();
+    // Keep the offline course and problem snapshots out of the signed-in web app.
+    // Resolve the module before starting any IndexedDB transaction.
+    const { installBrowserPreviewSeed } = await import('./browser-preview-seed');
+    await installBrowserPreviewSeed(this.database);
   }
 
   listCourses(): Promise<LocalCourse[]> {

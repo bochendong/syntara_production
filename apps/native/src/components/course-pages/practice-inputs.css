@@ -1,0 +1,89 @@
+/* Code and tests occupy separate tabs while keeping editor drafts mounted. */
+.pp-code-workspace {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.pp-code-edit-region {
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pp-code-edit-region > .native-code-slots {
+  min-height: 0;
+}
+
+.pp-code-test-region {
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid rgb(186 230 253 / 60%);
+  background: rgb(240 249 255 / 55%);
+}
+
+:is(.pp-code-body, .pp-text-body) > div:not([hidden]):has(> .mp-root),
+:is(.pp-code-body, .pp-text-body) .mp-root,
+:is(.pp-code-body, .pp-text-body) .mp-pager,
+:is(.pp-code-body, .pp-text-body) .mp-page,
+:is(.pp-code-body, .pp-text-body) .mp-card {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.pp-code-body .mp-card > footer,
+.pp-code-body .mp-card > .mp-feedback,
+.pp-text-body .mp-card > footer,
+.pp-text-body .mp-card > .mp-feedback {
+  flex: none;
+}
+
+.pp-text-body .mp-card > .pp-answer-preview {
+  max-height: 50%;
+  flex: none;
+  overflow: auto;
+}
+
+.pp-code-body.is-code-editor .pp-code-test-region,
+.pp-code-body.is-code-tests .pp-code-edit-region {
+  display: none;
+}
+
+.pp-code-body.is-code-tests .mp-card > footer {
+  display: none;
+}
+
+.native-blank-answer-list {
+  display: grid;
+  gap: 10px;
+  overflow: auto;
+}
+
+.native-blank-answer-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.native-blank-answer-row > span {
+  width: 28px;
+  flex: none;
+  color: #94a3b8;
+  text-align: center;
+  font-size: 13px;
+}
+
+.native-blank-answer-row > textarea {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: white;
+  color: #0f172a;
+  font-family: monospace;
+  font-size: 14px;
+}

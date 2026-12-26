@@ -332,9 +332,8 @@ export function StudyPanel({
       const kind = ink ? 'ink' : 'doc';
       let file: File;
       if (ink) {
-        const { encodeNotebook } = await import('../../lib/ink-notebook');
-        const blob = encodeNotebook({ key: saving.id, pages: [ink], activePageId: ink.imageId });
-        file = new File([blob], name, { type: blob.type });
+        const { inkFile } = await import('../../data/workspace-ink');
+        file = inkFile(saving.id, name, ink);
       } else {
         const { writeParagraphs } = await import('../../ai/workspace-word');
         const bytes = await writeParagraphs(studyText(info, summary, sources.map(sourceLabel)));

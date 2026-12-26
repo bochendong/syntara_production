@@ -77,20 +77,8 @@ async function readPage(
     return { text: slides[page - 1], pages: slides.length };
   }
   if (kind === 'ink') {
-    const { decodeNotebook } = await import('../lib/ink-notebook');
-    const { renderHandwritingPage } = await import('../data/handwriting-answer');
-    const { pages } = await decodeNotebook(id, file);
-    if (!pages[page - 1]) throw Error();
-    if (!visual) return { text: '', pages: pages.length, needsImage: true };
-    const canvas = document.createElement('canvas');
-    if (!renderHandwritingPage(canvas, pages[page - 1]))
-      return { text: '本页没有笔迹。', pages: pages.length };
-    return {
-      text: '',
-      image: canvas.toDataURL('image/jpeg', 0.83).split(',')[1],
-      pages: pages.length,
-      needsImage: true,
-    };
+    const { readInkPage } = await import('../data/workspace-ink');
+    return readInkPage(id, file, page, visual);
   }
   if (page !== 1) throw Error();
   if (kind === 'image')

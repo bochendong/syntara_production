@@ -340,29 +340,12 @@ async function noteRows(
           row.text = excerpt(text, query);
         } else {
           if (images.length >= ctx.imageSlots) throw new Error();
-          const { decodeNotebook } = await import('../lib/ink-notebook');
-          const { redrawInk, INK_WIDTH, INK_HEIGHT } = await import('../data/handwriting-draft');
-          const { pages } = await decodeNotebook(file.id, blob);
-          const index = (page ?? 1) - 1;
-          if (!pages[index]) throw new Error();
-          const canvas = document.createElement('canvas');
-          canvas.width = INK_WIDTH;
-          canvas.height = INK_HEIGHT;
-          const pen = canvas.getContext('2d')!;
-          redrawInk(pen, pages[index].strokes);
-          pen.globalCompositeOperation = 'destination-over';
-          pen.fillStyle = '#fff';
-          pen.fillRect(0, 0, INK_WIDTH, INK_HEIGHT);
-          const dataBase64 = canvas.toDataURL('image/jpeg', 0.86).split(',')[1];
-          if (!dataBase64 || dataBase64.length > 2800000) throw new Error();
-          images.push({ name: 'ink-' + (index + 1) + '.jpg', mimeType: 'image/jpeg', dataBase64 });
+          const { inkSearchImage } = await import('../data/workspace-ink');
+          const pageNumber = page ?? 1;
+          const { dataBase64, pages } = await inkSearchImage(file.id, blob, pageNumber);
+          images.push({ name: 'ink-' + pageNumber + '.jpg', mimeType: 'image/jpeg', dataBase64 });
           row.text =
-            '手写笔记第 ' +
-            (index + 1) +
-            ' / ' +
-            pages.length +
-            ' 页，见附加的手写图片 ' +
-            images.length;
+            '手写笔记第 ' + pageNumber + ' / ' + pages + ' 页，见附加的手写图片 ' + images.length;
         }
         rows.push({ row, score: score + 100 });
       } catch {

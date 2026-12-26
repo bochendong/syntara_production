@@ -1,4 +1,4 @@
-import { materialText, officeKind } from '../data/office';
+import { materialText, officeKind } from '../data/course-material-text';
 import { useState, useEffect, useLayoutEffect, useRef, type DragEvent } from 'react';
 import {
   ChevronDown,

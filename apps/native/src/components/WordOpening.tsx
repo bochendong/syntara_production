@@ -5,6 +5,13 @@ import './word-opening.css';
 // Keep one visual layer alive as the lazy bundle, fonts, DOCX and page layout
 // take turns owning the pending state. Each pane controls its own layer.
 export function WordSurface({ name, children }: { name: string; children: ReactNode }) {
+  useEffect(() => {
+    // Start both weights alongside the lazy editor. The document hook shares
+    // this registration and owns the retry UI if fonts are unavailable.
+    void import('../data/word-fonts')
+      .then(({ ensureWordFonts }) => ensureWordFonts())
+      .catch(() => {});
+  }, []);
   return (
     <div className="word-surface">
       <Suspense fallback={<WordPending />}>{children}</Suspense>

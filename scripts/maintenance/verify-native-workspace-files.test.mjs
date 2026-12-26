@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createJiti } from 'jiti';
+import { temporaryWorkspacePostgres } from './temporary-workspace-postgres.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const jiti = createJiti(import.meta.url, { alias: { '@': root } });
@@ -1161,54 +1162,16 @@ test(
     skip: process.env.SYNTARA_TEST_WORD_POSTGRES !== '1',
   },
   async (t) => {
-    const { execFileSync } = await import('node:child_process');
-    const { mkdtempSync, rmSync } = await import('node:fs');
     const { PrismaClient } = await import('@prisma/client');
-    const dir = mkdtempSync('/tmp/syn-word-');
-    const cluster = dir + '/db';
-    const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', stdio: 'pipe' });
-    let started = false;
     let client;
-    t.after(async () => {
-      await client?.$disconnect();
-      if (started) run('pg_ctl', ['-D', cluster, '-m', 'fast', '-w', 'stop']);
-      rmSync(dir, { recursive: true, force: true });
-    });
-    run('initdb', ['-D', cluster, '-U', 'postgres', '-A', 'trust', '--no-locale', '-E', 'UTF8']);
-    run('pg_ctl', [
-      '-D',
-      cluster,
-      '-l',
-      dir + '/server.log',
-      '-o',
-      `-k ${dir} -h ''`,
-      '-w',
-      'start',
-    ]);
-    started = true;
-    const sql = (...args) =>
-      run('psql', [
-        '-X',
-        '-h',
-        dir,
-        '-U',
-        'postgres',
-        '-d',
-        'postgres',
-        '-v',
-        'ON_ERROR_STOP=1',
-        ...args,
-      ]);
+    const { sql, datasourceUrl } = temporaryWorkspacePostgres(t, () => client?.$disconnect());
     sql(
       '-c',
       `CREATE TABLE "User"(id TEXT PRIMARY KEY);CREATE TABLE "Course"(id TEXT PRIMARY KEY);
       INSERT INTO "User" VALUES ('alice');INSERT INTO "Course" VALUES ('course');`,
     );
     sql('-f', root + 'prisma/migrations/20261213090000_native_workspace_files/migration.sql');
-    client = new PrismaClient({
-      datasourceUrl:
-        'postgresql://postgres@localhost:5432/postgres?host=' + encodeURIComponent(dir),
-    });
+    client = new PrismaClient({ datasourceUrl });
     const { db, write, read } = fixture();
     db.nativeWorkspaceFile = client.nativeWorkspaceFile;
     await write('alice', note);
@@ -1455,4 +1418,57 @@ test('Word tables and inline blanks share private grading with partial credit in
   await rejected(grade(['0', 'six'], { accountId: 'teacher' }), 403);
   await rejected(grade(['0', 'six'], { savedAt: 41 }), 409);
   await rejected(grade(['0', 'six'], { action: 'gradeWordChoice' }), 409);
+});
+
+test('revoking enrollment invalidates fresh reads, mutations, Word sync, grading and subscriptions', async (t) => {
+  const { read, write, db } = fixture();
+  const scope = { accountId: 'alice', courseId: 'course' };
+  await write('alice', note);
+  await write('teacher', { ...handout, destination: 'student' });
+  assert.equal((await read('alice', shared)).dataBase64, dataBase64);
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  db.$queryRaw = () => [];
+  await rejected(read('alice'), 403);
+  await rejected(read('alice', file), 403);
+  await rejected(read('alice', shared), 403);
+  await rejected(write('alice', { ...note, expectedRevision: 1 }), 403);
+  await rejected(write('alice', inkRequest), 403);
+  await rejected(
+    write('alice', {
+      action: 'syncWordBody',
+      audience: 'word',
+      id: file.id,
+      version: metadata.savedAt,
+      client: crypto.randomUUID(),
+    }),
+    403,
+  );
+  await rejected(
+    watchWorkspaceInk(
+      db,
+      'alice',
+      {
+        ...scope,
+        action: 'watchLessonInk',
+        id: shared.id,
+        version: metadata.savedAt,
+        audience: 'student',
+      },
+      controller.signal,
+    ),
+    403,
+  );
+  for (const action of ['gradeWordChoice', 'gradeWordFill'])
+    await rejected(
+      submitWordChoice(db, 'alice', {
+        ...scope,
+        action,
+        id: shared.id,
+        savedAt: metadata.savedAt,
+        stem: 'q',
+        selected: ['a'],
+      }),
+      403,
+    );
 });

@@ -16,6 +16,23 @@ export type WordSession = {
   capture?: () => WordPosition | null;
 };
 
+// A tab keeps this small session while its SuperDoc instance is unmounted.
+export function takeWordPosition(session: WordSession) {
+  const position = session.position;
+  session.position = undefined;
+  return position;
+}
+
+export function registerWordCapture(
+  session: WordSession,
+  capture: NonNullable<WordSession['capture']>,
+) {
+  session.capture = capture;
+  return () => {
+    if (session.capture === capture) session.capture = undefined;
+  };
+}
+
 export function captureWordPosition(
   host: HTMLElement,
   doc?: SuperDocInstance | null,

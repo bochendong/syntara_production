@@ -7,8 +7,10 @@
 ## 当前客户端入口
 
 当前客户端入口是 `src/App.tsx`，课程界面在 `src/components/CourseWorkspace.tsx`，
-手机页面和个人中心在 `src/components/PhonePages.tsx`。以当前开发版本为准；
-`main` 的旧桌面主屏实现已删除。
+课程工具与状态逻辑分布在 `src/components/course-workspace/`。普通聊天与课程聊天共用
+`src/components/PhoneChatDrawer.tsx`。手机页面和个人中心在 `src/components/PhonePages.tsx`。
+全局和课程页面样式分别从 `src/styles.css` 和 `src/components/course-pages.css` 加载。
+模块职责、样式顺序、Word 加载和构建检查见[测试服课程工作区维护指南](../../docs/architecture/staging-course-workspace.md)。
 
 ## 当前纵向切片
 

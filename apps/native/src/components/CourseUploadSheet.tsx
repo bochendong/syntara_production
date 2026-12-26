@@ -1,4 +1,4 @@
-import { materialText, officeKind } from '../data/office';
+import { materialText, officeKind } from '../data/course-material-text';
 import { useState, type DragEvent } from 'react';
 import { Check, FileText, UploadCloud, X } from 'lucide-react';
 import {

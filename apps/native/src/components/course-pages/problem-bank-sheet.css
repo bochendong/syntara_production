@@ -1,0 +1,239 @@
+/* 进到一章：标题行 + 难度管 + 题型 + 显示方式。 */
+.pb-chapter-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pb-chapter-head strong {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  font-size: 18px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pb-wall-back {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 92%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 80%);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 6%);
+  color: #334155;
+  cursor: pointer;
+}
+
+.pb-chapter-head .pb-tube-meter-track {
+  width: 96px;
+}
+
+.pb-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pb-toolbar .pb-chips {
+  min-width: 0;
+  flex: 1;
+  margin-right: 0;
+}
+
+.pb-view-toggle {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 6%);
+}
+
+.pb-view-toggle button {
+  display: grid;
+  width: 32px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.pb-view-toggle button.is-active {
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(15 23 42 / 10%);
+  color: #0f172a;
+}
+
+/* 答题卡：每格一颗写着题号的弹珠。 */
+.pb-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 8px 6px;
+  padding: 16px 12px 12px;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: var(--radius-lg);
+  background: rgb(255 255 255 / 70%);
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+.pb-sheet > span {
+  display: grid;
+  justify-items: center;
+  animation: sheet-cell-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+@keyframes sheet-cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.pb-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 12px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.pb-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pb-legend img {
+  width: 14px;
+  height: 14px;
+}
+
+.sheet-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+}
+
+.sheet-cell-orb {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sheet-cell.is-todo .sheet-cell-orb {
+  border: 1px solid rgb(255 255 255 / 95%);
+  background:
+    radial-gradient(circle at 32% 28%, #fff 0 18%, transparent 42%),
+    radial-gradient(circle at 50% 60%, rgb(226 232 240 / 70%), rgb(203 213 225 / 70%));
+  box-shadow:
+    inset 0 -2px 4px rgb(15 23 42 / 8%),
+    0 2px 5px rgb(15 23 42 / 8%);
+}
+
+.sheet-cell-orb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 4px rgb(15 23 42 / 18%));
+}
+
+.sheet-cell-orb b {
+  position: relative;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-cell:not(.is-todo) .sheet-cell-orb b {
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(15 23 42 / 55%);
+}
+
+.sheet-cell-ticks {
+  display: flex;
+  gap: 3px;
+}
+
+.sheet-cell-ticks i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #cbd5e1;
+}
+
+.sheet-cell:active .sheet-cell-orb {
+  transform: scale(0.9);
+}
+
+.sheet-cell.is-current .sheet-cell-orb {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #0f172a;
+}
+
+@media (pointer: fine) {
+  .sheet-cell:hover .sheet-cell-orb {
+    transform: translateY(-3px) scale(1.06);
+  }
+
+  .sheet-cell:not(.is-todo):hover .sheet-cell-orb img {
+    animation: sheet-cell-spin 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+@keyframes sheet-cell-spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.sheet-cell.is-sm .sheet-cell-orb {
+  width: 30px;
+  height: 30px;
+}
+
+.sheet-cell.is-sm .sheet-cell-orb b {
+  font-size: 12px;
+}
+
+/* 题号：每章从 1 开始。 */
+.pb-row {
+  grid-template-columns: 26px 34px minmax(0, 1fr) 32px;
+  gap: 12px;
+  padding-left: 10px;
+}
+
+.pb-row-no {
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* 题库在 iPad/桌面的右侧区域里，不需要额外的外边距。 */
+.course-workspace.is-split.is-split .split-problem-bank .pb-page {
+  background: transparent;
+}

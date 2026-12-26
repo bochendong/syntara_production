@@ -1,0 +1,384 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ts from 'typescript';
+import * as history from '../../apps/native/src/ai/chat-history.ts';
+import * as messages from '../../apps/native/src/components/course-workspace/conversation-messages.ts';
+import {
+  registerWordCapture,
+  takeWordPosition,
+} from '../../apps/native/src/components/word-session.ts';
+import * as folders from '../../apps/native/src/lib/course-files.ts';
+import * as errors from '../../apps/native/src/lib/error-message.ts';
+
+// Render a single hook snapshot using React. Drive the returned event handlers with deferred
+// repository calls. No effects, device login, browser storage, model or network are needed.
+function renderHook(read) {
+  let result;
+  function Harness() {
+    result = read();
+    return null;
+  }
+  renderToStaticMarkup(React.createElement(Harness));
+  return result;
+}
+function load(file, adapters) {
+  const source = readFileSync(
+    new URL('../../apps/native/src/components/' + file + '.ts', import.meta.url),
+    'utf8',
+  );
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const exports = {};
+  const modules = { react: React, ...adapters };
+  new Function('require', 'exports', outputText)((id) => {
+    assert.ok(Object.hasOwn(modules, id), 'Unexpected runtime dependency: ' + id);
+    return modules[id];
+  }, exports);
+  return exports;
+}
+
+test('older pages preserve the streamed message, scroll anchor and distinct IDs', () => {
+  const live = { id: 'live', createdAt: 2, text: 'part 1' };
+  const first = { id: 'first', createdAt: 1 };
+  const result = messages.prependMessages([live], [first, first, { ...live, text: '' }]);
+  assert.deepEqual(result, [first, live]);
+  assert.equal(result[1], live);
+  assert.equal(messages.prependMessages(result, [first]), result);
+  assert.equal(messages.anchoredScrollTop({ top: 50, height: 2000 }, 2620), 670);
+  const saved = { id: 'reply', createdAt: 3 };
+  assert.deepEqual(messages.finishReply([...result, saved], 'live', saved), [first, saved]);
+});
+
+test('an old deletion check cannot deselect another conversation or a reopened conversation', async () => {
+  const { useCourseConversation } = load('course-workspace/useCourseConversation', {
+    '../../data/chat-temporary-files': {},
+    '../../data/chat-sync': { refreshConversationMessages: async () => {} },
+    '../../data/repository': {},
+    '../../lib/error-message': errors,
+    './conversation-messages': messages,
+  });
+  for (const reopen of [false, true]) {
+    const chat = renderHook(() =>
+      useCourseConversation({
+        workspace: { course: { id: 'c' }, conversations: [{ id: 'a' }] },
+        initialConversationId: 'a',
+        wordScope: 'c',
+      }),
+    );
+    const lookup = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const pending = chat.refreshMessages(
+      {
+        listConversations: () => {
+          started.resolve();
+          return lookup.promise;
+        },
+      },
+      () => false,
+    );
+    await started.promise;
+    chat.changeConversation('b');
+    if (reopen) chat.changeConversation('a');
+    lookup.resolve([]);
+    assert.equal(await pending, false);
+    assert.equal(chat.selection.current.id, reopen ? 'a' : 'b');
+  }
+});
+
+function chatFixture({ initial = 'a', reply, create, append } = {}) {
+  const selection = { current: { id: initial } };
+  const busyRef = { current: false };
+  const stored = [];
+  const state = { rows: [], draft: 'question', errors: [], selection, busyRef };
+  const repository = {
+    createConversation: create,
+    appendMessage: async (row) => {
+      if (append) await append(row);
+      const message = { ...row, id: String(stored.length), createdAt: stored.length };
+      stored.push(message);
+      return message;
+    },
+  };
+  const { useCourseChatSend } = load('course-workspace/useCourseChatSend', {
+    '../../ai/chat-history': history,
+    '../../data/chat-temporary-files': {
+      saveSubmittedFiles: async () => {},
+      savePractice: async () => {},
+    },
+    '../../data/chat-sync': { pushConversation: async () => {} },
+    '../../data/repository': { getLocalRepository: async () => repository },
+    '../../lib/onboarding': {},
+    '../../lib/error-message': errors,
+    './conversation-messages': messages,
+    './request-course-reply': { requestCourseReply: reply },
+  });
+  const changeConversation = (id) => {
+    selection.current = { id };
+    state.rows = [];
+  };
+  const { send } = renderHook(() =>
+    useCourseChatSend({
+      context: {
+        workspace: { course: { id: 'course' }, conversations: [] },
+        wordScope: 'scope',
+        activeScope: { current: 'scope' },
+      },
+      conversation: {
+        selectedConversationId: initial,
+        selection,
+        changeConversation,
+        busyRef,
+        setBusy: (value) => (busyRef.current = value),
+        messages: [],
+        setMessages: (update) => (state.rows = update(state.rows)),
+      },
+      attachments: { pending: [], images: [], files: [], reset() {} },
+      draft: state.draft,
+      setDraft: (text) => (state.draft = text),
+      chatAvailable: true,
+      interactionLog: { read() {}, clear() {} },
+      setError: (message) => {
+        if (message) state.errors.push(message);
+      },
+      setNotice() {},
+      onWorkspaceChanged: async () => {},
+    }),
+  );
+  return { send, stored, state, changeConversation };
+}
+
+test('a late stream persists in the original chat without writing into the next one', async () => {
+  const gate = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const { send, stored, state, changeConversation } = chatFixture({
+    reply: async ({ onText }) => {
+      onText('reading');
+      onText('');
+      onText('first', true);
+      started.resolve();
+      await gate.promise;
+      onText(' second', true);
+      return { text: 'first second' };
+    },
+  });
+  const pending = send();
+  await started.promise;
+  assert.equal(state.rows.at(-1).text, 'first');
+  await send();
+  changeConversation('b');
+  gate.resolve();
+  await pending;
+  assert.deepEqual(
+    stored.map((row) => [row.conversationId, row.role]),
+    [
+      ['a', 'user'],
+      ['a', 'assistant'],
+    ],
+  );
+  assert.deepEqual(state.rows, []);
+  assert.deepEqual(state.errors, []);
+  assert.equal(state.busyRef.current, false);
+});
+
+test('late creation cannot take over a chat selected while the first message was saving', async () => {
+  const create = Promise.withResolvers();
+  const { send, state, stored, changeConversation } = chatFixture({
+    initial: null,
+    create: () => create.promise,
+    reply: async () => ({ text: 'answer' }),
+  });
+  const pending = send();
+  changeConversation('existing');
+  create.resolve({ id: 'created' });
+  await pending;
+  assert.equal(state.selection.current.id, 'existing');
+  assert.deepEqual(state.rows, []);
+  assert.deepEqual(
+    stored.map((row) => row.conversationId),
+    ['created', 'created'],
+  );
+});
+
+test('a failed user save restores the draft, a failed stream leaves the saved user message', async () => {
+  const fail = async () => {
+    throw Error('offline');
+  };
+  const first = chatFixture({ append: fail });
+  await first.send();
+  assert.equal(first.state.draft, 'question');
+  assert.deepEqual(first.state.errors, ['offline']);
+  const second = chatFixture({ reply: fail });
+  await second.send();
+  assert.equal(second.state.draft, '');
+  assert.deepEqual(second.state.errors, ['offline']);
+  assert.deepEqual(
+    second.state.rows.map((row) => row.role),
+    ['user'],
+  );
+});
+
+test('a sleeping Word tab consumes its position once and an old cleanup cannot detach its successor', () => {
+  const session = { position: { top: 45 } };
+  const previous = registerWordCapture(session, () => null);
+  assert.equal(session.capture(), null);
+  const current = registerWordCapture(session, () => ({ top: 80 }));
+  previous();
+  assert.deepEqual(session.capture(), { top: 80 });
+  assert.deepEqual(takeWordPosition(session), { top: 45 });
+  assert.equal(takeWordPosition(session), undefined);
+  current();
+  assert.equal(session.capture, undefined);
+});
+
+const exporter = load('word-editor/word-export', {
+  '../word-python-docx': {},
+  '../word-paste-layout': { removeSelectionHints: async (file) => new Blob([file, ' clean']) },
+  '../../data/word-font-export': {},
+  '../word-docx-ink': { embedInk: async (file) => file, pageMarks: (marks) => marks },
+  '../word-paper': { paperPages: () => [] },
+  '../word-ink-pages': {},
+  '../../data/teaching-paper': { serializeBook: JSON.stringify },
+  '../../lib/course-files': folders,
+  '../../../../../lib/word-question': {},
+  '../../data/choice-rows': {},
+});
+test('whole-document paste preserves original bytes until edited and removes layout hints on export', async () => {
+  const options = {
+    instance: { export: async () => new Blob(['edited']) },
+    current: 1,
+    inkSnapshot: { current: null },
+    papers: {},
+    insertedIds: [],
+    selectionDoc: { applied: true, revision: 1, layout: { original: new Blob(['original']) } },
+  };
+  assert.equal(await (await exporter.exportWordDocument(options)).blob.text(), 'original');
+  assert.equal(
+    await (await exporter.exportWordDocument({ ...options, current: 2 })).blob.text(),
+    'edited clean',
+  );
+  await assert.rejects(
+    exporter.exportWordDocument({ ...options, editableInk: true }),
+    /正在读取笔迹/,
+  );
+  await assert.rejects(
+    exporter.exportWordDocument({ ...options, papers: { a: 'ruled' } }),
+    /正在分页/,
+  );
+});
+
+const destination = { name: 'note.docx', folder: '笔记' };
+test('read-only documents, handout rights and interactive content retain their save restrictions', async () => {
+  const save = (options) =>
+    exporter.prepareWordSave({
+      workspace: {},
+      destination,
+      notebook: { cells: [] },
+      choices: [],
+      blob: new Blob(['doc']),
+      ...options,
+    });
+  await assert.rejects(save({ workspace: { readOnly: true } }), /权限/);
+  await assert.rejects(save({ destination: { ...destination, folder: '讲义' } }), /权限/);
+  await assert.rejects(save({ destination: { ...destination, handout: '草稿' } }), /无效/);
+  await assert.rejects(save({ choices: [{}] }), /互动题/);
+  await assert.rejects(save({ notebook: { cells: [{}] } }), /代码块/);
+});
+
+function wordFixture({ write, exportBody } = {}) {
+  const state = { notices: [], writes: [], session: {}, dirty: true };
+  const refs = {
+    version: { current: 1 },
+    editor: {
+      current: { getInstance: () => ({ export: exportBody ?? (async () => new Blob(['body'])) }) },
+    },
+    inkSnapshot: { current: { ready: true, marks: [] } },
+  };
+  const { useWordSave } = load('word-editor/useWordSave', {
+    '../../data/chat-files': {},
+    '../PaperInk': { archiveWordInk: async () => {} },
+    '../../data/paper-ink': { readingKey: () => 'history' },
+    '../../data/workspace-files': {
+      saveWorkspaceFile: async (...args) => {
+        state.writes.push(args);
+        await write?.();
+        return 23;
+      },
+    },
+    '../../lib/course-files': folders,
+    './word-export': exporter,
+  });
+  const { save } = renderHook(() =>
+    useWordSave({
+      props: {
+        id: 'file',
+        name: destination.name,
+        wordScope: 'course',
+        session: state.session,
+        workspaceTime: 17,
+        onSaved() {},
+        onRename() {},
+        onDirty: (_id, value) => (state.dirty = value),
+      },
+      refs,
+      feedback: {
+        setNotice: (message) => state.notices.push(message),
+        setBusy: (value) => (state.busy = value),
+      },
+      loaded: true,
+      editableInk: true,
+      notebook: { cells: [] },
+      choices: [],
+      collaboration: {
+        room: {},
+        wordBase: {},
+        savedTime: 17,
+        papers: {},
+        insertedIds: [],
+        setSavedTime() {},
+        setSavedInk() {},
+        setInkHistory() {},
+      },
+    }),
+  );
+  return { refs, state, save: () => save(destination) };
+}
+
+test('overlapping Word saves write once and retain the exact committed version for reopening', async () => {
+  const { save, state } = wordFixture();
+  await Promise.all([save(), save()]);
+  assert.equal(state.writes.length, 1);
+  assert.equal(state.writes[0].at(-1), 17);
+  assert.equal(state.session.saved.lastModified, 23);
+  assert.equal(await state.session.saved.text(), 'body');
+  assert.equal(state.dirty, false);
+  assert.equal(state.busy, false);
+});
+
+test('a peer editing the body or ink during export prevents committing a stale overlay', async () => {
+  for (const layer of ['正文', '笔迹']) {
+    const gate = Promise.withResolvers();
+    const { save, refs, state } = wordFixture({ exportBody: () => gate.promise });
+    const pending = save();
+    if (layer === '正文') refs.version.current++;
+    else refs.inkSnapshot.current.marks = [{}];
+    gate.resolve(new Blob(['old']));
+    await pending;
+    assert.equal(state.writes.length, 0);
+    assert.ok(state.notices.at(-1).includes(layer + '已更新'));
+    assert.equal(state.dirty, true);
+    assert.equal(state.busy, false);
+  }
+});
+
+test('edits during the database write stay dirty and do not replace the suspended tab snapshot', async () => {
+  const { save, state, refs } = wordFixture({ write: () => refs.version.current++ });
+  await save();
+  assert.equal(state.writes.length, 1);
+  assert.equal(state.dirty, true);
+  assert.equal(state.session.saved, undefined);
+  assert.match(state.notices.at(-1), /仍有新的修改/);
+});

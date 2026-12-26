@@ -3,7 +3,14 @@ import { PaperBackground, WordPageMenu } from './WordPageMenu';
 import { insertionIndex, type WordPaper, type PagePosition } from './word-paper';
 import { insertDrawingPage } from './word-page-tools';
 import { wordInkAnchors } from './word-ink-pages';
-import { useRef, useImperativeHandle, useLayoutEffect, useState, type RefObject } from 'react';
+import {
+  useRef,
+  useImperativeHandle,
+  useLayoutEffect,
+  useState,
+  type Ref,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { currentSheet, useNotePages } from './NotePages';
 import { InkRegion } from './InkRegion';
@@ -50,7 +57,7 @@ export function WordPageInk({
   historyScope?: string;
   liveBase?: WordBase;
   visible: boolean;
-  snapshot: RefObject<{ ready: boolean; marks: Mark[] } | null>;
+  snapshot: Ref<{ ready: boolean; marks: Mark[] }>;
   initial?: Mark[];
   changed: () => void;
   dirty: boolean;

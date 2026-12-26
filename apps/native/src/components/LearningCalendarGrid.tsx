@@ -1,12 +1,8 @@
+import type { LocalCourseEventKind } from '../domain/learning-experiences';
+import { scheduleLabels } from '../lib/course-schedule';
 import { cn } from '../lib/cn';
 
-export type LocalScheduleKind =
-  | 'assignment'
-  | 'exam'
-  | 'progress'
-  | 'tutorial'
-  | 'holiday'
-  | 'other';
+export type LocalScheduleKind = LocalCourseEventKind;
 
 export type CalendarScheduleEvent = {
   id: string;
@@ -98,26 +94,6 @@ function eventPillTone(kind: LocalScheduleKind): string {
   return 'bg-slate-100 text-slate-700';
 }
 
-function eventLabel(kind: LocalScheduleKind, isResearchCourse: boolean): string {
-  const learningLabels: Record<LocalScheduleKind, string> = {
-    assignment: '作业',
-    exam: '考试',
-    progress: '进度',
-    tutorial: 'Tutorial',
-    holiday: '假期',
-    other: '事项',
-  };
-  const researchLabels: Record<LocalScheduleKind, string> = {
-    assignment: 'DDL',
-    exam: '会议',
-    progress: '进展',
-    tutorial: '论文阅读',
-    holiday: '暂停',
-    other: '事项',
-  };
-  return (isResearchCourse ? researchLabels : learningLabels)[kind];
-}
-
 export function LearningCalendarGrid({
   days,
   eventsByDay,
@@ -201,7 +177,7 @@ export function LearningCalendarGrid({
                       key={item.id}
                       type="button"
                       className={itemClassName}
-                      title={`${item.title} · ${eventLabel(item.event.kind, isResearchCourse)}`}
+                      title={`${item.title} · ${scheduleLabels(isResearchCourse)[item.event.kind]}`}
                       onClick={() => onSelectEvent(item.event)}
                     >
                       {content}

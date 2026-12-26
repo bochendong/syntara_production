@@ -1,6 +1,14 @@
 # 分支与测试服状态
 
-核对日期：2026-12-12（America/Toronto）。当前测试服源码基线与实际部署对应。
+## 2026-12-26 工作区整理前的测试服基线
+
+整理前，Railway 的 `staging` 环境运行 `codex/staging-next` 的 [`4bd8e22b`](https://github.com/bochendong/syntara_production/commit/4bd8e22b9304a2f72a155cbffc0b20a9413a368d)，部署 ID 为 `0ef984e5-5268-4f10-941a-10c0f69ca248`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 的 `revision` 与部署提交一致。
+
+GitHub 上的 `codex/staging-baseline` 仍指向 12 月 12 日的 `8cd26035`，与本次核对的版本相差 63 个提交。开始新任务时先核对版本接口和 Railway 当前成功部署的完整 SHA。分支与线上不同时，以核实的部署提交建立工作树，保留分支历史。仅推送文档可能不会触发重新部署。
+
+工作区的拆分、构建预算、协作和回归验证方法见[测试服课程工作区维护指南](architecture/staging-course-workspace.md)。
+
+## 历次发布
 
 2026-12-12 测试服上线新版首页，应用源码 `8cd26035`，Railway 发布 `4a5eec0c-8a2a-441a-9f58-67a8a4806418`。线上健康与版本核对通过，网页 App 和首页演示的 JS、CSS 均返回 200。浏览器验证了星球切课、示例题答错后重试、星图状态更新和新版笔记卡片。笔记、课堂、题库、学习记忆、日历五个示例页均可打开和关闭。示例答题状态只保存在当前页面。本次没有新增数据库迁移，正式服和桌面安装包未改。
 
@@ -192,7 +200,8 @@ MAT102 双语讲义的学习进度已统一：24 个语言版本按 12 本讲义
 
 | 用途 | 分支或标签 | 内容 |
 | --- | --- | --- |
-| 测试服源码基线 | `codex/staging-baseline` | `8cd26035` 的应用源码，对应 Railway 发布 `4a5eec0c`，发布记录见上方 |
+| 工作区整理前的部署提交 | `4bd8e22b` | 2026-12-26，Railway 部署 `0ef984e5` |
+| 历史基线分支 | `codex/staging-baseline` | 2026-12-12 的 `8cd26035`，对应 Railway 部署 `4a5eec0c` |
 | 上一次发布标记 | `staging/2026-10-25-b8d0b5c6` | 布局修复前的发布，继续保留 |
 | 测试服主要发布分支 | `codex/staging-next` | GitHub 是发布源；已授权目标仓库并启用自动部署 |
 | 主分支 | `main` | 仍为 `88de1691`，不是当前测试服源码 |
@@ -220,8 +229,7 @@ MAT102 双语讲义的学习进度已统一：24 个语言版本按 12 本讲义
 
 本次侧栏样式修复保存在 `codex/sidebar-action-alignment`：课程和聊天菜单的省略号共用一列，桌面侧栏调整为 248–320px；课程 hover/键盘聚焦时使用与头像对应的场景和 ImageGen 生成的透明玻璃光纹。手机抽屉宽度和 44px 聊天菜单点击范围保持原样。已检查 1456px、1024px、390px；线上资源哈希、Mac 下载包和菜单图标中心已核对。
 
-新任务使用独立工作树和任务分支。从测试服开始时，选择 `codex/staging-baseline`；
-需要后续开发改动时，明确选择 `codex/staging-next`。不要因为某个旧目录更“新”就整体覆盖。
+新任务使用独立工作树和任务分支。复现测试服时按页首步骤核对运行中的提交。需要尚未部署的开发改动时，单独核对 `origin/codex/staging-next` 的差异。
 
 2026-10-26 已整合 GitHub `codex/preview-style-parity` 的 `661d3243`（26 个文件），并删除聊天页右下角的金色星光及四处无用定位规则。
 新版做题布局、可拖动分栏、Python 调试、代码草稿、公式参考和图片作答的校验、批改与同步已部署。
@@ -230,16 +238,16 @@ MAT102 双语讲义的学习进度已统一：24 个语言版本按 12 本讲义
 图片批改使用模拟模型完成服务回归；本次未重复调用真实 AI 或重新打包 Mac，下载页保留已发布的桌面测试包。
 发布记录：[staging-2026-10-26-integration.json](releases/staging-2026-10-26-integration.json)。
 
-## 基线怎样确认
+## 历史基线核验记录
 
 - Railway 服务：`native-api-staging`，环境：`staging`。
-- 当前应用发布为 `6dfeac86-30e9-4afa-93de-70afc9944650`，源码提交为 `846677334c325c64e7cd2a39ffc591d54352f0b1`。
+- 2026-12-02 的应用发布为 `6dfeac86-30e9-4afa-93de-70afc9944650`，源码提交为 `846677334c325c64e7cd2a39ffc591d54352f0b1`。
 - 线上版本、健康接口和浏览器 App 构建已核对。Sample Final 五套的题目、原卷顺序和公开答案均已回读。
 - 旧基线 `a5849b24` 和 `staging/2026-10-24-7dbd3393` 标签继续保留。
 - 测试服直接拉取 GitHub 的 `codex/staging-next`，使用 `railway.toml` 的 `staging` 覆盖配置；不再依赖本机源码快照上传。
 - 前次侧栏菜单对齐、宽度和头像 hover 背景：[staging-2026-10-25-sidebar-hover.json](releases/staging-2026-10-25-sidebar-hover.json)。
 - 前次课程头像、课程分层与版本发布：[staging-2026-10-25-course-layers.json](releases/staging-2026-10-25-course-layers.json)。
-- 当前发布包含 62 个迁移，最新为 `20261202193000_enroll_classroom_attendees`。Railway 部署日志确认已执行。
+- 该次发布包含 62 个迁移，最新为 `20261202193000_enroll_classroom_attendees`。Railway 部署日志确认已执行。
 - Mac 测试包已重新编译，下载页当前提供 `20261026T000156Z` 构建（Toronto 10 月 25 日）。
 - 前次学习页宽屏发布：[staging-2026-10-25-learning-wide.json](releases/staging-2026-10-25-learning-wide.json)。
 - 前次管理员发布：[staging-2026-10-25-admin.json](releases/staging-2026-10-25-admin.json)。
@@ -346,8 +354,9 @@ codex/checkpoints/staging-reconcile-20261024/
 日常查看：`pnpm workspace:status`。源码比较：
 
 ```sh
-git log --oneline codex/staging-baseline..codex/staging-next
-git diff --stat codex/staging-baseline...codex/staging-next
+git fetch origin codex/staging-next codex/staging-baseline
+git log --oneline origin/codex/staging-baseline..origin/codex/staging-next
+git diff --stat origin/codex/staging-baseline...origin/codex/staging-next
 ```
 
 发布后记录实际部署 ID、源码提交和验证结果，再更新基线。当前开发目录保持有提交可追踪，

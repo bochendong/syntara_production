@@ -1,6 +1,5 @@
 import { notebookSections, withoutInlineImages } from '../ai/context';
 import type { LocalNotebookDocument } from '../domain/models';
-import { decodeNotebook } from '../lib/ink-notebook';
 import { assetResolver, pageImageSource } from '../lib/notebook-images';
 import { readLocalAsset } from './asset-storage';
 import { MAX_CHAT_IMAGES } from './chat-images';
@@ -66,20 +65,8 @@ export async function notebookFiles(courseId: string, id: string) {
 export async function savedFiles(scope: string, row: WorkspaceRecord) {
   const file = await loadWorkspaceFile(scope, row.id);
   if (row.kind !== 'ink') return [file];
-  const { renderHandwritingPage } = await import('./handwriting-answer');
-  const { pages } = await decodeNotebook(row.id, file);
-  const canvas = document.createElement('canvas');
-  const images: File[] = [];
-  for (const [index, page] of pages.entries()) {
-    if (!renderHandwritingPage(canvas, page)) continue;
-    if (images.length >= MAX_CHAT_IMAGES)
-      throw new Error('手写笔记超过 ' + MAX_CHAT_IMAGES + ' 页，请分批导出为图片后添加。');
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('无法读取手写笔记。');
-    images.push(new File([blob], row.name + ' - 第' + (index + 1) + '页.png', { type: blob.type }));
-  }
-  if (!images.length) throw new Error('这份手写笔记还没有笔迹。');
-  return images;
+  const { inkAttachments } = await import('./workspace-ink');
+  return inkAttachments(row, file);
 }
 
 export async function loadChatLecture(id: string) {

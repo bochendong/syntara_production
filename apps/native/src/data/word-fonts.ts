@@ -1,13 +1,14 @@
 import { loadWordMathFonts, notoFont, wordFont, yaheiFont } from './word-defaults';
 
+// DOCX embedding and comparison require the original, unmodified TTF bytes.
 const sources = [
   { weight: '400', url: new URL('../assets/fonts/NotoSansSC-Regular.ttf', import.meta.url).href },
   { weight: '700', url: new URL('../assets/fonts/NotoSansSC-Bold.ttf', import.meta.url).href },
 ];
 
-async function readFonts() {
+async function readFonts(fonts = sources) {
   return Promise.all(
-    sources.map(async ({ weight, url }) => {
+    fonts.map(async ({ weight, url }) => {
       const response = await fetch(url);
       if (!response.ok) throw new Error('文档字体加载失败');
       return { weight, data: await response.arrayBuffer() };
@@ -30,7 +31,21 @@ async function register(doc: Document) {
   // Start alongside the document fonts. Math fonts are optional and must
   // never block opening a document, even on an offline cache miss.
   void loadWordMathFonts(doc.fonts);
-  const fonts = await wordFontFiles();
+  // The same two Fontsource weights are much smaller as WOFF2. Preserve
+  // the bundled TTF path for native, export and failed browser font loads.
+  // Use the build flag here so Vite drops the WOFF2 assets from native packages.
+  if (import.meta.env.SYNTARA_WEB_WORD_FONTS) {
+    try {
+      const { screenFonts } = await import('./word-screen-fonts');
+      return await registerFaces(doc, await readFonts(screenFonts));
+    } catch {
+      // Older renderers and interrupted downloads can still use the originals.
+    }
+  }
+  await registerFaces(doc, await wordFontFiles());
+}
+
+async function registerFaces(doc: Document, fonts: Awaited<ReturnType<typeof readFonts>>) {
   const names = wordFont === notoFont ? [notoFont, yaheiFont, '微软雅黑'] : [notoFont];
   const faces = await Promise.all(
     fonts.flatMap(({ weight, data }) =>

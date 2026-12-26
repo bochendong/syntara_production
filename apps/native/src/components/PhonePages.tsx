@@ -1,3 +1,4 @@
+import { scheduleLabels } from '../lib/course-schedule';
 import { appBuild } from '../build-info';
 import {
   Suspense,
@@ -52,11 +53,7 @@ import {
   writeStoredLearnerProfile,
   type LearnerProfile,
 } from '../data/learner-profile';
-import type {
-  LocalCourseEvent,
-  LocalCourseEventKind,
-  PersistedMiniLectureDeck,
-} from '../domain/learning-experiences';
+import type { LocalCourseEvent, PersistedMiniLectureDeck } from '../domain/learning-experiences';
 import type {
   LocalConversation,
   LocalCourseLearningState,
@@ -1320,24 +1317,6 @@ export function PhoneMemoryPage({
   );
 }
 
-const LEARNING_EVENT_LABELS: Record<LocalCourseEventKind, string> = {
-  assignment: '作业',
-  exam: '考试',
-  progress: '进度',
-  tutorial: 'Tutorial',
-  holiday: '假期',
-  other: '事项',
-};
-
-const RESEARCH_EVENT_LABELS: Record<LocalCourseEventKind, string> = {
-  assignment: 'DDL',
-  exam: '会议',
-  progress: '进展',
-  tutorial: '论文阅读',
-  holiday: '暂停',
-  other: '事项',
-};
-
 const CALENDAR_WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 function addDays(key: string, days: number): string {
@@ -1484,7 +1463,7 @@ export function PhoneCalendarPage({
     initialDate ? new Date(`${initialDate}T12:00:00`) : new Date(),
   );
   const [selectedKey, setSelectedKey] = useState(() => initialDate ?? localDayKey(new Date()));
-  const labels = isResearchCourse ? RESEARCH_EVENT_LABELS : LEARNING_EVENT_LABELS;
+  const labels = scheduleLabels(isResearchCourse);
   const days = useMemo(
     () => trimCalendarWeeks(buildLearningCalendarDays(referenceDate, events)),
     [events, referenceDate],

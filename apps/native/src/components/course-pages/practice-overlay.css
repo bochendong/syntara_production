@@ -1,0 +1,358 @@
+/* iPad/桌面：做题弹窗盖住导航和侧栏，四周留一圈让人知道下面还是题库。 */
+.practice-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  padding: 14px;
+  --practice-overlay-motion: 420ms;
+}
+
+.practice-overlay,
+.practice-marble-dock,
+.practice-resume-marble {
+  --practice-marble-right: max(22px, env(safe-area-inset-right));
+  --practice-marble-bottom: max(22px, env(safe-area-inset-bottom));
+}
+
+.practice-overlay.is-minimized {
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear var(--practice-overlay-motion);
+}
+
+/*
+ * 收起：题目缩成一颗圆片、染上玻璃珠的青紫色，被右下角的玻璃珠「吸」进去；
+ * 玻璃珠接住时压扁回弹、荡开一圈水纹，里面的极光短暂亮起后恢复流动。
+ * 展开：反过来，从玻璃珠的位置像泡泡一样撑开。
+ */
+.practice-marble-dock {
+  position: fixed;
+  right: var(--practice-marble-right);
+  bottom: var(--practice-marble-bottom);
+  z-index: 121;
+  width: 56px;
+  height: 56px;
+}
+
+.practice-marble-dock.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 420ms;
+}
+
+.practice-marble-dock .practice-resume-marble {
+  position: relative;
+  z-index: 0;
+  right: auto;
+  bottom: auto;
+}
+
+.practice-resume-marble {
+  position: fixed;
+  right: var(--practice-marble-right);
+  bottom: var(--practice-marble-bottom);
+  z-index: 121;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  filter: drop-shadow(0 4px 6px rgb(49 80 78 / 16%));
+  transition:
+    opacity 110ms ease 320ms,
+    transform 220ms cubic-bezier(0.3, 1.6, 0.5, 1),
+    filter 220ms ease;
+}
+
+.practice-resume-marble:not(:disabled) {
+  animation: practice-marble-catch 640ms cubic-bezier(0.25, 0.8, 0.3, 1) 320ms backwards;
+}
+
+.practice-resume-marble:not(:disabled):hover {
+  transform: scale(1.06);
+}
+
+.practice-resume-marble:not(:disabled):active {
+  cursor: grabbing;
+  transform: scale(0.9);
+  transition-duration: 0s, 90ms, 90ms;
+}
+
+/* 拖着走时轻轻提起来，松手弹回去。 */
+.practice-resume-marble[data-dragging] {
+  transform: scale(1.12);
+  filter: drop-shadow(0 10px 12px rgb(49 80 78 / 20%));
+}
+
+/* 点开时玻璃珠胀大散开，题目从它的位置撑开。 */
+.practice-resume-marble:disabled {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.45);
+  transition:
+    opacity 200ms ease,
+    transform 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.practice-resume-marble::after {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(157 216 195 / 60%);
+  border-radius: 50%;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+}
+
+.practice-resume-marble:not(:disabled)::after {
+  animation: practice-marble-ripple 720ms cubic-bezier(0.2, 0.6, 0.3, 1) 350ms;
+}
+
+.practice-marble-glass {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: url('../../assets/practice-intelligence-marble-v1.webp') center / 100% 100% no-repeat;
+  animation: practice-marble-breathe 6s ease-in-out infinite;
+}
+
+.practice-marble-current {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  transition: filter 240ms ease;
+}
+
+.practice-resume-marble:is(:hover, [data-dragging]) .practice-marble-current {
+  filter: brightness(1.15) saturate(1.1);
+}
+
+.practice-resume-marble:not(:disabled) .practice-marble-current {
+  animation: practice-marble-arrival 1100ms ease-out 300ms backwards;
+}
+
+.practice-resume-marble:disabled .practice-marble-glass,
+.practice-resume-marble:disabled .practice-marble-current {
+  animation-play-state: paused;
+}
+
+@keyframes practice-marble-breathe {
+  50% {
+    transform: scale(0.985);
+  }
+}
+
+@keyframes practice-marble-arrival {
+  0% {
+    filter: brightness(1.45) saturate(1.15);
+  }
+
+  100% {
+    filter: brightness(1) saturate(1);
+  }
+}
+
+/* 接住时压扁、弹高、再晃两下停稳。 */
+@keyframes practice-marble-catch {
+  0% {
+    transform: scale(0.82);
+  }
+
+  22% {
+    transform: scale(1.2, 0.84);
+  }
+
+  44% {
+    transform: scale(0.92, 1.1);
+  }
+
+  66% {
+    transform: scale(1.05, 0.96);
+  }
+
+  84% {
+    transform: scale(0.99, 1.02);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes practice-marble-ripple {
+  from {
+    opacity: 0.9;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+.practice-resume-marble:focus-visible {
+  outline: 2px solid var(--marble-green-ink, #2f7a4a);
+  outline-offset: 4px;
+}
+
+.practice-overlay-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(15 23 42 / 22%);
+  backdrop-filter: blur(var(--glass-blur-sm)) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--glass-blur-sm)) saturate(1.4);
+  transition: opacity var(--practice-overlay-motion) ease;
+}
+
+.practice-overlay-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 85%);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 30px 80px rgb(15 23 42 / 24%);
+  clip-path: circle(75% at 50% 50%);
+  transition:
+    clip-path 460ms cubic-bezier(0.25, 0.85, 0.25, 1),
+    transform 460ms cubic-bezier(0.25, 0.85, 0.25, 1),
+    opacity 90ms linear;
+}
+
+/* 缩小时盖在题目上的一层玻璃珠青紫色，让圆片看起来是「变成」了玻璃珠。 */
+.practice-overlay-card::after {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: radial-gradient(
+    circle at 50% 50%,
+    #94f5d8 0,
+    #21a998 60px,
+    rgb(48 54 128 / 75%) 150px,
+    rgb(48 54 128 / 0%) 360px
+  );
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms ease;
+}
+
+/*
+ * 卡片中心飞到玻璃珠中心（卡片四周各留 14px，所以中心就在屏幕正中），
+ * 同时裁成居中的圆片：80px × 0.35 = 28px，正好和玻璃珠一样大。
+ * 圆片一直居中，不会被卡片的直边切掉。
+ */
+.practice-overlay.is-minimized .practice-overlay-card {
+  clip-path: circle(80px at 50% 50%);
+  opacity: 0;
+  transform: translate(
+      calc(50vw - var(--practice-marble-right) - 28px),
+      calc(50dvh - var(--practice-marble-bottom) - 28px)
+    )
+    scale(0.35);
+  transition:
+    clip-path 400ms cubic-bezier(0.5, 0, 0.2, 1),
+    transform 400ms cubic-bezier(0.55, 0, 0.4, 1),
+    opacity 80ms linear 340ms;
+}
+
+.practice-overlay.is-minimized .practice-overlay-card::after {
+  opacity: 1;
+  transition: opacity 360ms cubic-bezier(0.5, 0, 0.8, 0.4);
+}
+
+.practice-overlay.is-minimized .practice-overlay-backdrop {
+  opacity: 0;
+}
+
+.practice-overlay-card > .native-problem-practice {
+  min-height: 0;
+  flex: 1;
+}
+
+.practice-overlay .native-problem-practice-panes {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@starting-style {
+  .practice-overlay:not(.is-minimized) .practice-overlay-card {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+
+  .practice-overlay:not(.is-minimized) .practice-overlay-backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .practice-overlay.is-minimized,
+  .practice-overlay-backdrop,
+  .practice-overlay-card,
+  .practice-overlay-card::after,
+  .practice-resume-marble {
+    transition: none;
+  }
+
+  .practice-resume-marble,
+  .practice-resume-marble::after,
+  .practice-marble-glass,
+  .practice-marble-current {
+    animation: none !important;
+  }
+}
+
+/* 题目区是 grid：宽代码块在自己里面横向滚动，不把整列撑出去。 */
+.native-problem-practice .native-problem-practice-pane-body > * {
+  min-width: 0;
+}
+
+/* 选项里的代码：直接铺在选项卡片上，不再套一层卡片。 */
+:is(.native-problem-practice, .ccm-problem-preview)
+  .native-problem-choice
+  .problem-rich-code-block {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 证明、简答、计算：答题框跟着弹窗变高。 */
+.practice-overlay .native-problem-practice-text {
+  min-height: 280px;
+}
+
+.pp-answer-preview {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px dashed rgb(15 23 42 / 12%);
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 60%);
+}
+
+.pp-answer-preview > small {
+  display: block;
+  margin-bottom: 4px;
+  color: #94a3b8;
+  font-size: 11px;
+}

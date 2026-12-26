@@ -1,16 +1,12 @@
-import JSZip from 'jszip';
+import type JSZip from 'jszip';
 import { chatFileKind, MAX_CHAT_FILE_BYTES } from './chat-files';
-
-export function officeKind(file: File) {
-  const kind = chatFileKind(file);
-  return kind === 'doc' || kind === 'slides' ? kind : null;
-}
 
 export async function officeArchive(file: File) {
   if (!file.size || file.size > MAX_CHAT_FILE_BYTES)
     throw new Error('请选择非空且不超过 10 MB 的文件');
-  const zip = await JSZip.loadAsync(await file.arrayBuffer()).catch(() => null);
-  if (!zip?.file(officeKind(file) === 'doc' ? 'word/document.xml' : 'ppt/presentation.xml'))
+  const [{ default: JSZip }, bytes] = await Promise.all([import('jszip'), file.arrayBuffer()]);
+  const zip = await JSZip.loadAsync(bytes).catch(() => null);
+  if (!zip?.file(chatFileKind(file) === 'doc' ? 'word/document.xml' : 'ppt/presentation.xml'))
     throw new Error('请检查文件格式，使用未加密的 .docx 或 .pptx');
   return zip;
 }
@@ -80,15 +76,4 @@ export async function slidePages(file: File) {
 
 export async function slidesText(file: File) {
   return (await slidePages(file)).join('\n\n');
-}
-
-export async function materialText(file: File) {
-  const kind = officeKind(file);
-  if (!kind) return file.text();
-  if (kind === 'slides') return slidesText(file);
-  await officeArchive(file);
-  const { wordText } = await import('../ai/workspace-word');
-  const text = await wordText(file);
-  if (!text) throw new Error('Word 文档没有可提取文字');
-  return text;
 }

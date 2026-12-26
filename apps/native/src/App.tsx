@@ -62,7 +62,7 @@ import { usePlatformCourseMeta } from './lib/use-platform-course-meta';
 import { resolveNativeCourseAvatar } from './assets';
 import { marbleImages } from './lib/learning-action-marbles';
 import type { LocalCourseEvent } from './domain/learning-experiences';
-import type { ChatResponseStrength } from './data/ai-client';
+import { useResponseStrength } from './lib/use-response-strength';
 import './components/global-calendar.css';
 import { useBackDismiss } from './lib/use-back-dismiss';
 import { useCompactLayout, usePhoneLayout } from './lib/use-phone-layout';
@@ -180,14 +180,7 @@ function AuthenticatedApp({
   const cancelPendingNavigation = useCallback(() => {
     navigationRequest.current += 1;
   }, []);
-  const [responseStrength, setResponseStrength] = useState<ChatResponseStrength>(() => {
-    try {
-      const stored = localStorage.getItem('syntara.phone.response-strength.v1');
-      return stored === 'low' || stored === 'high' ? stored : 'medium';
-    } catch {
-      return 'medium';
-    }
-  });
+  const [responseStrength, setResponseStrength] = useResponseStrength();
   const [initialPage, setInitialPage] = useState<CourseOpenTarget['page'] | undefined>();
   const [newEventDate, setNewEventDate] = useState<string | undefined>();
   const [calendarDate, setCalendarDate] = useState<string | undefined>();
@@ -1097,14 +1090,7 @@ function AuthenticatedApp({
                   0,
                 )}
                 responseStrength={responseStrength}
-                onResponseStrengthChange={(strength) => {
-                  setResponseStrength(strength);
-                  try {
-                    localStorage.setItem('syntara.phone.response-strength.v1', strength);
-                  } catch {
-                    /* Retain the session preference. */
-                  }
-                }}
+                onResponseStrengthChange={setResponseStrength}
                 onOpenCourseJar={(id) => void openRecentCourse(id, { page: 'memory' })}
                 onBack={() => setGlobalPage(null)}
               />

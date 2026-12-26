@@ -48,8 +48,19 @@ for (const width of [390, 834, 1440]) {
         }),
       );
       assert.equal((html.match(/role="menuitem"/g) ?? []).length, 6);
-      for (const name of ['资料', '笔记', '学习进度', '学习记忆', '课堂', '题库'])
-        assert.ok(html.includes(`>${name}<`));
+      const tools = {
+        materials: '上传',
+        notes: '笔记',
+        progress: '学习进度',
+        memory: '学习记忆',
+        classroom: '课堂',
+        problems: '题库',
+      };
+      const buttons = html.split('</button>');
+      for (const [page, label] of Object.entries(tools)) {
+        const item = buttons.find((button) => button.includes(`data-onboarding="tool-${page}"`));
+        assert.ok(item?.includes(`>${label}<`), `Missing ${label} for ${page}`);
+      }
     } finally {
       globalThis.window = previous;
       globalThis.document = previousDocument;

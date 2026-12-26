@@ -1,0 +1,379 @@
+/*
+ * Web UI parity layer.
+ * The native shell keeps the web product's slate/sky visual language while
+ * platform-specific sheets and transitions remain native to macOS/iPadOS.
+ */
+:root {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', Inter, 'PingFang SC',
+    sans-serif;
+  color: #0f172a;
+  background: #f8fafc;
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+}
+
+button:focus-visible,
+textarea:focus-visible {
+  outline-color: rgb(56 189 248 / 52%);
+}
+
+.syntara-native-shell {
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.launch-state {
+  color: #64748b;
+  background: radial-gradient(circle at 50% 42%, rgb(56 189 248 / 9%), transparent 24rem), #f8fafc;
+}
+
+.launch-state strong,
+.conversation-empty-state h2 {
+  color: #0f172a;
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.launch-orb {
+  border-color: rgb(148 163 184 / 26%);
+  color: #0284c7;
+  background: rgb(255 255 255 / 90%);
+  box-shadow: 0 18px 46px rgb(15 23 42 / 10%);
+}
+
+.course-workspace {
+  --workspace-titlebar-height: 0px;
+  --workspace-toolbar-height: 64px;
+  grid-template-columns: 18% minmax(0, 1fr) 22%;
+  min-height: 0;
+  padding-top: env(safe-area-inset-top);
+  background: #fff;
+  view-transition-name: app-surface;
+}
+
+.platform-macos .course-workspace {
+  --workspace-titlebar-height: 28px;
+  padding-top: var(--workspace-titlebar-height);
+}
+
+/* Avoid retaining a translucent entrance frame when WKWebView adds a page layer. */
+.tauri-runtime .course-workspace {
+  animation: none;
+}
+
+.platform-macos .course-workspace::before {
+  position: absolute;
+  z-index: 80;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 28px;
+  content: '';
+  background: rgb(248 250 252 / 92%);
+  -webkit-app-region: drag;
+}
+
+.workspace-sidebar,
+.sessions-panel,
+.course-tools-panel {
+  color: #0f172a;
+  background: rgb(248 250 252 / 94%);
+}
+
+.workspace-sidebar-left {
+  border-right-color: rgb(226 232 240 / 86%);
+}
+
+.workspace-sidebar-right {
+  border-left-color: rgb(226 232 240 / 80%);
+}
+
+.sessions-back-row,
+.sessions-footer,
+.course-tools-heading {
+  border-color: rgb(226 232 240 / 82%);
+}
+
+.plain-row-button,
+.round-ghost-button,
+.session-row,
+.tool-card > p,
+.tool-list-row small,
+.settings-fact {
+  color: #64748b;
+}
+
+.plain-row-button:hover,
+.round-ghost-button:hover,
+.session-row:hover {
+  color: #0f172a;
+}
+
+.round-ghost-button:hover {
+  background: rgb(226 232 240 / 72%);
+}
+
+.sessions-heading h2,
+.course-tools-heading h2,
+.tool-card h3 {
+  color: #0f172a;
+  font-family: inherit;
+}
+
+.tool-card h3 small,
+.tool-action-row small,
+.tool-list-row small {
+  color: #94a3b8;
+}
+
+.settings-fact strong,
+.tool-action-row strong,
+.tool-list-row strong {
+  color: #0f172a;
+}
+
+.new-conversation-button {
+  color: #fff;
+  background: #020617;
+  box-shadow: 0 7px 18px rgb(15 23 42 / 14%);
+}
+
+.new-conversation-button:hover {
+  background: #1e293b;
+}
+
+.session-row:hover {
+  background: rgb(255 255 255 / 82%);
+}
+
+.conversation-workspace,
+.conversation-content {
+  background: #fff;
+}
+
+.conversation-empty-state h2 {
+  font-size: clamp(20px, 2.1vw, 27px);
+}
+
+.suggestion-row button {
+  border-color: #e2e8f0;
+  color: #334155;
+  background: rgb(255 255 255 / 88%);
+  box-shadow: 0 4px 11px rgb(15 23 42 / 7%);
+}
+
+.suggestion-row button:hover {
+  border-color: #bae6fd;
+  color: #0f172a;
+  box-shadow: 0 8px 18px rgb(14 165 233 / 11%);
+}
+
+.conversation-composer-footer {
+  border-color: rgb(241 245 249 / 96%);
+  background: linear-gradient(to top, #fff, rgb(255 255 255 / 91%));
+}
+
+.conversation-composer {
+  border-color: rgb(226 232 240 / 94%);
+  border-radius: var(--radius-lg);
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 12px 34px rgb(15 23 42 / 8%);
+}
+
+.conversation-composer:focus-within {
+  border-color: #cbd5e1;
+  box-shadow: 0 16px 42px rgb(15 23 42 / 11%);
+}
+
+.conversation-composer textarea {
+  color: #0f172a;
+}
+
+.conversation-composer textarea::placeholder {
+  color: #94a3b8;
+}
+
+.composer-icon-button {
+  color: #64748b;
+}
+
+.composer-icon-button:hover {
+  color: #0f172a;
+  background: #f1f5f9;
+}
+
+.model-chip {
+  border-color: #e2e8f0;
+  color: #475569;
+  background: #fff;
+}
+
+.composer-send-button {
+  color: #fff;
+  background: #0f172a;
+  box-shadow: 0 8px 18px rgb(15 23 42 / 16%);
+}
+
+.composer-send-button:hover {
+  background: #1e293b;
+}
+
+.composer-send-button:disabled {
+  color: #94a3b8;
+  background: #e2e8f0;
+  box-shadow: none;
+}
+
+.course-tool-tabs {
+  background: #eef2f6;
+}
+
+.course-tool-tab {
+  color: #64748b;
+}
+
+.course-tool-tab:hover,
+.course-tool-tab-active {
+  color: #0f172a;
+}
+
+.course-tool-tab-active {
+  background: #fff;
+  box-shadow: 0 3px 9px rgb(15 23 42 / 8%);
+}
+
+.tool-card {
+  border-color: rgb(226 232 240 / 88%);
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 5px 16px rgb(15 23 42 / 4%);
+}
+
+.settings-fact {
+  background: transparent;
+}
+
+.tool-action-row {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.tool-action-row:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.tool-action-row-dark {
+  border: 1px solid #0f172a;
+  color: #fff;
+  background: #0f172a;
+}
+
+.tool-action-row-dark:hover:not(:disabled) {
+  border-color: #1e293b;
+  background: #1e293b;
+}
+
+.tool-action-row-dark .tool-action-icon {
+  border-color: rgb(255 255 255 / 16%);
+  color: #fff;
+  background: rgb(255 255 255 / 12%);
+}
+
+.tool-action-row-dark strong {
+  color: #fff;
+}
+
+.tool-action-row-dark small {
+  color: rgb(255 255 255 / 68%);
+}
+
+.tool-action-row-dark.tool-action-row-center {
+  justify-content: center;
+  padding: 10px 14px;
+  font-size: var(--tools-body, 12px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+.tool-action-icon {
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  background: #f8fafc;
+}
+
+.mobile-panel-backdrop {
+  background: rgb(15 23 42 / 24%);
+  backdrop-filter: blur(var(--glass-blur-sm));
+}
+
+::view-transition-old(app-surface) {
+  animation: parity-surface-old 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(app-surface) {
+  animation: parity-surface-new 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 1180px) {
+  .course-workspace {
+    grid-template-columns: 20% minmax(0, 1fr) 25%;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .course-workspace {
+    display: block;
+  }
+
+  .workspace-sidebar {
+    display: none;
+  }
+
+  .conversation-workspace {
+    width: 100%;
+    height: 100%;
+  }
+
+  .mobile-slide-panel {
+    background: rgb(248 250 252 / 97%);
+    box-shadow: 0 0 70px rgb(15 23 42 / 22%);
+    backdrop-filter: blur(var(--glass-blur-lg)) saturate(1.15);
+  }
+
+  .platform-macos .mobile-slide-panel {
+    top: 28px;
+  }
+}
+
+@keyframes workspace-parity-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes parity-dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes parity-surface-old {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+    filter: blur(3px);
+  }
+}

@@ -1,0 +1,41 @@
+import type { ChatAttachment } from '../FileVisual';
+import type { PracticeCopy } from '../../data/chat-temporary-files';
+import type { NativeClassroomState } from '../../data/platform-api-client';
+import type { LocalCourseWorkspace } from '../../domain/models';
+import type { ProblemChatCard } from '../../lib/problem-chat';
+import type { LoadMoreState } from '../GlassLoadMore';
+import type { Preview } from '../CoursePreview';
+import type { WorkspaceChat } from '../../lib/use-chat-file-drop';
+
+export type StudentRecords = { state: NativeClassroomState; openSession: (id: string) => void };
+export type CourseFilesProps = {
+  preview: Preview;
+  workspace: LocalCourseWorkspace;
+  chat: {
+    activeId: string | null;
+    remove: (chat: LocalCourseWorkspace['conversations'][number]) => void;
+    open: (id: string) => void;
+    totalCount: number;
+    hasMore: boolean;
+    state: LoadMoreState;
+    onLoadMore: () => void | Promise<void>;
+  };
+  wordScope: string;
+  layered: boolean;
+  courseVisibility?: 'public' | 'private';
+  questions: ProblemChatCard[];
+  attachments: { digest: string; item: ChatAttachment; file: File }[];
+  chatFiles: WorkspaceChat;
+  onOpenPractice: (item: PracticeCopy) => void;
+  onOpenChatLecture: (id: string) => void;
+  studentRecords?: StudentRecords;
+  teacherOwner: boolean;
+  canBrowseStudents: boolean;
+  canManageHandouts?: boolean;
+  teacherHandoutsVisible?: boolean;
+  onTeacherVisibilityChange: (visible: boolean) => void;
+  fileLabels?: ReadonlyMap<string, string>;
+  chatLabels?: ReadonlyMap<string, string>;
+  onDeleteMemory: (id: string) => Promise<void>;
+  onOpenPage: (page: 'classroom') => void;
+};

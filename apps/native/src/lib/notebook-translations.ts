@@ -95,3 +95,11 @@ export function checkpointProgressCount(
   );
   return index < 0 ? 0 : index + 1;
 }
+
+// Old versions persisted either a zero-based notebook index or a percentage.
+export function legacyProgressCount(raw: string, count: number) {
+  if (count <= 0) return 0;
+  const value = Number(raw);
+  const index = Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : 0;
+  return 1 + (index >= count ? Math.round((index / 100) * (count - 1)) : index);
+}

@@ -9,7 +9,6 @@ import {
   type TemporaryFile,
   type PracticeCopy,
 } from '../data/chat-temporary-files';
-import { enableWorkspaceSync } from '../data/workspace-cloud';
 import { ChatRichText } from './chat-rich/ChatRichText';
 import { ChatInteraction, type ChatInteractionActions } from './chat-rich/chat-interaction';
 import './general-files.css';
@@ -28,13 +27,22 @@ export function GeneralFiles({
   const labels = useFileSyncLabels(temporaryDB, scope, true);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const stop = enableWorkspaceSync(scope, setStatus, () => {});
+    let active = true;
+    let stop: (() => void) | undefined;
+    void import('../data/workspace-cloud')
+      .then(({ enableWorkspaceSync }) => {
+        if (active) stop = enableWorkspaceSync(scope, setStatus, () => {});
+      })
+      .catch(() => {
+        if (active) setStatus('文件同步未连接，改动已留在本机。');
+      });
     const sub = watchChatFiles(scope).subscribe({
       next: setFiles,
       error: () => setError('暂时无法读取普通聊天文件。'),
     });
     return () => {
-      stop();
+      active = false;
+      stop?.();
       sub.unsubscribe();
     };
   }, [scope]);

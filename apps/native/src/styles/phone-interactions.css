@@ -1,0 +1,502 @@
+/* iPhone 聊天页：毛玻璃顶栏和输入框浮在消息上面，消息从它们下面滚过去。 */
+.course-workspace .conversation-workspace {
+  --phone-header-height: calc(64px + env(safe-area-inset-top));
+  --phone-composer-space: calc(128px + env(safe-area-inset-bottom));
+  position: relative;
+}
+
+.course-workspace :is(.conversation-workspace, .chat-new-tab) {
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgb(224 231 255 / 55%), transparent 60%),
+    radial-gradient(90% 50% at 0% 100%, rgb(241 245 249 / 70%), transparent 60%), #fbfbfd;
+}
+
+.phone-chat-header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 104px;
+  align-items: center;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top)) 14px 12px;
+  border-bottom: 1px solid rgb(255 255 255 / 55%);
+  background: linear-gradient(to bottom, rgb(255 255 255 / 78%), rgb(255 255 255 / 52%));
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+}
+
+.phone-glass-button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid rgb(15 23 42 / 8%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 80%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    0 3px 10px rgb(15 23 42 / 5%);
+  color: #0f172a;
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.phone-glass-button:active {
+  transform: scale(0.94);
+}
+
+.phone-glass-button:disabled {
+  opacity: 0.45;
+}
+
+.phone-chat-title {
+  display: flex;
+  justify-self: center;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0f172a;
+  text-align: center;
+}
+
+.phone-chat-title > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.phone-chat-title strong,
+.phone-chat-title small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-chat-title strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.phone-chat-title small {
+  max-width: 52vw;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-workspace .conversation-content {
+  padding-top: var(--phone-header-height);
+  padding-bottom: var(--phone-composer-space);
+  background: transparent;
+  scroll-padding-top: var(--phone-header-height);
+}
+
+.course-workspace .conversation-composer-footer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.course-workspace .conversation-composer-footer > * {
+  pointer-events: auto;
+}
+
+.course-workspace :is(.conversation-composer, .cnt-search) {
+  border: 1px solid rgb(255 255 255 / 75%);
+  background: linear-gradient(135deg, rgb(255 255 255 / 82%), rgb(255 255 255 / 64%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    inset 0 -1px 0 rgb(255 255 255 / 30%),
+    0 10px 34px rgb(15 23 42 / 12%);
+  backdrop-filter: blur(var(--glass-blur-lg)) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur-lg)) saturate(1.8);
+}
+
+.course-workspace .conversation-composer:focus-within {
+  border-color: rgb(255 255 255 / 90%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    0 14px 40px rgb(15 23 42 / 16%);
+}
+
+.course-workspace .conversation-composer .composer-icon-button {
+  background: rgb(255 255 255 / 55%);
+}
+
+.chat-message-files {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+/* iPhone 侧边栏：长按聊天弹出「置顶 / 删除」菜单。 */
+.phone-drawer-row > button:first-child {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.phone-chat-actions-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+/* 长按后背景模糊，被按的那一行浮起来，菜单就贴在它下面（空间不够就在上面）。 */
+.phone-chat-actions-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(15 23 42 / 8%);
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+  animation: phone-chat-actions-fade 180ms ease both;
+}
+
+.phone-chat-actions-preview {
+  position: absolute;
+  right: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  box-shadow: 0 10px 30px rgb(15 23 42 / 16%);
+  color: #0f172a;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: phone-chat-actions-lift 220ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.phone-chat-actions {
+  position: absolute;
+  left: 10px;
+  width: min(240px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0.5px solid rgb(255 255 255 / 75%);
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 70%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 90%),
+    0 18px 50px rgb(15 23 42 / 18%);
+  backdrop-filter: blur(var(--glass-blur-lg)) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur-lg)) saturate(1.8);
+  transform-origin: top left;
+  animation: phone-chat-actions-in 220ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.phone-chat-actions.is-above {
+  transform-origin: bottom left;
+}
+
+.phone-chat-actions > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: #0f172a;
+  font-size: 16px;
+  text-align: left;
+}
+
+.phone-chat-actions > button + button {
+  border-top: 0.5px solid rgb(15 23 42 / 10%);
+}
+
+.phone-chat-actions > button:active {
+  background: rgb(15 23 42 / 6%);
+}
+
+.phone-chat-actions > .phone-chat-actions-danger {
+  color: #ef3b33;
+}
+
+@keyframes phone-chat-actions-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes phone-chat-actions-lift {
+  from {
+    transform: scale(1);
+    box-shadow: none;
+  }
+  to {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes phone-chat-actions-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* iPhone 交互：键盘、输入框和全屏阅读器。 */
+@media (max-width: 600px) {
+  /* 键盘弹出时输入框贴在键盘上面，聊天记录底部也留出键盘的高度。 */
+  .course-workspace .conversation-composer-footer {
+    bottom: var(--phone-keyboard-inset, 0px);
+  }
+
+  .course-workspace[data-phone-keyboard='open'] .conversation-composer-footer {
+    padding-bottom: 8px;
+  }
+
+  .course-workspace .conversation-content {
+    padding-bottom: calc(var(--phone-composer-space) + var(--phone-keyboard-inset, 0px));
+    overscroll-behavior: contain;
+  }
+
+  .course-workspace .conversation-composer textarea {
+    overflow-y: auto;
+    resize: none;
+  }
+
+  /* 笔记阅读器等弹窗在手机上铺满全屏。 */
+  .native-workspace-dialog-layer {
+    padding: 0;
+  }
+
+  .native-workspace-dialog {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* 手机聊天里的卡片：一行标题 + 一个胶囊按钮，iOS 玻璃质感。 */
+.mini-lecture-invite.is-compact,
+.native-learning-actions.is-compact article {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 7px 7px 7px 10px;
+  border: 0.5px solid rgb(255 255 255 / 85%);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 82%), rgb(244 246 251 / 62%)), rgb(248 250 252 / 50%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    0 0 0 0.5px rgb(15 23 42 / 6%),
+    0 6px 20px rgb(15 23 42 / 8%);
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+}
+
+.mini-lecture-invite.is-compact {
+  margin-top: 12px;
+}
+
+.mini-lecture-invite.is-compact .mini-lecture-invite-icon,
+.native-learning-actions.is-compact .native-learning-action-icon {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  color: #2563eb;
+  background: rgb(37 99 235 / 10%);
+}
+
+.mini-lecture-invite.is-compact .mini-lecture-invite-copy,
+.native-learning-actions.is-compact article > span:nth-child(2) {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.mini-lecture-invite.is-compact .mini-lecture-invite-icon.has-learning-mark,
+.native-learning-actions.is-compact .native-learning-action-icon.has-learning-mark {
+  background: transparent;
+}
+
+.learning-confirmation-mark {
+  display: block;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.mini-lecture-invite.is-compact strong,
+.native-learning-actions.is-compact strong {
+  display: block;
+  overflow: hidden;
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-lecture-invite.is-compact > button,
+.native-learning-actions.is-compact button {
+  display: inline-flex;
+  flex: none;
+  grid-column: auto;
+  height: 38px;
+  min-width: 64px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #3b82f6, #2563eb);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 35%),
+    0 3px 10px rgb(37 99 235 / 28%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mini-lecture-invite.is-compact > button:active,
+.native-learning-actions.is-compact button:active {
+  transform: scale(0.96);
+}
+
+.mini-lecture-invite.is-compact > button:disabled,
+.native-learning-actions.is-compact button:disabled {
+  opacity: 1;
+  background: rgb(15 23 42 / 6%);
+  box-shadow: none;
+  color: #64748b;
+}
+
+.mini-lecture-invite.is-compact.is-failed .mini-lecture-invite-icon {
+  color: #ef3b33;
+  background: rgb(239 59 51 / 10%);
+}
+
+/* 生成中：卡片底部一条细进度。 */
+.mini-lecture-invite.is-compact.is-running::after {
+  position: absolute;
+  right: 18px;
+  bottom: 5px;
+  left: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    #3b82f6 var(--lecture-progress, 8%),
+    rgb(15 23 42 / 8%) var(--lecture-progress, 8%)
+  );
+  content: '';
+}
+
+.native-learning-actions.is-compact {
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.native-learning-actions.is-compact > div {
+  display: grid;
+  gap: 8px;
+}
+
+.native-learning-actions.is-compact article,
+.native-learning-actions.is-compact article:last-child {
+  border-bottom: 0.5px solid rgb(255 255 255 / 85%);
+}
+
+.native-learning-actions.is-compact button.is-completed {
+  background: rgb(16 185 129 / 12%);
+  box-shadow: none;
+  color: #047857;
+}
+
+.native-learning-actions.is-compact button.is-failed {
+  background: linear-gradient(180deg, #ff5a52, #ef3b33);
+}
+
+.native-learning-actions.is-compact article.memory-action {
+  min-height: 48px;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid #e5e9ef;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.memory-action .file-visual {
+  width: 30px;
+  height: 30px;
+}
+.native-learning-actions.is-compact .memory-action strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: #26344a;
+}
+.native-learning-actions.is-compact .memory-action button {
+  min-width: 0;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  box-shadow: none;
+  background: #edf4ff;
+  color: #225fc2;
+  font-size: 13px;
+  font-weight: 500;
+}
+.native-learning-actions.is-compact .memory-action button.is-completed {
+  gap: 3px;
+  padding: 0 6px;
+  background: transparent;
+  color: #527064;
+}
+.native-learning-actions.is-compact .memory-action button:enabled:hover {
+  background: #e5efff;
+  color: #184eaa;
+}

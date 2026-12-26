@@ -1,0 +1,467 @@
+/* ---------- 课堂播放 ---------- */
+.lc-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 210;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 50% at 20% 10%, rgb(99 102 241 / 28%), transparent 70%),
+    radial-gradient(50% 40% at 85% 90%, rgb(168 85 247 / 22%), transparent 70%), #0b1020;
+  color: #f8fafc;
+  animation: lc-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes lc-in {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
+.platform-macos .lc-layer {
+  top: 28px;
+}
+
+.lc-glass-button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 8%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
+  color: #f8fafc;
+  backdrop-filter: blur(var(--glass-blur-md));
+  -webkit-backdrop-filter: blur(var(--glass-blur-md));
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.lc-glass-button.is-active {
+  background: rgb(255 255 255 / 22%);
+}
+
+.lc-glass-button:active {
+  transform: scale(0.94);
+}
+
+.lc-header {
+  display: grid;
+  flex: none;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
+}
+
+.lc-title {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lc-title strong {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lc-title small {
+  color: rgb(226 232 240 / 60%);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-body {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.lc-stage {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  place-items: center;
+  padding: 8px 16px 12px;
+  container-type: size;
+}
+
+/* 课件按自己的比例尽量放大，不裁切。 */
+.lc-slide.mini-lecture-slide {
+  width: min(100cqw, calc(100cqh * var(--lc-ratio, 1.7778)));
+  max-height: none;
+  aspect-ratio: var(--lc-ratio, 16 / 9);
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 10%),
+    0 30px 80px rgb(0 0 0 / 45%);
+}
+
+.lc-slide > img {
+  animation: lc-slide-in 360ms ease backwards;
+}
+
+@keyframes lc-slide-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 字幕：贴在课件底部的一条玻璃。 */
+.lc-caption {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  left: 16px;
+  z-index: 2;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: rgb(15 23 42 / 68%);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+  backdrop-filter: blur(var(--glass-blur-md));
+  -webkit-backdrop-filter: blur(var(--glass-blur-md));
+  animation: lc-caption-in 280ms ease backwards;
+}
+
+@keyframes lc-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.lc-script {
+  display: flex;
+  width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
+}
+
+.lc-layer.is-script-open .lc-script {
+  width: 320px;
+  opacity: 1;
+}
+
+.lc-script-head {
+  display: flex;
+  height: 40px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px 0 6px;
+}
+
+.lc-script-head strong {
+  color: rgb(226 232 240 / 75%);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lc-script-head button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 10%);
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+.lc-script-list {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  align-content: start;
+  gap: 6px;
+  padding: 0 16px 12px 0;
+  overflow-y: auto;
+}
+
+.lc-script-list button {
+  display: grid;
+  width: 296px;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 6%);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.lc-script-list button.is-active {
+  border-color: rgb(255 255 255 / 22%);
+  background: rgb(255 255 255 / 16%);
+}
+
+.lc-script-dot {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -3px 6px rgb(0 0 0 / 20%),
+    inset 0 2px 3px rgb(255 255 255 / 45%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lc-script-copy {
+  min-width: 0;
+}
+
+.lc-script-copy strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lc-script-copy small {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 2px;
+  color: rgb(226 232 240 / 60%);
+  font-size: 12px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.lc-disclosure {
+  flex: none;
+  margin: 0;
+  padding: 4px 18px 10px 6px;
+  color: rgb(226 232 240 / 40%);
+  font-size: 11px;
+}
+
+.lc-error {
+  position: absolute;
+  top: calc(70px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgb(239 68 68 / 85%);
+  color: #fff;
+  font-size: 13px;
+  transform: translateX(-50%);
+}
+
+/* 底部玻璃播放条：中间一颗弹珠就是播放键。 */
+.lc-dock {
+  display: flex;
+  flex: none;
+  align-self: center;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 calc(16px + env(safe-area-inset-bottom));
+  padding: 6px 10px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 9%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    0 18px 40px rgb(0 0 0 / 35%);
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+}
+
+.lc-dock-step {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #f8fafc;
+  cursor: pointer;
+}
+
+.lc-dock-step:disabled {
+  color: rgb(248 250 252 / 25%);
+  cursor: default;
+}
+
+.lc-dock-play {
+  position: relative;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lc-dock-play img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 14px rgb(56 189 248 / 40%));
+}
+
+.lc-dock-play svg {
+  position: relative;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 50%));
+}
+
+/* 播放时弹珠慢慢转。 */
+.lc-dock-play.is-playing img {
+  animation: lc-marble-spin 6s linear infinite;
+}
+
+@keyframes lc-marble-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lc-dock-play:active {
+  transform: scale(0.92);
+}
+
+.lc-dock-dots {
+  display: flex;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.lc-dock-dots button {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 30%);
+  cursor: pointer;
+  transition:
+    width 240ms ease,
+    background-color 240ms ease;
+}
+
+.lc-dock-dots button.is-active {
+  width: 20px;
+  background: #fff;
+}
+
+.lc-dock-speed select {
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  color: #f8fafc;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.lc-dock-speed option {
+  color: #0f172a;
+}
+
+/* 手机：讲解节奏从下面升起，盖在课件下半部分。 */
+@media (max-width: 760px) {
+  .lc-body {
+    flex-direction: column;
+  }
+
+  .lc-script {
+    position: absolute;
+    right: 10px;
+    bottom: 0;
+    left: 10px;
+    z-index: 4;
+    width: auto;
+    max-height: 0;
+    border-radius: var(--radius-lg);
+    background: rgb(15 23 42 / 82%);
+    backdrop-filter: blur(var(--glass-blur-md));
+    -webkit-backdrop-filter: blur(var(--glass-blur-md));
+    transition:
+      max-height 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 200ms ease;
+  }
+
+  .lc-layer.is-script-open .lc-script {
+    width: auto;
+    max-height: 60%;
+  }
+
+  .lc-script-head {
+    padding: 8px 12px 0 16px;
+  }
+
+  .lc-script-list {
+    padding: 4px 10px 10px;
+  }
+
+  .lc-script-list button {
+    width: 100%;
+  }
+
+  .lc-disclosure {
+    padding: 0 16px 12px;
+  }
+
+  .lc-stage {
+    padding: 8px 10px;
+  }
+
+  /* 竖屏课件很小，字幕放到课件下面、播放条上面，不挡内容。 */
+  .lc-caption {
+    position: fixed;
+    right: 16px;
+    bottom: calc(100px + env(safe-area-inset-bottom));
+    left: 16px;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+}

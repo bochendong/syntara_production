@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { code } from '@streamdown/code';
-import { createMathPlugin } from '@streamdown/math';
-import { Streamdown } from 'streamdown';
-import { normalizeLectureMarkdownForRendering } from '../../../../lib/markdown/lecture-markdown';
-import { lectureRehypePlugins, lectureUrlTransform } from '../../../../lib/markdown/lecture-images';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -76,8 +71,6 @@ type LocalResourceViewerProps = {
 };
 
 export { assetResolver };
-
-const math = createMathPlugin({ singleDollarTextMath: true });
 
 function LocalAssetImage({
   source,
@@ -166,6 +159,9 @@ function collectStrings(
   }
 }
 
+// 切换章节时直接复用渲染组件，不缓存正文或图片来源。
+let cachedMarkdown: typeof import('./NotebookMarkdown').default | undefined;
+
 /** 笔记里的一段 Markdown（公式、代码、图片）。课程管理的笔记预览也用它。 */
 export function MarkdownBlock({
   markdown,
@@ -174,16 +170,47 @@ export function MarkdownBlock({
   markdown: string;
   resolveAsset: (source: string) => AssetImageSource | null;
 }) {
+  const [Renderer, setRenderer] = useState(() => cachedMarkdown);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (Renderer || failed) return;
+    let active = true;
+    void import('./NotebookMarkdown').then(
+      ({ default: Loaded }) => {
+        cachedMarkdown = Loaded;
+        if (active) setRenderer(() => Loaded);
+      },
+      () => {
+        if (active) setFailed(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [Renderer, failed]);
+
+  if (failed) {
+    return (
+      <div className="local-markdown">
+        <p role="alert">
+          排版加载失败，已显示原文。
+          <button type="button" onClick={() => setFailed(false)}>
+            重试
+          </button>
+        </p>
+        <pre>{markdown}</pre>
+      </div>
+    );
+  }
+  if (!Renderer)
+    return (
+      <div className="local-markdown" role="status" aria-label="正在加载正文">
+        <GlassSpinner size={20} />
+      </div>
+    );
   return (
-    <Streamdown
-      className="local-markdown"
-      mode="static"
-      parseIncompleteMarkdown={false}
-      normalizeHtmlIndentation
-      plugins={{ code, math }}
-      rehypePlugins={lectureRehypePlugins}
-      urlTransform={lectureUrlTransform}
-      controls={{ code: false, table: true }}
+    <Renderer
+      markdown={markdown}
       components={{
         img: ({ src, alt }) => {
           const asset = typeof src === 'string' ? resolveAsset(src) : null;
@@ -200,9 +227,7 @@ export function MarkdownBlock({
           );
         },
       }}
-    >
-      {normalizeLectureMarkdownForRendering(markdown)}
-    </Streamdown>
+    />
   );
 }
 
@@ -361,6 +386,7 @@ function NotebookViewer({
 
   // 换一节时回到顶部；阅读进度写进 CSS 变量，顶上的弹珠跟着滚。
   const pageRef = useRef<HTMLElement>(null);
+  const articleRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const updateScroll = () => {
     const scroller = scrollRef.current;
@@ -372,7 +398,14 @@ function NotebookViewer({
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
     const frame = window.requestAnimationFrame(updateScroll);
-    return () => window.cancelAnimationFrame(frame);
+    // 首次加载排版和图片后正文才有最终高度，更新进度时保留当前滚动位置。
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateScroll);
+    if (articleRef.current) observer?.observe(articleRef.current);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
   }, [selectedIndex, notebookId]);
 
   const chapterButtons = (onPick?: () => void) =>
@@ -488,7 +521,7 @@ function NotebookViewer({
         <div ref={scrollRef} className="nr-scroll" onScroll={updateScroll}>
           {selected ? (
             <>
-              <article key={selected.id} className="nr-article">
+              <article key={selected.id} className="nr-article" ref={articleRef}>
                 <div className="nr-eyebrow" aria-hidden>
                   <span className="nr-eyebrow-marble">
                     <img src={marbleImages[accent]} alt="" />

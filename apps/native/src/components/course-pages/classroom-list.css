@@ -1,0 +1,180 @@
+/* ---------- 课堂列表 ---------- */
+.cl-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.course-workspace.is-split .cl-grid {
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.cl-card {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: pb-row-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.cl-card:disabled {
+  cursor: default;
+}
+
+.cl-cover {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(70% 80% at 30% 20%, rgb(224 231 255 / 90%), transparent 70%),
+    linear-gradient(135deg, #e0e7ff, #f5f3ff);
+  box-shadow: 0 6px 20px rgb(15 23 42 / 8%);
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.cl-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: cl-cover-in 400ms ease backwards;
+}
+
+@keyframes cl-cover-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 中间一颗玻璃播放钮，悬停或按下时放大。 */
+.cl-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 80%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 55%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 8px 24px rgb(15 23 42 / 18%);
+  color: #0f172a;
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
+  transform: translate(-50%, -50%);
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cl-play svg {
+  margin-left: 2px;
+}
+
+.cl-card.is-loading .cl-play svg {
+  margin-left: 0;
+}
+
+.cl-pages {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 55%);
+  color: #fff;
+  font-size: 12px;
+  backdrop-filter: blur(var(--glass-blur-sm));
+  -webkit-backdrop-filter: blur(var(--glass-blur-sm));
+}
+
+.cl-copy {
+  display: block;
+  min-width: 0;
+  padding: 0 4px;
+}
+
+.cl-copy strong,
+.cl-copy small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cl-copy strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cl-copy small {
+  margin-top: 2px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.cl-card:not(:disabled):active .cl-cover {
+  transform: scale(0.98);
+}
+
+@media (pointer: fine) {
+  .cl-card:not(:disabled):hover .cl-cover {
+    box-shadow: 0 14px 34px rgb(15 23 42 / 14%);
+    transform: translateY(-2px);
+  }
+
+  .cl-card:not(:disabled):hover .cl-play {
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+}
+
+.cl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 72px 0;
+  color: #0f172a;
+}
+
+/* 空状态：一块小玻璃屏幕，弹珠在里面上下晃。 */
+.cl-empty-screen {
+  display: grid;
+  width: 120px;
+  height: 76px;
+  margin-bottom: 10px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgb(224 231 255 / 80%), rgb(245 243 255 / 80%));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 10px 26px rgb(15 23 42 / 8%);
+}
+
+.cl-empty-screen img {
+  width: 38px;
+  height: 38px;
+  animation: pb-marble-bob 2.4s ease-in-out infinite;
+}
+
+.cl-empty strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cl-empty small {
+  color: #94a3b8;
+  font-size: 13px;
+}

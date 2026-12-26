@@ -1,10 +1,80 @@
 import type { NextConfig } from 'next';
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const immutable = 'public, max-age=31536000, immutable';
+const range = [{ type: 'header' as const, key: 'range' }];
+function nativeWeb() {
+  return (
+    process.env.SYNTARA_APP_ENV === 'staging' &&
+    process.env.SYNTARA_NATIVE_ACCESS_POLICY === 'google-test'
+  );
+}
+
+// Only negotiate files produced together by this build. Missing or stale
+// fingerprints must not get a Content-Encoding header on an HTML error.
+function compressedScripts() {
+  const dir = join(process.cwd(), 'public/native-web/assets');
+  if (!nativeWeb() || !existsSync(dir)) return [];
+  const names = readdirSync(dir).filter(
+    (name) => /^\w[\w.-]*-[\w-]{8}\.m?js$/.test(name) && existsSync(join(dir, name + '.br')),
+  );
+  return names.map((name) => ({
+    source: '/native-web/assets/' + name,
+    // Prefer Brotli only when explicitly accepted at full weight. Leave
+    // lower qualities, range requests and other encodings to Next.
+    has: [
+      {
+        type: 'header' as const,
+        key: 'accept-encoding',
+        value: String.raw`(?:.*,)?\s*[bB][rR]\s*(?:;\s*[qQ]=1(?:\.0{0,3})?\s*)?(?:,.*)?`,
+      },
+    ],
+    missing: range,
+  }));
+}
 
 const nextConfig: NextConfig = {
   // App Router Strict Mode replays mount effects in development. That doubles
   // every authenticated /learn request against the remote Railway database and
   // makes localhost substantially slower than production.
   reactStrictMode: false,
+  async headers() {
+    // Match the build gate in scripts/deploy/build-native-web.mjs. The HTML entry
+    // must revalidate so it can point clients to a new set of Vite assets.
+    if (!nativeWeb()) return [];
+    return [
+      {
+        source: String.raw`/native-web/assets/:file(\w[\w.-]*-[\w-]{8}\.(?:m?js|css|woff2?|ttf|otf|png|webp)$)`,
+        headers: [{ key: 'Cache-Control', value: immutable }],
+      },
+      ...compressedScripts().flatMap((rule) => [
+        { source: rule.source, headers: [{ key: 'Vary', value: 'Accept-Encoding' }] },
+        {
+          source: rule.source,
+          has: range,
+          headers: [{ key: 'Cache-Control', value: immutable + ', no-transform' }],
+        },
+        {
+          ...rule,
+          headers: [
+            { key: 'Content-Encoding', value: 'br' },
+            { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          ],
+        },
+      ]),
+    ];
+  },
+  async rewrites() {
+    return {
+      beforeFiles: compressedScripts().map((rule) => ({
+        ...rule,
+        destination: rule.source + '.br',
+      })),
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   transpilePackages: ['mathml2omml', 'pptxgenjs'],
   serverExternalPackages: ['@napi-rs/canvas', 'pyodide', 'quickjs-emscripten', '@mathjax/src'],
   webpack(config, { isServer, webpack }) {

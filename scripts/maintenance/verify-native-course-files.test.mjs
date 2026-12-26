@@ -6,6 +6,8 @@ import {
   bankLocation,
   visibleBankFolders,
   courseQuestions,
+  projectDirectory,
+  matchingDocuments,
   courseRootFolders,
   uploadDestination,
   copyFilename,
@@ -397,4 +399,42 @@ test('Split workspace only lists file locations without changing the full course
     assert.ok(courseRootFolders(canBrowseStudents).includes('聊天'));
     assert.ok(courseRootFolders(canBrowseStudents).includes('记忆'));
   }
+});
+
+test('a stale directory snapshot immediately loses drafts and closed teacher files on role changes', () => {
+  const rows = [
+    { name: 'Week 1', folder: '讲义' },
+    { name: 'Week 2', folder: '讲义', teacherHandout: true },
+    { name: 'Week 3', folder: '讲义', draft: true },
+    { name: 'Week 4', folder: '讲义', draft: true, teacherHandout: true },
+    { name: 'Week 5', folder: '笔记' },
+  ];
+  const manager = projectDirectory(rows, '草稿', true, false);
+  assert.equal(manager.managing, true);
+  assert.deepEqual(matchingDocuments(manager, '', false), rows.slice(2, 4));
+  const reader = projectDirectory(rows, '草稿', false, true);
+  assert.equal(reader.folder, '讲义');
+  assert.equal(reader.managing, false);
+  assert.deepEqual(matchingDocuments(reader, 'week', false), rows.slice(0, 2));
+  const hidden = projectDirectory(rows, '老师讲义', false, false);
+  assert.equal(hidden.folder, '讲义');
+  assert.deepEqual(hidden.handoutDirectories, ['学生讲义']);
+  assert.deepEqual(hidden.saved, [rows[0], rows[4]]);
+  assert.deepEqual(matchingDocuments(hidden, '', false), []);
+  assert.deepEqual(matchingDocuments(hidden, 'week', false), [rows[0]]);
+  const root = projectDirectory(rows, null, false, false);
+  assert.deepEqual(matchingDocuments(root, 'week', false), hidden.saved);
+  assert.deepEqual(matchingDocuments(root, 'week', true), hidden.saved);
+});
+
+test('file picker searches nested notes and shared handouts without exposing unrelated categories', () => {
+  const rows = ['笔记', 'local:child', '讲义', '题库'].map((folder) => ({ name: 'ABC', folder }));
+  const root = projectDirectory(rows, null, false, true);
+  assert.deepEqual(matchingDocuments(root, '', false), []);
+  assert.deepEqual(matchingDocuments(root, 'abc', false), rows);
+  assert.deepEqual(matchingDocuments(root, 'abc', true), rows.slice(0, 3));
+  assert.deepEqual(
+    matchingDocuments(projectDirectory(rows, 'local:child', false, true), '', true),
+    [rows[1]],
+  );
 });

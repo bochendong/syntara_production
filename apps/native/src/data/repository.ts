@@ -1,3 +1,4 @@
+import { browserApp } from './browser-runtime';
 import { serializeRepository } from './serialize-repository';
 import type {
   LocalConversation,
@@ -158,13 +159,16 @@ function isTauriRuntime(): boolean {
 export function getLocalRepository(): Promise<LocalRepository> {
   if (repositoryPromise) return repositoryPromise;
 
-  repositoryPromise = isTauriRuntime()
-    ? import('./sqlite-repository').then(({ SqliteLocalRepository }) =>
-        serializeRepository(new SqliteLocalRepository()),
-      )
-    : import('./browser-repository').then(
-        ({ BrowserLocalRepository }) => new BrowserLocalRepository(),
-      );
+  // A signed-in web build always uses its account-scoped browser database.
+  // Keep the SQLite driver and its offline course fixtures out of that build.
+  repositoryPromise =
+    !browserApp && isTauriRuntime()
+      ? import('./sqlite-repository').then(({ SqliteLocalRepository }) =>
+          serializeRepository(new SqliteLocalRepository()),
+        )
+      : import('./browser-repository').then(
+          ({ BrowserLocalRepository }) => new BrowserLocalRepository(),
+        );
 
   return repositoryPromise;
 }

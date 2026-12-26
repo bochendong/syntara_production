@@ -1,0 +1,191 @@
+/* ---------- iPad 和桌面：分栏版 ----------
+ * 手机的侧边栏在左边常驻，右边是同样风格的聊天；笔记、进度等页面从右侧滑出成面板。
+ * 用双写的 .is-split 压过旧版桌面布局里按宽度切换的规则。 */
+.course-workspace.is-split.is-split {
+  --phone-drawer-width: 300px;
+  display: grid;
+  grid-template-columns: var(--phone-drawer-width) minmax(0, 1fr);
+  background: #f4f4f6;
+  transition: grid-template-columns 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.course-workspace.is-split.is-split.is-sidebar-collapsed {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
+.course-workspace.is-split.is-split .workspace-sidebar-right,
+.course-workspace.is-split.is-split .mobile-panel-layer {
+  display: none;
+}
+
+.course-workspace.is-split.is-split .workspace-sidebar-left {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border-right: 0.5px solid rgb(15 23 42 / 9%);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 70%), rgb(248 250 252 / 82%)), rgb(244 244 246 / 80%);
+  backdrop-filter: blur(var(--glass-blur-lg)) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur-lg)) saturate(1.8);
+}
+
+.course-workspace.is-split.is-split .phone-drawer {
+  flex: none;
+  width: var(--phone-drawer-width);
+  padding-top: env(safe-area-inset-top);
+}
+
+.course-workspace.is-split.is-split .phone-drawer-top {
+  height: var(--workspace-toolbar-height);
+  min-height: var(--workspace-toolbar-height);
+  flex: none;
+  padding-block: 8px 12px;
+}
+
+@media (min-width: 601px) {
+  /* Desktop browser previews and native windows share navigation spacing and icons. */
+  .course-workspace.is-split.is-split .phone-drawer-nav button:not(.phone-drawer-create),
+  .course-workspace.is-split.is-split .phone-drawer-row > button:first-child,
+  .course-workspace.is-split.is-split .phone-drawer-search,
+  .course-workspace.is-split.is-split .phone-chat-actions-preview {
+    font-size: var(--sidebar-label-size);
+    line-height: 1.45;
+  }
+
+  .course-workspace.is-split.is-split .phone-drawer-section,
+  .course-workspace.is-split.is-split .phone-drawer-section-toggle h3,
+  .course-workspace.is-split.is-split .phone-drawer-empty {
+    font-size: var(--sidebar-section-size);
+  }
+
+  .course-workspace.is-split.is-split .phone-drawer-nav button {
+    gap: 12px;
+  }
+
+  .course-workspace.is-split.is-split .phone-drawer-course img {
+    width: 22px;
+    height: 22px;
+  }
+
+  .course-workspace.is-split.is-split .phone-drawer-tool svg {
+    width: 18px;
+    height: 18px;
+    margin-inline: 2px;
+  }
+
+  .course-workspace.is-split.is-split .phone-drawer-bottom svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.course-workspace.is-split.is-split .conversation-workspace {
+  grid-column: 2;
+  min-width: 0;
+}
+
+/* 聊天内容和输入框在大屏上居中，限制行宽，阅读更舒服。 */
+.course-workspace.is-split.is-split .message-stream {
+  width: min(780px, calc(100% - 48px));
+  margin-inline: auto;
+  padding-top: 24px;
+}
+
+.course-workspace.is-split.is-split .conversation-composer-footer {
+  padding-inline: 24px;
+}
+
+.course-workspace.is-split.is-split .conversation-composer-footer > * {
+  width: 100%;
+  max-width: 780px;
+  margin-inline: auto;
+}
+
+.course-workspace.is-split.is-split .conversation-empty-state {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.course-workspace.is-split.is-split .phone-chat-header {
+  padding-inline: 18px;
+}
+
+.course-workspace.is-split.is-split .phone-chat-title small {
+  max-width: 40vw;
+}
+
+/* 二级页面：占满右侧整个聊天区，侧边栏留着；返回键回到聊天。 */
+.course-workspace.is-split.is-split .phone-page-overlay {
+  top: var(--workspace-titlebar-height);
+  left: var(--phone-drawer-width);
+  width: auto;
+  box-shadow: none;
+  animation: split-page-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: left 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.course-workspace.is-split.is-split.is-sidebar-collapsed .phone-page-overlay {
+  left: 0;
+}
+
+@keyframes split-page-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* Every right-hand toolbar shares the sidebar's origin and button centerline.
+ * Its bottom border occupies the last pixel of the 64px toolbar. */
+.course-workspace.is-split.is-split .phone-chat-header,
+.course-workspace.is-split.is-split .phone-page-header,
+.course-workspace.is-split.is-split .pb-header,
+.course-workspace.is-split.is-split .nr-header {
+  height: var(--workspace-toolbar-height);
+  grid-template-columns: 104px minmax(0, 1fr) 104px;
+  padding: 8px 18px 11px;
+}
+
+.course-workspace.is-split.is-split > .nr-layer {
+  top: var(--workspace-titlebar-height);
+}
+
+/* 大屏上内容居中、限制行宽，滚动条仍贴着右边。 */
+.course-workspace.is-split.is-split .phone-page-scroll {
+  padding-inline: max(24px, calc((100% - 760px) / 2));
+}
+
+.course-workspace.is-split.is-split .phone-page-wide .phone-page-scroll {
+  padding-inline: max(24px, calc((100% - 1180px) / 2));
+}
+
+.course-workspace.is-split.is-split .split-problem-bank {
+  background: #f4f4f6;
+}
+
+.course-workspace.is-split.is-split .split-problem-bank .native-problem-bank {
+  padding: calc(12px + env(safe-area-inset-top)) 16px 16px;
+  background: transparent;
+}
+
+@media (pointer: fine) {
+  .course-workspace.is-split .phone-drawer-row:hover {
+    background: var(--chat-row-hover, rgb(15 23 42 / 5%));
+  }
+
+  .course-workspace.is-split .phone-drawer-row-active:hover {
+    background: var(--chat-row-active, #ececec);
+  }
+
+  .course-workspace.is-split .phone-drawer-nav button:hover {
+    background: rgb(15 23 42 / 5%);
+  }
+
+  .course-workspace.is-split .phone-glass-button:hover {
+    background: #fff;
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 4px 12px rgb(15 23 42 / 8%);
+  }
+}
