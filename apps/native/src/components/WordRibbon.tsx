@@ -1,3 +1,6 @@
+import { PythonTools } from './WordPython';
+import type { Notebook } from './useWordPython';
+import { optionsOf } from '../../../../lib/word-question';
 import {
   continuationOwner,
   equationCell,
@@ -54,6 +57,7 @@ import type {
   ZoomSlice,
 } from 'superdoc/ui';
 import {
+  CodeXml,
   Crop,
   AlignCenter,
   AlignJustify,
@@ -123,11 +127,16 @@ import {
   insertionPoint,
   insertEquationRows,
   insertWordContent,
+  type WordInsert,
   removeEquation,
 } from './word-insert';
 
+import { useChoiceTools, type ChoiceEditor } from './WordChoice';
+import { WordQuestionFrames } from './WordQuestionFrames';
 const tabs = ['开始', '文件', '插入', '绘图', '布局', '视图'] as const;
 export default function WordRibbon({
+  notebook,
+  choiceEditor,
   canvas,
   headerHost,
   drawing,
@@ -147,6 +156,8 @@ export default function WordRibbon({
   notice,
   changed,
 }: {
+  notebook?: Notebook;
+  choiceEditor?: ChoiceEditor;
   canvas: RefObject<HTMLDivElement | null>;
   guides: boolean;
   onGuides: (next: boolean) => void;
@@ -172,13 +183,18 @@ export default function WordRibbon({
   const [tableTab, setTableTab] = useState<(typeof tableTabs)[number] | null>(null);
   const picture = useWordPicture(canvas, instance, promptBlocks, notice, changed);
   const targetPicture = picture.selected ?? picture.side?.item;
-  const tab = writing
-    ? '绘图'
-    : picture.selected && picture.open
-      ? '图片格式'
-      : table && tableTab
-        ? tableTab
-        : normalTab;
+  const choice = useChoiceTools(instance, canvas, choiceEditor, notice, table);
+  const tab = notebook?.active
+    ? '代码'
+    : writing
+      ? '绘图'
+      : picture.selected && picture.open
+        ? '图片格式'
+        : table && tableTab
+          ? tableTab
+          : choice.active
+            ? '题目'
+            : normalTab;
   useEffect(() => {
     if (!table) setTableTab(null);
   }, [table]);
@@ -883,13 +899,54 @@ export default function WordRibbon({
       setDialog({ kind, target: selection.selectionTarget, label: selection.quotedText });
     } else setDialog({ kind, target });
   }
+  async function createTable(
+    target: SelectionTarget,
+    item: Extract<WordInsert, { kind: 'table' }>,
+  ) {
+    const doc = instance?.activeEditor?.doc;
+    const point = target.end;
+    if (!doc || !instance || point.kind !== 'text') throw Error();
+    await choice.extendLast(point.blockId);
+    const atStart =
+      point.offset === 0 &&
+      choiceEditor?.rows.some(
+        (q) =>
+          q.stem === point.blockId ||
+          q.after === point.blockId ||
+          optionsOf(q).includes(point.blockId),
+      );
+    if (!atStart && !item.fit) return insertWordContent(instance, target, item);
+    return cellGroup(doc, async () => {
+      const options = { changeMode: 'direct' } as const;
+      let nodeId: string | undefined;
+      if (atStart) {
+        // At offset zero SuperDoc normally places a table BEFORE the paragraph.
+        // Keep the question boundary above the table and the original text below.
+        const anchor = { kind: 'block', nodeType: 'paragraph', nodeId: point.blockId } as const;
+        check(await doc.blocks.split({ target: anchor, offset: 0 }, options));
+        const result = await doc.create.table(
+          { at: { kind: 'after', target: anchor }, rows: item.rows, columns: item.columns },
+          options,
+        );
+        if (result.success) nodeId = result.table?.nodeId;
+      } else nodeId = await insertWordContent(instance, target, item);
+      if (!nodeId) throw new Error('表格插入失败');
+      if (item.fit) check(await doc.tables.setLayout({ nodeId, autoFitMode: item.fit }, options));
+      if (item.fit === 'fixedWidth' && item.widthCm) {
+        const widthPt = (item.widthCm * 72) / 2.54;
+        for (let columnIndex = 0; columnIndex < item.columns; columnIndex++)
+          check(await doc.tables.setColumnWidth({ nodeId, columnIndex, widthPt }, options));
+      }
+      return nodeId;
+    });
+  }
   async function insertGrid(rows: number, columns: number) {
     if (!instance) return;
     const target = insertionPoint(instance.ui.selection.getSnapshot().selectionTarget);
     if (!target || target.end.kind !== 'text' || promptBlocks?.current.has(target.end.blockId))
       return notice('请先在可编辑正文中放置光标。');
     try {
-      const id = await insertWordContent(instance, target, { kind: 'table', rows, columns });
+      const id = await createTable(target, { kind: 'table', rows, columns });
       changed();
       if (id) setTableTab('表格设计');
       if (id) await focusCell(instance, id).catch(() => undefined);
@@ -935,14 +992,35 @@ export default function WordRibbon({
       instance.focus();
     }
   }
+  const codeButton = notebook && (
+    <button
+      type="button"
+      disabled={!instance || !!notebook.busy || (!choice.q && !!table)}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={async () => {
+        try {
+          const before = await choice.beforeCode();
+          await notebook.add(before);
+        } catch {
+          notice('无法在此处插入代码块。');
+        }
+      }}
+    >
+      <i>
+        <CodeXml className="wib-icon" />
+      </i>
+      代码块
+    </button>
+  );
   function insert(kind: InsertKind | 'formula', title: string, Icon: LucideIcon) {
     if (kind === 'table')
       return (
         <TableGrid
-          large={tab === '插入'}
+          large={tab === '插入' || tab === '题目'}
           canConvert={() =>
             !!instance &&
             !table &&
+            !choice.q &&
             !promptBlocks?.current.size &&
             !instance.ui.selection.getSnapshot().empty
           }
@@ -961,7 +1039,13 @@ export default function WordRibbon({
         disabled={!instance}
         onClick={() => openInsert(kind)}
       >
-        <Icon />
+        {tab === '题目' ? (
+          <i>
+            <Icon className="wib-icon" />
+          </i>
+        ) : (
+          <Icon />
+        )}
         {title}
       </button>
     );
@@ -1080,6 +1164,8 @@ export default function WordRibbon({
   const visibleTabs = [
     ...tabs.filter((name) => name !== '文件' || renderSave || fileActions),
     ...(table || formula?.anchor?.cell ? tableTabs : []),
+    ...(notebook?.current ? ['代码' as const] : []),
+    ...(choice.q ? ['题目' as const] : []),
     ...(formula ? ['公式' as const] : picture.selected ? ['图片格式' as const] : []),
   ];
   function selectTab(name: (typeof visibleTabs)[number]) {
@@ -1089,7 +1175,19 @@ export default function WordRibbon({
         ?.focus();
       return;
     }
+    notebook?.activate(name === '代码');
+    if (name === '代码') {
+      setExpanded(true);
+      return;
+    }
+    choice.activate(name === '题目');
     picture.setOpen(name === '图片格式');
+    if (name === '题目') {
+      setTableTab(null);
+      if (writing) onDraw(false);
+      setExpanded(true);
+      return;
+    }
     if (name === '图片格式') {
       setExpanded(true);
       return;
@@ -1426,6 +1524,22 @@ export default function WordRibbon({
       <Tooltip.Provider delayDuration={320} skipDelayDuration={160} disableHoverableContent>
         {/* Keep the document header mounted while switching the tool row. */}
         {headerHost ? createPortal(header, headerHost) : header}
+        {instance && !!choiceEditor?.rows.length && (
+          <WordQuestionFrames
+            instance={instance}
+            canvas={canvas}
+            rows={choiceEditor.rows}
+            selected={choice.q?.stem}
+            choose={(id) => {
+              if (id !== choice.q?.stem) {
+                const start = { kind: 'text', blockId: id, offset: 0 } as const;
+                instance.ui.selection.apply({ kind: 'selection', start, end: start });
+              }
+              selectTab('题目');
+              instance.focus({ restoreSelection: true, preventScroll: true });
+            }}
+          />
+        )}
         {!formula && !dialog && instance && canvas.current && (
           <EquationHover
             promptBlocks={promptBlocks}
@@ -1470,6 +1584,8 @@ export default function WordRibbon({
                 extra,
                 promptBlocks?.current,
               );
+              if (rows.length > 1 && target.start.kind === 'text')
+                await choice.extendLast(target.start.blockId);
               // Snapshot before the write replaces the empty painted line.
               const anchor = formula.anchor;
               const center = !formula.xml && centerNewEquation(anchor?.paragraph);
@@ -1735,6 +1851,16 @@ export default function WordRibbon({
               changed={changed}
             />
           )}
+          {tab === '代码' && notebook && <PythonTools book={notebook} />}
+          {tab === '题目' &&
+            choice.tools(
+              <>
+                {insert('formula', '公式', Pi)}
+                {insert('table', '表格', Table2)}
+                {insert('image', '图片', ImagePlus)}
+                {codeButton}
+              </>,
+            )}
           {tab === '文件' && (
             <div className="wr-commands">
               {renderSave?.(false)}
@@ -1831,6 +1957,8 @@ export default function WordRibbon({
               notice={notice}
             >
               {insert('table', '表格', Table2)}
+              {choice.insert}
+              {codeButton}
             </WordInsertBar>
           )}
           {tab === '布局' && (
@@ -1938,29 +2066,10 @@ export default function WordRibbon({
             requestAnimationFrame(() => instance.focus());
           }}
           insert={async (item) => {
-            const doc = instance.activeEditor?.doc;
-            let tableId: string | undefined;
-            if (item.kind === 'table' && item.fit && doc) {
-              await cellGroup(doc, async () => {
-                const nodeId = await insertWordContent(
-                  instance,
-                  dialog.target,
-                  item,
-                  canvas.current,
-                );
-                if (!nodeId) throw new Error('表格插入失败');
-                tableId = nodeId;
-                const options = { changeMode: 'direct' } as const;
-                check(await doc.tables.setLayout({ nodeId, autoFitMode: item.fit }, options));
-                if (item.fit === 'fixedWidth' && item.widthCm) {
-                  const widthPt = (item.widthCm * 72) / 2.54;
-                  for (let columnIndex = 0; columnIndex < item.columns; columnIndex++)
-                    check(
-                      await doc.tables.setColumnWidth({ nodeId, columnIndex, widthPt }, options),
-                    );
-                }
-              });
-            } else tableId = await insertWordContent(instance, dialog.target, item, canvas.current);
+            const tableId =
+              item.kind === 'table'
+                ? await createTable(dialog.target, item)
+                : await insertWordContent(instance, dialog.target, item, canvas.current);
             if (tableId) setTableTab('表格设计');
             if (tableId) await focusCell(instance, tableId).catch(() => undefined);
             changed();

@@ -25,6 +25,31 @@ import {
 } from './workspace-reconcile';
 
 type Local = Details & { id: string; scope: string };
+import type { ChoiceGrade } from '../../../../lib/word-choice';
+type GradeRequest = {
+  action: 'gradeWordChoice' | 'gradeWordFill';
+  id: string;
+  savedAt: number;
+  stem: string;
+  selected: string[];
+};
+export function submitChoice(
+  scope: string,
+  id: string,
+  savedAt: number,
+  stem: string,
+  selected: string[],
+  fill = false,
+) {
+  const [accountId, courseId] = JSON.parse(scope);
+  return connection({ accountId, courseId }, new AbortController().signal).grade({
+    action: fill ? 'gradeWordFill' : 'gradeWordChoice',
+    id,
+    savedAt,
+    stem,
+    selected,
+  });
+}
 type Identity = { accountId: string; courseId: string };
 type Listing = {
   directory?: Directory;
@@ -67,6 +92,7 @@ type Write = Ref & {
   dataBase64?: string;
 };
 type Cloud = {
+  grade: (input: GradeRequest) => Promise<ChoiceGrade>;
   list: () => Promise<Listing>;
   download: (ref: Ref) => Promise<{ item: RemoteFile; dataBase64: string }>;
   write: (payload: Write | Transfer) => Promise<{ item: RemoteFile }>;
@@ -81,7 +107,16 @@ type Cloud = {
 function connection(identity: Identity, signal: AbortSignal): Cloud {
   async function request<T>(
     ref?: Ref,
-    write?: Prepare | Write | Organize | Suggest | Movie | Visibility | EditDirectory | Transfer,
+    write?:
+      | GradeRequest
+      | Prepare
+      | Write
+      | Organize
+      | Suggest
+      | Movie
+      | Visibility
+      | EditDirectory
+      | Transfer,
   ): Promise<T> {
     signal.throwIfAborted();
     const query = { ...identity, ...ref };
@@ -124,6 +159,7 @@ function connection(identity: Identity, signal: AbortSignal): Cloud {
     return unwrapPlatformEnvelope(result);
   }
   return {
+    grade: (input) => request(undefined, input),
     video: (input) => request(undefined, { ...input, action: 'chatVideo' }),
     propose: (input) => request(undefined, { action: 'proposePaper', request: input }),
     prepare: (dataBase64) => request(undefined, { action: 'prepareSlides', dataBase64 }),

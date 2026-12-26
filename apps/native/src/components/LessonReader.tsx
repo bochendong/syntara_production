@@ -1,3 +1,10 @@
+import { PythonTools, PythonCell } from './WordPython';
+import WordRibbonStrip from './WordRibbonStrip';
+import type { WordCell } from '../../../../lib/teaching-activity';
+import { useWordPython, type Notebook } from './useWordPython';
+import { isFill, fieldPattern } from '../../../../lib/word-question';
+import ChoiceAnswer, { type Grade } from './ChoiceAnswer';
+import { choiceRanges, paragraphKey } from '../data/choice-rows';
 import { WordPending } from './WordOpening';
 import { ensureWordFonts } from '../data/word-fonts';
 import {
@@ -8,12 +15,21 @@ import {
   Maximize,
   Minimize,
 } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type ComponentProps,
+  type RefObject,
+} from 'react';
 import { renderAsync } from 'docx-preview';
 import { bindWordZoom } from './word-zoom';
 import { useNotePages } from './NotePages';
 import { paperSheets, type NotePage, type Pen } from '../data/paper-ink';
 import { readerBreaks } from '../data/handout-layout';
+import { questionFragments } from '../data/question-frames';
 import { openWord, child } from '../data/handout-template';
 import { paragraphs, type Lesson } from '../data/teaching-paper';
 import { InkRegion } from './InkRegion';
@@ -25,6 +41,37 @@ import katexStyles from 'katex/dist/katex.min.css?inline';
 import formulaStyles from './lesson-math.css?inline';
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+// A placeholder may span several Word runs (e.g. after formatting a digit).
+// Keep all surrounding inline content and the original table DOM intact.
+function mountFields(row: HTMLElement) {
+  const hosts: { id: string; el: HTMLElement }[] = [];
+  for (const p of row.matches('p') ? [row] : row.querySelectorAll('p')) {
+    const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    const runs: { node: Text; start: number; end: number }[] = [];
+    let text = '';
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      if (node.parentElement?.closest('.katex, math')) continue;
+      const start = text.length;
+      text += node.textContent;
+      if (text.length > start) runs.push({ node: node as Text, start, end: text.length });
+    }
+    for (const m of [...text.matchAll(fieldPattern)].reverse()) {
+      const end = m.index + m[0].length;
+      const first = runs.find((r) => r.end > m.index)!;
+      const last = runs.find((r) => r.end >= end)!;
+      const range = document.createRange();
+      range.setStart(first.node, m.index - first.start);
+      range.setEnd(last.node, end - last.start);
+      range.deleteContents();
+      const el = document.createElement('span');
+      el.className = 'wf-slot';
+      range.insertNode(el);
+      hosts.push({ id: m[1], el });
+    }
+  }
+  return hosts;
+}
+
 async function renderPaper(lesson: Lesson) {
   await ensureWordFonts();
   const paper = await openWord(lesson.file);
@@ -58,7 +105,22 @@ async function renderPaper(lesson: Lesson) {
     bottom = size('pgMar', 'bottom', 100);
   if (width - left - right < 240 || height - top - bottom < 300 || width > 3000 || height > 4000)
     throw Error('请查看原稿版面。');
-  const blocks = [];
+  const cellsById = new Map(lesson.book.cells?.map((c) => [c.id, c]));
+  const codes = new Set(cellsById.keys());
+  const ranges = choiceRanges(
+    nodes,
+    [...(lesson.book.choices ?? []), ...(lesson.book.fills ?? [])],
+    false,
+    codes,
+  );
+  const blocks: {
+    row: HTMLElement;
+    page: boolean;
+    keep: boolean;
+    index: number;
+    id: string;
+    code?: WordCell;
+  }[] = [];
   for (let i = 0; i < rows.length; i++) {
     const p = nodes[i],
       pr = child(p, 'pPr');
@@ -135,10 +197,69 @@ async function renderPaper(lesson: Lesson) {
         row.style.lineHeight = '1.95';
         row.dataset.statement = fill === 'EBF1F8' ? 'concept' : 'question';
       }
+    } else if (p.localName === 'tbl') {
+      const cells = Array.from(p.getElementsByTagNameNS(w, 'p'));
+      const rendered = row.querySelectorAll('p');
+      if (cells.length === rendered.length)
+        cells.forEach((cell, j) => typesetParagraph(cell, rendered[j]));
     }
-    blocks.push({ row, page, keep, index: i });
+    const id = paragraphKey(p);
+    blocks.push({ row, page, keep, index: i, id, code: cellsById.get(id) });
   }
-  return { blocks, width, height, left, right, top, bottom };
+  const covered = new Set<number>();
+  const groups = new Map(
+    ranges.map(({ q, start, optionStarts, end }, i) => {
+      for (let j = start + 1; j < end; j++) covered.add(j);
+      const stem = blocks.slice(start, optionStarts[0] ?? end).map((b) => ({
+        ...b,
+        hosts: isFill(q) && !codes.has(b.id) ? mountFields(b.row) : [],
+      }));
+      if (isFill(q)) {
+        const ids = stem.flatMap((b) => b.hosts.map((h) => h.id));
+        if (ids.length !== q.fields.length || q.fields.some((f) => !ids.includes(f.id)))
+          throw Error('空位无法定位。');
+      }
+      return [
+        q.stem,
+        {
+          q,
+          index: i + 1,
+          stem,
+          options: optionStarts.map((at, j) => {
+            const parts = blocks.slice(at, optionStarts[j + 1] ?? end);
+            const first = parts[0];
+            // The first paragraph can be just the option's stable Word ID.
+            // Keep its answer control next to the first visible table or code.
+            if (
+              (parts[1]?.row.localName === 'table' || parts[1]?.code) &&
+              !first.page &&
+              !first.row.textContent?.trim() &&
+              !first.row.querySelector('img, math, .katex, br')
+            )
+              parts.shift();
+            return parts;
+          }),
+        },
+      ];
+    }),
+  );
+  // Question code is deliberately never part of the student's notebook:
+  // a previously cached edit cannot replace the example or enter a batch run.
+  const runnable = blocks.flatMap((b) =>
+    b.code && !covered.has(b.index) && !groups.has(b.id) ? [b.code] : [],
+  );
+  return {
+    runnable,
+    blocks,
+    groups,
+    covered,
+    width,
+    height,
+    left,
+    right,
+    top,
+    bottom,
+  };
 }
 type Paper = Awaited<ReturnType<typeof renderPaper>>;
 function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
@@ -147,6 +268,7 @@ function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
   const space = p.height - p.top - p.bottom;
   const metrics = units.map((u) => ({
     height: u.offsetHeight,
+    choice: u.closest<HTMLElement>('[data-question]')?.dataset.question,
     keep: !!u.dataset.keep,
     page: !!u.dataset.page,
     lift: u.classList.contains('wl-plot') ? Math.max(0, p.top - 64) : 0,
@@ -170,11 +292,23 @@ function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
     used = (split ? 0 : used) - lift;
     used += metrics[i].height;
   }
+  for (const unit of units) {
+    delete unit.dataset.frameStart;
+    delete unit.dataset.frameEnd;
+  }
+  for (const { first, last, continued } of questionFragments(
+    metrics.map(({ choice }, i) => ({ choice, page: Number(units[i].dataset.inkPage) })),
+  )) {
+    const label = units[first].closest('[data-question]')!.getAttribute('aria-label');
+    units[first].dataset.frameStart = label + (continued ? '（续）' : '');
+    units[last].dataset.frameEnd = '';
+  }
   el.style.minHeight = paperSheets(pages, notes).length * (p.height + 20) - 20 + 'px';
   return pages;
 }
 type PageState = { index: number; count: number; scale: number };
 type ReaderControls = {
+  answers?: { grade: Grade; storage: string };
   page: PageState;
   onPage: (state: PageState) => void;
   zoom: number;
@@ -184,6 +318,8 @@ type ReaderControls = {
 };
 function Pages({
   paper: p,
+  notebook,
+  answers,
   notes,
   lesson,
   course,
@@ -194,6 +330,7 @@ function Pages({
   setZoom,
 }: ReaderControls & {
   paper: Paper;
+  notebook: Notebook;
   notes: NotePage[];
   lesson: Lesson;
 }) {
@@ -355,7 +492,11 @@ function Pages({
               </div>
             ),
         )}
-      {p.blocks.map(({ row, page: breakBefore, keep, index }) => {
+      {p.blocks.map(({ row, page: breakBefore, keep, index, id }) => {
+        const choice = p.groups.get(id);
+        if (choice && answers) return <ChoiceAnswer key={choice.q.stem} {...choice} {...answers} />;
+        if (answers && p.covered.has(index)) return null;
+        const cell = notebook.cells.find((c) => c.id === id);
         return (
           <div
             data-unit=""
@@ -365,12 +506,16 @@ function Pages({
             className="wl-static"
           >
             <InkRegion legacy anchor={'p:' + index}>
-              <div
-                className="wl-origin"
-                ref={(el) => {
-                  if (el && el.firstChild !== row) el.replaceChildren(row);
-                }}
-              />
+              {cell ? (
+                <PythonCell cell={cell} book={notebook} />
+              ) : (
+                <div
+                  className="wl-origin"
+                  ref={(el) => {
+                    if (el && el.firstChild !== row) el.replaceChildren(row);
+                  }}
+                />
+              )}
             </InkRegion>
           </div>
         );
@@ -378,6 +523,31 @@ function Pages({
     </div>
   );
 }
+function ReaderPages({
+  storage,
+  scroll,
+  ...props
+}: Omit<ComponentProps<typeof Pages>, 'notebook'> & {
+  storage?: string;
+  scroll: RefObject<HTMLDivElement | null>;
+}) {
+  const notebook = useWordPython(props.paper.runnable, undefined, storage);
+  return (
+    <>
+      {notebook.active && (
+        <div className="word-ribbon">
+          <WordRibbonStrip tab="代码">
+            <PythonTools book={notebook} />
+          </WordRibbonStrip>
+        </div>
+      )}
+      <div className="wl-scroll" ref={scroll}>
+        <Pages notebook={notebook} {...props} />
+      </div>
+    </>
+  );
+}
+
 export default function LessonReader({
   lesson,
   storage,
@@ -460,13 +630,20 @@ export default function LessonReader({
   return (
     <div className="wl-reader" data-focus={focus || undefined}>
       <PaperInk.Provider value={ink.value}>
-        <div className="wl-scroll" ref={scroll}>
-          {paper ? (
-            <Pages {...controls} notes={extra.notes} paper={paper} lesson={lesson} />
-          ) : (
+        {paper ? (
+          <ReaderPages
+            {...controls}
+            notes={extra.notes}
+            paper={paper}
+            lesson={lesson}
+            storage={storage}
+            scroll={scroll}
+          />
+        ) : (
+          <div className="wl-scroll" ref={scroll}>
             <WordPending />
-          )}
-        </div>
+          </div>
+        )}
       </PaperInk.Provider>
       {ink.options}
       <div className="wl-status">

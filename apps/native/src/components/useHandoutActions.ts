@@ -1,3 +1,4 @@
+import { incomplete } from '../../../../lib/word-question';
 import { useState, type KeyboardEvent } from 'react';
 import { Copy, ClipboardPaste, Pencil, Trash2 } from 'lucide-react';
 import { readBook } from '../../../../lib/teaching-activity';
@@ -80,10 +81,10 @@ export function useHandoutActions(
     const folder = destination ?? t.folder;
     check(t);
     if (t.file) {
-      if (
-        folder !== '草稿' &&
-        readBook(t.file.activities).items.some((s) => s.review && s.activity.kind === 'scene')
-      )
+      const book = readBook(t.file.activities);
+      if (folder !== '草稿' && (book.choices?.some(incomplete) || book.fills?.some(incomplete)))
+        throw new WorkspaceError('请先在「题目」中设置每道题的正确答案。');
+      if (folder !== '草稿' && book.items.some((s) => s.review && s.activity.kind === 'scene'))
         throw new WorkspaceError('请先在讲义助手中核对 AI 制作的互动。');
       await saveHandoutFile(scope, t.file, name, destination);
     } else if (t.source) {

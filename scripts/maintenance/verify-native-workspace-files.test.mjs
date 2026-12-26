@@ -8,6 +8,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const jiti = createJiti(import.meta.url, { alias: { '@': root } });
 const {
   readWorkspaceFiles,
+  submitWordChoice,
   writeWorkspaceFile,
   watchWorkspaceInk,
   previewWorkspaceInk,
@@ -1259,3 +1260,199 @@ test(
     }
   },
 );
+
+test('Word choices publish without keys and grade only one authorized question/version', async () => {
+  const { read, write, db } = fixture();
+  const single = {
+    stem: 'p1',
+    options: ['a', 'b', 'c'],
+    points: 2,
+    multiple: false,
+    answers: ['b'],
+  };
+  const multi = {
+    stem: 'p2',
+    after: 'body',
+    options: ['d', 'e', 'f'],
+    points: 5,
+    multiple: true,
+    answers: ['d', 'f'],
+  };
+  const draft = (choices) => ({
+    ...handout,
+    metadata: {
+      ...handout.metadata,
+      activities: JSON.stringify({ version: 1, items: [], choices }),
+    },
+  });
+  const submit = (delta = {}) =>
+    submitWordChoice(db, 'alice', {
+      accountId: 'alice',
+      courseId: 'course',
+      id: shared.id,
+      action: 'gradeWordChoice',
+      savedAt: 42,
+      stem: 'p1',
+      selected: ['a'],
+      ...delta,
+    });
+  await rejected(write('teacher', draft([{ ...single, answers: ['d'] }])), 400);
+  await rejected(write('teacher', draft([single, { ...multi, after: 'p1' }])), 400);
+  await rejected(write('teacher', draft([{ ...multi, after: 'f' }])), 400);
+  await write('teacher', draft([{ ...single, answers: [] }]));
+  await rejected(submit(), 404);
+  await rejected(write('teacher', { ...shared, expectedRevision: 1, action: 'publish' }), 409);
+  await write('teacher', { ...draft([single, multi]), expectedRevision: 1 });
+  await write('teacher', { ...shared, expectedRevision: 2, action: 'publish' });
+  for (const row of [(await read('alice')).items[0], (await read('alice', shared)).item]) {
+    const visible = JSON.parse(row.metadata.activities);
+    assert.equal(visible.choices.length, 2);
+    assert.equal(visible.choices[1].after, 'body');
+    assert.ok(visible.choices.every((q) => !('answers' in q)));
+  }
+  assert.deepEqual(await submit(), { score: 0, answers: ['b'] });
+  assert.deepEqual(await submit({ selected: ['b'] }), { score: 2, answers: ['b'] });
+  assert.equal((await submit({ stem: 'p2', selected: ['f', 'd'] })).score, 5);
+  assert.equal((await submit({ stem: 'p2', selected: ['f'] })).score, 0);
+  await rejected(submit({ accountId: 'teacher' }), 403);
+  await rejected(submit({ savedAt: 41 }), 409);
+  for (const selected of [[], ['a', 'b'], ['d'], ['b', 'b']])
+    await rejected(submit({ selected }), 400);
+});
+
+test('new Word choices in the teacher folder respect visibility and require answers', async () => {
+  const { write, read, db } = fixture();
+  const upload = (answers) => ({
+    ...handout,
+    destination: 'teacher',
+    metadata: {
+      ...handout.metadata,
+      teacherHandout: true,
+      activities: JSON.stringify({
+        version: 1,
+        items: [],
+        choices: [{ stem: 'p1', options: ['a', 'b'], points: 1, multiple: false, answers }],
+      }),
+    },
+  });
+  await rejected(write('teacher', upload([])), 400);
+  await write('teacher', upload(['a']));
+  const grade = () =>
+    submitWordChoice(db, 'alice', {
+      action: 'gradeWordChoice',
+      id: shared.id,
+      courseId: 'course',
+      accountId: 'alice',
+      selected: ['a'],
+      savedAt: 42,
+      stem: 'p1',
+    });
+  await rejected(grade(), 403);
+  await write('teacher', { action: 'setTeacherHandoutsVisible', visible: true });
+  assert.equal((await grade()).score, 1);
+  assert.doesNotMatch((await read('alice', shared)).item.metadata.activities, /answers/);
+});
+
+test('Word Python cells publish with teacher outputs and require distinct anchors', async () => {
+  const { write, read } = fixture();
+  const cell = { id: 'p1', code: 'x=5\nprint(x)', output: '5', count: 1 };
+  const upload = (cells) => ({
+    ...handout,
+    destination: 'teacher',
+    metadata: {
+      ...handout.metadata,
+      teacherHandout: true,
+      activities: JSON.stringify({ version: 1, items: [], cells }),
+    },
+  });
+  await rejected(write('teacher', upload([cell, cell])), 400);
+  await write('teacher', upload([cell]));
+  await write('teacher', { action: 'setTeacherHandoutsVisible', visible: true });
+  assert.deepEqual(JSON.parse((await read('alice', shared)).item.metadata.activities).cells, [
+    cell,
+  ]);
+});
+
+test('Word tables and inline blanks share private grading with partial credit in mixed lessons', async () => {
+  const { write, read, db } = fixture();
+  const cell = { id: 'code', code: 'def double(n):\n    return n * 2' };
+  const single = {
+    stem: 'choose',
+    options: ['a', 'b'],
+    multiple: false,
+    answers: ['b'],
+    points: 1,
+  };
+  const inline = {
+    kind: 'fill',
+    stem: 'inline',
+    after: 'next',
+    points: 2,
+    fields: [{ id: '1', answer: '零', aliases: ['zero'], points: 2 }],
+  };
+  const table = {
+    kind: 'table',
+    stem: 'table',
+    after: 'tail',
+    points: 4,
+    fields: [
+      { id: '2', answer: '3.14', tolerance: 0.01, points: 3 },
+      { id: '1', answer: 'six', points: 1 },
+    ],
+  };
+  const upload = (fills) => ({
+    ...handout,
+    metadata: {
+      ...handout.metadata,
+      activities: JSON.stringify({
+        version: 1,
+        items: [],
+        choices: [single],
+        cells: [cell],
+        fills,
+      }),
+    },
+  });
+  const grade = (selected, extra = {}) =>
+    submitWordChoice(db, 'alice', {
+      action: 'gradeWordFill',
+      accountId: 'alice',
+      courseId: 'course',
+      savedAt: 42,
+      id: shared.id,
+      stem: 'table',
+      selected,
+      ...extra,
+    });
+  for (const bad of [
+    { ...table, stem: 'a' },
+    { ...table, after: 'code' },
+    { ...table, points: 3 },
+    { ...table, fields: table.fields.map((f) => ({ ...f, id: '1' })) },
+  ])
+    await rejected(write('teacher', upload([bad])), 400);
+  await write('teacher', upload([{ ...inline, fields: [{ id: '1', points: 2 }] }]));
+  await rejected(grade(['3.14', 'six']), 404);
+  await rejected(write('teacher', { ...shared, expectedRevision: 1, action: 'publish' }), 409);
+  await write('teacher', { ...upload([inline, table]), expectedRevision: 1 });
+  await write('teacher', { ...shared, expectedRevision: 2, action: 'publish' });
+  for (const row of [(await read('alice')).items[0], (await read('alice', shared)).item]) {
+    assert.doesNotMatch(row.metadata.activities, /answer|aliases|tolerance|zero|six|3\.14/);
+    const publicData = JSON.parse(row.metadata.activities);
+    assert.deepEqual(publicData.fills[1].fields, [
+      { id: '2', points: 3 },
+      { id: '1', points: 1 },
+    ]);
+    assert.deepEqual(publicData.cells, [cell]);
+    assert.equal(publicData.choices.length, 1);
+  }
+  assert.deepEqual(await grade(['  zero '], { stem: 'inline' }), { score: 2, answers: ['1'] });
+  assert.deepEqual(await grade(['３.１５', 'six']), { score: 4, answers: ['2', '1'] });
+  assert.deepEqual(await grade(['3.14', '']), { score: 3, answers: ['2'] });
+  assert.deepEqual(await grade(['3.16', 'SIX']), { score: 0, answers: [] });
+  for (const values of [['3.14'], [' ', ''], ['0'.repeat(1025), 'six']])
+    await rejected(grade(values), 400);
+  await rejected(grade(['0', 'six'], { accountId: 'teacher' }), 403);
+  await rejected(grade(['0', 'six'], { savedAt: 41 }), 409);
+  await rejected(grade(['0', 'six'], { action: 'gradeWordChoice' }), 409);
+});

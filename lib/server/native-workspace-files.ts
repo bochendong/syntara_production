@@ -1,3 +1,5 @@
+import { gradeFill, incomplete } from '../word-question';
+import { gradeChoice } from '../word-choice';
 import { createHash } from 'node:crypto';
 import { broadcastInk, openInkStream, previewInk } from './lesson-ink-live';
 import { z } from 'zod';
@@ -79,6 +81,7 @@ const metadata = {
 };
 // Non-course chats belong only to the signed-in user. Never create a synthetic course.
 const generalChat = '__general_chat__';
+
 const scope = z.object({ accountId: identifier, courseId: identifier });
 const target = scope.extend({
   bucket: z.enum(['file', 'folder', 'chat', 'handout']),
@@ -315,11 +318,73 @@ function visibleItem(row: Parameters<typeof item>[0], manage: boolean) {
   ) {
     const { activities, ...rest } = meta;
     const visible = publicBook(readBook(activities));
-    result.metadata = visible.items.length
-      ? { ...rest, activities: JSON.stringify(visible) }
-      : rest;
+    result.metadata =
+      visible.items.length ||
+      visible.choices?.length ||
+      visible.fills?.length ||
+      visible.cells?.length
+        ? { ...rest, activities: JSON.stringify(visible) }
+        : rest;
   }
   return result;
+}
+
+function pendingQuestions(raw: string) {
+  const book = readBook(raw);
+  return (
+    book.items.some((s) => s.review && s.activity.kind === 'scene') ||
+    book.choices?.some(incomplete) ||
+    book.fills?.some(incomplete)
+  );
+}
+
+export async function submitWordChoice(db: PrismaClient, userId: string, body: unknown) {
+  const parsed = scope
+    .extend({
+      action: z.enum(['gradeWordChoice', 'gradeWordFill']),
+      id: identifier,
+      savedAt: time,
+      stem: z.string().min(1).max(128),
+      selected: z.array(z.string().max(1024)).min(1).max(100),
+    })
+    .strict()
+    .safeParse(body);
+  if (!parsed.success) invalid();
+  const input = { ...parsed.data, bucket: 'handout' as const };
+  const manage = await access(db, userId, input);
+  const row = await db.nativeWorkspaceFile.findUnique({
+    where: { ...identity(input), deleted: false },
+    select,
+  });
+  if (!row || isDraft(row)) throw new WorkspaceApiError(404, '讲义尚未发布。');
+  if (
+    !manage &&
+    isTeacherHandout(row) &&
+    !(
+      await db.course.findUnique({
+        where: { id: input.courseId },
+        select: { teacherHandoutsVisible: true },
+      })
+    )?.teacherHandoutsVisible
+  )
+    forbidden();
+  const meta = metadata.handout.parse(row.metadata);
+  const book = readBook(meta.activities);
+  if (input.action === 'gradeWordFill') {
+    const row = book.fills?.find((q) => q.stem === input.stem);
+    if (!row || meta.savedAt !== input.savedAt)
+      throw new WorkspaceApiError(409, '讲义已更新，请同步后重新打开。');
+    const result = gradeFill(row, input.selected);
+    if (!result) throw new WorkspaceApiError(400, '请检查填写内容或联系老师设置答案。');
+    return result;
+  }
+  if (input.selected.length > 12 || input.selected.some((s) => s.length > 128)) invalid();
+  const q = book.choices?.find((q) => q.stem === input.stem);
+  if (!q || meta.savedAt !== input.savedAt)
+    throw new WorkspaceApiError(409, '讲义已更新，请同步后重新打开。');
+  const grade = gradeChoice(q, input.selected);
+  if (!grade) throw new WorkspaceApiError(400, '请检查选项或联系老师设置答案。');
+  return grade;
 }
 
 export async function readWorkspaceFiles(db: PrismaClient, userId: string, params: unknown) {
@@ -830,11 +895,7 @@ export async function writeWorkspaceFile(db: PrismaClient, userId: string, body:
       teacherHandout: _teacher,
       ...source
     } = metadata.handout.parse(prior.metadata);
-    if (
-      input.destination !== 'draft' &&
-      source.activities &&
-      readBook(source.activities).items.some((s) => s.review && s.activity.kind === 'scene')
-    )
+    if (input.destination !== 'draft' && source.activities && pendingQuestions(source.activities))
       conflict();
     const next = {
       ...source,
@@ -884,11 +945,8 @@ export async function writeWorkspaceFile(db: PrismaClient, userId: string, body:
     if ('action' in input) {
       if (!draft) conflict();
       const { draft: _draft, ...published } = metadata.handout.parse(prior.metadata);
-      if (
-        published.activities &&
-        readBook(published.activities).items.some((s) => s.review && s.activity.kind === 'scene')
-      )
-        throw new WorkspaceApiError(409, '请先核对 AI 制作的互动。');
+      if (published.activities && pendingQuestions(published.activities))
+        throw new WorkspaceApiError(409, '请先核对互动并设置每道题的答案。');
       const [row] = await db.nativeWorkspaceFile.updateManyAndReturn({
         where,
         data: {
@@ -906,13 +964,20 @@ export async function writeWorkspaceFile(db: PrismaClient, userId: string, body:
   const data = contents(input);
   // Only a new upload can specify a folder. Legacy writes default to drafts.
   if (!input.deleted && input.destination) {
-    if (
-      input.bucket !== 'handout' ||
-      input.expectedRevision !== 0 ||
-      input.metadata.draft ||
-      input.metadata.activities
-    )
+    if (input.bucket !== 'handout' || input.expectedRevision !== 0 || input.metadata.draft)
       invalid();
+    if (input.metadata.activities) {
+      const book = readBook(metadata.handout.parse(input.metadata).activities);
+      if (
+        input.metadata.kind !== 'doc' ||
+        book.items.length ||
+        book.report ||
+        (!book.choices?.length && !book.fills?.length && !book.cells?.length) ||
+        book.choices?.some(incomplete) ||
+        book.fills?.some(incomplete)
+      )
+        invalid();
+    }
     draft = false;
     teacherHandout = input.destination === 'teacher';
   }

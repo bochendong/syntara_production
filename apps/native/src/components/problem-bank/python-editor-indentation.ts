@@ -47,3 +47,19 @@ export function pythonNewlineEdit(value: string, start: number, end = start) {
     caret: start + insertion.length,
   };
 }
+
+// Extend a native backward deletion to the previous Python tab stop.
+// Only leading whitespace participates, never a newline or a text selection.
+export function pythonBackspaceStart(value: string, start: number, end = start) {
+  if (start !== end || start <= 0) return start;
+  const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+  let stop = lineStart;
+  let column = 0;
+  for (let i = lineStart; i < start; i++) {
+    if (column % 4 === 0) stop = i;
+    if (value[i] === ' ') column++;
+    else if (value[i] === '\t') column += 4 - (column % 4);
+    else return start;
+  }
+  return stop;
+}

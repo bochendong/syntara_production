@@ -1,15 +1,18 @@
 /* Native Word uses one 36px icon slot, with the chevron beside the icon. */
-.wr-strip[data-tab='插入'] .wr-commands {
+.wr-strip:is([data-tab='插入'], [data-tab='题目'], [data-tab='代码']) .wr-commands {
   gap: 14px;
 }
-.word-ribbon .wr-strip[data-tab='插入'] .wr-commands > button,
+.word-ribbon
+  .wr-strip:is([data-tab='插入'], [data-tab='题目'], [data-tab='代码'])
+  .wr-commands
+  > button,
 .wib-split {
   min-width: 64px;
   font: var(--wr-caption);
   font-size: 11px;
   color: #242424;
 }
-.wr-strip[data-tab='插入'] .wr-commands i {
+.wr-strip:is([data-tab='插入'], [data-tab='题目'], [data-tab='代码']) .wr-commands i {
   gap: 3px;
   justify-content: center;
 }
@@ -19,7 +22,11 @@
   color: #303030;
   stroke-width: 1.1;
 }
-.word-pane .word-ribbon .wr-strip[data-tab='插入'] .wr-commands svg.lucide-chevron-down {
+.word-pane
+  .word-ribbon
+  .wr-strip:is([data-tab='插入'], [data-tab='题目'], [data-tab='代码'])
+  .wr-commands
+  svg.lucide-chevron-down {
   width: 10px;
   height: 10px;
   stroke-width: 3;
@@ -217,24 +224,36 @@
   overflow-wrap: anywhere;
 }
 @container preview (max-width:790px) {
-  .wr-strip[data-tab='插入'] .wr-commands {
+  .wr-strip:is([data-tab='插入'], [data-tab='题目'], [data-tab='代码']) .wr-commands {
     gap: 1px;
   }
-  .word-ribbon .wr-strip[data-tab='插入'] .wr-commands > button,
+  .word-ribbon
+    .wr-strip:is([data-tab='插入'], [data-tab='题目'], [data-tab='代码'])
+    .wr-commands
+    > button,
   .wib-split {
     min-width: 50px;
   }
-  .wr-strip[data-tab='插入'] .wr-commands + .wr-commands {
+  .wr-strip:is([data-tab='插入'], [data-tab='题目'], [data-tab='代码'])
+    .wr-commands
+    + .wr-commands {
     padding-left: 4px;
     margin-left: 4px;
   }
 }
 @container preview (max-width:545px) {
-  .word-pane .word-ribbon .wr-strip[data-tab='插入'] .wr-commands svg:is(.wib-icon, .wt-icon) {
+  .word-pane
+    .word-ribbon
+    .wr-strip:is([data-tab='插入'], [data-tab='题目'], [data-tab='代码'])
+    .wr-commands
+    svg:is(.wib-icon, .wt-icon) {
     width: 24px;
     height: 24px;
   }
-  .word-ribbon .wr-strip[data-tab='插入'] .wr-commands > button,
+  .word-ribbon
+    .wr-strip:is([data-tab='插入'], [data-tab='题目'], [data-tab='代码'])
+    .wr-commands
+    > button,
   .wib-split {
     min-width: 36px;
     font-size: 10px;
@@ -245,11 +264,13 @@
   .word-ribbon .wib-split button:last-child {
     min-width: 11px;
   }
-  .wr-strip[data-tab='插入'] .wr-commands i {
+  .wr-strip:is([data-tab='插入'], [data-tab='题目'], [data-tab='代码']) .wr-commands i {
     gap: 1px;
     padding: 0;
   }
-  .wr-strip[data-tab='插入'] .wr-commands + .wr-commands {
+  .wr-strip:is([data-tab='插入'], [data-tab='题目'], [data-tab='代码'])
+    .wr-commands
+    + .wr-commands {
     padding-left: 2px;
     margin-left: 2px;
   }

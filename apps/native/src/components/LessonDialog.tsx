@@ -17,16 +17,14 @@ import {
   type Lesson,
 } from '../data/teaching-paper';
 import { activitySchema, graph, readBook, type TeachingActivity } from '../data/teaching';
+import { withoutQuestionOutputs } from './word-python-docx';
 import { PaperAgent } from './PaperAgent';
 import { LessonBlock, MathText } from './LessonBlock';
 
 export type Snapshot = Lesson & { record: WorkspaceRecord };
 export async function snapshot(scope: string, record: WorkspaceRecord): Promise<Snapshot> {
-  return {
-    record,
-    file: await loadWorkspaceFile(scope, record.id, record.savedAt),
-    book: readBook(record.activities),
-  };
+  const file = await loadWorkspaceFile(scope, record.id, record.savedAt);
+  return { record, ...(await withoutQuestionOutputs(file, readBook(record.activities))) };
 }
 export async function storeLesson(scope: string, record: WorkspaceRecord, lesson: Lesson) {
   const activities = serializeBook(lesson.book);

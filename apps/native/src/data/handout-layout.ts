@@ -253,24 +253,30 @@ export function joinShortPages(groups: { height: number; pinned: boolean }[]) {
 // Pack complete units first, then move whole keep-with-next groups off an
 // overcrowded page when its continuation would be nearly empty.
 export function readerBreaks(
-  units: { height: number; keep: boolean; page: boolean; lift: number }[],
+  units: { height: number; keep: boolean; page: boolean; lift: number; choice?: string }[],
   capacity: number,
 ) {
   const pages: { start: number; height: number }[] = [];
+  // Keep a short question intact. For longer ones respect the paragraph
+  // links within the stem and keep the final prompt with its answer controls.
+  const heights = new Map<string, number>();
+  for (const { choice, height } of units)
+    if (choice) heights.set(choice, (heights.get(choice) ?? 0) + height);
+  const keep = units.map(
+    ({ keep, choice }, i) =>
+      keep || (choice && units[i + 1]?.choice === choice && heights.get(choice)! <= capacity),
+  );
+  // Build each keep-with-next chain from its end. Looking ahead a full
+  // page at every row of an oversized chain would strand one row per page.
+  const together = units.map((unit) => unit.height);
+  for (let i = units.length - 2; i >= 0; i--) {
+    if (keep[i] && !units[i + 1].page && together[i] + together[i + 1] <= capacity)
+      together[i] += together[i + 1];
+  }
   for (let i = 0; i < units.length; i++) {
     const unit = units[i];
-    let together = unit.height;
-    for (
-      let j = i;
-      units[j].keep &&
-      units[j + 1] &&
-      !units[j + 1].page &&
-      together + units[j + 1].height <= capacity;
-      j++
-    )
-      together += units[j + 1].height;
     const last = pages.at(-1);
-    if (!last || unit.page || last.height + together > capacity)
+    if (!last || unit.page || last.height + together[i] > capacity)
       pages.push({ start: i, height: unit.height - unit.lift });
     else last.height += unit.height;
   }
@@ -283,7 +289,7 @@ export function readerBreaks(
     for (let j = current.start - 1; j > prior.start; j--) {
       moved += units[j].height;
       if (current.height + moved > capacity || units[j].page || units[j].lift) break;
-      if (units[j - 1].keep) continue;
+      if (keep[j - 1]) continue;
       const diff = Math.abs(prior.height - current.height - 2 * moved);
       if (diff < best) {
         current.start = j;
