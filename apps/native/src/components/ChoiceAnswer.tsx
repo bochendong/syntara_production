@@ -31,7 +31,7 @@ export default function ChoiceAnswer({
 }: {
   q: WordChoice;
   stem: Block[];
-  options: Block[];
+  options: Block[][];
   grade: Grade;
   storage: string;
   index: number;
@@ -83,49 +83,72 @@ export default function ChoiceAnswer({
         {q.options.map((id, i) => {
           const checked = selected.includes(id);
           const correct = result?.answers.includes(id);
+          const locked = pending || !!result;
+          const parts = options[i];
+          function toggle() {
+            if (locked) return;
+            save({
+              selected: checked
+                ? selected.filter((x) => x !== id)
+                : q.multiple
+                  ? [...selected, id]
+                  : [id],
+            });
+          }
           return (
             <div
-              className="wl-static"
-              data-unit=""
-              data-keep="true"
-              data-page={options[i].page || undefined}
               key={id}
+              className="wc-option"
+              role={q.multiple ? 'checkbox' : 'radio'}
+              aria-checked={checked}
+              aria-disabled={locked}
+              tabIndex={locked ? -1 : 0}
+              onClick={(e) => {
+                if (!(e.target as Element).closest('[data-pen], .ink-panel')) toggle();
+              }}
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === ' ' || e.key === 'Enter')) {
+                  e.preventDefault();
+                  if (!e.repeat) toggle();
+                }
+              }}
             >
-              <InkRegion legacy anchor={'p:' + options[i].index}>
-                <button
-                  type="button"
-                  className="wc-option"
-                  role={q.multiple ? 'checkbox' : 'radio'}
-                  aria-checked={checked}
-                  disabled={pending || !!result}
-                  onClick={() =>
-                    save({
-                      selected: checked
-                        ? selected.filter((x) => x !== id)
-                        : q.multiple
-                          ? [...selected, id]
-                          : [id],
-                    })
-                  }
+              {parts.map(({ row, index: at, page, keep }, j) => (
+                <div
+                  className="wl-static wc-part"
+                  data-unit=""
+                  data-keep={j < parts.length - 1 || i === options.length - 1 || keep || undefined}
+                  data-page={page || undefined}
+                  key={at}
                 >
-                  <span className="wc-dot" />
-                  <span>{String.fromCharCode(65 + i)}.</span>
-                  <Content row={options[i].row} />
-                  {result && (correct || checked) && (
-                    <span
-                      className={correct ? 'wc-right' : 'wc-wrong'}
-                      aria-label={correct ? '正确答案' : '回答错误'}
-                    >
-                      {correct ? '✓' : '✕'}
-                    </span>
-                  )}
-                </button>
-              </InkRegion>
+                  <InkRegion legacy anchor={'p:' + at}>
+                    {j === 0 && (
+                      <span className="wc-label">
+                        <span className="wc-dot" />
+                        {String.fromCharCode(65 + i)}.
+                      </span>
+                    )}
+                    <Content row={row} />
+                    {j === 0 && result && (correct || checked) && (
+                      <span
+                        className={correct ? 'wc-right' : 'wc-wrong'}
+                        aria-label={correct ? '正确答案' : '回答错误'}
+                      >
+                        {correct ? '✓' : '✕'}
+                      </span>
+                    )}
+                  </InkRegion>
+                </div>
+              ))}
             </div>
           );
         })}
       </div>
-      <div className="wc-actions" data-unit="" data-keep={options.at(-1)?.keep || undefined}>
+      <div
+        className="wc-actions"
+        data-unit=""
+        data-keep={options.at(-1)?.at(-1)?.keep || undefined}
+      >
         {error && <div role="alert">{error}</div>}
         <span className={result ? (result.score ? 'wc-right' : 'wc-wrong') : ''} aria-live="polite">
           {result && result.score + '/'}

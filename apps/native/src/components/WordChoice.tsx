@@ -10,7 +10,7 @@ import {
   BetweenHorizontalStart,
 } from 'lucide-react';
 import type { WordChoice } from '../../../../lib/word-choice';
-import { cellGroup } from './word-table';
+import { cellGroup, check } from './word-table';
 import './word-choice.css';
 
 export type ChoiceEditor = { rows: WordChoice[]; set: (rows: WordChoice[]) => void };
@@ -27,11 +27,15 @@ export function useChoiceTools(
   const [setting, configure] = useState(false);
   const [busy, working] = useState(false);
   const rows = editor?.rows;
-  const q = rows?.find((row) => row.stem === current);
+  const q = current
+    ? rows?.find((row) => row.stem === current || row.options.includes(current))
+    : undefined;
+  const option = q && current !== q.stem ? current : undefined;
+  const stem = q?.stem;
   useEffect(() => {
-    activate(!!current);
+    activate(!!stem);
     configure(false);
-  }, [current]);
+  }, [stem]);
   function update(next: WordChoice) {
     editor?.set(editor.rows.map((row) => (row.stem === next.stem ? next : row)));
   }
@@ -54,12 +58,13 @@ export function useChoiceTools(
     const byId = new Map(
       rows.flatMap((row) => [row.stem, ...row.options].map((id) => [id, row] as const)),
     );
+    const ends = new Set(rows.map((row) => row.after));
     const marked = new Set<HTMLElement>();
     const continuations = new Map<string, string>();
     function read() {
       const point = instance!.ui.selection.getSnapshot().selectionTarget?.start;
       if (point?.kind === 'text')
-        select(byId.get(point.blockId)?.stem ?? continuations.get(point.blockId));
+        select(byId.has(point.blockId) ? point.blockId : continuations.get(point.blockId));
     }
     function clear(p: HTMLElement) {
       delete p.dataset.symbol;
@@ -74,36 +79,48 @@ export function useChoiceTools(
       marked.clear();
       continuations.clear();
       const numbered = new Set<string>();
-      let stem: WordChoice | undefined;
+      let ordinal = 0;
+      let owner: string | undefined;
+      let next: string | undefined;
       const pending: HTMLElement[] = [];
-      function mark(p: HTMLElement, row: WordChoice) {
+      function mark(p: HTMLElement, row: WordChoice, anchor: string) {
+        clear(p);
         marked.add(p);
         previous.delete(p);
-        if (row === q) p.dataset.chosen = 'true';
-        else delete p.dataset.chosen;
+        if (row === q) {
+          p.dataset.chosen = 'true';
+          if (setting && anchor !== row.stem) p.dataset.setting = anchor;
+        }
       }
-      for (const p of el!.querySelectorAll<HTMLElement>('.ts-para[data-block-id]')) {
+      for (const p of el!.querySelectorAll<HTMLElement>(
+        '.ts-para[data-block-id], .ts-table[data-block-id]',
+      )) {
         const id = p.dataset.blockId!;
         const row = byId.get(id);
-        if (!row || (row.stem === id && numbered.has(id))) {
-          if (stem) pending.push(p);
+        if ((!row && !ends.has(id)) || numbered.has(id)) {
+          if (next) pending.push(p);
           continue;
         }
-        // Don't mark unrelated text if an anchor is removed or off screen.
-        // Cell paragraphs belong to the question but keep table navigation.
-        if (stem === row && id === row.options[0]) {
+        // Only claim the paragraphs and cells between two known boundaries.
+        if (owner && id === next) {
           for (const part of pending) {
-            mark(part, row);
-            continuations.set(part.dataset.blockId!, row.stem);
+            mark(part, byId.get(owner)!, owner);
+            continuations.set(part.dataset.blockId!, owner);
             part.dataset.choice = 'continuation';
           }
         }
         pending.length = 0;
-        mark(p, row);
-        stem = row.stem === id ? row : undefined;
-        if (stem) {
-          numbered.add(id);
-          p.dataset.ordinal = numbered.size + '.';
+        owner = row ? id : undefined;
+        next =
+          row &&
+          (row.stem === id
+            ? row.options[0]
+            : (row.options[row.options.indexOf(id) + 1] ?? row.after));
+        if (!row) continue;
+        numbered.add(id);
+        mark(p, row, id);
+        if (row.stem === id) {
+          p.dataset.ordinal = ++ordinal + '.';
           p.dataset.choice = 'stem';
           p.dataset.letter = row.points + ' 分';
         } else {
@@ -111,7 +128,6 @@ export function useChoiceTools(
           p.dataset.choice = correct ? 'correct' : 'option';
           p.dataset.symbol = correct ? '✓' : row.multiple ? '□' : '○';
           p.dataset.letter = String.fromCharCode(65 + row.options.indexOf(id)) + '.';
-          if (setting && row === q) p.dataset.setting = 'true';
         }
       }
       previous.forEach(clear);
@@ -122,7 +138,7 @@ export function useChoiceTools(
       if (!setting || !p) return;
       e.preventDefault();
       e.stopPropagation();
-      if (e.type === 'click') onPick(p.dataset.blockId!);
+      if (e.type === 'click') onPick(p.dataset.setting!);
     }
     paint();
     const stop = instance.ui.selection.observe(read);
@@ -140,8 +156,9 @@ export function useChoiceTools(
   }, [canvas, q, setting, rows, instance]);
   useEffect(() => {
     const root = canvas.current;
-    if (!root || !instance || !q) return;
-    const ids = [q.stem, ...q.options];
+    if (!root || !instance || !q || !current) return;
+    const ids = [q.stem, ...q.options, q.after];
+    const index = ids.indexOf(current);
     function move(e: KeyboardEvent) {
       if (!(e.target instanceof Element) || !root?.contains(e.target)) return;
       if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -153,19 +170,14 @@ export function useChoiceTools(
       if ((e.target as Element).closest('math-field,textarea:not(.ts-ime),.we-entry')) return;
       const point = instance!.ui.selection.getSnapshot().selectionTarget?.start;
       if (point?.kind !== 'text') return;
-      const index = ids.indexOf(point.blockId);
-      if (index <= 0) {
-        if (e.key !== 'Tab' || e.shiftKey) return;
-        if (index < 0) {
-          const paragraph = root.querySelector(
-            '.ts-para[data-choice="continuation"][data-block-id="' +
-              CSS.escape(point.blockId) +
-              '"]',
-          );
-          if (!paragraph || paragraph.closest('.ts-table')) return;
-        }
+      if (index === 0 && (e.key !== 'Tab' || e.shiftKey)) return;
+      if (point.blockId !== current) {
+        const paragraph = root.querySelector(
+          '.ts-para[data-choice="continuation"][data-block-id="' + CSS.escape(point.blockId) + '"]',
+        );
+        if (!paragraph || paragraph.closest('.ts-table')) return;
       }
-      const target = ids[Math.max(0, index) + (e.shiftKey ? -1 : 1)];
+      const target = ids[index + (e.shiftKey ? -1 : 1)];
       if (!target) return;
       e.preventDefault();
       e.stopPropagation();
@@ -180,24 +192,51 @@ export function useChoiceTools(
     }
     window.addEventListener('keydown', move, true);
     return () => window.removeEventListener('keydown', move, true);
-  }, [canvas, instance, q, setting]);
+  }, [canvas, instance, q, current, setting]);
+
+  async function boundary(last: string) {
+    const doc = instance?.activeEditor?.doc;
+    const result = await doc?.create.paragraph(
+      { at: { kind: 'after', target: block(last) } },
+      direct,
+    );
+    if (!result?.success) throw Error();
+    return result.paragraph.nodeId;
+  }
+  // Legacy questions get an explicit end only when the last option grows.
+  async function ensureEnd(row: WordChoice) {
+    if (row.after) return row.after;
+    const after = await boundary(row.options.at(-1)!);
+    update({ ...row, after });
+    return after;
+  }
+  async function extendLast(blockId: string) {
+    const row = rows?.find((row) => !row.after && row.options.at(-1) === blockId);
+    if (row) await ensureEnd(row);
+  }
   async function add(existing?: WordChoice) {
     const doc = instance?.activeEditor?.doc;
     if (!instance || !doc || !editor || busy) return;
     const point = instance.ui.selection.getSnapshot().selectionTarget?.start;
     let anchor =
-      (existing ?? q)?.options.at(-1) ?? (point?.kind === 'text' ? point.blockId : undefined);
+      (existing ? existing.options.at(-1) : (q?.after ?? q?.options.at(-1))) ??
+      (point?.kind === 'text' ? point.blockId : undefined);
 
     working(true);
     try {
       const ids: string[] = [];
+      let after = existing?.after;
       await cellGroup(doc, async () => {
         for (const text of existing
           ? ['选项']
           : ['请输入题干', '选项一', '选项二', '选项三', '选项四']) {
           const result = await doc.create.paragraph(
             {
-              at: anchor ? { kind: 'after', target: block(anchor) } : { kind: 'documentEnd' },
+              at: existing?.after
+                ? { kind: 'before', target: block(existing.after) }
+                : anchor
+                  ? { kind: 'after', target: block(anchor) }
+                  : { kind: 'documentEnd' },
               text,
             },
             direct,
@@ -216,14 +255,15 @@ export function useChoiceTools(
           );
           ids.push(anchor);
         }
+        after ??= await boundary(ids.at(-1)!);
       });
-      if (existing) update({ ...existing, options: [...existing.options, ...ids] });
+      if (existing) update({ ...existing, after, options: [...existing.options, ...ids] });
       else
         editor.set([
           ...editor.rows,
-          { stem: ids[0], options: ids.slice(1), points: 2, multiple: false, answers: [] },
+          { stem: ids[0], after, options: ids.slice(1), points: 2, multiple: false, answers: [] },
         ]);
-      select(existing?.stem ?? ids[0]);
+      select(ids[0]);
       activate(true);
       const start = { kind: 'text' as const, blockId: ids[0], offset: 0 };
       instance.ui.selection.apply({
@@ -238,13 +278,16 @@ export function useChoiceTools(
       working(false);
     }
   }
-  async function appendStem() {
+  async function appendParagraph() {
     const doc = instance?.activeEditor?.doc;
     if (!instance || !doc || !q || busy) return;
     working(true);
     try {
+      const next = option
+        ? (q.options[q.options.indexOf(option) + 1] ?? (await ensureEnd(q)))
+        : q.options[0];
       const result = await doc.create.paragraph(
-        { at: { kind: 'before', target: block(q.options[0]) } },
+        { at: { kind: 'before', target: block(next) } },
         direct,
       );
       if (!result.success) throw Error();
@@ -252,7 +295,7 @@ export function useChoiceTools(
       instance.ui.selection.apply({ kind: 'selection', start, end: start });
       instance.focus({ restoreSelection: true });
     } catch {
-      notice('无法续写题干，请检查首个选项是否完整。');
+      notice('无法续写，请检查题干和选项是否完整。');
     } finally {
       working(false);
     }
@@ -263,21 +306,63 @@ export function useChoiceTools(
     const last = q.options.at(-1)!;
     working(true);
     try {
-      const result = await doc.blocks.delete({ target: block(last) }, direct);
-      if (!result.success) throw Error();
+      const after = await ensureEnd(q);
+      const bounds = await doc.blocks.list({ nodeIds: [last, after] });
+      const [start, end] = bounds.blocks;
+      if (start?.nodeId !== last || end?.nodeId !== after || end.ordinal <= start.ordinal)
+        throw Error();
+      const limit = end.ordinal - start.ordinal;
+      const range = await doc.blocks.list({ offset: start.ordinal, limit, includeText: true });
+      const protectedIds = new Set(rows?.flatMap((row) => [row.stem, ...row.options, row.after]));
+      if (
+        range.revision !== bounds.revision ||
+        range.blocks.length !== limit ||
+        range.blocks[0].nodeId !== last ||
+        range.blocks.some(
+          ({ nodeId, nodeType }, i) =>
+            (i > 0 && protectedIds.has(nodeId)) ||
+            (nodeType !== 'table' && nodeType !== 'paragraph'),
+        )
+      )
+        throw Error();
+      await cellGroup(doc, async () => {
+        for (const { nodeType, nodeId, text } of range.blocks.reverse()) {
+          if (nodeType === 'table') {
+            check(await doc.tables.delete({ nodeId }, direct));
+            continue;
+          }
+          // SuperDoc refuses blocks.delete on paragraphs containing Office Math.
+          // Clear the inline range first, using the full UTF-16 text including math.
+          if (text) {
+            const start = { kind: 'text', blockId: nodeId, offset: 0 } as const;
+            check(
+              await doc.delete(
+                {
+                  target: { kind: 'selection', start, end: { ...start, offset: text.length } },
+                  behavior: 'exact',
+                },
+                direct,
+              ),
+            );
+          }
+          check(await doc.blocks.delete({ target: block(nodeId) }, direct));
+        }
+      });
       update({
         ...q,
+        after,
         options: q.options.slice(0, -1),
         answers: q.answers?.filter((id) => id !== last),
       });
     } catch {
-      notice('无法删除该选项，请先移除其中的特殊内容。');
+      notice('无法删除末项，请检查选项和后续正文的位置。');
     } finally {
       working(false);
     }
   }
   return {
     q,
+    extendLast,
     active: !!q && active,
     activate: (on: boolean) => {
       activate(on);
@@ -341,17 +426,21 @@ export function useChoiceTools(
               </label>
             </div>
           </div>
-          <div className="wr-commands" role="group" aria-label="题干内容">
+          <div className="wr-commands" role="group" aria-label={option ? '选项内容' : '题干内容'}>
             <button
               type="button"
-              title="在选项前添加一段题干。题干中按 Enter 换段，按 Tab 跳到选项。"
+              title={
+                option
+                  ? '在当前选项末尾加一段。按 Tab 跳到下一项。'
+                  : '在选项前添加一段题干。题干中按 Enter 换段，按 Tab 跳到选项。'
+              }
               disabled={busy}
-              onClick={() => void appendStem()}
+              onClick={() => void appendParagraph()}
             >
               <i>
                 <BetweenHorizontalStart className="wib-icon" />
               </i>
-              续写题干
+              {option ? '续写选项' : '续写题干'}
             </button>
             {inserts}
           </div>

@@ -149,11 +149,29 @@ async function renderPaper(lesson: Lesson) {
   }
   const covered = new Set<number>();
   const groups = new Map(
-    ranges.map(({ q, start, first, end }, i) => {
+    ranges.map(({ q, start, optionStarts, end }, i) => {
       for (let j = start + 1; j < end; j++) covered.add(j);
       return [
         q.stem,
-        { q, index: i + 1, stem: blocks.slice(start, first), options: blocks.slice(first, end) },
+        {
+          q,
+          index: i + 1,
+          stem: blocks.slice(start, optionStarts[0]),
+          options: optionStarts.map((at, j) => {
+            const parts = blocks.slice(at, optionStarts[j + 1] ?? end);
+            const first = parts[0];
+            // A leading table has an empty paragraph for its stable Word ID.
+            // Put the answer control on the table itself in the reader.
+            if (
+              parts[1]?.row.localName === 'table' &&
+              !first.page &&
+              !first.row.textContent?.trim() &&
+              !first.row.querySelector('img, math, .katex, br')
+            )
+              parts.shift();
+            return parts;
+          }),
+        },
       ];
     }),
   );

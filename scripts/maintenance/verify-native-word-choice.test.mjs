@@ -37,11 +37,48 @@ test('Word choices keep rich stem blocks in document order without changing answ
   ];
   const ranges = choiceRanges(nodes, [second, q]);
   assert.deepEqual(ranges, [
-    { q, start: 1, first: 7, end: 9 },
-    { q: second, start: 10, first: 11, end: 13 },
+    { q, start: 1, optionStarts: [7, 8], end: 9 },
+    { q: second, start: 10, optionStarts: [11, 12], end: 13 },
   ]);
   assert.equal(ranges[0].q, q);
   assert.deepEqual(choiceRanges(nodes, [second, q], true), ranges);
+});
+
+test('options include all their paragraphs and tables but never the following body or question', () => {
+  const rich = { ...q, after: 'body' };
+  const nodes = [
+    p('p'),
+    table,
+    p('a'),
+    table,
+    p('formula'),
+    p('image'),
+    p('b'),
+    p(null),
+    table,
+    p('caption'),
+    p('body'),
+    table,
+    p('next'),
+    p('c'),
+    p('d'),
+  ];
+  assert.deepEqual(choiceRanges(nodes, [rich, second]), [
+    { q: rich, start: 0, optionStarts: [2, 6], end: 10 },
+    { q: second, start: 12, optionStarts: [13, 14], end: 15 },
+  ]);
+  assert.equal(choiceRanges(nodes, [q])[0].end, 7);
+  for (const bad of [
+    nodes.filter((n) => n !== nodes[10]),
+    [...nodes, p('body')],
+    [p('p'), p('a'), p('body'), p('b')],
+    [p('p'), p('a'), p('b'), { localName: 'sectPr' }, p('body')],
+  ]) {
+    for (const saving of [false, true]) assert.throws(() => choiceRanges(bad, [rich], saving));
+  }
+  assert.throws(() =>
+    choiceRanges([...nodes.slice(0, 10), ...nodes.slice(12), p('body')], [rich, second]),
+  );
 });
 
 test('Word choice saving can discard a complete undo, reading never discards a missing question', () => {
@@ -53,7 +90,7 @@ test('Word choice saving can discard a complete undo, reading never discards a m
   assert.throws(() => choiceRanges(nodes, [q, second]));
 });
 
-test('Word choice validation rejects broken anchors, nonconsecutive options and nested questions', () => {
+test('Word choice validation rejects broken anchors, reordered options and nested questions', () => {
   for (const nodes of [
     [p('p'), p('b')],
     [p('a'), p('b')],
@@ -61,8 +98,6 @@ test('Word choice validation rejects broken anchors, nonconsecutive options and 
     [p('p'), p('p'), p('a'), p('b')],
     [p('p'), p('b'), p('a')],
     [p('a'), p('b'), p('p')],
-    [p('p'), p('a'), table, p('b')],
-    [p('p'), p('a'), p('extra'), p('b')],
     [p('p'), { localName: 'sectPr' }, p('a'), p('b')],
   ]) {
     for (const saving of [false, true]) assert.throws(() => choiceRanges(nodes, [q], saving));
@@ -85,6 +120,21 @@ test('short questions stay intact, long stems flow and keep the final prompt wit
   assert.deepEqual([...readerBreaks(rows, 400)], [0, 10, 18]);
   rows[8].page = true;
   assert.deepEqual([...readerBreaks(rows, 400)], [0, 8, 18]);
+});
+
+test('long questions can break between rich options while keeping each caption with its table', () => {
+  const unit = (height, keep = false) => ({ height, keep, choice: 'p', page: false, lift: 0 });
+  const units = [
+    unit(50, true), // stem
+    unit(40, true),
+    unit(180), // A
+    unit(40, true),
+    unit(160), // B
+    unit(40, true),
+    unit(160, true),
+    unit(50), // C and submit
+  ];
+  assert.deepEqual([...readerBreaks(units, 400)], [0, 3, 5]);
 });
 
 test('an oversized linked group does not reserve an entire page for every paragraph', () => {

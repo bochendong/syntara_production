@@ -1272,6 +1272,7 @@ test('Word choices publish without keys and grade only one authorized question/v
   };
   const multi = {
     stem: 'p2',
+    after: 'body',
     options: ['d', 'e', 'f'],
     points: 5,
     multiple: true,
@@ -1296,6 +1297,8 @@ test('Word choices publish without keys and grade only one authorized question/v
       ...delta,
     });
   await rejected(write('teacher', draft([{ ...single, answers: ['d'] }])), 400);
+  await rejected(write('teacher', draft([single, { ...multi, after: 'p1' }])), 400);
+  await rejected(write('teacher', draft([{ ...multi, after: 'f' }])), 400);
   await write('teacher', draft([{ ...single, answers: [] }]));
   await rejected(submit(), 404);
   await rejected(write('teacher', { ...shared, expectedRevision: 1, action: 'publish' }), 409);
@@ -1304,6 +1307,7 @@ test('Word choices publish without keys and grade only one authorized question/v
   for (const row of [(await read('alice')).items[0], (await read('alice', shared)).item]) {
     const visible = JSON.parse(row.metadata.activities);
     assert.equal(visible.choices.length, 2);
+    assert.equal(visible.choices[1].after, 'body');
     assert.ok(visible.choices.every((q) => !('answers' in q)));
   }
   assert.deepEqual(await submit(), { score: 0, answers: ['b'] });

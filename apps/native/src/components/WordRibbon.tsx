@@ -810,14 +810,6 @@ export default function WordRibbon({
       />
     );
   }
-  function canInsertTable(target: SelectionTarget) {
-    const point = target.end;
-    if (point.kind !== 'text') return false;
-    const row = choiceEditor?.rows.find((q) => q.options.includes(point.blockId));
-    if (!row || (point.offset === 0 && row.options[0] === point.blockId)) return true;
-    notice('请点击题干或选择「续写题干」后再插入表格。');
-    return false;
-  }
   function openInsert(kind: InsertKind | 'formula', source?: string) {
     if (!instance) return;
     const selection = instance.ui.selection.getSnapshot();
@@ -825,7 +817,6 @@ export default function WordRibbon({
     if (target?.end.kind === 'text' && promptBlocks?.current.has(target.end.blockId))
       return notice('请在题目下方的答题区插入内容。');
     if (!target || selection.status !== 'ready') return notice('请先在正文中点击要插入的位置');
-    if (kind === 'table' && !canInsertTable(target)) return;
     if (kind === 'formula') {
       const root = canvas.current;
       let caret: { left: number; top: number } | null | undefined =
@@ -906,14 +897,22 @@ export default function WordRibbon({
     const doc = instance?.activeEditor?.doc;
     const point = target.end;
     if (!doc || !instance || point.kind !== 'text') throw Error();
-    const atStart = point.offset === 0 && choiceEditor?.rows.some((q) => q.stem === point.blockId);
+    await choice.extendLast(point.blockId);
+    const atStart =
+      point.offset === 0 &&
+      choiceEditor?.rows.some(
+        (q) =>
+          q.stem === point.blockId ||
+          q.after === point.blockId ||
+          q.options.includes(point.blockId),
+      );
     if (!atStart && !item.fit) return insertWordContent(instance, target, item);
     return cellGroup(doc, async () => {
       const options = { changeMode: 'direct' } as const;
       let nodeId: string | undefined;
       if (atStart) {
         // At offset zero SuperDoc normally places a table BEFORE the paragraph.
-        // Keep the numbered anchor above the table and the original text below.
+        // Keep the question boundary above the table and the original text below.
         const anchor = { kind: 'block', nodeType: 'paragraph', nodeId: point.blockId } as const;
         check(await doc.blocks.split({ target: anchor, offset: 0 }, options));
         const result = await doc.create.table(
@@ -937,7 +936,6 @@ export default function WordRibbon({
     const target = insertionPoint(instance.ui.selection.getSnapshot().selectionTarget);
     if (!target || target.end.kind !== 'text' || promptBlocks?.current.has(target.end.blockId))
       return notice('请先在可编辑正文中放置光标。');
-    if (!canInsertTable(target)) return;
     try {
       const id = await createTable(target, { kind: 'table', rows, columns });
       changed();
@@ -1535,6 +1533,8 @@ export default function WordRibbon({
                 extra,
                 promptBlocks?.current,
               );
+              if (rows.length > 1 && target.start.kind === 'text')
+                await choice.extendLast(target.start.blockId);
               // Snapshot before the write replaces the empty painted line.
               const anchor = formula.anchor;
               const center = !formula.xml && centerNewEquation(anchor?.paragraph);

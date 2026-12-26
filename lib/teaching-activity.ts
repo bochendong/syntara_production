@@ -120,7 +120,8 @@ export const bookSchema = z
   })
   .strict()
   .refine((book) => {
-    const ids = book.choices?.flatMap((q) => [q.stem, ...q.options]) ?? [];
+    const ids =
+      book.choices?.flatMap((q) => [q.stem, ...q.options, ...(q.after ? [q.after] : [])]) ?? [];
     return (
       new Set(ids).size === ids.length &&
       new Set(book.items.map((i) => i.id)).size === book.items.length
@@ -137,9 +138,10 @@ export function publicBook(book: ActivityBook): ActivityBook {
     version: 1,
     ...(book.choices?.length
       ? {
-          choices: book.choices.map(({ stem, options, multiple, points }) => ({
+          choices: book.choices.map(({ stem, options, after, multiple, points }) => ({
             stem,
             options,
+            ...(after ? { after } : {}),
             multiple,
             points,
           })),
