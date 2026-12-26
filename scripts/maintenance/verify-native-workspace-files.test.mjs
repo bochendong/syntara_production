@@ -1046,3 +1046,108 @@ test('ordinary Word ink shares a preview and erasures without overwriting the un
   await rejected(write('alice', cmd), 409);
   assert.deepEqual(await write('alice', { ...cmd, version: 43 }), { revision: 0 });
 });
+
+test('Word body imports once, catches up concurrent clients and isolates checkpoints by owner and saved version', async (t) => {
+  const { db, write, read } = fixture();
+  await write('alice', note);
+  const a = {
+    action: 'syncWordBody',
+    audience: 'word',
+    id: file.id,
+    version: metadata.savedAt,
+    client: crypto.randomUUID(),
+  };
+  const b = { ...a, client: crypto.randomUUID() };
+  const original = await read('alice', file);
+  const snapshot = Buffer.from('base').toString('base64');
+  const delta = Buffer.from('change').toString('base64');
+  const ctl = new AbortController();
+  t.after(() => ctl.abort());
+  const stream = await watchWorkspaceInk(
+    db,
+    'alice',
+    {
+      accountId: 'alice',
+      courseId: 'course',
+      action: 'watchLessonInk',
+      audience: 'word',
+      id: file.id,
+      version: metadata.savedAt,
+    },
+    ctl.signal,
+  );
+  const reader = stream.body.getReader();
+  const next = async () =>
+    JSON.parse(new TextDecoder().decode((await reader.read()).value).slice(6));
+  await next();
+  await next();
+  assert.deepEqual(await write('alice', a), { revision: 1, create: true });
+  assert.deepEqual(await write('alice', b), { retry: true });
+  assert.deepEqual(
+    await write('alice', { ...a, expectedRevision: 1, checkpoint: true, update: snapshot }),
+    { revision: 2, accepted: true },
+  );
+  assert.equal((await next()).word.revision, 2);
+  assert.deepEqual(await write('alice', b), { revision: 2, snapshot, updates: [] });
+  const first = { ...a, expectedRevision: 2, update: delta };
+  assert.deepEqual(await write('alice', first), { revision: 3, accepted: true });
+  assert.deepEqual((await next()).word, { revision: 3, update: delta, client: a.client });
+  assert.deepEqual(await write('alice', { ...first, client: b.client }), {
+    revision: 3,
+    updates: [delta],
+  });
+  assert.deepEqual(await write('alice', { ...b, expectedRevision: 3, update: 'Yg==' }), {
+    revision: 4,
+    accepted: true,
+  });
+  assert.deepEqual(await write('alice', a), {
+    revision: 4,
+    snapshot,
+    dirty: true,
+    updates: [delta, 'Yg=='],
+  });
+  await rejected(write('alice', { ...a, expectedRevision: 4, update: '????' }), 400);
+  assert.deepEqual(
+    await write('alice', { ...a, expectedRevision: 4, update: 'AAAA'.repeat(33000) }),
+    { revision: 4, compact: true },
+  );
+  assert.deepEqual(
+    await write('alice', { ...a, expectedRevision: 4, checkpoint: true, update: delta }),
+    { revision: 5, accepted: true },
+  );
+  assert.deepEqual(await write('alice', { ...b, expectedRevision: 3 }), {
+    revision: 5,
+    snapshot: delta,
+    updates: [],
+    dirty: true,
+  });
+  assert.deepEqual(await read('alice', file), original);
+  assert.deepEqual(
+    (await read('alice')).items.map((r) => r.bucket),
+    ['file'],
+  );
+  await rejected(write('bob', a), 403);
+  await rejected(write('alice', { ...a, courseId: 'second' }), 403);
+  await write('bob', note);
+  assert.deepEqual(await write('bob', b), { revision: 1, create: true });
+  await write('alice', { ...note, metadata: { ...metadata, savedAt: 43 }, expectedRevision: 1 });
+  await rejected(write('alice', a), 409);
+  assert.deepEqual(await write('alice', { ...a, version: 43 }), { revision: 6, create: true });
+});
+
+test('ink on an inserted Word page keeps its paragraph anchor', async () => {
+  const { write } = fixture();
+  await write('alice', note);
+  const cmd = {
+    action: 'syncLessonInk',
+    audience: 'word',
+    id: file.id,
+    version: metadata.savedAt,
+    remove: [],
+    add: [],
+  };
+  const added = { ...stroke, anchor: 'word-added:51DEEC9A' };
+  await write('alice', { ...cmd, add: [added] });
+  assert.deepEqual((await write('alice', cmd)).snapshot.marks, [added]);
+  await rejected(write('alice', { ...cmd, add: [{ ...stroke, anchor: 'word-added:' }] }), 400);
+});

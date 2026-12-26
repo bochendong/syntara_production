@@ -36,7 +36,8 @@
     "pdfjs-dist": "^5.7.284",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
-    "superdoc": "2.42.0"
+    "superdoc": "2.42.0",
+    "yjs": "13.6.33"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

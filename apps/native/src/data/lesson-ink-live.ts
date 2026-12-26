@@ -12,6 +12,7 @@ type Message = {
   mark?: RemoteMark;
   revision?: number;
   change?: InkChange;
+  word?: { revision: number; update?: string; client: string };
 };
 
 // Kept outside React state so each sample only repaints the receiving sheet.
@@ -34,6 +35,7 @@ export function connectInk(
   live: LiveInk,
   presence: (peers: number) => void,
   refresh: (revision?: number, change?: InkChange) => Promise<void>,
+  body?: (message: unknown) => void,
 ) {
   let connection: AbortController | undefined;
   let session: string | undefined;
@@ -136,7 +138,10 @@ export function connectInk(
           if (event.session) {
             session = event.session;
             backoff = 1000;
+            body?.({ refresh: true });
             await refresh();
+          } else if (event.word) {
+            body?.({ word: event.word });
           } else if (event.peers !== undefined) {
             live.send = event.peers > 0 ? queue : undefined;
             presence(event.peers);

@@ -49,7 +49,8 @@ import { liveQuery } from 'dexie';
 import { useImperativeHandle, useMemo, type Ref } from 'react';
 import { archiveWordInk } from './PaperInk';
 import { embedInk, unpackInk, pageMarks } from './word-docx-ink';
-import { paperPages, type WordPaper } from './word-paper';
+import { wordRoom } from '../data/word-room';
+import { paperLabels, paperPages, type WordPaper } from './word-paper';
 import { wordInkAnchors } from './word-ink-pages';
 import type { WordBase } from '../data/word-ink-sync';
 import { WordPageInk } from './WordPageInk';
@@ -426,6 +427,23 @@ export function DocumentEditor(
   const liveWorkspace =
     editableInk && !workspace?.newHandout && syncLabel ? workspace?.wordScope : undefined;
   const liveId = workspace?.id;
+  // Pin the editor and worker to the opened file. Changing a save stamp must
+  // not remount SuperDoc, discard the caret or interrupt an IME composition.
+  const [offline, setOffline] = useState(false);
+  const [bodyStatus, setBodyStatus] = useState('');
+  const [initialRoom] = useState(() =>
+    wordRoom(
+      editableInk && !workspace?.newHandout ? workspace?.wordScope : undefined,
+      liveId,
+      inkVersion,
+    ),
+  );
+  const room = offline || selectionDoc ? undefined : initialRoom;
+  const documentSource = useMemo(
+    () =>
+      room && editorFile ? { data: editorFile, collaboration: room.collaboration } : editorFile,
+    [room, editorFile],
+  );
   const wordBase = useMemo<WordBase | undefined>(
     () =>
       liveWorkspace && liveId && savedTime !== undefined
@@ -435,9 +453,10 @@ export function DocumentEditor(
             version: savedTime,
             embedded: savedInk?.embedded ?? copy?.marks,
             anchors: savedInk?.anchors,
+            body: room?.send,
           }
         : undefined,
-    [liveWorkspace, liveId, savedTime, savedInk, copy?.marks],
+    [liveWorkspace, liveId, savedTime, savedInk, copy?.marks, room],
   );
   const workspaceTime = workspace?.workspaceTime;
   const outdated =
@@ -461,6 +480,36 @@ export function DocumentEditor(
     }
   }
   const [insertedPages, setInsertedPages] = useState<Record<string, WordPaper>>({});
+  const remoteChange = useEffectEvent(() => changed());
+  const remoteWhileWriting = useEffectEvent(() => {
+    if (tool) changed();
+  });
+  useEffect(() => {
+    if (!room) return;
+    return room.listen(({ data }) => {
+      if (data.status !== undefined) setBodyStatus(data.status);
+      if (data.pages) {
+        const entries = Object.entries(data.pages as Record<string, WordPaper>).filter(
+          ([key, paper]) =>
+            /^word-added:[a-zA-Z0-9_-]{1,128}$/.test(key) && Object.hasOwn(paperLabels, paper),
+        );
+        if (entries.length)
+          setInsertedPages((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+      }
+      if (data.restored) remoteChange();
+    });
+  }, [room]);
+  useEffect(() => {
+    if (!room || !instance) return;
+    room.send({ ready: true });
+    return instance.ui.document.onChange((change) => {
+      if (change.cause === 'remote') remoteWhileWriting();
+    });
+  }, [room, instance]);
+  const visible = workspace?.visible !== false && !outdated;
+  useEffect(() => {
+    if (room && instance && savedTime !== undefined) room.send({ version: savedTime, visible });
+  }, [room, instance, savedTime, visible]);
   const papers = { ...copy?.papers, ...insertedPages };
   const insertedIds = Object.keys(insertedPages).map((key) => key.slice('word-added:'.length));
   const inkStorage =
@@ -780,6 +829,7 @@ export function DocumentEditor(
         }
         // A peer can finish a stroke while SuperDoc is exporting. Don't
         // advance the document version with a stale overlay.
+        if (room && current !== version.current) throw Error('正文已更新，请重新保存。');
         if (wordBase && currentInk !== inkSnapshot.current?.marks)
           throw Error('笔迹已更新，请重新保存。');
         const savedAt = await saveWorkspaceFile(
@@ -1015,6 +1065,7 @@ export function DocumentEditor(
                 papers={papers}
                 onPage={(id, paper) => {
                   const anchor = 'word-added:' + id;
+                  room?.send({ page: anchor, paper });
                   setInsertedPages((prev) => ({ ...prev, [anchor]: prev[anchor] ?? paper }));
                   changed();
                 }}
@@ -1438,8 +1489,9 @@ export function DocumentEditor(
         {!preparing && (
           <SuperDocEditor
             ref={editor}
-            key={mountKey.current}
-            document={editorFile}
+            key={mountKey.current + (offline ? '-offline' : '')}
+            document={documentSource}
+            workerUrls={room?.workerUrls}
             hideToolbar
             ui={wordUi}
             contained
@@ -1454,11 +1506,17 @@ export function DocumentEditor(
             }}
             onEditorUpdate={readOnly || tool ? undefined : changed}
             onContentError={() => {
-              if (!ready.current) setFailed(true);
+              if (!ready.current && room) {
+                setOffline(true);
+                setBodyStatus('正文实时同步不可用，已改为本地编辑。');
+              } else if (!ready.current) setFailed(true);
               else setNotice('部分内容无法显示，请核对原件。');
             }}
             onException={() => {
-              if (!ready.current) setFailed(true);
+              if (!ready.current && room) {
+                setOffline(true);
+                setBodyStatus('正文实时同步不可用，已改为本地编辑。');
+              } else if (!ready.current) setFailed(true);
               else setNotice('编辑器遇到问题，请核对文档。');
             }}
           />
@@ -1524,9 +1582,9 @@ export function DocumentEditor(
           </button>
         </div>
       )}
-      {notice && (
+      {(notice || (bodyStatus && !outdated)) && (
         <div role="status" className="word-notice">
-          {notice}
+          {notice || bodyStatus}
         </div>
       )}
       {outdated && !notice && !busy && !choosing && workspace?.reloadFile && (

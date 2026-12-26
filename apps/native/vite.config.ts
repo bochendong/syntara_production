@@ -12,6 +12,7 @@ import { stagingPreviewPlugin } from './staging-preview-plugin.mjs';
 const host = process.env.TAURI_DEV_HOST;
 
 export default defineConfig({
+  worker: { format: 'es' },
   define: {
     'import.meta.env.VITE_SYNTARA_REVISION': JSON.stringify(
       readBuildRevision(fileURLToPath(new URL('../../', import.meta.url))) ||

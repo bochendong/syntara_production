@@ -9,6 +9,7 @@ export type WordBase = {
   version: number;
   embedded?: Mark[];
   anchors?: string[];
+  body?: (message: unknown) => void;
 };
 
 type Reply = { revision: number; snapshot?: { marks: RemoteMark[]; removed?: string[] } };
@@ -53,7 +54,8 @@ export function wordChannel(base: WordBase) {
   let wake: (() => void) | undefined;
   const wireAnchor = (mark: Mark) => {
     const n = page(mark.anchor);
-    if (!n || mark.frame !== undefined) return;
+    if (mark.frame !== undefined) return;
+    if (!n) return mark.anchor.startsWith('word-added:') ? mark : undefined;
     return { ...mark, page: n, anchor: 'word:' + n };
   };
   const localAnchor = (mark: RemoteMark): Mark => ({
@@ -66,7 +68,8 @@ export function wordChannel(base: WordBase) {
   live.decode = localAnchor;
 
   function edit(change: InkEdit) {
-    for (const m of change.remove) if (page(m.anchor)) pending.set(wireId(m.id), null);
+    for (const m of change.remove)
+      if (page(m.anchor) || m.anchor.startsWith('word-added:')) pending.set(wireId(m.id), null);
     for (const m of change.add) {
       const mark = wireAnchor(m);
       if (mark) pending.set(wireId(m.id), mark);
@@ -118,6 +121,7 @@ export function wordChannel(base: WordBase) {
         merge(change);
         revision = next;
       },
+      base.body,
     );
     async function run() {
       if (closed || accountId !== browserAccountId()) return;

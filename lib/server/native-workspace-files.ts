@@ -345,7 +345,7 @@ export async function readWorkspaceFiles(db: PrismaClient, userId: string, param
           : {
               courseId: input.courseId,
               OR: [
-                { ownerId: userId },
+                ...['file', 'folder', 'chat'].map((bucket) => ({ ownerId: userId, bucket })),
                 { bucket: 'handout', ownerId: null },
                 { bucket: 'handoutDirectory', ownerId: null },
               ],
@@ -550,7 +550,11 @@ async function syncLessonInk(db: PrismaClient, userId: string, raw: unknown) {
   if (
     audience === 'word' &&
     (input.notes ||
-      input.add.some((mark) => !/^word:[1-9]\d*$/.test(mark.anchor) || mark.frame !== undefined))
+      input.add.some(
+        (mark) =>
+          !/^(word:[1-9]\d*|word-added:[a-zA-Z0-9_-]{1,128})$/.test(mark.anchor) ||
+          mark.frame !== undefined,
+      ))
   )
     invalid();
   const changing = !!(input.add.length || input.remove.length || input.notes);
@@ -627,7 +631,124 @@ async function syncLessonInk(db: PrismaClient, userId: string, raw: unknown) {
   return { revision: revision + 1 };
 }
 
+const wordCommand = inkAddress
+  .extend({
+    audience: z.literal('word'),
+    action: z.literal('syncWordBody'),
+    client: z.string().uuid(),
+    expectedRevision: time,
+    update: z.string().min(4).optional(),
+    checkpoint: z.boolean().optional(),
+  })
+  .strict();
+
+type BodyLog = { version: number; creator: string; updates: string[]; dirty?: boolean };
+
+// One private, replaceable room per file. Keep the large checkpoint in bytea
+// and only touch a bounded tail of Yjs updates during normal typing.
+async function syncWordBody(db: PrismaClient, userId: string, raw: unknown) {
+  const parsed = wordCommand.safeParse(raw);
+  if (!parsed.success) invalid();
+  const input = parsed.data;
+  const { key: stream, ...address } = await inkLocation(db, userId, input);
+  const { expectedRevision, client, version, update, checkpoint } = input;
+  const bucket = 'wordBody';
+  const key = createHash('sha256')
+    .update(JSON.stringify([input.courseId, userId, bucket, input.id]))
+    .digest('hex');
+  const where = { ...address, key, bucket };
+  const table = db.nativeWorkspaceFile;
+  const row = await table.findUnique({
+    where,
+    select: { revision: true, metadata: true, updatedAt: true, size: true },
+  });
+  const log = row?.metadata as BodyLog | undefined;
+  // Only one editor may import the original DOCX. Two independent imports
+  // produce different CRDT identities and would duplicate all paragraphs.
+  if (
+    !row ||
+    !log ||
+    log.version !== version ||
+    (!row.size && log.creator !== client && Date.now() - row.updatedAt.getTime() > 15000)
+  ) {
+    if (expectedRevision || update) conflict();
+    const values = {
+      metadata: { version, creator: client, updates: [] },
+      size: 0,
+      sha256: '',
+      data: null,
+    };
+    if (!row) {
+      try {
+        await table.create({ data: { ...where, ...values }, select: { revision: true } });
+      } catch (e) {
+        if (e && typeof e === 'object' && 'code' in e && e.code === 'P2002') return { retry: true };
+        throw e;
+      }
+      return { revision: 1, create: true };
+    }
+    const [created] = await table.updateManyAndReturn({
+      where: { ...where, revision: row.revision },
+      data: { ...values, revision: { increment: 1 } },
+      select: { revision: true },
+    });
+    return created ? { revision: created.revision, create: true } : { retry: true };
+  }
+  const { revision } = row;
+  if (!row.size) {
+    if (log.creator !== client) return { retry: true };
+    if (!update) return { revision, create: true };
+    if (!checkpoint) invalid();
+  }
+  if (expectedRevision > revision) conflict();
+  if (expectedRevision < revision) {
+    // A missed push (or a concurrent write) returns just the missing prefix
+    // before the caller retries its own idempotent Yjs update.
+    const missing = revision - expectedRevision;
+    if (missing <= log.updates.length) return { revision, updates: log.updates.slice(-missing) };
+    const snapshot = await table.findUnique({
+      where: { ...where, revision },
+      select: { data: true },
+    });
+    if (!snapshot?.data) return { retry: true };
+    return {
+      revision,
+      snapshot: Buffer.from(snapshot.data).toString('base64'),
+      updates: log.updates,
+      ...(log.dirty ? { dirty: true } : {}),
+    };
+  }
+  if (!update) return { revision };
+  const bytes = Buffer.from(update, 'base64');
+  if (bytes.length > maxBytes || bytes.toString('base64') !== update) invalid();
+  const updates = checkpoint ? [] : [...log.updates, update];
+  if (updates.length > 128 || JSON.stringify(updates).length > 131072)
+    return { revision, compact: true };
+  const [saved] = await table.updateManyAndReturn({
+    where: { ...where, revision },
+    data: {
+      metadata: { version, creator: log.creator, updates, dirty: row.size > 0 },
+      revision: { increment: 1 },
+      ...(checkpoint
+        ? {
+            data: bytes,
+            size: bytes.length,
+            sha256: createHash('sha256').update(bytes).digest('hex'),
+          }
+        : {}),
+    },
+    select: { revision: true },
+  });
+  if (!saved) return { retry: true };
+  broadcastInk(stream, undefined, {
+    word: { revision: saved.revision, update: checkpoint ? undefined : update, client },
+  });
+  return { revision: saved.revision, accepted: true };
+}
+
 export async function writeWorkspaceFile(db: PrismaClient, userId: string, body: unknown) {
+  if (body && typeof body === 'object' && 'action' in body && body.action === 'syncWordBody')
+    return syncWordBody(db, userId, body);
   if (body && typeof body === 'object' && 'action' in body && body.action === 'syncLessonInk')
     return syncLessonInk(db, userId, body);
   const edit = directory.safeParse(body);
