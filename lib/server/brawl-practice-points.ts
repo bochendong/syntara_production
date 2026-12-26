@@ -1,7 +1,7 @@
 import { hasCourseTeachingAssistantAccess } from './repositories/course-teaching-assistant-repository';
 import type { Prisma, PrismaClient } from '@/lib/server/generated-prisma';
 
-const REWARDS = { easy: 3, medium: 5, hard: 8 } as const;
+const REWARDS = { easy: 6, medium: 10, hard: 16 } as const;
 
 export async function brawlPracticeRewardCandidate(
   db: Prisma.TransactionClient,

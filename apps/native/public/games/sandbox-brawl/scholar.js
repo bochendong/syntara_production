@@ -1,7 +1,7 @@
 // Model space faces +Z. Each batch is relative to a joint, so the pencil,
 // glasses and clothing follow their wearer in the arena and the portrait camera.
 import * as T from './vendor/three.module.js';
-import { campusStudentScale } from './campus.js?v=eight-portals';
+import { campusStudentScale } from './campus.js?v=calm-paint';
 
 const tau = 2 * Math.PI;
 const anchors = {

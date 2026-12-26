@@ -10,6 +10,10 @@ const key = z
   .min(1)
   .max(80)
   .regex(/^[a-zA-Z0-9][a-zA-Z0-9_:.-]*$/);
+const day = z
+  .string()
+  .regex(/^(\d{4}-\d{2}-\d{2})?$/)
+  .default('');
 const list = z.array(key).max(450).default([]);
 const counters = z.record(key, counter).default({});
 const growth = z.record(key, z.number().int().min(0).max(5)).default({});
@@ -44,15 +48,14 @@ const saveSchema = z.object({
     })
     .default({ runs: 0, kills: 0, wins: 0, hardWin: 0, pulls: 0, pity: 0 }),
   best: counter.default(0),
-  /** 学习奖励：哪一天用掉了免费单抽。 */
+  /** 学习奖励：哪一天用掉了免费单抽，以及当天已经从对局里拿了多少积分。 */
   study: z
     .object({
-      freeDay: z
-        .string()
-        .regex(/^(\d{4}-\d{2}-\d{2})?$/)
-        .default(''),
+      freeDay: day,
+      runDay: day,
+      runPoints: counter.default(0),
     })
-    .default({ freeDay: '' }),
+    .default({ freeDay: '', runDay: '', runPoints: 0 }),
 });
 
 type Save = z.infer<typeof saveSchema>;
@@ -162,7 +165,9 @@ export async function openBrawlSave(db: PrismaClient, userId: string, input: Ope
     if (account.brawlPracticePoints)
       await tx.user.update({
         where: { id: userId },
-        data: { brawlPracticePoints: { decrement: account.brawlPracticePoints } },
+        data: {
+          brawlPracticePoints: { decrement: account.brawlPracticePoints },
+        },
       });
     const study =
       account.role === 'TEACHER' || account.role === 'ADMIN'
@@ -185,7 +190,9 @@ export async function openBrawlSave(db: PrismaClient, userId: string, input: Ope
 export async function writeBrawlSave(db: PrismaClient, userId: string, input: Write) {
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
-    const current = await tx.brawlCloudSave.findUniqueOrThrow({ where: { userId } });
+    const current = await tx.brawlCloudSave.findUniqueOrThrow({
+      where: { userId },
+    });
     const receipt = await tx.brawlCloudWrite.findUnique({
       where: { userId_id: { userId, id: input.id } },
     });
@@ -205,9 +212,15 @@ export async function writeBrawlSave(db: PrismaClient, userId: string, input: Wr
     ].some((id) => (priorGrowth[id] ?? 0) !== (input.data.growth[id] ?? 0));
     await tx.brawlCloudSave.update({
       where: { userId },
-      data: { data, revision, growthTouched: current.growthTouched || changedGrowth },
+      data: {
+        data,
+        revision,
+        growthTouched: current.growthTouched || changedGrowth,
+      },
     });
-    await tx.brawlCloudWrite.create({ data: { userId, id: input.id, revision } });
+    await tx.brawlCloudWrite.create({
+      data: { userId, id: input.id, revision },
+    });
     return { kind: 'saved' as const, revision };
   });
 }

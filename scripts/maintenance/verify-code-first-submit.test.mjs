@@ -253,7 +253,7 @@ test('Python unittest without docstrings succeeds on the first POST and replays 
   assert.equal(first.body.data.score, 100);
   assert.equal(first.body.data.saved, true);
   assert.equal(first.body.data.replayed, false);
-  assert.equal(h.calls.gamePoints, 3);
+  assert.equal(h.calls.gamePoints, 6);
   assert.equal(Object.hasOwn(first.body.data.result.publicCases[0], 'description'), false);
   assert.equal(
     schemas.notebookProblemAttemptResultSchema.safeParse(first.body.data.result).success,
@@ -262,11 +262,11 @@ test('Python unittest without docstrings succeeds on the first POST and replays 
   const replay = await h.send();
   assert.equal(replay.status, 200);
   assert.equal(replay.body.data.replayed, true);
-  assert.equal(h.calls.gamePoints, 3);
+  assert.equal(h.calls.gamePoints, 6);
   assert.deepEqual(replay.body.data.result, first.body.data.result);
   assert.equal(h.rows.size, 1);
   assert.equal(h.memorySignals.length, 1, 'Replay does not duplicate the memory signal');
-  assert.deepEqual(h.calls, { transactions: 1, progress: 1, jobs: 1, grades: 2, gamePoints: 3 });
+  assert.deepEqual(h.calls, { transactions: 1, progress: 1, jobs: 1, grades: 2, gamePoints: 6 });
 });
 
 test('claimed teachers can view and run hidden tests and submit a preview without student writes', async () => {

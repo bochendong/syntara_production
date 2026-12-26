@@ -1,0 +1,131 @@
+/* 选卡：每种卡是一张校园里的纸。稀有度靠纸张、颜色和光区分，和局内的手绘画风一致。
+   普通 = 作业纸，稀有 = 便签，史诗 = 手账方格纸，传奇 / 终极 = 奖状，
+   联动 = 满分卷，任务 = 牛皮纸档案，饰品 = 手工贴纸卡，遗物 = 借书卡，元素 = 彩色卡纸。 */
+.ucards[data-card-theme] { margin-top: 44px; }
+.ucard[data-card-tier] {
+  --sheet: #fffaf0; --tint: #8a94a6; --mark: #5d6b82; --glow: transparent;
+  --paper-art: none; --turn: 0deg;
+  min-height: 320px; gap: 6px; padding: 62px 20px 38px; overflow: visible; isolation: isolate;
+  color: var(--ink); background: none; border: 0; border-radius: 16px; box-shadow: none;
+  rotate: var(--turn); animation: cardDeal .42s calc(var(--i) * 70ms) var(--bounce) backwards;
+  transition: transform .2s var(--bounce), rotate .2s, filter .2s;
+}
+@keyframes cardDeal { from { transform: translateY(70px) scale(.86); opacity: 0; } }
+.ucard[data-card-tier]:nth-child(odd) { --turn: -1.4deg; }
+.ucard[data-card-tier]:nth-child(even) { --turn: 1.1deg; }
+/* 纸 */
+.ucard[data-card-tier]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; width: auto; height: auto; pointer-events: none;
+  background: radial-gradient(ellipse 74% 46% at 50% 47%, color-mix(in srgb, var(--sheet) 88%, transparent) 55%, transparent), var(--paper-art), var(--sheet);
+  border: 3px solid var(--ink); border-radius: 16px;
+  box-shadow: 0 7px 0 var(--ink), 0 0 0 5px var(--glow), 0 18px 26px #3a222855;
+}
+.ucard[data-card-tier]::after { content: none; }
+
+.ucard[data-card-tier="0"] {
+  --tint: #7f8ba0; --mark: #56647c;
+  --paper-art: linear-gradient(90deg, transparent 25px, #f09a9a 25px 27px, transparent 27px),
+    repeating-linear-gradient(180deg, transparent 0 25px, #b9d3ec 25px 27px);
+}
+.ucard[data-card-tier="1"] {
+  --sheet: #d9efff; --tint: #3f97e8; --mark: #1f6db8;
+  --paper-art: linear-gradient(135deg, transparent calc(100% - 25px), #9ccbf0 calc(100% - 25px));
+}
+.ucard[data-card-tier="2"] {
+  --sheet: #f0e6ff; --tint: #9a5fe0; --mark: #7238bd; --glow: #d9beff;
+  --paper-art: repeating-linear-gradient(0deg, transparent 0 17px, #cdb4ee66 17px 18px),
+    repeating-linear-gradient(90deg, transparent 0 17px, #cdb4ee66 17px 18px);
+}
+.ucard:is([data-card-tier="3"], [data-card-tier="ultimate"]) {
+  --sheet: #fff3c4; --tint: #eda31c; --mark: #a86400; --glow: #ffd95e;
+  --paper-art: radial-gradient(circle at 50% 38%, #fffbe6 0 24%, transparent 60%),
+    repeating-conic-gradient(from 0deg at 50% 38%, #ffd76a55 0 8deg, transparent 8deg 16deg);
+}
+.ucard[data-card-tier="unique"] {
+  --sheet: #fff1ec; --tint: #ee5a55; --mark: #bd2f38; --glow: #ffb3a8;
+  --paper-art: linear-gradient(180deg, #ee5a55 0 11px, transparent 11px),
+    repeating-linear-gradient(180deg, transparent 0 25px, #f4c5bd 25px 27px);
+}
+.ucard[data-card-tier="task"] {
+  --sheet: #ecc894; --tint: #d97b1d; --mark: #8b4a0c; --glow: #ffcf8a;
+  --paper-art: linear-gradient(#fff8e6, #fff8e6) 50% 52% / calc(100% - 26px) calc(100% - 58px) no-repeat;
+}
+.ucard[data-card-tier="accessory"] {
+  --sheet: #dff6e6; --tint: #35b071; --mark: #1c7c4b;
+  --paper-art: radial-gradient(circle, #ffffffd9 3px, transparent 3.6px) 0 0 / 22px 22px;
+}
+.ucard[data-card-tier="artifact"] {
+  --sheet: #fbf0d6; --tint: #1f9aa8; --mark: #11707c; --glow: #9be4e6;
+  --paper-art: linear-gradient(180deg, transparent 0 calc(100% - 96px), #1f9aa826 calc(100% - 96px)),
+    repeating-linear-gradient(180deg, transparent 0 30px, #1f9aa84a 30px 32px);
+}
+.ucard[data-card-element="fire"] { --sheet: #ffe3d2; --tint: #f26a2e; --mark: #b53d0c; --glow: #ffc09a; }
+.ucard[data-card-element="ice"] { --sheet: #dcf5ff; --tint: #35aee0; --mark: #136f99; --glow: #a9e6ff; }
+.ucard[data-card-element="acid"] { --sheet: #e8f8cf; --tint: #6fb52a; --mark: #3f7a0c; --glow: #cdf08f; }
+.ucard[data-card-element="elec"] { --sheet: #dfe8ff; --tint: #4777f0; --mark: #2349b8; --glow: #b5c9ff; }
+.ucard[data-card-tier="element"] { --paper-art: radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--tint) 42%, transparent), transparent 52%); }
+
+/* 图标徽章：彩色插画，压在纸张上沿 */
+.ucard[data-card-tier] .ico {
+  position: absolute; top: -34px; left: 50%; translate: -50% 0; margin: 0; padding: 9px;
+  --s: 86px; border: 3px solid var(--ink); border-radius: 28px; rotate: -3deg;
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--tint) 30%, white));
+  box-shadow: 0 5px 0 var(--ink), inset 0 0 0 4px #ffffffb8; filter: none;
+}
+.ucard[data-card-tier] .ico::before, .ucard[data-card-tier] .ico::after { content: none; }
+.ucard[data-card-tier] .ico img { filter: drop-shadow(0 2px 0 #3a222833); }
+.ucard:is([data-card-tier="3"], [data-card-tier="ultimate"]) .ico { border-radius: 50%; }
+
+.ucard[data-card-tier] .kind {
+  justify-content: center; flex-wrap: wrap; gap: 4px; margin: 0; font-size: 12px; text-shadow: none;
+}
+.ucard[data-card-tier] .kind i {
+  padding: 1px 11px; color: #fff; background: var(--mark); border: 0; border-radius: 999px; font-weight: 800;
+}
+.ucard[data-card-tier] .name {
+  margin-top: 6px; color: var(--ink); font: 400 clamp(22px, 2.7vw, 29px)/1.2 var(--disp); overflow-wrap: anywhere;
+}
+.ucard[data-card-tier] .name:has(.stat-gain) { font-size: clamp(21px, 2.5vw, 27px); }
+.ucard[data-card-tier] .stat-gain { display: block; color: var(--mark); font: 800 1.32em/1.1 var(--num); white-space: nowrap; }
+.ucard[data-card-tier] .sub { color: #6b5148; font-size: 13px; }
+.ucard[data-card-tier] .desc { color: #523c36; font-size: 13.5px; font-weight: 700; }
+.ucard[data-card-tier] .stars { margin-top: 2px; }
+.ucard[data-card-tier] .stars i { background: var(--tint); }
+.ucard[data-card-tier] .pips i.on { background: var(--tint); }
+.ucard[data-card-tier] .build { color: #523c36; margin-top: 4px; }
+/* 品质盖章 */
+.ucard[data-card-tier] .card-tier-label {
+  margin-top: auto; padding: 1px 14px 2px; color: var(--mark); background: #ffffffa6;
+  border: 2.5px solid currentColor; border-radius: 9px; rotate: -4deg;
+  font: 400 18px/1.35 var(--disp);
+}
+.ucard[data-card-tier] kbd {
+  left: 14px; bottom: 13px; color: var(--ink); background: #ffffffc9; border: 2px solid var(--ink); border-radius: 7px;
+}
+.ucard[data-card-tier]:focus-visible, .ucard[data-card-tier].picked {
+  z-index: 1; outline: none; transform: translateY(-8px) scale(1.02); box-shadow: none; rotate: 0deg;
+}
+.ucard[data-card-tier]:focus-visible::before, .ucard[data-card-tier].picked::before {
+  box-shadow: 0 13px 0 var(--ink), 0 0 0 6px var(--sun), 0 24px 30px #3a222855;
+}
+@media (hover: hover) {
+  .ucard[data-card-tier]:hover { z-index: 1; outline: none; transform: translateY(-11px) scale(1.03); box-shadow: none; rotate: 0deg; }
+  .ucard[data-card-tier]:hover::before { box-shadow: 0 16px 0 var(--ink), 0 0 0 6px var(--tint), 0 26px 30px #3a222855; }
+}
+.ov:has(> .panel.bare > .ucards[data-card-theme]) { background: #3a2228a6; }
+.panel.bare:has(> .ucards[data-card-theme]) .lvhead .sunburst { opacity: .5; }
+@media (width > 700px) {
+  .ucards[data-card-theme] { grid-template-columns: repeat(var(--n, 3), minmax(0, 246px)); justify-content: center; gap: clamp(16px, 2.4vw, 30px); }
+  .ucard[data-card-tier] { aspect-ratio: 3 / 4; min-height: auto; }
+}
+@media (max-width: 700px) {
+  .ucards[data-card-theme] { margin-top: 10px; }
+  .ucard[data-card-tier] { --turn: 0deg !important; min-height: 94px; gap: 3px 12px; padding: 12px 16px 16px 12px; }
+  .ucard[data-card-tier] .ico { position: relative; inset: auto; translate: none; --s: 62px; padding: 7px; border-radius: 20px; }
+  .ucard[data-card-tier] .kind { justify-content: start; }
+  .ucard[data-card-tier] .name { margin: 0; font-size: 20px; }
+  .ucard[data-card-tier] .stat-gain { display: inline; font-size: 1.1em; }
+  .ucard[data-card-tier] .card-tier-label { position: absolute; right: 12px; bottom: 12px; font-size: 14px; padding: 0 9px 1px; }
+  .ucard[data-card-tier]:focus-visible { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ucard[data-card-tier] { animation: none; } }

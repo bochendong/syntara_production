@@ -7,13 +7,16 @@ import { campusMatchCameraDistance, campusMatchHalfHeight, hallNorth, hallSouth,
 import { advanceScholar } from './scholar.js?v=front-mirror';
 import { CLASSES } from './classmates.js';
 import { studentCardGeometry, poseChibi, studentIcon, studentTexture, useStudentCells } from './student-chibi.js?v=ghost-grey';
-import { buildInkPortal, buildPortraitRoom } from './campus-models.js?v=painted-court';
+import { buildInkPortal } from './campus-models.js?v=painted-court';
+import { buildTitlePodium, buildTitleRoom } from './title-room.js';
 import { castShadowMatrix } from './campus-mesh.js';
 import { createCampusItems, ITEM } from './campus-items.js?v=active-batches';
-import { createMonsterArt, monsterIllustration } from './monster-art.js?v=active-batches';
-import { createCampus, floorPoint, campusElevation, campusStudentDrawScale, campusStudentScale, campusStudentRadius, taskSites, encounterSites, portalSites, insideCampusObstacle, resolveCampusObstacles } from './campus.js?v=eight-portals';
+import { createMonsterArt, monsterIllustration } from './monster-art.js?v=painted-motion';
+import { monsterPose } from './monster-motion.js';
+import { createHeroOutline, softCutout } from './soft-cutout.js';
+import { createCampus, floorPoint, campusElevation, campusStudentDrawScale, campusStudentScale, campusStudentRadius, taskSites, encounterSites, portalSites, insideCampusObstacle, resolveCampusObstacles } from './campus.js?v=calm-paint';
 import { createGachaTheater, spinTurns, CAST_TIME, CONTACT_TIME, CARD_TIME } from './gacha-theater.js';
-import { createGameAudio } from './game-audio.js?v=pickup-audio';
+import { createGameAudio } from './game-audio.js?v=skill-sounds';
 import { BrawlSaveConflict, createBrawlSaveQueue } from './brawl-cloud.js';
 import { DEATH_TAUNTS } from './death-taunts.js';
 import * as THREE from './vendor/three.module.js';
@@ -47,12 +50,13 @@ const gachaPreview = localPreview && !isolatedDemo && saveParams.has('gacha-prev
 const staticMatchPreview = localPreview && !isolatedDemo && saveParams.has('static-match');
 const pickupPreview = staticMatchPreview && saveParams.get('static-match') === 'pickups';
 const gameAudio = rosterMatchMode
-  ? { play(name) { if (rosterSession.audible) rosterNotify('sound', { name }); } }
+  ? { play(name) { if (rosterSession?.audible) rosterNotify('sound', { name }); } }
   : createGameAudio();
 if (!isolatedDemo && (!staticMatchPreview || pickupPreview)) {
   // 在点击的同步阶段解锁音频，包括会延迟开局的转场和联机大厅。
   document.addEventListener('click', (event) => {
     if (event.isTrusted) gameAudio.unlock();
+    if (event.isTrusted && event.target.closest?.('button') && !event.target.closest('.ucard')) gameAudio.play('tap');
   }, { capture: true });
   document.addEventListener('visibilitychange', () => gameAudio.setHidden(document.hidden));
   addEventListener('pagehide', () => gameAudio.setHidden(true));
@@ -95,7 +99,7 @@ const RELICS = {
   ink:      { name: '荧光墨水',   tag: 'magic',  r: 1, desc: '魔法范围 +10%，闪电多跳 1 次' },
   grimoire: { name: '魔导笔记',   tag: 'magic',  r: 1, burnDamage: 0.08, desc: '燃烧伤害 +8%' },
   laundry:  { name: '脏衣篮',     tag: 'magic',  r: 0, desc: '臭气、旋风、燃烧这些持续伤害 +10%' },
-  redpen:   { name: '红笔',       tag: 'magic',  r: 0, desc: '对精英和大魔王伤害 +10%' },
+  redpen:   { name: '红笔',       tag: 'magic',  r: 0, desc: '对精英和 Boss 伤害 +10%' },
   poster:   { name: '招新海报',   tag: 'summon', r: 2, desc: '每次多召唤一个' },
   snack:    { name: '团建零食',   tag: 'summon', r: 0, summonDamage: 0.08, desc: '召唤物伤害 +8%' },
   banner:   { name: '加油横幅',   tag: 'summon', r: 0, summonSpeed: 0.08, desc: '召唤物攻速 +8%' },
@@ -191,7 +195,7 @@ const ARTS = {
 const MON_INFO = {
   cross: ['小红叉', '跑得快，喜欢成群包围'], bomber: ['自爆闹钟', '靠近 1.5 秒后爆炸，会炸到旁边的怪，还会连锁'], chalk: ['粉笔射手', '站在远处瞄准你，看到红线就横着走'],
   mole: ['钻地鼹鼠', '靠近后钻地冲过来再跳出来顶你。跳出来会晕一会，趁这时候打它'], clock: ['闹钟仔', '响完铃会猛冲过来'], ink: ['墨水史莱姆', '打死会分裂成两只'],
-  ghost: ['纸团幽灵', '飘在空中扔纸团'], phone: ['手机精', '靠近会让你分心变慢'], snail: ['拖延蜗牛', '又慢又肉，一路留黏液'],
+  ghost: ['纸团幽灵', '飘在空中扔纸团'], phone: ['手机精', '靠近会让你分心变慢'], snail: ['拖延蜗牛', '爬得很慢，但是血特别厚'],
 };
 const MON_ARRIVAL_TAUNTS = {
   bomber: '我都开始倒数了，你还打算站这儿听完？',
@@ -204,8 +208,8 @@ const MON_ARRIVAL_TAUNTS = {
   phone: '就看一眼嘛，反正你的血条也没什么好看的。',
   snail: '我爬这么慢都追上你了，你到底拖了多久？',
 };
-// 每分钟一个事件，下标是第几分钟
-const TIMELINE = [null, ['mon', 'bomber'], ['mon', 'chalk'], ['task'], ['mon', 'cross'], ['relic'], ['mon', 'mole'], ['task'], ['mon', 'clock'], ['relic'], ['elite'], ['mon', 'ink'], ['relic'], ['mon', 'ghost'], ['task'], ['mon', 'phone'], ['relic'], ['mon', 'snail'], ['task'], ['rush']];
+// 每 30 秒一个事件，下标是第几个 30 秒。最后一个任务在 8:00，联机最长的 120 秒任务也能在 Boss 出场前做完
+const TIMELINE = [null, ['mon', 'bomber'], ['mon', 'chalk'], ['task'], ['mon', 'cross'], ['relic'], ['mon', 'mole'], ['task'], ['mon', 'clock'], ['relic'], ['elite'], ['mon', 'ink'], ['task'], ['mon', 'ghost'], ['relic'], ['mon', 'phone'], ['task'], ['mon', 'snail'], ['relic'], ['rush']];
 const EV_NAME = { mon: '新怪物', task: '新任务', relic: '遗物', elite: '期中考', rush: '考前冲刺' };
 // 每把武器自己的升级项
 const UPS = {
@@ -231,22 +235,24 @@ const WBASE = {
   coffee:   { cd: 3.0, rad: 2.5, dmg: 24 },
   sock:     { cd: 0.5, rad: 2.2, dmg: 22 },
   rollcall: { cd: 4, n: 1, dmg: 176 },
-  minion:   { cd: 4.5, n: 2, dmg: 8, atk: 0.62, dur: 8 },
-  lamp:     { cd: 7, n: 1, dmg: 28, atk: 0.9, dur: 10 },
+  minion:   { cd: 4.5, n: 2, dmg: 11, atk: 0.62, dur: 8 },
+  lamp:     { cd: 7, n: 1, dmg: 34, atk: 0.9, dur: 10 },
   duck:     { cd: 7, n: 1, dmg: 300, dur: 5 },
 };
 // 技能升级：每升一级只加一样东西。Lv 4 和 Lv 8 注入元素，Lv 10 变成终极形态
 const LVUP = {
   sweep: 'dmg', spin: 'dmg', mop: 'dmg', pencil: 'dmg', plane: 'dmg', slipper: 'dmg',
-  stapler: 'rate', shotgun: 'dmg', bolt: 'dmg', coffee: 'dmg', sock: 'area', rollcall: 'dmg',
+  stapler: 'rate', shotgun: 'dmg', bolt: 'dmg', coffee: 'dmg', sock: 'dmg', rollcall: 'dmg',
   minion: 'dmg', lamp: 'rate', duck: 'dmg',
 };
-const SKILL_GAIN_LABELS = { dmg: '伤害', rate: '攻速', area: '范围' };
-const SKILL_UPGRADE_AMOUNTS = { dmg: [12, 16, 20, 24], rate: [12, 16, 20, 24], area: [2, 4, 6, 8] };
-const skillUpgradeAmount = (id, tier = 0) => SKILL_UPGRADE_AMOUNTS[LVUP[id]][tier];
+const SKILL_GAIN_LABELS = { dmg: '伤害', rate: '攻速' };
+const SKILL_UPGRADE_AMOUNTS = [12, 16, 20, 24];
+// 臭袜子一开始伤害就高，每级少加一点
+const skillUpgradeAmounts = (id) => id === 'sock' ? [8, 11, 14, 17] : SKILL_UPGRADE_AMOUNTS;
+const skillUpgradeAmount = (id, tier = 0) => skillUpgradeAmounts(id)[tier];
 const MAXLV = 10, INF_LV = [4, 8];
 // 特殊升级优先来自任务宝箱；增加数量的卡只出现在任务宝箱。
-const G = { big: '范围 +30%', cd: '冷却 -25%', twice: '45% 概率快速再放一次', crit: '这个技能暴击率 +20 个百分点，暴击倍率 +1', exec: '对血量低于 30% 的怪伤害 +80%', first: '对满血的怪伤害 +60%', knockback: '命中时击退敌人', kb: '击退力度翻倍，需要先获得本技能的一级击退', stun: '命中有 15% 概率把怪打晕 0.8 秒', mark: '打中的怪 3 秒内受到的所有伤害 +25%', elite: '对精英和大魔王伤害 +80%', boom: '用它打倒的怪会爆炸，伤到并击退周围的怪', leech: '用它打倒怪有 8% 概率回 2 点血', gem: '用它打倒的怪 20% 多掉一颗经验', long: '存在时间 +50%' };
+const G = { big: '范围 +30%', cd: '冷却 -25%', twice: '45% 概率快速再放一次', crit: '这个技能暴击率 +20 个百分点，暴击倍率 +1', exec: '对血量低于 30% 的怪伤害 +80%', first: '对满血的怪伤害 +60%', knockback: '命中时击退敌人', kb: '击退力度翻倍，需要先获得本技能的一级击退', stun: '命中有 15% 概率把怪打晕 0.8 秒', mark: '打中的怪 3 秒内受到的所有伤害 +25%', elite: '对精英和 Boss 伤害 +80%', boom: '用它打倒的怪会爆炸，伤到并击退周围的怪', leech: '用它打倒怪有 8% 概率回 2 点血', gem: '用它打倒的怪 20% 多掉一颗经验', long: '存在时间 +50%' };
 const SP = {
   sweep:    [['wave', '剑气', '每次挥砍向前甩出一道会穿透的气刃'], ['again', '二连斩', '挥完马上再挥一次，第二下打出完整伤害'], ['block', '格挡', '挥砍会打掉范围内的粉笔和子弹'], ['big', '加长尺'], ['knockback', '击退'], ['kb', '一尺拍飞'], ['exec', '收卷'], ['crit', '划重点'], ['leech', '越打越精神']],
   spin:     [['fast', '加速', '尺子转速 +40%'], ['outer', '双圈', '一半尺子绕到外圈，打得更远'], ['fling', '甩尺', '每 4 秒所有尺子向外甩一下再收回来'], ['big', '大三角尺', '绕圈半径 +30%'], ['stun', '敲脑门'], ['mark', '画记号'], ['boom', '碎尺'], ['crit', '棱角'], ['two', '多一把尺子', '绕身回旋的尺子数量 +1']],
@@ -276,7 +282,7 @@ function specialUpgradeAvailable(w, id) {
 function ws(id) {
   const b = WBASE[id], upgrade = player.wup[id], stat = LVUP[id], X = player.sp[id] || {};
   const bonus = (upgrade?.bonus ?? (upgrade?.lv || 0) * skillUpgradeAmount(id)) / 100;
-  const dm = stat === 'dmg' ? 1 + bonus : 1, rt = (stat === 'rate' ? 1 + bonus : 1) * (X.cd ? 1.33 : 1), ar = (stat === 'area' ? 1 + bonus : 1) * (X.big ? 1.3 : 1);
+  const dm = stat === 'dmg' ? 1 + bonus : 1, rt = (stat === 'rate' ? 1 + bonus : 1) * (X.cd ? 1.33 : 1), ar = X.big ? 1.3 : 1;
   return { ...b, dmg: b.dmg * dm, cd: b.cd / rt, atk: b.atk ? b.atk / rt : 0, range: (b.range || 0) * ar, rad: (b.rad || 0) * ar, n: (b.n || 0) + quantityRank(id),
     pierce: b.pierce || 0, dur: (b.dur || 0) * (X.long ? 1.5 : 1) * (1 + 0.1 * R('bath')) };
 }
@@ -324,7 +330,9 @@ const ET = {
 /* ================= 渲染器、灯光、后期 ================= */
 // The scene is multisampled in the composer. The canvas only receives its full-screen output.
 const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance', preserveDrawingBuffer: staticMatchPreview });
-renderer.setPixelRatio(rosterMatchMode ? 1 : Math.min(devicePixelRatio, 2));
+// 高清屏按 1.5 倍渲染：像素比 2 倍少 44%，界面文字是 HTML，不受影响。
+const MAX_PIXEL_RATIO = 1.5;
+renderer.setPixelRatio(rosterMatchMode ? 1 : Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
 $('stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const monsterArt = createMonsterArt(scene);
@@ -354,7 +362,7 @@ const finalPass = new ShaderPass({
     for(int i=0;i<6;i++){ vec4 r=uRip[i]; if(r.z<0.0||r.z>0.6) continue;
       vec2 d=uv-r.xy; d.x*=asp; float L=length(d); float front=r.z*0.6;
       float w=exp(-((L-front)*20.0)*((L-front)*20.0))*(1.0-r.z/0.6)*r.w; vec2 dir=normalize(d+1e-5); dir.x/=asp; uv-=dir*w*0.03; }
-    vec2 c=uv-0.5; float ch=uChroma*0.012;
+    vec2 c=uv-0.5; float ch=uChroma*0.005;
     vec3 col; col.r=texture2D(tDiffuse,uv+c*ch).r; col.g=texture2D(tDiffuse,uv).g; col.b=texture2D(tDiffuse,uv-c*ch).b;
 
     // 调色：暗部偏青绿，亮部偏暖金，整体压饱和
@@ -370,6 +378,8 @@ const finalPass = new ShaderPass({
 });
 composer.addPass(finalPass);
 composer.addPass(new OutputPass());
+// 场景和泛光都画在 renderTarget2；renderTarget1 只接全屏后期，不需要抗锯齿缓存。
+composer.renderTarget1.samples = 0;
 
 /* ================= 卡通墨线材质 + 拟人骨架 ================= */
 function inkToon(mat) {
@@ -647,6 +657,7 @@ class Rig {
         geometry.setAttribute('studentCell', cells);
         material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.35 });
         useStudentCells(material);
+        softCutout(material);
       }
       const m = new THREE.InstancedMesh(geometry, material, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.setColorAt(0, WHITE); scene.add(m);
       let ol = null; if (pt[6]) { ol = new THREE.InstancedMesh(OGEO[pt[0]], outlineRigMat, cap); ol.instanceMatrix.setUsage(THREE.DynamicDrawUsage); ol.frustumCulled = false; ol.count = 0; scene.add(ol); }
@@ -702,6 +713,19 @@ const SHM = new THREE.Matrix4();
 const LW = new THREE.Matrix4(), LEAN_ROT = new THREE.Matrix4(), LEAN_AX = new THREE.Vector3(); let leanAngle = 0;
 const LEAN_RIGS = new Set([...Object.keys(ET), 'dean', 'coach', 'kraken', 'minion']);
 const RIGS = {};
+const heroOutline = createHeroOutline(scene, studentCardGeometry(), useStudentCells);
+let heroCrowd = 0;
+// 怪围上来时，自己的描边变亮；被挡住的身体也会透出来
+function drawHeroOutline(rig, dt) {
+  const art = rig.parts[0];
+  if (!rig.student || state === 'title' || isolatedDemo || player.ghost || !rig.n) { heroOutline.hide(); return; }
+  let near = 0;
+  for (const e of enemies) if (!e.dead && !e.inv && Math.hypot(e.x - player.x, e.z - player.z) < 3.4 + e.r) near += e.giant || e.r > 1 ? 3 : 1;
+  heroCrowd += (clamp(near / 7, 0, 1) - heroCrowd) * Math.min(1, dt * 6);
+  heroOutline.cells.setXYZ(0, art.cells.getX(0), art.cells.getY(0), art.cells.getZ(0));
+  art.m.getMatrixAt(0, CM);
+  heroOutline.show(art.pt[7], CM, heroCrowd);
+}
 const RIG_OF = (type) => type === 'inkmini' ? 'ink' : type;
 function worldM(x, y, z, yaw, sx, sy = sx, sz = sx, pitch = 0, roll = 0) { wE.set(pitch, yaw, roll, 'YXZ'); wQ.setFromEuler(wE); return WM.compose(wP.set(x, y, z), wQ, wS.set(sx, sy, sz)); }
 
@@ -770,14 +794,14 @@ function flowDir(e, target) {
   if (!bi && !bj) return false;
   const dx = i + bi - HX + 0.5 - e.x, dz = j + bj - HZ + 0.5 - e.z, L = Math.hypot(dx, dz) || 1; FD[0] = dx / L; FD[1] = dz / L; return true;
 }
-const titleRoom = rosterMatchMode ? new THREE.Group() : buildPortraitRoom();
+const titleRoom = rosterMatchMode ? new THREE.Group() : buildTitleRoom();
 titleRoom.position.set(TX,0,TZ);
 scene.add(titleRoom);
 const shCanvas = document.createElement('canvas'); shCanvas.width = shCanvas.height = 64;
 { const c = shCanvas.getContext('2d'); const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.6, 'rgba(0,0,0,.65)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
 const shadowMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shCanvas), color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }), 1400);
 shadowMesh.frustumCulled = false; shadowMesh.count = 0; scene.add(shadowMesh);
-const podium = new THREE.Group(); { const a = new THREE.Mesh(GEO.cyl, toonOf(0xff8a7a)); a.scale.set(3.0, 0.14, 3.0); a.position.y = 0.07; const b = new THREE.Mesh(GEO.cyl, toonOf(0xfff3d0)); b.scale.set(2.5, 0.1, 2.5); b.position.y = 0.17; const o = new THREE.Mesh(GEO.cyl, outlineMat); o.scale.set(3.14, 0.2, 3.14); o.position.y = 0.06; podium.add(a, b, o); } podium.position.set(TX, 0, TZ - 1); podium.visible = false; scene.add(podium);
+const podium = buildTitlePodium(); podium.position.set(TX, 0, TZ - 1); podium.visible = false; scene.add(podium);
 let shN = 0; const SH_ROT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-HP_, 0, 0));
 function shadow(x, z, r) { if (shN >= 1400) return; shadowMesh.setMatrixAt(shN++, WM.compose(wP.set(x, 0.02, z), SH_ROT, wS.set(r * 2.2, r * 2.2, 1))); }
 
@@ -981,8 +1005,30 @@ function ripple(x, z, s = 1) {
 const NUMS = []; for (let k = 0; k < 60; k++) { const s = document.createElement('span'); s.style.opacity = 0; $('nums').appendChild(s); NUMS.push({ el: s, life: 0, x: 0, y: 0, z: 0 }); }
 let numI = 0;
 // 伤害数字：弹出来放大再回弹，往旁边抛一道弧线落下；暴击更大、会抖，伤害越高字越大
-const NUM_LIFE = 0.8;
-function dmgNum(x, z, v, cls = '', y = 1.3) { const n = NUMS[numI]; numI = (numI + 1) % NUMS.length; const flies = typeof v === 'number' && cls !== 'heal'; n.x = x + rnd(-0.3, 0.3); n.z = z; n.y = y; n.life = NUM_LIFE; n.vx = flies ? rnd(-2.4, 2.4) : 0; n.vy = flies ? rnd(5.5, 6.5) : 1.6; n.g = flies ? 13 : 0; n.big = typeof v === 'number' ? clamp(Math.log10(Math.max(1, v)) / 4, 0, 0.6) : 0; n.rot = cls === 'crit' ? rnd(-9, 9) : 0; n.el.textContent = typeof v === 'number' ? Math.round(v) : v; n.el.className = cls; }
+const NUM_LIFE = 0.8, heroScreen = new THREE.Vector3();
+// owner：同一只怪 0.35 秒内的小伤害合成一个数字；数字多的时候只留大的，不把主角盖住
+const NUM_MERGE = 0.35, NUM_CROWD = 16;
+function dmgNum(x, z, v, cls = '', y = 1.3, owner = null) {
+  const number = typeof v === 'number', flies = number && cls !== 'heal' && cls !== 'hurt';
+  if (owner && number) {
+    const same = NUMS.find((q) => q.life > 0 && q.owner === owner && q.cls === cls && realTime - q.born < NUM_MERGE);
+    if (same) {
+      same.sum += v; same.el.textContent = numText(same.sum, cls); same.pop = realTime;
+      same.big = clamp(Math.log10(Math.max(1, same.sum)) / 4, 0, 0.6);
+      return;
+    }
+    if ((cls === '' || cls === 'burn') && Math.random() < 0.75 && NUMS.reduce((n, q) => n + Number(q.life > 0), 0) >= NUM_CROWD) return;
+  }
+  const n = NUMS[numI]; numI = (numI + 1) % NUMS.length;
+  Object.assign(n, {
+    x: x + rnd(-0.3, 0.3), z, y, life: NUM_LIFE, owner, cls, sum: number ? v : 0, born: realTime, pop: realTime,
+    vx: flies ? rnd(-2.4, 2.4) : 0, vy: flies ? rnd(5.5, 6.5) : 1.6, g: flies ? 13 : 0,
+    big: number ? clamp(Math.log10(Math.max(1, v)) / 4, 0, 0.6) : 0, rot: cls === 'crit' ? rnd(-9, 9) : 0,
+  });
+  n.el.textContent = number ? numText(v, cls) : v;
+  n.el.className = cls;
+}
+function numText(v, cls) { return (cls === 'hurt' ? '-' : '') + Math.max(1, Math.round(v)); }
 /* ---------- 打击感：顿帧、受击停顿、击退、冲击线 ---------- */
 // 顿帧只在单人时停整个世界（联机由房主推进，停了会不同步）；同一段时间里只留最长的一次
 let hitStopT = 0, hitStopAt = -9, camPunch = 0; const camKick = { x: 0, z: 0 };
@@ -1013,6 +1059,7 @@ function spray(x, y, z, dx, dz, color, n, spd = 7) {
 }
 
 function healFeedback(target, amount) {
+  if (target === player) sfx('heal');
   dmgNum(target.x, target.z, '+' + amount, 'heal', 2.7);
   spark(target.x, 0.9, target.z, 0x55db91, 8, 1.6, 0.25, 0.45, -2);
 }
@@ -1058,9 +1105,9 @@ function pushOutProps(o, r) { pushOutWalls(o, r); clampFieldPosition(o, r); }
 /* ================= 游戏状态 ================= */
 const DIFFS = {
   // 2026-11-25 学生反馈太难：血量、伤害、出怪量、Boss 血量整体下调约两成。
-  easy:   { name: '简单', hp: 0.7,  dmg: 0.65, rate: 0.7,  boss: 24000, cd: 4.2, enrage: false, storm: false, revive: 2, elite: 90 },
-  normal: { name: '中等', hp: 0.82, dmg: 0.82, rate: 0.8,  boss: 38000, cd: 3.6, enrage: true,  storm: false, revive: 1, elite: 75 },
-  hard:   { name: '困难', hp: 1.15, dmg: 1.15, rate: 1.05, boss: 60000, cd: 3.0, enrage: true,  storm: true, revive: 1, elite: 60 },
+  easy:   { name: '简单', hp: 0.7,  dmg: 0.65, rate: 0.7,  boss: 24000, points: 1, cd: 4.2, enrage: false, storm: false, revive: 2, elite: 90 },
+  normal: { name: '中等', hp: 0.82, dmg: 0.82, rate: 0.8,  boss: 38000, points: 1.5, cd: 3.6, enrage: true,  storm: false, revive: 1, elite: 75 },
+  hard:   { name: '困难', hp: 1.0,  dmg: 1.0,  rate: 0.92, boss: 52000, points: 2, cd: 3.0, enrage: true,  storm: true, revive: 1, elite: 60 },
 };
 const MODES = {
   std:     { name: '标准' },
@@ -1080,7 +1127,7 @@ const cloudGame = !!expectedGameAccount;
 let cloudSave = null;
 const PRICE = { heroes: 150 }, FREE_SKILLS = ['mop', 'plane'];
 const DEF0 = { heroes: ['brawler', 'scholar', 'jock'], arts: ['vamp', 'mirror', 'plate', 'koi', 'retake', 'bell'], relics: ['dumbbell', 'wrist', 'mom', 'bucket', 'scope', 'lens', 'drink', 'band', 'milk', 'magnet', 'sticky', 'powder', 'starSticker'] };
-const meta = { pts: 0, heroes: [...DEF0.heroes], arts: [...DEF0.arts], relics: [...DEF0.relics], seen: [], ach: [], skins: [], ults: [], weapons: [], top: [], unread: [], clearedDifficulties: [], skinOn: {}, growth: {}, fragments: {}, itemLevels: {}, practiceTransfer: '', study: { freeDay: '' }, stat: { runs: 0, kills: 0, wins: 0, hardWin: 0, pulls: 0, pity: 0 } };
+const meta = { pts: 0, heroes: [...DEF0.heroes], arts: [...DEF0.arts], relics: [...DEF0.relics], seen: [], ach: [], skins: [], ults: [], weapons: [], top: [], unread: [], clearedDifficulties: [], skinOn: {}, growth: {}, fragments: {}, itemLevels: {}, practiceTransfer: '', study: { freeDay: '', runDay: '', runPoints: 0 }, stat: { runs: 0, kills: 0, wins: 0, hardWin: 0, pulls: 0, pity: 0 } };
 let legacyPreviewUnlocks = false;
 function loadMeta() {
   try {
@@ -1213,8 +1260,12 @@ function buyGrowth(id) {
 const skillOpen = (w) => FREE_SKILLS.includes(w) || meta.weapons.includes(w)
   || Object.keys(CLASSES).some((id) => CLASSES[id].start === w && isOpen(id));
 let settled = false;
+// 游戏积分要比做题慢：击倒只占小头，难度按倍率给，每天有上限。做题积分不受上限影响。
+const DAILY_RUN_POINTS = 200;
+const today = () => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const runPointsLeft = () => Math.max(0, DAILY_RUN_POINTS - (meta.study.runDay === today() ? meta.study.runPoints || 0 : 0));
 function runPoints(win) {
-  let base = Math.floor(player.kills / 25) + Math.floor(T / 30) + (win ? 45 : 0);
+  let base = (Math.floor(player.kills / 100) + Math.floor(T / 30) + (win ? 30 : 0)) * DF().points;
   let rate = 100 + growthBonus('points');
   for (const [id, count] of Object.entries(player.relics)) {
     const item = RELICS[id];
@@ -1226,10 +1277,12 @@ function runPoints(win) {
     if (win && item.pointsWin) base += item.pointsWin + itemExtraLevels('arts', id);
     if (item.pointsRate) rate += item.pointsRate + itemExtraLevels('arts', id);
   }
-  return Math.floor(base * rate / 100);
+  return Math.min(runPointsLeft(), Math.floor(base * rate / 100));
 }
+const runPointsNote = (points) => points < runPointsLeft() ? '' : `每天打游戏最多拿 ${DAILY_RUN_POINTS} 积分，做题不受这个限制。`;
 function settle(win) {
   if (settled) return 0; settled = true; const p = runPoints(win); meta.pts += p;
+  const day = today(); meta.study.runPoints = (meta.study.runDay === day ? meta.study.runPoints || 0 : 0) + p; meta.study.runDay = day;
   const st = meta.stat; st.runs++; st.kills += player.kills; if (win) { st.wins++; if (diffId === 'hard') st.hardWin++; }
   if (win && modeId === 'std' && !meta.clearedDifficulties.includes(diffId)) meta.clearedDifficulties.push(diffId);
   if (modeId === 'endless' && T > 30) { meta.top.push({ t: Math.floor(T), h: clsId, d: diffId }); meta.top.sort((a, b) => b.t - a.t); meta.top.length = Math.min(5, meta.top.length); }
@@ -1291,7 +1344,7 @@ function checkAch(inRun, final) {
   }
 }
 const achEl = document.createElement('div'); achEl.id = 'achT'; document.body.appendChild(achEl); const achQ = []; let achBusy = false;
-function achToast(a) { achQ.push(a); if (!achBusy) nextToast(); }
+function achToast(a) { gameAudio.play('achievement'); achQ.push(a); if (!achBusy) nextToast(); }
 function nextToast() { const a = achQ.shift(); if (!a) { achBusy = false; return; } achBusy = true; achEl.innerHTML = `${illustration('ach', a.id)}<div><b>成就达成：${a.n}</b><small>获得${achReward(a)}${a.note ? '，' + a.note : ''}</small></div>`; achEl.classList.add('on'); setTimeout(() => { achEl.classList.remove('on'); setTimeout(nextToast, 450); }, 2800); }
 /* ---------- 皮肤 + 抽卡才有的终极形态 ---------- */
 // 第二种终极形态：只能抽卡拿到。抽到后技能升到 Lv 10 时，原来的终极形态和它二选一
@@ -1350,7 +1403,7 @@ const drawableHeroes = Object.keys(CLASSES).filter((id) => !DEF0.heroes.includes
 let gachaPool = 'skills';
 const FRAGMENT_POOLS = { skills: WEAPONS, relics: RELICS, arts: ARTS };
 const FRAGMENT_LABEL = { skills: '武器', relics: '饰品', arts: '遗物' };
-const FRAGMENT_UNLOCK = 10, ITEM_MAX_LEVEL = 20, FRAGMENT_REFUND = 2;
+const FRAGMENT_UNLOCK = 10, SKILL_FRAGMENT_UNLOCK = 5, ITEM_MAX_LEVEL = 20, FRAGMENT_REFUND = 2;
 const RELIC_LEVEL_DAMAGE = 0.005, ART_LEVEL_HP = 1;
 const fragmentKey = (kind, id) => `${kind}:${id}`;
 const fragmentCount = (kind, id) => meta.fragments[fragmentKey(kind, id)] || 0;
@@ -1365,7 +1418,7 @@ const FRAGMENT_COSTS = [FRAGMENT_UNLOCK];
 for (let level = 1; level < ITEM_MAX_LEVEL; level++) {
   FRAGMENT_COSTS.push(Math.ceil(FRAGMENT_COSTS[level - 1] * 1.2));
 }
-const fragmentCost = (level) => FRAGMENT_COSTS[level];
+const fragmentCost = (kind, level) => kind === 'skills' ? SKILL_FRAGMENT_UNLOCK : FRAGMENT_COSTS[level];
 const fragmentComplete = (kind, level) => level >= (kind === 'skills' ? 1 : ITEM_MAX_LEVEL);
 const itemExtraLevels = (kind, id) => Math.max(0, itemLevel(kind, id) - 1);
 const relicLevelDamage = (id) => RELICS[id].pointsRate || RELICS[id].pointsFlat ? 0 : itemExtraLevels('relics', id) * RELIC_LEVEL_DAMAGE;
@@ -1377,8 +1430,8 @@ function grantFragments(kind, id, amount) {
   const count = fragmentCount(kind, id);
   let level = from;
   let remaining = count + amount;
-  while (!fragmentComplete(kind, level) && remaining >= fragmentCost(level)) {
-    remaining -= fragmentCost(level);
+  while (!fragmentComplete(kind, level) && remaining >= fragmentCost(kind, level)) {
+    remaining -= fragmentCost(kind, level);
     if (level === 0) meta[kind === 'skills' ? 'weapons' : kind].push(id);
     level++;
   }
@@ -1388,6 +1441,13 @@ function grantFragments(kind, id, amount) {
   meta.fragments[key] = complete ? 0 : remaining;
   return { kind, id, amount, from, level, remaining: meta.fragments[key], back, newItem: from === 0 && (count === 0 || level > 0) };
 }
+
+// 解锁武器从 10 枚碎片降到 5 枚，已经攒够的直接解锁
+function unlockSavedWeapons() {
+  for (const id of Object.keys(WEAPONS))
+    if (!skillOpen(id) && fragmentCount('skills', id) >= SKILL_FRAGMENT_UNLOCK) meta.pts += grantFragments('skills', id, 0).back;
+}
+if (!cloudGame) unlockSavedWeapons();
 
 const remainingGachaHeroes = () => drawableHeroes.filter((id) => !isOpen(id));
 const randomGachaItem = (items) => items[Math.floor(Math.random() * items.length)];
@@ -1496,7 +1556,7 @@ const A = (id) => !!player.arts[id];
 const W = (id) => player.weapons[id] || 0;
 // 单人中等难度每分钟刷怪血量，单位是万。第 8 格对应波内 7:00–8:00。
 const WAVE_HP_BUDGETS = [
-  [0.4, 0.9, 1.2, 1.8, 2.9, 4.5, 5.9, 9, 12.7, 17.2],
+  [0.3, 0.6, 1.0, 1.7, 2.7, 4.1, 5.9, 8.2, 11, 14.5],
   [9, 12, 15, 18, 21, 24, 27, 30, 34, 38],
   [30, 33, 36, 39, 42, 45, 48, 52, 56, 60],
 ];
@@ -1522,6 +1582,7 @@ function enemyHpScale() {
   return (base + (end - base) * clamp(waveElapsed() / BOSS_T, 0, 1)) * DF().hp * netHp();
 }
 const tDmg = () => 1 + T / 30 * 0.06 + Math.max(0, T - BOSS_T) / 60 * 0.05;
+const MAX_CONTACT_ENEMIES = 3;
 // 10 分钟时约 4.1（原 5.5），始终明显慢于玩家 5.7。
 const ENEMY_START_SPEED = 1.3, ENDLESS_WAVE_START_SPEED = 1.55, ENEMY_SPEED_PER_MINUTE = 0.28;
 // 场上所有怪都按同一波的起步速度和已用时间移动。
@@ -1581,7 +1642,7 @@ function hitEnemy(e, dmg, kx = 0, kz = 0, tag = '', opts = {}) {
     e.kz += kz * force;
   }
   if (state === 'play' && v > 0) gameAudio.play(crit ? 'crit' : 'hit');
-  if (Math.random() < 0.5 || crit) dmgNum(e.x, e.z, v, crit ? 'crit' : '', e.r * 2 + 0.6);
+  dmgNum(e.x, e.z, v, crit ? 'crit' : '', e.r * 2 + 0.6, e);
   if (crit && A('vamp')) restoreHealth(player, Math.min(player.maxHp * VAMP_HEAL_MAX_HP_RATE, v * VAMP_HEAL_RATE));
   if (xs) { if (xs.stun && e.type !== 'boss' && Math.random() < 0.15) { e.frz = Math.max(e.frz || 0, 0.8); spark(e.x, e.r * 2 + 0.5, e.z, 0xffe07a, 5, 2, 0.3, 0.5, 0); } if (xs.mark) e.stink = Math.max(e.stink || 0, 3); }
   if (els && els.length && !e.dead) applyElems(e, v, els, baseHit);
@@ -1748,13 +1809,14 @@ function hurtPlayer(v, source) {
   }
   if (wasStanding && player.hp <= 0) defeatSource = source || null;
   player.hit = 1; player.warn = 1; player.hurtAt = realTime; if (big > 0.5) hitStop(0.04 + big * 0.07, 0.25); kickCam(rnd(-1, 1), rnd(-1, 1), 0.15 + big * 0.25); if (state === 'play') gameAudio.play('hurt'); bump($('pcard'), 'hurt'); $('hurtFx').style.setProperty('--k', (0.5 + big * 0.5).toFixed(2)); bump($('hurtFx'), 'hit'); hurt = Math.min(1, hurt + 0.55 + big * 0.4); chroma = Math.max(chroma, 0.35 + big * 0.4); shake = Math.max(shake, 0.14 + big * 0.22);
-  dmgNum(player.x, player.z, '-' + Math.max(0.01, Number(v.toFixed(2))), 'hurt', 2.5); spark(player.x, 1, player.z, 0xff4a58, 10 + Math.round(big * 14), 6, 0.35, 0.4); ringFx(player.x, player.z, 1.3 + big, 0xff4a58, 0.25);
+  dmgNum(player.x, player.z, v, 'hurt', 3.4, player); spark(player.x, 1, player.z, 0xff4a58, 10 + Math.round(big * 14), 6, 0.35, 0.4); ringFx(player.x, player.z, 1.3 + big, 0xff4a58, 0.25);
   if (A('thorn')) { const cw = CW; CW = null; ringFx(player.x, player.z, 3, 0x6fd04a, 0.3); query(player.x, player.z, 3, (o, dx, dz) => { const L = Math.hypot(dx, dz) || 1; hitEnemy(o, v * 3, dx / L * 8, dz / L * 8, '', { noCrit: true, knockback: true }); }); CW = cw; }
   return true;
 }
 // 自爆闹钟：个头大、单个出现。靠近后鼓起来闪红 1.5 秒再炸，会炸到周围的怪，别的自爆闹钟被波及会连锁
 const BLAST_R = 3.8, FUSE = 1.5;
 function explodeAt(x, z) {
+  if (Math.hypot(x - player.x, z - player.z) < 18) sfx('boom');
   ringFx(x, z, BLAST_R, 0xff6a2a, 0.4); ringFx(x, z, BLAST_R * 0.55, 0xfff1a8, 0.28);
   spark(x, 0.8, z, 0xff8a3a, 70, 11, 0.5, 0.7); spark(x, 0.8, z, 0xfff1a8, 26, 7, 0.4, 0.45); burst(x, 0.5, z, 0x5a4a44, 26, 7, 0.45, 0.8, 6);
   ripple(x, z, 1.5); shake = Math.max(shake, 0.45); chroma = Math.max(chroma, 0.5); blot(x, z, 1.8, 'rgba(60,40,30,.28)', 5, 1.2);
@@ -1798,7 +1860,7 @@ function killEnemy(e, tag) {
     const heavy = e.giant || e.type === 'hourglass' || e.type === 'snail' ? 0.45 : 1, sp = rnd(6, 9) * heavy;
     corpses.push({ type: e.type, x: e.x, z: e.z, y: e.fly ? 1 : 0, vx: dx * sp, vz: dz * sp, vy: rnd(5, 7) * heavy, yaw: Math.atan2(player.x - e.x, player.z - e.z), spin: rnd(9, 14) * (Math.random() < 0.5 ? -1 : 1) * heavy, roll: rnd(-3, 3), size: e.size, seed: e.seed, t: 0, c: RIMC[e.type] ?? 0xffffff, fly: !!e.fly });
   }
-  if (state === 'play') gameAudio.play(e.giant || e.type === 'hourglass' ? 'bigKill' : 'kill');
+  if (state === 'play') gameAudio.play(e.type === 'boss' ? 'bossDown' : e.giant || e.type === 'hourglass' ? 'bigKill' : 'kill');
   if (e.giant || e.type === 'hourglass' || e.type === 'snail' || e.type === 'phone') { hitStop(0.08, 0.3); camPunch = Math.max(camPunch, 1); kickCam(e.x - player.x, e.z - player.z, 0.25); }
   const big = e.type === 'boss' ? 260 : e.type === 'hourglass' ? 70 : 14;
   burst(e.x, 0.6, e.z, RIMC[e.type], big, e.r * 6 + 3, e.r * 0.4 + 0.25, 0.8);
@@ -1900,7 +1962,7 @@ function spawn(type, x, z, forceGiant = false) {
   const e = { id: eid++, type, x, z, r: t.r, size: t.size, hp, maxHp: hp, dps: t.dps * DF().dmg * tDmg(), xp: t.xp, fly: t.fly, hit: 0, seed: Math.random(), slow: 0, kx: 0, kz: 0, cdA: rnd(1, 3), ringing: 0, dash: 0, dx: 0, dz: 0, ph: Math.random() * 6, moving: 1, spawn: 1, dead: false, sleep: 0, burn: 0, burnDps: 0, burnTick: 0, burnDamage: 0, stink: 0, fuse: 0, acid: 0, frz: 0, fb: 0, brittle: 0, warn: 0 };
   if (type === 'mole') { e.ms = 'walk'; e.mcd = rnd(0.8, 2); }
   if (giant) { e.giant = 1; e.size *= 2.4; e.r *= 2.4; e.dps *= 1.6; e.xp *= 6; }
-  if (type === 'boss') { e.hp = e.maxHp = DF().boss * (1 + bossCount * 0.7) * netHp(); e.kind = nextBossKind(); e.atk = 0; e.enraged = false; boss = e; if (state === 'play' && !meta.seen.includes(e.kind)) meta.seen.push(e.kind); }
+  if (type === 'boss') { sfx('bossArrive'); e.hp = e.maxHp = DF().boss * (1 + bossCount * 0.7) * netHp(); e.kind = nextBossKind(); e.atk = 0; e.enraged = false; boss = e; if (state === 'play' && !meta.seen.includes(e.kind)) meta.seen.push(e.kind); }
   if (type === 'bossMissile') { e.hp = e.maxHp = t.hp * DF().hp; e.spawn = 0; e.life = 6; }
   enemies.push(e); return e;
 }
@@ -1972,19 +2034,21 @@ function slash(range, dmg, full, yaw = player.yaw) {
   shake = Math.max(shake, 0.1); ripple(player.x, player.z, 0.35);
 }
 // 拖把的水渍：留在地上，踩进去的怪减速并持续掉血
-const WET_TICK_INTERVAL = 0.4;
+const WET_TICK_INTERVAL = 0.4, MOP_EVO_DMG = 2.5;
 let nextWetTickAt = 0;
 function addWet(x, z, s, evo) {
   const X = player.sp.mop || {}, life = 4 + R('bucket') + (X.deep ? 3 : 0);
   if (wet.length >= 64) wet.shift();
-  wet.push({ x, z, life, max: life, dmg: s.dmg * 0.12 * (evo ? 2.5 : 1), r: (evo ? 1.7 : 1.2) * (X.deep ? 1.35 : 1), rot: rnd(0, TAU) });
+  wet.push({ x, z, life, max: life, dmg: s.dmg * 0.12 * (evo ? MOP_EVO_DMG : 1), r: (evo ? 1.7 : 1.2) * (X.deep ? 1.35 : 1), rot: rnd(0, TAU) });
 }
-// 拖把：朝前方 110° 拖一下，留下水渍
+// 拖把：朝最近的怪拖一下 110°，留下水渍；身边没有怪时朝前拖
 function mopSwipe(s, evo) {
-  const range = s.range * area('melee'), yaw = player.yaw;
+  const range = s.range * area('melee') * (evo ? 1.3 : 1), dmg = s.dmg * (evo ? MOP_EVO_DMG : 1);
+  const target = nearest(player.x, player.z, range + 1);
+  const yaw = target ? Math.atan2(target.x - player.x, target.z - player.z) : player.yaw;
   query(player.x, player.z, range, (o, dx, dz) => {
     const L = Math.hypot(dx, dz) || 1; let da = Math.atan2(dx, dz) - yaw; da = Math.atan2(Math.sin(da), Math.cos(da));
-    if (Math.abs(da) > 0.96) return; hitEnemy(o, s.dmg, Math.sin(yaw) * 9, Math.cos(yaw) * 9, 'melee'); o.slow = 1.5;
+    if (Math.abs(da) > 0.96) return; hitEnemy(o, dmg, Math.sin(yaw) * 9, Math.cos(yaw) * 9, 'melee'); o.slow = 1.5;
   });
   for (let k = -2; k <= 2; k++) {
     const a = yaw + k * 0.4, r = range * 0.65, x = player.x + Math.sin(a) * r, z = player.z + Math.cos(a) * r;
@@ -1996,11 +2060,19 @@ function mopSwipe(s, evo) {
   if (task && task.type === 'mop') for (const d of task.dirt) if (d.on && Math.hypot(d.x - player.x, d.z - player.z) < range) cleanDirt(d);
   player.spinT = 0.35; shake = Math.max(shake, 0.06);
 }
+const sfx = (name, pitch) => { if (state === 'play' || state === 'dying') gameAudio.play(name, pitch); };
+// 连着捡经验时音调一路往上爬，停一下就从头开始
+const GEM_SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+let gemStreak = 0, gemAt = -9;
+function gemSound(value) {
+  gemStreak = realTime - gemAt > 0.7 ? 0 : gemStreak + 0.34; gemAt = realTime;
+  sfx('gem', 2 ** ((GEM_SCALE[Math.min(GEM_SCALE.length - 1, Math.floor(gemStreak))] - (value > 5 ? 5 : 0)) / 12));
+}
 function fire(dt) {
   const h = hand(), extraRanged = R('scratch'), rangedPierce = R('sharpener');
   for (const id in player.weapons) {
     CW = id; const s = ws(id), tag = WEAPONS[id].tag, evo = player.evo[id];
-    if (id === 'spin') continue;
+    if (id === 'spin') { if (nearest(player.x, player.z, s.rad + 1.2)) sfx('spin'); continue; }
     if (id === 'sock') { sockTick(dt, s, evo); continue; }
     if (id === 'mop' && SPX('mop', 'trail') && player.moving > 0.3) { mopTrail -= dt; if (mopTrail <= 0) { mopTrail = 0.3; addWet(player.x, player.z, s, evo); } }
     cds[id] = (cds[id] ?? 0.3) - dt; if (cds[id] > 0) continue;
@@ -2011,14 +2083,15 @@ function fire(dt) {
     if (id === 'sweep') {
       const range = s.range * area('melee') * (evo ? 1.5 : 1);
       const tg = nearest(player.x, player.z, range + 1.5); if (!tg) { cds[id] = 0.1; sweepAgain = 0; continue; }
-      const second = sweepAgain === 1; sweepAgain = SPX('sweep', 'again') && !second ? 1 : 0;
+      sfx('sweep'); const second = sweepAgain === 1; sweepAgain = SPX('sweep', 'again') && !second ? 1 : 0;
       slash(range, s.dmg * (evo ? 0.8 : 1), !!evo, Math.atan2(tg.x - player.x, tg.z - player.z)); if (player.alt.sweep && !second) quake(Math.atan2(tg.x - player.x, tg.z - player.z), s.dmg); if (sweepAgain) cds[id] = Math.min(cds[id], 0.24);
     } else if (id === 'mop') {
       if (!nearest(player.x, player.z, s.range + 1) && !(task && task.type === 'mop')) { cds[id] = 0.1; continue; }
-      mopSwipe(s, evo);
+      sfx('mop'); mopSwipe(s, evo);
     } else if (id === 'pencil') {
       const used = new Set(), n = s.n + extraRanged;
       for (let k = 0; k < n; k++) { const e = nearest(h.x, h.z, 14, used) || nearest(h.x, h.z, 14); if (!e) { cds[id] = 0.15; break; } used.add(e); shoot('pencilP', h.x, h.y, h.z, Math.atan2(e.x - h.x, e.z - h.z), 18, 1.1, s.dmg, 'ranged', { pierce: s.pierce + rangedPierce + (player.alt.pencil ? 3 : 0) }); }
+      if (used.size) sfx('pencil');
       if (used.size && clsId === 'scholar') {
         const target = used.values().next().value;
         player.scholarShotAt = realTime;
@@ -2029,31 +2102,31 @@ function fire(dt) {
       if (evo) for (let k = 0; k < 10; k++) shoot('pencilP', player.x, 0.85, player.z, k / 10 * TAU + realTime, 16, 0.9, s.dmg * 0.7, 'ranged', { pierce: 1 + rangedPierce });
     } else if (id === 'slipper') {
       const e = nearest(h.x, h.z, 12); if (!e) { cds[id] = 0.15; continue; }
-      const n = s.n + extraRanged, yaw0 = Math.atan2(e.x - h.x, e.z - h.z);
+      sfx('slipper'); const n = s.n + extraRanged, yaw0 = Math.atan2(e.x - h.x, e.z - h.z);
       for (let k = 0; k < n; k++) { const yaw = yaw0 + (k - (n - 1) / 2) * 0.35; slippers.push({ x: h.x, z: h.z, vx: Math.sin(yaw) * 17, vz: Math.cos(yaw) * 17, t: 0, out: true, dmg: s.dmg, hit: new Set(), spinA: 0, evo, small: false }); }
     } else if (id === 'stapler') {
-      if (player.alt.stapler) { const e = nearest(h.x, h.z, 18); if (!e) { cds[id] = 0.1; continue; } const yaw = Math.atan2(e.x - h.x, e.z - h.z); shoot('staple', h.x, h.y, h.z, yaw, 32, 1.0, s.dmg * 2.6 * (s.n + R('dual')), 'gun', { sc: 3.2, r: 0.7, pierce: 99 }); cds[id] *= 2.4; shake = Math.max(shake, 0.18); spark(h.x + Math.sin(yaw) * 0.5, h.y, h.z + Math.cos(yaw) * 0.5, 0xffe9a0, 14, 4, 0.3, 0.2, 0); continue; }
+      if (player.alt.stapler) { const e = nearest(h.x, h.z, 18); if (!e) { cds[id] = 0.1; continue; } sfx('staplerHeavy'); const yaw = Math.atan2(e.x - h.x, e.z - h.z); shoot('staple', h.x, h.y, h.z, yaw, 32, 1.0, s.dmg * 2.6 * (s.n + R('dual')), 'gun', { sc: 3.2, r: 0.7, pierce: 99 }); cds[id] *= 2.4; shake = Math.max(shake, 0.18); spark(h.x + Math.sin(yaw) * 0.5, h.y, h.z + Math.cos(yaw) * 0.5, 0xffe9a0, 14, 4, 0.3, 0.2, 0); continue; }
       const e = nearest(h.x, h.z, 13);
-      const n = s.n + R('dual');
+      const n = s.n + R('dual'); if (e || evo) sfx('stapler');
       if (e) { const yaw = Math.atan2(e.x - h.x, e.z - h.z); for (let k = 0; k < n; k++) { const big = SPX('stapler', 'heavy') && ++stapleN % 8 === 0; shoot('staple', h.x, h.y, h.z, yaw + (k - (n - 1) / 2) * 0.12 + rnd(-0.06, 0.06), 24, 0.7, s.dmg * (big ? 4 : 1), 'gun', big ? { sc: 2.4, r: 0.5 } : {}); } spark(h.x + Math.sin(yaw) * 0.4, h.y, h.z + Math.cos(yaw) * 0.4, 0xffe9a0, 5, 3, 0.3, 0.14, 0); hitStar(h.x + Math.sin(yaw) * 0.7, h.z + Math.cos(yaw) * 0.7, EC('stapler') ?? 0xffe9a0, 1.2, h.y); }
       if (evo) for (let k = 0; k < 4; k++) shoot('staple', player.x, 0.85, player.z, realTime * 3 + k * HP_, 22, 0.8, s.dmg, 'gun');
       if (!e && !evo) cds[id] = 0.1;
     } else if (id === 'shotgun') {
       const e = nearest(h.x, h.z, 9); if (!e) { cds[id] = 0.15; continue; }
-      const yaw = Math.atan2(e.x - h.x, e.z - h.z);
+      sfx('shotgun'); const yaw = Math.atan2(e.x - h.x, e.z - h.z);
       if (player.alt.shotgun) { const m = s.n * 3; for (let k = 0; k < m; k++) shoot('eraser', h.x, h.y, h.z, yaw + k / m * TAU, rnd(13, 16), 0.5, s.dmg, 'gun', { tint: new THREE.Color([0xff8fb1, 0x8fd3ff, 0xffffff][k % 3]), spin: rnd(5, 12) }); ringFx(player.x, player.z, 3, 0xff8fb1, 0.3); continue; }
       for (let k = 0; k < s.n; k++) shoot('eraser', h.x, h.y, h.z, yaw + (k / (s.n - 1) - 0.5) * 0.9 + rnd(-0.05, 0.05), rnd(14, 18), 0.42, s.dmg, 'gun', { tint: new THREE.Color([0xff8fb1, 0x8fd3ff, 0xffffff][k % 3]), spin: rnd(5, 12), boom: !!evo });
       if (SPX('shotgun', 'back')) for (let k = 0; k < s.n; k++) shoot('eraser', h.x, h.y, h.z, yaw + PI + (k / (s.n - 1) - 0.5) * 0.9 + rnd(-0.05, 0.05), rnd(14, 18), 0.42, s.dmg, 'gun', { tint: new THREE.Color([0xff8fb1, 0x8fd3ff, 0xffffff][k % 3]), spin: rnd(5, 12), boom: !!evo });
       shake = Math.max(shake, 0.1); spark(h.x, h.y, h.z, 0xffffff, 8, 4, 0.3, 0.15, 0); { const mx = h.x + Math.sin(yaw) * 0.9, mz = h.z + Math.cos(yaw) * 0.9, c = EC('shotgun') ?? 0xffd0e0; hitStar(mx, mz, c, 2.4, h.y); hitStar(mx, mz, 0xffffff, 1.3, h.y + 0.02); ringFx(mx, mz, 1.5, c, 0.18, 0.8); for (let k = -1; k <= 1; k++) spark(h.x + Math.sin(yaw + k * 0.35) * 1.4, h.y, h.z + Math.cos(yaw + k * 0.35) * 1.4, c, 4, 4, 0.36, 0.22, 0); }
     } else if (id === 'plane') {
-      const n = s.n + extraRanged + (evo ? 3 : 0);
+      sfx('plane'); const n = s.n + extraRanged + (evo ? 3 : 0);
       for (let k = 0; k < n; k++) planes.push({ x: h.x, y: 1.2, z: h.z, yaw: player.yaw + (k - (n - 1) / 2) * 0.5, sp: 9, life: (evo ? 5 : 3) * (SPX('plane', 'life') ? 1.7 : 1), dmg: s.dmg, target: null, pierce: (evo ? 4 : 0) + (SPX('plane', 'loop') ? 2 : 0), hit: new Set() });
     } else if (id === 'bolt') {
       let cur = nearest(h.x, h.z, SPX('bolt', 'far') ? 16 : 10); if (!cur) { cds[id] = 0.2; continue; }
-      if (player.alt.bolt) thunder(s); else chain({ x: h.x, y: 1.1, z: h.z }, cur, evo ? 14 + quantityRank('bolt') : s.n + R('ink'), s.dmg, evo);
+      sfx('bolt'); if (player.alt.bolt) thunder(s); else chain({ x: h.x, y: 1.1, z: h.z }, cur, evo ? 14 + quantityRank('bolt') : s.n + R('ink'), s.dmg, evo);
     } else if (id === 'coffee') {
       const tg = nearest(player.x, player.z, 9); if (!tg) { cds[id] = 0.3; continue; }
-      cups.push({ x0: h.x, z0: h.z, x: tg.x, z: tg.z, t: 0, rad: s.rad * area('magic') * (evo ? 1.35 : 1), dmg: s.dmg, evo });
+      sfx('coffee'); cups.push({ x0: h.x, z0: h.z, x: tg.x, z: tg.z, t: 0, rad: s.rad * area('magic') * (evo ? 1.35 : 1), dmg: s.dmg, evo });
       if (player.alt.coffee) { const used = new Set([tg]); for (let k = 0; k < 2; k++) { const t2 = nearest(player.x, player.z, 11, used); if (!t2) break; used.add(t2); cups.push({ x0: h.x, z0: h.z, x: t2.x, z: t2.z, t: -0.15 * (k + 1), rad: s.rad * area('magic'), dmg: s.dmg, evo }); } }
       if (s.n > 0) {
         const used = new Set([tg]);
@@ -2064,18 +2137,18 @@ function fire(dt) {
         }
       }
     } else if (id === 'rollcall') {
-      const n = evo ? 5 + quantityRank(id) : s.n; if (!rollCall(n, s.dmg, evo)) cds[id] = 0.3;
+      const n = evo ? 5 + quantityRank(id) : s.n; if (rollCall(n, s.dmg, evo)) sfx('rollcall'); else cds[id] = 0.3;
     } else if (id === 'minion') {
       const n = Math.min(30 - minions.length, (s.n + R('poster')) * (evo ? 2 : 1));
       for (let k = 0; k < n; k++) addMinion(s.dur);
-      if (n > 0) ripple(player.x, player.z, 0.5);
+      if (n > 0) { sfx('minion'); ripple(player.x, player.z, 0.5); }
     } else if (id === 'lamp') {
-      const n = Math.min(8 - lamps.length, s.n);
+      const n = Math.min(8 - lamps.length, s.n + R('poster')); if (n > 0) sfx('lamp');
       for (let k = 0; k < n; k++) { const a = rnd(0, TAU); const L = { x: clamp(player.x + Math.cos(a) * 2, -HX + 0.6, HX - 0.6), z: clamp(player.z + Math.sin(a) * 2, -HZ + 0.6, HZ - 0.6), life: s.dur, cd: 0.5, aim: 0, seed: Math.random(), drop: 1, planeCd: 1 }; lamps.push(L); ringFx(L.x, L.z, 1.4, EC('lamp') ?? 0xfff6c8, 0.3); hitStar(L.x, L.z, EC('lamp') ?? 0xfff6c8, 2, 0.8); dust(L.x, L.z, 14); ripple(L.x, L.z, 0.4); if (SPX('lamp', 'flash')) { ringFx(L.x, L.z, 3.6, 0xffffff, 0.35); spark(L.x, 1.2, L.z, 0xfff6c8, 30, 8, 0.4, 0.4); query(L.x, L.z, 3.6, (o) => { if (o.type !== 'boss') o.frz = Math.max(o.frz || 0, 1.5); }); } }
     } else if (id === 'duck') {
       const n = Math.min(12 - ducks.length, (s.n + R('poster')) * (evo ? 3 : 1));
       for (let k = 0; k < n; k++) { const a = rnd(0, TAU), r = rnd(2, 4); ducks.push({ x: clamp(player.x + Math.cos(a) * r, -HX + 0.6, HX - 0.6), z: clamp(player.z + Math.sin(a) * r, -HZ + 0.6, HZ - 0.6), life: s.dur, max: s.dur, dmg: s.dmg, evo, ph: rnd(0, 6), seed: Math.random(), moving: 1, hit: 0, drop: 1 }); }
-      if (n > 0) dmgNum(player.x, player.z, '嘎！', 'tag', 2.4);
+      if (n > 0) { sfx('duck'); dmgNum(player.x, player.z, '嘎！', 'tag', 2.4); }
     }
   }
 }
@@ -2129,7 +2202,7 @@ function sockTick(dt, s, evo) {
       enemy.sockSlow = 1;
     });
   }
-  cds.sock = (cds.sock ?? 0) - dt; if (cds.sock > 0) return; cds.sock = s.cd * cdMul('magic');
+  cds.sock = (cds.sock ?? 0) - dt; if (cds.sock > 0) return; cds.sock = s.cd * cdMul('magic'); if (nearest(player.x, player.z, rad)) sfx('sock');
   const X = player.sp.sock || {};
   query(player.x, player.z, rad, (e, dx, dz) => { e.slow = X.linger ? 2 : 0.6; if (evo) e.stink = 1.0; hitEnemy(e, s.dmg * (1 + 0.1 * R('laundry')) * (X.close ? 1 + 1.5 * Math.max(0, 1 - Math.hypot(dx, dz) / rad) : 1), 0, 0, 'magic', { noCrit: true }); });
   if (X.pulse) { sockPulse -= cds.sock; if (sockPulse <= 0) { sockPulse = 3; ringFx(player.x, player.z, rad * 2, EC('sock') ?? 0xa8e04a, 0.45); burst(player.x, 0.5, player.z, EC('sock') ?? 0x9ad04a, 40, rad * 4, 0.5, 0.6, -1); query(player.x, player.z, rad * 2, (e, dx, dz) => { const L = Math.hypot(dx, dz) || 1; hitEnemy(e, s.dmg * 4, dx / L * 5, dz / L * 5, 'magic', { knockback: true }); }); } }
@@ -2151,8 +2224,10 @@ function addMinion(life, x, z) {
   const m = { x: x ?? player.x + Math.cos(a) * 1.5, z: z ?? player.z + Math.sin(a) * 1.5, yaw: 0, ph: 0, moving: 1, seed: Math.random(), atk: 0, shootCd: rnd(0, 1), swing: 0, tint: new THREE.Color(TINTS[minions.length % 6]), temp: life, max: life };
   minions.push(m); spark(m.x, 0.5, m.z, TINTS[minions.length % 6], 14, 4, 0.35, 0.5); ringFx(m.x, m.z, 1.1, TINTS[minions.length % 6], 0.3, 0.9); hitStar(m.x, m.z, TINTS[minions.length % 6], 1.6, 0.6);
 }
+const SUMMON_EVO_DMG = 2.5;
 function updateSummons(dt) {
   const ms = player.weapons.minion ? ws('minion') : WBASE.minion;
+  const minionDmg = ms.dmg * (player.evo.minion ? SUMMON_EVO_DMG : 1);
   CW = 'minion';
   for (const m of minions) {
     if (Math.random() < dt * (EC('minion') != null ? 9 : 5)) puff('minion', m.x, 0.7, m.z, 1, 0.5, 0.3, 0.4);
@@ -2165,13 +2240,13 @@ function updateSummons(dt) {
     m.atk -= dt; m.swing = Math.max(0, m.swing - dt * 4);
     if (tgt && d <= reach + 0.2 && m.atk <= 0) {
       m.atk = ms.atk * cdMul('summon') * (SPX('minion', 'fast') ? 0.75 : 1); m.swing = 1;
-      hitEnemy(tgt, ms.dmg, 0, 0, 'summon');
+      hitEnemy(tgt, minionDmg, 0, 0, 'summon');
       spark(tgt.x, 0.6, tgt.z, 0xffe14d, 4, 3, 0.25, 0.25);
     }
     if (player.duos.binder) { m.shootCd -= dt; const e = tgt && d < 7 ? tgt : null; if (e && m.shootCd <= 0) { m.shootCd = 1; shoot('staple', m.x, 0.6, m.z, Math.atan2(e.x - m.x, e.z - m.z), 20, 0.5, 4 + 2 * W('stapler'), 'gun'); } }
     pushOutProps(m, 0.3);
   }
-  minions = minions.filter((m) => { if (m.temp <= 0) { spark(m.x, 0.5, m.z, 0xffe14d, 8, 3, 0.3, 0.3); if (SPX('minion', 'burst')) boom(m.x, m.z, 1.9, ms.dmg * 2.5, 'summon', EC('minion') ?? 0xffe14d, true); return false; } return true; });
+  minions = minions.filter((m) => { if (m.temp <= 0) { spark(m.x, 0.5, m.z, 0xffe14d, 8, 3, 0.3, 0.3); if (SPX('minion', 'burst')) boom(m.x, m.z, 1.9, minionDmg * 2.5, 'summon', EC('minion') ?? 0xffe14d, true); return false; } return true; });
   const ls = player.weapons.lamp ? ws('lamp') : WBASE.lamp;
   CW = 'lamp';
   for (const L of lamps) {
@@ -2179,11 +2254,11 @@ function updateSummons(dt) {
     L.life -= dt; L.drop = Math.max(0, L.drop - dt * 3); L.cd -= dt; L.planeCd -= dt;
     const e = nearest(L.x, L.z, SPX('lamp', 'far') ? 16.5 : 11); if (e) L.aim = Math.atan2(e.x - L.x, e.z - L.z);
     if (e && L.cd <= 0) {
-      L.cd = ls.atk * cdMul('summon');
+      L.cd = ls.atk * cdMul('summon'); sfx('lampShot');
       const ox = L.x + Math.sin(L.aim) * 0.35, oz = L.z + Math.cos(L.aim) * 0.35;
       if (player.evo.lamp) {
         const len = 14, ex = ox + Math.sin(L.aim) * len, ez = oz + Math.cos(L.aim) * len;
-        for (const o of enemies) { if (o.dead) continue; const t = clamp(((o.x - ox) * (ex - ox) + (o.z - oz) * (ez - oz)) / (len * len), 0, 1); const px = ox + (ex - ox) * t, pz = oz + (ez - oz) * t; if (Math.hypot(o.x - px, o.z - pz) < o.r + 0.3) hitEnemy(o, ls.dmg, 0, 0, 'summon'); }
+        for (const o of enemies) { if (o.dead) continue; const t = clamp(((o.x - ox) * (ex - ox) + (o.z - oz) * (ez - oz)) / (len * len), 0, 1); const px = ox + (ex - ox) * t, pz = oz + (ez - oz) * t; if (Math.hypot(o.x - px, o.z - pz) < o.r + 0.3) hitEnemy(o, ls.dmg * SUMMON_EVO_DMG, 0, 0, 'summon'); }
         zap([{ x: ox, y: 0.9, z: oz }, { x: ex, y: 0.5, z: ez }], EC('lamp') ?? 0xfff1a8, 0.14, 0, EC('lamp') != null ? 4 : 1);
       } else { hitEnemy(e, ls.dmg, 0, 0, 'summon'); zap([{ x: ox, y: 0.9, z: oz }, { x: e.x, y: 0.6, z: e.z }], EC('lamp') ?? 0xfff1a8, 0.12, 0, EC('lamp') != null ? 4 : 1); }
       spark(e.x, 0.6, e.z, 0xfff1a8, 5, 3, 0.3, 0.25);
@@ -2196,7 +2271,7 @@ function updateSummons(dt) {
     dk.life -= dt; dk.ph += dt * 7; dk.drop = Math.max(0, dk.drop - dt * 3);
     if (Math.random() < dt * 0.9) dmgNum(dk.x, dk.z, '嘎', 'tag', 1.3); if (Math.random() < dt * 8) puff('duck', dk.x + rnd(-0.4, 0.4), 0.9, dk.z + rnd(-0.4, 0.4), 1, 0.8, 0.3, 0.5);
     if (dk.life <= 0) {
-      const rad = (dk.evo ? 5 : 2.6) * (SPX('duck', 'big') ? 1.3 : 1); ringFx(dk.x, dk.z, rad, EC('duck') ?? 0xffd23f, 0.35); elemBurst('duck', dk.x, dk.z, rad); ripple(dk.x, dk.z, 0.9);
+      const rad = (dk.evo ? 5 : 2.6) * (SPX('duck', 'big') ? 1.3 : 1); sfx('duckPop'); ringFx(dk.x, dk.z, rad, EC('duck') ?? 0xffd23f, 0.35); elemBurst('duck', dk.x, dk.z, rad); ripple(dk.x, dk.z, 0.9);
       for (const c of [0xff6fa8, 0x8fd3ff, 0xffd23f, 0x8ee39a]) spark(dk.x, 0.8, dk.z, ecRand('duck') ?? c, 10, 7, 0.35, 0.7, 5);
       query(dk.x, dk.z, rad, (o) => hitEnemy(o, dk.dmg, 0, 0, 'summon'));
       if (player.duos.quack && player.weapons.rollcall) rollCall(1, ws('rollcall').dmg, false);
@@ -2347,6 +2422,7 @@ function startTask(force) {
 }
 function cleanDirt(d) { d.on = false; task.prog++; spark(d.x, 0.3, d.z, 0xffffff, 10, 3.5, 0.32, 0.45); burst(d.x, 0.2, d.z, 0x8fe6ff, 4, 2, 0.3, 0.5, 2); }
 function endTask(ok) {
+  sfx(ok ? 'taskDone' : 'taskFail');
   const el = $('task'); el.classList.add(ok ? 'done' : 'fail'); el.insertAdjacentHTML('beforeend', `<span class="stamp">${ok ? '完成' : '超时'}</span>`); taskHudT = 1.6; $('tmark').hidden = true;
   if (NET && NET.on && NET.host) NET.TE = [task.id, ok ? 1 : 0];
   if (ok) { run.tasks++; if (!netGuest()) chests.push({ x: task.x, z: task.z, sp: 1 }); for (let k = 0; k < 6; k++) { const gid = NET && NET.on ? `t${task.id}.${k}` : undefined; if (!gid || !NET.gotG.has(gid)) gems.push({ x: task.x + rnd(-1, 1), z: task.z + rnd(-1, 1), v: 3 + Math.floor(T / 90), sz: 1, pull: false, s: 0, ph: Math.random() * 6, gid }); } banner('任务完成', '走过去开宝箱，选一个技能的特殊升级'); spark(task.x, 1, task.z, 0xffd23f, 70, 8, 0.4, 0.9); ringFx(task.x, task.z, task.rad * 1.5, 0xffe07a, 0.5); ripple(task.x, task.z, 1.4); nextTask = T + 70; }
@@ -2484,9 +2560,11 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') pause(); else if (state === 'paused') resume(); }
-  if (state === 'title' && titleStep === 'prep' && ov.hidden && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) pickHero(selIdx + (e.code === 'ArrowRight' ? 1 : 4));
+  if (state === 'title' && titleStep === 'prep' && ov.hidden && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) pickHero(selIdx + (e.code === 'ArrowRight' ? 1 : CLS_IDS.length - 1));
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
+// 切到别的窗口时收不到 keyup，先全部松开，免得回来后一直往一边跑
+addEventListener('blur', () => { for (const code in keys) keys[code] = false; });
 let joy = null; const joyEl = $('joy'), knob = joyEl.firstElementChild; const cv = renderer.domElement;
 cv.addEventListener('pointerdown', (e) => { if (state !== 'play') return; joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; joyEl.style.left = e.clientX + 'px'; joyEl.style.top = e.clientY + 'px'; joyEl.hidden = false; knob.style.transform = ''; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', (e) => { if (!joy || e.pointerId !== joy.id) return; let dx = e.clientX - joy.x0, dy = e.clientY - joy.y0; const L = Math.hypot(dx, dy), M = 42; if (L > M) { dx = dx / L * M; dy = dy / L * M; } joy.dx = dx / M; joy.dy = dy / M; knob.style.transform = `translate(${dx}px, ${dy}px)`; });
@@ -2906,7 +2984,7 @@ function fragmentProgress(kind, id) {
   const next = level ? `升到 Lv ${level + 1}` : '解锁';
   const bonus = itemLevelBonus(kind, id);
   return `<div class="fragment-progress">${kind !== 'skills' && level ? `<b>Lv ${level} / ${ITEM_MAX_LEVEL}</b>` : ''}
-    ${complete ? `<span>${kind === 'skills' ? '已解锁' : '已满级'} · 再抽到返 ${FRAGMENT_REFUND} 积分 / 碎片</span>` : `<span>${next} · ${count} / ${fragmentCost(level)} 碎片</span><progress aria-label="${next}所需碎片" value="${count}" max="${fragmentCost(level)}"></progress>`}
+    ${complete ? `<span>${kind === 'skills' ? '已解锁' : '已满级'} · 再抽到返 ${FRAGMENT_REFUND} 积分 / 碎片</span>` : `<span>${next} · ${count} / ${fragmentCost(kind, level)} 碎片</span><progress aria-label="${next}所需碎片" value="${count}" max="${fragmentCost(kind, level)}"></progress>`}
     ${bonus ? `<small>局内${bonus}</small>` : ''}</div>`;
 }
 function codexItems(tab, drawPool) {
@@ -2937,7 +3015,7 @@ function codexItems(tab, drawPool) {
     const altDesc = alt && (altOwned(id)
       ? `<b>第二种终极形态「${alt.name}」</b>：${alt.desc}。Lv 10 时二选一。`
       : `第二种终极形态「${alt.name}」可通过大鹅抽卡解锁。`);
-    return { ...item, desc: `${TAGS[weapon.tag].name}。${weapon.desc}。每升一级：${SKILL_GAIN_LABELS[LVUP[id]]} +${SKILL_UPGRADE_AMOUNTS[LVUP[id]].join('%／+')}%。Lv 4 和 Lv 8 各注入一次元素，Lv 10 变成终极形态「${weapon.evo.name}」：${weapon.evo.desc}。${altDesc || ''}特殊升级（完成地图任务开宝箱拿）：${SP[id].map((x) => x[1]).join('、')}。` };
+    return { ...item, desc: `${TAGS[weapon.tag].name}。${weapon.desc}。每升一级：${SKILL_GAIN_LABELS[LVUP[id]]} +${skillUpgradeAmounts(id).join('%／+')}%。Lv 4 和 Lv 8 各注入一次元素，Lv 10 变成终极形态「${weapon.evo.name}」：${weapon.evo.desc}。${altDesc || ''}特殊升级（完成地图任务开宝箱拿）：${SP[id].map((x) => x[1]).join('、')}。` };
   });
   if (tab === 'arts' || tab === 'relics') return Object.entries(FRAGMENT_POOLS[tab]).map(([id, item]) => {
     const level = itemLevel(tab, id);
@@ -3159,8 +3237,8 @@ function showHow() {
   show(`<h2>怎么玩</h2><div class="how">
     ${row('#4aa8ff', 'move', '只管走位', '键盘 WASD，手机按住拖动。武器会自己打')}
     ${row('#ff6b6b', 'sweep', '升级三选一', '4、8、12 级各拿一个新技能；技能每级只加一样，4 级和 8 级注入元素，10 级变终极形态；完成地图任务能拿特殊升级')}
-    ${row('#3fc98a', 'flag', '每 30 秒一个新事件', '新怪物、小任务、地图遗物轮着来，10:00 大魔王出场')}
-    ${row('#a98bff', 'move', '四个教室一条走廊', '从走廊的门进出教室，怪也得走门。四个教室最外面的角落会一直出怪')}
+    ${row('#3fc98a', 'flag', '每 30 秒一个新事件', '新怪物、小任务、地图遗物轮着来，10:00 Boss 出场')}
+    ${row('#a98bff', 'move', '四个教室一条走廊', '从走廊的门进出教室，怪也得走门。地图上的八个传送门会轮流出怪')}
     ${row('#ffab2e', 'charm', '去找遗物', '金色光柱下面有遗物，三选一，效果很强')}
     ${row('#ffaa1e', 'crown', '成就和抽卡', '大鹅抽卡有技能升级、人物和皮肤三个奖池。集齐碎片会自动解锁武器、饰品或遗物，饰品和遗物还能继续升级。')}
     ${row('#ffab2e', 'flag', '解锁难度和模式', '标准模式通关简单后开放中等，通关中等后开放困难，通关困难后开放无尽模式。')}
@@ -3189,7 +3267,7 @@ function renderPrep(fresh) {
     <h3>皮肤</h3>
     <div class="skins"><button class="sk ${on ? '' : 'on'}" data-sk="">${ico(t.c, cls.start)}默认</button>${mySk.map((k) => { const own = meta.skins.includes(k); return `<button class="sk ${on === k ? 'on' : ''} ${own ? '' : 'lk'}" data-sk="${k}"${own ? '' : ' disabled'}${unreadDot(isUnread(`skins:${k}`))}>${ico(own ? RC[SKINS[k].r] : '#a89a92', own ? cls.start : 'lock')}${SKINS[k].n}${own ? '' : ' · ' + skinHow(k)}</button>`; }).join('')}</div>
     <h3>模式</h3>
-    <div class="opts2">${Object.keys(MODES).map((m) => { const lk = m === 'endless' && !endlessOpen(); return `<button class="opt ${m === modeId ? 'on' : ''} ${lk ? 'lk' : ''}" data-m="${m}" ${lk ? 'disabled' : ''}><b>${MODES[m].name}</b><small>${lk ? ENDLESS_REQUIREMENT : m === 'std' ? '10:00 打倒大魔王' : bestEndless ? `最好 ${fmt(bestEndless)}` : '能撑多久算多久'}</small></button>`; }).join('')}</div>
+    <div class="opts2">${Object.keys(MODES).map((m) => { const lk = m === 'endless' && !endlessOpen(); return `<button class="opt ${m === modeId ? 'on' : ''} ${lk ? 'lk' : ''}" data-m="${m}" ${lk ? 'disabled' : ''}><b>${MODES[m].name}</b><small>${lk ? ENDLESS_REQUIREMENT : m === 'std' ? '10:00 打倒 Boss' : bestEndless ? `最好 ${fmt(bestEndless)}` : '能撑多久算多久'}</small></button>`; }).join('')}</div>
     <h3>难度</h3>
     <div class="opts3">${difficultyOptions()}</div>`;
   const launch = `<button class="primary big prep-launch" id="go" ${locked && (aL || meta.pts < PRICE.heroes) ? 'disabled' : ''}>${aL ? '靠成就加入' : locked ? (meta.pts < PRICE.heroes ? `还差 ${PRICE.heroes - meta.pts} 积分` : `兑换 · ${PRICE.heroes} 积分`) : '出发！'}</button>`;
@@ -3304,7 +3382,7 @@ function revealGachaCard() {
     : family === 'classmate' ? '新同学' : `新 · ${item.sub}`;
   let progress = '';
   if (q.kind) {
-    const ratio = fragmentComplete(q.kind, q.level) ? 1 : q.remaining / fragmentCost(q.level);
+    const ratio = fragmentComplete(q.kind, q.level) ? 1 : q.remaining / fragmentCost(q.kind, q.level);
     progress = `<i class="grProgress" style="--fill:${ratio * 100}%"></i>`;
   }
   const rail = gch.n > 1 ? `<div class="grRail">${gch.res.map((entry, i) =>
@@ -3360,7 +3438,7 @@ function gachaResultStatus(reward) {
     : '';
   const progress = fragmentComplete(kind, level)
     ? `<small>${kind === 'skills' ? '已解锁' : `Lv ${ITEM_MAX_LEVEL} 已满级`}</small>`
-    : `<small>${level ? `升 Lv ${level + 1}` : '解锁'} · ${remaining} / ${fragmentCost(level)} 碎片</small>`;
+    : `<small>${level ? `升 Lv ${level + 1}` : '解锁'} · ${remaining} / ${fragmentCost(kind, level)} 碎片</small>`;
   return change + progress + refund;
 }
 function showGachaResults() {
@@ -3565,6 +3643,7 @@ function netTick(dt) {
   }
   player.ghostly = !!player.ghost;
   NET.sendT -= dt; if (NET.sendT > 0) return; NET.sendT = 0.1;
+  netPhaseSkipSilent();
   const me = { x: r2(player.x), z: r2(player.z), y: r2(player.yaw), m: r2(player.moving), hp: Math.ceil(player.hp), mh: Math.ceil(player.maxHp), lv: player.lvl, h: clsId, sk: skinOf(clsId), d: player.ghost ? 1 : 0, st: netStats() };
   me.skills = Object.keys(player.weapons).map((id) => [id, wLevel(id), player.evo[id] ? 'evo' : player.alt[id] ? 'alt' : 'base']);
   if (!player.ghost && player.lastHeal) me.heal = player.lastHeal;
@@ -3572,7 +3651,7 @@ function netTick(dt) {
   if (Object.keys(NET.revives).length) me.revives = NET.revives;
   netTeamHud(NET);
   if (!player.ghost && player.hp > 0 && player.weapons.sock && player.alt.sock &&
-      (state === 'play' || state === 'levelup' || state === 'paused')) me.sockAura = r2(sockAuraRadius());
+      (state === 'play' || state === 'levelup')) me.sockAura = r2(sockAuraRadius());
   if (!NET.host) {
     const Dm = []; for (const [nid, e] of NET.mir) { const d = e.base - e.hp; if (d > 0.5) { Dm.push(nid, Math.round(d)); e.base = e.hp; } if (e.dead && !e.gone) { e.gone = 1; e.deadAt = realTime; } }
     const EA = [...NET.acidHits], EI = [...NET.iceHits];
@@ -3659,7 +3738,7 @@ function netApply(m) {
     if (boss && B) {
       boss.pullAt = B[8] || 0;
       for (const [id, kind, x, z, at, a] of m.H || []) {
-        if (!bossHazards.has(id) && T - at < (bossHazardSpec(kind).linger || 0) + 0.75) bossHazards.set(id, { id, kind, x, z, at, a: a || 0 });
+        if (!bossHazards.has(id) && T - at < (bossHazardSpec(kind).linger || 0) + 0.75) { bossHazards.set(id, { id, kind, x, z, at, a: a || 0 }); if (at > T) hazardWarning(kind, x, z); }
       }
     } else bossHazards.clear();
   }
@@ -3748,7 +3827,7 @@ function netPhaseTry() {
   if (!it) return;
   const id = ++NET.phId;
   NET.PH = [id, it.kind, it.n || 0, it.a || 0, it.who || ''];
-  NET.phase = { id, done: false, wait: new Set(NET.room.players.map((p) => p.id)) };
+  NET.phase = { id, done: false, at: performance.now(), wait: new Set(NET.room.players.map((p) => p.id)) };
   netEnterPhase(NET.PH);
 }
 function netEnterPhase(PH) {
@@ -3774,13 +3853,21 @@ function netWaitText(ids) {
   const text = names.length ? `${names.join('、')} 还在选` : '马上继续';
   const el = panel.querySelector('.nwait');
   if (el && !ov.hidden) { if (el.textContent !== text) el.textContent = text; return; }
-  show(`<h2>等队友选完</h2><p class="nwait">${text}</p><p>所有人选完后一起继续，怪也在等。</p>`, 'frame nwaitp');
+  show(`<h2>等队友选完</h2><p class="nwait">${text}</p><p>所有人选完后一起继续，怪也在等。超过 ${CHOICE_SECONDS} 秒没选会自动选第一张。</p>`, 'frame nwaitp');
 }
 function netPhaseCheck() {
   const ph = NET.phase; if (!ph || !ph.wait) return;
   for (const id of [...ph.wait]) if (!NET.room.players.some((p) => p.id === id)) ph.wait.delete(id);
   if (ph.wait.size) { if (ph.done) netWaitText([...ph.wait]); return; }
   netLeavePhase();
+}
+// 切到后台的队友连消息都不发，倒计时也传不过来：太久没动静就不等了。
+function netPhaseSkipSilent() {
+  const ph = NET.phase, now = performance.now();
+  if (!NET.host || !ph?.wait || now - ph.at < CHOICE_SECONDS * 1000) return;
+  const silent = [...ph.wait].filter((id) => id !== NET.id && now - (NET.peers[id]?.sockSeen ?? ph.at) > CHOICE_SECONDS * 1000);
+  for (const id of silent) ph.wait.delete(id);
+  if (silent.length) netPhaseCheck();
 }
 function netLeavePhase() {
   NET.phase = null; NET.PH = null;
@@ -4003,7 +4090,7 @@ function netBegin(m) {
   NET.teamIds = NET.roster.map((p) => p.id);
   const idx = NET.room.players.findIndex((p) => p.id === NET.id);
   hide(); titleEl.hidden = true;
-  wipe(() => { startRun(); player.ghost = 0; player.ghostly = false; player.grave = null; player.x = (idx - (NET.n - 1) / 2) * 1.8; banner(NET.n > 1 ? `${NET.n} 人联机` : '联机（一个人）', modeId === 'std' ? '一起撑到 10:00，打倒期末大魔王' : '无尽模式：一起撑得越久越好'); });
+  wipe(() => { startRun(); player.ghost = 0; player.ghostly = false; player.grave = null; player.x = (idx - (NET.n - 1) / 2) * 1.8; banner(NET.n > 1 ? `${NET.n} 人联机` : '联机（一个人）', modeId === 'std' ? '一起撑到 10:00，打倒期末 Boss' : '无尽模式：一起撑得越久越好'); });
 }
 function netOver() {
   if (state === 'dead' || state === 'win') return;
@@ -4029,7 +4116,7 @@ const lobbyOpen = () => !ov.hidden && panel.classList.contains('lobby');
 function netLobby() { if (state === 'title') titleEl.hidden = true; renderLobby(); }
 function renderLobby(err = '') {
   if (!NET) {
-    show(`<h2>联机</h2><p>最多 4 人一起打同一局。房主负责刷怪和大魔王，经验条全队共用，升级、宝箱、遗物大家一起停下来选。</p>
+    show(`<h2>联机</h2><p>最多 4 人一起打同一局。房主负责刷怪和 Boss，经验条全队共用，升级、宝箱、遗物大家一起停下来选。</p>
       <div class="nrow"><input id="nName" maxlength="12" placeholder="你的名字" value="${netName.replace(/"/g, '')}"><button class="primary" id="nCreate">建房间</button></div>
       <div class="nrow"><input id="nCode" maxlength="4" placeholder="房间码" autocomplete="off"><button id="nJoin">加入</button></div>
       <p class="err" id="nErr">${err}</p><div class="actions"><button id="nClose">返回</button></div>`, 'frame lobby');
@@ -4106,12 +4193,12 @@ function startRun() {
   camLook.set(0, 0, 0);
   state = 'play';
   if (!netGuest()) for (let k = 0; k < 6; k++) queuedEnemySpawns.push(() => spawnNear('sleepy', 8, 13));
-  renderSlots(); renderItems(); banner('第一波', modeId === 'std' ? '撑到 10:00，期末大魔王会出现' : '无尽模式：撑得越久越好');
+  renderSlots(); renderItems(); banner('第一波', modeId === 'std' ? '撑到 10:00，期末 Boss 会出现' : '无尽模式：撑得越久越好');
 }
 $('pauseBtn').onclick = () => { if (state === 'play') pause(); };
 function pause() {
   if (NET && NET.phase) return;
-  if (NET && NET.on) { state = 'paused'; show(`<h2>暂停</h2><p>联机时世界不会停，怪也不会打你，但别离开太久。升级、宝箱、遗物出现时会自动关掉暂停，大家一起选。</p>${statsHtml()}${buildSummary()}<div class="actions"><button class="primary" id="rs">继续</button><button id="qt">离开联机</button></div>`); $('rs').onclick = resume; $('qt').onclick = () => netLeave(); $('rs').focus(); return; } state = 'paused'; show(`<h2>暂停</h2>${statsHtml()}${buildSummary()}<div class="actions"><button class="primary" id="rs">继续</button><button id="qt">换个同学</button></div>`); $('rs').onclick = resume; $('qt').onclick = () => { settle(false); wipe(() => showTitle('prep')); }; $('rs').focus(); }
+  if (NET && NET.on) { state = 'paused'; show(`<h2>暂停</h2><p>联机时世界不会停。暂停期间怪打不到你，你的技能也会停下。升级、宝箱、遗物出现时会自动关掉暂停，大家一起选。</p>${statsHtml()}${buildSummary()}<div class="actions"><button class="primary" id="rs">继续</button><button id="qt">离开联机</button></div>`); $('rs').onclick = resume; $('qt').onclick = () => netLeave(); $('rs').focus(); return; } state = 'paused'; show(`<h2>暂停</h2>${statsHtml()}${buildSummary()}<div class="actions"><button class="primary" id="rs">继续</button><button id="qt">换个同学</button></div>`); $('rs').onclick = resume; $('qt').onclick = () => { settle(false); wipe(() => showTitle('prep')); }; $('rs').focus(); }
 function resume() { hide(); state = staticMatchPreview ? 'preview' : 'play'; }
 function statsHtml() {
   return `<div class="stats-grid">${Object.keys(STATS).map((id) => `<div>${illustratedBadge('stats', id, STATS[id].c)}<span>${STATS[id].name}</span><b>${STATS[id].show(player.st[id])}</b></div>`).join('')}</div>`;
@@ -4160,7 +4247,7 @@ function showRunItems(selected) {
   const close = $('itemsClose');
   close.onclick = resume;
   // The room keeps running while the local player is paused.
-  if (NET?.on) close.insertAdjacentHTML('beforebegin', '<small>联机时，房间仍在进行。</small>');
+  if (NET?.on) close.insertAdjacentHTML('beforebegin', '<small>联机时房间仍在进行。打开这一页时怪打不到你，你的技能也会停下。</small>');
   ($('inventory-' + selected) || close).focus();
 }
 function renderItems() {
@@ -4180,21 +4267,30 @@ function renderItems() {
 }
 function evoReady() { return []; }
 function duoReady() { return Object.keys(DUOS).filter((d) => !player.duos[d] && W(DUOS[d].a) && W(DUOS[d].b)); }
-function upgradeOptions(n = A('fourth') ? 4 : 3) {
+// 从 5 级起，每次升级至少有一张已有技能的强化卡，练得越高的技能越容易出现。
+const SKILL_CARD_LV = 5;
+function takeWeighted(pool) {
+  let r = Math.random() * pool.reduce((sum, card) => sum + card.w, 0), i = 0;
+  while ((r -= pool[i].w) > 0 && i < pool.length - 1) i++;
+  return pool.splice(i, 1)[0];
+}
+function upgradeOptions(level, n = A('fourth') ? 4 : 3) {
   const pool = [], nW = Object.keys(player.weapons).length;
   for (const w of evoReady()) pool.push({ kind: 'e', id: w, w: 8 });
   for (const d of duoReady()) pool.push({ kind: 'd', id: d, w: 5 });
   for (const id in player.weapons) for (const u of WEAPONS[id].ups) { const k = (player.wup[id] || {})[u] || 0; if (k < UPS[u].max) pool.push({ kind: 'u', id, u, tier: rollTier(), w: 1.3 }); }
   for (const id in STATS) { const S = STATS[id]; if (S.max != null && player.st[id] >= S.max - 1e-6) continue; pool.push({ kind: 's', id, tier: rollTier(), w: 0.75 }); }
   const out = [];
-  while (out.length < n && pool.length) { let r = Math.random() * pool.reduce((a, b) => a + b.w, 0), i = 0; while ((r -= pool[i].w) > 0 && i < pool.length - 1) i++; out.push(pool.splice(i, 1)[0]); }
-  return out;
+  const skills = level >= SKILL_CARD_LV ? pool.filter((card) => card.kind === 'u').map((card) => ({ card, w: wLevel(card.id) })) : [];
+  if (skills.length) out.push(...pool.splice(pool.indexOf(takeWeighted(skills).card), 1));
+  while (out.length < n && pool.length) out.push(takeWeighted(pool));
+  return shuffle(out);
 }
 // 4 / 8 / 12 级固定拿一个新技能：从没有的武器里抽三把
 function weaponOptions(n = 3) {
   const pool = []; for (const id in WEAPONS) if (!W(id) && skillOpen(id)) { const t = WEAPONS[id].tag; pool.push({ kind: 'w', id, w: (t === cls.tag ? 1.6 : 1) }); }
   const out = [];
-  while (out.length < n && pool.length) { let r = Math.random() * pool.reduce((a, b) => a + b.w, 0), i = 0; while ((r -= pool[i].w) > 0 && i < pool.length - 1) i++; out.push(pool.splice(i, 1)[0]); }
+  while (out.length < n && pool.length) out.push(takeWeighted(pool));
   return out;
 }
 const OPTION_ICON_CATEGORIES = { w: 'skills', u: 'skills', e: 'ultimates', d: 'duos', x: 'skills', r: 'relics', a: 'arts', s: 'stats' };
@@ -4274,13 +4370,10 @@ function optionCard(o, i, theme) {
   const icon = elementIcon ?? illustratedBadge(category, o.kind === 'x' ? o.w : o.id, c);
   const tier = theme ? choiceCardTier(o, rar) : null;
   const themeAttr = theme ? ` data-card-tier="${tier}"${tier === 'element' ? ` data-card-element="${o.id}"` : ''}` : '';
-  const hasSkillRelief = theme && (o.kind === 'w' || o.kind === 'u');
-  const skillAttr = hasSkillRelief ? ` data-card-skill="${o.id}"` : '';
-  const reliefStyle = hasSkillRelief ? `;--card-relief:url('./card-backs/skills/${o.id}.webp')` : '';
   const upgradeType = theme === 'upgrade' ? (o.kind === 's' ? 'stat' : 'skill') : '';
   const typeAttr = upgradeType ? ` data-upgrade-type="${upgradeType}"` : '';
   const tierLabel = CHOICE_CARD_LABELS[tier] ?? TIER[tier]?.n;
-  return `<button class="card ucard ${rar ? 'r-' + rar : ''}" data-i="${i}"${themeAttr}${typeAttr}${skillAttr} style="--c:${c};--i:${i}${reliefStyle}">${kind ? `<span class="kind"><i>${kind}</i>${!theme && rn ? `<em>${rn}</em>` : ''}</span>` : ''}${icon}${stars ? `<span class="stars">${'<i></i>'.repeat(stars)}</span>` : ''}<span class="name">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}${desc ? `<span class="desc">${desc}</span>` : ''}${pips}${foot}${tierLabel ? `<span class="card-tier-label">${tierLabel}</span>` : ''}<kbd>${i + 1}</kbd></button>`;
+  return `<button class="card ucard ${rar ? 'r-' + rar : ''}" data-i="${i}"${themeAttr}${typeAttr} style="--c:${c};--i:${i}">${kind ? `<span class="kind"><i>${kind}</i>${!theme && rn ? `<em>${rn}</em>` : ''}</span>` : ''}${icon}${stars ? `<span class="stars">${'<i></i>'.repeat(stars)}</span>` : ''}<span class="name">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}${desc ? `<span class="desc">${desc}</span>` : ''}${pips}${foot}${tierLabel ? `<span class="card-tier-label">${tierLabel}</span>` : ''}<kbd>${i + 1}</kbd></button>`;
 }
 function applyUpgrade(o) {
   if (o.kind === 'w') player.weapons[o.id] = 1;
@@ -4338,8 +4431,10 @@ function cardPick(opts, done) {
   const wrap = panel.querySelector('.ucards');
   const first = wrap.querySelector('.ucard');
   let busy = false;
+  gameAudio.play('cardDeal');
+  panel.querySelectorAll('.ucard').forEach((b) => b.onpointerenter = () => { if (!busy) gameAudio.play('cardHover'); });
   panel.querySelectorAll('.ucard').forEach((b) => b.onclick = () => {
-    if (busy) return; busy = true; b.classList.add('picked'); wrap.classList.add('picking');
+    if (busy) return; busy = true; gameAudio.play(['ult', 'e'].includes(opts[+b.dataset.i]?.kind) ? 'ultimate' : 'cardPick'); b.classList.add('picked'); wrap.classList.add('picking');
     const reroll = panel.querySelector('#rr');
     if (reroll) reroll.disabled = true;
     setTimeout(() => {
@@ -4347,6 +4442,26 @@ function cardPick(opts, done) {
     }, REDUCED ? 0 : 300);
   });
   first?.focus({ preventScroll: true });
+  if (NET?.on && NET.phase && first) choiceCountdown(wrap, first);
+}
+// 联机选卡限时：到点替这个人选第一张，全队不用一直等。同一轮里后面的卡会很快跟着选完。
+const CHOICE_SECONDS = 30;
+function choiceCountdown(wrap, first) {
+  const phase = NET.phase, deadline = performance.now() + (phase.away ? 1 : CHOICE_SECONDS) * 1000;
+  const label = document.createElement('p');
+  label.className = 'choice-timer';
+  wrap.before(label);
+  const tick = () => {
+    if (!wrap.isConnected || wrap.classList.contains('picking')) { clearInterval(timer); return; }
+    const left = Math.ceil((deadline - performance.now()) / 1000);
+    label.textContent = `${Math.max(0, left)} 秒后自动选第一张`;
+    if (left > 0) return;
+    clearInterval(timer);
+    phase.away = true;
+    first.click();
+  };
+  const timer = setInterval(tick, 250);
+  tick();
 }
 function illustratedChoiceCards(options, theme) {
   const cards = options.map((option, index) => optionCard(option, index, theme)).join('');
@@ -4354,7 +4469,7 @@ function illustratedChoiceCards(options, theme) {
 }
 function nextChoice() { if (pendingUlt.length) showUltPick(); else if (pendingInfuse.length) showInfuse(); else if (pendingLevels > 0) showLevelUp(); else if (NET && NET.on && NET.phase) netChoiceDone(); else { hide(); state = 'play'; } }
 const lvHead = (text, small, bg) => `<div class="lvhead"><div class="sunburst"></div><div class="ribbon"${bg ? ` style="background:${bg}"` : ''}>${text}${small ? `<small>${small}</small>` : ''}</div></div>`;
-const REROLL_BASE_COST = 100;
+const REROLL_BASE_COST = 30;
 let rerollCost = REROLL_BASE_COST;
 const rerollFooter = (extra = '') => `<div class="lvfoot">
   <button id="rr" ${meta.pts < rerollCost || !Number.isSafeInteger(rerollCost) ? 'disabled' : ''}>刷新 · ${rerollCost} 积分</button>
@@ -4379,10 +4494,11 @@ function bindReroll(options, roll, render) {
   };
 }
 function showLevelUp(replacement) {
+  if (!replacement) gameAudio.play('levelUp');
   state = 'levelup'; const L = player.lvl - pendingLevels + 1, skill = SKILL_LV.includes(L) && Object.keys(player.weapons).length < MAXW;
   const roll = () => {
     const weapons = skill ? weaponOptions() : [];
-    return weapons.length ? weapons : upgradeOptions();
+    return weapons.length ? weapons : upgradeOptions(L);
   };
   const opts = replacement ?? roll();
   if (!skill && A('koi')) { const add = Math.min(opts.filter((o) => o.kind === 's' && o.tier === 0).length, 10 - player.koi); if (add > 0) { player.koi += add; player.st.luck = Math.min(STATS.luck.max, player.st.luck + add * 0.01); } }
@@ -4417,6 +4533,7 @@ function showInfuse(replacement) {
   bindReroll(options, roll, showInfuse);
 }
 function showArts() {
+  gameAudio.play('chest');
   const pool = shuffle(Object.keys(ARTS).filter((a) => !A(a) && meta.arts.includes(a)));
   if (!pool.length) { if (!player.ghost) restoreHealth(player, player.maxHp); banner('遗物已经拿完了', '生命回满'); if (NET && NET.on && NET.phase) nextChoice(); return; }
   const opts = pool.slice(0, Math.random() < player.st.luck * 2 ? 4 : 3).map((id) => ({ kind: 'a', id }));
@@ -4450,6 +4567,7 @@ function chestOptions(special, gift, firstRelic) {
   return options;
 }
 function openChest(chest, replacement) {
+  if (!replacement) gameAudio.play('chest');
   state = 'levelup';
   const special = !!chest?.sp;
   const gift = chest?.relic;
@@ -4488,19 +4606,21 @@ function showDeath() {
     ${deathTauntCard(pickDeathTaunt())}
     <div class="stats"><div style="--i:0"><b>${fmt(T)}</b><small>撑了</small></div><div style="--i:1"><b>${player.kills}</b><small>击倒</small></div><div style="--i:2"><b>${player.lvl}</b><small>等级</small></div><div style="--i:3"><b>${Object.keys(player.arts).length}</b><small>遗物</small></div></div>
     ${modeId === 'endless' ? `<p>无尽最好成绩 ${fmt(bestEndless)}。</p>` : ''}${buildSummary()}
-    <p>现在结束可以拿到 ${runPoints(false)} 积分。</p>
+    <p>现在结束可以拿到 ${runPoints(false)} 积分。${runPointsNote(runPoints(false))}</p>
     <p>${player.revives > 0 ? `这局还能原地复活 ${player.revives} 次，起来时把身边的怪全震飞。` : '这局的复活已经用完了。'}</p>
     <div class="actions"><button class="primary" id="rv" ${player.revives < 1 ? 'disabled' : ''}>复活</button><button id="again">换个同学</button></div>`);
   $('rv').onclick = revive; $('again').onclick = () => { settle(false); wipe(() => showTitle('prep')); };
   (player.revives > 0 ? $('rv') : $('again')).focus();
 }
 function revive() {
+  gameAudio.play('revive');
   defeatSource = null;
   player.revives--; player.hp = player.maxHp; player.healPending = 0; player.iframe = 1.5; $('stage').classList.remove('dead'); player.downAt = null; player.riseAt = realTime;
   buildGrid(); query(player.x, player.z, 7, (e, dx, dz) => { const L = Math.hypot(dx, dz) || 1; e.kx += dx / L * 20; e.kz += dz / L * 20; hitEnemy(e, 60); });
   eshots = []; ripple(player.x, player.z, 2); spark(player.x, 0.8, player.z, 0xffd23f, 160, 12, 0.45, 1); shake = 0.5; chroma = 0.6; hide(); state = 'play';
 }
 function showWin() {
+  gameAudio.play('win');
   if (NET && NET.on && NET.host) netSend({ k: 'end', win: 1 });
   if (NET && NET.on) netSend({ k: 'st', st: netStats(), revives: NET.revives });
   state = 'win';
@@ -4512,7 +4632,7 @@ function showWin() {
   const unlockedEndless = !hadEndless && endlessOpen();
   if ((unlocked || unlockedEndless) && NET?.on) netPost({ op: 'hello', code: NET.code, key: NET.key, difficultyLevel: level, endlessUnlocked: endlessOpen() }).catch(() => {});
   show(`${confetti()}<div class="eyebrow">${MODES[modeId].name} · ${DF().name}</div><h1>通关！</h1>
-    <div class="unlock">${ico('#ffab2e', 'charm')}<div><b>积分 +${gain}</b><small>现在有 ${meta.pts} 积分，可以去大鹅抽卡或升级成长</small></div></div>
+    <div class="unlock">${ico('#ffab2e', 'charm')}<div><b>积分 +${gain}</b><small>现在有 ${meta.pts} 积分，可以去大鹅抽卡或升级成长。${runPointsNote(0)}</small></div></div>
     ${unlocked ? `<div class="unlock">${ico('#ffab2e', 'star')}<div><b>已解锁${DIFFS[unlocked].name}难度</b></div></div>` : ''}
     ${unlockedEndless ? `<div class="unlock">${ico('#ffab2e', 'star')}<div><b>已解锁无尽模式</b></div></div>` : ''}
     <div class="stats"><div style="--i:0"><b>${fmt(T)}</b><small>用时</small></div><div style="--i:1"><b>${player.kills}</b><small>击倒</small></div><div style="--i:2"><b>${player.lvl}</b><small>等级</small></div><div style="--i:3"><b>${Object.keys(player.arts).length}</b><small>遗物</small></div></div>
@@ -4523,11 +4643,15 @@ function showWin() {
 
 /* ================= 主循环 ================= */
 const camLook = new THREE.Vector3(), camPos = new THREE.Vector3(TX, 9, TZ + 26), camTgt = new THREE.Vector3(TX, 1, TZ - 1), tV = new THREE.Vector3(), tL = new THREE.Vector3();
+let stillSince = null;   // 暂停、选卡从什么时候开始；null 表示要继续画
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); composer.setSize(w, h); titleCamera.aspect = w / h; titleCamera.updateProjectionMatrix();
+  stillSince = null;
   finalPass.uniforms.uRes.value.set(w, h);
-  PART.mat.uniforms.uScale.value = GLOW.mat.uniforms.uScale.value = h * 0.9;
+  // 粒子大小按设备像素算，降低渲染倍率时要跟着缩，屏幕上看起来才一样大。
+  const particleScale = renderer.getPixelRatio() / Math.min(devicePixelRatio, 2);
+  PART.mat.uniforms.uScale.value = GLOW.mat.uniforms.uScale.value = h * 0.9 * particleScale;
 }
 addEventListener('resize', resize); resize();
 
@@ -4802,6 +4926,7 @@ function minuteEvent(m) {
   const E = timelineEventAt(m);
   if (!E) return;
   if (netGuest() && (E[0] === 'task' || E[0] === 'relic')) return;
+  sfx('event');
   const k = E[0], ringSpawn = (type, n, rad = 12) => {
     const origin = netGuest() ? null : netTarget();
     if (!origin) return;
@@ -4820,7 +4945,7 @@ function minuteEvent(m) {
 }
 function nextEventText() {
   const m = Math.floor(T / EVT) + 1, left = m * EVT - T;
-  if (nextBoss <= m * EVT) return `下一个：大魔王 ${fmt(Math.max(0, nextBoss - T))}`;
+  if (nextBoss <= m * EVT) return `下一个：期末 Boss ${fmt(Math.max(0, nextBoss - T))}`;
   const E = timelineEventAt(m);
   return E ? `下一个：${EV_NAME[E[0]]} ${fmt(left)}` : `${MODES[modeId].name} · ${DF().name}`;
 }
@@ -4844,9 +4969,11 @@ const HAZ = {
   leap:     { shape: 'circle', radius: 4.4, warning: 1.05, damage: 44, color: 0x4a55d8 },
 };
 const bossHazardSpec = (kind) => HAZ[kind] || HAZ.missile;
+function hazardWarning(kind, x, z) { if (HAZ[kind]?.damage && Math.hypot(x - player.x, z - player.z) < 26) sfx('warning'); }
 function addBossHazard(kind, x, z, at, a = 0) {
   const id = ++worldSeq;
   bossHazards.set(id, { id, kind, x, z, at, a });
+  hazardWarning(kind, x, z);
 }
 const haz = (kind, x, z, delay = 0, a = 0) => addBossHazard(kind, clamp(x, -HX - 30, HX + 30), z, T + HAZ[kind].warning + delay, a);
 function hazardHits(h, sp, p) {
@@ -4858,6 +4985,7 @@ function hazardHits(h, sp, p) {
   return d < sp.radius && along > 0 && Math.acos(clamp(along / (d || 1), -1, 1)) < sp.half;
 }
 function hazardStrikeFx(h, sp) {
+  if (sp.damage) sfx('strike');
   const sn = Math.sin(h.a), cs = Math.cos(h.a);
   if (sp.shape === 'line') {
     if (!sp.damage) return;
@@ -4917,7 +5045,7 @@ function castBossAttack(e, dx, dz) {
     if (rosterSession.attack !== null) e.atk = rosterSession.attack;
     rosterNotify('attack', { label: rosterBossSkillLabel(e.kind, attack) });
   }
-  e.atkN = (e.atkN || 0) + 1;
+  e.atkN = (e.atkN || 0) + 1; sfx('bossCast');
   e.cdA = DF().cd * (e.enraged ? 0.7 : 1);
   const targets = bossTargets(), yawTo = (t) => Math.atan2(t.x - e.x, t.z - e.z), say = (text) => dmgNum(e.x, e.z, text, 'tag', 5);
   const hold = (sec) => { e.hold = T + sec; e.cdA += sec * 0.6; };
@@ -5047,6 +5175,7 @@ function updateMatch(dt) {
   const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
   const wx = mx, wz = mz; // The campus is north-up.
   player.slowT -= dt; player.iframe -= dt;
+  if (!player.ghost && player.hp > 0 && player.hp < player.maxHp * 0.25) sfx('heartbeat');
   const pullPhase = bossPullPhase();
   const pullX = boss ? boss.x - player.x : 0, pullZ = boss ? boss.z - player.z : 0;
   const pullDistance = Math.hypot(pullX, pullZ);
@@ -5122,6 +5251,8 @@ function updateMatch(dt) {
   }
 }
 
+// 联机暂停时世界照走，自己不挨打，也不出手
+const attackPaused = () => !!NET?.on && state === 'paused';
 function update(dt) {
   if (skillDemoMode) {
     T += dt;
@@ -5129,7 +5260,7 @@ function update(dt) {
   } else {
     updateMatch(dt);
   }
-  buildGrid(); if (!player.ghost) { fire(dt); CW = null; updateSummons(dt); } CW = null; if (netGuest()) netTaskTick(dt); else updateTask(dt);
+  buildGrid(); if (!player.ghost && !attackPaused()) { fire(dt); CW = null; updateSummons(dt); } CW = null; if (netGuest()) netTaskTick(dt); else updateTask(dt);
   if (NET?.on && NET.host) {
     for (const aura of remoteSockAuras()) {
       query(aura.x, aura.z, aura.radius, (enemy) => { enemy.sockSlow = 1; });
@@ -5141,7 +5272,7 @@ function update(dt) {
   }
   // 尺子回旋
   CW = 'spin';
-  if (player.weapons.spin) {
+  if (player.weapons.spin && !attackPaused()) {
     const s = ws('spin'), evo = player.evo.spin, n = s.n * (evo ? 2 : 1), rr = s.rad * area('melee') * (evo ? 1.3 : 1);
     const hitInterval = Math.max(0.3, 0.95 * TAU / (n * spinAngularSpeed(s, evo)));
     for (let i = 0; i < n; i++) {
@@ -5153,7 +5284,7 @@ function update(dt) {
   // 地上的法阵、湿地板、爆炸
   CW = 'coffee';
   for (const c of cups) {
-    c.t += dt / 0.5; if (c.t < 1) { if (c.t > 0 && Math.random() < dt * 40) puff('coffee', c.x0 + (c.x - c.x0) * c.t, 0.9 + Math.sin(c.t * PI) * 3, c.z0 + (c.z - c.z0) * c.t, 1, 0.5, 0.32, 0.4); continue; } c.done = true; const CX = player.sp.coffee || {};
+    c.t += dt / 0.5; if (c.t < 1) { if (c.t > 0 && Math.random() < dt * 40) puff('coffee', c.x0 + (c.x - c.x0) * c.t, 0.9 + Math.sin(c.t * PI) * 3, c.z0 + (c.z - c.z0) * c.t, 1, 0.5, 0.32, 0.4); continue; } c.done = true; sfx('coffeeLand'); const CX = player.sp.coffee || {};
     elemBurst('coffee', c.x, c.z, c.rad); hitStar(c.x, c.z, EC('coffee') ?? 0xffd9a0, c.rad * 1.1, 0.4); spark(c.x, 0.4, c.z, EC('coffee') ?? 0xe0a060, 14, c.rad * 2.2, 0.4, 0.45, 8); ringFx(c.x, c.z, c.rad, EC('coffee') ?? 0xc08040, 0.4); burst(c.x, 0.3, c.z, 0x5a3418, 20, c.rad * 2, 0.35, 0.5, 9); ringMark(c.x, c.z, c.rad * 0.9, 'rgba(45,25,10,.35)', 5); shake = Math.max(shake, 0.05);
     query(c.x, c.z, c.rad, (e) => { e.slow = 2; hitEnemy(e, c.dmg, 0, 0, 'magic'); });
     if (pools.length >= POOL_MAX) pools.shift(); pools.push({ x: c.x, z: c.z, rad: c.rad, life: (c.evo ? 5 : 3.2) + (CX.long ? 2.5 : 0), max: (c.evo ? 5 : 3.2) + (CX.long ? 2.5 : 0), dmg: c.dmg * 0.4 * (1 + 0.1 * R('laundry')), tick: 0, zap: !!player.duos.zapcafe, pull: (c.evo ? 3.5 : 1.2) * (CX.pull ? 2.6 : 1) });
@@ -5212,7 +5343,7 @@ function update(dt) {
     if (bk.target && !bk.target.dead) { bk.x = bk.target.x; bk.z = bk.target.z; } if (bk.t < 0.45 && Math.random() < dt * 40) puff('rollcall', bk.x + rnd(-0.3, 0.3), bk.t / 0.45 * 7 + 0.3, bk.z + rnd(-0.3, 0.3), 1, 0.5, 0.32, 0.4);
     bk.t -= dt;
     if (bk.t <= 0) {
-      bk.done = true; ringFx(bk.x, bk.z, 2.2, EC('rollcall') ?? 0xfff1c8, 0.3); hitStar(bk.x, bk.z, EC('rollcall') ?? 0xfff1c8, 3, 0.5); ripple(bk.x, bk.z, 0.8); shake = Math.max(shake, 0.15); dust(bk.x, bk.z, 16, 5); puff('rollcall', bk.x, 0.4, bk.z, 18, 5, 0.36, 0.45);
+      bk.done = true; sfx('bookSlam'); ringFx(bk.x, bk.z, 2.2, EC('rollcall') ?? 0xfff1c8, 0.3); hitStar(bk.x, bk.z, EC('rollcall') ?? 0xfff1c8, 3, 0.5); ripple(bk.x, bk.z, 0.8); shake = Math.max(shake, 0.15); dust(bk.x, bk.z, 16, 5); puff('rollcall', bk.x, 0.4, bk.z, 18, 5, 0.36, 0.45);
       query(bk.x, bk.z, 1.3, (o) => hitEnemy(o, bk.dmg * (o.type === 'boss' || o.type === 'hourglass' ? 2 : 1), 0, 0, 'magic'));
       { const X = player.sp.rollcall || {}; elemBurst('rollcall', bk.x, bk.z, 1.6);
         if (X.fear) { ringFx(bk.x, bk.z, 3.2, 0xffffff, 0.3, 0.7); query(bk.x, bk.z, 3.2, (o) => { if (o.type !== 'boss') o.frz = Math.max(o.frz || 0, 1); }); }
@@ -5225,9 +5356,10 @@ function update(dt) {
 
   CW = null;
   const chaseSpeed = enemyMoveSpeed();
-  let touching = 0, contactSource = null;
+  const touchingDps = [];
+  let contactSource = null;
   function addContact(enemy) {
-    touching += enemy.dps;
+    touchingDps.push(enemy.dps);
     if (!contactSource || enemy.dps > contactSource.dps) contactSource = enemy;
   }
   for (const e of enemies) {
@@ -5238,7 +5370,7 @@ function update(dt) {
       const damage = tickBurn(e, dt);
       if (damage > 0) {
         run.dmg += Math.max(0, Math.min(damage, e.hp)); e.hp -= damage;
-        if (Math.random() < 0.4) dmgNum(e.x, e.z, damage, 'burn', e.r * 2 + 0.3);
+        dmgNum(e.x, e.z, damage, 'burn', e.r * 2 + 0.3, e);
         spark(e.x, e.r + 0.4, e.z, 0xff7a2a, 3, 1, 0.35, 0.5, -2);
         if (e.hp <= 0) { killEnemy(e, 'magic'); continue; }
       }
@@ -5356,7 +5488,7 @@ function update(dt) {
         if (e.rushW > 0) {
           e.rushW -= dt;
           if (Math.random() < dt * 30) dust(e.x, e.z, 2, 4);
-          if (e.rushW <= 0) { e.rushT = 0.75; e.rushHit = false; shake = Math.max(shake, 0.3); }
+          if (e.rushW <= 0) { sfx('rush'); e.rushT = 0.75; e.rushHit = false; shake = Math.max(shake, 0.3); }
         } else if (e.rushT > 0) {
           e.rushT -= dt; s = 17; ux = e.ax; uz = e.az; dust(e.x, e.z, 3, 5);
           if (!e.rushHit && localDistance < e.r + 1) { e.rushHit = true; hurtPlayer(34 * DF().dmg * tDmg(), e.type); }
@@ -5369,6 +5501,7 @@ function update(dt) {
           tele.scale.setScalar(6.8 * (1 - e.slam / 0.9) + 0.5);
           tele.material.opacity = 0.15 + 0.25 * (1 - e.slam / 0.9);
           if (e.slam <= 0) {
+            sfx('strike');
             tele.visible = false; ripple(e.x, e.z, 1.8); shake = 0.6; chroma = 0.5;
             dust(e.x, e.z, 50, 9); ringMark(e.x, e.z, 6.2, 'rgba(20,10,5,.5)', 12);
             ringFx(e.x, e.z, 7, 0xff5a4a, 0.4);
@@ -5393,6 +5526,8 @@ function update(dt) {
   }
   updateBossHazards();
   // 贴身伤害按 0.45 秒结算一次，每次都能闪避
+  // 被围住时只算伤害最高的几只，避免一下暴毙
+  const touching = touchingDps.sort((a, b) => b - a).slice(0, MAX_CONTACT_ENEMIES).reduce((sum, dps) => sum + dps, 0);
   if (touching && player.iframe <= 0) { player.iframe = 0.45; contactSource.lunge = 1; hurtPlayer(touching * 0.45, contactSource.type); }
   for (const b of eshots) { b.x += b.vx * dt; b.z += b.vz * dt; b.life -= dt; if (b.life > 0 && inWall(b.x, b.z, 0.05)) { b.life = 0; burst(b.x, 1, b.z, 0xf7f4ea, 8, 3, 0.28, 0.3); dust(b.x, b.z, 3, 2); } else if (!player.ghost && player.hp > 0 && Math.hypot(b.x - player.x, b.z - player.z) < 0.6) { b.life = 0; hurtPlayer((b.dmg || 8) * DF().dmg * tDmg(), b.source); burst(b.x, 1, b.z, 0xf7f4ea, 10, 3, 0.3, 0.3); } }
   eshots = eshots.filter((b) => b.life > 0);
@@ -5430,13 +5565,13 @@ function update(dt) {
     enemies = enemies.filter((e) => !e.dead);
     return;
   }
-  for (const g of gems) { const dx = player.x - g.x, dz = player.z - g.z, d = Math.hypot(dx, dz) || 0.01; if (d < player.magnet) g.pull = true; if (g.pull) { g.s = Math.min(g.s + dt * 40, g.vac ? 48 : 22); g.x += dx / d * g.s * dt; g.z += dz / d * g.s * dt; } if (d < 0.6) { g.got = true; netXp(g, g.v * (1 + player.st.xp) * (A('grant') ? 1.3 : 1)); } }
+  for (const g of gems) { const dx = player.x - g.x, dz = player.z - g.z, d = Math.hypot(dx, dz) || 0.01; if (d < player.magnet) g.pull = true; if (g.pull) { g.s = Math.min(g.s + dt * 40, g.vac ? 48 : 22); g.x += dx / d * g.s * dt; g.z += dz / d * g.s * dt; } if (d < 0.6) { g.got = true; gemSound(g.v); netXp(g, g.v * (1 + player.st.xp) * (A('grant') ? 1.3 : 1)); } }
   gems = gems.filter((g) => !g.got);
   // 联机：经验条全队共用，只有房主算升级，然后让所有人一起选
   if (!netGuest()) while (player.xp >= player.need) { player.xp -= player.need; player.lvl++; player.need = Math.round(3 + player.lvl * 2 + 0.2 * Math.pow(player.lvl, 2.25)); if (NET && NET.on) NET.lvQ++; else pendingLevels++; }
   if (NET && NET.on) { if (NET.host) netPickups(); }
   else if (state === 'play') for (const c of chests) if (Math.hypot(player.x - c.x, player.z - c.z) < 1.3) { chests = chests.filter((q) => q !== c); openChest(c); break; }
-  for (const d of drops) if (Math.hypot(player.x - d.x, player.z - d.z) < 1.1) { d.got = true; for (const g of gems) { g.pull = true; g.vac = true; } ringFx(player.x, player.z, 9, 0x7fe0ff, 0.6); ripple(player.x, player.z, 1.2); banner('知识吸取', '全场经验都飞过来了'); }
+  for (const d of drops) if (Math.hypot(player.x - d.x, player.z - d.z) < 1.1) { d.got = true; sfx('magnet'); for (const g of gems) { g.pull = true; g.vac = true; } ringFx(player.x, player.z, 9, 0x7fe0ff, 0.6); ripple(player.x, player.z, 1.2); banner('知识吸取', '全场经验都飞过来了'); }
   drops = drops.filter((d) => !d.got);
   for (const g of gifts) g.t += dt;
   gifts = gifts.filter((g) => g.t <= 40);
@@ -5449,8 +5584,8 @@ function update(dt) {
   }
   for (const a of altars) { a.age += dt; if (state === 'play' && !(NET && NET.on) && Math.hypot(player.x - a.x, player.z - a.z) < 1.6) { altars = altars.filter((q) => q !== a); showArts(); break; } }
   if (A('bell')) { bellT -= dt; if (bellT <= 0) { bellT = 30; for (const g of gems) { g.pull = true; g.vac = 1; } dmgNum(player.x, player.z, '叮铃铃', 'tag', 2.6); ringFx(player.x, player.z, 10, 0xffd23d, 0.5); } }
-  if (A('warmer') && !player.ghost) { warmT -= dt; if (warmT <= 0) { warmT = 0.5; const v = (5 + player.lvl) * dmgMul(''), cw = CW; CW = null; query(player.x, player.z, 4, (o) => { hitEnemy(o, v, 0, 0, '', { noCrit: true }); applyBurn(o, v); }); CW = cw; ringFx(player.x, player.z, 4, 0xff8a3a, 0.35, 0.35); } }
-  if (A('watch') && !player.ghost) { watchT -= dt; if (watchT <= 0) { watchT = 12; for (const e of enemies) if (e.type !== 'boss' && !e.inv) e.frz = 1.5; ringFx(player.x, player.z, 12, 0x9fe0ff, 0.6); dmgNum(player.x, player.z, '时停！', 'tag', 2.6); } }
+  if (A('warmer') && !player.ghost && !attackPaused()) { warmT -= dt; if (warmT <= 0) { warmT = 0.5; const v = (5 + player.lvl) * dmgMul(''), cw = CW; CW = null; query(player.x, player.z, 4, (o) => { hitEnemy(o, v, 0, 0, '', { noCrit: true }); applyBurn(o, v); }); CW = cw; ringFx(player.x, player.z, 4, 0xff8a3a, 0.35, 0.35); } }
+  if (A('watch') && !player.ghost && !attackPaused()) { watchT -= dt; if (watchT <= 0) { watchT = 12; for (const e of enemies) if (e.type !== 'boss' && !e.inv) e.frz = 1.5; ringFx(player.x, player.z, 12, 0x9fe0ff, 0.6); dmgNum(player.x, player.z, '时停！', 'tag', 2.6); } }
   if (A('bubble')) { if (!player.shield) { shieldT -= dt; if (shieldT <= 0) { player.shield = true; spark(player.x, 1, player.z, 0x9fe0ff, 20, 3, 0.3, 0.6, 0); } } else if (Math.random() < 0.4) spark(player.x + Math.cos(realTime * 5) * 0.8, 0.9, player.z + Math.sin(realTime * 5) * 0.8, 0x9fe0ff, 1, 0.2, 0.3, 0.4, 0); }
   enemies = enemies.filter((e) => !e.dead);
   if (pendingLevels > 0 && state === 'play' && !(NET && NET.on)) showLevelUp();
@@ -5575,7 +5710,7 @@ function drawMonsterArt(id, actor, x, y, z, yaw, sx, sy, pitch, roll = 0) {
   if (actor.acid > 0) tint.lerp(ACIDC, 0.74 + 0.1 * Math.sin(realTime * 9));
   if (actor.shock > 0 && Math.sin(realTime * 70) > 0) tint.lerp(SHOCKC, 0.8);
   const baseSize = ET[actor.type === 'inkmini' ? 'ink' : actor.type].size;
-  return monsterArt.draw(id, camera, x, y, z, yaw, sx / baseSize, sy / baseSize, tint, pitch, roll, actor.hit > 0.7);
+  return monsterArt.draw(id, camera, x, y, z, yaw, sx / baseSize, sy / baseSize, tint, pitch, roll, actor.hit > 0.7, monsterPose(id, actor, realTime, REDUCED));
 }
 
 function drawRosterCard(id, actor, x, y, z, yaw, sx = 1, sy = sx, pitch = 0, roll = 0) {
@@ -5603,7 +5738,7 @@ function draw(dt) {
   itemArt.begin();
   rosterSession?.art?.begin();
   const title = state === 'title';
-  scene.background.setHex(title ? 0xeadcc2 : 0x321c31);
+  scene.background.setHex(title ? 0xe2bf94 : 0x321c31);
   campus.group.visible = !title;
   titleRoom.visible = title && titleStep !== 'gacha';
   camera = scenePass.camera = title ? titleCamera : fieldCamera;
@@ -5785,6 +5920,7 @@ function draw(dt) {
       0.63 + tier * 0.18, g.pull ? clamp((player.x - g.x) * -0.13, -0.4, 0.4) : sway * 0.11);
     if (tier === 2 && Math.random() < dt * 3) spark(g.x, 0.9, g.z, 0xffe07a, 1, 1, 0.3, 0.5, -1);
   }
+  if (state === 'title') heroOutline.hide(); else drawHeroOutline(heroRig(clsId), dt);
   for (const id in RIGS) RIGS[id].end();
   drawImpacts(dt);
   drawFx(dt);
@@ -5845,9 +5981,10 @@ function draw(dt) {
   fadeClock += dt; if (fadeClock > 0.4) { fadeClock = 0; mctx.globalCompositeOperation = 'destination-out'; mctx.fillStyle = 'rgba(0,0,0,.025)'; mctx.fillRect(0, 0, 1024, 1024); mctx.globalCompositeOperation = 'source-over'; marksDirty = true; }
   marksClock += dt; if (marksDirty && marksClock > 0.1) { markTex.needsUpdate = true; marksDirty = false; marksClock = 0; }
   const Wd = innerWidth, Hd = innerHeight;
+  heroScreen.set(player.x, 1.4, player.z).project(camera);
   for (const nm of NUMS) { if (nm.life <= 0) continue; const ndt = Math.min(dt, 0.05); nm.life -= ndt; nm.x += (nm.vx || 0) * ndt; nm.y += (nm.vy ?? 1.4) * ndt; nm.vy = (nm.vy ?? 1.4) - (nm.g || 0) * ndt; v3.set(nm.x, nm.y, nm.z).project(camera);
-    const age = NUM_LIFE - nm.life, crit = nm.rot !== 0, pop = (age < 0.07 ? 0.5 + age / 0.07 * (crit ? 1.5 : 1.1) : 1 + (crit ? 0.6 : 0.3) * Math.exp(-(age - 0.07) * 14) * Math.cos((age - 0.07) * 30)) * (1 + (nm.big || 0)) * (nm.life < 0.2 ? 0.6 + nm.life * 2 : 1), wob = crit && age < 0.25 ? Math.sin(age * 70) * 6 * (1 - age / 0.25) : 0;
-    nm.el.style.transform = `translate(${(v3.x * 0.5 + 0.5) * Wd}px, ${(-v3.y * 0.5 + 0.5) * Hd}px) translate(-50%, -50%) rotate(${(nm.rot || 0) + wob}deg) scale(${pop})`; nm.el.style.opacity = Math.min(1, nm.life * 5); }
+    const age = realTime - (nm.pop ?? 0), crit = nm.rot !== 0, pop = (age < 0.07 ? 0.5 + age / 0.07 * (crit ? 1.5 : 1.1) : 1 + (crit ? 0.6 : 0.3) * Math.exp(-(age - 0.07) * 14) * Math.cos((age - 0.07) * 30)) * (1 + (nm.big || 0)) * (nm.life < 0.2 ? 0.6 + nm.life * 2 : 1), wob = crit && age < 0.25 ? Math.sin(age * 70) * 6 * (1 - age / 0.25) : 0;
+    nm.el.style.transform = `translate(${(v3.x * 0.5 + 0.5) * Wd}px, ${(-v3.y * 0.5 + 0.5) * Hd}px) translate(-50%, -50%) rotate(${(nm.rot || 0) + wob}deg) scale(${pop})`; const overHero = (nm.cls === '' || nm.cls === 'burn') && Math.abs((v3.x - heroScreen.x) * Wd) < 90 && Math.abs((v3.y - heroScreen.y) * Hd) < 130; nm.el.style.opacity = Math.min(1, nm.life * 5) * (overHero ? 0.3 : 1); }
   // 镜头 + 火把光
   const shk = REDUCED ? 0 : shake;
   if (state === 'title') {
@@ -5895,7 +6032,7 @@ function draw(dt) {
   if (state !== 'title' && !isolatedDemo) {
     renderCombatStats();
     $('hpFill').style.width = (player.hp / player.maxHp * 100) + '%'; $('hpText').textContent = Math.ceil(player.hp);
-    $('xpFill').style.width = (player.xp / player.need * 100) + '%'; $('clock').textContent = fmt(T); $('wave').textContent = pickupPreview ? '拾取预览' : boss ? (boss.enraged ? '大魔王发怒' : '首领战') : nextEventText();
+    $('xpFill').style.width = (player.xp / player.need * 100) + '%'; $('clock').textContent = fmt(T); $('wave').textContent = pickupPreview ? '拾取预览' : boss ? (boss.enraged ? `${BOSSES[boss.kind].name}发怒` : BOSSES[boss.kind].name) : nextEventText();
     if (hud.points !== meta.pts) { hud.points = meta.pts; $('score').textContent = meta.pts; bump($('scPill'), 'pop'); }
     if (hud.lv !== player.lvl) { hud.lv = player.lvl; $('lv').textContent = player.lvl; bump($('lvb'), 'pop'); }
     $('kills').textContent = player.kills; $('hpGhost').style.width = (player.hp / player.maxHp * 100) + '%'; $('pcard').classList.toggle('low', player.hp < player.maxHp * 0.3);
@@ -5913,8 +6050,24 @@ function titleAmbience(dt) {
     e.hit = Math.max(0, e.hit - dt * 5);
   }
 }
+// 高刷屏也只跑 60 帧。允许提前 2 毫秒，避免 60Hz 屏的抖动造成掉帧。
+const FRAME_MS = 1000 / 60, FRAME_SLACK_MS = 2;
+let nextFrameAt = 0;
+function frameDue(now) {
+  if (now < nextFrameAt - FRAME_SLACK_MS) return false;
+  nextFrameAt = Math.max(nextFrameAt + FRAME_MS, now);
+  return true;
+}
+// 单机暂停或选卡时世界不动：留半秒让特效收尾，之后保留最后一帧，不再重画。
+const STILL_AFTER_MS = 500;
+function worldStill(now) {
+  if ((state !== 'paused' && state !== 'levelup') || NET?.on || rosterMatchMode || skillDemoMode) { stillSince = null; return false; }
+  stillSince ??= now;
+  return now - stillSince > STILL_AFTER_MS;
+}
 let last = performance.now();
 function frame(now) {
+  if (!frameDue(now)) { requestAnimationFrame(frame); return; }
   const raw = Math.min(0.05, (now - last) / 1000) * (rosterSession?.rate ?? 1); last = now;
   if (rosterMatchMode && (!rosterSession.playing || !rosterSession.art)) {
     if (rosterSession.art && rosterSession.redraw) {
@@ -5965,6 +6118,7 @@ function frame(now) {
       rosterSession.restartAt = realTime + (rosterSpec.monster === 'ink' ? 2.1 : 1.25);
     }
   } else if (!skillDemoMode) gameAudio.update(state, !!boss && !boss.dead, player.hp / player.maxHp);
+  if (worldStill(now)) { requestAnimationFrame(frame); return; }
   draw(skillDemoMode || state === 'play' || state === 'title' ? dt : state === 'dying' ? raw * 0.45 : raw * 0.12);
   composer.render(); requestAnimationFrame(frame);
 }
@@ -5994,7 +6148,7 @@ const nextStudyReward = () => study && STUDY_REWARDS.find((reward) => !meta[rewa
 function applyStudy(next) {
   if (!next || typeof next.day !== 'string') return null;
   study = next;
-  if (!meta.study || typeof meta.study.freeDay !== 'string') meta.study = { freeDay: '' };
+  if (!meta.study || typeof meta.study.freeDay !== 'string') meta.study = { freeDay: '', runDay: '', runPoints: 0 };
   const unlocked = STUDY_REWARDS.filter((reward) => next.best >= reward.days && !meta[reward.kind].includes(reward.id));
   if (!unlocked.length) return null;
   for (const reward of unlocked) {
@@ -6005,8 +6159,8 @@ function applyStudy(next) {
   return unlocked;
 }
 /* ---------- 积分不够时直接回 App 做题；做题入账显示得大一点 ---------- */
-// 做对一道中等题 5 积分（lib/server/brawl-practice-points.ts），换算题数时按这个算。
-const PRACTICE_POINTS_PER_PROBLEM = 5;
+// 做对一道中等题 10 积分（lib/server/brawl-practice-points.ts），换算题数时按这个算。
+const PRACTICE_POINTS_PER_PROBLEM = 10;
 const practiceLinked = () => !!study && window.parent !== window;
 function practiceLink(missing) {
   if (!practiceLinked() || !(missing > 0)) return '';
@@ -6076,6 +6230,7 @@ function useCloudData(data) {
   for (const [key, ids] of Object.entries(DEF0))
     meta[key] = [...new Set([...ids, ...meta[key]])];
   meta.practiceTransfer = '';
+  unlockSavedWeapons();
   bestEndless = data.best;
   localStorage.setItem(META_KEY, JSON.stringify(meta));
   localStorage.setItem(BEST_KEY, String(bestEndless));

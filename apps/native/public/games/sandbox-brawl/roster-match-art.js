@@ -120,7 +120,8 @@ export async function loadRosterMatchArt(scene) {
         pool.cards.push(card);
         scene.add(card);
       }
-      const face = Math.sin(yaw) < -0.1 ? -1 : 1;
+      // The paintings face left, so mirror them when walking right.
+      const face = Math.sin(yaw) > 0.1 && id !== 'bomber' ? -1 : 1;
       card.visible = true;
       card.quaternion.copy(camera.quaternion);
       if (pitch || roll) card.quaternion.multiply(tilt.setFromEuler(angles.set(pitch, 0, roll)));

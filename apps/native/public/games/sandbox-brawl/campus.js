@@ -10,7 +10,7 @@ import {
 import { studioFixtures } from './campus-studio-fixtures.js?v=campus-doorways';
 import { labFixtures } from './campus-lab-fixtures.js';
 import { gymFixtures } from './campus-gym-fixtures.js';
-import { addCampusDepth } from './campus-paint-depth.js';
+import { addCampusDepth, CALM_PAINT } from './campus-paint-depth.js?v=calm-paint';
 
 export { campusElevation, floorPoint };
 export const campusStudentScale = 1.5;
@@ -137,13 +137,13 @@ export function createCampus(markTexture, time, ripples, renderer) {
         '#include <project_vertex>\n#ifdef USE_INSTANCING\n groundXZ = (modelMatrix * instanceMatrix * vec4(transformed,1.)).xz;\n#else\n groundXZ = (modelMatrix * vec4(transformed,1.)).xz;\n#endif',
       );
     shader.fragmentShader =
-      'varying vec2 groundXZ; uniform sampler2D campusPaint, marks; uniform float now; uniform vec4 ripples[8];\n' +
+      CALM_PAINT + 'varying vec2 groundXZ; uniform sampler2D campusPaint, marks; uniform float now; uniform vec4 ripples[8];\n' +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
       #include <map_fragment>
       vec2 uv = vec2(.5 + groundXZ.x / 80., .5 - groundXZ.y / ${(2 * mapHalfDepth).toFixed(8)});
-      diffuseColor.rgb = texture2D(campusPaint, uv).rgb * ${inShadow ? 'vec3(.66,.69,.80)' : 'vec3(1.)'};
+      diffuseColor.rgb = calmPaint(texture2D(campusPaint, uv).rgb) * ${inShadow ? 'vec3(.66,.69,.80)' : 'vec3(1.)'};
       vec4 mark = texture2D(marks, vec2((groundXZ.x+48.)/96.,1.-(groundXZ.y+48.)/96.));
       diffuseColor.rgb = mix(diffuseColor.rgb, mark.rgb, mark.a);
       for(int i=0;i<8;i++){float age=now-ripples[i].z;
