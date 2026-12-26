@@ -340,7 +340,12 @@ export function gradeLocalProblem(
       };
     }
     const overlap = [...selected].filter((id) => correct.has(id)).length;
-    if (overlap > 0) {
+    // Published exam keys require an exact set, just like the server evaluator.
+    const exactExam =
+      grading.graderKind === 'exact_choice' &&
+      problem.tags?.includes('考试原题') &&
+      problem.tags.includes('MAT102');
+    if (overlap > 0 && !exactExam) {
       return {
         status: 'partial',
         score: Math.max(0.25, overlap / Math.max(correct.size, 1)),
