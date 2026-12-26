@@ -8,6 +8,7 @@ import type {
 import type { NotebookProblemPublicContent } from './types';
 import { problemOptions } from '../../data/local-problem-grading';
 import { problemSolution } from '../../lib/problem-solution';
+import { optionLetter } from './ut/edition';
 import { marbleImages } from '../../lib/learning-action-marbles';
 import { fillBlankPrompt } from '../../../../../lib/problem-bank/fill-blank-presentation';
 import {
@@ -128,7 +129,9 @@ export function ProblemChoices({
         const className = `native-problem-choice${selected ? ' native-problem-choice-selected' : ''}`;
         const content = (
           <>
-            <strong>{selected ? <img src={marbleImages.blue} alt="" /> : option.id}</strong>
+            <strong>
+              {selected ? <img src={marbleImages.blue} alt="" /> : optionLetter(problem, option.id)}
+            </strong>
             <span>
               <ProblemRichText
                 content={option.label}
@@ -232,7 +235,7 @@ export function ProblemReferenceAnswer({
             <div className="native-problem-practice-choices">
               {choices.map((option) => (
                 <div key={option.id} className="native-problem-choice is-readonly">
-                  <strong>{option.id}</strong>
+                  <strong>{optionLetter(problem, option.id)}</strong>
                   <span>
                     <ProblemRichText
                       content={option.label}

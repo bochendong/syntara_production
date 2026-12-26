@@ -1,0 +1,163 @@
+import { parser } from '@lezer/python';
+import { equation } from '../../word-insert';
+import { parseMathFragments } from '../../../lib/math-engine';
+import {
+  protectProblemMath,
+  repairProblemProseMath,
+} from '../../../../../../lib/problem-bank/problem-prose-math';
+
+const xml = (s: string) => s.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const ink = '161D28';
+export function run(value: string, color = ink, mono = false, bold = false, italic = false) {
+  const face = mono ? 'LM Mono 8' : 'LM Roman 10';
+  return `<w:r><w:rPr><w:rFonts w:ascii="${face}" w:hAnsi="${face}" w:eastAsia="Songti SC" w:hint="eastAsia"/>${bold ? '<w:b/>' : ''}${italic ? '<w:i/>' : ''}<w:color w:val="${color}"/><w:sz w:val="${mono ? 19 : 23}"/></w:rPr><w:t xml:space="preserve">${xml(value).replace(/\r?\n/g, '</w:t><w:br/><w:t xml:space="preserve">')}</w:t></w:r>`;
+}
+
+export function paragraph(body: string, props = '', spacing = 120) {
+  return `<w:p><w:pPr>${props}<w:spacing w:after="${spacing}" w:line="292" w:lineRule="auto"/></w:pPr>${body}</w:p>`;
+}
+
+export function table(rows: string[][], height = 450) {
+  const width = Math.floor(9360 / rows[0].length);
+  const edges = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
+    .map((k) => `<w:${k} w:val="single" w:sz="5" w:color="828993"/>`)
+    .join('');
+  const grid = rows[0].map(() => `<w:gridCol w:w="${width}"/>`).join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${edges}</w:tblBorders><w:tblCellMar><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${rows.map((row, i) => `<w:tr><w:trPr>${height <= 1000 ? '<w:cantSplit/>' : ''}<w:trHeight w:val="${height}" w:hRule="atLeast"/>${i === 0 && rows.length > 1 ? '<w:tblHeader/>' : ''}</w:trPr>${row.map((body) => `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:vAlign w:val="${height > 1000 ? 'top' : 'center'}"/></w:tcPr>${paragraph(body, '', 0)}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`;
+}
+
+const pythonColor = (kind: string, token: string) => {
+  if (kind.includes('String')) return '126544';
+  if (kind === 'Comment') return '59697C';
+  if (kind === 'Number') return '9E461E';
+  if (/^(?:False|None|True)$/.test(token)) return 'B52D50';
+  if (
+    /^(?:and|as|assert|async|await|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield)$/.test(
+      token,
+    )
+  )
+    return '6736A4';
+  if (
+    /^(?:print|bool|list|dict|range|int|str|float|tuple|len|set|sum|sorted|round|enumerate|zip|type|input|abs|open|max|min)$/.test(
+      token,
+    )
+  )
+    return '145889';
+  return ink;
+};
+
+export class WordBody {
+  private sequence = 0;
+  field(name: string, content = run('____________', '7E8A99'), checkbox = false) {
+    const id = ++this.sequence;
+    const spec = checkbox
+      ? '<w14:checkbox><w14:checked w14:val="0"/><w14:checkedState w14:val="2611" w14:font="Segoe UI Symbol"/><w14:uncheckedState w14:val="2610" w14:font="Segoe UI Symbol"/></w14:checkbox>'
+      : '';
+    return `<w:sdt><w:sdtPr><w:alias w:val="${xml(name)}"/><w:id w:val="${id}"/><w:tag w:val="response-${id}"/>${spec}</w:sdtPr><w:sdtContent>${content}</w:sdtContent></w:sdt>`;
+  }
+  python(value: string) {
+    let out = '',
+      pos = 0;
+    const pattern = /\{\{([\w-]+)\}\}/g;
+    // Parse once so multi-line strings retain their colour across line breaks.
+    const spans: { from: number; to: number; color: string }[] = [];
+    parser.parse(value).iterate({
+      enter(node) {
+        if (node.type.isAnonymous || node.node.firstChild) return;
+        const color = pythonColor(node.name, value.slice(node.from, node.to));
+        if (color === ink) return;
+        // Slot markers can sit inside a docstring or a comment.
+        let part = node.from;
+        for (const marker of value.slice(node.from, node.to).matchAll(pattern)) {
+          const start = node.from + marker.index;
+          if (part < start) spans.push({ from: part, to: start, color });
+          part = start + marker[0].length;
+        }
+        if (part < node.to) spans.push({ from: part, to: node.to, color });
+      },
+    });
+    for (const m of value.matchAll(pattern))
+      spans.push({ from: m.index, to: m.index + m[0].length, color: '' });
+    for (const { from, to, color } of spans.sort((a, b) => a.from - b.from)) {
+      if (from < pos) continue;
+      out += run(value.slice(pos, from), ink, true);
+      out += color
+        ? run(value.slice(from, to), color, true)
+        : this.field('Python', run('________', '657789', true));
+      pos = to;
+    }
+    return out + run(value.slice(pos), ink, true);
+  }
+  inline(text: string) {
+    const expressions: string[] = [];
+    const { text: prose } = protectProblemMath(text, (source) => {
+      const d = source.startsWith('$$') || source.startsWith('\\') ? 2 : 1;
+      const math =
+        equation(source.slice(d, -d)) ??
+        equation(parseMathFragments(source).find((t) => t.type === 'math')?.value ?? '');
+      if (!math) throw new Error('无法转换公式');
+      expressions.push(math.omml);
+      return '';
+    });
+    return prose
+      .split(
+        /(SYNPROTECTEDMATH\d+TOKEN|\x60[^\x60\n]+\x60|\*\*[^*\n]+\*\*|\*[^*\n]+\*|\{\{[\w-]+\}\})/,
+      )
+      .map((s) => {
+        const expr = s.match(/^SYNPROTECTEDMATH(\d+)TOKEN$/);
+        if (expr) return expressions[Number(expr[1])] ?? run(s);
+        if (s.startsWith('{{')) return this.field('Answer');
+        if (s.startsWith('\x60') && s.endsWith('\x60')) return this.python(s.slice(1, -1));
+        if (s.includes('SYNPROTECTEDMATH'))
+          return s
+            .split(/(SYNPROTECTEDMATH\d+TOKEN)/)
+            .map((t) => {
+              const ref = t.match(/^SYNPROTECTEDMATH(\d+)TOKEN$/);
+              return ref
+                ? expressions[Number(ref[1])]
+                : run(t.replace(/^\*+|\*+$/g, ''), ink, false, true);
+            })
+            .join('');
+        if (s.startsWith('**')) return run(s.slice(2, -2), ink, false, true);
+        if (s.startsWith('*') && s.endsWith('*') && s.length > 2)
+          return run(s.slice(1, -1), ink, false, false, true);
+        return s ? run(s) : '';
+      })
+      .join('');
+  }
+  prose(value: string) {
+    const blocks = repairProblemProseMath(value).split(
+      /(?:^|\n)[ \t]*(?:\x60{3}|~~~)[^\n]*\n([\s\S]*?)\n[ \t]*(?:\x60{3}|~~~)[ \t]*(?=\n|$)/,
+    );
+    return blocks
+      .map((block, i) => {
+        if (i % 2) return paragraph(this.python(block));
+        return block
+          .trim()
+          .split(/\n\s*\n/)
+          .filter(Boolean)
+          .map((part) => {
+            const rows = part.split('\n');
+            if (
+              /^\s*\|[- :|]+\|/.test(rows[1] ?? '') &&
+              rows.every((r) => r.trim().startsWith('|'))
+            ) {
+              return table(
+                rows
+                  .filter((_, n) => n !== 1)
+                  .map((r) =>
+                    r
+                      .trim()
+                      .slice(1, -1)
+                      .split(/(?<!\\)\|/)
+                      .map((t) => this.inline(t.trim().replaceAll('\\|', '|'))),
+                  ),
+              );
+            }
+            return paragraph(this.inline(part.replace(/^#{1,6}\s+/gm, '')));
+          })
+          .join('');
+      })
+      .join('');
+  }
+}

@@ -194,6 +194,9 @@ import {
 } from './problem-bank/answer-sheet';
 import { DIFFICULTY_MARBLES, marbleImages } from '../lib/learning-action-marbles';
 import './course-pages.css';
+import { activeResponse, paperEdition, formatEdition } from './problem-bank/ut/edition';
+import { PaperTools, PracticePanes } from './problem-bank/ut/PaperTools';
+import './problem-bank/ut/paper.css';
 import { GlassSpinner } from './GlassLoadMore';
 import {
   usePartFormulaEditor,
@@ -549,6 +552,19 @@ export function ProblemPracticePage({
 
   const currentIndex = Math.max(0, orderedIds.indexOf(currentId));
   const currentProblem = problemMap.get(currentId) || null;
+  const edition = useMemo(
+    () => (currentProblem ? paperEdition(currentProblem) : null),
+    [currentProblem],
+  );
+  const [splitStudy, setSplitStudy] = useState(false);
+  const paper = !!edition && !splitStudy;
+  useEffect(() => {
+    if (paper && !loading) panesRef.current?.scrollTo(0, 0);
+  }, [paper, loading, currentId]);
+  useEffect(() => {
+    if (paper && rightTab === 'solution')
+      panesRef.current?.querySelector('.pp-answer-header')?.scrollIntoView({ block: 'start' });
+  }, [paper, rightTab]);
   const canSwitchLanguage = currentProblem ? hasBilingualProblem(currentProblem) : false;
   const language =
     languageChoice ??
@@ -579,10 +595,11 @@ export function ProblemPracticePage({
   const courseMeta = usePlatformCourseMeta()[currentProblem?.courseId ?? ''];
   const teacher = teachesCourse(practiceAccount?.role, courseMeta) ? practiceAccount : null;
   const courseLayers = useCourseLayers(currentProblem?.courseId ?? '');
-  const displayedProblem = useMemo(
-    () => (currentProblem ? localizeProblem(currentProblem, language) : null),
-    [currentProblem, language],
-  );
+  const displayedProblem = useMemo(() => {
+    if (!currentProblem) return null;
+    const localized = localizeProblem(currentProblem, language);
+    return edition ? formatEdition(localized) : localized;
+  }, [currentProblem, language, edition]);
   const chapterTitle = launch.title || displayedProblem?.chapterName || undefined;
   const total = orderedIds.length;
   const showGameInvite = gameInvite && !launch.classSessionId && !launch.teacherPreview;
@@ -684,9 +701,25 @@ export function ProblemPracticePage({
   const inlineBlanks = useMemo(
     () =>
       publicContent.type === 'fill_blank'
-        ? inlinePythonBlanks({ ...publicContent, stemTemplate: rawStem })
+        ? inlinePythonBlanks({
+            ...publicContent,
+            stemTemplate: rawStem,
+            ...(paper &&
+            !publicContent.blankLayout &&
+            Array.isArray(publicContent.blanks) &&
+            /\x60{3}(?:py|python)\s/.test(rawStem)
+              ? {
+                  blankLayout: 'inline' as const,
+                  blanks: publicContent.blanks.map(({ id, placeholder }) => ({
+                    id,
+                    placeholder,
+                    answerKind: 'code_token' as const,
+                  })),
+                }
+              : {}),
+          })
         : null,
-    [publicContent, rawStem],
+    [publicContent, rawStem, paper],
   );
   const memoryModel = useMemo(() => readProblemMemoryDiagram(publicContent), [publicContent]);
   const stem =
@@ -734,8 +767,21 @@ export function ProblemPracticePage({
   const handwritingMode =
     !structuredRacket &&
     rightTab === 'answer' &&
-    !stackedPanes &&
+    (paper || !stackedPanes) &&
     Boolean(handwritingModes[handwritingModeKey]);
+  const activeAnswer: LocalProblemAnswer | null =
+    edition && answer?.kind === 'text' ? activeResponse(answer, handwritingMode) : answer;
+  const activeDraft = useCallback(
+    (label: string, draft: LocalPartAnswer | undefined): LocalPartAnswer | undefined => {
+      if (!edition || !draft || !('handwriting' in draft || 'text' in draft)) return draft;
+      return activeResponse(
+        draft,
+        (paper || !stackedPanes) &&
+          Boolean(handwritingModes[JSON.stringify([currentId, label, handwritingReset])]),
+      );
+    },
+    [edition, currentId, handwritingModes, handwritingReset, paper, stackedPanes],
+  );
   const visibleLeftTab = handwritingMode ? 'description' : leftTab;
   const activePartCode = activePart?.type === 'code' ? asCodeContent(activePart.content) : null;
   const activePartMemoryModel = useMemo(
@@ -1173,7 +1219,7 @@ export function ProblemPracticePage({
     async (images?: PhotoAnswerImage[]) => {
       const answerToSubmit: LocalProblemAnswer | null = images
         ? { kind: 'text', text: '', images }
-        : answer;
+        : activeAnswer;
       if (!currentProblem || !answerToSubmit || !answerHasContent(answerToSubmit) || submitting)
         return;
       if (
@@ -1424,7 +1470,7 @@ export function ProblemPracticePage({
     [
       launch.freshRound,
       mistakeRoundId,
-      answer,
+      activeAnswer,
       currentProblem,
       finish,
       orderedIds,
@@ -1530,8 +1576,10 @@ export function ProblemPracticePage({
             const carried: LocalPartResult = before
               ? { ...before, share }
               : { label: part.label, status: 'pending', score: 0, share, submissions: 0 };
-            let draft = photoDrafts?.[part.label] ?? partDrafts[part.label];
-            if (!labels.includes(part.label) || !partAnswerHasContent(draft)) return carried;
+            let draft =
+              photoDrafts?.[part.label] ?? activeDraft(part.label, partDrafts[part.label]);
+            if (!draft || !labels.includes(part.label) || !partAnswerHasContent(draft))
+              return carried;
             if (draft.handwriting) {
               const images = await prepareHandwritingAnswers(draft.handwriting, 180 * 1024);
               const { handwriting: _handwriting, ...plain } = draft;
@@ -1742,6 +1790,7 @@ export function ProblemPracticePage({
       isMultipart,
       orderedIds,
       partDrafts,
+      activeDraft,
       parts,
       savedParts,
       setStatuses,
@@ -2044,7 +2093,7 @@ export function ProblemPracticePage({
 
   const practice = (
     <section
-      className="native-problem-practice"
+      className={cn('native-problem-practice', paper && 'is-ut-paper')}
       aria-label="本地做题器"
       inert={celebration !== null}
     >
@@ -2076,17 +2125,29 @@ export function ProblemPracticePage({
               aria-expanded={sheetOpen}
               aria-controls={sheetId}
               disabled={snapshotBusy}
-              aria-label={'第 ' + (currentIndex + 1) + ' 题，共 ' + total + ' 题，答题卡'}
+              aria-label={
+                paper
+                  ? edition.course + ' 答题卡'
+                  : '第 ' + (currentIndex + 1) + ' 题，共 ' + total + ' 题，答题卡'
+              }
               onClick={() => setSheetOpen((open) => !open)}
             >
-              {chapterTitle ? <span className="pp-question-chapter">{chapterTitle}</span> : null}
-              {displayedProblem &&
-                paperLabels(displayedProblem.tags).some((label) => courseSeries.test(label)) && (
-                  <span>{courseQuestionNumber(displayedProblem.tags)}</span>
-                )}
-              <span className="pp-question-count">
-                第 {currentIndex + 1} / {total} 题
-              </span>
+              {paper ? (
+                <span>{edition.course} · 答题卡</span>
+              ) : (
+                <>
+                  {chapterTitle ? (
+                    <span className="pp-question-chapter">{chapterTitle}</span>
+                  ) : null}
+                  {displayedProblem &&
+                    paperLabels(displayedProblem.tags).some((label) =>
+                      courseSeries.test(label),
+                    ) && <span>{courseQuestionNumber(displayedProblem.tags)}</span>}
+                  <span className="pp-question-count">
+                    第 {currentIndex + 1} / {total} 题
+                  </span>
+                </>
+              )}
               <ChevronDown size={16} aria-hidden />
             </button>
             {sheetOpen ? (
@@ -2102,7 +2163,7 @@ export function ProblemPracticePage({
                     <span key={id} role="listitem">
                       <SheetCell
                         size="sm"
-                        number={launch.numbers?.[id] ?? index + 1}
+                        number={paper ? undefined : (launch.numbers?.[id] ?? index + 1)}
                         status={statuses.get(id)}
                         previouslyIncorrect={
                           !mistakeRoundId &&
@@ -2111,7 +2172,11 @@ export function ProblemPracticePage({
                               document.attempts.some(problemAttemptHasMistake)))
                         }
                         current={id === currentId}
-                        title={problemMap.get(id)?.title}
+                        title={
+                          paper
+                            ? problemMap.get(id)?.title.split('·').at(-1)?.trim()
+                            : problemMap.get(id)?.title
+                        }
                         onClick={() => {
                           setCurrentId(id);
                           setSheetOpen(false);
@@ -2194,7 +2259,12 @@ export function ProblemPracticePage({
           activePart &&
           (rightTab === 'answer' || (rightTab === 'tests' && activePartCode)) ? (
             <PartSubmitButton
-              answer={partDrafts[activePart.label] ?? savedParts.answers[activePart.label] ?? {}}
+              answer={
+                activeDraft(
+                  activePart.label,
+                  partDrafts[activePart.label] ?? savedParts.answers[activePart.label],
+                ) ?? {}
+              }
               dirty={partDraftIsDirty(
                 partDrafts[activePart.label],
                 savedParts.answers[activePart.label],
@@ -2209,7 +2279,7 @@ export function ProblemPracticePage({
               className="pp-submit pp-header-submit"
               disabled={
                 loading ||
-                !answerHasContent(answer) ||
+                !answerHasContent(activeAnswer) ||
                 submitting ||
                 debugRunning ||
                 photoBusy ||
@@ -2222,6 +2292,15 @@ export function ProblemPracticePage({
           ) : null}
         </div>
         <div className="pp-header-tools">
+          {edition && displayedProblem ? (
+            <PaperTools
+              edition={edition}
+              content={displayedProblem.publicContent}
+              language={language}
+              paper={paper}
+              onToggle={() => setSplitStudy((v) => !v)}
+            />
+          ) : null}
           {onAskAgent && currentProblem ? (
             <ProblemAgentAskMenu disabled={loading} onAsk={askAgent} />
           ) : null}
@@ -2332,7 +2411,9 @@ export function ProblemPracticePage({
           正在从本机打开题目…
         </div>
       ) : (
-        <div
+        <PracticePanes
+          edition={paper ? edition : null}
+          language={language}
           ref={panesRef}
           className={cn(
             'native-problem-practice-panes pp-resizable-panes',
@@ -2528,18 +2609,28 @@ export function ProblemPracticePage({
                   />
                 )
               ) : isMultipart ? (
-                <div className={cn('mp-stem', stackedPanes && stemCollapsed && 'is-collapsed')}>
+                <div
+                  className={cn(
+                    'mp-stem',
+                    !paper && stackedPanes && stemCollapsed && 'is-collapsed',
+                  )}
+                >
                   <div className="mp-stem-body">
                     <ProblemRichText
                       content={stem}
                       className="text-[15px] leading-7 text-slate-800"
                     />
+                    {paper ? (
+                      <ProblemImageAssets content={publicContent as NotebookProblemPublicContent} />
+                    ) : null}
                     {activePart ? (
                       <section
                         className="mp-current-prompt"
                         aria-label={`当前小问 ${activePart.label}`}
                       >
-                        <h3>小问 ({activePart.label})</h3>
+                        <h3>
+                          {paper ? '' : '小问 '}({activePart.label})
+                        </h3>
                         <ProblemStatement
                           content={activePart.content}
                           stem={activePartPrompt}
@@ -2548,8 +2639,10 @@ export function ProblemPracticePage({
                       </section>
                     ) : null}
                   </div>
-                  <ProblemImageAssets content={publicContent as NotebookProblemPublicContent} />
-                  {stackedPanes ? (
+                  {!paper ? (
+                    <ProblemImageAssets content={publicContent as NotebookProblemPublicContent} />
+                  ) : null}
+                  {stackedPanes && !paper ? (
                     <button
                       type="button"
                       className="mp-stem-toggle"
@@ -2691,16 +2784,22 @@ export function ProblemPracticePage({
                       type="button"
                       className={cn('pp-run-button', handwritingMode && 'is-active')}
                       aria-pressed={handwritingMode}
-                      disabled={stackedPanes || loading || submitting || snapshotBusy || photoBusy}
+                      disabled={
+                        (!paper && stackedPanes) ||
+                        loading ||
+                        submitting ||
+                        snapshotBusy ||
+                        photoBusy
+                      }
                       title={
-                        stackedPanes
+                        !paper && stackedPanes
                           ? '窄屏模式不支持手写，请使用宽屏布局'
                           : handwritingMode
                             ? '退出手写，切换到文字作答'
                             : '切换到手写作答'
                       }
                       onClick={() => {
-                        if (!handwritingMode) resizePanes(25);
+                        if (!paper && !handwritingMode) resizePanes(25);
                         setHandwritingModes((current) => ({
                           ...current,
                           [handwritingModeKey]: !handwritingMode,
@@ -3216,7 +3315,7 @@ export function ProblemPracticePage({
               ) : null}
             </div>
           </section>
-        </div>
+        </PracticePanes>
       )}
       {publicTestRequired ? (
         <PhoneConfirm
