@@ -1151,3 +1151,111 @@ test('ink on an inserted Word page keeps its paragraph anchor', async () => {
   assert.deepEqual((await write('alice', cmd)).snapshot.marks, [added]);
   await rejected(write('alice', { ...cmd, add: [{ ...stroke, anchor: 'word-added:' }] }), 400);
 });
+
+// Opt in with SYNTARA_TEST_WORD_POSTGRES=1. Requires local PostgreSQL tools.
+// Only the disposable socket below is used, never the application's DATABASE_URL.
+test(
+  'PostgreSQL permits private Word sync rows and enforces owner/course scope',
+  {
+    skip: process.env.SYNTARA_TEST_WORD_POSTGRES !== '1',
+  },
+  async (t) => {
+    const { execFileSync } = await import('node:child_process');
+    const { mkdtempSync, rmSync } = await import('node:fs');
+    const { PrismaClient } = await import('@prisma/client');
+    const dir = mkdtempSync('/tmp/syn-word-');
+    const cluster = dir + '/db';
+    const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', stdio: 'pipe' });
+    let started = false;
+    let client;
+    t.after(async () => {
+      await client?.$disconnect();
+      if (started) run('pg_ctl', ['-D', cluster, '-m', 'fast', '-w', 'stop']);
+      rmSync(dir, { recursive: true, force: true });
+    });
+    run('initdb', ['-D', cluster, '-U', 'postgres', '-A', 'trust', '--no-locale', '-E', 'UTF8']);
+    run('pg_ctl', [
+      '-D',
+      cluster,
+      '-l',
+      dir + '/server.log',
+      '-o',
+      `-k ${dir} -h ''`,
+      '-w',
+      'start',
+    ]);
+    started = true;
+    const sql = (...args) =>
+      run('psql', [
+        '-X',
+        '-h',
+        dir,
+        '-U',
+        'postgres',
+        '-d',
+        'postgres',
+        '-v',
+        'ON_ERROR_STOP=1',
+        ...args,
+      ]);
+    sql(
+      '-c',
+      `CREATE TABLE "User"(id TEXT PRIMARY KEY);CREATE TABLE "Course"(id TEXT PRIMARY KEY);
+      INSERT INTO "User" VALUES ('alice');INSERT INTO "Course" VALUES ('course');`,
+    );
+    sql('-f', root + 'prisma/migrations/20261213090000_native_workspace_files/migration.sql');
+    client = new PrismaClient({
+      datasourceUrl:
+        'postgresql://postgres@localhost:5432/postgres?host=' + encodeURIComponent(dir),
+    });
+    const { db, write, read } = fixture();
+    db.nativeWorkspaceFile = client.nativeWorkspaceFile;
+    await write('alice', note);
+    const saved = await read('alice', file);
+    const addr = { audience: 'word', id: file.id, version: metadata.savedAt };
+    const body = { ...addr, action: 'syncWordBody', client: crypto.randomUUID() };
+    const ink = {
+      ...addr,
+      action: 'syncLessonInk',
+      add: [{ ...stroke, anchor: 'word:1' }],
+      remove: [],
+    };
+    const scopeError = /NativeWorkspaceFile_scope/;
+    await assert.rejects(write('alice', body), scopeError);
+    await assert.rejects(write('alice', ink), scopeError);
+    sql('-f', root + 'prisma/migrations/20261226041000_native_workspace_word_sync/migration.sql');
+    assert.deepEqual(await write('alice', body), { revision: 1, create: true });
+    await write('alice', { ...body, expectedRevision: 1, checkpoint: true, update: 'YQ==' });
+    await write('alice', { ...body, expectedRevision: 2, update: 'Yg==' });
+    assert.deepEqual((await write('alice', { ...body, client: crypto.randomUUID() })).updates, [
+      'Yg==',
+    ]);
+    await write('alice', ink);
+    assert.deepEqual((await write('alice', { ...ink, add: [] })).snapshot.marks, ink.add);
+    assert.deepEqual(await read('alice', file), saved);
+    assert.deepEqual(
+      (await read('alice')).items.map((r) => r.bucket),
+      ['file'],
+    );
+    for (const bucket of ['wordBody', 'wordInk']) {
+      for (const missing of ['ownerId', 'courseId']) {
+        await assert.rejects(
+          client.nativeWorkspaceFile.create({
+            data: {
+              key: 'invalid',
+              ownerId: 'alice',
+              courseId: 'course',
+              [missing]: null,
+              bucket,
+              id: file.id,
+              metadata: {},
+              sha256: '',
+              size: 0,
+            },
+          }),
+          scopeError,
+        );
+      }
+    }
+  },
+);
