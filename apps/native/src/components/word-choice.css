@@ -1,43 +1,43 @@
-.wr-stack.wc-tools {
-  flex: 1 0 auto;
-  align-items: stretch;
-  padding-inline: 4px;
-  max-width: 650px;
+.wc-tools {
+  display: contents;
+}
+/* Four-character captions need breathing room in the compact insert ribbon. */
+.word-ribbon .wc-tools .wr-commands > button {
+  padding-inline: 6px;
+}
+.wr-stack.wc-properties {
+  padding-inline: 0 5px;
+  font-size: 13px;
+}
+.wc-properties label {
+  gap: 8px;
   white-space: nowrap;
 }
-.wc-tools .wr-row {
-  gap: 10px;
-  justify-content: flex-start;
+.wc-properties .wr-select,
+.wc-properties input {
+  width: 82px;
 }
-.wc-tools .wc-actions {
-  gap: 5px;
-}
-.wc-actions > span {
-  color: #526889;
-  font-size: 12px;
-  padding-inline: 5px;
-}
-.wc-tools label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.wc-tools button {
-  padding-inline: 5px;
-}
-.wc-tools input,
-.wc-tools select {
-  border: 1px solid #d2d8e2;
+.wc-properties .wr-select select,
+.wc-properties input {
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid #d1d5dd;
   border-radius: 5px;
-  padding: 4px;
+  font: inherit;
   background: white;
+  padding-left: 7px;
 }
-.wc-tools input {
-  width: 55px;
+.wc-keys {
+  display: grid;
+  gap: 4px 2px;
+  margin-inline: 4px;
 }
-.wc-tools button[aria-pressed='true'] {
-  color: #1552ba;
-  background: #e5efff;
+.wc-keys button {
+  font-size: 13px;
+  font-weight: 500;
+}
+.word-ribbon .wc-tools button[aria-pressed='true'] .wib-icon {
+  color: inherit;
 }
 .ts-para[data-chosen] {
   background-color: #f6f9ff;

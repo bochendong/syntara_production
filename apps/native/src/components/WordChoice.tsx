@@ -1,6 +1,6 @@
 import { useState, useEffect, useEffectEvent, type RefObject } from 'react';
 import type { SuperDocInstance } from '@superdoc/react';
-import { ListChecks, Plus, CircleCheck, Minus, TextCursorInput } from 'lucide-react';
+import { ListChecks, ListPlus, CircleCheck, ListMinus, Text, ChevronDown } from 'lucide-react';
 import type { WordChoice } from '../../../../lib/word-choice';
 import { cellGroup } from './word-table';
 import './word-choice.css';
@@ -226,92 +226,115 @@ export function useChoiceTools(
         disabled={!instance || busy}
         onClick={() => void add()}
       >
-        <ListChecks />
+        <i>
+          <ListChecks className="wib-icon" />
+        </i>
         选择题
       </button>
     ),
     tools: q && (
       <div
-        className="wr-stack wc-tools"
+        className="wc-tools"
         onMouseDown={(e) => {
           if ((e.target as HTMLElement).closest('button')) e.preventDefault();
         }}
       >
-        <div className="wr-row">
-          <select
-            aria-label="题型"
-            value={q.multiple ? '多选题' : '单选题'}
-            onChange={(e) => update({ ...q, multiple: e.target.value === '多选题', answers: [] })}
+        <div className="wr-commands">
+          <div className="wr-stack wc-properties">
+            <label className="wr-row">
+              题型
+              <span className="wr-select">
+                <select
+                  aria-label="题型"
+                  value={q.multiple ? '多选题' : '单选题'}
+                  onChange={(e) =>
+                    update({ ...q, multiple: e.target.value === '多选题', answers: [] })
+                  }
+                >
+                  <option>单选题</option>
+                  <option>多选题</option>
+                </select>
+                <ChevronDown size={13} />
+              </span>
+            </label>
+            <label className="wr-row">
+              分值
+              <input
+                type="number"
+                min={1}
+                max={1000}
+                key={q.stem}
+                defaultValue={q.points}
+                onChange={(e) => {
+                  if (e.target.validity.valid && e.target.value)
+                    update({ ...q, points: +e.target.value });
+                }}
+                onBlur={(e) => {
+                  e.target.value = String(q.points);
+                }}
+              />
+            </label>
+          </div>
+        </div>
+        <div className="wr-commands">
+          <button
+            type="button"
+            disabled={busy || q.options.length >= 12}
+            onClick={() => void add(q)}
           >
-            <option>单选题</option>
-            <option>多选题</option>
-          </select>
-          <label>
-            分值{' '}
-            <input
-              type="number"
-              min={1}
-              max={1000}
-              key={q.stem}
-              defaultValue={q.points}
-              onChange={(e) => {
-                if (e.target.validity.valid && e.target.value)
-                  update({ ...q, points: +e.target.value });
-              }}
-              onBlur={(e) => {
-                e.target.value = String(q.points);
-              }}
-            />
-          </label>
-          <button disabled={busy || q.options.length >= 12} onClick={() => void add(q)}>
-            <Plus />
+            <i>
+              <ListPlus className="wib-icon" />
+            </i>
             添加选项
           </button>
-          <button aria-pressed={setting} onClick={() => configure(!setting)}>
-            <CircleCheck /> {setting ? '完成设置' : '设置答案'}
+          <button
+            type="button"
+            disabled={busy || q.options.length <= 2}
+            onClick={() => void removeOption()}
+          >
+            <i>
+              <ListMinus className="wib-icon" />
+            </i>
+            删除末项
           </button>
         </div>
-        <div className="wr-row wc-actions">
-          {setting ? (
-            <>
-              <span>{q.multiple ? '可多选' : '正确答案'}</span>
-              {q.options.map((id, i) => (
-                <button
-                  key={id}
-                  aria-pressed={q.answers?.includes(id) ?? false}
-                  onClick={() => toggle(id)}
-                >
-                  {String.fromCharCode(65 + i)}
-                </button>
-              ))}
-            </>
-          ) : (
-            <>
-              <button disabled={busy || q.options.length <= 2} onClick={() => void removeOption()}>
-                <Minus />
-                删除末项
-              </button>
+        <div className="wr-commands">
+          <button type="button" aria-pressed={setting} onClick={() => configure(!setting)}>
+            <i>
+              <CircleCheck className="wib-icon" />
+            </i>
+            {setting ? '完成设置' : '设置答案'}
+          </button>
+          <div
+            className="wc-keys"
+            role="group"
+            aria-label={q.multiple ? '正确答案，可多选' : '正确答案，单选'}
+            style={{ gridTemplateColumns: 'repeat(' + Math.ceil(q.options.length / 2) + ', 30px)' }}
+          >
+            {q.options.map((id, i) => (
               <button
-                onClick={() => {
-                  editor?.set(editor.rows.filter((x) => x !== q));
-                  select(undefined);
-                }}
+                key={id}
+                type="button"
+                aria-pressed={q.answers?.includes(id) ?? false}
+                onClick={() => toggle(id)}
               >
-                <TextCursorInput />
-                转为正文
+                {String.fromCharCode(65 + i)}
               </button>
-              <span>
-                {q.answers?.length
-                  ? '答案  ' +
-                    q.options
-                      .flatMap((id, i) =>
-                        q.answers?.includes(id) ? [String.fromCharCode(65 + i)] : [],
-                      )
-                      .join('、')
-                  : '未设置答案'}
-              </span>
-            </>
-          )}
+            ))}
+          </div>
+        </div>
+        <div className="wr-commands">
+          <button
+            onClick={() => {
+              editor?.set(editor.rows.filter((x) => x !== q));
+              select(undefined);
+            }}
+          >
+            <i>
+              <Text className="wib-icon" />
+            </i>
+            转为正文
+          </button>
         </div>
       </div>
     ),
