@@ -65,6 +65,7 @@ import {
   handoutCreationTargets,
   visibleHandoutFolders,
   courseSharingHint,
+  isBankGroupFolder,
   isHandoutFolder,
   isNoteFolder,
   uploadDestination,
@@ -744,6 +745,7 @@ export function CourseFiles({
     课堂: sessions.length,
   };
   function folderDetail(name: WorkspaceFolder) {
+    if (isBankGroupFolder(name)) return; // Progress is rendered by the bank itself.
     const nested = local.filter((row) => row.parent === name).length;
     if (isLocalFolder(name))
       return nested + saved.filter((row) => row.folder === name).length + ' 项';

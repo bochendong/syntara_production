@@ -39,6 +39,21 @@ export type LocalFolder = { id: LocalFolderId; name: string; parent: CourseFolde
 // Only 笔记 and the personal folders below it hold editable workspace files.
 export const workspaceFolders = [...folders, '聊天'] as const;
 export const bankFolders = ['题目', '错题本', '题库草稿'] as const;
+// Chapters and papers participate in folder history, but are never file destinations.
+const BANK_GROUP_PREFIX = 'bank:';
+type BankGroupFolder = `${typeof BANK_GROUP_PREFIX}${string}`;
+export function bankGroupFolder(key: string): BankGroupFolder {
+  return `${BANK_GROUP_PREFIX}${key}`;
+}
+export function isBankGroupFolder(folder: WorkspaceFolder | null): folder is BankGroupFolder {
+  return !!folder?.startsWith(BANK_GROUP_PREFIX);
+}
+export function bankLocation(folder: WorkspaceFolder | null) {
+  if (isBankGroupFolder(folder)) {
+    return { bankPage: '题目' as const, bankGroupKey: folder.slice(BANK_GROUP_PREFIX.length) };
+  }
+  return { bankPage: bankFolders.find((name) => name === folder), bankGroupKey: null };
+}
 export function visibleBankFolders(canManage = false) {
   return bankFolders.filter((name) => name !== '题库草稿' || canManage);
 }
@@ -69,6 +84,7 @@ export type WorkspaceFolder =
   | CourseFolder
   | '聊天'
   | (typeof bankFolders)[number]
+  | BankGroupFolder
   | HandoutFolder
   | '临时文件'
   | '设置'
@@ -88,8 +104,12 @@ export function isLocalFolder(id: WorkspaceFolder | null): id is LocalFolderId {
   return !!id && id.startsWith('local:');
 }
 
-export function folderTrail(id: WorkspaceFolder | null, local: LocalFolder[]) {
+export function folderTrail(id: WorkspaceFolder | null, local: LocalFolder[], groupName?: string) {
   const trail: { id: WorkspaceFolder; name: string }[] = [];
+  if (isBankGroupFolder(id)) {
+    if (groupName) trail.push({ id, name: groupName });
+    id = '题目';
+  }
   while (id) {
     if (!isLocalFolder(id)) {
       trail.unshift({ id, name: id });

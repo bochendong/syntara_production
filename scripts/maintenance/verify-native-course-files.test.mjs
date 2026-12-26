@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bankFolders,
+  bankGroupFolder,
+  bankLocation,
   visibleBankFolders,
   courseQuestions,
   courseRootFolders,
@@ -102,6 +104,32 @@ test('only course managers see the drafts folder and all bank folders have indep
     assert.equal(back.entries[back.index], '题库');
     assert.deepEqual(moveFolder(back, 1), opened);
   }
+});
+
+test('bank chapters and papers use the shared history without becoming writable folders', () => {
+  const questions = { entries: [null, '题库', '题目'], index: 2 };
+  for (const key of ['course-chapter:123', 'paper-set:UTSG 2026W TT1 V1', 'tag:函数 / 方法']) {
+    const folder = bankGroupFolder(key);
+    const opened = visitFolder(questions, folder);
+    assert.deepEqual(bankLocation(folder), { bankPage: '题目', bankGroupKey: key });
+    assert.deepEqual(folderTrail(folder, [], '试题'), [
+      { id: '题库', name: '题库' },
+      { id: '题目', name: '题目' },
+      { id: folder, name: '试题' },
+    ]);
+    assert.equal(uploadDestination(folder, true), null);
+    assert.equal(isNoteFolder(folder), false);
+    const back = moveFolder(opened, -1);
+    assert.deepEqual(bankLocation(back.entries[back.index]), {
+      bankPage: '题目',
+      bankGroupKey: null,
+    });
+    assert.deepEqual(moveFolder(back, 1), opened);
+    assert.deepEqual(visitFolder(back, '错题本').entries, [...questions.entries, '错题本']);
+  }
+  assert.equal(bankLocation('题库').bankPage, undefined);
+  assert.equal(bankLocation('错题本').bankPage, '错题本');
+  assert.equal(bankLocation('local:bank:123').bankGroupKey, null);
 });
 
 test('course settings is a root destination for both roles and never accepts files', () => {
