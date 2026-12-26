@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { ArrowLeft, Check, ChevronLeft, LayoutGrid, List, Play } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, LayoutGrid, List, Play, RotateCcw } from 'lucide-react';
 
 import { ProblemDraftFolder, ProblemDraftButton } from './problem-bank/ProblemDraftFolder';
 import { resetBankProblems } from '../data/problem-sync';
@@ -40,8 +40,14 @@ import {
   type ProblemStatus,
 } from './problem-bank/answer-sheet';
 import type { Preview } from './CoursePreview';
-import { folderTrail } from '../lib/course-files';
-import { CourseFileHeader, CourseFilePath, type FileNavigation } from './CourseFileHeader';
+import folderIcon from '../assets/course-files/folder.png?url';
+import { bankGroupFolder, folderTrail } from '../lib/course-files';
+import {
+  CourseFileHeader,
+  CourseFilePath,
+  FileItem,
+  type FileNavigation,
+} from './CourseFileHeader';
 import { LearningEmptyState } from './LearningEmptyState';
 import type { LocalCourseWorkspace, LocalProblem } from '../domain/models';
 import { DIFFICULTY_MARBLES, marbleImages, type MarbleColor } from '../lib/learning-action-marbles';
@@ -98,7 +104,8 @@ export type ProblemBankLaunch = {
 
 type ProblemBankPageProps = {
   canManageDrafts?: boolean;
-  workspaceNavigation?: FileNavigation & Pick<Preview, 'bankPage' | 'navigate'>;
+  workspaceNavigation?: FileNavigation &
+    Pick<Preview, 'bankPage' | 'bankGroupKey' | 'folder' | 'navigate'>;
   workspace: LocalCourseWorkspace;
   onBack: () => void;
   onPractice: (launch: ProblemBankLaunch) => void;
@@ -283,6 +290,51 @@ function ChapterTube({ chapter }: { chapter: GroupProgress }) {
         {chapter.passed}/{chapter.problems.length}
       </small>
     </span>
+  );
+}
+
+function BankFolder({
+  group,
+  freshCount,
+  onOpen,
+  onPractice,
+}: {
+  group: Chapter;
+  freshCount: number;
+  onOpen: () => void;
+  onPractice: () => void;
+}) {
+  const done = group.passed === group.problems.length;
+  const started = group.passed + group.partial + group.failed > 0;
+  const action = done ? '再做一遍' : started ? '继续练习' : '开始练习';
+  const number = group.key.startsWith(PAPER_SET_PREFIX) ? null : group.number;
+  return (
+    <div className="cf-bank-group">
+      <FileItem
+        folderId={bankGroupFolder(group.key)}
+        name={group.title}
+        icon={
+          <span className="cf-bank-icon">
+            <img src={folderIcon} alt="" draggable={false} />
+            {number && <b>{number}</b>}
+            {freshCount > 0 && (
+              <span className="cf-bank-new">新{freshCount > 1 && freshCount}</span>
+            )}
+          </span>
+        }
+        accessory={<ChapterTube chapter={group} />}
+        onOpen={onOpen}
+      />
+      <button
+        type="button"
+        className="cf-bank-practice"
+        title={action + ' · ' + group.title}
+        aria-label={action + ' · ' + group.title}
+        onClick={onPractice}
+      >
+        {done ? <RotateCcw size={13} /> : <Play size={12} fill="currentColor" />}
+      </button>
+    </div>
   );
 }
 
@@ -681,9 +733,10 @@ export function ProblemBankPage({
     [chapters, paperSetChapters, allChapter],
   );
 
-  const [openKey, setOpenKey] = useState<string | null>(() =>
+  const [standaloneKey, setOpenKey] = useState<string | null>(() =>
     workspaceNavigation ? null : readCourseValue<string>('session', OPEN_CHAPTER_KEY, courseId),
   );
+  const openKey = workspaceNavigation ? workspaceNavigation.bankGroupKey : standaloneKey;
   const seriesOptions = useMemo(
     () => problemPaperSeries(bankProblems, useCsc108Names),
     [bankProblems, useCsc108Names],
@@ -709,8 +762,12 @@ export function ProblemBankPage({
     setTypeFilter('all');
     setDifficultyFilter('all');
     setListCount(LIST_PAGE_SIZE);
-    setOpenKey(key);
-    if (!workspaceNavigation) writeCourseValue('session', OPEN_CHAPTER_KEY, courseId, key);
+    if (workspaceNavigation) {
+      workspaceNavigation.navigate(key ? bankGroupFolder(key) : '题目');
+    } else {
+      setOpenKey(key);
+      writeCourseValue('session', OPEN_CHAPTER_KEY, courseId, key);
+    }
   };
 
   const startPractice = useCallback(
@@ -1141,10 +1198,23 @@ export function ProblemBankPage({
   }
   const inMistakes = !openChapter && mistakeMode;
   const searchable = bankProblems.length > 0 && !inMistakes;
+  const searching = searchable && hasFilters;
+  const filterResult = searching && (
+    <div className="pb-filter-result" role="status">
+      <button type="button" onClick={clearFilters}>
+        清除筛选
+      </button>
+      <span>找到 {sheetProblems.length} 道题</span>
+    </div>
+  );
   const workspaceHeader = workspaceNavigation && (
     <CourseFileHeader
-      navigation={workspaceNavigation}
-      title={inMistakes ? '错题本' : '题目'}
+      navigation={
+        searching
+          ? { ...workspaceNavigation, back: clearFilters, forward: undefined }
+          : workspaceNavigation
+      }
+      title={inMistakes ? '错题本' : (openChapter?.title ?? '题目')}
       showView={searchable && (openChapter ? !teachLive.live : !hasFilters)}
       search={
         searchable
@@ -1158,8 +1228,12 @@ export function ProblemBankPage({
   const workspacePath = workspaceNavigation?.bankPage && (
     <CourseFilePath
       courseName={courseLabel}
-      trail={folderTrail(workspaceNavigation.bankPage, [])}
-      navigate={workspaceNavigation.navigate}
+      trail={folderTrail(workspaceNavigation.folder, [], openChapter?.title)}
+      searching={searching}
+      navigate={(folder) => {
+        if (searching) clearFilters();
+        workspaceNavigation.navigate(folder);
+      }}
       summary={inMistakes ? mistakes.length + ' 道错题' : sheetProblems.length + ' 道题'}
     />
   );
@@ -1230,66 +1304,61 @@ export function ProblemBankPage({
         label={`${openChapter.title} 题目`}
       >
         {bankHeader}
-        <div className="pb-scroll">
+        <div className="pb-scroll" key={workspaceNavigation?.folder ?? undefined}>
           <div className="pb-column">
             {draftButton}
             {liveBanner}
-            <div className="pb-chapter-head" style={accentVars(openChapter.color)}>
-              {bankTabs.length > 1 ||
-              chapters.length > 1 ||
-              openChapter.key === ALL_CHAPTERS ||
-              isPaperSetKey(openChapter.key) ? (
-                <button
-                  type="button"
-                  className="pb-wall-back"
-                  onClick={() => openChapterKey(null)}
-                  aria-label={isPaperSetKey(openChapter.key) ? '回到套题' : '回到章节'}
+            {!workspaceNavigation && (
+              <div className="pb-chapter-head" style={accentVars(openChapter.color)}>
+                {bankTabs.length > 1 ||
+                chapters.length > 1 ||
+                openChapter.key === ALL_CHAPTERS ||
+                isPaperSetKey(openChapter.key) ? (
+                  <button
+                    type="button"
+                    className="pb-wall-back"
+                    onClick={() => openChapterKey(null)}
+                    aria-label={isPaperSetKey(openChapter.key) ? '回到套题' : '回到章节'}
+                  >
+                    <ArrowLeft size={16} />
+                  </button>
+                ) : null}
+                <ChapterMarble chapter={openChapter} />
+                <strong>{openChapter.title}</strong>
+                {openChapter.sourceTag && (
+                  <span className="pb-paper-source">{openChapter.sourceTag}</span>
+                )}
+                <ChapterTube chapter={openChapter} />
+                <div
+                  className="pb-view-toggle"
+                  role="group"
+                  aria-label="显示方式"
+                  hidden={Boolean(teachLive.live)}
                 >
-                  <ArrowLeft size={16} />
-                </button>
-              ) : null}
-              <ChapterMarble chapter={openChapter} />
-              <strong>{openChapter.title}</strong>
-              {openChapter.sourceTag && (
-                <span className="pb-paper-source">{openChapter.sourceTag}</span>
-              )}
-              <ChapterTube chapter={openChapter} />
-              <div
-                className="pb-view-toggle"
-                role="group"
-                aria-label="显示方式"
-                hidden={Boolean(workspaceNavigation || teachLive.live)}
-              >
-                <button
-                  type="button"
-                  className={view === 'grid' ? 'is-active' : ''}
-                  onClick={() => setView('grid')}
-                  aria-label="答题卡"
-                  aria-pressed={view === 'grid'}
-                >
-                  <LayoutGrid size={16} />
-                </button>
-                <button
-                  type="button"
-                  className={view === 'list' ? 'is-active' : ''}
-                  onClick={() => setView('list')}
-                  aria-label="列表"
-                  aria-pressed={view === 'list'}
-                >
-                  <List size={16} />
-                </button>
+                  <button
+                    type="button"
+                    className={view === 'grid' ? 'is-active' : ''}
+                    onClick={() => setView('grid')}
+                    aria-label="答题卡"
+                    aria-pressed={view === 'grid'}
+                  >
+                    <LayoutGrid size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className={view === 'list' ? 'is-active' : ''}
+                    onClick={() => setView('list')}
+                    aria-label="列表"
+                    aria-pressed={view === 'list'}
+                  >
+                    <List size={16} />
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {bodyFilters}
-            {hasFilters ? (
-              <div className="pb-filter-result" role="status">
-                <button type="button" onClick={clearFilters}>
-                  清除筛选
-                </button>
-                <span>找到 {sheetProblems.length} 道题</span>
-              </div>
-            ) : null}
+            {filterResult}
             <div className="pb-chapter-body">
               <aside
                 className="pb-chapter-stats-row"
@@ -1297,6 +1366,9 @@ export function ProblemBankPage({
                   isPaperSetKey(openChapter.key) ? '这一套的作答情况' : '这一章的作答情况'
                 }
               >
+                {workspaceNavigation && openChapter.sourceTag && (
+                  <span className="pb-paper-source">{openChapter.sourceTag}</span>
+                )}
                 <div className="pb-chapter-stats" aria-label="这一章">
                   {chapterStats.map((stat) => (
                     <span key={stat.key} className={`is-${stat.key}`}>
@@ -1310,6 +1382,7 @@ export function ProblemBankPage({
                     </span>
                   ))}
                 </div>
+                {workspaceNavigation && <ChapterTube chapter={openChapter} />}
               </aside>
 
               <div className="pb-chapter-main">
@@ -1416,6 +1489,78 @@ export function ProblemBankPage({
     );
   }
 
+  const renderGroups = (groups: Chapter[]) => (
+    <div className={workspaceNavigation ? 'cf-items cf-folders cf-bank-folders' : 'pb-wall'}>
+      {groups.map((group, index) => {
+        const isPaper = isPaperSetKey(group.key);
+        const next = firstUnpassed(group.problems);
+        const open = () => openChapterKey(group.key);
+        const practice = () => startPractice(group.problems, next, group.title);
+        const freshCount =
+          layered && !isPaper
+            ? group.problems.filter((problem) => isProblemNew(layers, problem.id)).length
+            : 0;
+        if (workspaceNavigation) {
+          return (
+            <BankFolder
+              key={group.key}
+              group={group}
+              freshCount={freshCount}
+              onOpen={open}
+              onPractice={practice}
+            />
+          );
+        }
+        return (
+          <div
+            key={group.key}
+            className={`pb-wall-card${isPaper ? ' pb-set-card' : ''}${next ? '' : ' is-done'}`}
+            style={{
+              ...accentVars(group.color),
+              animationDelay: `${Math.min(index, 16) * 26}ms`,
+            }}
+          >
+            <button type="button" className="pb-wall-open" onClick={open}>
+              <ChapterMarble chapter={group} />
+              {isPaper ? (
+                <span className="pb-set-copy">
+                  <strong>{group.title}</strong>
+                  <small>
+                    {group.sourceTag && <span className="pb-paper-source">{group.sourceTag}</span>}
+                    {group.problems.length} 题
+                  </small>
+                </span>
+              ) : (
+                <strong>{group.title}</strong>
+              )}
+              {freshCount ? (
+                <span className="pb-wall-new">
+                  <LayerBadges fresh />
+                  {freshCount > 1 ? <b className="pb-wall-new-count">{freshCount}</b> : null}
+                </span>
+              ) : null}
+            </button>
+            <div className="pb-wall-foot">
+              <ChapterTube chapter={group} />
+              <button type="button" className="pb-wall-go" onClick={practice}>
+                <Play size={12} fill="currentColor" />
+                {isPaper
+                  ? group.passed + group.failed + group.partial === 0
+                    ? '开始做'
+                    : next
+                      ? '继续做'
+                      : '再做一遍'
+                  : next
+                    ? '继续刷'
+                    : '再刷'}
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   // ---------- 章节墙 ----------
   return (
     <BankFrame
@@ -1430,14 +1575,7 @@ export function ProblemBankPage({
           {draftButton}
           {liveBanner}
           {!mistakeMode && bodyFilters}
-          {hasFilters && !mistakeMode ? (
-            <div className="pb-filter-result" role="status">
-              <button type="button" onClick={clearFilters}>
-                清除筛选
-              </button>
-              <span>找到 {sheetProblems.length} 道题</span>
-            </div>
-          ) : null}
+          {(!workspaceNavigation || !searchResults.length) && filterResult}
 
           <div className="pb-chapter-body pb-bank-body" data-view={workspaceNavigation?.fileView}>
             <div className="pb-chapter-main">
@@ -1487,9 +1625,14 @@ export function ProblemBankPage({
                   <>
                     {hasFilters ? (
                       <div className="pb-series-summary">
-                        <span>
+                        <span role="status" title={filterTitle}>
                           <strong>{filterTitle}</strong> · {searchResults.length} 题
                         </span>
+                        {workspaceNavigation && (
+                          <button type="button" onClick={clearFilters}>
+                            清除筛选
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="pb-wall-go"
@@ -1600,126 +1743,26 @@ export function ProblemBankPage({
                   {bankMode !== 'chapters' && !visiblePaperSets.length ? (
                     <p role="status">暂无{bankMode}套题</p>
                   ) : null}
-                  {bankMode !== 'chapters' ? (
-                    [...new Set(visiblePaperSets.map((set) => set.kind))].map((kind) => {
-                      const sets = visiblePaperSets.filter((set) => set.kind === kind);
-                      const total = sets.reduce((sum, set) => sum + set.problems.length, 0);
-                      const done = sets.filter((set) => !firstUnpassed(set.problems)).length;
-                      return (
-                        <section key={kind} className="pb-set-group">
-                          <p className="phone-group-title pb-wall-title">
-                            <span>
-                              {paperSetTitles[kind]} · {sets.length} 套 · {total} 题
-                            </span>
-                            <span>
-                              {done}/{sets.length} 套做完
-                            </span>
-                          </p>
-                          <div className="pb-wall">
-                            {sets.map((set, index) => {
-                              const nextInSet = firstUnpassed(set.problems);
-                              return (
-                                <div
-                                  key={set.key}
-                                  className={`pb-wall-card pb-set-card${nextInSet ? '' : ' is-done'}`}
-                                  style={{
-                                    ...accentVars(set.color),
-                                    animationDelay: `${Math.min(index, 16) * 26}ms`,
-                                  }}
-                                >
-                                  <button
-                                    type="button"
-                                    className="pb-wall-open"
-                                    onClick={() => openChapterKey(set.key)}
-                                  >
-                                    <ChapterMarble chapter={set} />
-                                    <span className="pb-set-copy">
-                                      <strong>{set.title}</strong>
-                                      <small>
-                                        {set.sourceTag && (
-                                          <span className="pb-paper-source">{set.sourceTag}</span>
-                                        )}
-                                        {set.problems.length} 题
-                                      </small>
-                                    </span>
-                                  </button>
-                                  <div className="pb-wall-foot">
-                                    <ChapterTube chapter={set} />
-                                    <button
-                                      type="button"
-                                      className="pb-wall-go"
-                                      onClick={() =>
-                                        startPractice(set.problems, nextInSet, set.title)
-                                      }
-                                    >
-                                      <Play size={12} fill="currentColor" />
-                                      {set.passed + set.failed + set.partial === 0
-                                        ? '开始做'
-                                        : nextInSet
-                                          ? '继续做'
-                                          : '再做一遍'}
-                                    </button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </section>
-                      );
-                    })
-                  ) : (
-                    <>
-                      <div className="pb-wall">
-                        {chapters.map((chapter, index) => {
-                          const nextInChapter = firstUnpassed(chapter.problems);
-                          const freshCount = layered
-                            ? chapter.problems.filter((problem) => isProblemNew(layers, problem.id))
-                                .length
-                            : 0;
-                          return (
-                            <div
-                              key={chapter.key}
-                              className={`pb-wall-card${nextInChapter ? '' : ' is-done'}`}
-                              style={{
-                                ...accentVars(chapter.color),
-                                animationDelay: `${Math.min(index, 16) * 26}ms`,
-                              }}
-                            >
-                              <button
-                                type="button"
-                                className="pb-wall-open"
-                                onClick={() => openChapterKey(chapter.key)}
-                              >
-                                <ChapterMarble chapter={chapter} />
-                                <strong>{chapter.title}</strong>
-                                {freshCount ? (
-                                  <span className="pb-wall-new">
-                                    <LayerBadges fresh />
-                                    {freshCount > 1 ? (
-                                      <b className="pb-wall-new-count">{freshCount}</b>
-                                    ) : null}
-                                  </span>
-                                ) : null}
-                              </button>
-                              <div className="pb-wall-foot">
-                                <ChapterTube chapter={chapter} />
-                                <button
-                                  type="button"
-                                  className="pb-wall-go"
-                                  onClick={() =>
-                                    startPractice(chapter.problems, nextInChapter, chapter.title)
-                                  }
-                                >
-                                  <Play size={12} fill="currentColor" />
-                                  {nextInChapter ? '继续刷' : '再刷'}
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </>
-                  )}
+                  {bankMode !== 'chapters'
+                    ? [...new Set(visiblePaperSets.map((set) => set.kind))].map((kind) => {
+                        const sets = visiblePaperSets.filter((set) => set.kind === kind);
+                        const total = sets.reduce((sum, set) => sum + set.problems.length, 0);
+                        const done = sets.filter((set) => !firstUnpassed(set.problems)).length;
+                        return (
+                          <section key={kind} className="pb-set-group">
+                            <p className="phone-group-title pb-wall-title">
+                              <span>
+                                {paperSetTitles[kind]} · {sets.length} 套 · {total} 题
+                              </span>
+                              <span>
+                                {done}/{sets.length} 套做完
+                              </span>
+                            </p>
+                            {renderGroups(sets)}
+                          </section>
+                        );
+                      })
+                    : renderGroups(chapters)}
                 </>
               )}
             </div>

@@ -114,6 +114,7 @@ export function CourseFilePath({
           <ChevronRight />
           <button
             type="button"
+            title={part.name}
             disabled={part === trail.at(-1) && !searching}
             onClick={() => navigate(part.id)}
           >
@@ -205,6 +206,7 @@ export function FileItem({
   onFileKey,
   folderId,
   detail,
+  accessory,
   syncLabel,
   dirty,
   singleClick,
@@ -225,6 +227,7 @@ export function FileItem({
   onFileKey?: (event: KeyboardEvent<HTMLButtonElement>) => void;
   folderId?: WorkspaceFolder;
   detail?: string;
+  accessory?: ReactNode;
   syncLabel?: string;
   dirty?: boolean;
   singleClick?: boolean;
@@ -278,6 +281,7 @@ export function FileItem({
           <small className="cf-sync-pending">{syncLabel}</small>
         )}
       </span>
+      {accessory}
       {dirty && <i className="cp-unsaved" aria-label="未保存" />}
     </button>
   );

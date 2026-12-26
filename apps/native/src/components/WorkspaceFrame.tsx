@@ -28,7 +28,7 @@ import { FileVisual, attachmentName, type ChatAttachment } from './FileVisual';
 import type { LocalNotebook } from '../domain/models';
 import { problemChatTitle, type ProblemChatCard } from '../lib/problem-chat';
 import {
-  bankFolders,
+  bankLocation,
   moveFolder,
   visitFolder,
   type FolderHistory,
@@ -270,7 +270,7 @@ export function useCoursePreview(
       setActive(null);
       setShown(true);
     },
-    bankPage: bankFolders.find((page) => page === folder),
+    ...bankLocation(folder),
     back: history.index > 0 || query ? () => move(-1) : undefined,
     forward: history.index < history.entries.length - 1 && !query ? () => move(1) : undefined,
     fileView,
