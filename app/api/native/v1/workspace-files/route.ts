@@ -8,6 +8,7 @@ import {
   requireNativePlatformApi,
 } from '@/lib/server/public-api';
 import {
+  submitWordChoice,
   authorizeChatVideo,
   authorizeSlides,
   authorizeHandoutBatch,
@@ -57,6 +58,10 @@ async function handle(request: NextRequest) {
     const db = getOptionalPrisma();
     if (db) {
       const body = request.method === 'POST' ? await readBody(request) : null;
+      if (body?.action === 'gradeWordChoice')
+        return publicApiSuccess(requestId, await submitWordChoice(db, principal.userId, body), {
+          headers: { 'Cache-Control': 'private, no-store' },
+        });
       if (body?.action === 'watchLessonInk')
         return await watchWorkspaceInk(db, principal.userId, body, request.signal);
       if (body?.action === 'previewLessonInk')

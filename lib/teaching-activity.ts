@@ -1,4 +1,5 @@
 import { figure, storedOutput } from './paper-build';
+import { choiceSchema } from './word-choice';
 import { z } from 'zod';
 
 const text = z.string().max(4000);
@@ -95,6 +96,7 @@ export type Graph = z.infer<typeof plot>;
 export const bookSchema = z
   .object({
     version: z.literal(1),
+    choices: z.array(choiceSchema).max(100).optional(),
     // Private production notes. publicBook deliberately reconstructs only the learner's items.
     report: z
       .object({
@@ -117,7 +119,13 @@ export const bookSchema = z
       .max(100),
   })
   .strict()
-  .refine((book) => new Set(book.items.map((i) => i.id)).size === book.items.length);
+  .refine((book) => {
+    const ids = book.choices?.flatMap((q) => [q.stem, ...q.options]) ?? [];
+    return (
+      new Set(ids).size === ids.length &&
+      new Set(book.items.map((i) => i.id)).size === book.items.length
+    );
+  });
 export type ActivityBook = z.infer<typeof bookSchema>;
 export function readBook(raw?: string): ActivityBook {
   return raw ? bookSchema.parse(JSON.parse(raw)) : { version: 1, items: [] };
@@ -127,6 +135,16 @@ export function readBook(raw?: string): ActivityBook {
 export function publicBook(book: ActivityBook): ActivityBook {
   return {
     version: 1,
+    ...(book.choices?.length
+      ? {
+          choices: book.choices.map(({ stem, options, multiple, points }) => ({
+            stem,
+            options,
+            multiple,
+            points,
+          })),
+        }
+      : {}),
     items: book.items.filter(
       ({ activity: a, review }) =>
         !review &&

@@ -1,3 +1,5 @@
+import ChoiceAnswer, { type Grade } from './ChoiceAnswer';
+import { paragraphKey } from '../data/choice-rows';
 import { WordPending } from './WordOpening';
 import { ensureWordFonts } from '../data/word-fonts';
 import {
@@ -58,7 +60,9 @@ async function renderPaper(lesson: Lesson) {
     bottom = size('pgMar', 'bottom', 100);
   if (width - left - right < 240 || height - top - bottom < 300 || width > 3000 || height > 4000)
     throw Error('请查看原稿版面。');
-  const blocks = [];
+  const choices = new Map(lesson.book.choices?.map((q) => [q.stem, q]));
+  const blocks: { row: HTMLElement; page: boolean; keep: boolean; index: number; id: string }[] =
+    [];
   for (let i = 0; i < rows.length; i++) {
     const p = nodes[i],
       pr = child(p, 'pPr');
@@ -136,9 +140,29 @@ async function renderPaper(lesson: Lesson) {
         row.dataset.statement = fill === 'EBF1F8' ? 'concept' : 'question';
       }
     }
-    blocks.push({ row, page, keep, index: i });
+    blocks.push({ row, page, keep, index: i, id: paragraphKey(p) });
   }
-  return { blocks, width, height, left, right, top, bottom };
+  let number = 0;
+  const units = blocks.map((block, i) => {
+    const q = choices.get(block.id);
+    if (!q) return { ...block, choice: undefined };
+    if (!q.options.every((id, j) => blocks[i + 1 + j]?.id === id)) throw Error('题目段落不完整');
+    return {
+      ...block,
+      choice: { q, index: ++number, rows: rows.slice(i, i + q.options.length + 1) },
+    };
+  });
+  if (number !== choices.size) throw Error('讲义中的题目位置已变化。');
+  const options = new Set(lesson.book.choices?.flatMap((q) => q.options));
+  return {
+    blocks: units.filter((b) => !options.has(b.id)),
+    width,
+    height,
+    left,
+    right,
+    top,
+    bottom,
+  };
 }
 type Paper = Awaited<ReturnType<typeof renderPaper>>;
 function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
@@ -175,6 +199,7 @@ function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
 }
 type PageState = { index: number; count: number; scale: number };
 type ReaderControls = {
+  answers?: { grade: Grade; storage: string };
   page: PageState;
   onPage: (state: PageState) => void;
   zoom: number;
@@ -184,6 +209,7 @@ type ReaderControls = {
 };
 function Pages({
   paper: p,
+  answers,
   notes,
   lesson,
   course,
@@ -355,7 +381,7 @@ function Pages({
               </div>
             ),
         )}
-      {p.blocks.map(({ row, page: breakBefore, keep, index }) => {
+      {p.blocks.map(({ row, page: breakBefore, keep, index, choice }) => {
         return (
           <div
             data-unit=""
@@ -365,12 +391,16 @@ function Pages({
             className="wl-static"
           >
             <InkRegion legacy anchor={'p:' + index}>
-              <div
-                className="wl-origin"
-                ref={(el) => {
-                  if (el && el.firstChild !== row) el.replaceChildren(row);
-                }}
-              />
+              {choice && answers ? (
+                <ChoiceAnswer {...choice} {...answers} />
+              ) : (
+                <div
+                  className="wl-origin"
+                  ref={(el) => {
+                    if (el && el.firstChild !== row) el.replaceChildren(row);
+                  }}
+                />
+              )}
             </InkRegion>
           </div>
         );

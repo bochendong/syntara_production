@@ -88,6 +88,10 @@ import WorkspaceSaveDialog, {
   type WorkspaceEditorProps,
   type SaveTarget,
 } from './WorkspaceSaveDialog';
+import { gradeChoice } from '../../../../lib/word-choice';
+import { submitChoice } from '../data/workspace-cloud';
+import type { WordChoice } from '../../../../lib/word-choice';
+import { checkChoiceRows } from '../data/choice-rows';
 import WordRibbon from './WordRibbon';
 import { alignDocumentCaret } from './word-equation-edit';
 import { bindWordZoom } from './word-zoom';
@@ -270,6 +274,7 @@ export function DocumentEditor(
   const refPicker = useRef<HTMLInputElement>(null);
   const savedVersion = useRef(0);
   const ready = useRef(false);
+  const [choices, setChoices] = useState<WordChoice[]>(() => lesson?.book.choices ?? []);
   const [instance, setInstance] = useState<SuperDocInstance | null>(null);
   const marksKey = answer ? paragraphMarksKey + '.answer' : paragraphMarksKey;
   const [layoutOptions] = useState(() => ({
@@ -790,7 +795,21 @@ export function DocumentEditor(
         const checked = lesson?.book.items.length
           ? await reconcileEdit(lesson, new File([blob], name, { type: lesson.file.type }))
           : undefined;
-        const activities = lesson && serializeBook(checked?.book || lesson.book);
+        const book = {
+          ...(checked?.book ?? lesson?.book ?? { version: 1 as const, items: [] }),
+          choices: choices.length ? choices : undefined,
+        };
+        if (choices.length) {
+          if (folder !== '讲义') throw Error('互动选择题请保存到讲义文件夹。');
+          const kept = await checkChoiceRows(new File([checked?.file || blob], name), choices);
+          book.choices = kept.length ? kept : undefined;
+          if (handout && handout !== '草稿') {
+            if (kept.some((q) => !q.answers?.length))
+              throw Error('请设置每题的正确答案，或先保存到草稿。');
+            if (book.items.length || book.report) throw Error('含其他互动的讲义请先保存到草稿。');
+          }
+        }
+        const activities = serializeBook(book);
         const switchFile = saveCopy || !!handout !== !!workspace.newHandout;
         if (handout || switchFile) {
           if (switchFile && !workspace.onSavedCopy) throw Error('当前工作空间不支持另存为。');
@@ -876,7 +895,7 @@ export function DocumentEditor(
           onDirty(id, false);
           onCommit?.({
             file,
-            book: checked?.book || lesson.book,
+            book,
             record: { ...lesson.record, savedAt, activities, name },
           });
           return;
@@ -1028,6 +1047,17 @@ export function DocumentEditor(
         </div>
       ) : (
         <WordRibbon
+          choiceEditor={
+            workspace?.canManageHandouts && (lesson || workspace.newHandout)
+              ? {
+                  rows: choices,
+                  set: (next) => {
+                    setChoices(next);
+                    changed();
+                  },
+                }
+              : undefined
+          }
           viewActions={active && <WorkspaceHeaderSlot />}
           canvas={canvas}
           headerHost={answer?.tools}
@@ -2012,6 +2042,16 @@ function HandoutEditor(props: Props) {
         <LessonReader
           key={storage}
           control={{ mode: tool, pen, syncInk: !!props.syncLabel && props.visible !== false }}
+          answers={{
+            storage,
+            grade: async (q, selected) => {
+              if (readOnly) return submitChoice(scope, id, lesson.record.savedAt, q.stem, selected);
+              const original = lesson.book.choices?.find((row) => row.stem === q.stem);
+              const grade = original && gradeChoice(original, selected);
+              if (!grade) throw Error('请先在题目工具栏设置正确答案。');
+              return grade;
+            },
+          }}
           lesson={current}
           course={props.courseName}
           courseTitle={props.courseTitle}

@@ -80,6 +80,8 @@ export function useHandoutActions(
     const folder = destination ?? t.folder;
     check(t);
     if (t.file) {
+      if (folder !== '草稿' && readBook(t.file.activities).choices?.some((q) => !q.answers?.length))
+        throw new WorkspaceError('请先在「题目」中设置每道选择题的正确答案。');
       if (
         folder !== '草稿' &&
         readBook(t.file.activities).items.some((s) => s.review && s.activity.kind === 'scene')

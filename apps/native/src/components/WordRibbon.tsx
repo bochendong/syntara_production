@@ -126,8 +126,10 @@ import {
   removeEquation,
 } from './word-insert';
 
+import { useChoiceTools, type ChoiceEditor } from './WordChoice';
 const tabs = ['开始', '文件', '插入', '绘图', '布局', '视图'] as const;
 export default function WordRibbon({
+  choiceEditor,
   canvas,
   headerHost,
   drawing,
@@ -147,6 +149,7 @@ export default function WordRibbon({
   notice,
   changed,
 }: {
+  choiceEditor?: ChoiceEditor;
   canvas: RefObject<HTMLDivElement | null>;
   guides: boolean;
   onGuides: (next: boolean) => void;
@@ -172,13 +175,16 @@ export default function WordRibbon({
   const [tableTab, setTableTab] = useState<(typeof tableTabs)[number] | null>(null);
   const picture = useWordPicture(canvas, instance, promptBlocks, notice, changed);
   const targetPicture = picture.selected ?? picture.side?.item;
+  const choice = useChoiceTools(instance, canvas, choiceEditor, notice);
   const tab = writing
     ? '绘图'
     : picture.selected && picture.open
       ? '图片格式'
       : table && tableTab
         ? tableTab
-        : normalTab;
+        : choice.active
+          ? '题目'
+          : normalTab;
   useEffect(() => {
     if (!table) setTableTab(null);
   }, [table]);
@@ -1080,6 +1086,7 @@ export default function WordRibbon({
   const visibleTabs = [
     ...tabs.filter((name) => name !== '文件' || renderSave || fileActions),
     ...(table || formula?.anchor?.cell ? tableTabs : []),
+    ...(choice.q ? ['题目' as const] : []),
     ...(formula ? ['公式' as const] : picture.selected ? ['图片格式' as const] : []),
   ];
   function selectTab(name: (typeof visibleTabs)[number]) {
@@ -1087,6 +1094,11 @@ export default function WordRibbon({
       canvas.current
         ?.querySelector<HTMLElement>('.we-entry textarea, .we-content:not([hidden]) math-field')
         ?.focus();
+      return;
+    }
+    choice.activate(name === '题目');
+    if (name === '题目') {
+      setExpanded(true);
       return;
     }
     picture.setOpen(name === '图片格式');
@@ -1735,6 +1747,7 @@ export default function WordRibbon({
               changed={changed}
             />
           )}
+          {tab === '题目' && choice.tools}
           {tab === '文件' && (
             <div className="wr-commands">
               {renderSave?.(false)}
@@ -1831,6 +1844,7 @@ export default function WordRibbon({
               notice={notice}
             >
               {insert('table', '表格', Table2)}
+              {choice.insert}
             </WordInsertBar>
           )}
           {tab === '布局' && (

@@ -371,7 +371,7 @@ async function replace(
   return created.length;
 }
 export function serializeBook(book: ActivityBook) {
-  if (!book.items.length && !book.report) return undefined;
+  if (!book.items.length && !book.choices?.length && !book.report) return undefined;
   const raw = JSON.stringify(bookSchema.parse(book));
   if (new TextEncoder().encode(raw).length > 200000) throw Error('互动内容过多，请拆分讲义。');
   return raw;
