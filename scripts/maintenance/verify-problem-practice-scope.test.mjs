@@ -3,9 +3,13 @@ import test from 'node:test';
 import { createJiti } from 'jiti';
 
 const jiti = createJiti(import.meta.url);
-const { practiceLaunchForResults, adjacentPracticeProblem, recommendedPracticeIds } = jiti(
-  '../../apps/native/src/data/problem-practice-scope.ts',
-);
+const {
+  practiceLaunchForResults,
+  adjacentPracticeProblem,
+  recommendedPracticeIds,
+  practiceTab,
+  practiceTabLabel,
+} = jiti('../../apps/native/src/data/problem-practice-scope.ts');
 const {
   matchesProblemFilters,
   namedMidtermYear,
@@ -51,6 +55,25 @@ const rows = [
   },
 ].map((row) => ({ title: row.id, publicContent: {}, ...row }));
 const base = { query: '', chapter: 'all', difficulty: 'all', type: 'all', series: '' };
+
+test('a bank tab resumes the current question without conflating a read-only card or another round', () => {
+  const launch = practiceLaunchForResults(rows, rows[0].id, 'Sets');
+  const card = { kind: 'problem', id: 'problem:' + rows[0].id, problemId: rows[0].id };
+  const first = practiceTab([card], rows[0], launch);
+  assert.notEqual(first.id, card.id);
+  assert.equal(practiceTab([card, first], rows[0], launch), first);
+  const second = { ...first, ...practiceTabLabel(rows[1], launch) };
+  assert.equal(second.id, first.id);
+  assert.equal(second.name, 'Q2 · function-b');
+  assert.equal(practiceTab([second], rows[1], { ...launch, initialProblemId: rows[1].id }), second);
+  assert.notEqual(practiceTab([second], rows[0], launch).id, first.id);
+  const filtered = practiceLaunchForResults(rows.slice(0, 2), rows[0].id, 'Sets');
+  assert.notEqual(practiceTab([first], rows[0], filtered).id, first.id);
+  const fresh = { ...launch, freshRound: true };
+  const redo = practiceTab([first], rows[0], fresh);
+  assert.notEqual(redo.id, first.id);
+  assert.notEqual(practiceTab([redo], rows[0], fresh).id, redo.id);
+});
 
 test('a recommendation opens only its own ids, preserving order and excluding unrelated selections', () => {
   const ids = recommendedPracticeIds(

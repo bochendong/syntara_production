@@ -1,0 +1,208 @@
+/* Use the document ribbon's tab underline, command sizing, dividers and elevation. */
+.practice-ribbon {
+  --word-blue: #205bb8;
+  --wr-command-height: 64px;
+  --wr-strip-height: calc(var(--wr-command-height) + 10px);
+  background: var(--chat-workspace-bg, #f4f6f8);
+  margin-bottom: 6px;
+}
+
+.practice-ribbon :where(.wr-tabs, .wr-commands, .word-actions) button:not(.pac-chip, .pg-points) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+
+.practice-ribbon button:disabled {
+  cursor: default;
+  opacity: 0.38;
+}
+
+.practice-ribbon .wr-strip[data-tab] {
+  overflow: visible;
+}
+
+.practice-ribbon .wr-commands > button[aria-pressed='true'] {
+  background: #e6effc;
+  color: var(--word-blue);
+}
+
+.practice-ribbon .wr-commands .pac-trigger {
+  flex-direction: column;
+  justify-content: flex-start;
+  box-shadow: none;
+  height: var(--wr-command-height);
+  font: var(--wr-caption);
+  gap: 2px;
+  padding: 1px 3px;
+  min-width: 48px;
+}
+
+.practice-ribbon .pac-trigger img {
+  width: var(--wr-command-icon);
+  height: var(--wr-command-icon);
+  margin-block: calc((36px - var(--wr-command-icon)) / 2);
+}
+
+.practice-ribbon .pr-languages {
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 1px;
+}
+
+.practice-ribbon .wr-commands.pr-languages > button {
+  justify-content: center;
+  font-size: 12px;
+  height: 28px;
+  min-width: 58px;
+  padding: 0 5px;
+}
+
+.practice-ribbon .word-actions .pp-submit {
+  background: var(--word-blue);
+  color: white;
+  padding-inline: 12px;
+  height: 26px;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.practice-ribbon .word-actions .pp-submit:enabled:hover {
+  background: #164991;
+}
+
+.practice-ribbon .word-actions {
+  min-width: 0;
+  max-width: 60%;
+}
+.practice-ribbon .word-actions > button {
+  flex: none;
+}
+.pr-title,
+.pr-position,
+.pr-passed {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #556174;
+}
+.pr-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+.pr-position {
+  margin-inline: 4px;
+}
+
+.practice-ribbon .pr-sheet {
+  min-width: 0;
+  flex: 1;
+  margin-inline: 8px;
+  padding-inline: 6px;
+  border-left: var(--wr-divider);
+}
+.pr-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  grid-auto-rows: 32px;
+  height: var(--wr-command-height);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.pr-sheet-grid > span {
+  display: grid;
+  place-items: center;
+}
+.practice-ribbon .pr-sheet-grid .sheet-cell {
+  padding: 0;
+  height: 27px;
+  justify-content: center;
+}
+.pr-sheet-grid .sheet-cell.is-sm .sheet-cell-orb {
+  width: 25px;
+  height: 25px;
+}
+.pr-sheet-grid .sheet-cell.is-current .sheet-cell-orb {
+  box-shadow: 0 0 0 2px var(--word-blue);
+}
+
+.practice-ribbon .pp-classroom-picker {
+  margin-left: 0;
+  flex-basis: min(400px, 100%);
+}
+.practice-ribbon .pp-classroom-add {
+  white-space: nowrap;
+}
+.practice-ribbon .pg-points-label {
+  display: none;
+}
+@container practice (max-width: 640px) {
+  .practice-ribbon .pr-title,
+  .practice-ribbon .pr-passed {
+    display: none;
+  }
+  .practice-ribbon .wr-commands + .wr-commands {
+    margin-left: 4px;
+    padding-left: 4px;
+  }
+  .practice-ribbon .wr-commands {
+    --wr-command-icon: 26px;
+    gap: 1px;
+  }
+  .practice-ribbon .wr-strip .wr-commands > button,
+  .practice-ribbon .wr-commands .pac-trigger {
+    min-width: 43px;
+  }
+  .practice-ribbon .word-actions {
+    max-width: unset;
+    gap: 2px;
+  }
+  .practice-ribbon .wr-tabs button {
+    min-width: 34px;
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .practice-ribbon .wr-tabs button[aria-pressed='true']::after {
+    inset-inline: 4px;
+  }
+}
+@container practice (max-width: 435px) {
+  .practice-ribbon .wr-strip[data-tab='作答'] .pr-languages,
+  .practice-ribbon .pg-points-main,
+  .practice-ribbon .word-actions .pp-submit svg {
+    display: none;
+  }
+  .practice-ribbon .wr-strip .wr-commands > button,
+  .practice-ribbon .wr-commands .pac-trigger {
+    min-width: 36px;
+    flex: auto;
+    padding-inline: 0;
+  }
+  .practice-ribbon .wr-strip {
+    padding-inline: 4px;
+  }
+  .practice-ribbon .word-actions .pp-submit {
+    padding-inline: 6px;
+  }
+}
+
+@container practice (max-width: 335px) {
+  .practice-ribbon .wr-commands {
+    --wr-command-icon: 22px;
+  }
+  .practice-ribbon .wr-strip .wr-commands > button,
+  .practice-ribbon .wr-strip .wr-commands .pac-trigger {
+    min-width: 30px;
+  }
+  .practice-ribbon .wr-commands + .wr-commands {
+    margin-left: 2px;
+    padding-left: 2px;
+  }
+}

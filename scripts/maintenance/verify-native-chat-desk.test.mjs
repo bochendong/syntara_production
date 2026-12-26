@@ -4,9 +4,13 @@ import {
   tab,
   enterCourse,
   activateDeskTab,
+  askFromPractice,
   courseToolFolders,
   remove,
   move,
+  syncDocuments,
+  mergePanes,
+  splitPanes,
   navigationSide,
   single,
   needsInstance,
@@ -23,6 +27,28 @@ function fixture() {
 function active(s, side) {
   return s.tabs.find((t) => t.key === s[side]);
 }
+
+test('asking about a bank question keeps the document and avoids replacing another chat', () => {
+  const s = fixture();
+  const request = { id: 14, attachment: { courseId: 'MAT102' }, move: 'ask' };
+  const next = askFromPractice(s, 2, request);
+  check([next]);
+  assert.equal(active(next, 'right'), active(s, 'right'));
+  assert.equal(next.tabs[0], s.tabs[0]);
+  assert.equal(active(next, 'left').problemChat, request);
+  assert.equal(needsInstance(active(next, 'left')), true);
+  assert.equal(askFromPractice(s, 2, { ...request, attachment: { courseId: 'other' } }), s);
+  assert.equal(askFromPractice(s, 345, request), s);
+  const blank = { ...s, tabs: [tab(0, 'left', 'MAT102'), s.tabs[1]] };
+  const reused = askFromPractice(blank, 2, request);
+  assert.equal(reused.tabs.length, 2);
+  assert.equal(active(reused, 'left').problemChat, request);
+  const lone = single(tab(5, 'left', 'MAT102', null, true));
+  const added = askFromPractice(lone, 5, request);
+  check([added]);
+  assert.equal(added.tabs[0], lone.tabs[0]);
+  assert.equal(active(added, 'left').problemChat, request);
+});
 function check(desk) {
   const keys = desk.flatMap((s) => s.tabs.map((t) => t.key));
   assert.equal(new Set(keys).size, keys.length);
@@ -98,7 +124,9 @@ test('folder and attachment opens reject stale callbacks and preserve background
 });
 
 test('a moved workspace stays on the left with its matching course', () => {
-  const s = move(fixture(), 2, 'left');
+  const initial = fixture();
+  initial.tabs.push(tab(12, 'right', 'MAT102', 'notes'));
+  const s = move(initial, 2, 'left');
   const next = enterCourse([s], 'MAT136', 3, 4, { split: true });
   assert.equal(active(next[0], 'left').workspace, true);
   assert.equal(enterCourse(next, 'MAT102', 5, 6)[0], s);
@@ -231,4 +259,270 @@ test('identical document names do not let stale file or workspace clicks change 
   assert.deepEqual(active(folder[0], 'right').request, { browse: true });
   assert.equal(active(folder[1], 'right').request, undefined);
   check(folder);
+});
+
+test('merge both tab strips without closing documents or busy conversations', () => {
+  const s = fixture();
+  s.tabs[0].busy = true;
+  s.tabs[1].unsaved = true;
+  s.tabs[1].previewTab = 'document';
+  s.tabs.push(tab(3, 'left', 'MAT102', 'proof'), tab(4, 'right', 'MAT102', 'sets'));
+  for (const focus of ['left', 'right']) {
+    const merged = mergePanes({ ...s, focus });
+    check([merged]);
+    assert.equal(merged.right, null);
+    assert.equal(merged.left, s[focus]);
+    assert.deepEqual(
+      merged.tabs.map((t) => t.key),
+      [0, 3, 2, 4],
+    );
+    assert.equal(merged.tabs[0].busy, true);
+    assert.equal(merged.tabs[2].unsaved, true);
+    assert.equal(merged.tabs[2].previewTab, 'document');
+    assert.equal(mergePanes(merged), merged);
+  }
+});
+test('immediately reversing a split does not accumulate empty picker tabs', () => {
+  const s = fixture();
+  s.tabs[1] = { ...tab(2, 'right', 'MAT102'), choosing: true };
+  const merged = mergePanes(s);
+  check([merged]);
+  assert.deepEqual(merged, single(s.tabs[0]));
+});
+
+test('split again restores both selections, strip order and focus while keeping live edits', () => {
+  for (const focus of ['left', 'right']) {
+    const s = fixture();
+    s.tabs.push(tab(3, 'left', 'MAT102', 'proof'), tab(4, 'right', 'MAT102', 'sets'));
+    s.left = 3;
+    s.focus = focus;
+    const merged = mergePanes(s);
+    const [edited] = updateTab([merged], 2, (t) => ({
+      ...t,
+      title: 'Revised.docx',
+      unsaved: true,
+    }));
+    const restored = splitPanes(activateDeskTab(edited, 4), 5);
+    check([restored]);
+    assert.equal(restored.left, 3);
+    assert.equal(restored.right, 2);
+    assert.equal(restored.focus, focus);
+    assert.equal(active(restored, 'right').title, 'Revised.docx');
+    assert.equal(active(restored, 'right').unsaved, true);
+    assert.deepEqual(
+      restored.tabs.map((t) => [t.key, t.side]),
+      [
+        [0, 'left'],
+        [3, 'left'],
+        [2, 'right'],
+        [4, 'right'],
+      ],
+    );
+    assert.deepEqual(splitPanes(mergePanes(restored), 6), restored);
+  }
+});
+test('split respects new and closed tabs without resurrecting a closed pane', () => {
+  const s = fixture();
+  s.tabs.push(tab(3, 'right', 'MAT102', 'proof'));
+  const merged = remove(mergePanes(s), 2);
+  merged.tabs.push(tab(5, 'left', 'MAT102', 'sets'));
+  const restored = splitPanes(merged, 6);
+  check([restored]);
+  assert.equal(restored.right, 3);
+  assert.deepEqual(
+    restored.tabs.filter((t) => t.side === 'left').map((t) => t.key),
+    [0, 5],
+  );
+  const empty = splitPanes(remove(merged, 3), 7);
+  check([empty]);
+  assert.equal(active(empty, 'right').choosing, true);
+  assert.equal(empty.right, 7);
+  assert.equal(
+    empty.tabs.some((t) => t.key === 2 || t.key === 3),
+    false,
+  );
+});
+test('restoring after a course switch or opening an attachment reuses the original workspace', () => {
+  const merged = mergePanes(fixture());
+  const other = enterCourse([merged], 'MAT136', 3, 4, { split: true });
+  const back = enterCourse(other, 'MAT102', 5, 6);
+  const reopened = workspaceForChat(activateDeskTab(back[0], 0), 0, 'MAT102', 7, {
+    folder: '笔记',
+  });
+  check([reopened, ...back.slice(1)]);
+  assert.equal(reopened.tabs.length, 2);
+  assert.equal(reopened.right, 2);
+  assert.deepEqual(active(reopened, 'right').request, { folder: '笔记' });
+});
+
+test('an empty left pane does not move the workspace to the wrong side on a second toggle', () => {
+  const merged = remove(mergePanes(fixture()), 0);
+  const restored = splitPanes(mergePanes(splitPanes(merged, 8)), 9);
+  check([restored]);
+  assert.equal(active(restored, 'left').choosing, true);
+  assert.equal(restored.right, 2);
+});
+
+function strip(s, side) {
+  return s.tabs.filter((t) => t.side === side).map((t) => t.key);
+}
+
+test('a drop respects its position, preserves drafts and reveals the nearest neighbour', () => {
+  const s = fixture();
+  const chat = { ...tab(5, 'left', 'MAT102'), unsaved: true, draft: 'unfinished' };
+  s.tabs.push(tab(4, 'left', 'MAT102'), chat, tab(6, 'left', 'MAT102'), tab(7, 'right', 'MAT102'));
+  s.left = chat.key;
+  const moved = move(s, 5, 'right', 7);
+  check([moved]);
+  assert.deepEqual(strip(moved, 'right'), [2, 5, 7]);
+  assert.equal(moved.left, 6);
+  assert.equal(moved.left, remove(s, 5).left);
+  assert.equal(moved.right, 5);
+  assert.equal(moved.focus, 'right');
+  assert.equal(active(moved, 'right').draft, 'unfinished');
+  const back = move(moved, 5, 'left');
+  check([back]);
+  assert.deepEqual(strip(back, 'left'), [0, 4, 6, 5]);
+  assert.equal(back.right, 7);
+  assert.equal(move(back, 5, 'right').left, 6);
+  assert.equal(move(back, 0, 'right').left, 5);
+  assert.equal(move(s, 5, 'right', 999), s);
+});
+
+test('moving the last left tab into the right strip collapses it in drop order', () => {
+  const s = fixture();
+  s.tabs.push(tab(3, 'right', 'MAT102'), tab(4, 'right', 'MAT102'));
+  s.right = 3;
+  Object.assign(s.tabs[0], { draft: 'unfinished', unsaved: true });
+  const moved = move(s, 0, 'right', 3);
+  check([moved]);
+  assert.equal(moved.right, null);
+  assert.equal(moved.focus, 'left');
+  assert.equal(moved.left, 0);
+  assert.deepEqual(strip(moved, 'left'), [2, 0, 3, 4]);
+  assert.equal(active(moved, 'left').draft, 'unfinished');
+  assert.equal(
+    moved.tabs.some((t) => t.choosing),
+    false,
+  );
+  assert.equal(moved.previousSplit, undefined);
+  const restored = splitPanes(moved, 7);
+  check([restored]);
+  assert.equal(restored.left, 0);
+  assert.deepEqual(strip(restored, 'right'), [7]);
+  assert.equal(active(restored, 'right').choosing, true);
+  const back = move(restored, 0, 'right', 7);
+  check([back]);
+  assert.deepEqual(strip(back, 'left'), [2, 3, 4]);
+  assert.deepEqual(strip(back, 'right'), [0]);
+});
+
+test('moving the last right document to the left keeps its original editor and closes the split', () => {
+  const [s] = syncDocuments([fixture()], 2, ['q1', 'word'], 3, { id: 'q1' });
+  const folder = move(s, 2, 'left');
+  const word = move(folder, 4, 'left');
+  assert.deepEqual(strip(word, 'right'), [3]);
+  const moved = move(word, 3, 'left');
+  check([moved]);
+  assert.equal(moved.right, null);
+  assert.equal(moved.left, 3);
+  assert.equal(moved.focus, 'left');
+  assert.deepEqual(strip(moved, 'left'), [0, 2, 4, 3]);
+  assert.equal(active(moved, 'left').document, active(word, 'right').document);
+  assert.equal(
+    moved.tabs.some((t) => t.choosing),
+    false,
+  );
+  assert.equal(moved.previousSplit, undefined);
+});
+
+test('moving the only chat onto a fresh split picker leaves just that chat', () => {
+  const chat = single(tab(0, 'left', 'MAT102', 'conversation'));
+  const fresh = splitPanes(chat, 1);
+  assert.deepEqual(move(fresh, 0, 'right', 1), chat);
+});
+
+test('sorting in either layout preserves the other strip and rejects stale destinations', () => {
+  const s = fixture();
+  s.tabs.push(tab(3, 'left', 'MAT102'), tab(4, 'right', 'MAT102'));
+  const reordered = move(s, 3, 'left', 0);
+  assert.deepEqual(strip(reordered, 'left'), [3, 0]);
+  assert.deepEqual(strip(reordered, 'right'), [2, 4]);
+  const merged = mergePanes(reordered);
+  const again = move(merged, 4, 'left', 2);
+  check([again]);
+  assert.deepEqual(strip(again, 'left'), [3, 0, 4, 2]);
+  assert.equal(move(merged, 3, 'right'), merged);
+  assert.equal(move(merged, 999, 'left', 2), merged);
+  const restored = splitPanes(again, 9);
+  check([restored]);
+  assert.deepEqual(strip(restored, 'right'), [4, 2]);
+  assert.equal(restored.left, 3);
+  assert.equal(restored.right, 2);
+});
+
+test('two empty pickers merge into just the focused picker', () => {
+  const s = fixture();
+  s.tabs = s.tabs.map((t) => ({ ...tab(t.key, t.side, t.courseId), choosing: true }));
+  const merged = mergePanes(s);
+  check([merged]);
+  assert.equal(merged.left, 2);
+  assert.equal(merged.tabs.length, 1);
+  assert.equal(merged.previousSplit, undefined);
+});
+
+test('dragging one question, a Word tab, or the folder moves only that tab', () => {
+  const [s] = syncDocuments([fixture()], 2, ['word', 'q1', 'q2'], 3, { id: 'q2' });
+  check([s]);
+  assert.deepEqual(strip(s, 'right'), [2, 3, 4, 5]);
+  assert.equal(s.right, 5);
+  const first = move(s, 4, 'left', 0);
+  assert.deepEqual(strip(first, 'left'), [4, 0]);
+  assert.deepEqual(strip(first, 'right'), [2, 3, 5]);
+  assert.equal(first.right, 5);
+  const word = move(first, 3, 'left');
+  assert.deepEqual(strip(word, 'left'), [4, 0, 3]);
+  assert.deepEqual(strip(word, 'right'), [2, 5]);
+  const folder = move(word, 2, 'left', 4);
+  assert.deepEqual(strip(folder, 'left'), [2, 4, 0, 3]);
+  assert.deepEqual(strip(folder, 'right'), [5]);
+  assert.equal(active(folder, 'right').document.id, 'q2');
+  const again = splitPanes(mergePanes(folder), 9);
+  check([again]);
+  assert.deepEqual(strip(again, 'left'), [2, 4, 0, 3]);
+  assert.deepEqual(strip(again, 'right'), [5]);
+  assert.equal(remove(again, 2), again);
+  const [opened] = syncDocuments([again], 2, ['word', 'q1', 'q2'], 10, { id: 'q2' });
+  assert.equal(opened.focus, 'right');
+  assert.equal(opened.left, 2);
+  assert.equal(opened.tabs.length, 5);
+  const [replaced] = syncDocuments([opened], 2, ['saved', 'q1', 'q2'], 13, {
+    id: 'saved',
+    replaces: 'word',
+  });
+  assert.equal(replaced.left, 3);
+  assert.equal(active(replaced, 'left').document.id, 'saved');
+  const [closed] = syncDocuments([replaced], 2, ['saved', 'q2'], 16);
+  check([closed]);
+  assert.deepEqual(strip(closed, 'left'), [2, 0, 3]);
+  assert.equal(closed.right, 5);
+});
+
+test('moved questions retain their course, focus, and chat destination', () => {
+  const [s] = syncDocuments([fixture()], 2, ['q1', 'word'], 3, { id: 'q1' });
+  const moved = move(s, 3, 'left');
+  assert.equal(moved.right, 4);
+  const request = { id: 6, attachment: { courseId: 'MAT102' }, move: 'ask' };
+  const asked = askFromPractice(moved, 3, request);
+  assert.equal(asked.left, 3);
+  assert.equal(asked.right, 6);
+  assert.equal(active(asked, 'right').problemChat, request);
+  const other = enterCourse([asked], 'MAT136', 7, 8, { split: true });
+  const updated = syncDocuments(other, 2, ['q1', 'word'], 9, { id: 'word' });
+  assert.equal(updated[0], other[0]);
+  const [back] = enterCourse(updated, 'MAT102', 11, 12);
+  check([back]);
+  assert.equal(back.left, 3);
+  assert.equal(back.right, 6);
+  assert.equal(back.tabs.find((t) => t.key === 4).document.id, 'word');
 });

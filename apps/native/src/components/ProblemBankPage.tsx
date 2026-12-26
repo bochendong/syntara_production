@@ -1,4 +1,5 @@
 import {
+  Activity,
   useCallback,
   useEffect,
   useMemo,
@@ -13,6 +14,7 @@ import { ProblemDraftFolder, ProblemDraftButton } from './problem-bank/ProblemDr
 import { resetBankProblems } from '../data/problem-sync';
 import { getLocalRepository } from '../data/repository';
 import { useBackDismiss } from '../lib/use-back-dismiss';
+import { ProblemPracticePage, type ProblemPracticePageProps } from './ProblemPracticePage';
 import { difficultyLabel, problemTypeLabel } from '../data/local-problem-grading';
 import {
   courseSeries,
@@ -397,6 +399,48 @@ function BankHeader({
       </div>
       <span className="pb-header-spacer" aria-hidden />
     </header>
+  );
+}
+
+/** Without a companion workspace (e.g. phone), open the question in place. */
+export function StandaloneProblemBank({
+  onPractice,
+  practiceTools,
+  linkedPractice,
+  preferredLanguage,
+  ...props
+}: Omit<ProblemBankPageProps, 'onPractice' | 'workspaceNavigation'> & {
+  onPractice?: ProblemBankPageProps['onPractice'];
+  practiceTools?: Pick<ProblemPracticePageProps, 'gameInvite' | 'onAskAgent'>;
+  linkedPractice?: ProblemBankLaunch;
+  preferredLanguage?: ProblemContentLanguage;
+}) {
+  const [inline, setInline] = useState<ProblemBankLaunch | null>(null);
+  const open = onPractice ?? setInline;
+  const opened = useRef<ProblemBankLaunch | undefined>(undefined);
+  useEffect(() => {
+    if (linkedPractice && linkedPractice !== opened.current) {
+      opened.current = linkedPractice;
+      open(linkedPractice);
+    }
+  }, [linkedPractice, open]);
+  const back = () => setInline(null);
+  useBackDismiss(!!inline, back, 15);
+  return (
+    <>
+      <Activity mode={inline ? 'hidden' : 'visible'}>
+        <ProblemBankPage {...props} onPractice={open} />
+      </Activity>
+      {inline && (
+        <ProblemPracticePage
+          embedded
+          problems={props.workspace.problems}
+          launch={{ ...inline, preferredLanguage }}
+          onBack={back}
+          {...practiceTools}
+        />
+      )}
+    </>
   );
 }
 

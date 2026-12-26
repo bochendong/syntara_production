@@ -14,10 +14,16 @@ function readRatio() {
   return defaultRatio;
 }
 
-export function WorkspaceDivider() {
+export function WorkspaceDivider({
+  courseId = null,
+  ratios,
+}: {
+  courseId?: string | null;
+  ratios?: Map<string | null, number>;
+}) {
   const handle = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointer: number; x: number; width: number } | null>(null);
-  const [ratio, setRatio] = useState(readRatio);
+  const [ratio, setRatio] = useState(() => ratios?.get(courseId) ?? readRatio());
   const [available, setAvailable] = useState(0);
   const [dragging, setDragging] = useState(false);
   const min = Math.min(minPaneWidth, available / 2);
@@ -50,12 +56,13 @@ export function WorkspaceDivider() {
 
   useLayoutEffect(() => {
     if (dragging) return;
+    ratios?.set(courseId, ratio);
     try {
       localStorage.setItem(storageKey, String(ratio));
     } catch {
       // Keep resizing available without persistent storage.
     }
-  }, [ratio, dragging]);
+  }, [ratio, dragging, courseId, ratios]);
 
   function finish() {
     drag.current = null;

@@ -103,8 +103,10 @@
   justify-self: end;
   gap: 8px;
 }
-.course-preview button:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)),
-.course-preview label:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)) {
+.course-preview
+  button:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .pp-document *, .ah *)),
+.course-preview
+  label:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .pp-document *, .ah *)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -238,28 +240,54 @@
   display: none;
 }
 .course-preview
-  svg:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *, .file-visual *)) {
+  svg:not(
+    :where(
+      .superdoc-wrapper *,
+      .ink-panel *,
+      .pb-page *,
+      .pp-document *,
+      .ah *,
+      .katex *,
+      .file-visual *
+    )
+  ) {
   stroke-width: 1.7;
   flex: none;
 }
 .course-preview
   svg:not(
-    :where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *, .katex *, .file-visual *)
+    :where(
+      .superdoc-wrapper *,
+      .ink-panel *,
+      .pb-page *,
+      .pp-document *,
+      .ah *,
+      .katex *,
+      .file-visual *
+    )
   ):not([width='13']):not([width='14']) {
   width: 16px;
   height: 16px;
 }
-.course-preview button:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)):hover,
-.course-preview label:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)):hover {
+.course-preview
+  button:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .pp-document *, .ah *)):hover,
+.course-preview
+  label:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .pp-document *, .ah *)):hover {
   background: #f1f1f2;
 }
-.course-preview button:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)):disabled {
+.course-preview
+  button:not(
+    :where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .pp-document *, .ah *)
+  ):disabled {
   opacity: 0.35;
   cursor: default;
 }
-.course-preview :focus-visible:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)),
 .course-preview
-  label:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)):focus-within,
+  :focus-visible:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .pp-document *, .ah *)),
+.course-preview
+  label:not(
+    :where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .pp-document *, .ah *)
+  ):focus-within,
 .phone-chat-header .phone-glass-button:focus-visible {
   outline: 2px solid #5073ac;
   outline-offset: -2px;
@@ -467,7 +495,8 @@
   color: white;
   border-radius: 8px;
 }
-.course-preview label:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .ah *)) {
+.course-preview
+  label:not(:where(.superdoc-wrapper *, .ink-panel *, .pb-page *, .pp-document *, .ah *)) {
   position: relative;
 }
 .cp-scale > select,
@@ -503,7 +532,7 @@
   min-height: 0;
   scrollbar-width: thin;
 }
-.cp-document p[role] {
+.cp-document p[role]:not(:where(.pp-document *)) {
   margin: 16px;
   color: #75767e;
 }

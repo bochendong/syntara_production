@@ -8,12 +8,14 @@ import {
   useEffect,
   useRef,
   useCallback,
+  type DragEvent,
   type ReactNode,
 } from 'react';
-import { Columns2, MessageSquare, Plus, X, FolderOpen } from 'lucide-react';
+import { Square, Columns2, MessageSquare, Plus, X, FolderOpen } from 'lucide-react';
 import { getLocalRepository } from '../data/repository';
 import type { LocalCourseSummary, LocalCourseWorkspace } from '../domain/models';
 import type { CourseLearningPage } from '../lib/native-launch';
+import type { ProblemChatRequest } from '../lib/problem-chat';
 import { useCompactLayout } from '../lib/use-phone-layout';
 import { ChatNewTab } from './ChatNewTab';
 import { ChatSidebarToggle } from './ChatWorkspaceShell';
@@ -26,10 +28,15 @@ import {
   type Side,
   type Status,
   type WorkspaceRequest,
+  type DocumentRequest,
+  syncDocuments,
   tab,
   select,
   activateDeskTab,
+  askFromPractice,
   move,
+  mergePanes,
+  splitPanes,
   remove,
   type Desk,
   single,
@@ -43,12 +50,28 @@ import {
 } from '../lib/chat-desk-layout';
 export type { ChatTab } from '../lib/chat-desk-layout';
 
+const deskTabType = 'application/x-syntara-chat-tab';
+type TabDrag = { key: number; side: Side };
+type DeskDocument = {
+  key: number;
+  header?: HTMLDivElement;
+  body?: HTMLDivElement;
+  visible: boolean;
+  focused: boolean;
+  side: Side;
+};
+
 type Pane = {
   courseId: string | null;
   managed: boolean;
   tabHeader: boolean;
   tabHost?: HTMLDivElement;
-  activate: () => void;
+  documents?: Map<string, DeskDocument>;
+  syncDocuments: (owner: number, ids: string[], request?: DocumentRequest) => void;
+  dragDocument: (event: DragEvent, key: number) => void;
+  moveDocument: (key: number, side: Side) => void;
+  endDrag: () => void;
+  activate: (key?: number) => void;
   singleTabs: ReactNode;
   split: boolean;
   focused: boolean;
@@ -58,6 +81,9 @@ type Pane = {
   recentWord: boolean;
   history?: Status['history'];
   request?: WorkspaceRequest;
+  problemChat?: ProblemChatRequest;
+  askProblem: (request: Omit<ProblemChatRequest, 'id'>, origin?: number) => void;
+  clearProblemChat: (id: number) => void;
   consume: (key: number, request: WorkspaceRequest) => void;
   openBeside: (origin: number, courseId: string, request?: WorkspaceRequest) => void;
   openCourse: (id: string) => void;
@@ -180,6 +206,8 @@ const Panel = memo(
   (a, b) =>
     a.pane?.visible === false &&
     b.pane?.visible === false &&
+    !a.pane.documents?.size &&
+    !b.pane.documents?.size &&
     a.item === b.item &&
     a.allowed === b.allowed &&
     a.shared === b.shared &&
@@ -259,12 +287,40 @@ function Secondary({
 function PreviewSlot({
   owner,
   register,
+  bodySide,
 }: {
   owner: number;
   register: (key: number, el: HTMLDivElement | null) => void;
+  bodySide?: Side | 'hidden';
 }) {
   const attach = useCallback((el: HTMLDivElement | null) => register(owner, el), [owner, register]);
+  if (bodySide)
+    return (
+      <div
+        className="course-workspace is-split has-persistent-sidebar"
+        data-preview="full"
+        data-chat-side={bodySide}
+        inert={bodySide === 'hidden'}
+      >
+        <aside className="course-preview" aria-label="资料预览">
+          <div className="study-view" ref={attach} />
+        </aside>
+      </div>
+    );
   return <div className="chat-desk-slot" ref={attach} />;
+}
+
+function usePreviewSlots() {
+  const [hosts, setHosts] = useState(() => new Map<number, HTMLDivElement>());
+  const register = useCallback((key: number, el: HTMLDivElement | null) => {
+    setHosts((previous) => {
+      const next = new Map(previous);
+      if (el) next.set(key, el);
+      else next.delete(key);
+      return next;
+    });
+  }, []);
+  return [hosts, register] as const;
 }
 
 export function ChatDesk({
@@ -285,18 +341,12 @@ export function ChatDesk({
   refresh: () => Promise<void>;
 }) {
   const compact = useCompactLayout();
+  const [ratios] = useState(() => new Map<string | null, number>());
   const [readCourse] = useState(createReader);
   const [desk, setDesk] = useState<Desk>(() => [single(tab(0, 'left', courseId))]);
   const state = desk[0];
-  const [hosts, setHosts] = useState(() => new Map<number, HTMLDivElement>());
-  const register = useCallback((key: number, el: HTMLDivElement | null) => {
-    setHosts((previous) => {
-      const next = new Map(previous);
-      if (el) next.set(key, el);
-      else next.delete(key);
-      return next;
-    });
-  }, []);
+  const [hosts, register] = usePreviewSlots();
+  const [bodies, registerBody] = usePreviewSlots();
   const recentWord = compact ? undefined : recentWordPane(desk);
   const navigate = useCallback((update: (s: Layout) => Layout) => {
     setDesk((all) => {
@@ -305,7 +355,12 @@ export function ChatDesk({
     });
   }, []);
   const counter = useRef(0);
-  const drag = useRef<number | null>(null);
+  const syncPages = useCallback((owner: number, ids: string[], request?: DocumentRequest) => {
+    const first = counter.current + 1;
+    counter.current += ids.length;
+    setDesk((all) => syncDocuments(all, owner, ids, first, request));
+  }, []);
+  const [drag, setDrag] = useState<TabDrag | null>(null);
   const split = state.right !== null;
   // A surviving workspace must continue to fill its pane after the opposite side closes.
   const showTabs =
@@ -318,10 +373,30 @@ export function ChatDesk({
   // A narrow window shows only the focused pane. Keep its files in the same
   // header on resize, without suppressing the compact chat's course menu.
   const tabHeader = showTabs && (!compact || state.tabs.some((t) => t.key === focused && t.files));
-  const sidebarOwner =
+  const selectedTab =
     state.tabs.find((t) => t.key === focused && !t.choosing) ??
     state.tabs.find((t) => !t.choosing && t.key === state[t.side]) ??
     state.tabs.find((t) => !t.choosing);
+  const sidebarOwner = selectedTab?.document
+    ? state.tabs.find((t) => t.key === selectedTab.document!.owner)
+    : selectedTab;
+  const documents = new Map<number, Map<string, DeskDocument>>();
+  for (const layout of desk) {
+    for (const t of layout.tabs) {
+      if (!t.document) continue;
+      const { owner, id } = t.document;
+      const pages = documents.get(owner) ?? new Map<string, DeskDocument>();
+      pages.set(id, {
+        key: t.key,
+        side: t.side,
+        focused: t.key === focused,
+        visible: compact ? t.key === focused : t.key === state[t.side],
+        header: hosts.get(t.key),
+        body: bodies.get(t.key),
+      });
+      documents.set(owner, pages);
+    }
+  }
   const report = useCallback(
     (key: number, status: Status) =>
       setDesk((all) =>
@@ -348,14 +423,16 @@ export function ChatDesk({
   function openNewTab(side: Side) {
     const key = ++counter.current;
     navigate((s) => {
-      // A new right pane inherits the left course. Existing panes keep their own scope.
-      const current = s.tabs.find((t) => t.key === (s[side] ?? s.left))!;
+      const picker = s.tabs.find((t) => t.side === side && t.choosing);
+      if (picker) return select(s, picker);
+      const current = s.tabs.find((t) => t.key === s[side])!;
       const next = { ...tab(key, side, current.courseId), choosing: true, title: '新标签页' };
       return select({ ...s, tabs: [...s.tabs, next] }, next);
     });
   }
   function startSplit() {
-    if (!split) openNewTab('right');
+    const key = ++counter.current;
+    navigate((s) => splitPanes(s, key));
   }
   function open(
     destination: Side | 'navigation',
@@ -437,6 +514,43 @@ export function ChatDesk({
     if (item.unsaved && !window.confirm('此标签中还有未保存的内容，确定关闭并放弃修改吗？')) return;
     navigate((s) => remove(s, item.key));
   }
+  function startDrag(event: DragEvent, item: ChatTab) {
+    setDrag({ key: item.key, side: item.side });
+    event.dataTransfer.setData(deskTabType, String(item.key));
+    event.dataTransfer.effectAllowed = 'move';
+  }
+  function endDrag() {
+    setDrag(null);
+  }
+  useEffect(() => {
+    if (!drag) return;
+    // A portal can disappear during a drag, before its dragend bubbles.
+    window.addEventListener('dragend', endDrag);
+    window.addEventListener('drop', endDrag);
+    return () => {
+      window.removeEventListener('dragend', endDrag);
+      window.removeEventListener('drop', endDrag);
+    };
+  }, [drag]);
+  function acceptDrag(event: DragEvent) {
+    if (!drag || !event.dataTransfer.types.includes(deskTabType)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+  }
+  function dropTab(event: DragEvent<HTMLDivElement>, side: Side) {
+    const item = drag;
+    if (!item || event.dataTransfer.getData(deskTabType) !== String(item.key)) return;
+    event.preventDefault();
+    endDrag();
+    if (!state.tabs.some((t) => t.key === item.key && t.side === item.side)) return;
+    const strip = event.currentTarget;
+    const anchor = Array.from(strip.querySelectorAll<HTMLElement>('[data-desk-key]')).find((el) => {
+      const rect = el.getBoundingClientRect();
+      return Number(el.dataset.deskKey) !== item.key && event.clientX < rect.x + rect.width / 2;
+    });
+    const before = anchor ? Number(anchor.dataset.deskKey) : null;
+    navigate((s) => move(s, item.key, side, before));
+  }
   function group(side: Side) {
     const current = state.tabs.find((t) => t.key === state[side])!;
     const label = side === 'left' ? '左栏' : '右栏';
@@ -446,22 +560,16 @@ export function ChatDesk({
         data-focused={state.focus === side}
         aria-label={label + '标签'}
         role="group"
-        onDragOver={(e) => {
-          if (drag.current !== null) e.preventDefault();
-        }}
-        onDrop={(e) => {
-          const key = drag.current;
-          if (key === null) return;
-          e.preventDefault();
-          drag.current = null;
-          navigate((s) => move(s, key, side));
-        }}
+        onDragEnter={acceptDrag}
+        onDragOver={acceptDrag}
+        onDrop={(event) => dropTab(event, side)}
       >
         {tabHeader && side === 'left' && <ChatSidebarToggle />}
         <div className="chat-desk-tabs">
           {state.tabs
             .filter((t) => t.side === side)
             .map((t) => {
+              if (t.document) return <PreviewSlot key={t.key} owner={t.key} register={register} />;
               const merged = tabHeader && t.files;
               const title = merged ? '工作空间' : t.title;
               const selected =
@@ -472,16 +580,11 @@ export function ChatDesk({
                 <Fragment key={t.key}>
                   <div
                     className="chat-desk-tab"
+                    data-desk-key={t.key}
                     data-current={selected}
-                    draggable={split}
-                    onDragStart={(e) => {
-                      drag.current = t.key;
-                      e.dataTransfer.setData('application/x-syntara-chat-tab', String(t.key));
-                      e.dataTransfer.effectAllowed = 'move';
-                    }}
-                    onDragEnd={() => {
-                      drag.current = null;
-                    }}
+                    draggable={!compact && state.tabs.length > 1}
+                    onDragStart={(event) => startDrag(event, t)}
+                    onDragEnd={endDrag}
                   >
                     <button
                       type="button"
@@ -530,17 +633,6 @@ export function ChatDesk({
             <Plus size={17} />
           </button>
         )}
-        {tabHeader && !split && !current.choosing && (
-          <button
-            type="button"
-            className="chat-desk-split"
-            aria-label="双栏聊天"
-            title="双栏聊天"
-            onClick={startSplit}
-          >
-            <Columns2 size={17} />
-          </button>
-        )}
         {tabHeader &&
           split &&
           current.courseId &&
@@ -555,6 +647,17 @@ export function ChatDesk({
               <FolderOpen size={16} />
             </button>
           )}
+        {(split ? side === 'right' : tabHeader && (!current.choosing || !!state.previousSplit)) && (
+          <button
+            type="button"
+            className="chat-desk-split"
+            aria-label={split ? '切回单栏' : '双栏聊天'}
+            title={split ? '切回单栏' : '双栏聊天'}
+            onClick={split ? () => navigate(mergePanes) : startSplit}
+          >
+            {split ? <Square size={17} /> : <Columns2 size={17} />}
+          </button>
+        )}
       </div>
     );
   }
@@ -565,6 +668,7 @@ export function ChatDesk({
           className="chat-desk-bar"
           data-dual={split && !compact}
           data-header={tabHeader}
+          data-dragging={!!drag}
           data-tauri-drag-region={
             tabHeader && document.documentElement.classList.contains('platform-macos')
               ? 'deep'
@@ -581,6 +685,17 @@ export function ChatDesk({
         .sort((a, b) => a.key - b.key)
         .map((t) => {
           const visible = compact ? focused === t.key : state[t.side] === t.key;
+          // Keep one stable portal target per page. Only its position changes
+          // when moving a tab, so editors never unmount during a drag.
+          if (t.document)
+            return (
+              <PreviewSlot
+                key={t.key}
+                owner={t.key}
+                register={registerBody}
+                bodySide={visible ? t.side : 'hidden'}
+              />
+            );
           if (t.choosing)
             return visible ? (
               <ChatNewTab
@@ -597,7 +712,16 @@ export function ChatDesk({
                 }
               />
             ) : null;
-          if (!visible && t !== sidebarOwner && !needsInstance(t)) return null;
+          const remembered = state.previousSplit;
+          if (
+            !visible &&
+            t !== sidebarOwner &&
+            !documents.has(t.key) &&
+            !needsInstance(t) &&
+            t.key !== remembered?.left &&
+            t.key !== remembered?.right
+          )
+            return null;
           const pane: Pane = {
             courseId: t.courseId,
             key: t.key,
@@ -610,7 +734,25 @@ export function ChatDesk({
               tabHeader && t.files && t.courseId === state.tabs[0].courseId
                 ? hosts.get(t.key)
                 : undefined,
-            activate: () => navigate((s) => activateDeskTab(s, t.key)),
+            documents: t.workspace ? (documents.get(t.key) ?? new Map()) : undefined,
+            syncDocuments: syncPages,
+            activate: (key = t.key) => navigate((s) => activateDeskTab(s, key)),
+            dragDocument: (event, key) => {
+              const page = state.tabs.find(
+                (item) => item.key === key && item.document?.owner === t.key,
+              );
+              if (page) startDrag(event, page);
+            },
+            moveDocument: (key, side) => {
+              const pickerKey = ++counter.current;
+              navigate((s) => {
+                if (!s.tabs.some((item) => item.key === key && item.document?.owner === t.key))
+                  return s;
+                const target = s.right === null ? splitPanes(s, pickerKey) : s;
+                return move(target, key, side);
+              });
+            },
+            endDrag,
             // Keep a lone chat in its own header so inline previews and learning tools still work.
             singleTabs:
               visible && !compact && !showTabs ? (
@@ -621,6 +763,17 @@ export function ChatDesk({
             recentWord: t.key === recentWord,
             history: t.history,
             request: t.request,
+            problemChat: t.problemChat,
+            askProblem: (input, origin = t.key) => {
+              const request = { ...input, id: ++counter.current };
+              navigate((s) => askFromPractice(s, origin, request));
+            },
+            clearProblemChat: (id) =>
+              setDesk((all) =>
+                updateTab(all, t.key, (item) =>
+                  item.problemChat?.id === id ? { ...item, problemChat: undefined } : item,
+                ),
+              ),
             consume,
             openCourse,
             openBeside,
@@ -653,7 +806,13 @@ export function ChatDesk({
             </Panel>
           );
         })}
-      {split && !compact && <WorkspaceDivider />}
+      {split && !compact && (
+        <WorkspaceDivider
+          key={state.tabs[0].courseId}
+          courseId={state.tabs[0].courseId}
+          ratios={ratios}
+        />
+      )}
     </>
   );
 }

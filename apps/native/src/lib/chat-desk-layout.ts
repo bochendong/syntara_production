@@ -1,6 +1,7 @@
 import type { CourseLearningPage } from './native-launch';
 import type { FolderHistory, WorkspaceFolder } from './course-files';
 import type { Source } from '../components/WorkspaceFrame';
+import type { ProblemChatRequest } from './problem-chat';
 
 export type WorkspaceRequest = { folder: WorkspaceFolder } | { source: Source } | { browse: true };
 export type Side = 'left' | 'right';
@@ -21,11 +22,22 @@ export type ChatTab = Status & {
   draft: string;
   page?: CourseLearningPage;
   workspace: boolean;
+  // The workspace owns the editor session. Each open page has its own
+  // position and selection, even when two pages share the same workspace.
+  document?: { owner: number; id: string };
   request?: WorkspaceRequest;
+  problemChat?: ProblemChatRequest;
   choosing?: boolean;
   side: Side;
 };
-export type Layout = { tabs: ChatTab[]; left: number; right: number | null; focus: Side };
+type PreviousSplit = { left: number; right: number; focus: Side; rightKeys: Set<number> };
+export type Layout = {
+  tabs: ChatTab[];
+  left: number;
+  right: number | null;
+  focus: Side;
+  previousSplit?: PreviousSplit;
+};
 export function tab(
   key: number,
   side: Side,
@@ -64,50 +76,131 @@ export function activateDeskTab(state: Layout, key: number, browse = false): Lay
   };
 }
 
+function onePane(tabs: ChatTab[], selected: number, previousSplit?: PreviousSplit): Layout {
+  return {
+    tabs: tabs.map((t) => (t.side === 'left' ? t : { ...t, side: 'left' })),
+    focus: 'left',
+    left: selected,
+    right: null,
+    ...(previousSplit ? { previousSplit } : {}),
+  };
+}
+
+// Merge in visible strip order. A fresh split opens a picker, so toggling
+// back before choosing anything should return to the original tab.
+export function mergePanes(state: Layout): Layout {
+  if (state.right === null) return state;
+  const ordered = [
+    ...state.tabs.filter((t) => t.side === 'left'),
+    ...state.tabs.filter((t) => t.side === 'right'),
+  ];
+  const content = ordered.filter((t) => !t.choosing);
+  const tabs = content.length ? content : [ordered.find((t) => t.key === state[state.focus])!];
+  const selected =
+    tabs.find((t) => t.key === state[state.focus]) ??
+    tabs.find((t) => t.key === state.left || t.key === state.right) ??
+    tabs[0];
+  // Remember placement only. Edits and tab closures in single-pane mode
+  // must never be overwritten by stale copies of the tabs.
+  const left =
+    tabs.find((t) => t.side === 'left' && t.key === state.left) ??
+    tabs.find((t) => t.side === 'left');
+  const right =
+    tabs.find((t) => t.side === 'right' && t.key === state.right) ??
+    tabs.find((t) => t.side === 'right');
+  return onePane(
+    tabs,
+    selected.key,
+    right && content.length
+      ? {
+          left: left?.key ?? state.left,
+          right: right.key,
+          focus: state.focus,
+          rightKeys: new Set(tabs.filter((t) => t.side === 'right').map((t) => t.key)),
+        }
+      : undefined,
+  );
+}
+
+export function splitPanes(state: Layout, pickerKey: number): Layout {
+  if (state.right !== null) return state;
+  const saved = state.previousSplit;
+  const current = state.tabs.find((t) => t.key === state.left)!;
+  const picker = (side: Side) => ({
+    ...tab(pickerKey, side, current.courseId),
+    choosing: true,
+    title: '新标签页',
+  });
+  if (!saved) {
+    const next = picker('right');
+    return select({ ...state, tabs: [...state.tabs, next] }, next);
+  }
+  const tabs = state.tabs.map((t) =>
+    saved.rightKeys.has(t.key) ? { ...t, side: 'right' as const } : t,
+  );
+  const restore = (side: Side) => {
+    const existing = tabs.find((t) => t.key === saved[side]) ?? tabs.find((t) => t.side === side);
+    if (existing) return existing.key;
+    const next = picker(side);
+    tabs.push(next);
+    return next.key;
+  };
+  const left = restore('left'),
+    right = restore('right');
+  return { tabs, left, right, focus: saved.focus };
+}
+
+// Closing and moving the selected tab both reveal its next neighbour, then
+// the preceding tab. Moving a background tab leaves the selection alone.
+function remainingSelection(state: Layout, key: number, side: Side) {
+  const strip = state.tabs.filter((t) => t.side === side);
+  const index = strip.findIndex((t) => t.key === key);
+  return state[side] === key
+    ? (strip[index + 1] ?? strip[index - 1])
+    : strip.find((t) => t.key === state[side]);
+}
+
 export function remove(state: Layout, key: number): Layout {
-  const index = state.tabs.findIndex((t) => t.key === key);
-  if (index < 0 || state.tabs.length === 1) return state;
+  if (
+    state.tabs.length === 1 ||
+    !state.tabs.some((t) => t.key === key) ||
+    state.tabs.some((t) => t.document?.owner === key)
+  )
+    return state;
   const tabs = state.tabs.filter((t) => t.key !== key);
-  const adjacent = (side: Side) =>
-    tabs.find((t) => t.key === state[side]) ??
-    tabs.slice(index).find((t) => t.side === side) ??
-    tabs
-      .slice(0, index)
-      .reverse()
-      .find((t) => t.side === side);
-  const left = adjacent('left');
-  const right = adjacent('right');
-  if (!left || !right)
-    return {
-      tabs: tabs.map((t) => ({ ...t, side: 'left' })),
-      left: (left ?? right)!.key,
-      right: null,
-      focus: 'left',
-    };
+  const left = remainingSelection(state, key, 'left');
+  const right = remainingSelection(state, key, 'right');
+  if (!left || !right) return onePane(tabs, (left ?? right)!.key, state.previousSplit);
   return { ...state, tabs, left: left.key, right: right.key };
 }
-export function move(state: Layout, key: number, side: Side): Layout {
+// Moving the last tab ends the split. Keep the drop order and selection,
+// without saving the now-empty pane for a subsequent manual split.
+export function move(state: Layout, key: number, side: Side, before: number | null = null): Layout {
   const source = state.tabs.find((t) => t.key === key);
-  if (!source || state.right === null) return state;
-  if (source.side === side) return select(state, source);
-  const other = state[side];
-  const sibling = state.tabs.find((t) => t.side === source.side && t.key !== key);
-  const tabs = state.tabs.map((t) =>
-    t === source ? { ...t, side } : !sibling && t.key === other ? { ...t, side: source.side } : t,
-  );
-  return {
-    ...state,
-    tabs,
-    focus: side,
-    [side]: key,
-    [source.side]: state[source.side] === key ? (sibling?.key ?? other) : state[source.side],
-  };
+  if (!source || state[side] === null) return state;
+  const same = source.side === side;
+  if (same && before === key) return select(state, source);
+  if (before != null && !state.tabs.some((t) => t.key === before && t.side === side)) return state;
+
+  const moved = same ? source : { ...source, side };
+  // A picker filling an otherwise empty pane is replaced by the drop.
+  const destination = state.tabs.filter((t) => t.side === side);
+  const empty =
+    !same && destination.length === 1 && destination[0].choosing ? destination[0] : null;
+  const tabs = state.tabs.filter((t) => t !== source && t !== empty);
+  const index =
+    before == null || before === empty?.key ? tabs.length : tabs.findIndex((t) => t.key === before);
+  tabs.splice(index, 0, moved);
+  if (same) return select({ ...state, tabs }, moved);
+  const sibling = remainingSelection(state, key, source.side);
+  if (!sibling) return onePane(tabs, key);
+  return select({ ...state, tabs, [source.side]: sibling.key }, moved);
 }
 
 export function navigationSide(s: Layout): Side {
   const current = s.tabs.find((t) => t.key === s[s.focus]);
   if (s.right === null) return 'left';
-  return current?.workspace || current?.choosing
+  return current?.workspace || current?.document || current?.choosing
     ? s.focus === 'right'
       ? 'left'
       : 'right'
@@ -117,6 +210,60 @@ export function navigationSide(s: Layout): Side {
 // Only the first layout owns the visible tab strips. Keys stay unique across
 // layouts so a pinned editor never changes identity when switching courses.
 export type Desk = Layout[];
+
+export type DocumentRequest = { id: string; replaces?: string };
+
+// Only membership comes from the editor. Renames, edits and status updates
+// must never reset where the user put a tab or reselect an old request.
+export function syncDocuments(
+  desk: Desk,
+  ownerKey: number,
+  ids: string[],
+  firstKey: number,
+  request?: DocumentRequest,
+): Desk {
+  const layout = desk.find((s) => s.tabs.some((t) => t.key === ownerKey && t.workspace));
+  if (!layout) return desk;
+  let next = layout;
+  const owned = (t: ChatTab) => t.document?.owner === ownerKey;
+  const existing = new Set(ids);
+  for (const t of layout.tabs.filter(owned)) {
+    if (existing.has(t.document!.id)) continue;
+    if (t.document!.id === request?.replaces && existing.has(request.id)) {
+      next = {
+        ...next,
+        tabs: next.tabs.map((item) =>
+          item.key === t.key ? { ...item, document: { owner: ownerKey, id: request.id } } : item,
+        ),
+      };
+    } else next = remove(next, t.key);
+  }
+  const current = next.tabs.find((t) => t.key === ownerKey)!;
+  const pages = new Map(next.tabs.filter(owned).map((t) => [t.document!.id, t]));
+  const added: ChatTab[] = [];
+  for (const id of ids) {
+    if (pages.has(id)) continue;
+    const page = {
+      ...tab(firstKey + added.length, current.side, current.courseId),
+      document: { owner: ownerKey, id },
+      files: true,
+    };
+    added.push(page);
+    pages.set(id, page);
+  }
+  if (added.length) {
+    const tabs = [...next.tabs];
+    const last = tabs.reduce(
+      (index, t, i) => (t === current || (owned(t) && t.side === current.side) ? i : index),
+      -1,
+    );
+    tabs.splice(last + 1, 0, ...added);
+    next = { ...next, tabs };
+  }
+  const target = request && pages.get(request.id);
+  if (target && layout === desk[0]) next = select(next, target);
+  return next === layout ? desk : desk.map((s) => (s === layout ? next : s));
+}
 
 export function single(item: ChatTab): Layout {
   return { tabs: [item], left: item.key, right: null, focus: 'left' };
@@ -143,7 +290,39 @@ export function updateTab(desk: Desk, key: number, update: (t: ChatTab) => ChatT
 // Keep only non-reconstructible state mounted. Clean documents use the Word
 // session's own sleep/restore path once the containing pane is hidden.
 export function needsInstance(t: ChatTab) {
-  return t.key === 0 || t.busy || t.unsaved || t.keep || !!t.request || (t.files && !t.workspace);
+  return (
+    t.key === 0 ||
+    t.busy ||
+    t.unsaved ||
+    t.keep ||
+    !!t.request ||
+    !!t.problemChat ||
+    (t.files && !t.workspace)
+  );
+}
+
+// Keep the question open. Reuse an empty companion chat, but never replace
+// an existing draft, conversation or second document with a coaching request.
+export function askFromPractice(s: Layout, origin: number, request: ProblemChatRequest): Layout {
+  const owner = s.tabs.find((t) => t.key === origin);
+  if (!owner || s[owner.side] !== origin || owner.courseId !== request.attachment.courseId)
+    return s;
+  const side = s.right === null ? 'left' : owner.side === 'right' ? 'left' : 'right';
+  const other = s.tabs.find((t) => t.key === s[side]);
+  const reuse =
+    other &&
+    other !== owner &&
+    !other.choosing &&
+    !other.files &&
+    !other.workspace &&
+    !other.busy &&
+    !other.unsaved &&
+    !other.keep &&
+    !other.conversationId &&
+    !other.problemChat;
+  const chat = { ...(reuse ? other : tab(request.id, side, owner.courseId)), problemChat: request };
+  const tabs = reuse ? s.tabs.map((t) => (t === other ? chat : t)) : [...s.tabs, chat];
+  return select({ ...s, tabs }, chat);
 }
 
 // Reserve at most one clean editor for a quick return. The foreground
@@ -169,8 +348,16 @@ export function workspaceForChat(
 ): Layout {
   const chat = s.tabs.find((t) => t.key === origin);
   // An attachment read may finish after a tab switch or close.
-  if (!chat || chat.courseId !== id || chat.workspace || s[chat.side] !== origin) return s;
-  const side = chat.side === 'left' ? 'right' : 'left';
+  if (!chat || chat.courseId !== id || chat.workspace || chat.document || s[chat.side] !== origin)
+    return s;
+  if (s.previousSplit) {
+    s = splitPanes(s, key);
+    const moved = s.tabs.find((t) => t.key === origin)!;
+    s = select(s, moved);
+    // A missing pane was replaced by a picker. Reuse its key for the workspace.
+    s = { ...s, tabs: s.tabs.filter((t) => t.key !== key) };
+  }
+  const side = s.tabs.find((t) => t.key === origin)!.side === 'left' ? 'right' : 'left';
   const existing = s.tabs.find((t) => t.side === side && t.workspace && t.courseId === id);
   const target = existing ?? tab(key, side, id, null, true);
   const tabs = existing ? s.tabs : [...s.tabs, target];
@@ -210,7 +397,7 @@ export function enterCourse(
     const other = side === 'left' ? 'right' : 'left';
     const previous = current.tabs.find((t) => t.key === current[other]);
     const companion =
-      id && (folder || files || !previous || previous.workspace)
+      id && (folder || files || !previous || previous.workspace || previous.document)
         ? tab(workspaceKey, other, id, null, true)
         : { ...tab(workspaceKey, other, id), choosing: true, title: '新标签页' };
     return {
@@ -236,7 +423,10 @@ export function enterCourse(
   }
   // A plain course click resumes the exact selection, including a lone pane.
   if (!id || (!folder && !files)) return next;
-  const workspace = s.tabs.find((t) => t.workspace && (t.key === s.left || t.key === s.right));
+  const visible = s.tabs.filter((t) => t.key === s.left || t.key === s.right);
+  const workspace =
+    visible.find((t) => t.workspace) ??
+    s.tabs.find((t) => t.workspace && visible.some((item) => item.document?.owner === t.key));
   if (workspace) {
     const selected = activateDeskTab(s, workspace.key, !folder);
     return setCurrent(

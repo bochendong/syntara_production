@@ -11,7 +11,16 @@ import {
   StudyToggle,
   type StudyOptions,
 } from './chat-rich/StudyWorkspace';
-import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode } from 'react';
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useMemo,
+  type ReactNode,
+} from 'react';
+import type { DocumentRequest } from '../lib/chat-desk-layout';
 import {
   BookOpen,
   Plus,
@@ -25,7 +34,9 @@ import {
 } from 'lucide-react';
 import type { WorkspaceAgentAccess } from '../ai/types';
 import { FileVisual, attachmentName, type ChatAttachment } from './FileVisual';
-import type { LocalNotebook } from '../domain/models';
+import type { LocalNotebook, LocalProblem } from '../domain/models';
+import type { ProblemBankLaunch } from './ProblemBankPage';
+import { findPracticeTab, practiceTabLabel } from '../data/problem-practice-scope';
 import { problemChatTitle, type ProblemChatCard } from '../lib/problem-chat';
 import {
   bankFolders,
@@ -53,7 +64,13 @@ export type Source = {
   | { kind: 'image'; src: string; thumbnail: string }
   | { kind: 'memory'; memoryId: string }
   | { kind: 'note'; markdown?: boolean }
-  | { kind: 'problem'; problemId: string; series: string; title: string }
+  | {
+      kind: 'problem';
+      problemId: string;
+      series: string;
+      title: string;
+      launch?: ProblemBankLaunch;
+    }
   | { kind: 'pdf' | 'text'; file: File }
 );
 
@@ -103,13 +120,43 @@ export function useCoursePreview(
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
   const [allTabs, setTabs] = useState<Source[]>([]);
+  const updatePractice = useCallback((id: string, problem: LocalProblem) => {
+    setTabs((items) =>
+      items.map((item) =>
+        item.id === id && item.kind === 'problem' && item.launch
+          ? { ...item, ...practiceTabLabel(problem, item.launch) }
+          : item,
+      ),
+    );
+  }, []);
   const [activeId, setActive] = useState<string | null>(null);
-  const tabs = canReadTeacherHandouts ? allTabs : allTabs.filter((tab) => !tab.teacherHandout);
-  const active = tabs.some((tab) => tab.id === activeId) ? activeId : null;
+  const tabs = useMemo(
+    () => (canReadTeacherHandouts ? allTabs : allTabs.filter((tab) => !tab.teacherHandout)),
+    [allTabs, canReadTeacherHandouts],
+  );
+  const pages = pane?.documents;
+  const selected = pages && [...pages].find(([, page]) => page.focused);
+  const active = pages
+    ? (selected?.[0] ?? null)
+    : tabs.some((tab) => tab.id === activeId)
+      ? activeId
+      : null;
   const [shown, setShown] = useState(initiallyShown);
   const [expanded, setExpanded] = useState(false);
   const [practice, setPractice] = useState(false);
-  const [request, requestTab] = useState<{ id: string } | null>(null);
+  const [request, requestTab] = useState<DocumentRequest | null>(null);
+  const sync = pane?.startFiles ? pane.syncDocuments : undefined;
+  const appliedRequest = useRef<DocumentRequest | null>(null);
+  useLayoutEffect(() => {
+    if (!sync || origin === undefined) return;
+    const open = request && appliedRequest.current !== request ? request : undefined;
+    appliedRequest.current = request;
+    sync(
+      origin,
+      tabs.map((tab) => tab.id),
+      open,
+    );
+  }, [sync, origin, tabs, request]);
   const show = useCallback(
     (source: Source) => {
       if (beside && courseId && origin !== undefined) {
@@ -124,7 +171,7 @@ export function useCoursePreview(
       setActive(source.id);
       setShown(true);
     },
-    [beside, courseId, origin],
+    [beside, courseId, origin, setPractice, setShown],
   );
   // Local preview links can open only the bundled lesson, never an arbitrary file URL.
   useEffect(() => {
@@ -189,7 +236,7 @@ export function useCoursePreview(
     markDirty(id, false);
     const index = tabs.findIndex((tab) => tab.id === id);
     setTabs(allTabs.filter((tab) => tab.id !== id));
-    if (id === active)
+    if (!pages && id === active)
       setActive(split.nextOnClose(id) ?? tabs[index + 1]?.id ?? tabs[index - 1]?.id ?? null);
   }
   const [history, setHistory] = useState<FolderHistory>(
@@ -225,10 +272,11 @@ export function useCoursePreview(
     setPractice(false);
     setActive(null);
     setShown(true);
-  }, []);
+  }, [setPractice, setShown]);
   function hide() {
     if (pane?.startFiles && pane.tabHeader) {
       browse();
+      pane.activate();
       return;
     }
     setShown(false);
@@ -238,8 +286,14 @@ export function useCoursePreview(
   const [applied, setApplied] = useState<typeof destination>(undefined);
   if (destination !== applied) {
     setApplied(destination);
-    if (destination && 'source' in destination) show(destination.source);
-    else if (destination) {
+    if (destination && 'source' in destination) {
+      const source = destination.source;
+      show(
+        source.kind === 'problem' && source.launch
+          ? (findPracticeTab(tabs, source.problemId, source.launch) ?? source)
+          : source,
+      );
+    } else if (destination) {
       if ('folder' in destination) navigate(destination.folder);
       browse();
     }
@@ -292,6 +346,7 @@ export function useCoursePreview(
       split.replace(id, copy.id);
       markDirty(id, false);
       setTabs((items) => items.map((item) => (item.id === id ? copy : item)));
+      if (pages) requestTab({ id: copy.id, replaces: id });
       setActive((previous) => (previous === id ? copy.id : previous));
       navigate(target);
     },
@@ -314,11 +369,17 @@ export function useCoursePreview(
     setExpanded,
     openNote,
     openQuestion,
+    updatePractice,
     activeQuestionId: shown && current?.kind === 'problem' ? current.problemId : null,
     openAttachment,
     hide,
     close,
-    browse,
+    browse: pages
+      ? () => {
+          browse();
+          pane.activate();
+        }
+      : browse,
     reopen: () => setShown(true),
   };
 }
@@ -371,21 +432,37 @@ export function WorkspaceFrame({
   const [headerHost, setHeaderHost] = useState<HTMLDivElement | null>(null);
   const dock = expanded && !study?.visible && current?.kind === 'doc';
   function renderTab(tab: Source) {
-    const selected = tab.id === active && (!merged || preview.shown);
+    const page = pane?.documents?.get(tab.id);
+    const selected = page ? page.visible : tab.id === active && (!merged || preview.shown);
+    const wordDrag = !page && preview.shown && tab.kind === 'doc' && current?.kind === 'doc';
+    function selectDocument() {
+      if (page) return pane?.activate(page.key);
+      if (merged) pane.activate();
+      if (pair && tab.kind === 'doc') split.activateTab(tab.id);
+      else show(tab);
+    }
+    function finishDrag() {
+      dragging.current = null;
+      setDrop(null);
+    }
     return (
       <div
         key={tab.id}
-        className={merged ? 'chat-desk-tab' : 'cp-tab'}
-        data-current={merged ? selected : undefined}
-        draggable={preview.shown && !compact && tab.kind === 'doc' && !!current}
+        className={merged || page ? 'chat-desk-tab' : 'cp-tab'}
+        data-desk-key={page?.key}
+        data-current={merged || page ? selected : undefined}
+        draggable={!compact && !!(page || wordDrag)}
         onDragStart={(e) => {
-          dragging.current = tab.id;
-          e.dataTransfer.setData('application/x-syntara-tab', tab.id);
-          e.dataTransfer.effectAllowed = 'move';
+          if (page) return pane?.dragDocument(e, page.key);
+          if (wordDrag) {
+            dragging.current = tab.id;
+            e.dataTransfer.setData('application/x-syntara-tab', tab.id);
+            e.dataTransfer.effectAllowed = 'move';
+          }
         }}
         onDragEnd={() => {
-          dragging.current = null;
-          setDrop(null);
+          finishDrag();
+          pane?.endDrag();
         }}
         onContextMenu={(e) => {
           if (
@@ -406,10 +483,10 @@ export function WorkspaceFrame({
           type="button"
           title={tab.kind === 'problem' ? tab.title : tab.name}
           aria-pressed={selected}
-          onClick={() => {
-            if (merged) pane.activate();
-            if (pair && tab.kind === 'doc') split.activateTab(tab.id);
-            else show(tab);
+          onClick={selectDocument}
+          ref={(el) => {
+            if (el && page?.visible)
+              el.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
           }}
         >
           {tab.kind === 'problem' ? (
@@ -553,6 +630,7 @@ export function WorkspaceFrame({
       </button>
     </>
   );
+  const menuHost = menu && active && pane?.documents?.get(active)?.body?.parentElement;
   const openMenu = menu && (
     <button
       type="button"
@@ -566,7 +644,9 @@ export function WorkspaceFrame({
         }
       }}
       onClick={() => {
-        split.open(menu);
+        const page = pane?.documents?.get(menu);
+        if (page) pane?.moveDocument(page.key, 'right');
+        else split.open(menu);
         setMenu(null);
       }}
     >
@@ -599,13 +679,25 @@ export function WorkspaceFrame({
         }
       }}
     >
-      {merged && preview.shown && openMenu}
+      {merged && preview.shown && (menuHost ? createPortal(openMenu, menuHost) : openMenu)}
+      {pane?.documents &&
+        tabs.map((tab) => {
+          const header = pane.documents?.get(tab.id)?.header;
+          return (
+            header &&
+            createPortal(
+              <div className="chat-desk-documents">{renderTab(tab)}</div>,
+              header,
+              tab.id,
+            )
+          );
+        })}
       {merged ? (
         pane.tabHost &&
         createPortal(
           <div className="chat-desk-documents" ref={tabBar}>
             {study && preview.shown && <PracticeTab study={study} browse={browse} />}
-            {tabs.map(renderTab)}
+            {!pane.documents && tabs.map(renderTab)}
             {preview.shown && (
               <>
                 {pairActions}

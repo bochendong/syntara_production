@@ -1418,6 +1418,23 @@ span.pb-row-marble img {
   cursor: default;
 }
 
+.native-problem-practice.pp-document {
+  padding: 0;
+  gap: 0;
+  background: var(--chat-workspace-bg, #f4f6f8);
+}
+
+@container practice (max-width: 980px) {
+  .pp-document:not(.is-ut-paper) .pp-resizable-panes {
+    padding: 10px;
+    grid-auto-rows: max-content;
+    align-content: start;
+  }
+  .pp-document:not(.is-ut-paper) .native-problem-practice-pane-body {
+    flex: auto;
+  }
+}
+
 .pp-question-picker {
   position: relative;
   min-width: 0;
@@ -4581,9 +4598,10 @@ span.pb-row-marble img {
   user-select: none;
 }
 
-@media (max-width: 980px) {
+@container practice (max-width: 980px) {
   .native-problem-practice .pp-resizable-panes {
     grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
     row-gap: 14px;
   }
 
@@ -4672,7 +4690,7 @@ span.pb-row-marble img {
   display: none;
 }
 
-@media (max-width: 980px) {
+@container practice (max-width: 980px) {
   .native-problem-practice .native-problem-practice-pane-body.pp-code-body,
   .native-problem-practice .native-problem-practice-pane-body.pp-text-body {
     min-height: 420px;

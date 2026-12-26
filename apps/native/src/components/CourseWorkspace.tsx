@@ -285,7 +285,9 @@ import {
 } from './PhonePages';
 import { PhoneNotesPage } from './NotebookShelfPage';
 import { notebookAccentFor } from '../lib/notebook-reading';
-import { ProblemBankPage, type ProblemBankLaunch } from './ProblemBankPage';
+import { ProblemBankPage, StandaloneProblemBank, type ProblemBankLaunch } from './ProblemBankPage';
+import type { ProblemPracticePageProps } from './ProblemPracticePage';
+import { practiceTab } from '../data/problem-practice-scope';
 import { CourseUpdateCard } from './CourseLayerControls';
 import { citedEvidence } from './chat-rich/chat-segments';
 import { ChatRichText, type ChatRichMemory, type ChatRichSource } from './chat-rich/ChatRichText';
@@ -886,6 +888,8 @@ type CourseWorkspaceProps = {
   onNewChat?: () => void;
   onOpenProblemBank: () => void;
   onOpenPractice: (launch: ProblemBankLaunch, onReturn?: () => void) => void;
+  gameInvite?: ProblemPracticePageProps['gameInvite'];
+  linkedPractice?: ProblemBankLaunch;
   /** 做题页「问 Agent」交过来的题，随聊天请求发送。 */
   problemChatRequest?: ProblemChatRequest | null;
   onProblemChatHandled?: (id: number) => void;
@@ -2813,8 +2817,10 @@ export function CourseWorkspace({
   onBack,
   onOpenProblemBank,
   onOpenPractice,
-  problemChatRequest = null,
-  onProblemChatHandled,
+  gameInvite,
+  linkedPractice,
+  problemChatRequest: externalProblemChat,
+  onProblemChatHandled: clearExternalProblemChat,
   onWorkspaceChanged,
   courses,
   onSwitchCourse,
@@ -2825,10 +2831,21 @@ export function CourseWorkspace({
 }: CourseWorkspaceProps) {
   const chatShell = useChatWorkspaceShell();
   const pane = useChatPane();
+  const [localProblemChat, setLocalProblemChat] = useState<ProblemChatRequest | null>(null);
+  const problemChatRequest = pane?.problemChat ?? localProblemChat ?? externalProblemChat;
+  const clearLocalProblemChat = useCallback(() => setLocalProblemChat(null), []);
+  const onProblemChatHandled = pane?.problemChat
+    ? pane.clearProblemChat
+    : localProblemChat
+      ? clearLocalProblemChat
+      : clearExternalProblemChat;
   const managed = pane?.managed;
   const inDesk = !!pane;
   const focused = pane?.focused ?? true;
-  const visible = pane?.visible ?? true;
+  const visible =
+    !pane ||
+    pane.visible ||
+    (!!pane.documents && [...pane.documents.values()].some((page) => page.visible));
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(() =>
     workspace.conversations.some((conversation) => conversation.id === initialConversationId)
       ? initialConversationId
@@ -4290,17 +4307,26 @@ export function CourseWorkspace({
     setMobilePanel(null);
   }, [onOpenProblemBank, phoneLayout, setPhonePage]);
 
+  const { show: showDocument, tabs: openDocuments } = preview;
   const openPracticeFromBank = useCallback(
     (launch: ProblemBankLaunch) => {
-      try {
-        window.sessionStorage.setItem(OPEN_PHONE_PAGE_KEY, 'problems');
-      } catch {
-        // 存不了就做完题回到聊天。
-      }
-      onOpenPractice(launch);
+      const problem = workspace.problems.find((item) => item.id === launch.initialProblemId);
+      if (!problem) return;
+      showDocument(
+        practiceTab(openDocuments, problem, {
+          ...launch,
+          preferredLanguage: preferences.language,
+        }),
+      );
     },
-    [onOpenPractice],
+    [showDocument, openDocuments, preferences.language, workspace.problems],
   );
+  const askFromBank = (attachment: ProblemChatAttachment, move: ProblemCoachMove) => {
+    if (pane) return pane.askProblem({ attachment, move });
+    preview.hide();
+    setLocalProblemChat({ id: 0, attachment, move });
+  };
+  const practiceTools = { gameInvite, onAskAgent: phoneLayout ? undefined : askFromBank };
 
   const openNotebookLibrary = useCallback(() => {
     setMobilePanel(null);
@@ -4504,13 +4530,13 @@ export function CourseWorkspace({
         ? published
         : workspace.problems.filter((item) => item.status !== 'archived');
       const ids = (pool.length ? pool : [problem]).map((item) => item.id);
-      onOpenPractice({
+      openPracticeFromBank({
         problemIds: ids,
         initialProblemId: problem.id,
       });
       setMobilePanel(null);
     },
-    [onOpenPractice, workspace.problems],
+    [openPracticeFromBank, workspace.problems],
   );
 
   const refreshReviewPracticeStatus = useCallback(() => {
@@ -5808,6 +5834,10 @@ export function CourseWorkspace({
   useBackDismiss(Boolean(resource), () => setResource(null));
   useBackDismiss(Boolean(activeMiniLecture), () => setActiveMiniLecture(null));
   useBackDismiss(Boolean(phonePage), closePhonePage);
+  useBackDismiss(
+    visible && currentSource?.kind === 'problem' && !!currentSource.launch,
+    preview.browse,
+  );
   useBackDismiss(phoneLayout && mobilePanel !== null, () => setMobilePanel(null));
 
   // iPad 的软键盘同样会挤占可视区域；桌面上可视区域不变，等于不生效。
@@ -6163,7 +6193,7 @@ export function CourseWorkspace({
     files: !!pane && previewOpen,
     previewTab: !previewOpen
       ? undefined
-      : currentSource || preview.practice
+      : (currentSource && !pane?.documents) || preview.practice
         ? 'document'
         : preview.tabs.length
           ? 'folder'
@@ -6267,8 +6297,12 @@ export function CourseWorkspace({
         pane?.recentWord && !visible && currentSource?.kind === 'doc' ? pane.side : undefined
       }
       data-chat-side={pane?.managed ? (pane.visible ? pane.side : 'hidden') : undefined}
-      onPointerDownCapture={pane?.focus}
-      onFocusCapture={pane?.focus}
+      onPointerDownCapture={(event) => {
+        if (event.currentTarget.contains(event.target as Node)) pane?.focus();
+      }}
+      onFocusCapture={(event) => {
+        if (event.currentTarget.contains(event.target)) pane?.focus();
+      }}
       data-preview={previewOpen ? (previewCoversChat ? 'full' : 'split') : undefined}
       onTouchStart={phoneLayout ? handleWorkspaceTouchStart : undefined}
       onTouchEnd={phoneLayout ? handleWorkspaceTouchEnd : undefined}
@@ -6749,7 +6783,7 @@ export function CourseWorkspace({
           study={study}
           preview={{
             ...preview,
-            shown: previewOpen && (pane?.visible ?? true),
+            shown: previewOpen && visible,
             expanded: managed ? false : preview.expanded,
           }}
           layered={enrolledCourse}
@@ -6798,9 +6832,10 @@ export function CourseWorkspace({
               {...bankProps}
               workspaceNavigation={preview}
               onBack={preview.back ?? (() => preview.navigate('题库'))}
-              onPractice={onOpenPractice}
+              onPractice={openPracticeFromBank}
             />
           }
+          practiceTools={practiceTools}
           questions={chatQuestions}
           chat={{
             ...conversationPaging,
@@ -6918,10 +6953,15 @@ export function CourseWorkspace({
               ) : null}
               {page === 'problems' ? (
                 <div className="phone-page phone-page-overlay split-problem-bank">
-                  <ProblemBankPage
+                  <StandaloneProblemBank
                     {...bankProps}
                     onBack={() => closeLearningPage(page)}
-                    onPractice={openPracticeFromBank}
+                    preferredLanguage={preferences.language}
+                    linkedPractice={linkedPractice}
+                    practiceTools={practiceTools}
+                    onPractice={
+                      !compactLayout && pane && !pane.startFiles ? openPracticeFromBank : undefined
+                    }
                   />
                 </div>
               ) : null}

@@ -1,4 +1,48 @@
 import type { ProblemBankLaunch } from '../components/ProblemBankPage';
+import type { Source } from '../components/WorkspaceFrame';
+import type { LocalProblem } from '../domain/models';
+import { problemChatTitle } from '../lib/problem-chat';
+
+type Question = Pick<LocalProblem, 'id' | 'title'>;
+
+export function practiceTabLabel(problem: Question, launch: ProblemBankLaunch) {
+  const number = launch.numbers?.[problem.id] ?? launch.problemIds.indexOf(problem.id) + 1;
+  const { series, name } = problemChatTitle(problem.title);
+  return { problemId: problem.id, title: problem.title, series, name: `Q${number} · ${name}` };
+}
+
+// A second click resumes the live answer. Different filters, ordering and
+// mistake rounds must keep their own answer sheet and navigation.
+export function findPracticeTab(
+  tabs: readonly Source[],
+  problemId: string,
+  launch: ProblemBankLaunch,
+) {
+  if (launch.freshRound) return;
+  return tabs.find((tab) => {
+    if (tab.kind !== 'problem' || tab.problemId !== problemId || !tab.launch) return false;
+    const other = tab.launch;
+    return (
+      !other.freshRound &&
+      other.title === launch.title &&
+      other.classSessionId === launch.classSessionId &&
+      other.teacherPreview === launch.teacherPreview &&
+      other.problemIds.length === launch.problemIds.length &&
+      other.problemIds.every((id, index) => id === launch.problemIds[index])
+    );
+  });
+}
+
+export function practiceTab(tabs: Source[], problem: Question, launch: ProblemBankLaunch): Source {
+  return (
+    findPracticeTab(tabs, problem.id, launch) ?? {
+      kind: 'problem',
+      id: 'practice:' + crypto.randomUUID(),
+      ...practiceTabLabel(problem, launch),
+      launch,
+    }
+  );
+}
 
 /** A recommendation opens its own captured set, never the rest of the message or course. */
 export function recommendedPracticeIds(

@@ -19,7 +19,7 @@ import { GeneralChatWorkspace } from './components/GeneralChatWorkspace';
 import { GlassSpinner } from './components/GlassLoadMore';
 import { NativeAuthGate } from './components/NativeAccountControl';
 import { NotebookLibraryPage } from './components/NotebookLibraryPage';
-import { ProblemBankPage, type ProblemBankLaunch } from './components/ProblemBankPage';
+import { StandaloneProblemBank, type ProblemBankLaunch } from './components/ProblemBankPage';
 import { ProblemPracticePage } from './components/ProblemPracticePage';
 import { PracticeOverlay } from './components/PracticeOverlay';
 import { NativeToast } from './components/NativeToast';
@@ -110,6 +110,7 @@ function AuthenticatedApp({
   const [initialConversationId, setInitialConversationId] = useState<string | null>(null);
   const [workspace, setWorkspace] = useState<LocalCourseWorkspace | null>(null);
   const [surface, setSurface] = useState<AppSurface>('launch');
+  const [linkedPractice, setLinkedPractice] = useState<ProblemBankLaunch>();
   const [practiceMinimized, setPracticeMinimized] = useState(false);
   const [problemChatRequest, setProblemChatRequest] = useState<ProblemChatRequest | null>(null);
   const [practiceSession, setPracticeSession] = useState<{
@@ -286,6 +287,7 @@ function AuthenticatedApp({
       setSelectedCourseId(courseId);
       setInitialConversationId(conversationId ?? null);
       setInitialPage(target?.page);
+      setLinkedPractice(undefined);
       setCalendarDate(target?.date);
       setNewEventDate(target?.createEvent ? target.date : undefined);
       setSurface('course');
@@ -480,19 +482,16 @@ function AuthenticatedApp({
             )
           : undefined;
         setWorkspace(loaded);
-        startPractice(
-          {
-            problemIds: set?.problems.map((item) => item.id) ?? [problem.id],
-            initialProblemId: problem.id,
-            title: set?.name ?? problem.title,
-          },
-          loaded.problems,
-        );
+        setLinkedPractice({
+          problemIds: set?.problems.map((item) => item.id) ?? [problem.id],
+          initialProblemId: problem.id,
+          title: set?.name ?? problem.title,
+        });
       } catch {
         if (request === navigationRequest.current) setToast('这道题暂时无法同步，请稍后重试。');
       }
     },
-    [openCourse, startPractice],
+    [openCourse],
   );
 
   useEffect(() => {
@@ -573,6 +572,21 @@ function AuthenticatedApp({
     if (practiceExpanded) minimizePractice();
     openGame();
   };
+
+  const gameInvite = gameAvailable
+    ? {
+        onPlay: playGame,
+        // 作答要先同步到服务器，积分才会变：马上问一次，隔几秒再问一次。
+        onPassed: () => {
+          window.setTimeout(refreshGameStudy, 800);
+          window.setTimeout(refreshGameStudy, 4000);
+        },
+        onNoticeSeen: gameStudy.markSeen,
+        status: gameStudy.status,
+        points: gameStudy.status?.pendingPoints,
+        hint: gameStreakHint(gameStudy.status),
+      }
+    : undefined;
 
   // 做题页「问 Agent」：做题收成右下角弹珠，题目上下文交给课程聊天。
   const askAgentInCourseChat = (attachment: ProblemChatAttachment, move: ProblemCoachMove) => {
@@ -691,6 +705,8 @@ function AuthenticatedApp({
       newEventDate={tab ? undefined : newEventDate}
       calendarDate={tab ? undefined : calendarDate}
       onOpenProblemBank={openProblemBank}
+      gameInvite={gameInvite}
+      linkedPractice={tab ? undefined : linkedPractice}
       onOpenPractice={
         tab ? (launch, back) => startPractice(launch, workspace.problems, back) : openPractice
       }
@@ -768,14 +784,14 @@ function AuthenticatedApp({
   } else if (surface === 'problem-bank') {
     content = (
       <div className="native-course-subview is-bank-active">
-        <ProblemBankPage
+        <StandaloneProblemBank
           workspace={workspace}
           canManageDrafts={
             canAdmin ||
             (accountRole === 'TEACHER' && courseMeta[workspace.course.id]?.accessRole === 'owner')
           }
           onBack={backFromProblemBank}
-          onPractice={openPractice}
+          preferredLanguage={readCoursePreferences(accountId, workspace.course.id).language}
           onUpload={() => void openRecentCourse(workspace.course.id, { page: 'materials' })}
           onContentChanged={async () => {
             await syncCourseProblems(await getLocalRepository(), workspace.course.id);
@@ -917,22 +933,7 @@ function AuthenticatedApp({
               onBack={minimizePractice}
               onMinimize={minimizePractice}
               onAskAgent={phoneLayout ? undefined : askAgentInCourseChat}
-              gameInvite={
-                gameAvailable
-                  ? {
-                      onPlay: playGame,
-                      // 作答要先同步到服务器，积分才会变：马上问一次，隔几秒再问一次。
-                      onPassed: () => {
-                        window.setTimeout(refreshGameStudy, 800);
-                        window.setTimeout(refreshGameStudy, 4000);
-                      },
-                      onNoticeSeen: gameStudy.markSeen,
-                      status: gameStudy.status,
-                      points: gameStudy.status?.pendingPoints,
-                      hint: gameStreakHint(gameStudy.status),
-                    }
-                  : undefined
-              }
+              gameInvite={gameInvite}
             />
           </PracticeOverlay>
         ) : null}

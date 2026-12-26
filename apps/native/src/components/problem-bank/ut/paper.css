@@ -277,7 +277,7 @@
 .is-ut-paper .ut-sheet .pp-text-body .mp-card {
   overflow: visible;
 }
-@media (max-width: 960px) {
+@container practice (max-width: 960px) {
   .ut-tools span {
     display: none;
   }
@@ -285,7 +285,7 @@
     padding: 5px;
   }
 }
-@media (max-width: 700px) {
+@container practice (max-width: 700px) {
   .is-ut-paper.native-problem-practice .pp-resizable-panes {
     padding: 8px 5px 22px;
     scrollbar-gutter: auto;
@@ -351,7 +351,7 @@
   overflow-wrap: normal;
   word-break: normal;
 }
-@media (max-width: 700px) {
+@container practice (max-width: 700px) {
   .is-ut-paper .ut-sheet .problem-rich-table-wrap:has(th:nth-child(8))::before {
     display: block;
     content: '↔';

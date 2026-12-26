@@ -29,18 +29,14 @@ export function PracticePanes({
     </div>
   );
 }
-export function PaperTools({
+export function PaperDownload({
   edition,
   content,
   language,
-  paper,
-  onToggle,
 }: {
   edition: PaperEdition;
   content: Record<string, unknown>;
   language: ProblemContentLanguage;
-  paper: boolean;
-  onToggle: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -72,6 +68,31 @@ export function PaperTools({
       setBusy(false);
     }
   }
+  return (
+    <>
+      <button
+        type="button"
+        title="下载当前语言的 Word 试题"
+        aria-label="下载 Word 试题"
+        disabled={busy}
+        onClick={() => void download()}
+      >
+        <FileDown size={16} />
+        <span>{busy ? '…' : 'Word'}</span>
+      </button>
+      {error ? <small role="alert">导出失败，请重试</small> : null}
+    </>
+  );
+}
+export function PaperTools({
+  paper,
+  onToggle,
+  children,
+}: {
+  paper: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
   const label = paper ? '分栏' : '试卷';
   return (
     <div className="ut-tools">
@@ -84,17 +105,7 @@ export function PaperTools({
         {paper ? <Columns2 size={16} /> : <FileText size={16} />}
         <span>{label}</span>
       </button>
-      <button
-        type="button"
-        title="下载当前语言的 Word 试题"
-        aria-label="下载 Word 试题"
-        disabled={busy}
-        onClick={() => void download()}
-      >
-        <FileDown size={16} />
-        <span>{busy ? '…' : 'Word'}</span>
-      </button>
-      {error ? <small role="alert">导出失败，请重试</small> : null}
+      {children}
     </div>
   );
 }

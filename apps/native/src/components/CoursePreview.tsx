@@ -1,4 +1,6 @@
 import { WordSurface } from './WordOpening';
+import { createPortal } from 'react-dom';
+import { useChatPane } from './ChatDesk';
 import { useFileSyncLabels, useFileSyncState } from './useFileSyncLabels';
 import { workspaceDB } from '../data/workspace-files';
 import { temporaryDB } from '../data/chat-temporary-files';
@@ -41,6 +43,7 @@ import { MemoryView } from './MemoryView';
 import { studentFolder, type HandoutFolder, type CourseFolder } from '../lib/course-files';
 import { CourseFiles, type CourseFilesProps } from './CourseFiles';
 import { WorkspaceFrame, type Source } from './WorkspaceFrame';
+import { ProblemPracticePage, type ProblemPracticePageProps } from './ProblemPracticePage';
 import './course-preview.css';
 
 const StudentFiles = lazy(() =>
@@ -60,12 +63,14 @@ export function CoursePreview({
   onQuote,
   study,
   problemBank,
+  practiceTools,
   courseSettings,
   syncEnabled = false,
   ...files
 }: CourseFilesProps & {
   syncEnabled?: boolean;
   problemBank: ReactNode;
+  practiceTools: Pick<ProblemPracticePageProps, 'onAskAgent' | 'gameInvite'>;
   courseSettings: ReactNode;
   study?: StudyOptions;
   agentAccess: WorkspaceAgentAccess;
@@ -80,6 +85,11 @@ export function CoursePreview({
   } = files;
   const course = currentCourse.courseCode || currentCourse.name;
   const { tabs, active, browse } = preview;
+  const pane = useChatPane();
+  const pages = pane?.documents;
+  // Reordering the strip must never move mounted editors or re-run draft
+  // restoration in a background practice page. CSS determines each pane.
+  const surfaces = [...tabs].sort((a, b) => a.id.localeCompare(b.id));
   // Keep one warm tab in single-pane mode. In split mode the two visible
   // editors consume the entire clean-document budget. Dirty tabs stay pinned.
   const [recent, remember] = useState<string[]>([]);
@@ -100,7 +110,10 @@ export function CoursePreview({
     syncEnabled && preview.shown && (!active || !!preview.split.picker),
   );
   const inBank = Boolean(preview.bankPage);
-  const browsing = (!active || !!preview.split.picker) && !preview.practice && preview.shown;
+  const browsing =
+    (pages ? pane.visible : !active || !!preview.split.picker) &&
+    !preview.practice &&
+    preview.shown;
   useEffect(() => {
     if (files.layered && browsing && !inBank) {
       void refreshCourseLayers(currentCourse.id).catch(() => undefined);
@@ -139,25 +152,50 @@ export function CoursePreview({
           )}
         </Activity>
       </div>
-      {tabs.map((tab) => {
+      {surfaces.map((tab) => {
+        const page = pages?.get(tab.id);
+        // Do not mount a temporary editor while its permanent host registers.
+        if (pages && !page?.body) return null;
         const pair = preview.split.visible;
         const side = pair?.left === tab.id ? 'left' : pair?.right === tab.id ? 'right' : undefined;
+        const visible = page ? page.visible : preview.shown && (!!side || active === tab.id);
+        const selected = page ? page.visible : preview.shown && active === tab.id;
         const activate = () => {
+          if (page?.visible && !page.focused) pane?.activate(page.key);
           if (side && active !== tab.id) preview.show(tab);
         };
         const Boundary = tab.kind === 'doc' ? WordSurface : Suspense;
         const Editor = tab.kind === 'ink' ? InkEditor : WordEditor;
-        return (
+        const surface = (
           <div
             className="cp-document"
             key={tab.id}
-            hidden={!side && tab.id !== active}
+            hidden={page ? !page.visible : !side && tab.id !== active}
             data-side={side}
-            data-current={active === tab.id}
+            data-current={page ? page.visible : active === tab.id}
             onPointerDownCapture={activate}
             onFocusCapture={activate}
           >
-            {tab.kind === 'doc' || tab.kind === 'ink' ? (
+            {tab.kind === 'problem' && tab.launch ? (
+              <ProblemPracticePage
+                embedded
+                launch={tab.launch}
+                problems={problems}
+                onProblemChange={(problem) => preview.updatePractice(tab.id, problem)}
+                onBack={() => {
+                  if (!inBank) preview.navigate(tab.launch?.freshRound ? '错题本' : '题目');
+                  browse();
+                }}
+                {...(selected ? practiceTools : {})}
+                onAskAgent={
+                  selected && practiceTools.onAskAgent && page
+                    ? (attachment, move) => pane?.askProblem({ attachment, move }, page.key)
+                    : selected
+                      ? practiceTools.onAskAgent
+                      : undefined
+                }
+              />
+            ) : tab.kind === 'doc' || tab.kind === 'ink' ? (
               <Boundary name={tab.name} fallback={<p role="status">正在加载编辑器…</p>}>
                 <Editor
                   id={tab.id}
@@ -171,10 +209,10 @@ export function CoursePreview({
                   newHandout={tab.newHandout}
                   {...(tab.kind === 'doc'
                     ? {
-                        visible: preview.shown && (!!side || active === tab.id),
+                        visible,
                         workspaceTime: fileState?.savedAt.get(tab.id),
                         quickReturn: preview.recentWord && active === tab.id,
-                        resident: preview.shown && (pair ? !!side : recent.includes(tab.id)),
+                        resident: visible || (preview.shown && !pair && recent.includes(tab.id)),
                         canManageHandouts: !!files.canManageHandouts,
                         onSavedCopy: (
                           id: string,
@@ -210,7 +248,7 @@ export function CoursePreview({
                   }}
                   onBrowse={browse}
                   courseTitle={currentCourse.name}
-                  active={preview.shown && active === tab.id}
+                  active={selected}
                   dirty={preview.dirty.has(tab.id)}
                   onDirty={preview.markDirty}
                   onRename={preview.rename}
@@ -219,7 +257,7 @@ export function CoursePreview({
               </Boundary>
             ) : (
               <DocumentView
-                active={preview.shown && active === tab.id}
+                active={selected}
                 source={tab}
                 library={library}
                 memory={
@@ -241,6 +279,7 @@ export function CoursePreview({
             )}
           </div>
         );
+        return page?.body ? createPortal(surface, page.body, tab.id) : surface;
       })}
     </WorkspaceFrame>
   );

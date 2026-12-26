@@ -146,6 +146,14 @@
   &[data-dual='true'] > .chat-desk-group:last-child {
     flex: 0 0 var(--preview-width);
   }
+  /* Document buttons are rendered via portals. Keep the whole strip as
+     one drop target, including when the pointer crosses a button or icon. */
+  &[data-dragging='true'] .chat-desk-group * {
+    pointer-events: none;
+  }
+  &[data-dragging='true'] .chat-desk-group {
+    box-shadow: inset 0 -2px #b6cef4;
+  }
   button {
     cursor: pointer;
     display: inline-flex;

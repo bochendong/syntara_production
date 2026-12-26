@@ -195,8 +195,9 @@ import {
 import { DIFFICULTY_MARBLES, marbleImages } from '../lib/learning-action-marbles';
 import './course-pages.css';
 import { activeResponse, paperEdition, formatEdition } from './problem-bank/ut/edition';
-import { PaperTools, PracticePanes } from './problem-bank/ut/PaperTools';
+import { PaperDownload, PaperTools, PracticePanes } from './problem-bank/ut/PaperTools';
 import './problem-bank/ut/paper.css';
+import { PracticeRibbon } from './problem-bank/PracticeRibbon';
 import { GlassSpinner } from './GlassLoadMore';
 import {
   usePartFormulaEditor,
@@ -236,10 +237,12 @@ import {
   type ProblemContentLanguage,
 } from '../lib/problem-language';
 
-type ProblemPracticePageProps = {
+export type ProblemPracticePageProps = {
   problems: LocalProblem[];
   launch: ProblemBankLaunch;
   onBack: () => void;
+  embedded?: boolean;
+  onProblemChange?: (problem: LocalProblem) => void;
   onMinimize?: () => void;
   /** iPad/桌面：「问 Agent」把这道题交给课程主聊天。没有时不显示按钮。 */
   onAskAgent?: (attachment: ProblemChatAttachment, move: ProblemCoachMove) => void;
@@ -286,18 +289,19 @@ function readPaneRatio() {
   }
 }
 
-function useStackedPanes(): boolean {
-  const query = '(max-width: 980px)';
-  const [stacked, setStacked] = useState(() =>
-    typeof window === 'undefined' ? false : window.matchMedia(query).matches,
-  );
+function useStackedPanes() {
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const [stacked, setStacked] = useState(() => window.matchMedia('(max-width: 980px)').matches);
   useEffect(() => {
-    const media = window.matchMedia(query);
-    const update = () => setStacked(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-  return stacked;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      // Hidden document tabs have no width. Keep their answer mode until shown again.
+      if (entry.contentRect.width > 0) setStacked(entry.contentRect.width <= 980);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+  return [stacked, setElement] as const;
 }
 
 function latestPartState(attempts: LocalProblemDocument['attempts']): {
@@ -374,9 +378,11 @@ function PracticeFinish({
 }
 
 export function ProblemPracticePage({
-  problems,
+  problems: courseProblems,
   launch,
   onBack,
+  embedded = false,
+  onProblemChange,
   onMinimize,
   onAskAgent,
   gameInvite,
@@ -385,13 +391,17 @@ export function ProblemPracticePage({
   renderClassroomStats,
   showClassroomStatsInitially = false,
 }: ProblemPracticePageProps) {
+  // A workspace refresh replaces the course objects. Keep this tab's snapshot
+  // so the document loading effect won't overwrite an in-progress answer.
+  const [openedProblems] = useState(courseProblems);
+  const problems = embedded ? openedProblems : courseProblems;
   const previewStore = useMemo(
     () =>
       launch.teacherPreview ? (teacherPracticeStore ?? createTeacherPracticeStore(problems)) : null,
     [launch.teacherPreview, problems, teacherPracticeStore],
   );
   const [previewDraftScope] = useState(() => `teacher-preview:${crypto.randomUUID()}`);
-  // App keys each practice overlay by launch. Minimizing keeps the round, reopening starts a new one.
+  // Each launch owns its round, including while its document tab is in the background.
   const [mistakeRoundId] = useState(() => (launch.freshRound ? crypto.randomUUID() : undefined));
   const [temporaryInk] = useState<TemporaryInk | undefined>(() =>
     mistakeRoundId ? new Map() : undefined,
@@ -416,8 +426,17 @@ export function ProblemPracticePage({
     () => launch.problemIds.filter((id) => problemMap.has(id)),
     [launch.problemIds, problemMap],
   );
-  const [currentId, setCurrentId] = useState(
+  const [currentId, selectId] = useState(
     orderedIds.includes(launch.initialProblemId) ? launch.initialProblemId : orderedIds[0],
+  );
+  const setCurrentId = useCallback(
+    (id: string) => {
+      const problem = problemMap.get(id);
+      if (!problem) return;
+      selectId(id);
+      onProblemChange?.(problem);
+    },
+    [problemMap, onProblemChange],
   );
   const [document, setDocument] = useState<LocalProblemDocument | null>(null);
   const [historyCursor, setHistoryCursor] = useState<string | null>(null);
@@ -513,7 +532,7 @@ export function ProblemPracticePage({
   const sheetAnchorRef = useRef<HTMLDivElement>(null);
   const sheetTriggerRef = useRef<HTMLButtonElement>(null);
   const [submissionNotice, setSubmissionNotice] = useState<SubmissionFeedback | null>(null);
-  const stackedPanes = useStackedPanes();
+  const [stackedPanes, practiceRef] = useStackedPanes();
   const [partDrafts, setPartDrafts] = useState<Record<string, LocalPartAnswer>>({});
   useEffect(() => {
     if (mistakeRoundId && !loading && answer && document?.problem.id === currentId)
@@ -562,9 +581,9 @@ export function ProblemPracticePage({
     if (paper && !loading) panesRef.current?.scrollTo(0, 0);
   }, [paper, loading, currentId]);
   useEffect(() => {
-    if (paper && rightTab === 'solution')
+    if (paper && (rightTab === 'solution' || (embedded && rightTab === 'history')))
       panesRef.current?.querySelector('.pp-answer-header')?.scrollIntoView({ block: 'start' });
-  }, [paper, rightTab]);
+  }, [embedded, paper, rightTab]);
   const canSwitchLanguage = currentProblem ? hasBilingualProblem(currentProblem) : false;
   const language =
     languageChoice ??
@@ -965,7 +984,7 @@ export function ProblemPracticePage({
     if (!orderedIds.includes(currentId) && orderedIds[0]) {
       setCurrentId(orderedIds[0]);
     }
-  }, [currentId, orderedIds]);
+  }, [currentId, orderedIds, setCurrentId]);
 
   useEffect(() => {
     if (!currentProblem) return;
@@ -1167,7 +1186,7 @@ export function ProblemPracticePage({
       setSheetOpen(false);
       setCurrentId(target);
     },
-    [currentId, orderedIds],
+    [currentId, orderedIds, setCurrentId],
   );
 
   useEffect(() => {
@@ -2040,6 +2059,28 @@ export function ProblemPracticePage({
     });
   };
 
+  const exitButton = embedded ? (
+    <button
+      type="button"
+      className="phone-glass-button"
+      onClick={onBack}
+      disabled={snapshotBusy}
+      title="返回题库"
+      aria-label="返回题库"
+    >
+      <ChevronLeft size={18} />
+    </button>
+  ) : (
+    <button
+      type="button"
+      className="phone-glass-button pp-close"
+      onClick={onMinimize ?? onBack}
+      disabled={snapshotBusy}
+      aria-label={onMinimize ? '最小化做题' : '关闭做题'}
+    >
+      {onMinimize ? <Minus size={22} /> : <X size={22} />}
+    </button>
+  );
   if (!currentProblem || orderedIds.length === 0) {
     return (
       <section className="native-problem-practice">
@@ -2047,15 +2088,7 @@ export function ProblemPracticePage({
           <div className="pp-progress">
             <strong>没有可练习的题目</strong>
           </div>
-          <button
-            type="button"
-            className="phone-glass-button pp-close"
-            onClick={onMinimize ?? onBack}
-            disabled={snapshotBusy}
-            aria-label={onMinimize ? '最小化做题' : '关闭做题'}
-          >
-            {onMinimize ? <Minus size={22} /> : <X size={22} />}
-          </button>
+          {exitButton}
         </header>
       </section>
     );
@@ -2091,9 +2124,300 @@ export function ProblemPracticePage({
     (item) => (item.kind === 'answer' || item.kind === 'submit') && !item.result?.event,
   );
 
+  const passed = orderedIds.filter((id) => statuses.get(id) === 'passed').length;
+  const renderSheet = (done: () => void) => (
+    <div
+      className={embedded ? 'pr-sheet-grid' : 'pp-sheet-grid'}
+      ref={sheetRef}
+      role="list"
+      aria-label="答题卡"
+    >
+      {orderedIds.map((id, index) => (
+        <span key={id} role="listitem">
+          <SheetCell
+            size="sm"
+            disabled={snapshotBusy}
+            number={paper && !embedded ? undefined : (launch.numbers?.[id] ?? index + 1)}
+            status={statuses.get(id)}
+            previouslyIncorrect={
+              !mistakeRoundId &&
+              (mistakes.has(id) ||
+                (document?.problem.id === id && document.attempts.some(problemAttemptHasMistake)))
+            }
+            current={id === currentId}
+            title={
+              paper
+                ? problemMap.get(id)?.title.split('·').at(-1)?.trim()
+                : problemMap.get(id)?.title
+            }
+            onClick={() => {
+              setCurrentId(id);
+              done();
+            }}
+          />
+        </span>
+      ))}
+    </div>
+  );
+  const classroom =
+    teacher &&
+    currentProblem.status === 'published' &&
+    !isPrivateProblem(courseLayers, currentProblem.id) ? (
+      <PracticeClassroomPicker
+        key={`${teacher.id}:${currentProblem.courseId}`}
+        teacherId={teacher.id}
+        courseId={currentProblem.courseId}
+        problemId={currentProblem.id}
+      />
+    ) : null;
+  const answerTools =
+    rightTab !== 'stats' && (rightTab !== 'answer' || !handwritingMode) ? (
+      <>
+        {rightTab !== 'solution' ? (
+          <button
+            type="button"
+            className="pp-run-button pp-reset-button"
+            title={isCode ? '恢复起始代码并重新作答' : '清空本次作答'}
+            disabled={loading || submitting || snapshotBusy || debugRunning || photoBusy}
+            onClick={() => {
+              setSolutionError(null);
+              setResetConfirm(true);
+            }}
+          >
+            <RotateCcw size={13} />
+            重置
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={cn('pp-run-button pp-solution-button', rightTab === 'solution' && 'is-active')}
+          disabled={loading || submitting || snapshotBusy || debugRunning || photoBusy}
+          onClick={() => {
+            if (rightTab === 'solution') setRightTab(isCode ? 'code' : 'answer');
+            else void requestSolution();
+          }}
+        >
+          {snapshotBusy ? (
+            <GlassSpinner size={13} />
+          ) : rightTab === 'solution' ? (
+            <ChevronLeft size={13} />
+          ) : (
+            <Eye size={13} />
+          )}
+          {rightTab === 'solution' ? '返回作答' : '答案'}
+        </button>
+      </>
+    ) : null;
+  const submit = (
+    <>
+      {isMultipart &&
+      activePart &&
+      (rightTab === 'answer' || (rightTab === 'tests' && activePartCode)) ? (
+        <PartSubmitButton
+          answer={
+            activeDraft(
+              activePart.label,
+              partDrafts[activePart.label] ?? savedParts.answers[activePart.label],
+            ) ?? {}
+          }
+          dirty={partDraftIsDirty(
+            partDrafts[activePart.label],
+            savedParts.answers[activePart.label],
+          )}
+          submitting={loading || submitting || snapshotBusy || debugRunning || photoBusy}
+          onSubmit={() => void submitParts([activePart.label])}
+        />
+      ) : null}
+      {rightTab === 'answer' && !isMultipart && !isCode ? (
+        <button
+          type="button"
+          className="pp-submit pp-header-submit"
+          disabled={
+            loading ||
+            !answerHasContent(activeAnswer) ||
+            submitting ||
+            debugRunning ||
+            photoBusy ||
+            snapshotBusy
+          }
+          onClick={() => void submitAnswer()}
+        >
+          {submitting ? <GlassSpinner size={14} /> : <SendHorizontal size={14} />}提交
+        </button>
+      ) : null}
+    </>
+  );
+  const download =
+    edition && displayedProblem ? (
+      <PaperDownload
+        edition={edition}
+        content={displayedProblem.publicContent}
+        language={language}
+      />
+    ) : null;
+  const agent =
+    onAskAgent && currentProblem ? (
+      <ProblemAgentAskMenu disabled={loading} onAsk={askAgent} />
+    ) : null;
+  const points =
+    showGameInvite && gameStatus ? (
+      <PracticeGamePoints
+        total={gameWallet(gameStatus)}
+        gain={gameGain}
+        onOpen={gameInvite.onPlay}
+      />
+    ) : null;
+  const header = embedded ? (
+    <PracticeRibbon
+      title={chapterTitle ?? edition?.course}
+      position={currentIndex + 1}
+      total={total}
+      passed={passed}
+      locked={snapshotBusy}
+      back={onBack}
+      move={goRelative}
+      answerTools={answerTools}
+      submit={submit}
+      agent={agent}
+      points={points}
+      classroom={classroom}
+      download={download}
+      history={rightTab === 'history'}
+      toggleHistory={() =>
+        setRightTab(rightTab !== 'history' ? 'history' : isCode ? 'code' : 'answer')
+      }
+      language={canSwitchLanguage ? language : undefined}
+      changeLanguage={setLanguageChoice}
+      languageBusy={submitting || snapshotBusy}
+      paper={paper}
+      setPaper={(value) => setSplitStudy(!value)}
+      renderSheet={renderSheet}
+    />
+  ) : (
+    <header className="pp-header">
+      <div className="pp-header-context">
+        <div
+          className="pp-question-picker"
+          ref={sheetAnchorRef}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && sheetOpen) {
+              event.preventDefault();
+              event.stopPropagation();
+              setSheetOpen(false);
+              sheetTriggerRef.current?.focus();
+            }
+          }}
+        >
+          <button
+            ref={sheetTriggerRef}
+            type="button"
+            className="pp-question-trigger"
+            aria-expanded={sheetOpen}
+            aria-controls={sheetId}
+            disabled={snapshotBusy}
+            aria-label={
+              paper
+                ? edition.course + ' 答题卡'
+                : '第 ' + (currentIndex + 1) + ' 题，共 ' + total + ' 题，答题卡'
+            }
+            onClick={() => setSheetOpen((open) => !open)}
+          >
+            {paper ? (
+              <span>{edition.course} · 答题卡</span>
+            ) : (
+              <>
+                {chapterTitle ? <span className="pp-question-chapter">{chapterTitle}</span> : null}
+                {displayedProblem &&
+                  paperLabels(displayedProblem.tags).some((label) => courseSeries.test(label)) && (
+                    <span>{courseQuestionNumber(displayedProblem.tags)}</span>
+                  )}
+                <span className="pp-question-count">
+                  第 {currentIndex + 1} / {total} 题
+                </span>
+              </>
+            )}
+            <ChevronDown size={16} aria-hidden />
+          </button>
+          {sheetOpen ? (
+            <div className="pp-sheet-popover" id={sheetId}>
+              <div className="pp-sheet-heading">
+                <strong>答题卡</strong>
+                <span>
+                  {passed} / {total} 通过
+                </span>
+              </div>
+              {renderSheet(() => {
+                setSheetOpen(false);
+                sheetTriggerRef.current?.focus();
+              })}
+            </div>
+          ) : null}
+        </div>
+        {!teacher && !launch.teacherPreview ? (
+          <span
+            className="pp-progress-track"
+            role="progressbar"
+            aria-label="当前题目位置"
+            aria-valuemin={1}
+            aria-valuemax={total}
+            aria-valuenow={currentIndex + 1}
+          >
+            <span style={{ width: Math.round(((currentIndex + 1) / total) * 100) + '%' }}>
+              <img src={marbleImages[DIFFICULTY_MARBLES[currentProblem.difficulty]]} alt="" />
+            </span>
+          </span>
+        ) : null}
+        {classroom}
+      </div>
+      <div className="pp-top-answer-actions" role="group" aria-label="题目操作">
+        {answerTools}
+        {submit}
+      </div>
+      <div className="pp-header-tools">
+        {download && (
+          <PaperTools paper={paper} onToggle={() => setSplitStudy((v) => !v)}>
+            {download}
+          </PaperTools>
+        )}
+        {agent}
+        {canSwitchLanguage ? (
+          <ContentLanguageSwitch
+            label="题目语言"
+            value={language}
+            onChange={setLanguageChoice}
+            busy={submitting || snapshotBusy}
+          />
+        ) : null}
+        {points}
+        <div className="pp-nav">
+          <button
+            type="button"
+            className="phone-glass-button"
+            disabled={currentIndex <= 0 || snapshotBusy}
+            onClick={() => goRelative(-1)}
+            aria-label="上一题"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button
+            type="button"
+            className="phone-glass-button"
+            disabled={currentIndex >= total - 1 || snapshotBusy}
+            onClick={() => goRelative(1)}
+            aria-label="下一题"
+          >
+            <ChevronRight size={20} />
+          </button>
+        </div>
+      </div>
+      {exitButton}
+    </header>
+  );
+
   const practice = (
     <section
-      className={cn('native-problem-practice', paper && 'is-ut-paper')}
+      ref={practiceRef}
+      className={cn('native-problem-practice', paper && 'is-ut-paper', embedded && 'pp-document')}
       aria-label="本地做题器"
       inert={celebration !== null}
     >
@@ -2104,252 +2428,7 @@ export function ProblemPracticePage({
           onDismiss={() => setSubmissionNotice(null)}
         />
       ) : null}
-      <header className="pp-header">
-        <div className="pp-header-context">
-          <div
-            className="pp-question-picker"
-            ref={sheetAnchorRef}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && sheetOpen) {
-                event.preventDefault();
-                event.stopPropagation();
-                setSheetOpen(false);
-                sheetTriggerRef.current?.focus();
-              }
-            }}
-          >
-            <button
-              ref={sheetTriggerRef}
-              type="button"
-              className="pp-question-trigger"
-              aria-expanded={sheetOpen}
-              aria-controls={sheetId}
-              disabled={snapshotBusy}
-              aria-label={
-                paper
-                  ? edition.course + ' 答题卡'
-                  : '第 ' + (currentIndex + 1) + ' 题，共 ' + total + ' 题，答题卡'
-              }
-              onClick={() => setSheetOpen((open) => !open)}
-            >
-              {paper ? (
-                <span>{edition.course} · 答题卡</span>
-              ) : (
-                <>
-                  {chapterTitle ? (
-                    <span className="pp-question-chapter">{chapterTitle}</span>
-                  ) : null}
-                  {displayedProblem &&
-                    paperLabels(displayedProblem.tags).some((label) =>
-                      courseSeries.test(label),
-                    ) && <span>{courseQuestionNumber(displayedProblem.tags)}</span>}
-                  <span className="pp-question-count">
-                    第 {currentIndex + 1} / {total} 题
-                  </span>
-                </>
-              )}
-              <ChevronDown size={16} aria-hidden />
-            </button>
-            {sheetOpen ? (
-              <div className="pp-sheet-popover" id={sheetId}>
-                <div className="pp-sheet-heading">
-                  <strong>答题卡</strong>
-                  <span>
-                    {orderedIds.filter((id) => statuses.get(id) === 'passed').length} / {total} 通过
-                  </span>
-                </div>
-                <div className="pp-sheet-grid" ref={sheetRef} role="list" aria-label="答题卡">
-                  {orderedIds.map((id, index) => (
-                    <span key={id} role="listitem">
-                      <SheetCell
-                        size="sm"
-                        number={paper ? undefined : (launch.numbers?.[id] ?? index + 1)}
-                        status={statuses.get(id)}
-                        previouslyIncorrect={
-                          !mistakeRoundId &&
-                          (mistakes.has(id) ||
-                            (document?.problem.id === id &&
-                              document.attempts.some(problemAttemptHasMistake)))
-                        }
-                        current={id === currentId}
-                        title={
-                          paper
-                            ? problemMap.get(id)?.title.split('·').at(-1)?.trim()
-                            : problemMap.get(id)?.title
-                        }
-                        onClick={() => {
-                          setCurrentId(id);
-                          setSheetOpen(false);
-                          sheetTriggerRef.current?.focus();
-                        }}
-                      />
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
-          {!teacher && !launch.teacherPreview ? (
-            <span
-              className="pp-progress-track"
-              role="progressbar"
-              aria-label="当前题目位置"
-              aria-valuemin={1}
-              aria-valuemax={total}
-              aria-valuenow={currentIndex + 1}
-            >
-              <span style={{ width: Math.round(((currentIndex + 1) / total) * 100) + '%' }}>
-                <img src={marbleImages[DIFFICULTY_MARBLES[currentProblem.difficulty]]} alt="" />
-              </span>
-            </span>
-          ) : null}
-          {teacher &&
-          currentProblem.status === 'published' &&
-          !isPrivateProblem(courseLayers, currentProblem.id) ? (
-            <PracticeClassroomPicker
-              key={`${teacher.id}:${currentProblem.courseId}`}
-              teacherId={teacher.id}
-              courseId={currentProblem.courseId}
-              problemId={currentProblem.id}
-            />
-          ) : null}
-        </div>
-        <div className="pp-top-answer-actions" role="group" aria-label="题目操作">
-          {rightTab !== 'stats' && (rightTab !== 'answer' || !handwritingMode) ? (
-            <>
-              {rightTab !== 'solution' ? (
-                <button
-                  type="button"
-                  className="pp-run-button pp-reset-button"
-                  title={isCode ? '恢复起始代码并重新作答' : '清空本次作答'}
-                  disabled={loading || submitting || snapshotBusy || debugRunning || photoBusy}
-                  onClick={() => {
-                    setSolutionError(null);
-                    setResetConfirm(true);
-                  }}
-                >
-                  <RotateCcw size={13} />
-                  重置
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className={cn(
-                  'pp-run-button pp-solution-button',
-                  rightTab === 'solution' && 'is-active',
-                )}
-                disabled={loading || submitting || snapshotBusy || debugRunning || photoBusy}
-                onClick={() => {
-                  if (rightTab === 'solution') setRightTab(isCode ? 'code' : 'answer');
-                  else void requestSolution();
-                }}
-              >
-                {snapshotBusy ? (
-                  <GlassSpinner size={13} />
-                ) : rightTab === 'solution' ? (
-                  <ChevronLeft size={13} />
-                ) : (
-                  <Eye size={13} />
-                )}
-                {rightTab === 'solution' ? '返回作答' : '答案'}
-              </button>
-            </>
-          ) : null}
-          {isMultipart &&
-          activePart &&
-          (rightTab === 'answer' || (rightTab === 'tests' && activePartCode)) ? (
-            <PartSubmitButton
-              answer={
-                activeDraft(
-                  activePart.label,
-                  partDrafts[activePart.label] ?? savedParts.answers[activePart.label],
-                ) ?? {}
-              }
-              dirty={partDraftIsDirty(
-                partDrafts[activePart.label],
-                savedParts.answers[activePart.label],
-              )}
-              submitting={loading || submitting || snapshotBusy || debugRunning || photoBusy}
-              onSubmit={() => void submitParts([activePart.label])}
-            />
-          ) : null}
-          {rightTab === 'answer' && !isMultipart && !isCode ? (
-            <button
-              type="button"
-              className="pp-submit pp-header-submit"
-              disabled={
-                loading ||
-                !answerHasContent(activeAnswer) ||
-                submitting ||
-                debugRunning ||
-                photoBusy ||
-                snapshotBusy
-              }
-              onClick={() => void submitAnswer()}
-            >
-              {submitting ? <GlassSpinner size={14} /> : <SendHorizontal size={14} />}提交
-            </button>
-          ) : null}
-        </div>
-        <div className="pp-header-tools">
-          {edition && displayedProblem ? (
-            <PaperTools
-              edition={edition}
-              content={displayedProblem.publicContent}
-              language={language}
-              paper={paper}
-              onToggle={() => setSplitStudy((v) => !v)}
-            />
-          ) : null}
-          {onAskAgent && currentProblem ? (
-            <ProblemAgentAskMenu disabled={loading} onAsk={askAgent} />
-          ) : null}
-          {canSwitchLanguage ? (
-            <ContentLanguageSwitch
-              label="题目语言"
-              value={language}
-              onChange={setLanguageChoice}
-              busy={submitting || snapshotBusy}
-            />
-          ) : null}
-          {showGameInvite && gameStatus ? (
-            <PracticeGamePoints
-              total={gameWallet(gameStatus)}
-              gain={gameGain}
-              onOpen={gameInvite.onPlay}
-            />
-          ) : null}
-          <div className="pp-nav">
-            <button
-              type="button"
-              className="phone-glass-button"
-              disabled={currentIndex <= 0 || snapshotBusy}
-              onClick={() => goRelative(-1)}
-              aria-label="上一题"
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              type="button"
-              className="phone-glass-button"
-              disabled={currentIndex >= total - 1 || snapshotBusy}
-              onClick={() => goRelative(1)}
-              aria-label="下一题"
-            >
-              <ChevronRight size={20} />
-            </button>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="phone-glass-button pp-close"
-          onClick={onMinimize ?? onBack}
-          disabled={snapshotBusy}
-          aria-label={onMinimize ? '最小化做题' : '关闭做题'}
-        >
-          {onMinimize ? <Minus size={22} /> : <X size={22} />}
-        </button>
-      </header>
+      {header}
 
       {showGameInvite && gameBanner && !celebration ? (
         <PracticeGameBannerCard
