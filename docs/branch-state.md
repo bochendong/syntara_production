@@ -1,10 +1,12 @@
 # 分支与测试服状态
 
-## 2026-12-26 工作区整理前的测试服基线
+## 2026-12-26 测试服基线
 
-整理前，Railway 的 `staging` 环境运行 `codex/staging-next` 的 [`4bd8e22b`](https://github.com/bochendong/syntara_production/commit/4bd8e22b9304a2f72a155cbffc0b20a9413a368d)，部署 ID 为 `0ef984e5-5268-4f10-941a-10c0f69ca248`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 的 `revision` 与部署提交一致。
+Railway 从 `codex/staging-next` 发布了 [`ca87dd19`](https://github.com/bochendong/syntara_production/commit/ca87dd1914daf397bbd7e6881a75565ba6a8303c)，部署 ID 为 `92e2751f-b753-4f14-9874-78a4d9a7a62a`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 的 `revision` 与部署提交一致。没有待执行的数据库迁移。
 
-GitHub 上的 `codex/staging-baseline` 仍指向 12 月 12 日的 `8cd26035`，与本次核对的版本相差 63 个提交。开始新任务时先核对版本接口和 Railway 当前成功部署的完整 SHA。分支与线上不同时，以核实的部署提交建立工作树，保留分支历史。仅推送文档可能不会触发重新部署。
+本次拆分聊天、Word、文件管理、工作区 API 和课程样式，优化了 Word 引擎与协作线程的加载。上线后，[网页 App](https://native-api-staging-staging-95a1.up.railway.app/test/app) 的入口 HTML 和核验的 28 个 JS、CSS 文件均与同一提交的本地构建逐字节一致。11 个大脚本使用 Brotli，协作脚本的 gzip 回退和分段请求均通过。未登录访问工作区文件接口返回 401。双端协作、断线重连和保存后再打开使用本地隔离数据验证。
+
+复现测试服时，核对版本接口、Railway 最近一次成功部署和 `codex/staging-baseline` 的完整 SHA。仅更新发布记录不会重新部署，`codex/staging-next` 可能多出文档提交。分支与线上不同时，以核实的部署提交建立工作树，保留分支历史。
 
 工作区的拆分、构建预算、协作和回归验证方法见[测试服课程工作区维护指南](architecture/staging-course-workspace.md)。
 
@@ -200,8 +202,8 @@ MAT102 双语讲义的学习进度已统一：24 个语言版本按 12 本讲义
 
 | 用途 | 分支或标签 | 内容 |
 | --- | --- | --- |
+| 测试服源码基线 | `codex/staging-baseline` | 2026-12-26 的 `ca87dd19`，对应 Railway 部署 `92e2751f` |
 | 工作区整理前的部署提交 | `4bd8e22b` | 2026-12-26，Railway 部署 `0ef984e5` |
-| 历史基线分支 | `codex/staging-baseline` | 2026-12-12 的 `8cd26035`，对应 Railway 部署 `4a5eec0c` |
 | 上一次发布标记 | `staging/2026-10-25-b8d0b5c6` | 布局修复前的发布，继续保留 |
 | 测试服主要发布分支 | `codex/staging-next` | GitHub 是发布源；已授权目标仓库并启用自动部署 |
 | 主分支 | `main` | 仍为 `88de1691`，不是当前测试服源码 |
