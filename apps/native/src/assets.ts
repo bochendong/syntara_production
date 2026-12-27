@@ -74,11 +74,12 @@ function catalogAvatarForUrl(avatarUrl: string | null | undefined) {
 /** 网页存的弹珠头像地址（/avatars/marble-collection-v1/…）换成 App 打包的那张，并带上它的色相。 */
 export function bundledMarbleAvatar(
   avatarUrl: string | null | undefined,
-): { url: string; hue: number; sceneUrl?: string } | undefined {
+): { id: string; url: string; hue: number; sceneUrl?: string } | undefined {
   const avatar = catalogAvatarForUrl(avatarUrl);
   const url = avatar && avatarUrls.get(avatar.filename);
   if (!avatar || !url) return undefined;
   return {
+    id: avatar.id,
     url,
     hue: avatarThemeHues[avatar.id as keyof typeof avatarThemeHues] ?? 220,
     // 弹珠所在的场景图（3:1），商城精选卡拿来当整张卡的背景。
