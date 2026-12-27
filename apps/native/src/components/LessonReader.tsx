@@ -4,11 +4,16 @@ import type { WordCell } from '../../../../lib/teaching-activity';
 import { useWordPython, type Notebook } from './useWordPython';
 import {
   gradeHandout,
+  isMat102Handout,
   handoutProblems,
   lessonExercises,
   type LessonGrade,
   type LessonRow,
 } from '../data/handout-exam';
+import { mat102Reading } from '../data/mat102-reading';
+import { HandoutResponse, type ReadingPractice } from './handout/HandoutResponse';
+import { speedUpPages, SpeedUpCover, SpeedUpRunning } from './handout/SpeedUpPages';
+import type { LocalProblem } from '../domain/models';
 import { createHandoutStore } from '../data/handout-practice-store';
 import { createExamDrafts } from './problem-bank/use-exam-word';
 import { choiceRanges, paragraphKey } from '../data/choice-rows';
@@ -17,6 +22,8 @@ import { ensureWordFonts } from '../data/word-fonts';
 import {
   MessageSquareQuote,
   PenLine,
+  ChevronUp,
+  ChevronDown,
   FileText,
   File as PageIcon,
   PanelLeft,
@@ -24,6 +31,7 @@ import {
   Minimize,
 } from 'lucide-react';
 import {
+  Fragment,
   lazy,
   Suspense,
   useMemo,
@@ -238,9 +246,21 @@ async function renderPaper(lesson: Lesson, course = '') {
     });
   }
   const exercises = lessonExercises(source, ranges, course);
+  const mat102 = isMat102Handout(course);
+  const layout = mat102 ? await speedUpPages(paper) : undefined;
+  const reading = mat102 ? mat102Reading(source, exercises) : undefined;
+  const responses = new Map<number, number>();
+  const replaced = new Set<number>();
   const forRow = new Map<number, number>();
-  exercises.forEach(({ start, end }, i) => {
+  exercises.forEach(({ start, end, options, q }, i) => {
     for (let j = start; j < end; j++) forRow.set(j, i);
+    // The Word controls render options and the entire inline fill template.
+    // Keep surrounding paragraphs in their original Word and ink positions.
+    const at = q && 'fields' in q ? start : (options?.[0] ?? end);
+    for (let j = at; j < end; j++) replaced.add(j);
+    let tail = Math.max(start, at - 1);
+    while (tail > start && reading?.has(tail)) tail--;
+    responses.set(tail, i);
   });
   // An example inside a question must never enter a batch Python run.
   const runnable = blocks.flatMap((b) => (b.code && !forRow.has(b.index) ? [b.code] : []));
@@ -250,6 +270,11 @@ async function renderPaper(lesson: Lesson, course = '') {
     source,
     exercises,
     forRow,
+    layout,
+    reading,
+    responses,
+    replaced,
+    mat102,
     width,
     height,
     left,
@@ -263,8 +288,9 @@ function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
   const units = Array.from(el.querySelectorAll<HTMLElement>('[data-unit]'));
   alignDerivations(units);
   const space = p.height - p.top - p.bottom;
+  const ratio = el.getBoundingClientRect().width / p.width || 1;
   const metrics = units.map((u) => ({
-    height: u.offsetHeight,
+    height: u.getBoundingClientRect().height / ratio,
     choice: u.closest<HTMLElement>('[data-question]')?.dataset.question,
     keep: !!u.dataset.keep,
     page: !!u.dataset.page,
@@ -306,6 +332,9 @@ function Pages({
   paper: p,
   notebook,
   openExercise,
+  practice,
+  problems,
+  revision,
   notes,
   lesson,
   course,
@@ -317,6 +346,9 @@ function Pages({
 }: ReaderControls & {
   paper: Paper;
   openExercise?: (index: number) => void;
+  practice?: ReadingPractice;
+  problems?: LocalProblem[];
+  revision: number;
   notebook: Notebook;
   notes: NotePage[];
   lesson: Lesson;
@@ -427,7 +459,8 @@ function Pages({
     <div
       ref={ref}
       className="wl-pages"
-      data-tight-margin={p.right < 86 || undefined}
+      data-mat102={p.mat102 || undefined}
+      data-speed-up={!!p.layout || undefined}
       style={{
         ['--wl-step-limit' as string]: Math.max(64, p.height - p.top - p.bottom - 160) + 'px',
         width: p.width,
@@ -456,7 +489,25 @@ function Pages({
           </InkRegion>
         </div>
       ))}
-      {p.top >= 52 &&
+      {p.layout &&
+        sheets.map(
+          ({ source, id }, index) =>
+            !id && (
+              <div
+                key={'band-' + source}
+                className="wl-sheet-art"
+                style={{ top: index * (p.height + 20), height: p.height }}
+              >
+                {source === 1 ? (
+                  <SpeedUpCover layout={p.layout!} />
+                ) : (
+                  <SpeedUpRunning layout={p.layout!} page={source} />
+                )}
+              </div>
+            ),
+        )}
+      {!p.layout &&
+        p.top >= 52 &&
         sheets.map(
           ({ id }, n) =>
             !id && (
@@ -481,51 +532,82 @@ function Pages({
             ),
         )}
       {p.blocks.map(({ row, page: breakBefore, keep, index, id }) => {
+        if (p.layout && index < 8)
+          return index === 0 ? (
+            <div key="cover" data-unit="" style={{ height: p.height - p.top - p.bottom }} />
+          ) : null;
         const number = p.forRow.get(index);
         const exercise = number !== undefined ? p.exercises[number] : undefined;
         const first = exercise?.start === index;
-        const option = exercise?.q ? (exercise.options?.indexOf(index) ?? -1) : -1;
+        const item = p.source[index];
+        const mode = p.reading?.get(index);
+        const live = !!practice && !!openExercise && !!problems;
+        const response = live ? p.responses.get(index) : undefined;
+        const show = !(live && (p.replaced.has(index) || mode === 'answer')) && mode !== 'omit';
+        if (!show && response === undefined) return null;
         const code = exercise && p.blocks[index].code;
         const cell = notebook.cells.find((c) => c.id === id);
+        const group = number === undefined ? undefined : String(number + 1);
+        const role = p.mat102 ? item.style : undefined;
+        const spacing = mode === 'space' && !breakBefore;
         return (
-          <div
-            data-unit=""
-            data-page={breakBefore || undefined}
-            data-keep={keep || undefined}
-            data-question={exercise?.q?.stem}
-            key={index}
-            className={exercise ? 'wl-static wl-exercise' : 'wl-static'}
-          >
-            {first && openExercise && number !== undefined && (
-              <button
-                type="button"
-                className="wl-practice-open"
-                data-exercise={number}
-                aria-label={'作答第 ' + (number + 1) + ' 题'}
-                onClick={() => openExercise(number)}
+          <Fragment key={index}>
+            {show && (
+              <div
+                data-unit=""
+                data-page={breakBefore || undefined}
+                data-keep={
+                  keep ||
+                  first ||
+                  spacing ||
+                  role === 'afb' ||
+                  role === 'affa' ||
+                  role === '1' ||
+                  undefined
+                }
+                data-question={group}
+                data-exercise={first ? number : undefined}
+                data-style={role}
+                data-gap={spacing || undefined}
+                className={exercise ? 'wl-static wl-exercise' : 'wl-static'}
               >
-                <PenLine />
-                作答
-              </button>
+                {!spacing && (
+                  <InkRegion legacy anchor={'p:' + index}>
+                    {code ? (
+                      <QuestionCode cell={code} />
+                    ) : cell ? (
+                      <PythonCell cell={cell} book={notebook} />
+                    ) : (
+                      <div
+                        className="wl-origin"
+                        ref={(el) => {
+                          if (el && el.firstChild !== row) el.replaceChildren(row);
+                        }}
+                      />
+                    )}
+                  </InkRegion>
+                )}
+              </div>
             )}
-            <InkRegion legacy anchor={'p:' + index}>
-              {option >= 0 && (
-                <span className="wl-option-letter">{String.fromCharCode(65 + option)}.</span>
-              )}
-              {code ? (
-                <QuestionCode cell={code} />
-              ) : cell ? (
-                <PythonCell cell={cell} book={notebook} />
-              ) : (
-                <div
-                  className="wl-origin"
-                  ref={(el) => {
-                    if (el && el.firstChild !== row) el.replaceChildren(row);
-                  }}
+            {response !== undefined && practice && problems && openExercise && (
+              <div
+                data-unit=""
+                data-page={(!show && breakBefore) || undefined}
+                data-question={group}
+                data-exercise={!show ? response : undefined}
+                data-response={response}
+                className="wl-response-unit"
+                tabIndex={-1}
+              >
+                <HandoutResponse
+                  key={revision}
+                  problem={problems[response]}
+                  handout={practice}
+                  expand={() => openExercise(response)}
                 />
-              )}
-            </InkRegion>
-          </div>
+              </div>
+            )}
+          </Fragment>
         );
       })}
     </div>
@@ -628,6 +710,7 @@ export default function LessonReader({
   }, [lesson, controls.course, controls.courseTitle]);
 
   const [first, open] = useState<number>();
+  const [revision, refresh] = useState(0);
   const active = useRef<number>(0);
   const scope = controls.answers?.storage;
   const session = useMemo(() => {
@@ -678,12 +761,11 @@ export default function LessonReader({
     open(index);
   }
   function back() {
+    refresh((n) => n + 1);
     open(undefined);
     requestAnimationFrame(() => {
       const pane = scroll.current;
-      const button = pane?.querySelector<HTMLButtonElement>(
-        '[data-exercise="' + active.current + '"]',
-      );
+      const button = pane?.querySelector<HTMLElement>('[data-response="' + active.current + '"]');
       if (!button || !pane) return;
       button.focus({ preventScroll: true });
       const y = button.getBoundingClientRect().top - pane.getBoundingClientRect().top;
@@ -691,13 +773,24 @@ export default function LessonReader({
         pane.scrollTop += y - Math.min(90, pane.clientHeight * 0.16);
     });
   }
-  function nearest() {
+  function jump(direction: -1 | 0 | 1) {
     const pane = scroll.current;
     if (!pane) return;
     const top = pane.getBoundingClientRect().top;
-    const buttons = Array.from(pane.querySelectorAll<HTMLButtonElement>('[data-exercise]'));
-    const index = buttons.findIndex((button) => button.getBoundingClientRect().bottom > top);
-    start(index < 0 ? Math.max(0, buttons.length - 1) : index);
+    const starts = Array.from(pane.querySelectorAll<HTMLElement>('[data-exercise]'));
+    const visible = starts.findIndex((el) => el.getBoundingClientRect().top > top + 12);
+    let target = visible < 0 ? starts.length : visible;
+    if (direction === -1) target--;
+    if (
+      direction === 1 &&
+      target < starts.length &&
+      starts[target].getBoundingClientRect().top - top < 100
+    )
+      target++;
+    const el = starts[Math.max(0, Math.min(starts.length - 1, target))];
+    if (!el) return;
+    pane.scrollTop += el.getBoundingClientRect().top - top - 36;
+    active.current = Number(el.dataset.exercise);
   }
   if (error)
     return (
@@ -716,6 +809,9 @@ export default function LessonReader({
             <ReaderPages
               {...controls}
               openExercise={session ? start : undefined}
+              practice={handout}
+              problems={session?.problems}
+              revision={revision}
               notes={extra.notes}
               paper={paper}
               lesson={lesson}
@@ -735,10 +831,28 @@ export default function LessonReader({
             第 {page.index} 页 / 共 {page.count} 页
           </span>
           {session && (
-            <button type="button" className="wl-exercises" onClick={nearest}>
-              <PenLine />
-              练习 {session.ids.length}
-            </button>
+            <div className="wl-exercises">
+              <button
+                type="button"
+                title="上一道练习"
+                aria-label="上一道练习"
+                onClick={() => jump(-1)}
+              >
+                <ChevronUp />
+              </button>
+              <button type="button" title="定位当前页练习" onClick={() => jump(0)}>
+                <PenLine />
+                练习 {session.ids.length}
+              </button>
+              <button
+                type="button"
+                title="下一道练习"
+                aria-label="下一道练习"
+                onClick={() => jump(1)}
+              >
+                <ChevronDown />
+              </button>
+            </div>
           )}
           {excerpt && (
             <button

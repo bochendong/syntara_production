@@ -48,9 +48,7 @@ const localGrading = load('apps/native/src/data/local-problem-grading.ts');
 const localParts = load('apps/native/src/data/multipart-problem.ts', {
   './local-problem-grading': localGrading,
 });
-const solution = load('apps/native/src/lib/problem-solution.ts', {
-  '../data/local-problem-grading': localGrading,
-});
+const solution = await jiti.import('../../apps/native/src/lib/problem-solution.ts');
 const snapshot = load('apps/native/src/data/problem-learning-snapshot.ts');
 const fixture = {
   id: 'parent',

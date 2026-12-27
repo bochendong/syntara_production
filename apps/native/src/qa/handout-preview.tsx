@@ -1,3 +1,4 @@
+import { BookOpen, FolderOpen } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { bookSchema } from '../../../../lib/teaching-activity';
@@ -158,9 +159,22 @@ function Preview() {
   return (
     <main className="course-preview" style={{ display: 'flex', height: '100dvh' }}>
       <section className="word-pane wl-workspace" data-mode="read">
-        <header className="wl-bar">
-          <strong>MAT102 · 本机预览</strong>
-          <button disabled={busy} onClick={() => picker.current?.click()}>
+        <header className="wl-bar wl-preview-bar">
+          <BookOpen size={19} />
+          <strong>MAT102</strong>
+          <span>
+            {lesson.file.name
+              .replace(/\.docx$/i, '')
+              .replace(/^MAT102\s*/i, '')
+              .replace(/^\d+_/, '')
+              .replaceAll('_', ' ')}
+          </span>
+          <button
+            disabled={busy}
+            title="仅在本机读取 Word 讲义"
+            onClick={() => picker.current?.click()}
+          >
+            <FolderOpen size={16} />
             打开 .docx
           </button>
           <input
@@ -180,8 +194,6 @@ function Preview() {
               返回示例
             </button>
           )}
-          <span>{lesson.file.name}</span>
-          <small>文件仅在本机读取</small>
         </header>
         {notice && (
           <div role="status" className="wl-bar">

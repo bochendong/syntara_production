@@ -1,0 +1,51 @@
+.speed-up-sheet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: inline-size;
+  pointer-events: none;
+  user-select: none;
+  font:
+    0/1.32 'Microsoft YaHei',
+    '微软雅黑',
+    'PingFang SC',
+    'Noto Sans SC',
+    sans-serif;
+  white-space: pre;
+  color: #0071b9;
+}
+
+.speed-up-sheet > img,
+.speed-up-sheet > div {
+  position: absolute;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+.speed-up-sheet > img {
+  display: block;
+  object-fit: fill;
+}
+
+.speed-up-box {
+  display: flex;
+}
+
+.speed-up-heading {
+  top: 3.55%;
+  right: 11.18%;
+  transform: translateY(-50%);
+}
+
+.speed-up-tutor {
+  left: 12.39%;
+  bottom: 2.6%;
+}
+
+.speed-up-number {
+  right: 11.18%;
+  bottom: 1.6%;
+  font-size: 1.634cqw;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}

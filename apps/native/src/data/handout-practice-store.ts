@@ -120,6 +120,10 @@ export function createHandoutStore(
 
   return {
     ...store,
+    attempts(id: string) {
+      const problem = byId.get(id);
+      return problem ? read(problem).attempts : [];
+    },
     addProblems(rows: LocalProblem[]) {
       for (const row of rows) byId.set(row.id, row);
       store.addProblems(rows);

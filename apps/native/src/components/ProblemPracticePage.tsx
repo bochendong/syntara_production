@@ -89,7 +89,6 @@ import {
   gradeLocalProblem,
   problemIsCode,
   problemPublicContent,
-  problemSelectionMode,
   problemStem,
   problemTypeLabel,
   type LocalProblemAnswer,
@@ -213,8 +212,6 @@ import {
   wordPartAnswer,
   type WordPartLayout,
 } from './problem-bank/word-part-layout';
-import { wordAttemptData } from './problem-bank/word-attempt-data';
-import { wordAttemptPanels } from './problem-bank/WordAttempt';
 import { WordAttemptPicker } from './problem-bank/WordAttemptPicker';
 import { useExamWord, useAfterWordSave, type createExamDrafts } from './problem-bank/use-exam-word';
 import { wordMemoryView } from './problem-bank/word-memory-view';
@@ -230,11 +227,10 @@ import {
 import { WordTableActions } from './problem-bank/WordTableActions';
 import { WordCodeAnswer, WordCodeTools, type WordCodeActions } from './problem-bank/WordCodeAnswer';
 import { WordInlineBlanks } from './problem-bank/WordInlineBlanks';
-import { wordSolutionPanels } from './problem-bank/WordSolution';
+import { nextChoice, wordReviewPanels } from './problem-bank/WordReviewPanels';
 import { WordSolutionTools } from './problem-bank/WordSolutionTools';
 import {
   wordSolutionContent,
-  wordSolutionOverview,
   wordSolutionProblem,
   wordSolutionTable,
 } from './problem-bank/word-solution-data';
@@ -278,7 +274,7 @@ import {
   type ProblemContentLanguage,
 } from '../lib/problem-language';
 
-import type { HandoutPractice } from '../data/handout-exam';
+import { submitHandout, type HandoutPractice } from '../data/handout-exam';
 
 export type ProblemPracticePageProps = {
   handout?: HandoutPractice & { drafts: ReturnType<typeof createExamDrafts>; scope: string };
@@ -934,7 +930,8 @@ export function ProblemPracticePage({
       setDraftError(error instanceof Error ? error.message : '讲义作答未保存。');
     }
   }, [lessonStore, loading, answer, document?.problem.id, currentId]);
-  const wordKeyFor = (label?: string) => JSON.stringify([draftId, label]);
+  const wordKeyFor = (label?: string) =>
+    handout && label === undefined ? currentId : JSON.stringify([draftId, label]);
   const wordKey = wordKeyFor();
   const word = useExamWord(
     wordKey,
@@ -1438,17 +1435,14 @@ export function ProblemPracticePage({
     (optionId: string) => {
       if (!currentProblem) return;
       setFeedback(null);
-      setAnswer((current) => {
-        const base =
-          current?.kind === 'choice' ? current : { kind: 'choice' as const, selectedOptionIds: [] };
-        if (problemSelectionMode(currentProblem) === 'single') {
-          return { kind: 'choice', selectedOptionIds: [optionId] };
-        }
-        const selected = new Set(base.selectedOptionIds);
-        if (selected.has(optionId)) selected.delete(optionId);
-        else selected.add(optionId);
-        return { kind: 'choice', selectedOptionIds: [...selected] };
-      });
+      setAnswer((current) => ({
+        kind: 'choice',
+        selectedOptionIds: nextChoice(
+          currentProblem,
+          current?.kind === 'choice' ? current.selectedOptionIds : [],
+          optionId,
+        ),
+      }));
     },
     [currentProblem],
   );
@@ -1489,9 +1483,12 @@ export function ProblemPracticePage({
         let serverCodeId: string | undefined;
         let serverCodeResult: Record<string, unknown> | undefined;
         let codePreview = false;
-        const lessonGrade = await handout?.grade(currentProblem.id, submittedAnswer);
+        const lessonSubmission = handout
+          ? await submitHandout(handout, currentProblem.id, submittedAnswer)
+          : undefined;
         let grade =
-          lessonGrade ?? gradeLocalProblem(groupExamProblem(currentProblem), submittedAnswer);
+          lessonSubmission?.grade ??
+          gradeLocalProblem(groupExamProblem(currentProblem), submittedAnswer);
         if (submittedAnswer.kind === 'code') {
           if (!previewStore && !(await isPlatformCourse(repository, currentProblem.courseId))) {
             throw new Error('这道代码题需要连接课程服务器才能提交和判分。');
@@ -1528,7 +1525,7 @@ export function ProblemPracticePage({
             autoGraded: true,
           };
         }
-        let tableCells: Array<{ key: string; correct: boolean }> | undefined = lessonGrade?.cells;
+        let tableCells: Array<{ key: string; correct: boolean }> | undefined;
         if (currentProblem.type === 'table' && submittedAnswer.kind === 'table') {
           if (structuredRacket && submittedAnswer.sourceCode !== undefined) {
             const parsed = parseRacketTableAnswer(
@@ -1639,7 +1636,8 @@ export function ProblemPracticePage({
           (item) => item.result?.serverCodeId === serverCodeId,
         );
         const saved =
-          priorAttempt && previousDocument
+          lessonSubmission ??
+          (priorAttempt && previousDocument
             ? { attempt: priorAttempt, document: previousDocument }
             : await (previewStore ?? repository).saveProblemAttempt({
                 problemId: currentProblem.id,
@@ -1654,21 +1652,16 @@ export function ProblemPracticePage({
                   autoGraded: grade.autoGraded,
                   ...(tableCells ? { cells: tableCells } : {}),
                   ...(serverCodeId ? { serverCodeId, serverCodeResult } : {}),
-                  ...(lessonGrade?.correctOptionIds
-                    ? { correctOptionIds: lessonGrade.correctOptionIds }
-                    : {}),
-                  gradingProvider: handout
-                    ? 'handout'
-                    : structuredRacket
-                      ? 'racket-structured'
-                      : isTestDesign || isTrace
-                        ? 'local'
-                        : grade.autoGraded
-                          ? 'syntara-platform-ai'
-                          : 'local',
+                  gradingProvider: structuredRacket
+                    ? 'racket-structured'
+                    : isTestDesign || isTrace
+                      ? 'local'
+                      : grade.autoGraded
+                        ? 'syntara-platform-ai'
+                        : 'local',
                   aiGradingError,
                 },
-              });
+              }));
         if (serverCodeId)
           clearPendingCodeSubmission(
             currentProblem.id,
@@ -3151,44 +3144,20 @@ export function ProblemPracticePage({
     if (!reviewing || !displayedProblem) return null;
     const problem = wordSolutionProblem(displayedProblem, layout?.part);
     const fields = layout ? layout.fields : wordFields;
-    if (replay) {
-      return wordAttemptPanels({
-        problem,
-        fields,
-        locale: language,
-        data: wordAttemptData(replay, problem, layout?.part.label),
-      });
-    }
     const selectedIds = layout
       ? (partDrafts[layout.part.label] ?? savedParts.answers[layout.part.label])?.selectedOptionIds
       : answer?.kind === 'choice'
         ? answer.selectedOptionIds
         : undefined;
-    const lastPart = layout && layout === wordParts.at(-1);
-    const table = wordSolutionTable(problem, fields);
-    const panels = wordSolutionPanels({
+    return wordReviewPanels({
       problem,
+      fields,
       locale: language,
+      replay,
       selectedIds,
-      table,
-      overview: lastPart ? wordSolutionOverview(displayedProblem) : undefined,
-      overviewContent: lastPart ? displayedProblem.publicContent : undefined,
+      partLabel: layout?.part.label,
+      overviewProblem: layout && layout === wordParts.at(-1) ? displayedProblem : undefined,
     });
-    if (fields?.inline && table) {
-      panels.solution = (
-        <section
-          className="word-response word-solution"
-          aria-label={language === 'zh-CN' ? '参考答案' : 'Reference answer'}
-        >
-          <WordInlineBlanks
-            content={fields.inline}
-            values={fields.fromCells(table.cells)}
-            locale={language}
-          />
-        </section>
-      );
-    }
-    return panels;
   }
   const reviewTools = readingSolution ? (
     <WordSolutionTools sheet={word.root} exit={closeReview} />

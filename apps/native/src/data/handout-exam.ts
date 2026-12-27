@@ -191,6 +191,30 @@ export type HandoutPractice = {
   grade: (id: string, answer: LocalProblemAnswer) => Promise<Result>;
 };
 
+export async function submitHandout(
+  handout: HandoutPractice,
+  problemId: string,
+  answer: LocalProblemAnswer,
+) {
+  const grade = await handout.grade(problemId, answer);
+  const { status, score, feedback, autoGraded, cells, correctOptionIds } = grade;
+  const saved = await handout.store.saveProblemAttempt({
+    problemId,
+    answer,
+    status,
+    score,
+    feedback,
+    result: {
+      feedback,
+      autoGraded,
+      gradingProvider: 'handout',
+      ...(cells && { cells }),
+      ...(correctOptionIds && { correctOptionIds }),
+    },
+  });
+  return { ...saved, grade };
+}
+
 export async function gradeHandout(
   q: WordQuestion | undefined,
   answer: LocalProblemAnswer,

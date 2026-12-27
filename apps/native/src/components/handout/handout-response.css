@@ -1,0 +1,197 @@
+.hl-response {
+  --speed-blue: #0870b9;
+  padding: 9px 0 12px;
+  color: #192631;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.hl-box,
+.hl-secondary {
+  border: 1px solid #aabcca;
+  padding: 10px 14px 0;
+  background: white;
+}
+.hl-box:focus-within {
+  border-color: #5191be;
+}
+.hl-heading,
+.hl-tools,
+.hl-records {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    14px/1.5 'Microsoft YaHei',
+    'PingFang SC',
+    sans-serif;
+}
+.hl-heading {
+  margin-bottom: 5px;
+}
+.hl-heading strong {
+  font-weight: 600;
+  color: #17364d;
+}
+.hl-heading small {
+  margin-left: auto;
+  color: #54677a;
+  font-size: 14px;
+}
+.hl-tools {
+  border-top: 1px solid #dee6ef;
+  min-height: 40px;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 4px 0;
+}
+.hl-tools span {
+  margin-left: auto;
+  color: #296447;
+  font-size: 13px;
+}
+.wl-pages .hl-response button {
+  font: inherit;
+  padding: 4px 7px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #41596f;
+  cursor: pointer;
+}
+.wl-pages .hl-response button:enabled:is(:hover, [aria-pressed='true']) {
+  color: var(--speed-blue);
+  background: #edf5fc;
+}
+.wl-pages .hl-response button.hl-send {
+  color: white;
+  background: var(--speed-blue);
+  padding-inline: 12px;
+}
+.wl-pages .hl-response button.hl-send:disabled {
+  color: #63768a;
+  background: #ebeff4;
+  opacity: 0.8;
+}
+.wl-pages .hl-response button.hl-send:enabled:hover {
+  color: white;
+  background: #005c9c;
+}
+.hl-response [role='alert'] {
+  font-size: 14px;
+  color: #aa331b;
+  padding: 6px 0;
+}
+.hl-response .hl-entry .word-response {
+  padding: 0;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  overflow: visible;
+}
+.hl-response .hl-entry .native-problem-practice-choices {
+  display: grid;
+  gap: 1px;
+}
+.wl-pages .hl-response .native-problem-practice-choices .native-problem-choice {
+  display: grid;
+  grid-template-columns: 23px minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: start;
+  gap: 10px;
+  padding: 5px 7px;
+  color: inherit;
+  text-align: left;
+  min-height: 35px;
+  background: transparent;
+  font: inherit;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  user-select: text;
+}
+.wl-pages
+  .hl-response
+  .native-problem-practice-choices
+  .native-problem-choice:is([aria-pressed='true'], [data-selected]) {
+  background: #edf5fc;
+  color: #0b5489;
+}
+.wl-pages .hl-response .native-problem-practice-choices .native-problem-choice[data-correct] {
+  color: #126742;
+  background: #eef9f2;
+}
+.wl-pages .hl-response .native-problem-choice > strong {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #8799ab;
+  border-radius: 50%;
+  color: #344f66;
+  font:
+    15px/1 'Times New Roman',
+    serif;
+}
+.wl-pages .hl-response [data-multiple] .native-problem-choice > strong {
+  border-radius: 4px;
+}
+.hl-response .native-problem-choice > strong img {
+  width: 20px;
+  height: 20px;
+}
+.hl-response .native-problem-choice .prose,
+.hl-response .native-problem-choice p {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+.hl-response .hl-entry .word-inline-blanks {
+  line-height: 1.85;
+  font-family: inherit;
+}
+.hl-response .hl-entry .word-inline-blanks td {
+  padding: 4px 10px;
+}
+.hl-response textarea {
+  display: block;
+  width: 100%;
+  min-height: 68px;
+  font:
+    16px/1.68 'Microsoft YaHei',
+    'PingFang SC',
+    sans-serif;
+  border: 0;
+  padding: 0;
+  resize: none;
+  color: #142f4e;
+  background: transparent;
+  overflow: hidden;
+  outline: none;
+}
+.hl-response .hl-long {
+  white-space: pre-wrap;
+  text-align: left;
+}
+.hl-secondary {
+  margin-top: 8px;
+  padding-bottom: 10px;
+  line-height: 1.65;
+  color: #41596f;
+}
+.hl-secondary.hl-scratch {
+  border-style: dashed;
+}
+.hl-response .word-solution .problem-image-gallery img,
+.hl-response .word-attempt-page {
+  max-height: 380px;
+  object-fit: contain;
+}
+.hl-records {
+  margin-left: auto;
+}
+.hl-response .hl-tools > button:first-child {
+  margin-left: -6px;
+}
