@@ -211,6 +211,18 @@ export function navigationSide(s: Layout): Side {
 // layouts so a pinned editor never changes identity when switching courses.
 export type Desk = Layout[];
 
+/** Only mount the destination's missing panes. A document is rendered by its workspace. */
+export function preparingChatTabs(current: Layout, next: Layout, compact: boolean) {
+  const owners = (layout: Layout) => {
+    const keys = compact ? [layout[layout.focus]] : [layout.left, layout.right];
+    const visible = layout.tabs.filter((t) => keys.includes(t.key) && !t.choosing);
+    return new Set(visible.map((t) => t.document?.owner ?? t.key));
+  };
+  const shown = owners(current);
+  const required = owners(next);
+  return next.tabs.filter((t) => required.has(t.key) && !shown.has(t.key));
+}
+
 export type DocumentRequest = { id: string; replaces?: string };
 
 // Only membership comes from the editor. Renames, edits and status updates

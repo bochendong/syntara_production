@@ -360,7 +360,6 @@ export function CourseWorkspace({
     initialConversationId,
     wordScope,
     setNotice,
-    setError,
   });
   const {
     selectedConversationId,
@@ -369,6 +368,8 @@ export function CourseWorkspace({
     messages,
     setMessages,
     scopeReady,
+    historyError,
+    retryHistory,
     miniLectureDecksByMessageId,
     miniLectureLoadingDeckId,
     setMiniLectureLoadingDeckId,
@@ -1748,7 +1749,14 @@ export function CourseWorkspace({
     loadOlderMessages,
     scrollToBottomIfPinned,
     handleConversationScroll,
-  } = useMessageWindow(conversation, workspace.course.id, pendingAttachments.length, hasMessages);
+  } = useMessageWindow(
+    conversation,
+    workspace.course.id,
+    pendingAttachments.length,
+    hasMessages,
+    wordScope,
+    pane?.visible !== false,
+  );
   const closePhonePage = () => {
     setPhonePage(null);
     // 没有标签时，返回就是离开这一页。
@@ -1772,7 +1780,7 @@ export function CourseWorkspace({
     [setPhonePage],
   );
 
-  const emptyChat = scopeReady && !busy && !hasMessages;
+  const emptyChat = scopeReady && !historyError && !busy && !hasMessages;
 
   // 安卓返回键：依次关掉最上层的确认框、阅读器、课堂、二级页面和抽屉。
   useBackDismiss(Boolean(editor.draft), editor.closeScheduleEditor, 20);
@@ -2104,41 +2112,45 @@ export function CourseWorkspace({
   // Resume the existing preview instead of opening a second copy of a document or practice.
   const resumePreview = preview.tabs.length > 0 || preview.practice;
   const newPaneChat = () => (pane ? pane.open(workspace.course.id) : createConversation());
-  useChatTabStatus({
-    conversationId: selectedConversationId,
-    title:
-      previewOpen && pane
-        ? preview.practice
-          ? '练习记录'
-          : currentSource?.name || '工作空间'
-        : currentConversationTitle,
-    files: !!pane && previewOpen,
-    previewTab: !previewOpen
-      ? undefined
-      : (currentSource && !pane?.documents) || preview.practice
-        ? 'document'
-        : preview.tabs.length
-          ? 'folder'
-          : undefined,
-    history: pane?.startFiles ? preview.history : undefined,
-    wordCount: preview.tabs.filter((t) => t.kind === 'doc').length,
-    busy: busy || preparingAttachments || preview.fileBusy,
-    unsaved: !!draft || !!pendingAttachments.length || preview.dirty.size > 0,
-    keep:
-      (!!preview.folder &&
-        !isNoteFolder(preview.folder) &&
-        !isHandoutFolder(preview.folder) &&
-        preview.folder !== '讲义' &&
-        preview.folder !== '临时文件') ||
-      !!preview.query ||
-      preview.tabs.length > 0 ||
-      !!attachedProblem ||
-      !!openPractice ||
-      !!phonePage,
-  });
+  useChatTabStatus(
+    {
+      conversationId: selectedConversationId,
+      title:
+        previewOpen && pane
+          ? preview.practice
+            ? '练习记录'
+            : currentSource?.name || '工作空间'
+          : currentConversationTitle,
+      files: !!pane && previewOpen,
+      previewTab: !previewOpen
+        ? undefined
+        : (currentSource && !pane?.documents) || preview.practice
+          ? 'document'
+          : preview.tabs.length
+            ? 'folder'
+            : undefined,
+      history: pane?.startFiles ? preview.history : undefined,
+      wordCount: preview.tabs.filter((t) => t.kind === 'doc').length,
+      busy: busy || preparingAttachments || preview.fileBusy,
+      unsaved: !!draft || !!pendingAttachments.length || preview.dirty.size > 0,
+      keep:
+        (!!preview.folder &&
+          !isNoteFolder(preview.folder) &&
+          !isHandoutFolder(preview.folder) &&
+          preview.folder !== '讲义' &&
+          preview.folder !== '临时文件') ||
+        !!preview.query ||
+        preview.tabs.length > 0 ||
+        !!attachedProblem ||
+        !!openPractice ||
+        !!phonePage,
+    },
+    scopeReady,
+  );
   const renderPhoneDrawer = () => (
     <PhoneChatDrawer
       onOpenRecentChat={pane ? pane.open : onOpenRecentChat}
+      pendingConversationId={pane?.pendingConversationId}
       generalChatClient={generalChatClient}
       homeHref={homeHref}
       learningActions={[]}
@@ -2219,6 +2231,7 @@ export function CourseWorkspace({
         pane?.recentWord && !visible && currentSource?.kind === 'doc' ? pane.side : undefined
       }
       data-chat-side={pane?.managed ? (pane.visible ? pane.side : 'hidden') : undefined}
+      data-chat-reveal={pane?.reveal}
       onPointerDownCapture={(event) => {
         if (event.currentTarget.contains(event.target as Node)) pane?.focus();
       }}
@@ -2251,7 +2264,7 @@ export function CourseWorkspace({
       <main
         ref={chatDropTargetRef}
         inert={previewCoversChat}
-        className={`conversation-workspace${!hasMessages ? ' is-empty-chat' : ''}`}
+        className={`conversation-workspace${emptyChat ? ' is-empty-chat' : ''}`}
       >
         {phoneLayout && emptyChat && !phonePage && mobilePanel !== 'sessions' ? (
           <ChatAurora />
@@ -2384,10 +2397,22 @@ export function CourseWorkspace({
         <div
           ref={conversationContentRef}
           className="conversation-content"
+          aria-busy={!scopeReady}
           onScroll={handleConversationScroll}
           onTouchMove={phoneLayout ? dismissKeyboardOnDrag : undefined}
         >
-          {!hasMessages ? (
+          {historyError ? (
+            <div role="alert" className="chat-history-status">
+              {historyError}
+              <button type="button" onClick={retryHistory}>
+                重试
+              </button>
+            </div>
+          ) : !scopeReady ? (
+            <div role="status" className="chat-history-status">
+              正在读取对话…
+            </div>
+          ) : !hasMessages ? (
             <div className="conversation-empty-state">
               {!phoneLayout && !phonePage && <ChatFlight />}
               <h2>今天想从哪里开始？</h2>
@@ -2587,6 +2612,7 @@ export function CourseWorkspace({
           <form
             className="conversation-composer"
             ref={composerFormRef}
+            inert={pane?.leaving}
             data-onboarding="composer"
             data-onboarding-course={workspace.course.id}
             data-onboarding-busy={busy ? '' : undefined}
@@ -2609,6 +2635,7 @@ export function CourseWorkspace({
                 allowGeneralChat={browserApp}
                 locked={
                   !scopeReady ||
+                  !!historyError ||
                   busy ||
                   messages.length > 0 ||
                   !!(
@@ -2677,6 +2704,8 @@ export function CourseWorkspace({
               type="submit"
               className="composer-send-button"
               disabled={
+                !scopeReady ||
+                !!historyError ||
                 preparingAttachments ||
                 (!draft.trim() && !pendingImages.length && !pendingFiles.length) ||
                 busy ||
@@ -2688,16 +2717,14 @@ export function CourseWorkspace({
               <SendHorizontal size={17} />
             </button>
           </form>
-          {!compactLayout && !hasMessages ? (
+          {!compactLayout && emptyChat ? (
             <div className="conversation-empty-state empty-chat-suggestions">
               {emptyChatSuggestions}
             </div>
           ) : null}
-          {currentCloud?.status && (
-            <p role="status" className="composer-notice">
-              {currentCloud.status}
-            </p>
-          )}
+          <p role="status" className="composer-notice composer-sync">
+            {currentCloud?.status}
+          </p>
           {notice ? <p className="composer-notice">{notice}</p> : null}
           {error ? <p className="composer-error">{error}</p> : null}
         </footer>

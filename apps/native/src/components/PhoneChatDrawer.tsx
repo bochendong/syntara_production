@@ -117,6 +117,7 @@ export function PhoneChatDrawer<
   selectedCourseAvatarUrl,
   conversations,
   selectedConversationId,
+  pendingConversationId,
   onCreateCourse,
   onNewChat,
   onDeleteConversation,
@@ -138,6 +139,7 @@ export function PhoneChatDrawer<
   selectedCourseAvatarUrl: string;
   conversations: T[];
   selectedConversationId: string | null;
+  pendingConversationId?: string;
   onCreateCourse?: () => void;
   onNewChat: () => void;
   onDeleteConversation: (conversation: T) => void;
@@ -343,14 +345,21 @@ export function PhoneChatDrawer<
       activeCourseChatVisible &&
       (chatSelection?.conversationId !== selectedConversationId || chatSelection.inCourse);
     const primary = active && inCourse === preferCourse;
+    const pending =
+      conversation.id === pendingConversationId &&
+      (chatSelection?.conversationId === conversation.id
+        ? chatSelection.inCourse === inCourse
+        : !inCourse);
     return (
       <div
         key={conversation.id}
+        data-pending={pending || undefined}
         className={`phone-drawer-row${primary ? ' phone-drawer-row-active' : active ? ' phone-drawer-row-current' : ''}`}
       >
         <button
           type="button"
           aria-current={primary ? 'page' : undefined}
+          aria-busy={pending || undefined}
           onClick={() => {
             if (longPressFiredRef.current) {
               longPressFiredRef.current = false;

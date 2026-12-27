@@ -53,6 +53,65 @@ test('older pages preserve the streamed message, scroll anchor and distinct IDs'
   assert.deepEqual(messages.finishReply([...result, saved], 'live', saved), [first, saved]);
 });
 
+test('cold chats wait for history and warm chats stay usable through a failed sync', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  for (const mode of ['cold', 'warm', 'offline', 'empty']) {
+    const download = Promise.withResolvers();
+    let rows = mode === 'warm' ? [{ id: 'cached' }] : [];
+    const repository = { listMessages: () => rows, listMiniLectureDecks: () => [] };
+    // Run only the mount effects. Keep their state updates for subsequent server snapshots.
+    const effects = [];
+    const state = [];
+    let slot = 0;
+    const { useCourseConversation } = load('course-workspace/useCourseConversation', {
+      react: {
+        ...React,
+        useEffect: (setup) => effects.push(setup),
+        useState(initial) {
+          const key = slot++;
+          const [value] = React.useState(initial);
+          if (!(key in state)) state[key] = value;
+          return [
+            state[key],
+            (next) => {
+              state[key] = typeof next === 'function' ? next(state[key]) : next;
+            },
+          ];
+        },
+      },
+      '../../data/chat-temporary-files': {},
+      '../../data/chat-sync': { refreshConversationMessages: () => download.promise },
+      '../../data/repository': { getLocalRepository: async () => repository },
+      './conversation-messages': messages,
+    });
+    const snapshot = () => {
+      slot = 0;
+      return renderHook(() =>
+        useCourseConversation({
+          workspace: { course: { id: 'c' }, conversations: [{ id: 'a' }] },
+          initialConversationId: 'a',
+          wordScope: 'c',
+        }),
+      );
+    };
+    assert.equal(snapshot().scopeReady, false);
+    for (const setup of effects) t.after(setup());
+    await new Promise(setImmediate);
+    assert.equal(snapshot().scopeReady, mode === 'warm');
+    if (mode === 'offline' || mode === 'warm') download.reject(Error('offline'));
+    else {
+      // A different pane can populate the local store first, leaving zero inserts.
+      if (mode === 'cold') rows = [{ id: 'synced' }];
+      download.resolve({ inserted: 0, olderCursor: null });
+    }
+    await new Promise(setImmediate);
+    const chat = snapshot();
+    assert.equal(chat.scopeReady, true);
+    assert.equal(Boolean(chat.historyError), mode === 'offline');
+    assert.deepEqual(chat.messages, rows);
+  }
+});
+
 test('an old deletion check cannot deselect another conversation or a reopened conversation', async () => {
   const { useCourseConversation } = load('course-workspace/useCourseConversation', {
     '../../data/chat-temporary-files': {},

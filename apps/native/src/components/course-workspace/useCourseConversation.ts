@@ -7,8 +7,9 @@ import type {
   RuntimeMiniLectureDeck,
 } from '../../domain/learning-experiences';
 import type { LocalCourseWorkspace, LocalMessage } from '../../domain/models';
-import { errorMessage } from '../../lib/error-message';
 import { readConversation } from './conversation-messages';
+
+type HistoryState = 'loading' | 'ready' | 'failed' | 'missing';
 
 // Selection identity changes synchronously, even when A → B → A happens before a read resolves.
 export function useCourseConversation({
@@ -16,13 +17,11 @@ export function useCourseConversation({
   initialConversationId,
   wordScope,
   setNotice,
-  setError,
 }: {
   workspace: LocalCourseWorkspace;
   initialConversationId: string | null;
   wordScope: string;
   setNotice: (text: string) => void;
-  setError: (text: string) => void;
 }) {
   const [selectedChat, setSelectedChat] = useState(() => ({
     id: workspace.conversations.some((conversation) => conversation.id === initialConversationId)
@@ -31,7 +30,9 @@ export function useCourseConversation({
   }));
   const selectedConversationId = selectedChat.id;
   const [messages, setMessages] = useState<LocalMessage[]>([]);
-  const [scopeReady, setScopeReady] = useState(!selectedConversationId);
+  const [history, setHistory] = useState<HistoryState>(
+    selectedConversationId ? 'loading' : 'ready',
+  );
   const [miniLectureDecksByMessageId, setMiniLectureDecksByMessageId] = useState<
     Map<string, PersistedMiniLectureDeck>
   >(() => new Map());
@@ -53,7 +54,7 @@ export function useCourseConversation({
     selection.current = { id };
     created.current = newlyCreated ? id : null;
     setSelectedChat(selection.current);
-    setScopeReady(!id || newlyCreated);
+    setHistory(!id || newlyCreated ? 'ready' : 'loading');
     miniLectureLoadRequestRef.current++;
     setMiniLectureLoadingDeckId(null);
     setActiveMiniLecture(null);
@@ -65,7 +66,7 @@ export function useCourseConversation({
   if (wordScope !== loadedScope) {
     setLoadedScope(wordScope);
     setMessages([]);
-    setScopeReady(!selectedConversationId);
+    setHistory(selectedConversationId ? 'loading' : 'ready');
     setOlderMessageCursor(null);
     setActiveMiniLecture(null);
     setMiniLectureLoadingDeckId(null);
@@ -80,6 +81,16 @@ export function useCourseConversation({
   }, [wordScope]);
 
   useEffect(() => {
+    if (history !== 'loading') return;
+    const selected = selection.current;
+    const timer = setTimeout(() => {
+      if (selected === selection.current)
+        setHistory((state) => (state === 'loading' ? 'failed' : state));
+    }, 15_000);
+    return () => clearTimeout(timer);
+  }, [history, selectedChat, wordScope]);
+
+  useEffect(() => {
     const selected = selection.current;
     const id = selectedChat.id;
     let cancelled = false;
@@ -87,13 +98,15 @@ export function useCourseConversation({
     if (!id || created.current === id) return;
     const version = ++readVersion.current;
     const repository = getLocalRepository();
+    // Course lists may contain only a title. Don't present that as an empty chat
+    // until the first message download settles. Cached messages can show at once.
     const local = repository
       .then((repo) => readConversation(repo, id))
       .then(({ messages, decks, allDecks }) => {
         if (!current()) return;
         if (version === readVersion.current) {
           setMessages(messages);
-          setScopeReady(true);
+          if (messages.length) setHistory('ready');
           setMiniLectureDecksByMessageId(decks);
         }
         for (const deck of allDecks) {
@@ -102,32 +115,50 @@ export function useCourseConversation({
               if (current()) setNotice('未能将已有讲解添加到临时文件。');
             });
         }
-      })
-      .catch((cause) => {
-        if (current()) setError(errorMessage(cause));
+        return messages.length > 0;
       });
 
     // Start the download alongside local reads, but never let the older snapshot land last.
-    void repository
-      .then(async (repo) => {
+    const download = repository.then((repo) =>
+      current() ? refreshConversationMessages(repo, courseId, id) : null,
+    );
+    void Promise.allSettled([local, download])
+      .then(async ([cached, remote]) => {
+        const repo = await repository;
         if (!current()) return;
-        const page = await refreshConversationMessages(repo, courseId, id);
-        if (!page || !current()) return;
+        if (remote.status === 'rejected') throw remote.reason;
+        const page = remote.value;
+        if (!page) {
+          if (cached.status === 'rejected') throw cached.reason;
+          const rows = await repo.listConversations([courseId]);
+          if (!current() || version !== readVersion.current) return;
+          if (!rows.some((row) => row.id === id)) {
+            setMessages([]);
+            setHistory('missing');
+          } else setHistory('ready');
+          return;
+        }
         setOlderMessageCursor(page.olderCursor);
-        await local;
-        if (!page.inserted || !current() || busyRef.current) return;
-        const version = ++readVersion.current;
+        // Another pane or course prefetch may have inserted the rows before our sync.
+        const hasCache = cached.status === 'fulfilled' && cached.value;
+        if (hasCache && (!page.inserted || busyRef.current)) return;
+        const syncVersion = ++readVersion.current;
         const snapshot = await readConversation(repo, id);
-        if (!current() || busyRef.current || version !== readVersion.current) return;
-        setMessages(snapshot.messages);
+        if (!current() || syncVersion !== readVersion.current) return;
+        // A concurrent visible refresh can unlock a send before this first download ends.
+        const sending = busyRef.current;
+        setMessages((previous) => (sending && previous.length ? previous : snapshot.messages));
         setMiniLectureDecksByMessageId(snapshot.decks);
-        setScopeReady(true);
+        setHistory('ready');
       })
-      .catch((cause) => console.warn('[chat-sync] conversation refresh failed', cause));
+      .catch((cause) => {
+        if (current()) setHistory((state) => (state === 'loading' ? 'failed' : state));
+        console.warn('[chat-sync] conversation refresh failed', cause);
+      });
     return () => {
       cancelled = true;
     };
-  }, [selectedChat, wordScope, courseId, setError, setNotice]);
+  }, [selectedChat, wordScope, courseId, setNotice]);
 
   const refreshMessages = useCallback(
     async (repository: LocalRepository, stopped: () => boolean) => {
@@ -148,7 +179,7 @@ export function useCourseConversation({
       const version = ++readVersion.current;
       const snapshot = await readConversation(repository, id);
       if (current() && version === readVersion.current) {
-        setScopeReady(true);
+        setHistory('ready');
         setMessages((previous) =>
           JSON.stringify(previous) === JSON.stringify(snapshot.messages)
             ? previous
@@ -167,7 +198,14 @@ export function useCourseConversation({
     changeConversation,
     messages,
     setMessages,
-    scopeReady,
+    scopeReady: history !== 'loading',
+    historyError:
+      history === 'missing'
+        ? '找不到这段对话，可能已被删除。'
+        : history === 'failed'
+          ? '暂时无法加载这段对话。'
+          : null,
+    retryHistory: () => changeConversation(selectedConversationId),
     miniLectureDecksByMessageId,
     miniLectureLoadingDeckId,
     setMiniLectureLoadingDeckId,

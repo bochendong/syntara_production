@@ -12,6 +12,7 @@ import {
   mergePanes,
   splitPanes,
   navigationSide,
+  preparingChatTabs,
   single,
   needsInstance,
   recentWordPane,
@@ -27,6 +28,39 @@ function fixture() {
 function active(s, side) {
   return s.tabs.find((t) => t.key === s[side]);
 }
+
+test('preparing another conversation leaves its current sibling alone', () => {
+  const source = fixture();
+  const target = enterCourse([source], 'MAT102', 7, 8, {
+    chat: tab(7, 'left', 'MAT102', 'sets'),
+    split: true,
+  })[0];
+  assert.deepEqual(
+    preparingChatTabs(source, target, false).map((t) => t.key),
+    [7],
+  );
+  assert.deepEqual(preparingChatTabs(target, target, false), []);
+  assert.equal(active(source, 'left').conversationId, 'logic');
+});
+
+test('a cross-course switch prepares the correct chat and the owner of the selected document', () => {
+  const source = fixture();
+  const destination = enterCourse([source], 'CPSC', 8, 9, {
+    chat: tab(8, 'left', 'CPSC', 'lists'),
+    split: true,
+  });
+  const [next] = syncDocuments(destination, 9, ['notes'], 11, { id: 'notes' });
+  const target = activateDeskTab(next, 8);
+  assert.deepEqual(
+    preparingChatTabs(source, target, false).map((t) => t.key),
+    [8, 9],
+  );
+  assert.deepEqual(
+    preparingChatTabs(source, target, true).map((t) => t.key),
+    [8],
+  );
+  assert.equal(active(target, 'right').document.id, 'notes');
+});
 
 test('asking about a bank question keeps the document and avoids replacing another chat', () => {
   const s = fixture();

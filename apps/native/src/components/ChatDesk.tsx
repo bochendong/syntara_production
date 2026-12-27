@@ -19,6 +19,7 @@ import type { ProblemChatRequest } from '../lib/problem-chat';
 import { useCompactLayout } from '../lib/use-phone-layout';
 import { ChatNewTab } from './ChatNewTab';
 import { ChatSidebarToggle } from './ChatWorkspaceShell';
+import { useChatSwitch } from './useChatSwitch';
 import { WorkspaceDivider } from './WorkspaceDivider';
 import './chat-desk.css';
 
@@ -63,6 +64,10 @@ type DeskDocument = {
 
 type Pane = {
   courseId: string | null;
+  pendingConversationId?: string;
+  leaving: boolean;
+  reveal?: 'course' | 'chat';
+  prepared?: (key: number) => void;
   managed: boolean;
   tabHeader: boolean;
   tabHost?: HTMLDivElement;
@@ -101,22 +106,19 @@ const Context = createContext<Pane | null>(null);
 export function useChatPane() {
   return useContext(Context);
 }
-export function useChatTabStatus({
-  conversationId,
-  title,
-  busy,
-  unsaved,
-  files,
-  keep,
-  history,
-  wordCount,
-  previewTab,
-}: Status) {
+export function useChatTabStatus(
+  { conversationId, title, busy, unsaved, files, keep, history, wordCount, previewTab }: Status,
+  ready = true,
+) {
   const pane = useChatPane();
   const key = pane?.key,
-    report = pane?.report;
+    report = pane?.report,
+    prepared = pane?.prepared;
   useLayoutEffect(() => {
-    if (key !== undefined)
+    if (ready && key !== undefined) prepared?.(key);
+  }, [prepared, ready, key]);
+  useLayoutEffect(() => {
+    if (key !== undefined && !prepared)
       report?.(key, {
         conversationId,
         title,
@@ -131,6 +133,7 @@ export function useChatTabStatus({
   }, [
     key,
     report,
+    prepared,
     conversationId,
     title,
     busy,
@@ -206,6 +209,7 @@ const Panel = memo(
   (a, b) =>
     a.pane?.visible === false &&
     b.pane?.visible === false &&
+    a.pane.prepared === b.pane.prepared &&
     !a.pane.documents?.size &&
     !b.pane.documents?.size &&
     a.item === b.item &&
@@ -266,6 +270,11 @@ function Secondary({
     !current.conversations.some(
       (row) => row.courseId === initial.courseId && row.id === initial.conversationId,
     );
+  const failed = !allowed || error || !!missingChat;
+  const prepared = pane?.prepared;
+  useLayoutEffect(() => {
+    if (failed) prepared?.(item.key);
+  }, [failed, prepared, item.key]);
   if (!allowed || error || missingChat || (initial.courseId && !current))
     return (
       <div
@@ -344,16 +353,22 @@ export function ChatDesk({
   const [ratios] = useState(() => new Map<string | null, number>());
   const [readCourse] = useState(createReader);
   const [desk, setDesk] = useState<Desk>(() => [single(tab(0, 'left', courseId))]);
+  const switching = useChatSwitch(desk, setDesk, compact);
+  const cancelSwitch = switching.cancel;
   const state = desk[0];
   const [hosts, register] = usePreviewSlots();
   const [bodies, registerBody] = usePreviewSlots();
   const recentWord = compact ? undefined : recentWordPane(desk);
-  const navigate = useCallback((update: (s: Layout) => Layout) => {
-    setDesk((all) => {
-      const next = update(all[0]);
-      return next === all[0] ? all : [next, ...all.slice(1)];
-    });
-  }, []);
+  const navigate = useCallback(
+    (update: (s: Layout) => Layout) => {
+      cancelSwitch();
+      setDesk((all) => {
+        const next = update(all[0]);
+        return next === all[0] ? all : [next, ...all.slice(1)];
+      });
+    },
+    [cancelSwitch],
+  );
   const counter = useRef(0);
   const syncPages = useCallback((owner: number, ids: string[], request?: DocumentRequest) => {
     const first = counter.current + 1;
@@ -446,6 +461,17 @@ export function ChatDesk({
     if (!allowed(id)) return;
     const key = ++counter.current;
     const workspaceKey = ++counter.current;
+    if (destination === 'navigation' && conversationId) {
+      const chat = tab(key, 'left', id, conversationId);
+      switching.begin(conversationId, (all) =>
+        enterCourse(all, id, key, workspaceKey, {
+          chat,
+          split: !compact && all[0].right !== null,
+        }),
+      );
+      return;
+    }
+    cancelSwitch();
     setDesk((all) => {
       const s = all[0];
       const side = destination === 'navigation' ? navigationSide(s) : destination;
@@ -481,6 +507,7 @@ export function ChatDesk({
   }
   function openCourse(id: string, page?: CourseLearningPage) {
     if (!allowed(id)) return;
+    cancelSwitch();
     const folder = page && courseToolFolders[page];
     if (page && (compact || !folder)) return open('navigation', id, null, '', false, page);
     const chatKey = ++counter.current;
@@ -489,6 +516,7 @@ export function ChatDesk({
   }
   function changeScope(item: ChatTab, id: string | null, draft: string) {
     if (!allowed(id) || id === item.courseId || item.workspace) return;
+    cancelSwitch();
     const chatKey = ++counter.current;
     const filesKey = ++counter.current;
     const clearedKey = ++counter.current;
@@ -582,6 +610,9 @@ export function ChatDesk({
                     className="chat-desk-tab"
                     data-desk-key={t.key}
                     data-current={selected}
+                    data-pending={
+                      switching.request?.conversationId === t.conversationId || undefined
+                    }
                     draggable={!compact && state.tabs.length > 1}
                     onDragStart={(event) => startDrag(event, t)}
                     onDragEnd={endDrag}
@@ -590,7 +621,14 @@ export function ChatDesk({
                       type="button"
                       title={title}
                       aria-pressed={selected}
-                      onClick={() => navigate((s) => activateDeskTab(s, t.key, merged))}
+                      onClick={() => {
+                        if (t.conversationId && !t.files) {
+                          switching.begin(t.conversationId, ([current, ...rest]) => [
+                            activateDeskTab(current, t.key),
+                            ...rest,
+                          ]);
+                        } else navigate((s) => activateDeskTab(s, t.key, merged));
+                      }}
                       ref={(el) => {
                         if (el && selected)
                           el.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -679,8 +717,7 @@ export function ChatDesk({
           {split && group('right')}
         </div>
       )}
-      {desk
-        .flatMap((layout) => layout.tabs)
+      {switching.tabs
         // Course recency changes must not move live contenteditable nodes in the DOM.
         .sort((a, b) => a.key - b.key)
         .map((t) => {
@@ -713,8 +750,10 @@ export function ChatDesk({
               />
             ) : null;
           const remembered = state.previousSplit;
+          const preparing = switching.request?.tabs.some((tab) => tab.key === t.key);
           if (
             !visible &&
+            !preparing &&
             t !== sidebarOwner &&
             !documents.has(t.key) &&
             !needsInstance(t) &&
@@ -724,6 +763,16 @@ export function ChatDesk({
             return null;
           const pane: Pane = {
             courseId: t.courseId,
+            prepared: preparing ? switching.request?.prepared : undefined,
+            reveal:
+              visible && switching.reveal?.keys.includes(t.key) ? switching.reveal.kind : undefined,
+            pendingConversationId:
+              sidebarOwner === t ? switching.request?.conversationId : undefined,
+            leaving:
+              visible &&
+              !!switching.request?.tabs.some(
+                (target) => target.courseId !== t.courseId || target.side === t.side,
+              ),
             key: t.key,
             side: t.side,
             focused: sidebarOwner === t,
@@ -781,7 +830,7 @@ export function ChatDesk({
             hasChat: !t.workspace && (t.files || !!t.conversationId || t.unsaved || t.busy),
             report,
             focus: () => {
-              if (visible)
+              if (visible && state.focus !== t.side)
                 navigate((s) =>
                   s[t.side] !== t.key || s.focus === t.side ? s : { ...s, focus: t.side },
                 );

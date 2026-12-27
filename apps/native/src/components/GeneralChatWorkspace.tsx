@@ -4,7 +4,8 @@ import { GeneralFiles } from './GeneralFiles';
 import { ChatInteraction } from './chat-rich/chat-interaction';
 import { AttachmentStrip } from './FileVisual';
 import type { CourseLearningPage } from '../lib/native-launch';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useChatScroll } from './useChatScroll';
 import { ArrowUp, MessageCircle, PanelLeft, SquarePen, X } from 'lucide-react';
 import { ChatScopePicker } from './ChatScopePicker';
 import { VoiceInputButton } from './VoiceInputButton';
@@ -68,16 +69,9 @@ export function GeneralChatWorkspace({
   const sidebarVisible = chatShell ? !chatShell.collapsed : sidebarOpen;
 
   const workspaceRef = useRef<HTMLElement>(null);
-  const pinnedToBottom = useRef(true);
   const sidebarRef = useRef<HTMLElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   useBackDismiss(phone && sidebarOpen, () => setSidebarOpen(false));
-  const scrollToBottom = useCallback(() => {
-    const element = contentRef.current;
-    if (element && pinnedToBottom.current) element.scrollTop = element.scrollHeight;
-  }, []);
-  usePhoneKeyboardInset(true, workspaceRef, scrollToBottom);
 
   const {
     conversations,
@@ -112,14 +106,20 @@ export function GeneralChatWorkspace({
     closeSidebar: () => {
       if (phone) setSidebarOpen(false);
     },
-    pinToBottom: () => {
-      pinnedToBottom.current = true;
-    },
+    pinToBottom: () => pinToBottom(),
     focusComposer: () => textareaRef.current?.focus(),
   });
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, streaming, pending.length, scrollToBottom]);
+  const { conversationContentRef, handleConversationScroll, pinToBottom, scrollToBottomIfPinned } =
+    useChatScroll({
+      scope: fileScope,
+      conversationId: selected,
+      visible: pane?.visible !== false,
+      messages,
+      hasMessages: !!messages.length || !!streaming,
+      attachmentCount: pending.length,
+      streaming,
+    });
+  usePhoneKeyboardInset(true, workspaceRef, scrollToBottomIfPinned);
   useEffect(() => {
     if (!phone || !sidebarOpen) return;
     const previous = document.activeElement;
@@ -160,6 +160,7 @@ export function GeneralChatWorkspace({
   const drawer = (
     <PhoneChatDrawer
       onOpenRecentChat={pane ? pane.open : onOpenRecentChat}
+      pendingConversationId={pane?.pendingConversationId}
       generalChatClient={client}
       homeHref={homeHref}
       learningActions={[]}
@@ -181,28 +182,31 @@ export function GeneralChatWorkspace({
   );
   usePublishChatSidebar(drawer, pane?.focused);
   const title = conversations.find((row) => row.id === selected)?.title || '新聊天';
-  useChatTabStatus({
-    conversationId: loading ? (initialConversationId ?? null) : selected,
-    title,
-    busy: busy || preparing,
-    unsaved: !!draft || !!pending.length || !!pendingSave,
-    keep: !!error,
-    files: false,
-  });
-  const emptyChat = !loading && !busy && messages.length === 0 && !streaming;
+  useChatTabStatus(
+    {
+      conversationId: loading ? (initialConversationId ?? null) : selected,
+      title,
+      busy: busy || preparing,
+      unsaved: !!draft || !!pending.length || !!pendingSave,
+      keep: !!error,
+      files: false,
+    },
+    !loading,
+  );
+  const readingHistory = loading && !!initialConversationId && !messages.length;
+  const emptyChat = !readingHistory && !error && !busy && messages.length === 0 && !streaming;
 
   return (
     <section
       ref={workspaceRef}
       className={`course-workspace is-split general-chat-workspace${chatShell ? ' has-persistent-sidebar' : ''}${sidebarVisible ? ' general-sidebar-open' : ' general-sidebar-collapsed'}`}
       data-chat-side={pane?.managed ? (pane.visible ? pane.side : 'hidden') : undefined}
+      data-chat-reveal={pane?.reveal}
       onPointerDownCapture={pane?.focus}
       onFocusCapture={pane?.focus}
       aria-label="普通聊天工作台"
     >
-      <main
-        className={`conversation-workspace${messages.length === 0 && !streaming ? ' is-empty-chat' : ''}`}
-      >
+      <main className={`conversation-workspace${emptyChat ? ' is-empty-chat' : ''}`}>
         {phone && emptyChat && !sidebarVisible ? <ChatAurora /> : null}
         <header className="phone-chat-header">
           <div className="chat-header-start">
@@ -244,15 +248,15 @@ export function GeneralChatWorkspace({
         </header>
         <div
           className="conversation-content"
-          ref={contentRef}
-          onScroll={(event) => {
-            const element = event.currentTarget;
-            pinnedToBottom.current =
-              element.scrollHeight - element.scrollTop - element.clientHeight < 80;
-          }}
+          ref={conversationContentRef}
+          onScroll={handleConversationScroll}
           aria-busy={busy || loading}
         >
-          {!messages.length && !streaming ? (
+          {readingHistory ? (
+            <div role="status" className="chat-history-status">
+              正在读取对话…
+            </div>
+          ) : emptyChat ? (
             <div className="general-chat-welcome">
               {phone ? (
                 <span className="general-chat-orb">
@@ -354,6 +358,7 @@ export function GeneralChatWorkspace({
           <AttachmentStrip pending={pending} onRemove={remove} disabled={busy} />
           <form
             className="conversation-composer general-composer"
+            inert={pane?.leaving}
             onSubmit={(event) => {
               event.preventDefault();
               void send();

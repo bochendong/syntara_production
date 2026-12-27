@@ -89,7 +89,11 @@ export function useCourseChatSend({
   async function send(event?: FormEvent, turn?: InteractionTurn) {
     let origin = selection.current;
     const current = () => selection.current === origin && activeScope.current === wordScope;
-    if (origin.id !== selectedConversationId) {
+    if (
+      origin.id !== selectedConversationId ||
+      conversation.scopeReady === false ||
+      conversation.historyError
+    ) {
       event?.preventDefault();
       return;
     }
