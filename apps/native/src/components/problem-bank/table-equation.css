@@ -1,0 +1,179 @@
+.table-equation-field {
+  position: relative;
+  container-type: inline-size;
+  --equation-inset: 94px;
+}
+.native-table-answer .table-equation-field textarea[data-kind] {
+  padding-right: var(--equation-inset);
+}
+.table-equation-field .table-equation-open {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  top: 7px;
+  right: 8px;
+  gap: 5px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  color: #205bb8;
+  background: #ecf3ff;
+  font:
+    500 12px/1.25 -apple-system,
+    sans-serif;
+  cursor: pointer;
+}
+.table-equation-open span:first-child {
+  font:
+    italic 19px/1 Georgia,
+    serif;
+}
+.table-equation-field .table-equation-open:hover {
+  background: #dae9ff;
+}
+.table-equation-field button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.table-equation-field .table-equation-preview {
+  position: absolute;
+  inset: 1px var(--equation-inset) 1px 1px;
+  padding: 4px 10px;
+  overflow: auto;
+  border: none;
+  border-radius: 10px;
+  background: #fcfdff;
+  text-align: left;
+  font-size: 16px;
+  color: #0f172a;
+  cursor: pointer;
+}
+.native-table-answer .table-equation-field:has(.table-equation-preview) textarea {
+  min-height: 58px;
+}
+.table-equation-field textarea:focus + .table-equation-preview {
+  display: none;
+}
+@container (max-width: 202px) {
+  .native-table-answer .table-equation-field textarea[data-kind] {
+    padding-right: 42px;
+  }
+  .table-equation-field .table-equation-preview {
+    right: 42px;
+  }
+  .table-equation-field .table-equation-open {
+    right: 5px;
+    top: 4px;
+    width: 30px;
+  }
+  .table-equation-open span:last-child {
+    display: none;
+  }
+}
+
+.table-equation-dialog {
+  box-sizing: border-box;
+  width: min(1120px, 100vw - 20px);
+  max-width: none;
+  max-height: calc(100dvh - 20px);
+  color-scheme: light;
+  padding: 0;
+  border: 1px solid #dfe6f0;
+  border-radius: 16px;
+  margin: auto;
+  color: #182334;
+  box-shadow: 0 18px 80px #11274438;
+}
+.table-equation-dialog::backdrop {
+  background: #14244242;
+}
+.table-equation-title,
+.table-equation-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  font:
+    14px/1.5 -apple-system,
+    sans-serif;
+}
+.table-equation-title strong {
+  flex: none;
+  color: #205bb8;
+}
+.table-equation-title span {
+  flex: none;
+  max-width: 46%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.table-equation-title code {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+.table-equation-canvas {
+  position: relative;
+  min-height: 170px;
+  height: min(26dvh, 220px);
+  margin: 14px 12px 0;
+  background: white;
+  border: 1px solid #e1e8f0;
+  border-radius: 10px;
+}
+.table-equation-canvas .we-surface {
+  --field-width: min(680px, 100% - 40px);
+  z-index: 1;
+}
+.table-equation-canvas .we-entry {
+  border-radius: 6px;
+  padding: 10px;
+}
+.table-equation-canvas .we-entry:not([data-state='raw']) {
+  top: 50% !important;
+  transform: translateY(-50%);
+}
+.table-equation-canvas .we-options {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  max-height: 160px;
+  overflow: auto;
+}
+.table-equation-actions span {
+  flex: 1;
+  font-size: 12px;
+  color: #526680;
+}
+.table-equation-actions button {
+  flex: none;
+  color: #184b9b;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: #e1eafe;
+  cursor: pointer;
+}
+.table-equation-actions button:last-child {
+  background: #205bb8;
+  color: white;
+}
+.table-equation-actions button:hover {
+  filter: brightness(0.95);
+}
+.table-equation-dialog .we-gallery {
+  max-height: clamp(170px, 26dvh, 220px);
+}
+@media (max-width: 550px) {
+  .table-equation-actions {
+    padding: 10px;
+    gap: 8px;
+  }
+  .table-equation-actions button {
+    padding-inline: 10px;
+  }
+}

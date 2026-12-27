@@ -3,6 +3,7 @@
   color: #1e293b;
 }
 .native-table-scroll {
+  container: answer-table / inline-size;
   overflow-x: auto;
   border: 1px solid #e8edf3;
   border-radius: 16px;
@@ -67,6 +68,17 @@
 }
 .native-table-answer .native-table-given[data-kind='code'] {
   min-width: 220px;
+}
+@container answer-table (max-width: 465px) {
+  .native-table-answer table:has(.table-equation-field) :is(thead th, tbody td, tbody th) {
+    padding-inline: 6px;
+  }
+  .native-table-answer table:has(.table-equation-field) .native-table-given[data-kind='code'] {
+    min-width: 96px;
+  }
+  .native-table-answer .native-table-input-wrap:has(.table-equation-field) {
+    min-width: 110px;
+  }
 }
 .native-table-answer .native-table-given[data-kind='text'] pre {
   font-family: inherit;

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Copy, Play, X } from 'lucide-react';
+import { TableEquationField } from './TableEquationField';
 import { AnswerSelect } from './answer-select';
 import { ProblemRichText } from './problem-rich-text';
 import { highlightPython } from './code-answer-editor';
@@ -48,6 +49,7 @@ export function NativeTableAnswer({
   const [runs, setRuns] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const answerColumns = tableAnswerColumns(content);
+  const prompt = content.columns.find((column) => column.role === 'given');
   async function run(rowId: string) {
     const code = tableRowCode(content, rowId);
     if (!code) return;
@@ -174,28 +176,16 @@ export function NativeTableAnswer({
                             }
                           />
                         ) : (
-                          <textarea
-                            aria-label={`${index + 1} ${column.header}`}
-                            data-kind={column.cellKind}
+                          <TableEquationField
+                            label={`${index + 1} ${column.header}`}
+                            expression={prompt && row.cells[prompt.id]}
+                            kind={column.cellKind}
+                            zh={zh}
                             disabled={disabled}
                             value={values[tableCellKey(row.id, column.id)] ?? ''}
-                            onChange={(event) =>
-                              onChange({
-                                ...values,
-                                [tableCellKey(row.id, column.id)]: event.target.value,
-                              })
+                            onChange={(value) =>
+                              onChange({ ...values, [tableCellKey(row.id, column.id)]: value })
                             }
-                            placeholder={zh ? '填写答案…' : 'Enter answer…'}
-                            spellCheck={false}
-                            autoCapitalize="off"
-                            autoCorrect="off"
-                            rows={Math.min(
-                              8,
-                              Math.max(
-                                column.cellKind === 'output' ? 3 : 1,
-                                (values[tableCellKey(row.id, column.id)] ?? '').split('\n').length,
-                              ),
-                            )}
                           />
                         )}
                         <div className="native-table-quick-answers">

@@ -723,6 +723,15 @@ function previewInk(
   };
 }
 
+// A Word document needs formatted OMML and a new selection. A single answer
+// cell needs just the validated source, with the same input and shortcuts.
+type EquationDestination =
+  | {
+      insert: (rows: EquationRow[], extra?: EquationExtension) => Promise<SelectionTarget>;
+      remove: (extra?: EquationExtension) => Promise<SelectionTarget>;
+    }
+  | { writeSource: (source: string) => void };
+
 export default function WordEquation({
   canvas,
   protectedBlocks,
@@ -732,11 +741,10 @@ export default function WordEquation({
   initialFormat = {},
   originalXml,
   scale,
-  insert,
-  remove,
   close,
   commit,
   notice,
+  ...destination
 }: {
   notice: (message: string) => void;
   canvas: HTMLElement;
@@ -747,11 +755,9 @@ export default function WordEquation({
   initialFormat?: EquationFormat;
   originalXml?: string;
   scale: number;
-  remove: (extra?: EquationExtension) => Promise<SelectionTarget>;
-  insert: (rows: EquationRow[], extra?: EquationExtension) => Promise<SelectionTarget>;
   close: (edge?: EquationExit, point?: EquationAnchor, written?: SelectionTarget) => void;
   commit: RefObject<((select?: boolean) => Promise<boolean>) | null>;
-}) {
+} & EquationDestination) {
   const host = useRef<HTMLDivElement>(null);
   const typingScript = useRef(false);
   const firstClick = useRef(anchor?.click);
@@ -1181,11 +1187,21 @@ export default function WordEquation({
     const originalValue = value === original || value === initialSource;
     const pending = !!built || value !== source;
     if (pending && !extra && edge !== 'delete') setSource(value);
-    if (!value.trim() && (originalXml || extra) && (!raw || edge === 'delete')) {
+    if (!value.trim() && 'writeSource' in destination) {
+      if (initialSource) destination.writeSource('');
+      close(edge, point);
+      return true;
+    }
+    if (
+      !value.trim() &&
+      'remove' in destination &&
+      (originalXml || extra) &&
+      (!raw || edge === 'delete')
+    ) {
       finishing.current = true;
       setBusy(true);
       try {
-        const caret = await remove(extra);
+        const caret = await destination.remove(extra);
         close(edge, point, caret);
         return true;
       } catch {
@@ -1202,12 +1218,19 @@ export default function WordEquation({
     const outputs = pending ? renderRows(value) : preview;
     if (!outputs) {
       if (hasSlots && matrixStart.test(value)) notice('矩阵内容为空，未写入文档。');
+      else if (hasSlots && 'writeSource' in destination) notice('请填完公式中的空位。');
       else if (!hasSlots)
         notice(
           value.length > 1000 ? '公式过长，请控制在 1000 字以内' : '公式格式无效，内容已保留。',
         );
       (raw ? textarea : field).current?.focus();
       return false;
+    }
+    if ('writeSource' in destination) {
+      finishing.current = true;
+      destination.writeSource(originalValue && initialSource ? initialSource : value);
+      close(edge, point);
+      return true;
     }
     finishing.current = true;
     setBusy(true);
@@ -1270,7 +1293,7 @@ export default function WordEquation({
         }
         return { omml, source: output.source, line };
       });
-      written = await insert(rows, extra);
+      written = await destination.insert(rows, extra);
     } catch {
       finishing.current = false;
       setBusy(false);

@@ -161,6 +161,7 @@ const pendingReview = {
   'problem-bank/native-code-tests': ['NativeCodeTests'],
   'problem-bank/native-racket-answer': ['NativeRacketAnswer'],
   'problem-bank/native-table-answer': ['NativeTableAnswer'],
+  'problem-bank/TableEquationField': ['TableEquationField'],
   'problem-bank/photo-answer-input': ['PhotoAnswerInput'],
   'problem-bank/problem-memory-diagram': ['ProblemMemoryModel', 'ProblemMemoryIllustration'],
   'problem-bank/problem-presentation': [
