@@ -2,15 +2,19 @@
 
 ## 2026-12-26 测试服基线
 
-Railway 从 `codex/staging-next` 发布了 [`ca87dd19`](https://github.com/bochendong/syntara_production/commit/ca87dd1914daf397bbd7e6881a75565ba6a8303c)，部署 ID 为 `92e2751f-b753-4f14-9874-78a4d9a7a62a`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 的 `revision` 与部署提交一致。没有待执行的数据库迁移。
+Railway 从 `codex/staging-next` 发布了 [`61c86bb4`](https://github.com/bochendong/syntara_production/commit/61c86bb475601f3a6489cd80ad6377d374a344b8)，部署 ID 为 `e7045246-81a0-466c-b776-6dcd94c235bd`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 的 `revision` 与部署提交一致。没有待执行的数据库迁移。
 
-本次拆分聊天、Word、文件管理、工作区 API 和课程样式，优化了 Word 引擎与协作线程的加载。上线后，[网页 App](https://native-api-staging-staging-95a1.up.railway.app/test/app) 的入口 HTML 和核验的 28 个 JS、CSS 文件均与同一提交的本地构建逐字节一致。11 个大脚本使用 Brotli，协作脚本的 gzip 回退和分段请求均通过。未登录访问工作区文件接口返回 401。双端协作、断线重连和保存后再打开使用本地隔离数据验证。
+题库的简答、证明、计算和相应小问使用 Word 作答。题面可选取和复制，编辑、全选和判题只作用于答案。版式参考 UT 试卷，顶部保留上一题、题号和下一题。手写、分栏、图片提交与专用题型继续可用。题库的 Word 草稿按题和小问保存在本次练习中，聊天练习沿用本机草稿。
+
+[网页 App](https://native-api-staging-staging-95a1.up.railway.app/test/app) 的入口 HTML 和核验的 35 个 JS、CSS 文件与同一提交的本地构建逐字节一致，包括答题纸、题面生成、答案提取和 Word 编辑器。11 个脚本使用 Brotli，协作脚本的 gzip 回退与分段请求通过。未登录访问工作区文件返回 401。浏览器交互验收使用本地隔离数据，覆盖桌面和窄屏、题面保护、小问草稿、提交记录、切换手写和分栏、重置及普通 Word 的整篇编辑。
 
 复现测试服时，核对版本接口、Railway 最近一次成功部署和 `codex/staging-baseline` 的完整 SHA。仅更新发布记录不会重新部署，`codex/staging-next` 可能多出文档提交。分支与线上不同时，以核实的部署提交建立工作树，保留分支历史。
 
 工作区的拆分、构建预算、协作和回归验证方法见[测试服课程工作区维护指南](architecture/staging-course-workspace.md)。
 
 ## 历次发布
+
+2026-12-26 工作区整理发布，应用源码 [`ca87dd19`](https://github.com/bochendong/syntara_production/commit/ca87dd1914daf397bbd7e6881a75565ba6a8303c)，Railway 部署 `92e2751f-b753-4f14-9874-78a4d9a7a62a`。本次拆分聊天、Word、文件管理、工作区 API 和课程样式，优化了 Word 引擎与协作线程的加载。上线后，[网页 App](https://native-api-staging-staging-95a1.up.railway.app/test/app) 的入口 HTML 和核验的 28 个 JS、CSS 文件均与同一提交的本地构建逐字节一致。11 个大脚本使用 Brotli，协作脚本的 gzip 回退和分段请求均通过。未登录访问工作区文件接口返回 401。双端协作、断线重连和保存后再打开使用本地隔离数据验证。
 
 2026-12-12 测试服上线新版首页，应用源码 `8cd26035`，Railway 发布 `4a5eec0c-8a2a-441a-9f58-67a8a4806418`。线上健康与版本核对通过，网页 App 和首页演示的 JS、CSS 均返回 200。浏览器验证了星球切课、示例题答错后重试、星图状态更新和新版笔记卡片。笔记、课堂、题库、学习记忆、日历五个示例页均可打开和关闭。示例答题状态只保存在当前页面。本次没有新增数据库迁移，正式服和桌面安装包未改。
 
@@ -202,7 +206,7 @@ MAT102 双语讲义的学习进度已统一：24 个语言版本按 12 本讲义
 
 | 用途 | 分支或标签 | 内容 |
 | --- | --- | --- |
-| 测试服源码基线 | `codex/staging-baseline` | 2026-12-26 的 `ca87dd19`，对应 Railway 部署 `92e2751f` |
+| 测试服源码基线 | `codex/staging-baseline` | 2026-12-26 的 `61c86bb4`，对应 Railway 部署 `e7045246` |
 | 工作区整理前的部署提交 | `4bd8e22b` | 2026-12-26，Railway 部署 `0ef984e5` |
 | 上一次发布标记 | `staging/2026-10-25-b8d0b5c6` | 布局修复前的发布，继续保留 |
 | 测试服主要发布分支 | `codex/staging-next` | GitHub 是发布源；已授权目标仓库并启用自动部署 |
