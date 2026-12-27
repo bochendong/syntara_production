@@ -106,7 +106,7 @@
 .st-search > svg {
   flex: none;
 }
-.st-search input {
+.st-page .st-search input {
   flex: 1;
   min-width: 0;
   width: 0;
