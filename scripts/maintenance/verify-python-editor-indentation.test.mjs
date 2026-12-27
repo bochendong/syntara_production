@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  bindCodeBackspace,
   pythonNewlineEdit,
   pythonBackspaceStart,
 } from '../../apps/native/src/components/problem-bank/python-editor-indentation.ts';
@@ -77,4 +78,54 @@ test('ordinary text, selections and line boundaries keep native deletion', () =>
   for (const text of ['', '    # 注释    ', '    result = "    ', 'x\n', '    pass', '🙂'])
     assert.equal(pythonBackspaceStart(text, text.length), text.length);
   assert.equal(pythonBackspaceStart('        x', 4, 8), 4);
+});
+
+function editor(value, indent = 4, ranges) {
+  const input = Object.assign(new EventTarget(), {
+    value,
+    setSelectionRange(start, end) {
+      this.selectionStart = start;
+      this.selectionEnd = end;
+    },
+  });
+  const unbind = bindCodeBackspace(input, indent, ranges);
+  function beforeDelete(start, end = start, options = {}) {
+    input.setSelectionRange(start, end);
+    const event = Object.assign(new Event('beforeinput', { cancelable: true }), {
+      inputType: 'deleteContentBackward',
+      ...options,
+    });
+    input.dispatchEvent(event);
+    assert.equal(input.value, value);
+    return event.defaultPrevented ? 'blocked' : [input.selectionStart, input.selectionEnd];
+  }
+  return { beforeDelete, unbind };
+}
+
+test('backspace extends only a native single-character deletion in leading whitespace', () => {
+  const { beforeDelete, unbind } = editor('        x  ');
+  assert.deepEqual(beforeDelete(8), [4, 8]);
+  assert.deepEqual(beforeDelete(6), [4, 6]);
+  assert.deepEqual(beforeDelete(6, 8), [6, 8]);
+  assert.deepEqual(beforeDelete(11), [11, 11]);
+  assert.deepEqual(beforeDelete(8, 8, { isComposing: true }), [8, 8]);
+  assert.deepEqual(beforeDelete(8, 8, { inputType: 'deleteWordBackward' }), [8, 8]);
+  assert.deepEqual(beforeDelete(8, 8, { inputType: 'deleteContentForward' }), [8, 8]);
+  unbind();
+  assert.deepEqual(beforeDelete(8), [8, 8]);
+  assert.deepEqual(editor('        x', 2).beforeDelete(8), [6, 8]);
+});
+
+test('block slots guard the template boundary but allow joining two editable lines', () => {
+  const prefix = 'def f():\n';
+  const body = '    if x:\n        ';
+  const start = prefix.length;
+  const end = start + body.length;
+  const { beforeDelete } = editor(prefix + body + '\n# given', 4, [{ start, end }]);
+  assert.equal(beforeDelete(start), 'blocked');
+  assert.equal(beforeDelete(start - 1, start + 2), 'blocked');
+  assert.equal(beforeDelete(end + 1), 'blocked');
+  assert.deepEqual(beforeDelete(start, end), [start, end]);
+  assert.deepEqual(beforeDelete(end), [end - 4, end]);
+  assert.deepEqual(beforeDelete(end - 8), [end - 8, end - 8]);
 });

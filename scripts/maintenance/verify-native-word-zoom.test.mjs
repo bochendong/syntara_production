@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bindWordZoom } from '../../apps/native/src/components/word-zoom.ts';
 
-function setup(t, reader = false) {
+function setup(t, reader = false, exam = false) {
   let frame;
   const values = [];
   const canvas = new EventTarget();
@@ -14,15 +14,23 @@ function setup(t, reader = false) {
     dataset: { pageIndex: '0' },
     getBoundingClientRect() {
       const height = 10 * getZoom();
-      const top = -host.scrollTop;
-      return { top, left: 80 - host.scrollLeft, width: height * 0.8, height, bottom: top + height };
+      const scroller = paper ?? host;
+      const top = -scroller.scrollTop;
+      return {
+        top,
+        left: 80 - scroller.scrollLeft,
+        width: height * 0.8,
+        height,
+        bottom: top + height,
+      };
     },
   };
   canvas.querySelectorAll = () => [page];
   canvas.querySelector = (selector) =>
     selector === '.wl-pages' ? page : selector === '.superdoc__sub-document' ? host : null;
   canvas.contains = (target) => target === canvas;
-  canvas.closest = () => null;
+  const paper = exam ? { scrollTop: 200, scrollLeft: 0, contains: () => true } : null;
+  canvas.closest = (selector) => (selector.startsWith('.exam-word-') ? paper : null);
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600 });
   globalThis.getComputedStyle = () => ({ overflowY: 'auto' });
   globalThis.requestAnimationFrame = (fn) => {
@@ -56,8 +64,45 @@ function setup(t, reader = false) {
   function wheel(deltaY, ctrlKey = true) {
     return send('wheel', { deltaY, ctrlKey, clientX: 280, clientY: 200 });
   }
-  return { canvas, values, host, flush, send, wheel, stop };
+  return { canvas, values, host, paper, flush, send, wheel, stop };
 }
+
+test('exam gestures use the paper scroller and allow a 10% overview', (t) => {
+  const { paper, host, wheel, flush, values } = setup(t, false, true);
+  wheel(-Math.log(2) / 0.006);
+  flush();
+  assert.equal(paper.scrollTop, 600);
+  assert.equal(host.scrollTop, 200);
+  wheel(600);
+  flush();
+  assert.equal(values.at(-1), 10);
+  wheel(-5);
+  flush();
+  assert.ok(values.at(-1) > 10 && values.at(-1) < 11);
+});
+
+test('an overview pinch follows the closest part even across a gutter', (t) => {
+  const { canvas, wheel, values, flush } = setup(t, false, true);
+  canvas.scrollTop = canvas.scrollLeft = 0;
+  canvas.contains = () => true;
+  canvas.closest = (selector) => (selector.startsWith('.exam-word-') ? canvas : null);
+  canvas.querySelectorAll = () =>
+    [0, 1].map((column) => ({
+      dataset: { pageIndex: '0' },
+      closest: () => canvas,
+      getBoundingClientRect() {
+        const size = (values.at(-1) ?? 100) * 2.6;
+        const top = -canvas.scrollTop;
+        const left = column * (size + 30) - canvas.scrollLeft;
+        return { left, top, bottom: top + size, width: size, height: size };
+      },
+    }));
+  // x=280 is 10px to the left of the second page and 20px past the first.
+  wheel(-Math.log(2) / 0.006);
+  flush();
+  assert.equal(canvas.scrollLeft, 250);
+  assert.equal(canvas.scrollTop, 200);
+});
 
 test('ordinary scroll, single touch and the equation editor leave the zoom untouched', (t) => {
   const { canvas, send, wheel, flush, values } = setup(t);

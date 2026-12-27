@@ -8,7 +8,6 @@ const featureRoots = new Map(
     'components/PhonePages.tsx': 'shared-pages',
     'components/chat-rich/ChatRichText.tsx': 'chat-rich',
     'components/problem-bank/ut/edition.ts': 'practice-editions',
-    'components/ProblemPracticePage.tsx': 'problem-practice',
     'components/ProblemBankPage.tsx': 'problem-bank',
     'components/TeachPage.tsx': 'classroom',
     'components/CourseWorkspace.tsx': 'course-workspace',

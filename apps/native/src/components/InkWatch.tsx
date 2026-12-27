@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
-import type { HandwritingPage } from '../data/handwriting-draft';
+import { notebookPageHeight, type HandwritingPage } from '../data/handwriting-draft';
 import type { InkLiveSession } from '../data/ink-live';
 import { paintStroke } from '../lib/ink-stroke';
 import { useInkCanvas } from './problem-bank/use-ink-canvas';
@@ -10,14 +10,17 @@ const nothing = () => {};
 
 /** The page another device is writing on, drawn as it is written. Only zoom and pan work here. */
 export function InkWatch({ page, session }: { page: HandwritingPage; session: InkLiveSession }) {
+  const pageHeight = notebookPageHeight(page);
   const { areaRef, view, paperWidth, paperStyle, navigationProps } = useInkViewport({
     disabled: false,
+    pageHeight,
     penIsDrawing: never,
   });
   const { inkRef, liveRef, paint, paintLive, clearLive } = useInkCanvas({
     areaRef,
     view,
     paperWidth,
+    pageHeight,
     onPaint: nothing,
   });
   const shown = useRef(page.imageId);

@@ -7,6 +7,7 @@ import {
   caretMetrics,
   argumentMetrics,
   printedOffset,
+  printedScriptEdge,
   moveWrappedLine,
   structureRange,
 } from '../../apps/native/src/components/word-equation-caret.ts';
@@ -15,6 +16,7 @@ import {
   equationOffset,
   adjacentText,
   equationRoom,
+  equationWidthBudget,
   equationRangeSelected,
   equationInsets,
   equationCaretShift,
@@ -28,6 +30,31 @@ test('Caret height follows the main font with a readable minimum for nested scri
   assert.ok(script.height >= 16);
   assert.equal(caretMetrics(20, 20, 18, true).height, 18);
   assert.equal(caretMetrics(40, 22, 140, true).height, 2 * script.height);
+});
+
+test('Right exits a script at the full width of its term and the center of its base', () => {
+  const term = (left, ...args) => ({
+    children: [
+      { getBoundingClientRect: () => ({ top: 40, height: 10 }) },
+      ...args.map((textContent) => ({ textContent })),
+    ],
+    getBoundingClientRect: () => ({ width: 24, right: left + 24 }),
+  });
+  const math = {
+    querySelectorAll: () => [term(0, '2'), term(32, 'i'), term(64, 'i', '2'), term(96, '2')],
+  };
+  for (const [textContent, right] of [
+    ['2', 24],
+    ['i\u200b', 56],
+    ['i2\u200b', 88],
+    ['2', 120],
+  ]) {
+    assert.deepEqual(printedScriptEdge(math, { textContent }, right - 2, 38), {
+      right,
+      center: 45,
+    });
+  }
+  assert.equal(printedScriptEdge(math, { textContent: 'j' }, 24, 38), undefined);
 });
 
 test('A wider printed formula moves the following caret and text, never the preceding caret', () => {
@@ -73,6 +100,15 @@ test('Both edges of a fraction keep fractional baseline corrections at any zoom'
     assert.ok(Math.abs(equationCaretShift(caret, math, math) + 0.2) < 1e-6);
     assert.equal(equationCaretShift(caret, math, { ...math, top: 9 }), 0);
   }
+});
+
+test('a full line preserves its inline formula box and still fits oversized matrices', () => {
+  // The printed temperature was incorrectly fitted into just 6px of a 600px line.
+  assert.equal(equationWidthBudget(600, 592, 32.0938), 32.0938);
+  assert.equal(equationWidthBudget(600, 602, 32), 32);
+  assert.equal(equationWidthBudget(600, 320, 32), 278);
+  assert.equal(equationWidthBudget(600, 0, 840), 598);
+  assert.equal(equationWidthBudget(180, 40, 0), 138);
 });
 
 test('Stacked formulas use available paragraph gaps before shrinking', () => {

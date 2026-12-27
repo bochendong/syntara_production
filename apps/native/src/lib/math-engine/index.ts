@@ -1,5 +1,6 @@
 import katex from 'katex';
 import {
+  DELIMITED_MATH_PATTERN,
   getDirectUnicodeMathSymbol,
   normalizeLatexSource as normalizeLegacyLatexSource,
   replaceCommonRawLatexText,
@@ -24,13 +25,10 @@ export interface RenderMathOptions {
   forceInline?: boolean;
 }
 
-const MATH_PATTERN =
-  /\\\[((?:[\s\S]+?))\\\]|\\\(((?:[\s\S]+?))\\\)|(?<!\\)\$\$((?:\\[\s\S]|[^\\])+?)\$\$|(?<!\\)\$((?:\\[\s\S]|[^$\\\n])+?)\$/g;
-
 const COMPLEX_ENV_PATTERN =
-  /\\begin\{(?:align\*?|aligned|cases|array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix)\}/;
+  /\\begin\{(?:align\*?|aligned|gathered|cases|array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix)\}/;
 const LATEX_ROW_BREAK_ENV_PATTERN =
-  /\\begin\{(align\*?|aligned|cases|array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix)\}[\s\S]*?\\end\{\1\}/g;
+  /\\begin\{(align\*?|aligned|gathered|cases|array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix)\}[\s\S]*?\\end\{\1\}/g;
 const LATEX_ROW_BREAK_SENTINEL = '__SYNTARA_LATEX_ROW_BREAK__';
 const LATEX_INLINE_COMMAND_PATTERN =
   /\\(?:d?frac|neq|ne|to|rightarrow|Rightarrow|Leftrightarrow|equiv|mid|nmid|pmod|bmod|mod|dots|ldots|cdots|approx|sim|times|cdot|circ|exists|forall|in|notin|subseteq|subset|supseteq|leq|geq|mathbb|operatorname|text|sqrt|left|right|begin|end|gcd|tilde|alpha|beta|gamma|delta|lambda|mu|sigma|theta|omega|pi|sum|prod|int|lim|log|ln|sin|cos|tan)(?![A-Za-z])/;
@@ -104,6 +102,13 @@ function normalizeInlineDollarWhitespace(text: string): string {
     }
 
     const content = text.slice(i + 1, end);
+    // Adjacent inline expressions and display blocks also contain "$$".
+    // A single-dollar repair must never merge across their delimiters.
+    if (content.includes('$$')) {
+      result += text.slice(i, end);
+      i = end;
+      continue;
+    }
     result += `$${content.includes('\n') ? content.replace(/\s+/g, ' ').trim() : content}$`;
     i = end + 1;
   }
@@ -895,7 +900,7 @@ export function parseMathFragments(input: string): MathFragment[] {
   let lastIndex = 0;
 
   normalized.replace(
-    MATH_PATTERN,
+    DELIMITED_MATH_PATTERN,
     (match, bracketDisplay, parenInline, dollarDisplay, dollarInline, offset) => {
       const index = typeof offset === 'number' ? offset : 0;
       if (index > lastIndex) {

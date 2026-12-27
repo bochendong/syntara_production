@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
 import { CodeAnswerEditor } from './code-answer-editor';
+import { RacketChoices, racketBooleanDraft } from './word-racket-choices';
 import { gradeNativeTable } from '../../data/table-grading';
 import { readProblemCodeDraftRecord, saveProblemCodeDraft } from '../../data/problem-code-draft';
 import type {
@@ -16,6 +17,7 @@ import {
 
 export function NativeRacketAnswer({
   spec,
+  booleanTable,
   content,
   grading,
   value,
@@ -26,6 +28,7 @@ export function NativeRacketAnswer({
   onChange,
 }: {
   spec: RacketAnswerSpec;
+  booleanTable?: NotebookProblemPublicTable;
   content: Record<string, unknown>;
   grading: Record<string, unknown>;
   value: { sourceCode?: string; cells?: Record<string, string>; text?: string };
@@ -120,6 +123,8 @@ export function NativeRacketAnswer({
       setChecking(false);
     }
   };
+  const choices = booleanTable && racketBooleanDraft(booleanTable, spec, code);
+  const [showSource, setShowSource] = useState(false);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
       {activePanel === 'tests' ? (
@@ -136,7 +141,28 @@ export function NativeRacketAnswer({
           </button>
         </div>
       ) : null}
-      {activePanel === 'code' ? (
+      {activePanel === 'code' && booleanTable && (
+        <>
+          <RacketChoices
+            table={booleanTable}
+            spec={spec}
+            cells={choices}
+            disabled={disabled}
+            update={update}
+          />
+          {choices && (
+            <button
+              type="button"
+              className="pp-tab self-start"
+              aria-expanded={showSource}
+              onClick={() => setShowSource(!showSource)}
+            >
+              {showSource ? '收起代码' : '查看代码'}
+            </button>
+          )}
+        </>
+      )}
+      {activePanel === 'code' && (!booleanTable || !choices || showSource) ? (
         <CodeAnswerEditor
           value={code}
           onChange={update}

@@ -1,5 +1,5 @@
 import { dequal } from 'dequal/lite';
-import { ProblemPracticePage } from './ProblemPracticePage';
+import { ProblemPracticePage } from './PracticePage';
 import { PracticeOverlay } from './PracticeOverlay';
 import { ClassroomSessionProblems, type ClassroomProblemView } from './StudentClassroomPage';
 import { createTeacherPracticeStore } from '../data/teacher-practice-store';

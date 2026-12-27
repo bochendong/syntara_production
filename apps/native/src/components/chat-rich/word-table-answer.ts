@@ -1,0 +1,175 @@
+import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
+import { tableCellKey } from '../../../../../lib/problem-bank/table-problem';
+import type { wordDocument } from '../../ai/workspace-word';
+import { wordFont } from '../../data/word-defaults';
+import { isTableEquation, tableEquationValue } from '../problem-bank/table-equation';
+import { formatEquationRuns, toLatex } from '../word-equation-edit';
+import { equation } from '../word-insert';
+import { appendWordCode } from './word-prompt-code';
+import { examplePaper } from '../word-code-example';
+
+export type WordAnswerTable = {
+  content: NotebookProblemPublicTable;
+  cells: Record<string, string>;
+};
+
+const children = (node: Element, name: string) =>
+  Array.from(node.children).filter((n) => n.localName === name);
+const fixedTag = (row: number, column: number) => `syntara.practice.fixed.${row}.${column}`;
+
+// The original schema, never editable text in the document, identifies the answer cells.
+export function answerTableCells(body: Element, content: NotebookProblemPublicTable) {
+  const tables = children(body, 'tbl');
+  const invalid = new Error('答题表格结构发生变化，请撤销表格修改后重试。');
+  if (tables.length !== 1 || tables[0].getElementsByTagNameNS('*', 'tbl').length) throw invalid;
+  const rows = children(tables[0], 'tr');
+  if (rows.length !== content.rows.length + 1) throw invalid;
+  const result = new Map<string, Element>();
+  for (const [i, row] of rows.entries()) {
+    const cells = children(row, 'tc');
+    if (cells.length !== content.columns.length + 1) throw invalid;
+    for (const [j, cell] of cells.entries()) {
+      const span = cell.getElementsByTagNameNS('*', 'gridSpan')[0];
+      if (
+        (span && span.getAttributeNS(cell.namespaceURI, 'val') !== '1') ||
+        ['hMerge', 'vMerge'].some((name) => cell.getElementsByTagNameNS('*', name).length)
+      )
+        throw invalid;
+      // A moved Word row can preserve the dimensions but change the grading key.
+      const tag = cell
+        .getElementsByTagNameNS('*', 'tag')[0]
+        ?.getAttributeNS(cell.namespaceURI, 'val');
+      if (tag?.startsWith('syntara.practice.fixed.') && tag !== fixedTag(i, j)) throw invalid;
+      const column = content.columns[j - 1];
+      if (i && j && column.role === 'answer') {
+        if (!children(cell, 'p').length || children(cell, 'sdt').length) throw invalid;
+        result.set(tableCellKey(content.rows[i - 1].id, column.id), cell);
+      }
+    }
+  }
+  return result;
+}
+
+export function insertAnswerTable(
+  { body, doc, element: w }: Awaited<ReturnType<typeof wordDocument>>,
+  { content, cells }: WordAnswerTable,
+  width: number,
+  restoring: boolean,
+) {
+  const saved = restoring ? answerTableCells(body, content) : undefined;
+  for (const child of Array.from(body.children)) {
+    if (child.localName !== 'sdt' && child.localName !== 'sectPr') child.remove();
+  }
+  const table = w('tbl');
+  const props = w('tblPr');
+  const borders = w('tblBorders');
+  for (const edge of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'])
+    borders.append(w(edge, { val: 'single', sz: '6', color: '78818C' }));
+  props.append(
+    w('tblW', { type: 'dxa', w: String(width) }),
+    borders,
+    w('tblLayout', { type: 'fixed' }),
+  );
+  const grid = w('tblGrid');
+  const numberWidth = Math.min(640, Math.round(width * 0.11));
+  const count = content.columns.length;
+  const cellWidth = Math.floor((width - numberWidth) / count);
+  const widths = [numberWidth, ...content.columns.map(() => cellWidth)];
+  widths[count] += width - numberWidth - cellWidth * count;
+  for (const size of widths) grid.append(w('gridCol', { w: String(size) }));
+  table.append(props, grid);
+  body.insertBefore(table, children(body, 'sectPr')[0]);
+
+  for (let i = 0; i <= content.rows.length; i++) {
+    const row = content.rows[i - 1];
+    const label = !row ? '' : /^(?:\d{1,2}|[a-z])$/i.test(row.id) ? row.id : String(i);
+    const tr = w('tr');
+    const rowProps = w('trPr');
+    // Keep a wrapped heading together. Answer rows must grow and split
+    // across pages, even when one cell alone is taller than the sheet.
+    if (!i) rowProps.append(w('cantSplit'));
+    rowProps.append(w('trHeight', { val: i ? '630' : '500', hRule: 'atLeast' }));
+    if (!i) rowProps.append(w('tblHeader'));
+    tr.append(rowProps);
+    table.append(tr);
+    for (const [j, size] of widths.entries()) {
+      const column = content.columns[j - 1];
+      const key = row && column?.role === 'answer' ? tableCellKey(row.id, column.id) : undefined;
+      const example = row && column?.role === 'given' && column.cellKind === 'code';
+      const tc = w('tc');
+      const cellProps = w('tcPr');
+      cellProps.append(w('tcW', { type: 'dxa', w: String(size) }));
+      if (!i) cellProps.append(w('shd', { val: 'clear', fill: 'EFF1F4' }));
+      if (example) cellProps.append(w('shd', { val: 'clear', fill: examplePaper.fill }));
+      const margins = w('tcMar');
+      const inset = String(Math.min(135, Math.floor(size / 6)));
+      margins.append(w('left', { w: inset, type: 'dxa' }), w('right', { w: inset, type: 'dxa' }));
+      cellProps.append(margins, w('vAlign', { val: 'center' }));
+      tc.append(cellProps);
+      tr.append(tc);
+      const original = key && saved?.get(key);
+      if (original) {
+        for (const paragraph of children(original, 'p')) tc.append(paragraph);
+        continue;
+      }
+      let target = tc;
+      if (!key) {
+        const control = w('sdt');
+        const lock = w('sdtPr');
+        lock.append(
+          w('lock', { val: 'sdtContentLocked' }),
+          w('id', { val: String(73130000 + i * widths.length + j) }),
+          w('tag', { val: fixedTag(i, j) }),
+        );
+        target = w('sdtContent');
+        control.append(lock, target);
+        tc.append(control);
+      }
+      const value = !column
+        ? label
+        : !row
+          ? column.header
+          : key
+            ? (cells[key] ?? '')
+            : (row.cells[column.id] ?? '');
+      if (example) {
+        appendWordCode(w, target, value.split(/\r?\n/), 'python', 'cell');
+        continue;
+      }
+      const code = row && column && column.cellKind !== 'text';
+      const font = code ? 'Courier New' : 'Times New Roman';
+      const sizePt = code || width < 6000 ? 11 : 12;
+      for (const line of value.split(/\r?\n/)) {
+        const p = w('p');
+        target.append(p);
+        const pr = w('pPr');
+        const style = w('rPr');
+        style.append(w('rFonts', { ascii: font, hAnsi: font, eastAsia: wordFont }));
+        if (!row) style.append(w('b'));
+        style.append(w('color', { val: '161D28' }), w('sz', { val: String(sizePt * 2) }));
+        pr.append(w('spacing', { before: '40', after: '40', line: '280', lineRule: 'auto' }));
+        if (!column || !row) pr.append(w('jc', { val: 'center' }));
+        pr.append(style);
+        p.append(pr);
+        if (!line) continue;
+        const xml = key && isTableEquation(line) && equation(line)?.omml;
+        if (xml) {
+          const math = new DOMParser().parseFromString(xml, 'application/xml').documentElement;
+          // Python XOR and literal output can resemble a formula. A text-only
+          // draft must not change value when it is opened and saved unchanged.
+          if (math.localName === 'oMath' && tableEquationValue(toLatex(math)) === line) {
+            formatEquationRuns(math, { size: sizePt });
+            p.append(doc.importNode(math, true));
+            continue;
+          }
+        }
+        const run = w('r');
+        const t = w('t');
+        t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+        t.textContent = line;
+        run.append(style.cloneNode(true), t);
+        p.append(run);
+      }
+    }
+  }
+}

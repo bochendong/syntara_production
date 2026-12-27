@@ -48,18 +48,46 @@ export function pythonNewlineEdit(value: string, start: number, end = start) {
   };
 }
 
-// Extend a native backward deletion to the previous Python tab stop.
 // Only leading whitespace participates, never a newline or a text selection.
-export function pythonBackspaceStart(value: string, start: number, end = start) {
+// Literal tabs render at four columns even when the editor inserts two spaces.
+export function pythonBackspaceStart(value: string, start: number, end = start, indentSize = 4) {
   if (start !== end || start <= 0) return start;
   const lineStart = value.lastIndexOf('\n', start - 1) + 1;
   let stop = lineStart;
   let column = 0;
   for (let i = lineStart; i < start; i++) {
-    if (column % 4 === 0) stop = i;
+    if (column % indentSize === 0) stop = i;
     if (value[i] === ' ') column++;
     else if (value[i] === '\t') column += 4 - (column % 4);
     else return start;
   }
   return stop;
+}
+
+// Extend the browser's deletion instead of rewriting the textarea. This keeps
+// native undo and also covers software keyboards that don't send keydown.
+export function bindCodeBackspace(
+  input: HTMLTextAreaElement | null,
+  indentSize = 4,
+  ranges?: readonly { start: number; end: number }[],
+) {
+  if (!input) return;
+  const beforeDelete = (event: InputEvent) => {
+    if (event.inputType !== 'deleteContentBackward' || event.isComposing || event.defaultPrevented)
+      return;
+    const { selectionStart: start, selectionEnd: end } = input;
+    const range = ranges?.find((slot) => start >= slot.start && end <= slot.end);
+    // Reject edits to the supplied template before the browser moves the caret.
+    if (ranges && (!range || (start === end && start === range.start))) {
+      event.preventDefault();
+      return;
+    }
+    const from = Math.max(
+      range?.start ?? 0,
+      pythonBackspaceStart(input.value, start, end, indentSize),
+    );
+    if (from < start - 1) input.setSelectionRange(from, start);
+  };
+  input.addEventListener('beforeinput', beforeDelete);
+  return () => input.removeEventListener('beforeinput', beforeDelete);
 }

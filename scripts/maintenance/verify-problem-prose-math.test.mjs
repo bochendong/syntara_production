@@ -128,6 +128,21 @@ The value is $PV=100{,}000\left[\frac{1-(1.05)^{-5}}{0.05}\right]=\$432{,}947.67
     assert.equal((html.match(/class="problem-rich-inline-code"/g) ?? []).length, 3);
   });
 }
+test('malformed choice wrappers and unmatched operator braces are fixed only in prose math', () => {
+  for (const [source, expected] of [
+    ['$ $a=3$.$', '$a=3$.'],
+    ['$ $x^2=9$', '$x^2=9$'],
+    ['$a {mod b$', '$a \\mod b$'],
+    ['$a \\text{mod b}$', '$a \\text{mod b}$'],
+    ['$$x^2$$', '$$x^2$$'],
+    ['\x60$a {mod b$\x60', '\x60$a {mod b$\x60'],
+    ['~~~text\n$ $a=3$.$\n~~~', '~~~text\n$ $a=3$.$\n~~~'],
+  ]) {
+    assert.equal(repair(source), expected);
+    assert.equal(repair(expected), expected);
+  }
+});
+
 test('repairs prose idempotently and protects existing math and literal code', () => {
   const unchanged = [
     String.raw`$16{,}690$`,

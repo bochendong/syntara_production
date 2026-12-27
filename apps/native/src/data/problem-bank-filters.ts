@@ -44,6 +44,23 @@ export function usesCsc108PaperNames(course: { name: string; courseCode: string 
   return code.test(course.courseCode ?? '') || code.test(course.name);
 }
 
+export function usesCalculusPapers(course: { name: string; courseCode: string | null }): boolean {
+  const code = /\bMAT\s*13[56](?:H[15][FSY]?)?\b/i;
+  return code.test(course.courseCode ?? '') || code.test(course.name);
+}
+
+export function calculusPaperSourceTag(name: string): PaperSourceTag | undefined {
+  if (/模拟|复习|模考|回忆|\b(?:mock|practice|review|sample|adapted)\b/i.test(name))
+    return '模拟题';
+  // The solutions identify this paper but give no year.
+  if (name === 'UTSG TT1 Version A') return '考试原题';
+  if (
+    /^UT(?:SG|M) 20\d{2}[FWS]? (?:TT[12]|Term Test(?: [12])?|Midterm|Final)(?: V\d+)?$/.test(name)
+  )
+    return '考试原题';
+  return undefined;
+}
+
 export function usesMat102Papers(course: { name: string; courseCode: string | null }): boolean {
   const code = /\bMAT\s*102(?:H[15][FSY]?)?\b/i;
   return code.test(course.courseCode ?? '') || code.test(course.name);
@@ -88,6 +105,20 @@ const PAPER_SET_POSITION = /^(\S.{1,23}\S) · Q(\d{1,2})([a-z]?)$/;
 export const PAPER_SET_TAG_MAX = 30;
 
 export type PaperSetPosition = { set: string; number: number; part: string; label: string };
+
+// A shared question can carry the title of the first packet that imported it.
+// Keep paper names and numbering in the catalog, outside the descriptive title.
+export function paperQuestionTitle(title: string, stem: string): string {
+  const segments = title.split(/\s+·\s+/);
+  const label = segments.findIndex((part) =>
+    /^(?:MCQ|WAQ|Q|Question)\s*\d+[a-z]?(?:\([a-z]\))?$/i.test(part),
+  );
+  const subject =
+    label < 0
+      ? title.replace(/^(?:Q|Question\s*)\d+[a-z]?\s*[.·:–-]\s*/i, '')
+      : segments.slice(label + 1).join(' · ');
+  return subject.trim() || stem.replace(/\s+/g, ' ').trim() || title;
+}
 
 export function paperSetPositionTag(set: string, label: string): string {
   const tag = `${set.trim()} · Q${label}`;
@@ -167,8 +198,8 @@ export function problemPaperSeries(
 const paperSetOrder = ['tt1', 'tt2', 'midterm', 'final', 'test', 'practice'] as const;
 export type PaperSetKind = (typeof paperSetOrder)[number];
 
-export function paperSetKind(name: string, useCsc108Names = false): PaperSetKind {
-  if (useCsc108Names) {
+export function paperSetKind(name: string, distinguishTermTests = false): PaperSetKind {
+  if (distinguishTermTests) {
     const number = /\b(?:TT|Term[ -]*Test|Quiz)[ -]*([12])(?!\d)/i.exec(name)?.[1];
     if (number === '1') return 'tt1';
     if (number === '2') return 'tt2';
@@ -211,6 +242,7 @@ export function problemPaperSets<P extends { id: string; tags?: readonly string[
   problems: readonly P[],
   useCsc108Names = false,
   fallback: (a: P, b: P) => number = () => 0,
+  classify: (name: string) => PaperSetKind = (name) => paperSetKind(name, useCsc108Names),
 ): PaperSet<P>[] {
   const bySet = new Map<string, P[]>();
   for (const problem of problems) {
@@ -223,7 +255,7 @@ export function problemPaperSets<P extends { id: string; tags?: readonly string[
   return [...bySet]
     .map(([name, members]) => ({
       name,
-      kind: paperSetKind(name, useCsc108Names),
+      kind: classify(name),
       problems: [...members].sort((a, b) => {
         const pa = paperSetPosition(a.tags, name);
         const pb = paperSetPosition(b.tags, name);

@@ -17,6 +17,7 @@ import {
 } from '../../apps/native/src/components/word-equation-edit.ts';
 import { equationScrollDelta } from '../../apps/native/src/components/word-equation-caret.ts';
 import {
+  answerFramePosition,
   cellClickAnchor,
   continuationOwner,
   draftPageFit,
@@ -29,6 +30,22 @@ import {
   nestedParagraphAt,
   equationCell,
 } from '../../apps/native/src/components/word-equation-layout.ts';
+
+test('Inline answer editing reserves the grip after the preceding text and inside the box', () => {
+  for (const scale of [0.65, 1, 1.1, 1.5]) {
+    const box = { left: 30, right: 30 + 600 * scale };
+    const line = { left: box.left + 14 * scale };
+    const end = line.left + 120 * scale;
+    const inline = answerFramePosition(box, line, end, true, 32);
+    assert.equal(inline.wrap, false);
+    assert.ok(inline.left - 10 > end);
+    const first = answerFramePosition(box, line, line.left, false, 32);
+    assert.ok(first.left - 10 > box.left);
+    const next = answerFramePosition(box, line, box.right - 48, true, 32);
+    assert.equal(next.wrap, true);
+    assert.ok(next.left >= line.left && next.left + 32 + 14 < box.right);
+  }
+});
 
 test('cell traversal yields to unfinished templates and nested vertical navigation', () => {
   assert.equal(cellExit('Tab', false, false, true), 'nextCell');

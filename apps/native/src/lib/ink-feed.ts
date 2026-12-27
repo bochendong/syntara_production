@@ -19,7 +19,8 @@ type StrokeWire = [
   shape: 0 | 1,
   points: number[],
 ];
-type PageWire = [id: string, paper: InkPaper | 0, keep: number, strokes: number[]];
+// Ordinary notebook pages keep the original four fields. A saved answer also carries its size.
+type PageWire = [id: string, paper: InkPaper | 0, keep: number, strokes: number[], size?: 'A4'];
 export type InkMessage =
   | { t: 'strokes'; e: number; s: [number, StrokeWire][] }
   | { t: 'pages'; e: number; a: string; p: PageWire[] }
@@ -86,7 +87,7 @@ export class InkFeed {
       batch = [];
       size = 0;
     };
-    const wire = pages.map(({ imageId, strokes, paper }): PageWire => {
+    const wire = pages.map(({ imageId, strokes, paper, size: pageSize }): PageWire => {
       const known = this.pages.get(imageId) ?? [];
       let keep = 0;
       while (keep < known.length && known[keep] === strokes[keep]) keep++;
@@ -100,7 +101,9 @@ export class InkFeed {
         batch.push([number, toWire(stroke)]);
         size += cost;
       }
-      return [imageId, paper ?? 0, keep, rest.map(numberOf)];
+      const row: PageWire = [imageId, paper ?? 0, keep, rest.map(numberOf)];
+      if (pageSize) row.push(pageSize);
+      return row;
     });
     flush();
     this.pages = new Map(pages.map((page) => [page.imageId, page.strokes]));
@@ -169,12 +172,18 @@ export class InkMirror {
     const before = new Map(this.document?.pages.map((page) => [page.imageId, page]));
     const pages: HandwritingPage[] = [];
     let count = 0;
-    for (const [imageId, paper, keep, added] of message.p) {
+    for (const [imageId, paper, keep, added, size] of message.p) {
       count += keep + added.length;
       if (count > 100_000) return 'lost';
       const old = before.get(imageId);
       if (keep > (old?.strokes.length ?? 0)) return 'lost';
-      if (old && !added.length && keep === old.strokes.length && (old.paper ?? 0) === paper) {
+      if (
+        old &&
+        !added.length &&
+        keep === old.strokes.length &&
+        (old.paper ?? 0) === paper &&
+        old.size === size
+      ) {
         pages.push(old);
         continue;
       }
@@ -184,7 +193,7 @@ export class InkMirror {
         if (!stroke) return 'lost';
         strokes.push(stroke);
       }
-      pages.push({ imageId, strokes, ...(paper && { paper }) });
+      pages.push({ imageId, strokes, ...(paper && { paper }), ...(size && { size }) });
     }
     if (!pages.length) return 'lost';
     this.document = {
@@ -273,7 +282,8 @@ export function isPeerMessage(input: unknown): input is PeerMessage {
       if (!label(m.a) || !Array.isArray(m.p) || !m.p.length || m.p.length > 4096) return false;
       const ids = new Set<string>();
       for (const page of m.p) {
-        if (!Array.isArray(page) || page.length !== 4) return false;
+        if (!Array.isArray(page) || (page.length !== 4 && !(page.length === 5 && page[4] === 'A4')))
+          return false;
         const [id, paper, keep, added] = page;
         if (
           !label(id) ||

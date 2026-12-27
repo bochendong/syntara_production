@@ -6,7 +6,15 @@ import WordRibbonTip from '../WordRibbonTip';
 import { BookOpen, Sparkles, Save, SaveAll, LoaderCircle } from 'lucide-react';
 import { WordPageInk } from '../WordPageInk';
 import type { Pen, Mark } from '../../data/paper-ink';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import { SuperDocEditor, type SuperDocRef, type SuperDocInstance } from '@superdoc/react';
 import WorkspaceSaveDialog from '../WorkspaceSaveDialog';
 import type { WordQuestion } from '../../../../../lib/word-question';
@@ -16,6 +24,9 @@ import { wordDocumentTarget } from '../word-shortcuts';
 import type { DocumentEditorProps } from './types';
 import { useWordDocument } from './useWordDocument';
 import { useWordView } from './useWordView';
+import { ExamSection } from './ribbon-extension';
+import { WordResponseLayer } from './WordResponseLayer';
+import { BlankEquationContext, type BlankCommands } from './blank-equation';
 import { useAnswerSelection } from './useAnswerSelection';
 import { useWordPaste } from './useWordPaste';
 import { useWordCollaboration } from './useWordCollaboration';
@@ -37,6 +48,10 @@ export function DocumentEditor(props: DocumentEditorProps) {
     ...(lesson?.book.fills ?? []),
   ]);
   const [instance, setInstance] = useState<SuperDocInstance | null>(null);
+  const paperZoom = useContext(ExamSection)?.zoom;
+  useLayoutEffect(() => {
+    if (instance && paperZoom) return paperZoom.connect(instance);
+  }, [instance, paperZoom]);
   const loaded = instance !== null;
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -56,15 +71,22 @@ export function DocumentEditor(props: DocumentEditorProps) {
   const { source, copy, blank, reading, editableInk, failed, setFailed, fontState, setFontState } =
     document;
   const isAnswer = !!answer;
+  const responseOnly = !!(answer?.response || answer?.solution);
+  const locked = readOnly || responseOnly;
+  // A solution may be toggled while this part of the exam is still loading.
+  // SuperDoc cannot change document mode until it has emitted onReady.
+  const [initialResponseOnly] = useState(responseOnly);
+  const viewing = readOnly || tool || (loaded ? responseOnly : initialResponseOnly);
   const canvas = useRef<HTMLDivElement>(null);
+  const blankCommands = useRef<BlankCommands | null>(null);
   const refs = { canvas, editor, version, inkSnapshot };
-  const { promptParagraphs, promptBlocks, selectBody } = useAnswerSelection({
+  const { promptParagraphs, promptBlocks, selectBody, onCellTab } = useAnswerSelection({
     instance,
     canvas,
     answer,
     active,
     file,
-    readOnly,
+    readOnly: locked,
     setNotice,
   });
   const paste = useWordPaste({
@@ -104,7 +126,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
   const { layoutOptions, guideId, guides, setGuides, watermarkRules, guideRules } = useWordView({
     instance,
     active,
-    readOnly,
+    readOnly: locked,
     answer: isAnswer,
     editorFile,
     document,
@@ -289,7 +311,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
       inert={turningPage || (busy && !choosing)}
       data-writing={tool}
       onKeyDownCapture={
-        readOnly
+        locked
           ? undefined
           : tool
             ? (e) => {
@@ -336,6 +358,11 @@ export function DocumentEditor(props: DocumentEditorProps) {
           guides={guides}
           onGuides={setGuides}
           promptBlocks={answer ? promptBlocks : undefined}
+          fixedGrid={!!answer?.table}
+          onCellTab={answer?.table ? onCellTab : undefined}
+          responseOnly={responseOnly}
+          reviewing={!!answer?.solution}
+          blankCommands={answer?.response && !answer.solution ? blankCommands : undefined}
           instance={active && !tool ? instance : null}
           writing={!!tool}
           pasteHistory={
@@ -473,6 +500,19 @@ export function DocumentEditor(props: DocumentEditorProps) {
       <div
         className="word-canvas"
         data-answer={isAnswer || undefined}
+        data-answer-grid={answer?.table ? true : undefined}
+        data-answer-box={answer?.answerBox || undefined}
+        onPointerDownCapture={(event) => {
+          if (
+            answer?.table &&
+            (event.target as Element).closest(
+              '.sd-table-move-handle,.v2-table-move-handle,.sd-table-resize-handle,.v2-table-resize-handle',
+            )
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
         data-word-document={guideId}
         data-word-guides={guides ? guideId : undefined}
         data-lesson-reading={!!reading || undefined}
@@ -491,6 +531,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
           e.dataTransfer.dropEffect = 'copy';
         }}
         onDropCapture={(e) => {
+          if (locked) return;
           const files = Array.from(e.dataTransfer.files);
           if (!files.some((f) => /[.]docx$/i.test(f.name))) return;
           e.preventDefault();
@@ -503,7 +544,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
         onCompositionEndCapture={() => {
           setComposing(false);
         }}
-        onPasteCapture={onPaste}
+        onPasteCapture={locked ? undefined : onPaste}
       >
         <style ref={watermarkRules} />
         <style ref={guideRules} />
@@ -516,17 +557,21 @@ export function DocumentEditor(props: DocumentEditorProps) {
             hideToolbar
             ui={wordUi}
             contained
-            documentMode={readOnly || tool ? 'viewing' : 'editing'}
+            documentMode={viewing ? 'viewing' : 'editing'}
             layoutEngineOptions={layoutOptions}
             telemetry={{ enabled: false }}
-            zoom={{ mode: 'fit-width', fitWidth: { max: 110, padding: 24 } }}
+            zoom={
+              paperZoom
+                ? { mode: 'manual' }
+                : { mode: 'fit-width', fitWidth: { max: 110, padding: 24 } }
+            }
             renderLoading={() => null}
             onReady={({ superdoc }) => {
               ready.current = true;
               setInstance(superdoc);
             }}
             onEditorUpdate={
-              readOnly || tool
+              locked || tool
                 ? undefined
                 : () => {
                     changed();
@@ -536,6 +581,11 @@ export function DocumentEditor(props: DocumentEditorProps) {
             onContentError={() => editorFailure('部分内容无法显示，请核对原件。')}
             onException={() => editorFailure('编辑器遇到问题，请核对文档。')}
           />
+        )}
+        {(responseOnly || answer?.answerBox || answer?.scratch) && instance && answer && (
+          <BlankEquationContext.Provider value={blankCommands}>
+            <WordResponseLayer canvas={canvas} instance={instance} answer={answer} />
+          </BlankEquationContext.Provider>
         )}
         <WordFirstPage key={'first-' + mountKey} canvas={canvas} ready={!preparing && loaded} />
       </div>

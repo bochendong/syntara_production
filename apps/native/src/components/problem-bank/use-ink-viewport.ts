@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
+import { INK_WIDTH } from '../../data/handwriting-draft';
 import {
   clampInkView,
   inkPaperSize,
@@ -20,6 +21,7 @@ import {
 
 export function useInkViewport({
   disabled,
+  pageHeight,
   penIsDrawing,
   top = 0,
   bottom = 0,
@@ -29,11 +31,12 @@ export function useInkViewport({
   top?: number;
   bottom?: number;
   onTwoFingerTap?: () => void;
+  pageHeight: number;
   disabled: boolean;
   penIsDrawing: () => boolean;
 }) {
   const areaRef = useRef<HTMLDivElement>(null);
-  const sizeRef = useRef<InkViewportSize>({ width: 0, height: 0 });
+  const sizeRef = useRef<InkViewportSize>({ width: 0, height: 0, pageHeight });
   const viewRef = useRef<InkView>({ zoom: 1, x: 8, y: 8 });
   const [view, setView] = useState<InkView>({ zoom: 1, x: 8, y: 8 });
   const [paperWidth, setPaperWidth] = useState(1);
@@ -48,7 +51,7 @@ export function useInkViewport({
     if (!area) return;
     const resize = () => {
       const previous = sizeRef.current;
-      const next = { width: area.clientWidth, height: area.clientHeight, top, bottom };
+      const next = { width: area.clientWidth, height: area.clientHeight, top, bottom, pageHeight };
       if (!next.width || !next.height) return;
       sizeRef.current = next;
       setPaperWidth(inkPaperSize(next, 1).width);
@@ -65,7 +68,7 @@ export function useInkViewport({
     const observer = new ResizeObserver(resize);
     observer.observe(area);
     return () => observer.disconnect();
-  }, [top, bottom]);
+  }, [top, bottom, pageHeight]);
   useEffect(() => {
     const area = areaRef.current;
     if (!area) return;
@@ -125,6 +128,8 @@ export function useInkViewport({
     paperWidth,
     paperStyle: {
       width: paperWidth,
+      '--ink-page-height': pageHeight,
+      aspectRatio: `${INK_WIDTH} / ${pageHeight}`,
       transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
     },
     zoomBy: (factor: number) => {

@@ -18,6 +18,7 @@ import {
 import { liveQuery } from 'dexie';
 import { useMemo, useEffect, useRef, useState } from 'react';
 import { readingKey, type Pen } from '../../data/paper-ink';
+import { isMat102Handout } from '../../data/handout-exam';
 import LessonReader, { printPaper } from '../LessonReader';
 import { WordRevision } from '../WordRevision';
 import LessonDialog, { snapshot, storeLesson, type Snapshot } from '../LessonDialog';
@@ -34,7 +35,9 @@ export function HandoutEditor(props: WordEditorProps) {
   const { wordScope: scope, id, dirty, readOnly, active } = props;
   const [lesson, setLesson] = useState<Snapshot>();
   const [previous, remember] = useState<{ before: Snapshot; after: number }>();
-  const [mode, setMode] = useState<'edit' | 'read'>('edit');
+  const [mode, setMode] = useState<'edit' | 'read'>(() =>
+    isMat102Handout([props.courseName, props.courseTitle].join(' ')) ? 'read' : 'edit',
+  );
   const [tool, pen] = useState<Pen>();
   const [preview, setPreview] = useState(false);
   const readAction = useRef<() => void>(null);

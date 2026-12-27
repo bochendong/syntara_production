@@ -4,6 +4,8 @@ import type {
 } from '../../../../lib/problem-bank/schema';
 import type { LocalProblem } from '../domain/models';
 
+type PreviewDefaults = Omit<LocalProblem, 'id' | 'title' | 'type' | 'publicContent' | 'grading'>;
+
 type PreviewFixture = {
   id: string;
   title: string;
@@ -25,7 +27,10 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     },
     grading: {
       type: 'short_answer',
-      referenceAnswer: '不同输入对应不同输出。例如实数集上的 f(x)=2x 是单射，f(x)=x² 不是单射。',
+      referenceAnswer:
+        '单射把不同的输入映射到不同的输出。在实数集上，$f(x)=2x$ 是单射，$g(x)=x^2$ 不是单射，因为 $g(1)=g(-1)=1$。',
+      analysis:
+        '证明单射时，取任意两个输入 $a,b$。若 $2a=2b$，两边除以 $2$ 就得到 $a=b$。否定单射只需找出一对不同的输入，使它们的输出相同。',
       rubric: '定义正确，两个例子正确，并说明非单射例子中不同输入产生相同输出。',
     },
   },
@@ -42,7 +47,8 @@ export const problemPreviewFixtures: PreviewFixture[] = [
       referenceAnswer: '10',
       acceptedForms: ['10', '10.0'],
       tolerance: 0.001,
-      analysis: '原函数为 $x^3+x$，代入上下限得 $8+2=10$。',
+      analysis:
+        '分别对两项积分，得到原函数 $F(x)=x^3+x$。由微积分基本定理，积分值为 $F(2)-F(0)=(8+2)-(0+0)=10$。',
     },
   },
   {
@@ -78,7 +84,8 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     grading: {
       type: 'choice',
       correctOptionIds: ['A', 'C'],
-      analysis: '一次函数与立方函数严格递增；平方函数和正弦函数存在不同输入对应相同输出。',
+      analysis:
+        'A 中的一次函数和 C 中的立方函数在实数集上严格递增，因此都是单射。B 中 $(-1)^2=1^2$，D 中 $\\sin 0=\\sin\\pi=0$，各有两个不同的输入得到相同输出。',
     },
   },
   {
@@ -96,7 +103,8 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     grading: {
       type: 'choice',
       correctOptionIds: ['B'],
-      analysis: '反例：$f(x)=|x|$ 在 $0$ 处连续但不可导。',
+      analysis:
+        '取 $f(x)=|x|$。当 $x$ 趋近于 $0$ 时，$|x|$ 趋近于 $f(0)=0$，所以函数在该点连续。但它的左导数为 $-1$，右导数为 $1$，两者不相等，因此不可导。',
     },
   },
   {
@@ -120,7 +128,8 @@ export const problemPreviewFixtures: PreviewFixture[] = [
         { id: 'derivative', acceptedAnswers: ['2x', '2*x'], caseSensitive: false },
         { id: 'slope', acceptedAnswers: ['4'], caseSensitive: false },
       ],
-      analysis: "$f(3)=9$，$f'(x)=2x$，$f'(2)=4$。",
+      analysis:
+        "将 $3$ 代入原函数得 $f(3)=3^2=9$。用幂函数求导法则得到 $f'(x)=2x$，再将 $2$ 代入导函数得 $f'(2)=2\\cdot 2=4$。",
     },
   },
   {
@@ -135,17 +144,31 @@ export const problemPreviewFixtures: PreviewFixture[] = [
           {
             id: 'function-flow',
             src: figure,
+            width: 720,
+            height: 240,
             alt: '输入 x=3，乘以 2，输出为编号 1 的空格',
             role: 'question',
           },
         ],
       },
-      blanks: [{ id: 'output', placeholder: '[1] 的值', answerKind: 'number' }],
+      blanks: [
+        {
+          id: 'output',
+          placeholder: '[1] 的值',
+          answerKind: 'number',
+          figurePosition: {
+            imageId: 'function-flow',
+            centerX: 580 / 720,
+            centerY: 120 / 240,
+            width: 120 / 720,
+          },
+        },
+      ],
     },
     grading: {
       type: 'fill_blank',
       blanks: [{ id: 'output', acceptedAnswers: ['6'], caseSensitive: false }],
-      analysis: '$2\\cdot3=6$。',
+      analysis: '沿箭头从左往右读，输入是 $3$，中间的运算是乘以 $2$，所以输出 $3\\times 2=6$。',
     },
   },
   {
@@ -176,7 +199,8 @@ export const problemPreviewFixtures: PreviewFixture[] = [
       solutionCode:
         'def sum_positive(numbers: list[int]) -> int:\n    return sum(number for number in numbers if number > 0)\n',
       publishRequirementsMet: false,
-      analysis: '遍历列表，仅累加大于零的元素。',
+      analysis:
+        '条件 `number > 0` 只保留正数。对样例中的 `3` 和 `5` 求和得到 `8`。如果列表为空或没有正数，`sum` 就返回 `0`。整个过程只读取原列表。',
     },
   },
   {
@@ -211,7 +235,8 @@ export const problemPreviewFixtures: PreviewFixture[] = [
       solutionCode:
         'def count_even(numbers: list[int]) -> int:\n    count = 0\n    for number in numbers:\n        if number % 2 == 0:\n            count += 1\n    return count\n',
       publishRequirementsMet: false,
-      analysis: '取余结果为零时，将计数器加一。',
+      analysis:
+        '用 `number % 2 == 0` 检查取余结果。每遇到一个偶数就执行一次 `count += 1`。样例中的 `2`、`4` 和 `0` 都满足条件，所以循环结束后返回 `3`。',
     },
   },
   {
@@ -242,14 +267,20 @@ export const problemPreviewFixtures: PreviewFixture[] = [
         acceptedAnswers: [value],
         matcher: 'output',
       })),
-      analysis: '索引从零开始；append 修改列表但不打印；索引 3 超出初始列表范围。',
+      analysis: [
+        '每行都从 `values = [2, 4, 6]` 开始。',
+        '第 1 行的索引从零开始，`values[1]` 是第二个元素 `4`。',
+        '第 2 行取最后一个元素 `6`，加上列表长度 `3`，得到 `9`。',
+        '第 3 行的 `append` 只修改列表，没有打印内容，填 `NOTHING`。',
+        '第 4 行仍使用原列表。索引 `3` 越界，会触发 `IndexError`，填 `ERROR`。',
+      ].join('\n'),
     },
   },
 ];
 
 /** Reuse the same type examples inside a mixed problem to review each subquestion layout. */
 export function buildAdditionalPreviewProblems(
-  common: Omit<LocalProblem, 'id' | 'title' | 'type' | 'publicContent' | 'grading'>,
+  common: PreviewDefaults,
   prefix: string,
 ): LocalProblem[] {
   const mixedIds = [
@@ -275,7 +306,10 @@ export function buildAdditionalPreviewProblems(
     content: { type: 'proof', stem: '证明：对于任意偶整数 $n$，$n^2$ 仍然是偶数。' },
     grading: {
       type: 'proof',
-      referenceProof: '设 n=2k，其中 k 为整数。则 n²=4k²=2(2k²)，所以 n² 为偶数。',
+      referenceProof:
+        '因为 $n$ 是偶数，所以存在整数 $k$ 使 $n=2k$。于是 $n^2=(2k)^2=2(2k^2)$。由于 $2k^2$ 是整数，$n^2$ 是偶数。',
+      analysis:
+        '证明一个数是偶数，只需把它写成 $2$ 与某个整数的乘积。用任意整数 $k$ 表示偶数，可以同时覆盖正偶数、负偶数和零。',
     },
   });
   return [
@@ -292,7 +326,7 @@ export function buildAdditionalPreviewProblems(
       type: 'multipart',
       publicContent: {
         type: 'multipart',
-        stem: '本题包含选择、填空、计算、简答、表格、代码补全与证明七种小问。请在左侧逐问切换，检查各自的作答界面。',
+        stem: '本题共七个小问。请分别作答，计算题和证明题需写出过程。',
         parts: mixedParts.map(({ grading: _grading, ...part }) => part),
       },
       grading: {
@@ -301,4 +335,130 @@ export function buildAdditionalPreviewProblems(
       },
     },
   ];
+}
+
+/** Local practice previews share their question IDs with the saved demo attempts. */
+export function buildPreviewProblems(
+  common: PreviewDefaults,
+  fixturePrefix: string,
+  { tablePreview, gradingCheck }: { tablePreview: boolean; gradingCheck: boolean },
+): LocalProblem[] {
+  const problems: LocalProblem[] = [
+    {
+      ...common,
+      id: `${fixturePrefix}-single`,
+      title: '单题 · 手写证明',
+      type: gradingCheck ? 'short_answer' : 'proof',
+      publicContent: {
+        type: gradingCheck ? 'short_answer' : 'proof',
+        stem: gradingCheck
+          ? '计算 $2+2$，只写出结果。'
+          : '证明：若 $f:A \\to B$ 与 $g:B \\to C$ 都是单射，则 $g \\circ f$ 也是单射。',
+      },
+      grading: gradingCheck
+        ? { referenceAnswer: '4', points: 5 }
+        : {
+            type: 'proof',
+            referenceProof:
+              '设 $x_1,x_2\\in A$ 且 $(g\\circ f)(x_1)=(g\\circ f)(x_2)$。由于 $g$ 是单射，得 $f(x_1)=f(x_2)$。再由 $f$ 的单射性，得 $x_1=x_2$。因此 $g\\circ f$ 是单射。',
+            analysis:
+              '单射的判定条件是输出相同必有输入相同。把复合函数展开为 $g(f(x))$，从最外层的 $g$ 开始逆推，再对内层的 $f$ 使用同一条件。',
+          },
+    },
+    {
+      ...common,
+      id: `${fixturePrefix}-parts`,
+      title: '小问 · 手写解答',
+      type: 'multipart',
+      publicContent: {
+        type: 'multipart',
+        stem: '设 $f(x)=x^2$。请回答下面各问。',
+        parts: [
+          {
+            label: 'i',
+            type: 'short_answer',
+            points: 5,
+            prompt: '在实数集上，$f$ 是单射吗？说明理由。',
+            content: { type: 'short_answer', stem: '在实数集上是单射吗？' },
+          },
+          {
+            label: 'ii',
+            type: gradingCheck ? 'short_answer' : 'proof',
+            points: 5,
+            prompt: gradingCheck
+              ? '计算 $2+2$，只写出结果。'
+              : '限制定义域为非负实数后，证明 $f$ 是单射。',
+            content: {
+              type: gradingCheck ? 'short_answer' : 'proof',
+              stem: gradingCheck
+                ? '计算 $2+2$，只写出结果。'
+                : '限制定义域为非负实数后，证明 $f$ 是单射。',
+            },
+          },
+        ],
+      },
+      grading: {
+        type: 'multipart',
+        parts: [
+          {
+            label: 'i',
+            grading: {
+              type: 'short_answer',
+              referenceAnswer: '不是。$1$ 和 $-1$ 不同，但 $f(1)=f(-1)=1$。',
+              analysis:
+                '平方会消去符号，所以对任意 $a>0$ 都有 $f(a)=f(-a)$。这两个不同的输入均在实数定义域内，构成反例。',
+            },
+          },
+          {
+            label: 'ii',
+            grading: gradingCheck
+              ? { type: 'short_answer', referenceAnswer: '4' }
+              : {
+                  type: 'proof',
+                  referenceProof:
+                    '若 $x,y\\ge 0$ 且 $x^2=y^2$，则 $x=\\sqrt{x^2}=\\sqrt{y^2}=y$。因此 $f$ 限制在非负实数上是单射。',
+                  analysis:
+                    '关键是 $\\sqrt{x^2}=|x|$。限制定义域后，$x$ 和 $y$ 都非负，可以直接去掉绝对值符号。',
+                },
+          },
+        ],
+      },
+    },
+  ];
+  if (tablePreview) {
+    problems.push({
+      ...common,
+      id: 'word-table-signs',
+      title: 'Signs, division and remainder',
+      type: 'table',
+      publicContent: {
+        type: 'table',
+        stem: 'Evaluate each expression independently. Use Python floor division and remainder rules. Each row is worth 0.5 marks.',
+        columns: [
+          { id: 'expression', role: 'given', cellKind: 'code', header: 'Expression' },
+          { id: 'value', role: 'answer', cellKind: 'python_value', header: 'Value' },
+        ],
+        rows: ['-2 ** 2', '17 // -3', '17 % -3', '(-2) ** 2'].map((expression, index) => ({
+          id: 'abcd'[index],
+          cells: { expression },
+        })),
+      },
+      grading: {
+        type: 'table',
+        cells: ['-4', '-6', '-1', '4'].map((value, index) => ({
+          rowId: 'abcd'[index],
+          colId: 'value',
+          acceptedAnswers: [value],
+          matcher: 'python_value',
+        })),
+        analysis: [
+          '(a) Exponentiation comes first, so `-2 ** 2` means `-(2 ** 2)`, giving `-4`.',
+          '(b) Floor division rounds $17/(-3)$ down to $-6$.',
+          '(c) The remainder is $17-(-3)(-6)=-1$. It has the same sign as the divisor.',
+          '(d) Parentheses make $-2$ the base, so $(-2)^2=4$.',
+        ].join('\n'),
+      },
+    });
+  }
+  return [...problems, ...buildAdditionalPreviewProblems(common, fixturePrefix)];
 }

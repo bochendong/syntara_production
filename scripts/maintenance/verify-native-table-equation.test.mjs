@@ -4,7 +4,7 @@ import test from 'node:test';
 import { createJiti } from 'jiti';
 
 const jiti = createJiti(import.meta.url);
-const { tableEquationRange, tableEquationValue, isTableEquation } = jiti(
+const { tableEquationValue, isTableEquation } = jiti(
   '../../apps/native/src/components/problem-bank/table-equation.ts',
 );
 const { gradeNativeTable } = jiti('../../apps/native/src/data/table-grading.ts');
@@ -24,13 +24,10 @@ test('table equations preserve Python literal spelling and unevaluated LaTeX', (
   }
 });
 
-test('reopen math and numbers, keep the selection or caret for ordinary answers', () => {
+test('identify inline formula sources without treating Python strings or output as math', () => {
   const latex = '\\frac{1}{2}';
   assert.equal(isTableEquation(latex), true);
-  assert.deepEqual(tableEquationRange(latex, 0, 0), { start: 0, end: latex.length });
-  assert.deepEqual(tableEquationRange('-4.0', 3, 3), { start: 0, end: 4 });
-  assert.deepEqual(tableEquationRange('x^2 + y', 0, 3), { start: 0, end: 3 });
-  assert.deepEqual(tableEquationRange('a = ', 4, 4), { start: 4, end: 4 });
+  assert.equal(isTableEquation('x^2 + y'), true);
   assert.equal(isTableEquation("'a^b'"), false);
   assert.equal(isTableEquation('1\n2'), false);
 });

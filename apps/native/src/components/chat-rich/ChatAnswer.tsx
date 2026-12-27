@@ -173,8 +173,8 @@ function InkAnswer({ question, report }: AnswerProps) {
       <div className="ca-paper">
         <canvas
           ref={canvas}
-          width={1440}
-          height={900}
+          width={INK_WIDTH}
+          height={INK_HEIGHT}
           aria-label="手写答题区"
           className={erasing ? 'is-erasing' : undefined}
           onPointerDown={begin}

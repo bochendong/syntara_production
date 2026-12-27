@@ -2,6 +2,7 @@ import { Activity, useEffect, useEffectEvent, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, NotebookPen, Plus, Save, Trash2 } from 'lucide-react';
 import {
   createHandwritingDraft,
+  notebookPageHeight,
   removeHandwritingPage,
   setInkPaper,
   type HandwritingDraft,
@@ -118,6 +119,7 @@ export default function InkEditor({
   const note = draft;
   const index = note.pages.findIndex((page) => page.imageId === note.activePageId);
   const page = note.pages[index];
+  const pageHeight = notebookPageHeight(page);
   const theirs = live.source?.document;
   const theirIndex = theirs
     ? theirs.pages.findIndex((item) => item.imageId === theirs.activePageId)
@@ -212,7 +214,7 @@ export default function InkEditor({
     const fail = () => setError('导出失败，请重试。');
     try {
       const canvas = document.createElement('canvas');
-      if (!renderHandwritingPage(canvas, page)) return setError('当前页没有笔迹。');
+      if (!renderHandwritingPage(canvas, page, pageHeight)) return setError('当前页没有笔迹。');
       canvas.toBlob((blob) => {
         if (!blob) return fail();
         const link = document.createElement('a');
@@ -307,6 +309,7 @@ export default function InkEditor({
           key={revision}
           historyKey={key}
           label="笔记画布"
+          pageHeight={pageHeight}
           page={page}
           disabled={saving}
           writing={writing}

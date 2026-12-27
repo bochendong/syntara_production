@@ -1,7 +1,13 @@
 import { INK_HEIGHT, INK_WIDTH } from '../data/handwriting-draft';
 
 /** `top` and `bottom` keep room for a floating toolbar, so no line of the page is stuck under it. */
-export type InkViewportSize = { width: number; height: number; top?: number; bottom?: number };
+export type InkViewportSize = {
+  width: number;
+  height: number;
+  pageHeight?: number;
+  top?: number;
+  bottom?: number;
+};
 export type InkView = { zoom: number; x: number; y: number };
 export type InkViewPoint = { x: number; y: number };
 export const MIN_INK_ZOOM = 0.5;
@@ -10,7 +16,7 @@ const EDGE = 8;
 
 export function inkPaperSize(size: InkViewportSize, zoom: number) {
   const width = Math.max(1, size.width - EDGE * 2) * zoom;
-  return { width, height: (width * INK_HEIGHT) / INK_WIDTH };
+  return { width, height: (width * (size.pageHeight ?? INK_HEIGHT)) / INK_WIDTH };
 }
 
 export function clampInkView(view: InkView, size: InkViewportSize): InkView {

@@ -234,7 +234,7 @@ export const notebookProblemPublicFillBlankSchema = notebookProblemPublicBaseSch
   type: z.literal('fill_blank'),
   taskKind: notebookProblemTaskKindSchema.optional(),
   responseKind: z.literal('fill_blank').optional(),
-  /// Figure blanks are numbered in the source image; inputs follow blanks array order.
+  /// Figure blanks without placement metadata follow source-image numbering.
   blankLayout: z.enum(['inline', 'figure', 'fields']).optional(),
   stemTemplate: z.string().trim().min(1).max(12000),
   blanks: z
@@ -243,6 +243,15 @@ export const notebookProblemPublicFillBlankSchema = notebookProblemPublicBaseSch
         id: z.string().trim().min(1).max(64),
         placeholder: z.string().trim().min(1).max(120).optional(),
         answerKind: z.enum(['text', 'number', 'math_expression', 'code_token']).optional(),
+        /// Coordinates are fractions of the original image, independent of paper zoom.
+        figurePosition: z
+          .object({
+            imageId: z.string().trim().min(1).max(120),
+            centerX: z.number().min(0).max(1),
+            centerY: z.number().min(0).max(1),
+            width: z.number().positive().max(1),
+          })
+          .optional(),
       }),
     )
     .min(1)

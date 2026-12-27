@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { assembleCodeFromSlots, extractSlotValues, type CodeSlotTemplate } from './code-slots';
+import { assembleCodeFromSlots, restoreSlotDraft, type CodeSlotTemplate } from './code-slots';
 
 /** Keep unfinished whitespace in the editor while emitting normalized executable code. */
 export function useCodeSlotDraft(
   template: CodeSlotTemplate,
   value: string,
-  onChange: (code: string) => void,
+  onChange: (code: string, values: Record<string, string>) => void,
+  saved?: Record<string, string>,
 ) {
   const templateKey = JSON.stringify([template.template, template.slots, template.initialValues]);
-  const readValues = () =>
-    extractSlotValues(template.template, template.slots, value) ?? template.initialValues;
+  const readValues = () => restoreSlotDraft(template, value, saved);
   const [draft, setDraft] = useState(() => ({
     templateKey,
     code: value,
@@ -27,7 +27,7 @@ export function useCodeSlotDraft(
     const values = { ...current.values, [id]: next };
     const code = assembleCodeFromSlots(template.template, template.slots, values);
     setDraft({ templateKey, code, values });
-    onChange(code);
+    onChange(code, values);
   };
   return { values: current.values, update };
 }

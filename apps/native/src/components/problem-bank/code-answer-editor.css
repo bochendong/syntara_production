@@ -37,6 +37,13 @@
   caret-color: #0284c7;
 }
 
+:is(.word-response-body, .native-problem-practice .native-problem-practice-pane-body)
+  .code-answer-editor
+  .code-answer-input {
+  display: block;
+  overflow: auto hidden;
+}
+
 .code-answer-editor .code-answer-highlight > code {
   display: block;
   margin: 0;

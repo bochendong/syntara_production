@@ -43,7 +43,7 @@ import { MemoryView } from './MemoryView';
 import { studentFolder, type HandoutFolder, type CourseFolder } from '../lib/course-files';
 import { CourseFiles, type CourseFilesProps } from './CourseFiles';
 import { WorkspaceFrame, type Source } from './WorkspaceFrame';
-import { ProblemPracticePage, type ProblemPracticePageProps } from './ProblemPracticePage';
+import { ProblemPracticePage, type ProblemPracticePageProps } from './PracticePage';
 import './course-preview.css';
 
 const StudentFiles = lazy(() =>

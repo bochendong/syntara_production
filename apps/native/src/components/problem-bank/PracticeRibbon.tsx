@@ -8,9 +8,10 @@ import {
   FileText,
   FolderOpen,
   History,
-  PencilLine,
+  Keyboard,
 } from 'lucide-react';
 import type { ProblemContentLanguage } from '../../lib/problem-language';
+import { RibbonExtension, type ExtraRibbonTab } from '../word-editor/ribbon-extension';
 import '../word-editor.css';
 import './practice-ribbon.css';
 
@@ -19,22 +20,29 @@ type Props = {
   total: number;
   passed: number;
   title?: string;
+  handout?: boolean;
   locked: boolean;
   back: () => void;
   move: (delta: -1 | 1) => void;
   answerTools: ReactNode;
   submit: ReactNode;
+  photo?: ReactNode;
+  responseTools?: ReactNode;
+  questionTools?: ReactNode;
+  inlineBlanks?: boolean;
+  handwriting?: { headerId: string; exit: () => void };
   agent: ReactNode;
   points: ReactNode;
   classroom: ReactNode;
   download: ReactNode;
   history: boolean;
+  reviewTools?: ReactNode;
   toggleHistory: () => void;
   language?: ProblemContentLanguage;
   changeLanguage: (language: ProblemContentLanguage) => void;
   languageBusy: boolean;
   paper: boolean;
-  word?: boolean;
+  children?: ReactNode;
   setPaper: (paper: boolean) => void;
   renderSheet: (done: () => void) => ReactNode;
 };
@@ -44,46 +52,66 @@ export function PracticeRibbon({
   total,
   passed,
   title,
+  handout,
   locked,
   back,
   move,
   answerTools,
   submit,
+  photo,
+  responseTools,
+  questionTools,
+  inlineBlanks,
+  handwriting,
   agent,
   points,
   classroom,
   download,
   history,
+  reviewTools,
   toggleHistory,
   language,
   changeLanguage,
   languageBusy,
   paper,
-  word = false,
+  children,
   setPaper,
   renderSheet,
 }: Props) {
-  const [selected, select] = useState('开始');
-  // Leave room for Word's own tools until the student opens an exam command.
-  const [folded, collapse] = useState<boolean>();
-  const collapsed = folded ?? word;
-  const sheet = useRef<HTMLDivElement>(null);
+  const [selected, select] = useState(handwriting ? '手写' : '试题');
+  const header = useRef<HTMLElement>(null);
+  const [collapsed, collapse] = useState(false);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const word = !!children;
+  const destination = handout ? '讲义' : '题库';
+  const ink = !!handwriting && !word;
+  useLayoutEffect(() => {
+    if (!ink) return;
+    const root = header.current?.closest('.native-problem-practice');
+    if (!root) return;
+    function followInk(event: Event) {
+      if (!(event.target instanceof Element)) return;
+      if (event.target.closest('.ink-panel')) select('手写');
+      else if (event.target.closest('.pp-statement-handwriting, .ut-paper-heading')) select('试题');
+    }
+    root.addEventListener('pointerdown', followInk, true);
+    root.addEventListener('focusin', followInk, true);
+    return () => {
+      root.removeEventListener('pointerdown', followInk, true);
+      root.removeEventListener('focusin', followInk, true);
+    };
+  }, [ink]);
   const [home, setHome] = useState<HTMLButtonElement | null>(null);
   const tabs = [
-    '开始',
+    '试题',
+    ...(ink ? ['手写'] : []),
     ...(download ? ['文件'] : []),
     '答题卡',
-    '视图',
     ...(classroom ? ['课堂'] : []),
   ];
-  const active = tabs.includes(selected) ? selected : '开始';
-  useLayoutEffect(() => {
-    if (active !== '答题卡' || collapsed) return;
-    sheet.current?.querySelector('[aria-current="true"]')?.scrollIntoView({
-      block: 'nearest',
-      inline: 'nearest',
-    });
-  }, [position, active, collapsed]);
+  const active = tabs.includes(selected) ? selected : '试题';
+  const extra: ExtraRibbonTab[] = ['试题', '答题卡'];
+  if (classroom) extra.push('课堂');
 
   const languages = language && (
     <div className="wr-commands pr-languages" role="group" aria-label="题目语言">
@@ -101,40 +129,37 @@ export function PracticeRibbon({
       ))}
     </div>
   );
-  return (
-    <header className="word-ribbon practice-ribbon" data-collapsed={collapsed || undefined}>
-      <div className="wr-header">
-        <div className="pr-start">
+  const layout = !handout && (
+    <div className="wr-commands" role="group" aria-label="题目布局">
+      <button type="button" aria-pressed={paper} onClick={() => setPaper(true)}>
+        <FileText />
+        试卷
+      </button>
+      <button type="button" aria-pressed={!paper} onClick={() => setPaper(false)}>
+        <Columns2 />
+        分栏
+      </button>
+    </div>
+  );
+  const question = (pageTools?: ReactNode) => (
+    <>
+      <div className="pr-question-commands">
+        <div className="wr-commands" role="group" aria-label="题目操作">
+          {answerTools}
           <button
             type="button"
-            className="pr-bank"
+            className="pp-history-button"
+            aria-pressed={history}
+            title={history ? '收起作答记录' : '查看作答记录'}
+            onClick={toggleHistory}
             disabled={locked}
-            onClick={back}
-            aria-label="返回题库"
-            title="返回题库"
           >
-            <FolderOpen size={17} aria-hidden="true" />
-            <span>题库</span>
+            <History />
+            记录
           </button>
-          <div className="wr-tabs" role="group" aria-label="做题功能区">
-            {tabs.map((name) => (
-              <button
-                key={name}
-                ref={name === '开始' ? setHome : undefined}
-                type="button"
-                aria-pressed={active === name}
-                aria-expanded={active === name && !collapsed}
-                onClick={() => {
-                  select(name);
-                  collapse(false);
-                }}
-              >
-                {word && name === '开始' ? '试题' : name}
-              </button>
-            ))}
-          </div>
+          {submit}
         </div>
-        <nav className="pr-navigation" aria-label="题目导航">
+        <nav className="wr-commands pr-navigation" aria-label="题目导航">
           <button
             type="button"
             aria-label="上一题"
@@ -142,9 +167,109 @@ export function PracticeRibbon({
             disabled={locked || position <= 1}
             onClick={() => move(-1)}
           >
-            <ChevronLeft size={17} aria-hidden="true" />
-            <span>上一题</span>
+            <ChevronLeft aria-hidden="true" />
+            上一题
           </button>
+          <button
+            type="button"
+            aria-label="下一题"
+            title="下一题"
+            disabled={locked || position >= total}
+            onClick={() => move(1)}
+          >
+            <ChevronRight aria-hidden="true" />
+            下一题
+          </button>
+        </nav>
+        {pageTools}
+        {questionTools && <div className="wr-commands">{questionTools}</div>}
+        {languages}
+        {!word && layout}
+      </div>
+      {agent && <div className="wr-commands">{agent}</div>}
+    </>
+  );
+  const fold = (expanded: boolean, toggle: () => void) => (
+    <button
+      type="button"
+      className="pr-fold"
+      aria-label={!expanded ? '展开功能区' : '收起功能区'}
+      aria-expanded={expanded}
+      onClick={toggle}
+    >
+      {!expanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+    </button>
+  );
+  function tools(tab: string, done: () => void, pageTools?: ReactNode) {
+    switch (tab) {
+      case '试题':
+        return reviewTools ? (
+          <>
+            {reviewTools}
+            {pageTools}
+          </>
+        ) : (
+          question(pageTools)
+        );
+      case '文件':
+        return <div className="wr-commands">{download}</div>;
+      case '答题卡':
+        return (
+          <Sheet
+            position={position}
+            total={total}
+            passed={passed}
+            renderSheet={renderSheet}
+            done={done}
+          />
+        );
+      case '课堂':
+        return classroom;
+    }
+  }
+  return (
+    <>
+      <header
+        ref={header}
+        className="word-ribbon practice-ribbon"
+        data-word={word || undefined}
+        data-collapsed={(!word && collapsed) || undefined}
+      >
+        <div className="wr-header">
+          <div className="pr-start">
+            <button
+              type="button"
+              className="pr-bank"
+              disabled={locked}
+              onClick={back}
+              aria-label={'返回' + destination}
+              title={'返回' + destination}
+            >
+              <FolderOpen size={17} aria-hidden="true" />
+              <span>{destination}</span>
+            </button>
+            {word ? (
+              <div className="pr-word-host" ref={setHost} />
+            ) : (
+              <div className="wr-tabs" role="group" aria-label="做题功能区">
+                {tabs.map((name) => (
+                  <button
+                    key={name}
+                    ref={name === '试题' ? setHome : undefined}
+                    type="button"
+                    aria-pressed={active === name}
+                    aria-expanded={active === name && !collapsed}
+                    onClick={() => {
+                      select(name);
+                      collapse(false);
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <span className="pr-position" role="status" aria-atomic="true">
             <span aria-hidden="true">
               {position} / {total}
@@ -153,81 +278,97 @@ export function PracticeRibbon({
               第 {position} 题，共 {total} 题
             </span>
           </span>
-          <button
-            type="button"
-            aria-label="下一题"
-            title="下一题"
-            disabled={locked || position >= total}
-            onClick={() => move(1)}
-          >
-            <span>下一题</span>
-            <ChevronRight size={17} aria-hidden="true" />
-          </button>
-        </nav>
-        <div className="word-actions">
-          {title && (
-            <small className="pr-title" title={title}>
-              {title}
-            </small>
-          )}
-          {points}
-          {submit}
-          <button
-            type="button"
-            aria-label={collapsed ? '展开功能区' : '收起功能区'}
-            aria-expanded={!collapsed}
-            onClick={() => collapse(!collapsed)}
-          >
-            {collapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
-          </button>
+          <div className="word-actions">
+            {title && (
+              <small className="pr-title" title={title}>
+                {title}
+              </small>
+            )}
+            {points}
+            {photo}
+            {!word && fold(!collapsed, () => collapse(!collapsed))}
+          </div>
         </div>
-      </div>
-      <div className="wr-strip" data-tab={active === '开始' ? '作答' : active}>
-        {active === '开始' && (
-          <>
-            <div className="wr-commands" role="group" aria-label="题目操作">
-              {answerTools}
-              <button type="button" onClick={toggleHistory} disabled={locked}>
-                {history ? <PencilLine /> : <History />}
-                {history ? '返回作答' : '记录'}
-              </button>
-            </div>
-            {agent && <div className="wr-commands">{agent}</div>}
-            {languages}
-          </>
-        )}
-        {active === '文件' && <div className="wr-commands">{download}</div>}
-        {active === '答题卡' && (
-          <>
-            <div className="pr-sheet" ref={sheet}>
-              {renderSheet(() => {
-                select('开始');
-                collapse(undefined);
+        {((!word && !collapsed) || handwriting) && (
+          <div
+            className="wr-strip"
+            data-tab={active}
+            role="group"
+            aria-label={active + '工具'}
+            style={word ? { display: 'none' } : undefined}
+          >
+            {/* Keep the handwritten page selector mounted as its editor owns the portal. */}
+            {handwriting && (
+              <div className="pr-ink" hidden={active !== '手写'}>
+                <div className="wr-commands">
+                  <button
+                    type="button"
+                    onClick={handwriting.exit}
+                    disabled={locked}
+                    title="保留手写草稿，返回键盘作答"
+                  >
+                    <Keyboard />
+                    退出手写
+                  </button>
+                </div>
+                <div id={handwriting.headerId} className="pp-handwriting-page-slot" />
+              </div>
+            )}
+            {!word &&
+              !collapsed &&
+              tools(active, () => {
+                select('试题');
                 home?.focus({ preventScroll: true });
               })}
-            </div>
-            <small className="pr-passed">
-              {passed} / {total} 通过
-            </small>
-          </>
+          </div>
         )}
-        {active === '视图' && (
-          <>
-            <div className="wr-commands" role="group" aria-label="题目布局">
-              <button type="button" aria-pressed={paper} onClick={() => setPaper(true)}>
-                <FileText />
-                试卷
-              </button>
-              <button type="button" aria-pressed={!paper} onClick={() => setPaper(false)}>
-                <Columns2 />
-                分栏
-              </button>
-            </div>
-            {languages}
-          </>
-        )}
-        {active === '课堂' && classroom}
+      </header>
+      {word && (
+        <RibbonExtension.Provider
+          value={{
+            headerHost: host,
+            tabs: reviewTools ? ['试题'] : extra,
+            tools,
+            file: !reviewTools && download,
+            layout: !reviewTools && layout,
+            fold,
+            inlineBlanks,
+            responseHome: responseTools && (
+              <div className="wr-commands" role="group" aria-label="作答操作">
+                {responseTools}
+              </div>
+            ),
+          }}
+        >
+          {children}
+        </RibbonExtension.Provider>
+      )}
+    </>
+  );
+}
+
+function Sheet({
+  position,
+  total,
+  passed,
+  renderSheet,
+  done,
+}: Pick<Props, 'position' | 'total' | 'passed' | 'renderSheet'> & { done: () => void }) {
+  const sheet = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    sheet.current?.querySelector('[aria-current="true"]')?.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+    });
+  }, [position]);
+  return (
+    <>
+      <div className="pr-sheet" ref={sheet}>
+        {renderSheet(done)}
       </div>
-    </header>
+      <small className="pr-passed">
+        {passed} / {total} 通过
+      </small>
+    </>
   );
 }

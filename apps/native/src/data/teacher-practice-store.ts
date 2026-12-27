@@ -19,10 +19,20 @@ type TeacherPracticeStore = Pick<
 export function createTeacherPracticeStore(
   problems: LocalProblem[],
   onSubmission?: (progress: LocalProblemProgress) => void,
+  history?: {
+    read: (problem: LocalProblem) => Pick<LocalProblemDocument, 'attempts' | 'progress'>;
+    write: (document: LocalProblemDocument) => void;
+  },
 ): TeacherPracticeStore {
   const documents = new Map<string, LocalProblemDocument>(
     problems.map((problem) => [problem.id, { problem, attempts: [], progress: null }]),
   );
+  function current(id: string) {
+    const document = documents.get(id);
+    return document && history
+      ? { problem: document.problem, ...history.read(document.problem) }
+      : document;
+  }
   return {
     addProblems(problems) {
       for (const problem of problems) {
@@ -31,13 +41,13 @@ export function createTeacherPracticeStore(
       }
     },
     listProblemProgress() {
-      return [...documents.values()].flatMap(({ progress }) => (progress ? [progress] : []));
+      return [...documents.keys()].flatMap((id) => current(id)?.progress ?? []);
     },
     async loadProblemDocument(id) {
-      return structuredClone(documents.get(id) ?? null);
+      return structuredClone(current(id) ?? null);
     },
     async saveProblemAttempt(input) {
-      const previous = documents.get(input.problemId);
+      const previous = current(input.problemId);
       if (!previous) throw new Error('试做题目不存在。');
       const at = Date.now();
       const attempt: LocalProblemAttempt = {
@@ -68,19 +78,22 @@ export function createTeacherPracticeStore(
         attempts: [attempt, ...previous.attempts],
         progress,
       };
-      documents.set(input.problemId, document);
+      if (history) history.write(document);
+      else documents.set(input.problemId, document);
       onSubmission?.(progress);
       return structuredClone({ attempt, progress, document });
     },
     async importArchive(archive) {
       // Learning snapshots stay here; no student memories or course data are imported.
       for (const attempt of archive.problemAttempts) {
-        const document = documents.get(attempt.problemId);
+        const document = current(attempt.problemId);
         if (!document) throw new Error('试做题目不存在。');
-        documents.set(attempt.problemId, {
+        const next = {
           ...document,
           attempts: [structuredClone(attempt), ...document.attempts],
-        });
+        };
+        if (history) history.write(next);
+        else documents.set(attempt.problemId, next);
       }
       return { ...summarizeArchive(archive), studyMemories: 0 };
     },

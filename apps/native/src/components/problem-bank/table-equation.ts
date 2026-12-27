@@ -11,11 +11,3 @@ export function tableEquationValue(source: string) {
 export function isTableEquation(value: string) {
   return value.length <= 1000 && !/[\n'"]/.test(value) && /\\[a-zA-Z]+|\^|_\{/.test(value);
 }
-
-export function tableEquationRange(value: string, start: number, end: number) {
-  // Reopen a whole formula, otherwise insert at the caret or edit the selection.
-  if (start === end && (scalar.test(value) || isTableEquation(value))) {
-    return { start: 0, end: value.length };
-  }
-  return { start, end };
-}

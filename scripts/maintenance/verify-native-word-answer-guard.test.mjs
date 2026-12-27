@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { currentTable } from '../../apps/native/src/components/word-table.ts';
 import { selectionLocked } from '../../apps/native/src/components/word-context.ts';
 import { applyWordStyle, paragraphStyles } from '../../apps/native/src/components/word-styles.ts';
 import {
+  AnswerTableBlocks,
   answerRange,
   atAnswerStart,
   mutatingKey,
@@ -102,4 +104,98 @@ test('a delayed style lookup cannot format a question selected while it was load
     applyWordStyle(instance, style, 'Arial', () => locked),
     /题面只读/,
   );
+});
+
+const table = {
+  rows: [{}, {}],
+  columns: [{ role: 'given' }, { role: 'answer' }, { role: 'given' }, { role: 'answer' }],
+};
+const cell = (nodeId, rowIndex, columnIndex, options) => ({
+  nodeId,
+  text: nodeId,
+  tableContext: { tableOrdinal: 0, rowIndex, columnIndex, rowspan: 1, colspan: 1, ...options },
+});
+const gridBlocks = [
+  ...paragraphs,
+  cell('header', 0, 2),
+  cell('rowLabel', 1, 0),
+  cell('given', 1, 1),
+  cell('a', 1, 2),
+  cell('continuation', 1, 2),
+  cell('givenBetweenAnswers', 1, 3),
+  cell('b', 1, 4),
+  cell('c', 2, 2),
+  cell('d', 2, 4),
+  cell('nested', 1, 2, { parentTableOrdinal: 0 }),
+  cell('extraTable', 1, 2, { tableOrdinal: 1 }),
+  cell('extraRow', 3, 2),
+  cell('merged', 1, 2, { colspan: 2 }),
+];
+
+test('a Word table restricts editing to known paragraphs in a single answer cell', () => {
+  const grid = new AnswerTableBlocks();
+  assert.equal(selectionLocked(select(point('a')), grid), true);
+  grid.update(gridBlocks, table);
+  for (const id of [
+    'header',
+    'course',
+    'question',
+    'label',
+    'rowLabel',
+    'given',
+    'givenBetweenAnswers',
+    'nested',
+    'extraTable',
+    'extraRow',
+    'merged',
+    'unknown',
+  ]) {
+    assert.equal(selectionLocked(select(point(id)), grid), true, id);
+  }
+  for (const id of ['a', 'b', 'c', 'd', 'continuation']) {
+    assert.equal(selectionLocked(select(point(id)), grid), false, id);
+  }
+  assert.equal(selectionLocked(select(point('a'), point('continuation')), grid), false);
+  assert.equal(selectionLocked(select(point('b'), point('a')), grid), true);
+  assert.equal(selectionLocked(select(point('a'), point('c')), grid), true);
+  assert.equal(selectionLocked(select(point('b')), grid, select(point('b'))), true);
+  assert.equal(selectionLocked(null, grid, select(point('b'))), true);
+  assert.equal(
+    currentTable(
+      {
+        inTable: true,
+        tableNodeId: 'exam-table',
+        cellNodeId: 'cell-a',
+        rowIndex: 1,
+        columnIndex: 2,
+      },
+      grid,
+    ),
+    undefined,
+  );
+});
+
+test('Word table focus and Tab stay in answer cells and select-all is local to one cell', () => {
+  const grid = new AnswerTableBlocks();
+  grid.update(gridBlocks, table);
+  assert.deepEqual(grid.range(), select(point('a')));
+  assert.deepEqual(
+    grid.range('continuation', 'all'),
+    select(point('a'), point('continuation', 12)),
+  );
+  assert.equal(grid.range('given', 'all'), undefined);
+  assert.equal(grid.firstBlock('continuation'), 'a');
+  for (const [from, to] of [
+    ['continuation', 'b'],
+    ['b', 'c'],
+    ['c', 'd'],
+    ['d', 'a'],
+  ]) {
+    assert.deepEqual(grid.range(from, 'next'), select(point(to)));
+    assert.deepEqual(grid.range(to, 'previous'), select(point(grid.firstBlock(from))));
+  }
+  grid.update([paragraphs[0], cell('afterUndo', 1, 2)], table);
+  assert.equal(selectionLocked(select(point('a')), grid), true);
+  assert.equal(selectionLocked(select(point('afterUndo')), grid), false);
+  assert.deepEqual(grid.range(), select(point('afterUndo')));
 });

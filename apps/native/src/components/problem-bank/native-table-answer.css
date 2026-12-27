@@ -3,7 +3,6 @@
   color: #1e293b;
 }
 .native-table-scroll {
-  container: answer-table / inline-size;
   overflow-x: auto;
   border: 1px solid #e8edf3;
   border-radius: 16px;
@@ -68,17 +67,6 @@
 }
 .native-table-answer .native-table-given[data-kind='code'] {
   min-width: 220px;
-}
-@container answer-table (max-width: 465px) {
-  .native-table-answer table:has(.table-equation-field) :is(thead th, tbody td, tbody th) {
-    padding-inline: 6px;
-  }
-  .native-table-answer table:has(.table-equation-field) .native-table-given[data-kind='code'] {
-    min-width: 96px;
-  }
-  .native-table-answer .native-table-input-wrap:has(.table-equation-field) {
-    min-width: 110px;
-  }
 }
 .native-table-answer .native-table-given[data-kind='text'] pre {
   font-family: inherit;
@@ -192,6 +180,100 @@
 }
 .native-table-answer .native-table-run-output {
   margin-top: 12px;
+}
+
+/* Tables with select menus keep their native controls on the Word page.
+   Fit the paper's text area, independently of viewport width and zoom. */
+.native-table-caption {
+  display: none;
+}
+.word-response .native-table-scroll {
+  border: 1px solid #aab3c0;
+  border-radius: 0;
+}
+.word-response .native-table-answer table {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.word-response .native-table-answer :is(.native-table-input-wrap, .native-table-given[data-kind]) {
+  min-width: 0;
+}
+.word-response .native-table-answer .practice-answer-select {
+  width: 100%;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.word-response .native-table-answer :is(textarea, .practice-answer-select) {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 5px;
+}
+.word-response .native-table-answer textarea[data-kind='output'] {
+  min-height: 90px;
+  padding-bottom: 28px;
+}
+.word-response .native-table-answer[data-wide] :is(table, tbody) {
+  display: block;
+}
+.word-response .native-table-answer[data-wide] thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.word-response .native-table-answer[data-wide] tbody tr {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  padding-left: 40px;
+}
+.word-response .native-table-answer[data-wide] tbody tr + tr {
+  border-top: 1px solid #aab3c0;
+}
+.word-response .native-table-answer[data-wide] tbody .native-table-index {
+  position: absolute;
+  inset: 0 auto 0 0;
+  box-sizing: border-box;
+  padding: 6px;
+  border-right: 1px solid #d5dae1;
+  background: #eff1f4;
+}
+.word-response .native-table-answer[data-wide] tbody td {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 5px 10px;
+  border-bottom: 0;
+}
+.word-response .native-table-answer[data-wide] .native-table-caption {
+  display: block;
+  color: #48596b;
+  font:
+    500 13px/1.4 system-ui,
+    sans-serif;
+}
+.word-response .native-table-answer[data-wide] .native-table-given {
+  display: grid;
+  flex: 0 0 100%;
+  grid-template-columns: 32% minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  background: #f5f6f8;
+}
+.word-response .native-table-answer[data-wide] .native-table-given pre {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.word-response .native-table-answer[data-wide] .native-table-answer-cell {
+  display: flex;
+  flex: 1 1 210px;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 8px;
+}
+.word-response .native-table-answer-cell .native-table-caption {
+  flex: 1;
 }
 @media (hover: none) {
   .native-table-quick-answers {

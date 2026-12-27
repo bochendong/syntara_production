@@ -1,14 +1,22 @@
-import { PythonTools, PythonCell } from './WordPython';
+import { PythonTools, PythonCell, QuestionCode } from './WordPython';
 import WordRibbonStrip from './WordRibbonStrip';
 import type { WordCell } from '../../../../lib/teaching-activity';
 import { useWordPython, type Notebook } from './useWordPython';
-import { isFill, fieldPattern } from '../../../../lib/word-question';
-import ChoiceAnswer, { type Grade } from './ChoiceAnswer';
+import {
+  gradeHandout,
+  handoutProblems,
+  lessonExercises,
+  type LessonGrade,
+  type LessonRow,
+} from '../data/handout-exam';
+import { createHandoutStore } from '../data/handout-practice-store';
+import { createExamDrafts } from './problem-bank/use-exam-word';
 import { choiceRanges, paragraphKey } from '../data/choice-rows';
 import { WordPending } from './WordOpening';
 import { ensureWordFonts } from '../data/word-fonts';
 import {
   MessageSquareQuote,
+  PenLine,
   FileText,
   File as PageIcon,
   PanelLeft,
@@ -16,6 +24,9 @@ import {
   Minimize,
 } from 'lucide-react';
 import {
+  lazy,
+  Suspense,
+  useMemo,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -29,9 +40,8 @@ import { bindWordZoom } from './word-zoom';
 import { useNotePages } from './NotePages';
 import { paperSheets, type NotePage, type Pen } from '../data/paper-ink';
 import { readerBreaks } from '../data/handout-layout';
-import { questionFragments } from '../data/question-frames';
 import { openWord, child } from '../data/handout-template';
-import { paragraphs, type Lesson } from '../data/teaching-paper';
+import { paragraphs, paragraphText, type Lesson } from '../data/teaching-paper';
 import { InkRegion } from './InkRegion';
 import { PaperInk, usePaperInk } from './PaperInk';
 import './word-lesson.css';
@@ -41,41 +51,50 @@ import katexStyles from 'katex/dist/katex.min.css?inline';
 import formulaStyles from './lesson-math.css?inline';
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-// A placeholder may span several Word runs (e.g. after formatting a digit).
-// Keep all surrounding inline content and the original table DOM intact.
-function mountFields(row: HTMLElement) {
-  const hosts: { id: string; el: HTMLElement }[] = [];
-  for (const p of row.matches('p') ? [row] : row.querySelectorAll('p')) {
-    const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
-    const runs: { node: Text; start: number; end: number }[] = [];
-    let text = '';
-    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
-      if (node.parentElement?.closest('.katex, math')) continue;
-      const start = text.length;
-      text += node.textContent;
-      if (text.length > start) runs.push({ node: node as Text, start, end: text.length });
-    }
-    for (const m of [...text.matchAll(fieldPattern)].reverse()) {
-      const end = m.index + m[0].length;
-      const first = runs.find((r) => r.end > m.index)!;
-      const last = runs.find((r) => r.end >= end)!;
-      const range = document.createRange();
-      range.setStart(first.node, m.index - first.start);
-      range.setEnd(last.node, end - last.start);
-      range.deleteContents();
-      const el = document.createElement('span');
-      el.className = 'wf-slot';
-      range.insertNode(el);
-      hosts.push({ id: m[1], el });
+const Practice = lazy(async () => ({
+  default: (await import('./ProblemPracticePage')).ProblemPracticePage,
+}));
+
+function exerciseText(node: Element): string {
+  if (node.localName !== 'tbl') {
+    try {
+      return paragraphText(node).trim();
+    } catch {
+      return Array.from(node.getElementsByTagNameNS('*', 't'), (t) => t.textContent)
+        .join('')
+        .trim();
     }
   }
-  return hosts;
+  const rows = Array.from(node.children)
+    .filter((row) => row.localName === 'tr')
+    .map((row) =>
+      Array.from(row.children)
+        .filter((cell) => cell.localName === 'tc')
+        .map((cell) =>
+          Array.from(cell.children, exerciseText)
+            .filter(Boolean)
+            .join(' ')
+            .replace(/\n/g, ' ')
+            .replace(/\|/g, '\\|'),
+        ),
+    );
+  const width = Math.max(0, ...rows.map((row) => row.length));
+  if (!width) return '';
+  rows.splice(1, 0, Array<string>(width).fill('---'));
+  return rows
+    .map((row) => '| ' + Array.from({ length: width }, (_, i) => row[i] ?? '').join(' | ') + ' |')
+    .join('\n');
 }
 
-async function renderPaper(lesson: Lesson) {
+async function renderPaper(lesson: Lesson, course = '') {
   await ensureWordFonts();
   const paper = await openWord(lesson.file);
-  const nodes = paragraphs(paper);
+  // Word may close a bookmark between two paragraphs. docx-preview emits
+  // no layout row for these markers.
+  const nodes = paragraphs(paper).filter(
+    (node) => !['bookmarkStart', 'bookmarkEnd'].includes(node.localName),
+  );
+  const source: LessonRow[] = [];
 
   const content = document.createElement('div');
   await renderAsync(await lesson.file.arrayBuffer(), content, document.createElement('div'), {
@@ -204,55 +223,33 @@ async function renderPaper(lesson: Lesson) {
         cells.forEach((cell, j) => typesetParagraph(cell, rendered[j]));
     }
     const id = paragraphKey(p);
-    blocks.push({ row, page, keep, index: i, id, code: cellsById.get(id) });
+    const code = cellsById.get(id);
+    blocks.push({ row, page, keep, index: i, id, code });
+    const pictures = Array.from(row.querySelectorAll('img'), (img) => img.src);
+    source.push({
+      id,
+      code,
+      pictures,
+      picture: !!pictures.length,
+      text: exerciseText(p),
+      style: child(pr, 'pStyle')?.getAttributeNS(w, 'val') ?? '',
+      list: !!child(pr, 'numPr'),
+      table: p.localName === 'tbl',
+    });
   }
-  const covered = new Set<number>();
-  const groups = new Map(
-    ranges.map(({ q, start, optionStarts, end }, i) => {
-      for (let j = start + 1; j < end; j++) covered.add(j);
-      const stem = blocks.slice(start, optionStarts[0] ?? end).map((b) => ({
-        ...b,
-        hosts: isFill(q) && !codes.has(b.id) ? mountFields(b.row) : [],
-      }));
-      if (isFill(q)) {
-        const ids = stem.flatMap((b) => b.hosts.map((h) => h.id));
-        if (ids.length !== q.fields.length || q.fields.some((f) => !ids.includes(f.id)))
-          throw Error('空位无法定位。');
-      }
-      return [
-        q.stem,
-        {
-          q,
-          index: i + 1,
-          stem,
-          options: optionStarts.map((at, j) => {
-            const parts = blocks.slice(at, optionStarts[j + 1] ?? end);
-            const first = parts[0];
-            // The first paragraph can be just the option's stable Word ID.
-            // Keep its answer control next to the first visible table or code.
-            if (
-              (parts[1]?.row.localName === 'table' || parts[1]?.code) &&
-              !first.page &&
-              !first.row.textContent?.trim() &&
-              !first.row.querySelector('img, math, .katex, br')
-            )
-              parts.shift();
-            return parts;
-          }),
-        },
-      ];
-    }),
-  );
-  // Question code is deliberately never part of the student's notebook:
-  // a previously cached edit cannot replace the example or enter a batch run.
-  const runnable = blocks.flatMap((b) =>
-    b.code && !covered.has(b.index) && !groups.has(b.id) ? [b.code] : [],
-  );
+  const exercises = lessonExercises(source, ranges, course);
+  const forRow = new Map<number, number>();
+  exercises.forEach(({ start, end }, i) => {
+    for (let j = start; j < end; j++) forRow.set(j, i);
+  });
+  // An example inside a question must never enter a batch Python run.
+  const runnable = blocks.flatMap((b) => (b.code && !forRow.has(b.index) ? [b.code] : []));
   return {
     runnable,
     blocks,
-    groups,
-    covered,
+    source,
+    exercises,
+    forRow,
     width,
     height,
     left,
@@ -292,23 +289,12 @@ function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
     used = (split ? 0 : used) - lift;
     used += metrics[i].height;
   }
-  for (const unit of units) {
-    delete unit.dataset.frameStart;
-    delete unit.dataset.frameEnd;
-  }
-  for (const { first, last, continued } of questionFragments(
-    metrics.map(({ choice }, i) => ({ choice, page: Number(units[i].dataset.inkPage) })),
-  )) {
-    const label = units[first].closest('[data-question]')!.getAttribute('aria-label');
-    units[first].dataset.frameStart = label + (continued ? '（续）' : '');
-    units[last].dataset.frameEnd = '';
-  }
   el.style.minHeight = paperSheets(pages, notes).length * (p.height + 20) - 20 + 'px';
   return pages;
 }
 type PageState = { index: number; count: number; scale: number };
 type ReaderControls = {
-  answers?: { grade: Grade; storage: string };
+  answers?: { grade: LessonGrade; storage: string };
   page: PageState;
   onPage: (state: PageState) => void;
   zoom: number;
@@ -319,7 +305,7 @@ type ReaderControls = {
 function Pages({
   paper: p,
   notebook,
-  answers,
+  openExercise,
   notes,
   lesson,
   course,
@@ -330,6 +316,7 @@ function Pages({
   setZoom,
 }: ReaderControls & {
   paper: Paper;
+  openExercise?: (index: number) => void;
   notebook: Notebook;
   notes: NotePage[];
   lesson: Lesson;
@@ -440,6 +427,7 @@ function Pages({
     <div
       ref={ref}
       className="wl-pages"
+      data-tight-margin={p.right < 86 || undefined}
       style={{
         ['--wl-step-limit' as string]: Math.max(64, p.height - p.top - p.bottom - 160) + 'px',
         width: p.width,
@@ -493,20 +481,40 @@ function Pages({
             ),
         )}
       {p.blocks.map(({ row, page: breakBefore, keep, index, id }) => {
-        const choice = p.groups.get(id);
-        if (choice && answers) return <ChoiceAnswer key={choice.q.stem} {...choice} {...answers} />;
-        if (answers && p.covered.has(index)) return null;
+        const number = p.forRow.get(index);
+        const exercise = number !== undefined ? p.exercises[number] : undefined;
+        const first = exercise?.start === index;
+        const option = exercise?.q ? (exercise.options?.indexOf(index) ?? -1) : -1;
+        const code = exercise && p.blocks[index].code;
         const cell = notebook.cells.find((c) => c.id === id);
         return (
           <div
             data-unit=""
             data-page={breakBefore || undefined}
             data-keep={keep || undefined}
+            data-question={exercise?.q?.stem}
             key={index}
-            className="wl-static"
+            className={exercise ? 'wl-static wl-exercise' : 'wl-static'}
           >
+            {first && openExercise && number !== undefined && (
+              <button
+                type="button"
+                className="wl-practice-open"
+                data-exercise={number}
+                aria-label={'作答第 ' + (number + 1) + ' 题'}
+                onClick={() => openExercise(number)}
+              >
+                <PenLine />
+                作答
+              </button>
+            )}
             <InkRegion legacy anchor={'p:' + index}>
-              {cell ? (
+              {option >= 0 && (
+                <span className="wl-option-letter">{String.fromCharCode(65 + option)}.</span>
+              )}
+              {code ? (
+                <QuestionCode cell={code} />
+              ) : cell ? (
                 <PythonCell cell={cell} book={notebook} />
               ) : (
                 <div
@@ -606,7 +614,7 @@ export default function LessonReader({
   }, [focus]);
   useEffect(() => {
     let live = true;
-    void renderPaper(lesson).then(
+    void renderPaper(lesson, [controls.course, controls.courseTitle].join(' ')).then(
       (p) => {
         if (live) set(p);
       },
@@ -617,7 +625,80 @@ export default function LessonReader({
     return () => {
       live = false;
     };
-  }, [lesson]);
+  }, [lesson, controls.course, controls.courseTitle]);
+
+  const [first, open] = useState<number>();
+  const active = useRef<number>(0);
+  const scope = controls.answers?.storage;
+  const session = useMemo(() => {
+    if (!paper?.exercises.length || !scope) return;
+    const { problems, questions } = handoutProblems(paper.source, paper.exercises, controls.course);
+    for (const problem of problems) problem.updatedAt = lesson.file.lastModified;
+    return {
+      problems,
+      questions,
+      ids: problems.map((p) => p.id),
+      scope,
+      drafts: createExamDrafts(),
+      store: createHandoutStore(scope, problems, questions),
+    };
+  }, [paper, scope, controls.course, lesson.file]);
+  const grade = controls.answers?.grade;
+  const handout = useMemo(
+    () =>
+      session && grade
+        ? {
+            store: session.store,
+            scope: session.scope,
+            drafts: session.drafts,
+            grade: (id: string, answer: Parameters<typeof gradeHandout>[1]) =>
+              gradeHandout(session.questions.get(id), answer, grade),
+          }
+        : undefined,
+    [session, grade],
+  );
+  const name = lesson.file.name.replace(/\.docx$/i, '');
+  const launch = useMemo(
+    () =>
+      session && first !== undefined
+        ? {
+            problemIds: session.ids,
+            initialProblemId: session.ids[first],
+            teacherPreview: true,
+            language: 'zh-CN' as const,
+            title: name.toLowerCase().startsWith(controls.course.toLowerCase())
+              ? name
+              : controls.course + ' · ' + name,
+          }
+        : undefined,
+    [session, controls.course, name, first],
+  );
+  function start(index: number) {
+    active.current = index;
+    open(index);
+  }
+  function back() {
+    open(undefined);
+    requestAnimationFrame(() => {
+      const pane = scroll.current;
+      const button = pane?.querySelector<HTMLButtonElement>(
+        '[data-exercise="' + active.current + '"]',
+      );
+      if (!button || !pane) return;
+      button.focus({ preventScroll: true });
+      const y = button.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+      if (first !== active.current || y < 0 || y > pane.clientHeight * 0.7)
+        pane.scrollTop += y - Math.min(90, pane.clientHeight * 0.16);
+    });
+  }
+  function nearest() {
+    const pane = scroll.current;
+    if (!pane) return;
+    const top = pane.getBoundingClientRect().top;
+    const buttons = Array.from(pane.querySelectorAll<HTMLButtonElement>('[data-exercise]'));
+    const index = buttons.findIndex((button) => button.getBoundingClientRect().bottom > top);
+    start(index < 0 ? Math.max(0, buttons.length - 1) : index);
+  }
   if (error)
     return (
       <>
@@ -628,66 +709,91 @@ export default function LessonReader({
       </>
     );
   return (
-    <div className="wl-reader" data-focus={focus || undefined}>
-      <PaperInk.Provider value={ink.value}>
-        {paper ? (
-          <ReaderPages
-            {...controls}
-            notes={extra.notes}
-            paper={paper}
-            lesson={lesson}
-            storage={storage}
-            scroll={scroll}
-          />
-        ) : (
-          <div className="wl-scroll" ref={scroll}>
-            <WordPending />
-          </div>
-        )}
-      </PaperInk.Provider>
-      {ink.options}
-      <div className="wl-status">
-        <FileText />
-        <span>
-          第 {page.index} 页 / 共 {page.count} 页
-        </span>
-        {excerpt && (
+    <>
+      <div className="wl-reader" data-focus={focus || undefined} inert={!!launch}>
+        <PaperInk.Provider value={ink.value}>
+          {paper ? (
+            <ReaderPages
+              {...controls}
+              openExercise={session ? start : undefined}
+              notes={extra.notes}
+              paper={paper}
+              lesson={lesson}
+              storage={storage}
+              scroll={scroll}
+            />
+          ) : (
+            <div className="wl-scroll" ref={scroll}>
+              <WordPending />
+            </div>
+          )}
+        </PaperInk.Provider>
+        {ink.options}
+        <div className="wl-status">
+          <FileText />
+          <span>
+            第 {page.index} 页 / 共 {page.count} 页
+          </span>
+          {session && (
+            <button type="button" className="wl-exercises" onClick={nearest}>
+              <PenLine />
+              练习 {session.ids.length}
+            </button>
+          )}
+          {excerpt && (
+            <button
+              title="引用选文到课程聊天"
+              aria-label="引用到聊天"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => quote(excerpt)}
+            >
+              <MessageSquareQuote />问 AI
+            </button>
+          )}
+          {ink.tools}
           <button
-            title="引用选文到课程聊天"
-            aria-label="引用到聊天"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => quote(excerpt)}
+            title="适合页宽"
+            aria-label="适合页宽"
+            aria-pressed={zoom === 0}
+            onClick={() => setZoom(0)}
           >
-            <MessageSquareQuote />问 AI
+            <PanelLeft />
           </button>
-        )}
-        {ink.tools}
-        <button
-          title="适合页宽"
-          aria-label="适合页宽"
-          aria-pressed={zoom === 0}
-          onClick={() => setZoom(0)}
-        >
-          <PanelLeft />
-        </button>
-        <button
-          title="显示整页"
-          aria-label="显示整页"
-          aria-pressed={zoom === -1}
-          onClick={() => setZoom(-1)}
-        >
-          <PageIcon />
-        </button>
-        <button
-          title={focus ? '退出专注阅读' : '专注阅读'}
-          aria-label={focus ? '退出专注阅读' : '专注阅读'}
-          aria-pressed={focus}
-          onClick={() => setFocus(!focus)}
-        >
-          {focus ? <Minimize /> : <Maximize />}
-        </button>
+          <button
+            title="显示整页"
+            aria-label="显示整页"
+            aria-pressed={zoom === -1}
+            onClick={() => setZoom(-1)}
+          >
+            <PageIcon />
+          </button>
+          <button
+            title={focus ? '退出专注阅读' : '专注阅读'}
+            aria-label={focus ? '退出专注阅读' : '专注阅读'}
+            aria-pressed={focus}
+            onClick={() => setFocus(!focus)}
+          >
+            {focus ? <Minimize /> : <Maximize />}
+          </button>
+        </div>
       </div>
-    </div>
+      {launch && session && handout && (
+        <div className="wl-handout-practice">
+          <Suspense fallback={<WordPending />}>
+            <Practice
+              embedded
+              launch={launch}
+              problems={session.problems}
+              handout={handout}
+              onBack={back}
+              onProblemChange={(problem) => {
+                active.current = session.ids.indexOf(problem.id);
+              }}
+            />
+          </Suspense>
+        </div>
+      )}
+    </>
   );
 }
 // Render only the authorized, static body. Browser print must not include the

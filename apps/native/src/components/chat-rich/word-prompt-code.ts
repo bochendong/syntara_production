@@ -1,0 +1,64 @@
+import type { wordDocument } from '../../ai/workspace-word';
+import { wordFont } from '../../data/word-defaults';
+import { examplePaper, wordExampleLines } from '../word-code-example';
+
+type WordElement = Awaited<ReturnType<typeof wordDocument>>['element'];
+
+// Use real paragraphs inside the existing lock. A second table would change
+// the answer grid's ordinal, and a runnable notebook cell would expose outputs.
+export function appendWordCode(
+  w: WordElement,
+  parent: Element,
+  lines: string[],
+  language: string,
+  layout: 'block' | 'cell' = 'block',
+) {
+  const block = layout === 'block';
+  const spacing = block ? '180' : '50';
+  for (const [i, runs] of wordExampleLines(lines, language).entries()) {
+    const p = w('p');
+    const props = w('pPr');
+    const first = i === 0;
+    const last = i === lines.length - 1;
+    if (block) {
+      const border = w('pBdr');
+      for (const edge of ['top', 'left', 'bottom', 'right']) {
+        if ((edge === 'top' && !first) || (edge === 'bottom' && !last)) continue;
+        border.append(
+          w(edge, {
+            val: 'single',
+            sz: '6',
+            space: edge === 'left' || edge === 'right' ? '12' : '8',
+            color: examplePaper.border,
+          }),
+        );
+      }
+      props.append(border, w('shd', { val: 'clear', fill: examplePaper.fill }));
+    }
+    props.append(
+      w('spacing', {
+        before: first ? spacing : '0',
+        after: last ? spacing : '0',
+        line: '330',
+        lineRule: 'atLeast',
+      }),
+    );
+    if (block) props.append(w('ind', { left: '240', right: '240' }));
+    p.append(props);
+    for (const { text, color, italic } of runs) {
+      const run = w('r');
+      const style = w('rPr');
+      style.append(
+        w('rFonts', { ascii: examplePaper.font, hAnsi: examplePaper.font, eastAsia: wordFont }),
+      );
+      if (italic) style.append(w('i'));
+      style.append(w('color', { val: color }), w('sz', { val: '21' }));
+      const t = w('t');
+      t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+      t.textContent = text;
+      run.append(style, t);
+      p.append(run);
+    }
+    parent.append(p);
+  }
+}

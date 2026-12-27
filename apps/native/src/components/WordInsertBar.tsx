@@ -31,6 +31,7 @@ type Props = {
   instance: SuperDocInstance | null;
   promptBlocks?: RefObject<Set<string>>;
   table: boolean;
+  equationsOnly?: boolean;
   openInsert: (kind: 'formula' | 'link', source?: string) => void;
   changed: () => void;
   notice: (s: string) => void;
@@ -204,6 +205,7 @@ export default function WordInsertBar({
   instance,
   promptBlocks,
   table,
+  equationsOnly,
   changed,
   notice,
   openInsert,
@@ -310,6 +312,63 @@ export default function WordInsertBar({
       </Menu>
     );
   }
+  const equationTools = (
+    <>
+      <div className="wr-commands">
+        <Menu name="公式" disabled={blocked} primary={() => openInsert('formula')}>
+          <h4>内置</h4>
+          {commonEquations.map(([name, tex]) => (
+            <button
+              type="button"
+              className="wib-formula"
+              aria-label={name}
+              key={name}
+              onClick={() => openInsert('formula', tex)}
+            >
+              <span>{name}</span>
+              <Formula tex={tex} />
+            </button>
+          ))}
+          <hr />
+          <button type="button" onClick={() => openInsert('formula')}>
+            <Pi />
+            插入新公式
+          </button>
+        </Menu>
+        <Menu name="符号" disabled={blocked}>
+          <h4>常用符号</h4>
+          <div className="wib-symbols">
+            {recent.map((v) => (
+              <button type="button" key={v} onClick={() => symbol(v)}>
+                {v}
+              </button>
+            ))}
+          </div>
+          <hr />
+          <button type="button" onClick={() => setOption({ type: 'symbols' })}>
+            其他符号…
+          </button>
+        </Menu>
+      </div>
+      {option && instance && doc && (
+        <WordInsertOptions
+          option={option}
+          instance={instance}
+          doc={doc}
+          promptBlocks={promptBlocks}
+          changed={changed}
+          symbol={symbol}
+          close={() => {
+            setOption(null);
+            requestAnimationFrame(() =>
+              instance.focus({ restoreSelection: true, preventScroll: true }),
+            );
+          }}
+        />
+      )}
+    </>
+  );
+  if (equationsOnly) return equationTools;
   return (
     <>
       <div className="wr-commands">
@@ -384,76 +443,27 @@ export default function WordInsertBar({
           </button>
         </Menu>
       </div>
-      <div className="wr-commands">
-        {part('header')}
-        {part('footer')}
-        <Menu name="页码" disabled={blocked}>
-          <button type="button" onClick={() => setOption({ type: 'number' })}>
-            <Hash />
-            页码…
-          </button>
-          <button type="button" onClick={() => setOption({ type: 'number', format: true })}>
-            <FilePenLine />
-            设置页码格式…
-          </button>
-          <button type="button" onClick={() => setOption({ type: 'number', remove: true })}>
-            <FileX2 />
-            删除页码
-          </button>
-        </Menu>
-      </div>
-      <div className="wr-commands">
-        <Menu name="公式" disabled={blocked} primary={() => openInsert('formula')}>
-          <h4>内置</h4>
-          {commonEquations.map(([name, tex]) => (
-            <button
-              type="button"
-              className="wib-formula"
-              aria-label={name}
-              key={name}
-              onClick={() => openInsert('formula', tex)}
-            >
-              <span>{name}</span>
-              <Formula tex={tex} />
+      {!promptBlocks && (
+        <div className="wr-commands">
+          {part('header')}
+          {part('footer')}
+          <Menu name="页码" disabled={blocked}>
+            <button type="button" onClick={() => setOption({ type: 'number' })}>
+              <Hash />
+              页码…
             </button>
-          ))}
-          <hr />
-          <button type="button" onClick={() => openInsert('formula')}>
-            <Pi />
-            插入新公式
-          </button>
-        </Menu>
-        <Menu name="符号" disabled={blocked}>
-          <h4>常用符号</h4>
-          <div className="wib-symbols">
-            {recent.map((v) => (
-              <button type="button" key={v} onClick={() => symbol(v)}>
-                {v}
-              </button>
-            ))}
-          </div>
-          <hr />
-          <button type="button" onClick={() => setOption({ type: 'symbols' })}>
-            其他符号…
-          </button>
-        </Menu>
-      </div>
-      {option && instance && doc && (
-        <WordInsertOptions
-          option={option}
-          instance={instance}
-          doc={doc}
-          promptBlocks={promptBlocks}
-          changed={changed}
-          symbol={symbol}
-          close={() => {
-            setOption(null);
-            requestAnimationFrame(() =>
-              instance.focus({ restoreSelection: true, preventScroll: true }),
-            );
-          }}
-        />
+            <button type="button" onClick={() => setOption({ type: 'number', format: true })}>
+              <FilePenLine />
+              设置页码格式…
+            </button>
+            <button type="button" onClick={() => setOption({ type: 'number', remove: true })}>
+              <FileX2 />
+              删除页码
+            </button>
+          </Menu>
+        </div>
       )}
+      {equationTools}
     </>
   );
 }

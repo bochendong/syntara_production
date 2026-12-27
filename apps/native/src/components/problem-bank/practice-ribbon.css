@@ -23,21 +23,29 @@
   opacity: 0.38;
 }
 
+.practice-ribbon .pr-ink:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-x: auto;
+}
+.practice-ribbon .pr-ink > * {
+  flex: none;
+}
+
 .practice-ribbon > .wr-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   column-gap: 6px;
 }
 
-.practice-ribbon .pr-start,
-.practice-ribbon .pr-navigation {
+.practice-ribbon .pr-start {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.practice-ribbon .pr-start .pr-bank,
-.practice-ribbon .pr-navigation button {
+.practice-ribbon .pr-start .pr-bank {
   flex: none;
   font-size: 12px;
   font-weight: 500;
@@ -46,11 +54,62 @@
 }
 
 .practice-ribbon .pr-bank:focus-visible,
-.practice-ribbon .pr-navigation button:focus-visible {
+.word-ribbon .pr-navigation button:focus-visible {
   outline: 2px solid var(--word-blue);
   outline-offset: -2px;
 }
 
+.practice-ribbon[data-word] {
+  margin-bottom: 0;
+  z-index: 5;
+}
+.practice-ribbon[data-word] > .wr-header > .word-actions {
+  padding-right: 34px;
+}
+.practice-ribbon .word-actions .pp-photo-upload {
+  color: #364c6d;
+  font-size: 12px;
+  min-height: 26px;
+}
+@container practice (max-width: 960px) {
+  .practice-ribbon .word-actions .pp-photo-upload span {
+    display: none;
+  }
+}
+.practice-ribbon .pr-word-host,
+.practice-ribbon .pr-start {
+  min-width: 0;
+}
+.practice-ribbon .pr-word-host .wr-tabs {
+  flex: 1;
+}
+.practice-ribbon .pr-word-host .pr-fold {
+  position: absolute;
+  top: 2px;
+  right: var(--wr-inset);
+}
+@container practice (600px < width < 1170px) {
+  .practice-ribbon[data-word] > .wr-header {
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 28%);
+  }
+  .practice-ribbon[data-word] .pr-title {
+    display: none;
+  }
+  .practice-ribbon[data-word] .wr-tabs button {
+    padding-inline: 4px;
+    min-width: 32px;
+    font-size: 12px;
+  }
+  .practice-ribbon[data-word] .wr-tabs button[aria-pressed='true']::after {
+    inset-inline: 4px;
+  }
+}
+@container practice (max-width: 600px) {
+  .practice-ribbon .pr-word-host {
+    flex: 1;
+  }
+}
+.word-ribbon[data-extended] .wr-strip:is([data-tab='试题'], [data-tab='课堂'], [data-tab='答题卡']),
 .practice-ribbon .wr-strip[data-tab] {
   overflow: visible;
 }
@@ -60,7 +119,86 @@
   color: var(--word-blue);
 }
 
-.practice-ribbon .wr-commands .pac-trigger {
+/* Keep the agent menu outside the scrolling row so it can open over the paper. */
+.pr-question-commands {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pr-question-commands + .wr-commands {
+  margin-left: 6px;
+  padding-left: 6px;
+  border-left: var(--wr-divider);
+}
+
+.pr-zoom > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.word-ribbon.pr-display {
+  --wr-command-height: 55px;
+  --wr-command-icon: 24px;
+  z-index: 990;
+  padding: 0;
+}
+
+.pr-display .wr-strip {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  height: auto;
+  max-width: calc(100vw - 16px);
+  padding: 8px;
+  gap: 6px;
+  border: 1px solid #d9dee7;
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #17244026;
+}
+
+.pr-display .wr-commands:first-child {
+  grid-column: 1 / -1;
+  padding-bottom: 6px;
+  border-bottom: var(--wr-divider);
+}
+
+.pr-display .wr-commands + .wr-commands {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pr-display .exam-zoom-slider {
+  min-width: 48px;
+  width: clamp(48px, 100vw - 266px, 132px);
+}
+
+.pr-display .wr-commands > button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pr-display .wr-commands > button[aria-pressed='true'] {
+  background: #e6effc;
+  color: #205bb8;
+}
+
+.pr-display .wr-commands > button:disabled {
+  cursor: default;
+  opacity: 0.42;
+}
+
+.word-ribbon
+  .wr-commands
+  > button:is(.pp-solution-button, .pp-history-button)[aria-pressed='true'] {
+  background: var(--word-blue);
+  color: white;
+}
+
+:is(.practice-ribbon, .word-ribbon[data-extended]) .wr-commands .pac-trigger {
   flex-direction: column;
   justify-content: flex-start;
   box-shadow: none;
@@ -71,19 +209,19 @@
   min-width: 48px;
 }
 
-.practice-ribbon .pac-trigger img {
+:is(.practice-ribbon, .word-ribbon[data-extended]) .pac-trigger img {
   width: var(--wr-command-icon);
   height: var(--wr-command-icon);
   margin-block: calc((36px - var(--wr-command-icon)) / 2);
 }
 
-.practice-ribbon .pr-languages {
+:is(.practice-ribbon, .word-ribbon[data-extended]) .pr-languages {
   flex-direction: column;
   justify-content: space-evenly;
   gap: 1px;
 }
 
-.practice-ribbon .wr-commands.pr-languages > button {
+:is(.practice-ribbon, .word-ribbon[data-extended]) .wr-commands.pr-languages > button {
   justify-content: center;
   font-size: 12px;
   height: 28px;
@@ -91,19 +229,26 @@
   padding: 0 5px;
 }
 
-.practice-ribbon .word-actions .pp-submit {
-  background: var(--word-blue);
-  color: white;
-  padding-inline: 12px;
-  height: 26px;
-  font-size: 12px;
-  font-weight: 550;
+.word-ribbon[data-extended][data-response-only]:not([data-collapsed]) > .wr-strip[data-tab='开始'] {
+  display: flex;
+  padding-inline: 10px;
 }
 
-.practice-ribbon .word-actions .pp-submit:enabled:hover {
-  background: #164991;
+:is(.practice-ribbon, .word-ribbon[data-extended]) .wr-strip .wr-commands > button.pp-submit {
+  background: transparent;
+  border-radius: 5px;
+  color: var(--word-blue);
+  padding-inline: 4px;
 }
-
+:is(.practice-ribbon, .word-ribbon[data-extended]) .wr-commands > button.pp-submit:enabled:hover {
+  background: #e6effc;
+}
+:is(.practice-ribbon, .word-ribbon[data-extended])
+  .wr-strip
+  .wr-commands
+  > button.pp-submit:disabled {
+  opacity: 0.45;
+}
 .practice-ribbon .word-actions {
   min-width: 0;
   justify-content: flex-end;
@@ -131,7 +276,7 @@
   color: #273549;
 }
 
-.practice-ribbon .pr-sheet {
+:is(.practice-ribbon, .word-ribbon[data-extended]) .pr-sheet {
   min-width: 0;
   flex: 1;
   margin-right: 8px;
@@ -150,7 +295,7 @@
   display: grid;
   place-items: center;
 }
-.practice-ribbon .pr-sheet-grid .sheet-cell {
+:is(.practice-ribbon, .word-ribbon[data-extended]) .pr-sheet-grid .sheet-cell {
   padding: 0;
   height: 27px;
   justify-content: center;
@@ -163,11 +308,11 @@
   box-shadow: 0 0 0 2px var(--word-blue);
 }
 
-.practice-ribbon .pp-classroom-picker {
+:is(.practice-ribbon, .word-ribbon[data-extended]) .pp-classroom-picker {
   margin-left: 0;
   flex-basis: min(400px, 100%);
 }
-.practice-ribbon .pp-classroom-add {
+:is(.practice-ribbon, .word-ribbon[data-extended]) .pp-classroom-add {
   white-space: nowrap;
 }
 .practice-ribbon .pg-points-label {
@@ -184,27 +329,26 @@
   }
 }
 @container practice (max-width: 780px) {
-  .practice-ribbon .pr-bank span,
-  .practice-ribbon .pr-navigation button span {
+  .practice-ribbon .pr-bank span {
     display: none;
   }
 }
 @container practice (max-width: 640px) {
   .practice-ribbon .pr-title,
   .practice-ribbon .pg-points-main,
-  .practice-ribbon .pr-passed {
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .pr-passed {
     display: none;
   }
-  .practice-ribbon .wr-commands + .wr-commands {
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .wr-commands + .wr-commands {
     margin-left: 4px;
     padding-left: 4px;
   }
-  .practice-ribbon .wr-commands {
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .wr-commands {
     --wr-command-icon: 26px;
     gap: 1px;
   }
-  .practice-ribbon .wr-strip .wr-commands > button,
-  .practice-ribbon .wr-commands .pac-trigger {
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .wr-strip .wr-commands > button,
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .wr-commands .pac-trigger {
     min-width: 43px;
   }
   .practice-ribbon .word-actions {
@@ -219,39 +363,27 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  .practice-ribbon .pr-navigation button {
-    height: 34px;
-    min-width: 34px;
-  }
 }
 @container practice (max-width: 435px) {
-  .practice-ribbon .wr-strip[data-tab='作答'] .pr-languages,
-  .practice-ribbon .word-actions .pp-submit svg {
-    display: none;
-  }
-  .practice-ribbon .wr-strip .wr-commands > button,
-  .practice-ribbon .wr-commands .pac-trigger {
-    min-width: 36px;
-    flex: auto;
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .wr-strip .wr-commands > button,
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .wr-commands .pac-trigger {
+    min-width: 32px;
     padding-inline: 0;
   }
-  .practice-ribbon .wr-strip {
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .wr-strip[data-tab='试题'] {
     padding-inline: 4px;
-  }
-  .practice-ribbon .word-actions .pp-submit {
-    padding-inline: 6px;
   }
 }
 
 @container practice (max-width: 335px) {
-  .practice-ribbon .wr-commands {
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .wr-commands {
     --wr-command-icon: 22px;
   }
-  .practice-ribbon .wr-strip .wr-commands > button,
-  .practice-ribbon .wr-strip .wr-commands .pac-trigger {
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .wr-strip .wr-commands > button,
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .wr-strip .wr-commands .pac-trigger {
     min-width: 30px;
   }
-  .practice-ribbon .wr-commands + .wr-commands {
+  :is(.practice-ribbon, .word-ribbon[data-extended]) .wr-commands + .wr-commands {
     margin-left: 2px;
     padding-left: 2px;
   }

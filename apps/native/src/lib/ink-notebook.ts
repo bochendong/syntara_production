@@ -46,6 +46,12 @@ export async function decodeNotebook(key: string, file: Blob): Promise<Handwriti
     !data.pages.every((page: HandwritingPage) => {
       if (!page || typeof page.imageId !== 'string' || !page.imageId || ids.has(page.imageId))
         return false;
+      // The first A4 answer preview used the paper template field for the sheet size.
+      if ((page.paper as string | undefined) === 'A4') {
+        page.size = 'A4';
+        delete page.paper;
+      }
+      if (page.size !== undefined && page.size !== 'A4') return false;
       if (page.paper !== undefined && typeof page.paper !== 'string') return false;
       ids.add(page.imageId);
       return Array.isArray(page.strokes) && page.strokes.every(isStroke);

@@ -1,3 +1,4 @@
+import { examPaper, examMarksPosition } from './paper-size';
 import { tangentImage } from './tangent';
 import JSZip from 'jszip';
 import type { NotebookProblemPublicContent as Content } from '../../../../../../lib/problem-bank/schema';
@@ -58,10 +59,10 @@ export async function examFile(
       (edition.marks
         ? '<w:r><w:tab/></w:r>' + run(marksText(edition.marks, zh), undefined, false, true)
         : ''),
-    '<w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="7" w:space="6" w:color="38404C"/></w:pBdr><w:tabs><w:tab w:val="right" w:pos="9340"/></w:tabs>',
+    `<w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="7" w:space="6" w:color="38404C"/></w:pBdr><w:tabs><w:tab w:val="right" w:pos="${examMarksPosition}"/></w:tabs>`,
     340,
   );
-  async function question(c: Content, shared = false): Promise<string> {
+  async function question(c: Content, shared = false, followsFigure = false): Promise<string> {
     let body = '';
     if (c.type === 'code') {
       const p = codeStatementPresentation(c, zh ? 'zh-CN' : 'en-US');
@@ -98,7 +99,8 @@ export async function examFile(
             run('(' + part.label + ')', undefined, false, true),
             '<w:keepNext/>' + (page ? '<w:pageBreakBefore/>' : ''),
             60,
-          ) + (await question(part.content, index === 0));
+          ) +
+          (await question(part.content, index === 0, index === 0 && !!c.assets?.images?.length));
       }
     } else if (c.type === 'choice') {
       for (const option of c.options) {
@@ -150,9 +152,22 @@ export async function examFile(
       );
     } else {
       body += paragraph(run(response, undefined, false, true), '<w:keepNext/>', 90);
+      // Word may move the entire minimum-height row to a fresh page. Reserve
+      // space for a shared figure or stacked equations above the first field.
+      // All of these are minima so extended answers can still flow across pages.
+      const tallMath = /\\begin\{(?:aligned|cases|array|[pb]?matrix)\}/.test(c.stem);
+      const answerHeight = shared
+        ? followsFigure
+          ? 3400
+          : 4600
+        : c.type === 'calculation'
+          ? 6000
+          : tallMath || c.assets?.images?.length
+            ? 7200
+            : 9300;
       body += table(
         [[doc.field(response, run('                                   '))]],
-        shared ? 4600 : c.type === 'calculation' ? 6000 : 9300,
+        answerHeight,
       );
     }
     return body;
@@ -164,7 +179,7 @@ export async function examFile(
   zip.file(
     'word/document.xml',
     xml +
-      `<w:document xmlns:w="${main}" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wp="${drawing}wordprocessingDrawing" xmlns:pic="${drawing}picture" xmlns:a="${drawing}main" xmlns:r="${rel}" xmlns:m="${ns}officeDocument/2006/math"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1120" w:right="1440" w:bottom="1120" w:left="1440" w:header="540" w:footer="540" w:gutter="0"/><w:pgBorders w:offsetFrom="text">${borders}</w:pgBorders></w:sectPr></w:body></w:document>`,
+      `<w:document xmlns:w="${main}" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wp="${drawing}wordprocessingDrawing" xmlns:pic="${drawing}picture" xmlns:a="${drawing}main" xmlns:r="${rel}" xmlns:m="${ns}officeDocument/2006/math"><w:body>${body}<w:sectPr><w:pgSz w:w="${examPaper.width}" w:h="${examPaper.height}"/><w:pgMar w:top="${examPaper.vertical}" w:right="${examPaper.side}" w:bottom="${examPaper.vertical}" w:left="${examPaper.side}" w:header="${examPaper.header}" w:footer="${examPaper.header}" w:gutter="0"/><w:pgBorders w:offsetFrom="text">${borders}</w:pgBorders></w:sectPr></w:body></w:document>`,
   );
   zip.file(
     '[Content_Types].xml',

@@ -2,7 +2,8 @@
 .ink-paper,
 .ink-paper-sheet {
   --ink-rule-color: #e3e9f2;
-  --ink-rows: calc(100% / 34);
+  /* Use the original 34 rows per 1200 units on both notebook and A4 pages. */
+  --ink-rows: calc(100% / 34 * 1200 / var(--ink-page-height, 1200));
   --ink-columns: calc(100% / 28.333);
   background-color: white;
 }

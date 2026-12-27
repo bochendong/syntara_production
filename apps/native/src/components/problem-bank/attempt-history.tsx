@@ -342,12 +342,14 @@ export function AttemptDetail({
 /** 「记录」：每次作答一行，点开看提交内容、测试、设计配方和批改反馈。 */
 export function AttemptHistory({
   attempts,
+  examples = [],
   language,
   title = '作答记录',
   answerLabel = '我的提交',
   visibleCount = 20,
 }: {
   attempts: LocalProblemAttempt[];
+  examples?: LocalProblemAttempt[];
   /** 代码的语言（python / racket） */
   language?: string;
   /** 老师看学生答案时不要标题，传空字符串。 */
@@ -355,14 +357,20 @@ export function AttemptHistory({
   answerLabel?: string;
   visibleCount?: number;
 }) {
-  const [openId, setOpenId] = useState<string | null>(attempts[0]?.id ?? null);
   const submissions = attempts.filter((item) => !item.result?.event);
+  const [openId, setOpenId] = useState<string | null>(
+    () => (examples.length ? (submissions[0] ?? examples[0]) : attempts[0])?.id ?? null,
+  );
+  const rows = examples.length ? [...attempts, ...examples] : attempts;
   return (
     <section className="local-attempt-history ah">
       {title ? <h3>{title}</h3> : null}
-      {attempts.slice(0, visibleCount).map((attempt) => {
+      {rows.slice(0, visibleCount).map((attempt, index) => {
+        const example = index >= attempts.length;
         const event = typeof attempt.result?.event === 'string' ? attempt.result.event : null;
-        const number = event ? null : submissions.length - submissions.indexOf(attempt);
+        const number = example
+          ? rows.length - index
+          : submissions.length - submissions.indexOf(attempt);
         const open = openId === attempt.id && !event;
         return (
           <article key={attempt.id} className={open ? 'is-open' : undefined}>
@@ -376,6 +384,7 @@ export function AttemptHistory({
               <img src={marbleFor(event ? 'pending' : attempt.status)} alt="" />
               <span className="ah-title">
                 <strong>
+                  {example ? '示例 ' : ''}
                   {attempt.result?.mistakeRoundId ? '错题重做 · ' : ''}
                   {event
                     ? (EVENT_TEXT[event] ?? event)
@@ -387,7 +396,11 @@ export function AttemptHistory({
               {event ? null : <ChevronDown className="ah-chevron" size={16} />}
             </button>
             {open ? (
-              <AttemptDetail attempt={attempt} language={language} answerLabel={answerLabel} />
+              <AttemptDetail
+                attempt={attempt}
+                language={language}
+                answerLabel={example ? '示例作答' : answerLabel}
+              />
             ) : null}
           </article>
         );

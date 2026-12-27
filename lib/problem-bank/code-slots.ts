@@ -97,8 +97,43 @@ export function extractSlotValues(
   code: string,
 ): Record<string, string> | null {
   const segments = parseCodeTemplate(template, slots);
-  if (!segments) return null;
-  const source = code.trim();
+  return segments && readSlots(segments, code.trim(), false);
+}
+
+// A partially filled last line may end in fixed whitespace ("assert ").
+// Keep it when reopening drafts without changing submission validation.
+export function restoreSlotDraft(
+  { template, slots, initialValues }: CodeSlotTemplate,
+  code: string,
+  saved?: Record<string, string>,
+) {
+  const segments = parseCodeTemplate(template, slots);
+  if (!segments) return initialValues;
+  if (saved && assembleCodeFromSlots(template, slots, saved) === code) return saved;
+  return readSlots(segments, code, true) ?? readSlots(segments, code.trim(), true) ?? initialValues;
+}
+
+// A delimiter inside a call, type annotation or quoted filename belongs to the
+// current answer. Keep the old split as a fallback for unfinished expressions.
+function draftSeparator(source: string, pos: number, separator: string) {
+  const first = source.indexOf(separator, pos);
+  if (first < 0 || separator.includes('\n')) return first;
+  let quote = '';
+  let depth = 0;
+  for (let i = pos; i < source.length && source[i] !== '\n'; i++) {
+    const ch = source[i];
+    if (!quote && !depth && source.startsWith(separator, i)) return i;
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if ('([{'.includes(ch)) depth++;
+    else if (')]}'.includes(ch)) depth = Math.max(0, depth - 1);
+  }
+  return first;
+}
+
+function readSlots(segments: TemplateSegment[], source: string, draft: boolean) {
   const values: Record<string, string> = {};
   let pos = 0;
   for (let index = 0; index < segments.length; index += 1) {
@@ -116,10 +151,30 @@ export function extractSlotValues(
         ? source.endsWith(next.text) && source.length - next.text.length >= pos
           ? source.length - next.text.length
           : -1
-        : source.indexOf(next.text, pos);
+        : draft
+          ? draftSeparator(source, pos, next.text)
+          : source.indexOf(next.text, pos);
       if (end < 0) return null;
+      const following = segments[index + 2];
+      // A following, less-indented block starts at the dedent, not at the
+      // first newline of a multiline answer.
+      if (
+        draft &&
+        next.text === '\n' &&
+        segment.slot.kind === 'block' &&
+        following?.kind === 'slot' &&
+        following.slot.kind === 'block' &&
+        following.indent.length < segment.indent.length
+      ) {
+        while (source.startsWith(segment.indent, end + 1) || source[end + 1] === '\n') {
+          const line = source.indexOf('\n', end + 1);
+          if (line < 0) break;
+          end = line;
+        }
+      }
     }
     const raw = source.slice(pos, end);
+    if (draft && segment.slot.kind !== 'block' && /[\r\n]/.test(raw)) return null;
     if (segment.slot.kind === 'block') {
       const dedented = raw
         .split('\n')
@@ -133,7 +188,7 @@ export function extractSlotValues(
     }
     pos = end;
   }
-  return values;
+  return draft && pos !== source.length ? null : values;
 }
 
 /**

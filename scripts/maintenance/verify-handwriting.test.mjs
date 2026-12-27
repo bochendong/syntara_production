@@ -38,7 +38,8 @@ test('mistake handwriting is temporary and reset only touches that problem in th
 });
 
 test('stroke coordinates stay inside the logical page, with bounded pressure', () => {
-  assert.deepEqual(ink.inkPoint(-30, 1400, 0), { x: 0, y: 1200, pressure: 0.5 });
+  assert.deepEqual(ink.inkPoint(-30, 1500, 0), { x: 0, y: 1414, pressure: 0.5 });
+  assert.deepEqual(ink.inkPoint(-30, 1400, 0, 1200), { x: 0, y: 1200, pressure: 0.5 });
   assert.deepEqual(ink.inkPoint(500, 500, 2), { x: 500, y: 500, pressure: 1 });
 });
 test('pen taps and lines render, eraser removes ink, replay restores the exact image', () => {
@@ -132,7 +133,7 @@ test('image-only multipart answers count as content and defer calculation gradin
 });
 
 const grading = await jiti.import('../../apps/native/src/data/local-problem-grading.ts');
-test('submission captures ink at the bottom of the full page, with a white background', () => {
+test('submission captures ink at the bottom of the A4 answer page, with a white background', () => {
   const page = {
     imageId: 'ink-page',
     strokes: [
@@ -140,8 +141,8 @@ test('submission captures ink at the bottom of the full page, with a white backg
         tool: 'pen',
         width: 6,
         points: [
-          { x: 100, y: 1150, pressure: 0.5 },
-          { x: 800, y: 1150, pressure: 0.5 },
+          { x: 100, y: 1400, pressure: 0.5 },
+          { x: 800, y: 1400, pressure: 0.5 },
         ],
       },
     ],
@@ -149,20 +150,56 @@ test('submission captures ink at the bottom of the full page, with a white backg
   const canvas = createCanvas(100, 100);
   assert.equal(capture.renderHandwritingPage(canvas, page), true);
   assert.equal(canvas.width, 1000);
-  assert.equal(canvas.height, 1200);
+  assert.equal(canvas.height, 1414);
   assert.deepEqual(
     [...canvas.getContext('2d').getImageData(20, 20, 1, 1).data],
     [255, 255, 255, 255],
   );
-  assert.ok(canvas.getContext('2d').getImageData(400, 1150, 1, 1).data[0] < 100);
+  assert.ok(canvas.getContext('2d').getImageData(400, 1400, 1, 1).data[0] < 100);
   assert.equal(grading.answerHasContent({ kind: 'text', text: '', handwriting: page }), true);
   assert.equal(parts.partAnswerHasContent({ handwriting: page }), true);
   assert.equal(capture.renderHandwritingPage(canvas, { imageId: 'empty', strokes: [] }), false);
 });
 
+test('saved answers keep the bottom of the A4 page while independent notebook pages stay 1000 × 1200', async () => {
+  const { inkFile } = await jiti.import('../../apps/native/src/data/workspace-ink.ts');
+  const { decodeNotebook, addNotebookPage, encodeNotebook } = await jiti.import(
+    '../../apps/native/src/lib/ink-notebook.ts',
+  );
+  const answer = {
+    imageId: 'answer',
+    paper: 'dots',
+    strokes: [{ tool: 'pen', width: 5, points: [{ x: 160, y: 1400, pressure: 0.5 }] }],
+  };
+  const saved = await decodeNotebook('id', inkFile('id', 'answer', answer));
+  assert.equal(saved.pages[0].paper, 'dots');
+  const mixed = addNotebookPage(ink.setInkPaper(saved, 'grid'));
+  const legacy = await decodeNotebook(
+    'id',
+    encodeNotebook({ pages: [{ ...answer, paper: 'A4' }] }),
+  );
+  assert.equal(ink.notebookPageHeight(legacy.pages[0]), 1414);
+  assert.equal(legacy.pages[0].paper, undefined);
+  mixed.pages[1].strokes.push({
+    tool: 'pen',
+    width: 5,
+    points: [{ x: 160, y: 1190, pressure: 0.5 }],
+  });
+  const { pages } = await decodeNotebook('id', encodeNotebook(mixed));
+  assert.equal(pages[0].paper, 'grid');
+  assert.deepEqual(pages[0].strokes, answer.strokes);
+  const canvas = createCanvas(1, 1);
+  for (const [i, page] of pages.entries()) {
+    assert.ok(capture.renderHandwritingPage(canvas, page, ink.notebookPageHeight(page)));
+    assert.equal(canvas.width, 1000);
+    assert.equal(canvas.height, i === 0 ? 1414 : 1200);
+    assert.ok(canvas.getContext('2d').getImageData(160, i === 0 ? 1400 : 1190, 1, 1).data[0] < 100);
+  }
+});
+
 const palette = await jiti.import('../../apps/native/src/lib/ink-palette.ts');
 test('each ink color survives stroke replay and whole-page submission', () => {
-  const canvas = createCanvas(1000, 1200);
+  const canvas = createCanvas(ink.INK_WIDTH, ink.INK_HEIGHT);
   const context = canvas.getContext('2d');
   const strokes = palette.INK_PALETTE.map((ink, index) => ({
     tool: 'pen',

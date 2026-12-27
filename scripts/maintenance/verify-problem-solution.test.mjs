@@ -35,6 +35,10 @@ const grading = load('apps/native/src/data/local-problem-grading.ts', {
 const testDesign = await jiti.import('../../lib/problem-bank/csc108-test-design.ts');
 const { problemSolution } = load('apps/native/src/lib/problem-solution.ts', {
   '../../../../lib/problem-bank/csc108-test-design': testDesign,
+  '../../../../lib/problem-bank/code-slots': codeSlots,
+  '../../../../lib/problem-bank/fill-blank-presentation': await jiti.import(
+    '../../lib/problem-bank/fill-blank-presentation.ts',
+  ),
   '../data/local-problem-grading': grading,
 });
 const learning = load('apps/native/src/data/problem-learning-snapshot.ts');
@@ -387,6 +391,9 @@ test('the real attempt persistence path leaves scores/counters untouched for sna
     '@/lib/server/prisma': { prisma: db },
     '@/lib/problem-bank': schemas,
     '@/lib/server/prisma-json': { toPrismaJson: (x) => x },
+    '@/lib/server/problem-attempt-memory-signals': {
+      recordProblemAttemptMemorySignal: async () => {},
+    },
     '@/features/background-jobs/server/store': {
       enqueueJob: async (_tx, job) => state.jobs.push(job),
     },

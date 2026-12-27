@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { INK_HEIGHT, INK_WIDTH, type InkStroke } from '../../data/handwriting-draft';
+import { INK_WIDTH, type InkStroke } from '../../data/handwriting-draft';
 import { paintStroke, paintStrokes, type InkBox } from '../../lib/ink-stroke';
 import type { InkTransform } from '../../lib/ink-edit';
 import type { InkView } from '../../lib/ink-viewport';
@@ -14,18 +14,20 @@ export function useInkCanvas({
   areaRef,
   view,
   paperWidth,
+  pageHeight,
   onPaint,
 }: {
   areaRef: RefObject<HTMLDivElement | null>;
   view: InkView;
   paperWidth: number;
+  pageHeight: number;
   onPaint: () => void;
 }) {
   const inkRef = useRef<HTMLCanvasElement>(null);
   const liveRef = useRef<HTMLCanvasElement>(null);
   const scene = useRef<Scene>({ strokes: [] });
   const live = useRef<((context: CanvasRenderingContext2D, scale: number) => void) | null>(null);
-  const placement = useRef({ view, paperWidth });
+  const placement = useRef({ view, paperWidth, pageHeight });
   const painted = useRef(onPaint);
   useEffect(() => {
     painted.current = onPaint;
@@ -52,7 +54,7 @@ export function useInkCanvas({
   const clipped = (context: CanvasRenderingContext2D, draw: () => void) => {
     context.save();
     context.beginPath();
-    context.rect(0, 0, INK_WIDTH, INK_HEIGHT);
+    context.rect(0, 0, INK_WIDTH, placement.current.pageHeight);
     context.clip();
     draw();
     context.restore();
@@ -88,10 +90,10 @@ export function useInkCanvas({
   const clearLive = useCallback(() => paintLive(null), [paintLive]);
 
   useLayoutEffect(() => {
-    placement.current = { view, paperWidth };
+    placement.current = { view, paperWidth, pageHeight };
     paint();
     paintLive();
-  }, [view, paperWidth, paint, paintLive]);
+  }, [view, paperWidth, pageHeight, paint, paintLive]);
 
   useLayoutEffect(() => {
     const area = areaRef.current;

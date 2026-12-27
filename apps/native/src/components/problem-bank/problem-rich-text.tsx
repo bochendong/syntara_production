@@ -8,6 +8,8 @@ import {
 import { renderMathToHtml, renderTextWithMathToHtml } from '../../lib/math-engine';
 import type { NotebookProblemImageAsset, NotebookProblemPublicContent } from './types';
 import { cn } from '../../lib/cn';
+import { examplePaper, wordExampleLines } from '../word-code-example';
+import { wordSolutionMath } from './word-solution-math';
 import { isRacketLanguage, racketLineTokens } from '../../../../../lib/problem-bank/racket-editor';
 import './racket-code.css';
 import {
@@ -236,6 +238,24 @@ function renderCodeBlock(lines: string[], language: string): string {
   return `<pre class="not-prose problem-rich-code-block"><code${className}>${renderedCode}</code></pre>`;
 }
 
+// Interactive options stay inside their button. Use the same runs as the
+// locked DOCX prompt so strings and indentation survive across line breaks.
+function wordChoiceCode(lines: string[], language: string, inline = false) {
+  const kind = inline ? 'inline' : lines.length > 1 ? 'block' : 'line';
+  const style = `font-family:${examplePaper.font},monospace;--paper-fill:#${examplePaper.fill};--paper-border:#${examplePaper.border}`;
+  const code = wordExampleLines(lines, language)
+    .map((runs) =>
+      runs
+        .map(
+          ({ text, color, italic }) =>
+            `<span style="color:#${color}${italic ? ';font-style:italic' : ''}">${escapeHtml(text)}</span>`,
+        )
+        .join(''),
+    )
+    .join('\n');
+  return `<code class="not-prose word-choice-code is-${kind}" style="${style}">${code}</code>`;
+}
+
 function renderInlineFormatting(text: string): string {
   return (
     escapeHtml(text)
@@ -265,7 +285,7 @@ function renderLink(label: string, url: string): string {
  * 行内 Markdown：先把 `代码`、[文字](链接)、裸链接换成占位符，再处理加粗/斜体，
  * 这样 **加粗里有 `code`** 也能成对匹配，链接里的 / 和 _ 不会被当成斜体或公式。
  */
-function renderInlineMarkdown(text: string): string {
+function renderInlineMarkdown(text: string, wordChoice = false): string {
   const pieces: string[] = [];
   const hold = (html: string) => `@@SYNINLINE${pieces.push(html) - 1}@@`;
 
@@ -284,8 +304,11 @@ function renderInlineMarkdown(text: string): string {
       cursor = tickStart + 1;
       continue;
     }
+    const code = text.slice(tickStart + 1, tickEnd);
     held += hold(
-      `<code class="problem-rich-inline-code">${renderHighlightedPythonCode(text.slice(tickStart + 1, tickEnd))}</code>`,
+      wordChoice
+        ? wordChoiceCode([code], 'python', true)
+        : `<code class="problem-rich-inline-code">${renderHighlightedPythonCode(code)}</code>`,
     );
     cursor = tickEnd + 1;
   }
@@ -812,7 +835,7 @@ function renderDisplayMath(lines: string[]): string {
   return `<div class="problem-rich-display-math">${escapeHtml(`$$\n${latex}\n$$`)}</div>`;
 }
 
-function textToHtml(text: string): string {
+function textToHtml(text: string, wordChoice = false): string {
   const fencedCode = protectFencedCodeBlocks(repairProblemProseMath(fenceDoctestBlocks(text)));
   const protectedMath = protectProblemMath(fencedCode.text, (source) => {
     const display = source.startsWith('$$') || source.startsWith('\\[');
@@ -845,7 +868,11 @@ function textToHtml(text: string): string {
       if (index < lines.length && isCodeFenceEnd(lines[index], codeFence.marker)) {
         index += 1;
       }
-      blocks.push(renderCodeBlock(codeLines, codeFence.language));
+      blocks.push(
+        wordChoice
+          ? wordChoiceCode(codeLines, codeFence.language.toLowerCase())
+          : renderCodeBlock(codeLines, codeFence.language),
+      );
       continue;
     }
 
@@ -942,7 +969,7 @@ function textToHtml(text: string): string {
       paragraphLines.push(lines[index]);
       index += 1;
     }
-    blocks.push(`<p>${renderInlineMarkdown(paragraphLines.join('\n'))}</p>`);
+    blocks.push(`<p>${renderInlineMarkdown(paragraphLines.join('\n'), wordChoice)}</p>`);
   }
 
   const html = blocks.join('');
@@ -952,11 +979,12 @@ function textToHtml(text: string): string {
 const PYTHON_CHOICE_PROMPT = /\bpython\b|(?:`{3}|~{3})py\b|^>>> /im;
 
 // Older choice labels can contain unmarked source or repr() output alongside ordinary prose.
-function isPythonChoice(label: string, prompt: string) {
+function isPythonChoice(label: string, prompt: string, wordChoice: boolean) {
   if (/^(?:`|~~~|#{1,6}\s|[-+*]\s)|^\[[^\n]*\]\(|^\$/.test(label)) return false;
   // A quoted collection or a Python statement can also identify itself in a short prompt.
   if (
     !PYTHON_CHOICE_PROMPT.test(prompt) &&
+    !(wordChoice && /^[a-zA-Z_]\w*\s*=\s*(?:['"]|\[|\{)/.test(label)) &&
     !/^(?:[\[({]\s*['"]|def\s+\w+\(|for\s+\w+\s+in\s|print\()/.test(label)
   ) {
     return false;
@@ -981,21 +1009,27 @@ export function renderProblemRichTextHtml(
   content: string,
   choicePrompt?: string,
   codeLanguage?: string,
+  wordChoice = false,
 ): string {
   const label = content.trim();
   if (!label) return '';
   if (codeLanguage !== undefined) return renderCodeBlock(content.split(/\r?\n/), codeLanguage);
   if (choicePrompt !== undefined) {
-    const markedPython = PYTHON_CHOICE_PROMPT.test(choicePrompt)
-      ? label.match(/^`([^`\n]+)`$/)?.[1]
-      : undefined;
-    const code = markedPython ?? (isPythonChoice(label, choicePrompt) ? content : undefined);
+    // Only Word promotes a standalone inline snippet to a compact code row.
+    // Other previews keep the Markdown paragraph and its inline formatting.
+    const markedPython =
+      wordChoice && PYTHON_CHOICE_PROMPT.test(choicePrompt)
+        ? label.match(/^`([^`\n]+)`$/)?.[1]
+        : undefined;
+    const code =
+      markedPython ?? (isPythonChoice(label, choicePrompt, wordChoice) ? content : undefined);
     if (code !== undefined) {
+      if (wordChoice) return wordChoiceCode(code.split(/\r?\n/), 'python');
       if (code.includes('\n')) return renderCodeBlock(code.split(/\r?\n/), 'python');
       return `<code class="problem-rich-inline-code whitespace-pre-wrap">${renderHighlightedPythonCode(code)}</code>`;
     }
   }
-  return textToHtml(content);
+  return textToHtml(content, wordChoice && choicePrompt !== undefined);
 }
 
 export const ProblemRichText = memo(function ProblemRichText({
@@ -1003,16 +1037,28 @@ export const ProblemRichText = memo(function ProblemRichText({
   className,
   choicePrompt,
   codeLanguage,
+  wordChoice,
+  wordSolution,
 }: {
   content?: string;
   className?: string;
   choicePrompt?: string;
   codeLanguage?: string;
+  wordChoice?: boolean;
+  wordSolution?: boolean;
 }) {
-  const html = useMemo(
-    () => renderProblemRichTextHtml(content ?? '', choicePrompt, codeLanguage),
-    [content, choicePrompt, codeLanguage],
-  );
+  const html = useMemo(() => {
+    const rendered = renderProblemRichTextHtml(
+      content ?? '',
+      choicePrompt,
+      codeLanguage,
+      wordChoice,
+    );
+    if (!wordSolution || !content || codeLanguage !== undefined || choicePrompt !== undefined)
+      return rendered;
+    const repaired = wordSolutionMath(content, rendered);
+    return repaired === content ? rendered : renderProblemRichTextHtml(repaired);
+  }, [content, choicePrompt, codeLanguage, wordChoice, wordSolution]);
   if (!html) return null;
   return (
     <div

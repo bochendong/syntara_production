@@ -8,6 +8,7 @@ import type { PhotoAnswerImage } from '../../data/local-problem-grading';
 
 type Props = {
   disabled: boolean;
+  submissionLabel?: string;
   maxImageBytes?: number;
   onSubmit: (images: PhotoAnswerImage[]) => Promise<void>;
   onError: (message: string | null) => void;
@@ -16,6 +17,7 @@ type Props = {
 
 export function PhotoAnswerInput({
   disabled,
+  submissionLabel,
   maxImageBytes,
   onSubmit,
   onError,
@@ -68,12 +70,21 @@ export function PhotoAnswerInput({
       <button
         type="button"
         className="pp-run-button pp-photo-upload"
+        aria-label={phase === 'idle' ? submissionLabel : undefined}
         disabled={disabled || phase !== 'idle'}
         title="选择一张图片，直接提交评分"
         onClick={() => inputRef.current?.click()}
       >
         <ImagePlus size={14} />
-        {phase === 'preparing' ? '处理图片…' : phase === 'submitting' ? '评分中…' : '图片'}
+        {phase === 'preparing' ? (
+          '处理图片…'
+        ) : phase === 'submitting' ? (
+          '评分中…'
+        ) : submissionLabel ? (
+          <span>{submissionLabel}</span>
+        ) : (
+          '图片'
+        )}
       </button>
     </div>
   );

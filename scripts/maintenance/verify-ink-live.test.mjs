@@ -6,7 +6,9 @@ const jiti = createJiti(import.meta.url, {
   alias: { '@': new URL('../../', import.meta.url).pathname },
 });
 const { InkLiveSession } = await jiti.import('../../apps/native/src/data/ink-live.ts');
-const { InkFeed, InkMirror } = await jiti.import('../../apps/native/src/lib/ink-feed.ts');
+const { InkFeed, InkMirror, isPeerMessage } = await jiti.import(
+  '../../apps/native/src/lib/ink-feed.ts',
+);
 const { inkLive } = await jiti.import('../../lib/server/ink-live.ts');
 
 const stroke = (x, n = 5, extra = {}) => ({
@@ -44,6 +46,24 @@ test('a mirror follows adding, erasing, undoing and turning pages, sending each 
     assert.deepEqual(mirror.document, step);
   }
   assert.equal(strokes, 4);
+});
+
+test('saved A4 answers and notebook sheets share a feed without changing the paper template', () => {
+  const feed = new InkFeed(1);
+  const mirror = new InkMirror();
+  const pen = stroke(10, 1, { points: [{ x: 10, y: 1400, pressure: 0.5 }] });
+  const mixed = doc(['answer', [pen], 'grid'], ['note', [], 'lined']);
+  mixed.pages[0].size = 'A4';
+  const packets = feed.document(mixed);
+  assert.ok(packets.every(isPeerMessage));
+  assert.equal(packets.at(-1).p[1].length, 4);
+  over(mirror, packets);
+  assert.deepEqual(mirror.document, mixed);
+  const update = doc(['answer', [pen], 'grid'], ['note', [], 'lined']);
+  over(mirror, feed.document(update));
+  assert.deepEqual(mirror.document, update);
+  packets.at(-1).p[0][4] = 'A5';
+  assert.equal(isPeerMessage(packets.at(-1)), false);
 });
 
 test('the stroke under the pen grows by its new points and is replaced when it becomes a shape', () => {
@@ -237,6 +257,7 @@ test('two relay sessions mirror ink, erasing, undo, page changes and reconnect a
   writer.publish(doc(['p1', [], 'grid']));
   await until(() => latest?.document.pages[0].paper === 'grid' && !live);
   const second = doc(['p1', [a], 'lined'], ['p2', [drawing], 'dots']);
+  second.pages[1].size = 'A4';
   writer.publish(second);
   await until(() => latest?.document.activePageId === 'p2');
   assert.deepEqual(latest.document, second);

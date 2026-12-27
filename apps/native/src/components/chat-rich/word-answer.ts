@@ -2,21 +2,24 @@ import { wordDocument } from '../../ai/workspace-word';
 import { MAX_CHAT_IMAGES, prepareChatImage, type PendingChatImage } from '../../data/chat-images';
 import { isWordQuestion } from './word-question';
 import { toLatex } from '../word-equation-edit';
+import { tableEquationValue } from '../problem-bank/table-equation';
+import { answerTableCells, type WordAnswerTable } from './word-table-answer';
 
 // Only material in the main answer body belongs in the grading request. In particular,
 // don't upload the DOCX package, metadata, deleted pictures or external relationships.
-export function wordAnswerBody(body: Element, mode: 'chat' | 'bank' = 'chat') {
+export function wordAnswerBody(body: Element, mode: 'chat' | 'bank' | 'cell' = 'chat') {
   const ids: string[] = [];
   function read(node: Element): string {
     const children = () => Array.from(node.children, read);
-    if (mode === 'bank' && ['drawing', 'pict', 'object'].includes(node.localName))
+    if (mode !== 'chat' && ['drawing', 'pict', 'object'].includes(node.localName))
       throw new Error('题库文字作答不支持内嵌图片，请移除图片或改用拍照提交。');
     switch (node.localName) {
       case 'sdt':
         return isWordQuestion(node) ? '' : children().join('');
       case 'oMath':
         try {
-          return '$' + toLatex(node) + '$';
+          const latex = toLatex(node);
+          return mode === 'cell' ? tableEquationValue(latex) : '$' + latex + '$';
         } catch {
           throw new Error('这份答案中有无法识别的公式，请改用文字或手写该公式。');
         }
@@ -54,10 +57,25 @@ export function wordAnswerBody(body: Element, mode: 'chat' | 'bank' = 'chat') {
         return node.localName.endsWith('Pr') ? '' : children().join('');
     }
   }
-  const text = read(body).trim();
+  const raw = read(body);
+  const text = mode === 'cell' ? raw.replace(/\n$/, '') : raw.trim();
   if (mode === 'chat' && text.length > 3600)
     throw new Error('作答超过 3600 字，请精简后再提交。完整内容已保存在本机。');
   return { text, ids };
+}
+
+export async function readBankWordTable(
+  file: Blob,
+  content: WordAnswerTable['content'],
+): Promise<Record<string, string>> {
+  const { body } = await wordDocument(file);
+  if (!body.children[0] || !isWordQuestion(body.children[0]))
+    throw new Error('无法区分题面和作答，请重新打开本题。');
+  const answers: Record<string, string> = {};
+  for (const [key, cell] of answerTableCells(body, content)) {
+    answers[key] = wordAnswerBody(cell, 'cell').text;
+  }
+  return answers;
 }
 
 export async function readBankWordAnswer(file: Blob): Promise<string> {

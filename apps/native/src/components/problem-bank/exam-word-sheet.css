@@ -1,5 +1,5 @@
 /* Practice can open without the course preview's control styles. */
-:is(.exam-word-sheet, .table-equation-dialog) :where(.word-ribbon button, .word-ribbon label) {
+.exam-word-sheet :where(.word-ribbon button, .word-ribbon label) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -9,7 +9,7 @@
   color: inherit;
   font: inherit;
 }
-:is(.exam-word-sheet, .table-equation-dialog) :where(.word-ribbon button:disabled) {
+.exam-word-sheet :where(.word-ribbon button:disabled) {
   cursor: default;
   opacity: 0.42;
 }
@@ -22,6 +22,15 @@
 .exam-word-page .word-ribbon {
   max-width: 100%;
   box-sizing: border-box;
+}
+/* Keep both gutters inside the document scroller, even when the centered
+   sheet is narrower than the viewport. At high zoom let the sheet overflow. */
+.exam-word-page .superdoc--contained > .superdoc__layers {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+.exam-word-page .word-canvas .superdoc__sub-document {
+  align-content: safe center;
 }
 .exam-word-sheet,
 .exam-word-page {
@@ -56,12 +65,73 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
-.exam-word-actions .mp-strip {
-  flex-wrap: nowrap;
-  overflow-x: auto;
+.exam-word-sheet > .exam-word-actions {
+  flex: none;
+  justify-content: center;
+  padding: 3px 10px;
+}
+.exam-word-commands {
+  position: relative;
+  flex: none;
+  z-index: 3;
+  --word-blue: #205bb8;
+  --wr-header-height: 32px;
+  --wr-command-height: 64px;
+  --wr-strip-height: calc(var(--wr-command-height) + 10px);
+}
+.exam-word-commands:empty {
+  height: var(--wr-strip-height);
+}
+.exam-zoom-slider {
+  accent-color: #205bb8;
+  cursor: pointer;
+  width: clamp(90px, 13vw, 155px);
+  margin: 0 7px;
+  align-self: center;
+  touch-action: none;
+}
+.exam-word-flow {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overflow-anchor: none;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(var(--exam-columns, 1), var(--exam-cell, 100%));
+  grid-auto-rows: max-content;
+  place-content: safe center;
+  align-items: start;
+  container-type: inline-size;
+  padding-block: 16px;
+  scroll-padding-block: 16px;
+}
+.exam-word-part {
+  display: flex;
   min-width: 0;
-  max-width: 40cqw;
-  scrollbar-width: thin;
+  flex-direction: column;
+  height: var(
+    --exam-height,
+    var(--exam-page-height, min(1236px, calc((100cqw - 24px) * 297 / 210)))
+  );
+}
+.exam-word-part .word-canvas {
+  margin-top: 0;
+}
+.exam-word-part .word-canvas .superdoc__sub-document {
+  /* Only the outer paper scrolls. Hidden overflow would still allow the
+     editor to shift its own page when a large zoom change moves the caret. */
+  overflow: clip;
+}
+.exam-word-part:not(:focus-within) [data-v2-local-selection-caret] {
+  visibility: hidden;
+}
+.exam-word-sheet .superdoc-structured-content__label {
+  /* The engine shows this label on hover over each locked table cell. */
+  display: none !important;
+}
+.exam-word-sheet .word-canvas .superdoc-page-header.ts-band-hf {
+  opacity: 1;
+  pointer-events: none;
 }
 .exam-word-actions button {
   white-space: nowrap;
@@ -72,11 +142,372 @@
 .exam-word-footer {
   justify-content: center;
   padding: 5px 12px;
-  max-height: 18%;
-  overflow: auto;
+  overflow-wrap: anywhere;
   font-size: 13px;
 }
 .exam-word-footer:empty {
+  display: none;
+}
+.word-paper-extension {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  background: white;
+  box-shadow:
+    inset 1px 0 #cfd4dd,
+    inset -1px 0 #cfd4dd,
+    inset 0 -1px #cfd4dd;
+}
+/* Page seams are confined to the margins so no line of an active input
+   is covered or split in half. Separate blocks have room for a real gap. */
+.word-paper-extension::before,
+.word-paper-extension::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 var(--paper-bottom);
+  background:
+    linear-gradient(#b9c3ce 1px, transparent 1px) left top / calc(var(--paper-side) - 10px)
+      var(--paper-body) repeat-y,
+    linear-gradient(#b9c3ce 1px, transparent 1px) right top / calc(var(--paper-side) - 10px)
+      var(--paper-body) repeat-y;
+}
+.word-paper-extension::after {
+  inset: var(--paper-break) 0 auto;
+  height: 16px;
+  background: var(--chat-workspace-bg, #f4f6f8);
+  box-shadow:
+    inset 0 1px #cfd4dd,
+    inset 0 -1px #cfd4dd;
+}
+.word-paper-extension:not([data-break])::after {
+  display: none;
+}
+.word-response-layer {
+  position: absolute;
+  z-index: 2;
+  pointer-events: auto;
+  color: #161d28;
+  user-select: text;
+  white-space: normal;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+.word-response-body {
+  padding: 2px;
+}
+.word-response-layer:not([hidden]):has(.word-response-body[data-placement='control']) {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border: 1.2px solid #596371;
+  padding: calc(var(--answer-content-offset, 14px) - 1px) 13px 13px;
+}
+.word-response-body[data-placement='control'] {
+  flex: none;
+}
+.word-response-body :is(.pp-code-test-region, .native-blank-answer-list, .pp-debug-result),
+.word-response-body :is(.native-code-playground-result, .overflow-auto),
+:is(.word-response-body, .exam-explanation) pre {
+  max-height: none;
+  overflow: visible;
+}
+:is(.word-response-body, .exam-explanation) pre:not(.code-answer-highlight, .code-answer-match) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:is(.word-response-body, .exam-scratchpad) textarea:not(.code-answer-input) {
+  field-sizing: content;
+  overflow-y: hidden;
+  max-height: none;
+  resize: none;
+}
+.word-response-body[data-placement='grid']:has(.word-solution[data-grid]) {
+  padding: 0;
+}
+.word-scratch-layer {
+  position: absolute;
+  z-index: 2;
+  pointer-events: auto;
+  user-select: text;
+  white-space: normal;
+}
+/* SuperDoc hides native selection and paints its own for document text.
+   Our embedded answers use the browser's selection, including the transparent
+   textarea over syntax-highlighted code. Keep the text below it visible. */
+.exam-word-sheet
+  .word-pane
+  .word-canvas
+  :is(.word-response-layer, .word-scratch-layer, .word-solution-cell) {
+  &::selection,
+  & *::selection {
+    background-color: rgb(43 116 213 / 28%);
+  }
+}
+/* The editor retains the draft range while a separate field or the
+   solution ribbon has focus. Don't paint that range over another answer. */
+.exam-word-sheet[data-review] .word-canvas:not(:focus-within) .ts-sel,
+.word-canvas:has(:is(.word-scratch-layer, .word-response-layer) :focus)
+  :is(.ts-sel, [data-v2-local-selection-caret]) {
+  visibility: hidden;
+}
+.exam-scratchpad[hidden] {
+  display: none;
+}
+/* The engine's offscreen transcript and IME contain the active draft.
+   During review use the locked prompt and the displayed answer instead. */
+.exam-word-sheet[data-review] :is(.sd-typed-host > [role='document'], .ts-ime) {
+  visibility: hidden;
+}
+.exam-scratchpad,
+.exam-explanation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: inherit;
+  box-sizing: border-box;
+  border: 1.2px dashed #8995a5;
+  background: white;
+  color: #485564;
+  font:
+    600 15px/1.5 system-ui,
+    sans-serif;
+}
+.exam-scratchpad > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 12px 13px 0;
+}
+.exam-scratchpad small {
+  font-size: 13px;
+  font-weight: 400;
+  color: #647184;
+}
+.exam-scratchpad textarea {
+  flex: 1 0 auto;
+  min-height: 2lh;
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #253244;
+  padding: 0 13px 12px;
+  font:
+    16px/1.65 system-ui,
+    sans-serif;
+  scrollbar-width: thin;
+}
+.exam-scratchpad textarea:focus {
+  outline: none;
+}
+.exam-scratchpad:focus-within {
+  border-color: #205bb8;
+  background: #fbfdff;
+}
+.exam-explanation {
+  border-style: solid;
+  border-color: #758396;
+  display: block;
+  padding: 12px 13px;
+  color: #253244;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.exam-word-actions:not(:has(.wa-picker)) button[aria-pressed='true'] {
+  background: #205bb8;
+  color: white;
+}
+.word-canvas[data-answer-box] .superdoc-page::before,
+.word-canvas[data-answer-box] .superdoc-page::after {
+  --wr-left: var(--answer-box-side);
+  --wr-right: var(--answer-box-side);
+}
+/* On a continued answer the frame extends above the first line by its padding.
+   Stop the guides at that frame, keeping their upper ends clear of the rule. */
+.exam-word-sheet
+  .word-canvas[data-answer-box]
+  .superdoc-page:has(> .word-answer-box):not(:has(.superdoc-structured-content-block))::after {
+  height: calc(var(--arm) - var(--answer-box-inset));
+}
+.word-canvas[data-answer-box]
+  :is(.superdoc-structured-content-block, .superdoc-page-header > .ts-para:first-child)
+  > .superdoc-paragraph-border:not([style*='border-left']) {
+  margin-inline: calc(-1 * var(--answer-box-inset));
+}
+.word-answer-box,
+.word-response-body[data-answer-box] .word-solution > :is(.prose, p):first-child {
+  box-sizing: border-box;
+  border: 1.2px solid #596371;
+  border-radius: 0;
+}
+.word-answer-box {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.word-answer-box[data-grid-header] {
+  border-color: #78818c;
+  border-bottom: 0;
+}
+.word-response-body[data-answer-box] {
+  padding: 0;
+}
+.word-response-body[data-answer-box] .word-solution > :is(.prose, p):first-child {
+  margin: 0;
+  background: transparent;
+  padding: calc(var(--answer-box-inset) - 1px);
+  padding-top: calc(var(--answer-content-offset) - 1px);
+  min-height: var(--answer-box-height);
+}
+.word-response-body button {
+  white-space: nowrap;
+}
+.word-response-body svg.lucide {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+.exam-word-sheet > .exam-word-actions:empty {
+  display: none;
+}
+.word-response .mp-card {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.word-response .pp-tabs {
+  margin-bottom: 8px;
+}
+.word-racket-choices > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid #dbe1eb;
+  font:
+    16px/1.45 'Times New Roman',
+    serif;
+}
+.word-racket-choices > div > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.word-response .word-racket-choices .native-problem-choice {
+  display: block;
+  flex: 0 0 66px;
+  width: 66px;
+  text-align: center;
+  padding: 6px;
+  border: 1px solid #bac6d6;
+  border-radius: 5px;
+  background: white;
+  color: #233041;
+  font:
+    14px/1.5 Menlo,
+    Consolas,
+    monospace;
+}
+.word-response .word-racket-choices .native-problem-choice:hover {
+  background: #f5f8fc;
+}
+.word-response .word-racket-choices .native-problem-choice[aria-pressed='true'] {
+  background: #205bb8;
+  border-color: #205bb8;
+  color: white;
+}
+.word-response .native-problem-practice-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.word-response .native-problem-practice-choices .native-problem-choice {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  font:
+    17px/1.5 'Times New Roman',
+    serif;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: white;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.word-response .native-problem-choice > span {
+  min-width: 0;
+}
+/* Keep a final punctuation mark from forming its own line after a formula.
+   Preserve explicit line breaks and the wrapping rules for code samples. */
+.word-response .native-problem-choice p:has(.math-engine-inline) {
+  text-wrap-style: balance;
+  line-break: strict;
+}
+.word-response .native-problem-choice .word-choice-code {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: normal;
+  font-variant-ligatures: none;
+}
+.word-response .native-problem-choice .word-choice-code.is-inline {
+  display: inline;
+}
+.word-response .native-problem-choice .word-choice-code.is-block {
+  padding: 6px 10px;
+  background: var(--paper-fill);
+  border: 1px solid var(--paper-border);
+}
+.word-response .native-problem-choice .word-choice-code:not(:first-child, .is-inline) {
+  margin-top: 4px;
+}
+.word-response .native-problem-choice .word-choice-code:not(:last-child, .is-inline) {
+  margin-bottom: 4px;
+}
+.word-response .native-problem-choice > strong {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: white;
+  border: 1px solid #8490a0;
+  font:
+    15px/1 'Times New Roman',
+    serif;
+  color: #263244;
+}
+.word-response[data-multiple] .native-problem-choice > strong {
+  border-radius: 4px;
+}
+.word-response .native-problem-practice-choices .native-problem-choice:hover {
+  background: #f5f8fc;
+}
+.word-response .native-problem-practice-choices .native-problem-choice[aria-pressed='true'] {
+  background: #edf4ff;
+  border-color: #aec8ed;
+}
+.word-response .native-problem-choice[aria-pressed='true'] > strong {
+  background: #205bb8;
+  border-color: #205bb8;
+  color: white;
+}
+.word-response .native-problem-choice[aria-pressed='true'] > strong::after {
+  content: '✓';
+}
+.word-response .native-problem-choice > strong img {
   display: none;
 }
 .exam-word-warning {
@@ -84,13 +515,31 @@
   font-size: 13px;
   color: #a63131;
 }
-.exam-word-sheet .ut-previous-parts {
-  position: relative;
-  max-height: 25%;
-  flex: none;
-  overflow: auto;
-  margin: 0 12px;
-  background: white;
+.word-canvas[data-answer-grid]
+  :is(
+    .sd-table-move-handle,
+    .v2-table-move-handle,
+    .sd-table-resize-handle,
+    .v2-table-resize-handle
+  ) {
+  display: none !important;
+}
+/* Use the remaining width for the formula command. Images and tables are
+   still available from Insert. Keep the style picker on free-form answers. */
+@container preview (max-width: 1120px) {
+  .exam-word-sheet .word-ribbon > .wr-strip[data-tab='开始'] {
+    grid-auto-flow: column;
+  }
+  .exam-word-sheet[data-answer-grid] .ws-group {
+    display: none;
+  }
+  .exam-word-sheet .wr-shortcuts {
+    display: flex;
+    padding-inline: 0;
+  }
+  .exam-word-sheet .word-ribbon .wr-strip .wr-shortcuts > button:not([aria-label='公式']) {
+    display: none;
+  }
 }
 @container practice (width < 820px) {
   .exam-word-bar {
@@ -105,9 +554,5 @@
   }
   .exam-word-tools {
     flex-basis: 100%;
-  }
-  .exam-word-actions .mp-strip {
-    flex: none;
-    max-width: 48cqw;
   }
 }

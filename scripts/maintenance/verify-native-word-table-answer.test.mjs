@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Document, DOMParser, Element, XMLSerializer } from '@xmldom/xmldom';
+import { createJiti } from 'jiti';
+
+const load = createJiti(import.meta.url);
+const { practiceDocument, isWordQuestion } = load(
+  '../../apps/native/src/components/chat-rich/word-question.ts',
+);
+const { readBankWordTable } = load('../../apps/native/src/components/chat-rich/word-answer.ts');
+const { wordDocument } = load('../../apps/native/src/ai/workspace-word.ts');
+const { equation } = load('../../apps/native/src/components/word-insert.ts');
+
+Object.assign(globalThis, { DOMParser, XMLSerializer });
+Document.prototype.querySelector = function (name) {
+  return this.getElementsByTagName(name)[0] ?? null;
+};
+Element.prototype.append = function (...nodes) {
+  for (const node of nodes) this.appendChild(node);
+};
+Element.prototype.prepend = function (node) {
+  this.insertBefore(node, this.firstChild);
+};
+Element.prototype.remove = function () {
+  this.parentNode.removeChild(this);
+};
+
+const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const val = (node, name = 'val') => node.getAttributeNS(word, name);
+const byName = (node, name) => [...node.getElementsByTagNameNS(word, name)];
+async function save({ doc, zip }) {
+  zip.file('word/document.xml', new XMLSerializer().serializeToString(doc));
+  return zip.generateAsync({ type: 'blob' });
+}
+const content = {
+  type: 'table',
+  columns: [
+    { id: 'expression', role: 'given', cellKind: 'code', header: 'Expression' },
+    { id: 'value', role: 'answer', cellKind: 'python_value', header: 'Python value' },
+  ],
+  rows: ['-2 ** 2', '17 // -3', '17 % -3', '(-2) ** 2'].map((code, index) => ({
+    id: ['a', 'b', '12', 'item-4'][index],
+    cells: { expression: code },
+  })),
+};
+const prompt = {
+  course: 'CSC108',
+  number: 1,
+  title: 'Exam',
+  language: 'en-US',
+  question: 'Give the Python value of each expression.',
+  table: { content, cells: {} },
+};
+
+test('the answer is one Word table with locked row labels, headers and given expressions', async () => {
+  const { source } = await practiceDocument({ text: 'ignored' }, prompt);
+  const { body } = await wordDocument(source);
+  const [question, table, section] = body.children;
+  assert.equal(body.children.length, 3);
+  assert.ok(isWordQuestion(question));
+  assert.equal(table.localName, 'tbl');
+  const width = Number(val(byName(section, 'pgSz')[0], 'w'));
+  assert.equal(width, 11906);
+  assert.equal(val(byName(section, 'pgSz')[0], 'h'), '16838');
+  const margins = byName(section, 'pgMar')[0];
+  const grid = byName(table, 'gridCol').map((n) => Number(val(n, 'w')));
+  assert.equal(grid.length, 3);
+  assert.ok(
+    grid.reduce((sum, n) => sum + n, 0) <=
+      width - Number(val(margins, 'left')) - Number(val(margins, 'right')),
+  );
+  assert.equal(byName(table, 'tr').length, 5);
+  for (const [i, row] of byName(table, 'tr').entries()) {
+    const columns = byName(row, 'tc');
+    assert.deepEqual(
+      columns.map((n) => n.textContent),
+      i
+        ? [['a', 'b', '12', '4'][i - 1], content.rows[i - 1].cells.expression, '']
+        : ['', 'Expression', 'Python value'],
+    );
+    for (const [j, cell] of columns.entries()) {
+      if (j) {
+        const padding = byName(cell, 'tcMar')[0];
+        assert.equal(val(byName(padding, 'left')[0], 'w'), '135');
+        assert.equal(val(byName(padding, 'right')[0], 'w'), '135');
+      }
+      if (i && j === 2) {
+        assert.equal(byName(cell, 'sdt').length, 0);
+        assert.equal(byName(cell, 'p').length, 1);
+      } else {
+        assert.equal(val(byName(cell, 'lock')[0]), 'sdtContentLocked');
+        assert.equal(val(byName(cell, 'tag')[0]), `syntara.practice.fixed.${i}.${j}`);
+      }
+    }
+  }
+});
+
+test('a long answer grid repeats its intact header and lets each editable row split', async () => {
+  const table = {
+    ...content,
+    rows: Array.from({ length: 40 }, (_, i) => ({
+      id: String(i + 1),
+      cells: { expression: `print(${i})` },
+    })),
+  };
+  const cells = Object.fromEntries(table.rows.map(({ id }) => [id + ':value', 'row ' + id]));
+  cells['1:value'] = Array.from({ length: 120 }, (_, i) => 'output ' + i).join('\n');
+  const exam = { ...prompt, pageHeader: true, table: { content: table, cells } };
+  const { source } = await practiceDocument({ text: '' }, exam);
+  const restored = await practiceDocument(
+    { text: '', word: source },
+    { ...exam, table: { content: table, cells: {} } },
+  );
+  for (const file of [source, restored.source]) {
+    const { body } = await wordDocument(file);
+    assert.equal(byName(body, 'tbl').length, 1);
+    const [header, ...rows] = byName(body, 'tr');
+    assert.equal(byName(header, 'tblHeader').length, 1);
+    assert.equal(byName(header, 'cantSplit').length, 1);
+    assert.equal(rows.length, table.rows.length);
+    for (const row of rows) {
+      assert.equal(val(byName(row, 'trHeight')[0], 'hRule'), 'atLeast');
+      for (const tag of ['tblHeader', 'cantSplit', 'keepNext', 'keepLines', 'noWrap'])
+        assert.equal(byName(row, tag).length, 0);
+    }
+    assert.deepEqual(await readBankWordTable(file, table), cells);
+  }
+});
+
+test('real OMML values and multiple paragraphs survive a save, reopen and page resize', async () => {
+  const cells = {
+    'b:value': '-6',
+    '12:value': '\n A\n\nB  \n',
+    'item-4:value': '\\frac{1}{2}',
+  };
+  const { source } = await practiceDocument({ text: '' }, { ...prompt, table: { content, cells } });
+  const opened = await wordDocument(source);
+  const row = byName(opened.body, 'tr')[1];
+  const [, given, answer] = byName(row, 'tc');
+  const math = new DOMParser().parseFromString(
+    equation('-4.0').omml,
+    'application/xml',
+  ).documentElement;
+  byName(answer, 'p')[0].append(opened.doc.importNode(math, true));
+  byName(given, 't')[0].textContent = 'tampered prompt';
+  const saved = await save(opened);
+  const expected = { ...cells, 'a:value': '-4.0' };
+  assert.deepEqual(await readBankWordTable(saved, content), expected);
+  const { source: restored } = await practiceDocument({ text: '', word: saved }, prompt);
+  assert.deepEqual(await readBankWordTable(restored, content), expected);
+  const { body } = await wordDocument(restored);
+  assert.equal(body.getElementsByTagNameNS('*', 'oMath').length, 2);
+  assert.equal(byName(body, 'tbl').length, 1);
+  assert.match(body.textContent, /-2 \*\* 2/);
+  assert.doesNotMatch(body.textContent, /tampered prompt/);
+});
+
+test('malformed tables cannot silently shift answers or submit the question', async () => {
+  const { source } = await practiceDocument({ text: '' }, prompt);
+  for (const tag of ['sdt', 'tbl', 'tr', 'tc']) {
+    const document = await wordDocument(source);
+    byName(document.body, tag)[0].remove();
+    await assert.rejects(readBankWordTable(await save(document), content), /题面|表格/);
+  }
+  const moved = await wordDocument(source);
+  const [, first, second] = byName(moved.body, 'tr');
+  first.parentNode.insertBefore(second, first);
+  await assert.rejects(readBankWordTable(await save(moved), content), /表格/);
+  const merged = await wordDocument(source);
+  byName(merged.body, 'tcPr')[0].append(merged.element('gridSpan', { val: '2' }));
+  await assert.rejects(readBankWordTable(await save(merged), content), /表格/);
+});
+
+test('multiple answer columns preserve exact code and output, including blank lines', async () => {
+  const table = {
+    ...content,
+    rows: content.rows.slice(0, 1),
+    columns: [
+      content.columns[0],
+      { id: 'code', role: 'answer', cellKind: 'code', header: 'Code' },
+      { id: 'out', role: 'answer', cellKind: 'output', header: 'Output' },
+    ],
+  };
+  const cells = { 'a:code': '  x ^ y\n', 'a:out': '\n\n017.000\n  1 ^ 2\n' };
+  const { source } = await practiceDocument(
+    { text: '' },
+    { ...prompt, table: { content: table, cells } },
+  );
+  assert.deepEqual(await readBankWordTable(source, table), cells);
+});

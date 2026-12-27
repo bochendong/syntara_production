@@ -112,13 +112,26 @@ export function ProblemStatement({
   );
 }
 
+// A drag inside a button also fires click on mouseup. Keyboard activation
+// (detail === 0) should still work with an existing text selection.
+export function selectingChoiceText({
+  currentTarget,
+  detail,
+}: React.MouseEvent<HTMLButtonElement>) {
+  if (!detail) return false;
+  const selection = currentTarget.ownerDocument.getSelection();
+  return !!selection && !selection.isCollapsed && currentTarget.contains(selection.anchorNode);
+}
+
 /** The same choice rows for answering and read-only management preview. */
 export function ProblemChoices({
   problem,
+  word,
   selectedIds = [],
   onSelect,
 }: {
   problem: LocalProblem;
+  word?: boolean;
   selectedIds?: string[];
   onSelect?: (id: string) => void;
 }) {
@@ -135,6 +148,7 @@ export function ProblemChoices({
             <span>
               <ProblemRichText
                 content={option.label}
+                wordChoice={word}
                 choicePrompt={String(problem.publicContent.stem ?? '')}
               />
             </span>
@@ -145,8 +159,11 @@ export function ProblemChoices({
             key={option.id}
             type="button"
             className={className}
+            aria-label={optionLetter(problem, option.id) + ' · ' + option.label}
             aria-pressed={selected}
-            onClick={() => onSelect(option.id)}
+            onClick={(event) => {
+              if (!selectingChoiceText(event)) onSelect(option.id);
+            }}
           >
             {content}
           </button>
@@ -160,7 +177,7 @@ export function ProblemChoices({
   );
 }
 
-function memoryModelReference(problem: LocalProblem) {
+export function memoryModelReference(problem: LocalProblem) {
   const model = readProblemMemoryDiagram(problem.publicContent);
   if (!model?.editable) return null;
   const grading = problem.grading as Partial<NotebookProblemGradingFillBlank>;

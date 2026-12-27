@@ -1,0 +1,23 @@
+.word-answer-code {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid #e1e5eb;
+  background: #f5f6f8;
+  font:
+    14px/1.7 Menlo,
+    Consolas,
+    monospace;
+  overflow-x: auto;
+  white-space: pre;
+  counter-reset: line;
+}
+.word-answer-code > code > span::before {
+  display: inline-block;
+  width: 2.5em;
+  padding-right: 1em;
+  text-align: right;
+  color: #687890;
+  counter-increment: line;
+  content: counter(line);
+  user-select: none;
+}

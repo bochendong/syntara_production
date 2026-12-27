@@ -38,6 +38,29 @@ function printedArgument(math: Element, slot: Element, x: number, y: number) {
   return best;
 }
 
+// MathLive puts the base and its scripts in separate siblings. Immediately
+// after a script the stroke belongs beside the whole MathML expression, at
+// the height of its base. Matching just the preceding digit keeps it raised.
+export function printedScriptEdge(math: Element, slot: Element, x: number, y: number) {
+  const text = normalized(slot);
+  if (!text) return;
+  let best: { right: number; center: number } | undefined;
+  let distance = Infinity;
+  for (const script of math.querySelectorAll('msup,msub,msubsup')) {
+    const [base, ...args] = script.children;
+    if (!base || args.map(normalized).join('') !== text) continue;
+    const box = script.getBoundingClientRect();
+    const body = base.getBoundingClientRect();
+    const center = body.top + body.height / 2;
+    const d = Math.hypot(box.right - x, center - y);
+    if (box.width && body.height && d < distance) {
+      best = { right: box.right, center };
+      distance = d;
+    }
+  }
+  return best;
+}
+
 // Word gives limits and root indices a readable stroke even when the
 // printed symbol is short. A matrix insertion stays on its own row.
 export function argumentMetrics(
@@ -105,6 +128,28 @@ export function printedOffset(
       }
     }
     return offset;
+  }
+}
+
+// The hit layer can be several pixels narrower than a printed expression.
+// Resolve a context click on the visible argument before falling back to
+// MathLive's geometry, so it cannot select a neighbouring term.
+export function printedScriptHit(
+  field: MathfieldElement,
+  math: Element | null | undefined,
+  x: number,
+  y: number,
+) {
+  if (!math?.isConnected) return;
+  const slots = math.querySelectorAll(':is(msup,msub,msubsup) > :not(:first-child)');
+  // Descendants follow their parents, so consider the innermost script first.
+  for (const slot of Array.from(slots).reverse()) {
+    const bounds = slot.getBoundingClientRect();
+    if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) continue;
+    const offset = printedOffset(field, math, x, y);
+    if (offset === undefined) return;
+    const parent = enclosing(field, offset);
+    if (parent && scripted.test(parent.latex)) return { end: parent.range[1], bounds };
   }
 }
 
@@ -203,6 +248,11 @@ export function equationScrollDelta(
   return 0;
 }
 
+export function visibleEquationInk(field: MathfieldElement, printed: Element | null | undefined) {
+  if (field.closest('[data-show-original="true"]') && printed?.isConnected) return printed;
+  if (field.hasAttribute('data-document-ink')) return field.parentElement?.querySelector('.we-ink');
+}
+
 // Keep the live editor as the sole owner of the selection, IME and keyboard
 // navigation. Paint in viewport pixels outside its scaled, clipped hit layer.
 export function observeEquationCaret(
@@ -222,10 +272,7 @@ export function observeEquationCaret(
     el.hidden = true;
     host.append(el);
   }
-  function visibleInk() {
-    if (host?.closest('[data-show-original="true"]') && printed?.isConnected) return printed;
-    if (field.hasAttribute('data-document-ink')) return host?.querySelector('.we-ink');
-  }
+  const visibleInk = () => visibleEquationInk(field, printed);
   let request = 0;
   function update() {
     request = 0;
@@ -318,6 +365,15 @@ export function observeEquationCaret(
     let metrics = caretMetrics(em, local, origin.height, nested);
     if (math) {
       const ink = math.getBoundingClientRect();
+      const prev = caret.previousElementSibling;
+      const scriptEdge = prev?.matches('.ML__msubsup')
+        ? printedScriptEdge(
+            math,
+            prev,
+            field.position === field.lastOffset ? ink.right : rect.left,
+            center,
+          )
+        : undefined;
       if (nested) {
         // MathLive stores matrix columns in DOM order, MathML stores rows.
         // The delimiter's inner boundary belongs to the whole table.
@@ -326,7 +382,7 @@ export function observeEquationCaret(
         if (el && bounds.width) {
           const match = el.getBoundingClientRect();
           const cell = el.closest('mtd')?.getBoundingClientRect();
-          const limit = slot.closest('.ML__sqrt-index,.ML__op-group');
+          const limit = slot.closest('.ML__sqrt-index,.ML__op-group,.ML__msubsup');
           const kind = el.closest('mfrac') ? 'fraction' : limit ? 'limit' : cell ? 'cell' : 'body';
           const ratio = Math.min(1, Math.max(0, (x - bounds.left) / bounds.width));
           x = match.left + match.width * ratio;
@@ -357,9 +413,8 @@ export function observeEquationCaret(
             if (cell && kind === 'cell') center = cell.top + cell.height / 2;
           }
         }
-      } else {
-        const prev = caret.previousElementSibling,
-          next = caret.nextElementSibling;
+      } else if (!scriptEdge) {
+        const next = caret.nextElementSibling;
         const before =
           prev && printedArgument(math, prev, rect.left, center)?.getBoundingClientRect();
         const after =
@@ -370,6 +425,10 @@ export function observeEquationCaret(
         else if (after) x = after.left;
         const base = before || after;
         center = base ? base.top + base.height / 2 : ink.top + ink.height / 2;
+      }
+      if (scriptEdge) {
+        x = scriptEdge.right;
+        center = scriptEdge.center;
       }
     }
     // Changing the font switches from printed MathML to the live stack.

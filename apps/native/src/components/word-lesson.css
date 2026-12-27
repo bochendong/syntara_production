@@ -1159,3 +1159,68 @@
     display: none;
   }
 }
+
+.wl-workspace:has(> .wl-handout-practice) {
+  position: relative;
+}
+.wl-workspace:has(> .wl-handout-practice) > :is(.wl-toolbar, .wl-bar, .wl-reader) {
+  visibility: hidden;
+}
+.wl-handout-practice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f4f5f7;
+  z-index: 3;
+}
+.wl-handout-practice > .native-problem-practice {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.wl-exercise {
+  position: relative;
+}
+.wl-pages button.wl-practice-open,
+.wl-reader .wl-status .wl-exercises {
+  color: var(--wl-blue);
+  font-weight: 500;
+}
+.wl-pages button.wl-practice-open {
+  position: absolute;
+  z-index: 2;
+  left: calc(100% + 9px);
+  top: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  border-radius: 5px;
+  border: 1px solid #b8d0f4;
+  background: #f3f8ff;
+  padding: 5px 7px;
+  font:
+    500 14px/18px system-ui,
+    sans-serif;
+}
+.wl-pages[data-tight-margin] button.wl-practice-open {
+  position: relative;
+  float: right;
+  left: auto;
+  margin: 0 0 4px 8px;
+}
+.wl-pages button.wl-practice-open svg {
+  width: 15px;
+  height: 15px;
+}
+.wl-pages button.wl-practice-open:hover {
+  color: white;
+  background: var(--wl-blue);
+  border-color: var(--wl-blue);
+}
+.wl-option-letter {
+  float: left;
+  margin-right: 8px;
+  font-weight: 600;
+}

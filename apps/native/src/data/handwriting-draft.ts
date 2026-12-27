@@ -22,7 +22,12 @@ export const INK_PAPERS = [
 ] as const;
 export type InkPaper = (typeof INK_PAPERS)[number]['id'];
 /** Pages from before paper templates have no `paper` and stay lined. */
-export type HandwritingPage = { imageId: string; strokes: InkStroke[]; paper?: InkPaper };
+export type HandwritingPage = {
+  imageId: string;
+  strokes: InkStroke[];
+  paper?: InkPaper;
+  size?: 'A4';
+};
 export type HandwritingDocument = { pages: HandwritingPage[] };
 export type HandwritingAnswer = HandwritingPage | HandwritingDocument;
 export type HandwritingDraft = HandwritingDocument & {
@@ -35,7 +40,12 @@ export const MAX_HANDWRITING_PAGES = 4;
 export function handwritingPages(answer: HandwritingAnswer): HandwritingPage[] {
   return ('pages' in answer ? answer.pages : [answer])
     .slice(0, MAX_HANDWRITING_PAGES)
-    .map(({ imageId, strokes, paper }) => ({ imageId, strokes, ...(paper && { paper }) }));
+    .map(({ imageId, strokes, paper, size }) => ({
+      imageId,
+      strokes,
+      ...(paper && { paper }),
+      ...(size && { size }),
+    }));
 }
 
 export function handwritingHasContent(answer: HandwritingAnswer | undefined) {
@@ -93,8 +103,14 @@ export function removeHandwritingPage(draft: HandwritingDraft, imageId: string):
 }
 
 export const INK_WIDTH = 1000;
-export const INK_HEIGHT = 1200;
+// Keep existing strokes at their original coordinates and extend the answer page downwards.
+export const INK_HEIGHT = Math.round((INK_WIDTH * 297) / 210);
 export const MAX_INK_POINTS = 100_000;
+
+// Standalone notebooks keep the original canvas. Answers saved as notes retain the entire sheet.
+export function notebookPageHeight(page: HandwritingPage) {
+  return page.size === 'A4' ? INK_HEIGHT : 1200;
+}
 
 export function handwritingDraftKey(account: string, course: string, problem: string, part = '') {
   return JSON.stringify([account, course, problem, part]);

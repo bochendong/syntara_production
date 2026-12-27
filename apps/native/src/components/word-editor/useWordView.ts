@@ -61,7 +61,8 @@ export function useWordView({
     if (active && instance && canvas.current) return alignDocumentCaret(canvas.current, instance);
   }, [active, instance, canvas]);
   useEffect(() => {
-    if (active && instance && canvas.current) return bindWordZoom(canvas.current, instance);
+    if (active && instance && canvas.current && !canvas.current.closest('.exam-word-flow'))
+      return bindWordZoom(canvas.current, instance);
   }, [active, instance, canvas]);
   useEffect(() => {
     if (active && instance && canvas.current) return paintWordPictures(canvas.current, instance);

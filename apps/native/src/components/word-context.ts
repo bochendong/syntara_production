@@ -1,17 +1,26 @@
+import type { AnswerTableBlocks } from './word-editor/answer-selection';
 import type { SelectionTarget } from 'superdoc/ui';
 
 type Cells = { start: { blockId: string }; end: { blockId: string } };
 
-// The protected paragraphs always precede the answer. Check both endpoints
-// before collapsing a selection to an insertion point. A missing target is
-// unsafe until the editor has mapped the imported question to block IDs.
+// A blank page has one continuous answer after the prompt. In a table,
+// two writable endpoints can span a read-only cell. Reject the entire
+// operation unless it stays within one known answer cell.
 export function selectionLocked(
   target: SelectionTarget | null | undefined,
-  protectedBlocks?: ReadonlySet<string>,
+  protectedBlocks?: ReadonlySet<string> & Partial<Pick<AnswerTableBlocks, 'sameCell'>>,
   cells?: Cells,
 ) {
   if (!protectedBlocks) return false;
   if (!protectedBlocks.size) return true;
+  if (
+    protectedBlocks.sameCell &&
+    (!!cells ||
+      target?.start.kind !== 'text' ||
+      target.end.kind !== 'text' ||
+      !protectedBlocks.sameCell(target.start.blockId, target.end.blockId))
+  )
+    return true;
   if (cells && (protectedBlocks.has(cells.start.blockId) || protectedBlocks.has(cells.end.blockId)))
     return true;
   if (!target) return !cells;

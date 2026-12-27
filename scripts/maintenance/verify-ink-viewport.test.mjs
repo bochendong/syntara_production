@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createJiti } from 'jiti';
 const jiti = createJiti(import.meta.url);
 const viewport = await jiti.import('../../apps/native/src/lib/ink-viewport.ts');
+const ink = await jiti.import('../../apps/native/src/data/handwriting-draft.ts');
 const { clampInkView, inkPaperSize, moveInkGesture, resetInkView, resizeInkView, zoomInkView } =
   viewport;
 const size = { width: 800, height: 600 };
@@ -11,6 +12,15 @@ const pagePoint = (view, point, area = size) => {
   const paper = inkPaperSize(area, view.zoom);
   return { x: (point.x - view.x) / paper.width, y: (point.y - view.y) / paper.height };
 };
+
+test('answer and notebook viewports can independently pan to their page bottoms', () => {
+  for (const pageHeight of [1414, 1200]) {
+    const area = { width: 1016, height: 700, pageHeight };
+    assert.deepEqual(inkPaperSize(area, 1), { width: 1000, height: pageHeight });
+    const bottom = clampInkView({ zoom: 1, x: 8, y: -1e6 }, area);
+    assert.equal(bottom.y + pageHeight, area.height - 8);
+  }
+});
 
 test('fit width keeps the complete page accessible and zoom is limited to 50–400%', () => {
   assert.deepEqual(resetInkView(size), { zoom: 1, x: 8, y: 8 });
@@ -118,7 +128,7 @@ test('touch always navigates while pen and mouse reach the drawing surface witho
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
   ).outputText;
   new Function('require', 'module', 'exports', code)(
-    (id) => (id === 'react' ? react : viewport),
+    (id) => (id === 'react' ? react : id.endsWith('handwriting-draft') ? ink : viewport),
     mod,
     mod.exports,
   );
@@ -126,9 +136,11 @@ test('touch always navigates while pen and mouse reach the drawing surface witho
   let undos = 0;
   const hook = mod.exports.useInkViewport({
     disabled: false,
+    pageHeight: ink.INK_HEIGHT,
     penIsDrawing: () => writing,
     onTwoFingerTap: () => undos++,
   });
+  assert.equal(hook.paperStyle.aspectRatio, '1000 / 1414');
   const captured = [];
   const area = {
     clientWidth: 1000,

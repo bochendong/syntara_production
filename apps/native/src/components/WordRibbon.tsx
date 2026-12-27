@@ -39,8 +39,15 @@ import { wordFont } from '../data/word-defaults';
 import { applyWordStyle, paragraphStyles } from './word-styles';
 import { Tooltip } from 'radix-ui';
 import WordRibbonStrip from './WordRibbonStrip';
+import ExamPageTools from './word-editor/ExamPageTools';
+import { paperTabAt, practiceClickTab } from './word-editor/answer-hit';
+import { answerField, responseControlTab } from './problem-bank/response-controls';
+import { ExamSection, RibbonExtension, type ExtraRibbonTab } from './word-editor/ribbon-extension';
+import { useBlankEquation, type BlankCommands } from './word-editor/blank-equation';
 import WordRibbonTip from './WordRibbonTip';
 import {
+  useContext,
+  useImperativeHandle,
   useLayoutEffect,
   useEffectEvent,
   useEffect,
@@ -65,6 +72,8 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
+  ChevronLeft,
+  ChevronRight,
   ChevronDown,
   Pilcrow,
   Paintbrush,
@@ -97,7 +106,7 @@ import WordColorButton, { type WordColorCommand } from './WordColorButton';
 import WordSearch from './WordSearch';
 import WordStyles from './WordStyles';
 import WordFontSelect, { fontSizes } from './WordFontSelect';
-import { MIN_ZOOM, MAX_ZOOM } from './word-zoom';
+import { MIN_EXAM_ZOOM, MIN_ZOOM, MAX_ZOOM } from './word-zoom';
 import WordEquation, { EquationHover, type EquationAnchor } from './WordEquation';
 import WordInsertDialog, { type InsertKind } from './WordInsertDialog';
 import {
@@ -148,7 +157,12 @@ export default function WordRibbon({
   guides,
   onGuides,
   promptBlocks,
-  instance,
+  fixedGrid,
+  onCellTab,
+  responseOnly,
+  reviewing,
+  blankCommands,
+  instance: viewInstance,
   actions,
   renderSave,
   fileActions,
@@ -164,6 +178,11 @@ export default function WordRibbon({
   onGuides: (next: boolean) => void;
   headerHost?: HTMLDivElement | null;
   promptBlocks?: RefObject<Set<string>>;
+  fixedGrid?: boolean;
+  onCellTab?: RefObject<(() => void) | null>;
+  responseOnly?: boolean;
+  reviewing?: boolean;
+  blankCommands?: RefObject<BlankCommands | null>;
   instance: SuperDocInstance | null;
   actions: ReactNode;
   renderSave?: (compact: boolean) => ReactNode;
@@ -178,9 +197,25 @@ export default function WordRibbon({
   notice: (text: string) => void;
   changed: () => void;
 }) {
+  const extension = useContext(RibbonExtension);
+  const section = useContext(ExamSection);
+  // Choice, code and diagram controls own input. Do not bind Word's editing
+  // commands or document shortcuts to their keyboard events.
+  const instance = responseOnly ? null : viewInstance;
+  const home = extension ? '试题' : responseOnly ? '视图' : '开始';
   const [expanded, setExpanded] = useState(true);
-  const [normalTab, setNormalTab] = useState<(typeof tabs)[number]>('开始');
-  const table = useWordTable(instance, promptBlocks);
+  const [normalTab, setNormalTab] = useState<(typeof tabs)[number] | ExtraRibbonTab>(home);
+  const [textField, setTextField] = useState<ReturnType<typeof answerField>>();
+  // Reviewing affects every mounted subquestion, including those off screen.
+  // Do not restore an old editing tab when a different part becomes active.
+  const practice = !!extension;
+  useLayoutEffect(() => {
+    if (practice && (reviewing || section?.active === false)) {
+      setNormalTab('试题');
+      setTextField(undefined);
+    }
+  }, [practice, reviewing, section?.active]);
+  const table = useWordTable(fixedGrid ? null : instance, promptBlocks);
   const [tableTab, setTableTab] = useState<(typeof tableTabs)[number] | null>(null);
   const picture = useWordPicture(canvas, instance, promptBlocks, notice, changed);
   const targetPicture = picture.selected ?? picture.side?.item;
@@ -208,6 +243,27 @@ export default function WordRibbon({
     xml?: string;
   } | null>(null);
   const commitEquation = useRef<((select?: boolean) => Promise<boolean>) | null>(null);
+  const blank = useBlankEquation(blankCommands, canvas, () => {
+    setNormalTab('开始');
+    setExpanded(true);
+  });
+  const editingEquation = formula ?? blank.draft;
+  const movingSection = useRef(false);
+  const finishSection = section?.active ? section.finish : null;
+  useLayoutEffect(() => {
+    if (!finishSection || !editingEquation) return;
+    finishSection.current = async () => {
+      movingSection.current = true;
+      try {
+        return (await commitEquation.current?.()) ?? false;
+      } finally {
+        movingSection.current = false;
+      }
+    };
+    return () => {
+      finishSection.current = null;
+    };
+  }, [finishSection, editingEquation]);
   const markChanged = useEffectEvent(changed);
   const afterMath = useRef<SelectionTarget | null>(null);
   const hovered = useRef<HTMLElement | null>(null);
@@ -236,7 +292,7 @@ export default function WordRibbon({
   const [toolbar, setToolbar] = useState<ToolbarSnapshotSlice>();
   const [zoom, setZoom] = useState<ZoomSlice>();
   useEffect(() => instance?.ui.toolbar.observe(setToolbar), [instance]);
-  useEffect(() => instance?.ui.zoom.observe(setZoom), [instance]);
+  useEffect(() => viewInstance?.ui.zoom.observe(setZoom), [viewInstance]);
   const states = toolbar?.commands;
   function answerLocked() {
     if (!instance || !promptBlocks) return false;
@@ -389,7 +445,7 @@ export default function WordRibbon({
       };
       void readEquation(instance, run, sources.current)
         .then((edit) => {
-          if (id !== request) return;
+          if (id !== request || selectionLocked(edit.target, promptBlocks?.current)) return;
           if (selectRun) {
             // At the body boundary select precisely the adjacent OMML run.
             // A second Delete then uses the normal document selection.
@@ -838,11 +894,17 @@ export default function WordRibbon({
     );
   }
   function openInsert(kind: InsertKind | 'formula', source?: string) {
-    if (!instance) return;
+    if (!instance || (fixedGrid && kind !== 'formula')) return;
     const selection = instance.ui.selection.getSnapshot();
     const target = insertionPoint(selection.selectionTarget);
-    if (selectionLocked(selection.selectionTarget, promptBlocks?.current))
-      return notice('请在题目下方的答题区插入内容。');
+    if (
+      selectionLocked(
+        selection.selectionTarget,
+        promptBlocks?.current,
+        fixedGrid ? cellEndpoints(instance) : undefined,
+      )
+    )
+      return notice(fixedGrid ? '请在作答单元格内插入公式。' : '请在题目下方的答题区插入内容。');
     if (!target || selection.status !== 'ready') return notice('请先在正文中点击要插入的位置');
     if (kind === 'formula') {
       const root = canvas.current;
@@ -1031,6 +1093,7 @@ export default function WordRibbon({
     </button>
   );
   function insert(kind: InsertKind | 'formula', title: string, Icon: LucideIcon) {
+    if (fixedGrid && kind !== 'formula') return null;
     if (kind === 'table')
       return (
         <TableGrid
@@ -1054,8 +1117,8 @@ export default function WordRibbon({
         title={wordKeyLabel(title, kind)}
         aria-label={title}
         aria-haspopup={kind === 'formula' ? undefined : 'dialog'}
-        disabled={!instance}
-        onClick={() => openInsert(kind)}
+        disabled={!instance && !(kind === 'formula' && blank.available)}
+        onClick={() => (kind === 'formula' && blank.available ? blank.open() : openInsert(kind))}
       >
         {tab === '题目' ? (
           <i>
@@ -1160,7 +1223,7 @@ export default function WordRibbon({
       <ChevronDown size={13} />
     </div>
   );
-  const activeTab = formula ? '公式' : tab;
+  const activeTab = editingEquation ? '公式' : tab;
   const tabList = useRef<HTMLDivElement>(null);
   // Reveal contextual tabs in a split pane without scrolling the document.
   useLayoutEffect(() => {
@@ -1179,12 +1242,27 @@ export default function WordRibbon({
     return () => observer.disconnect();
   }, [activeTab, headerHost]);
 
+  const fieldTools = !reviewing && (extension?.inlineBlanks || !!blank.selection);
+  const navigation =
+    fieldTools && blank.selection ? { ...blank.selection, focus: blank.focus } : textField;
+  const responseHome = !reviewing && (extension?.responseHome || fieldTools || !!textField);
   const visibleTabs = [
-    ...tabs.filter((name) => name !== '文件' || renderSave || fileActions),
-    ...(table || formula?.anchor?.cell ? tableTabs : []),
+    ...(extension ? ['试题' as const] : []),
+    ...tabs.filter(
+      (name) =>
+        (!practice || name !== '视图') &&
+        (!responseOnly ||
+          (responseHome && name === '开始') ||
+          name === '视图' ||
+          name === '文件') &&
+        (!fixedGrid || (name !== '绘图' && name !== '布局')) &&
+        (name !== '文件' || renderSave || fileActions || extension?.file),
+    ),
+    ...(extension?.tabs.filter((name) => name !== '试题') ?? []),
+    ...(!fixedGrid && (table || formula?.anchor?.cell) ? tableTabs : []),
     ...(notebook?.current ? ['代码' as const] : []),
     ...(choice.q ? ['题目' as const] : []),
-    ...(formula ? ['公式' as const] : picture.selected ? ['图片格式' as const] : []),
+    ...(editingEquation ? ['公式' as const] : picture.selected ? ['图片格式' as const] : []),
   ];
   function selectTab(name: (typeof visibleTabs)[number]) {
     if (name === '公式') {
@@ -1223,11 +1301,58 @@ export default function WordRibbon({
     }
     setExpanded(true);
   }
+  useImperativeHandle(practice && !reviewing ? onCellTab : null, () => () => selectTab('开始'));
+  function followResponse(next: '开始' | '试题' | undefined, target: EventTarget | null) {
+    if (!next) return;
+    if (
+      responseOnly &&
+      !reviewing &&
+      !fieldTools &&
+      next === '开始' &&
+      target !== textField?.element
+    )
+      setTextField(answerField(target, !!extension?.responseHome));
+    if (next !== tab) selectTab(reviewing ? '试题' : next);
+  }
+  const followPracticeClick = useEffectEvent((event: MouseEvent) => {
+    if (!viewInstance || !canvas.current || !promptBlocks || editingEquation || dialog) return;
+    const next = practiceClickTab(
+      canvas.current,
+      event,
+      viewInstance,
+      promptBlocks.current,
+      !!responseOnly,
+    );
+    followResponse(next, event.target);
+  });
+  const followPracticeFocus = useEffectEvent((event: FocusEvent | KeyboardEvent) => {
+    const target = event.target;
+    if (editingEquation || dialog || !(target instanceof Element)) return;
+    if (target.closest('.word-scratch-layer')) {
+      if (event.type === 'focusin') followResponse('试题', target);
+      return;
+    }
+    // Word focuses a hidden input on mount. Only real response controls
+    // should follow Tab focus, or a caret moving across protected code.
+    if (!responseOnly || !target.closest('.word-response-body')) return;
+    if (event.type === 'keyup' && !target.closest('.code-answer-input')) return;
+    followResponse(responseControlTab(target), target);
+  });
+  useEffect(() => {
+    const root = canvas.current;
+    if (!practice || !root || !viewInstance) return;
+    const events = new AbortController();
+    const options = { capture: true, signal: events.signal };
+    root.addEventListener('click', followPracticeClick, options);
+    root.addEventListener('focusin', followPracticeFocus, options);
+    root.addEventListener('keyup', followPracticeFocus, options);
+    return () => events.abort();
+  }, [practice, canvas, viewInstance]);
   const header = (
     <div
       className="wr-header"
       onClickCapture={(event) => {
-        if (!formula || !(event.target instanceof Element)) return;
+        if (!editingEquation || !(event.target instanceof Element)) return;
         const button = event.target.closest('button');
         if (!button || button.hasAttribute('data-equation-tab')) return;
         // Keep the shared header mounted. Finish the draft before reading the
@@ -1242,7 +1367,12 @@ export default function WordRibbon({
         });
       }}
     >
-      <div ref={tabList} className="wr-tabs" role="group" aria-label="功能区">
+      <div
+        ref={tabList}
+        className="wr-tabs"
+        role="group"
+        aria-label={extension ? '做题功能区' : '功能区'}
+      >
         {visibleTabs.map((name) => (
           <button
             type="button"
@@ -1252,21 +1382,33 @@ export default function WordRibbon({
             }
             data-equation-tab={name === '公式' || undefined}
             aria-pressed={name === activeTab}
-            onClick={() => selectTab(name)}
+            aria-expanded={
+              extension ? name === activeTab && (expanded || !!editingEquation) : undefined
+            }
+            onClick={() => {
+              selectTab(name);
+              if (name === '开始' && responseOnly && fieldTools) blank.focus();
+            }}
           >
-            {name}
+            {extension && name === '绘图' ? '手写' : name}
           </button>
         ))}
       </div>
       <div className="word-actions">
-        {instance && <WordSearch instance={instance} canvas={canvas} replaceable={!promptBlocks} />}
+        {viewInstance && (
+          <WordSearch instance={viewInstance} canvas={canvas} replaceable={!promptBlocks} />
+        )}
         {tab === '插入' && !formula && lesson}
         {actions}
         {viewActions}
+        {extension?.fold(expanded || !!editingEquation, () => setExpanded(!expanded))}
       </div>
     </div>
   );
   const pct = Math.round(zoom?.value || 100);
+  const minZoom = extension && promptBlocks ? MIN_EXAM_ZOOM : MIN_ZOOM;
+  const sliderFrame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(sliderFrame.current), [viewInstance]);
   const [deleting, setDeleting] = useState<TableTarget>();
   async function confirmDelete(mode: DeleteMode) {
     setDeleting(undefined);
@@ -1296,6 +1438,7 @@ export default function WordRibbon({
   const onShortcut = useEffectEvent(async (event: KeyboardEvent) => {
     if (!instance || formula || dialog || !wordDocumentTarget(event.target)) return;
     if (
+      !fixedGrid &&
       event.shiftKey &&
       !event.altKey &&
       !event.metaKey &&
@@ -1318,7 +1461,7 @@ export default function WordRibbon({
     event.preventDefault();
     event.stopPropagation();
     if (action === 'zoom') {
-      instance.setZoom(value === 0 ? 100 : Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pct + value)));
+      instance.setZoom(value === 0 ? 100 : Math.min(MAX_ZOOM, Math.max(minZoom, pct + value)));
       return;
     }
     if (
@@ -1524,10 +1667,93 @@ export default function WordRibbon({
     root.addEventListener('compositionend', finish, capture);
     return () => abort.abort();
   }, [canvas, instance, changed, notice, promptBlocks]);
-  return (
+  if (section && (!section.active || !section.host)) return null;
+  const displayTools = (tab === '视图' || tab === '试题') && (
+    <>
+      <div className="wr-commands">
+        <WordRibbonTip label="缩小">
+          <button
+            type="button"
+            aria-label="缩小"
+            disabled={!viewInstance || pct <= minZoom}
+            onClick={() => viewInstance?.setZoom(Math.max(minZoom, pct - 10))}
+          >
+            <ZoomOut />
+            缩小
+          </button>
+        </WordRibbonTip>
+        {extension && promptBlocks && (
+          <input
+            className="exam-zoom-slider"
+            type="range"
+            min={minZoom}
+            max={MAX_ZOOM}
+            value={pct}
+            aria-label="缩放比例"
+            aria-valuetext={pct + '%'}
+            disabled={!viewInstance}
+            onChange={(event) => {
+              const amount = event.currentTarget.valueAsNumber;
+              cancelAnimationFrame(sliderFrame.current);
+              sliderFrame.current = requestAnimationFrame(() => viewInstance?.setZoom(amount));
+            }}
+          />
+        )}
+        <WordRibbonTip label="恢复到 100%">
+          <button
+            type="button"
+            aria-label="恢复到 100%"
+            disabled={!viewInstance}
+            onClick={() => viewInstance?.setZoom(100)}
+          >
+            <strong>{pct}%</strong>重置
+          </button>
+        </WordRibbonTip>
+        <WordRibbonTip label="放大">
+          <button
+            type="button"
+            aria-label="放大"
+            disabled={!viewInstance || pct >= MAX_ZOOM}
+            onClick={() => viewInstance?.setZoom(Math.min(MAX_ZOOM, pct + 10))}
+          >
+            <ZoomIn />
+            放大
+          </button>
+        </WordRibbonTip>
+        <button
+          type="button"
+          disabled={!viewInstance}
+          aria-pressed={section ? section.view === 'width' : zoom?.mode === 'fit-width'}
+          onClick={() =>
+            section ? section.zoom.select('width') : viewInstance?.setZoomMode('fit-width')
+          }
+        >
+          <ScanLine />
+          适应宽度
+        </button>
+      </div>
+      <div className="wr-commands">
+        <button type="button" aria-pressed={guides} onClick={() => onGuides(!guides)}>
+          <Crop />
+          页边距标记
+        </button>
+        {!responseOnly && command('ruler', '标尺', Ruler, undefined, true)}
+        {!responseOnly && command('formatting-marks', '段落标记', Pilcrow, undefined, true)}
+      </div>
+      {extension?.layout}
+    </>
+  );
+  const pageTools = (
+    <ExamPageTools canvas={canvas} editor={viewInstance} percent={pct}>
+      {extension && displayTools}
+    </ExamPageTools>
+  );
+  const ribbon = (
     <div
       className="word-ribbon"
-      data-collapsed={(!expanded && !formula) || undefined}
+      data-extended={!!extension || undefined}
+      data-response-only={responseOnly || undefined}
+      data-collapsed={(!expanded && !editingEquation) || undefined}
       onMouseDown={(e) => {
         // Preserve the document selection for buttons. Native selects need their mouse event.
         if (
@@ -1565,6 +1791,26 @@ export default function WordRibbon({
             hovered={hovered}
           />
         )}
+        {blank.draft && canvas.current && (
+          <WordEquation
+            notice={notice}
+            canvas={canvas.current}
+            anchor={blank.draft.anchor}
+            initialSource={blank.draft.source}
+            initialPixels={18}
+            scale={scale}
+            commit={commitEquation}
+            writeSource={blank.writeSource}
+            close={(edge, point) => {
+              blank.close(
+                point,
+                movingSection.current,
+                edge === 'nextCell' ? 1 : edge === 'previousCell' ? -1 : 0,
+              );
+              if (point && extension) selectTab('试题');
+            }}
+          />
+        )}
         {formula && canvas.current && (
           <WordEquation
             notice={notice}
@@ -1585,6 +1831,7 @@ export default function WordRibbon({
                 extra,
                 promptBlocks?.current,
               );
+              if (selectionLocked(target, promptBlocks?.current)) throw new Error();
               if (!xml) throw new Error();
               const caret = extra?.endpoint
                 ? (await insertEquationRows(instance, target, [], xml, undefined, true, blocks))
@@ -1601,6 +1848,7 @@ export default function WordRibbon({
                 extra,
                 promptBlocks?.current,
               );
+              if (selectionLocked(target, promptBlocks?.current)) throw new Error();
               if (rows.length > 1 && target.start.kind === 'text')
                 await choice.extendLast(target.start.blockId);
               // Snapshot before the write replaces the empty painted line.
@@ -1650,9 +1898,24 @@ export default function WordRibbon({
               return selection;
             }}
             close={async (edge, point, written) => {
+              if (movingSection.current) {
+                setFormula(null);
+                return;
+              }
               // A click in the margin may have no corresponding caret.
               if (point && instance) {
                 try {
+                  // The equation overlay consumed the click. Only follow its
+                  // destination once the draft has successfully closed.
+                  if (practice && canvas.current && promptBlocks) {
+                    const nextTab = paperTabAt(
+                      canvas.current,
+                      point,
+                      instance,
+                      promptBlocks.current,
+                    );
+                    if (nextTab && nextTab !== tab) selectTab(nextTab);
+                  }
                   const next = [
                     ...(canvas.current?.querySelectorAll<HTMLElement>(
                       '.ts-tchrome-cell .sd-math,.ts-table-origins .sd-math',
@@ -1846,7 +2109,17 @@ export default function WordRibbon({
             }}
           />
         )}
-        <WordRibbonStrip tab={tab} inert={!!formula}>
+        <WordRibbonStrip tab={tab} inert={!!editingEquation}>
+          {extension &&
+            (tab === '试题' || tab === '答题卡' || tab === '课堂') &&
+            extension.tools(
+              tab,
+              () => {
+                selectTab(home);
+                tabList.current?.querySelector('button')?.focus({ preventScroll: true });
+              },
+              pageTools,
+            )}
           {targetPicture && instance && (
             <PictureTools
               key={targetPicture.id}
@@ -1882,9 +2155,65 @@ export default function WordRibbon({
             <div className="wr-commands">
               {renderSave?.(false)}
               {fileActions}
+              {extension?.file}
             </div>
           )}
-          {tab === '开始' && (
+          {tab === '开始' && responseOnly && (fieldTools || textField) && (
+            <div className="wr-commands" role="group" aria-label="填空操作">
+              {blank.available && insert('formula', '公式', Pi)}
+              {navigation && navigation.count > 1 && (
+                <>
+                  <button
+                    type="button"
+                    disabled={navigation.index <= 0}
+                    onClick={() => navigation.focus(-1)}
+                  >
+                    <ChevronLeft />
+                    上一空
+                  </button>
+                  <button
+                    type="button"
+                    disabled={navigation.index >= navigation.count - 1}
+                    onClick={() => navigation.focus(1)}
+                  >
+                    <ChevronRight />
+                    下一空
+                  </button>
+                </>
+              )}
+              {fieldTools && (
+                <button type="button" disabled={!blank.selection} onClick={blank.clear}>
+                  <Eraser />
+                  清空此处
+                </button>
+              )}
+            </div>
+          )}
+          {tab === '开始' &&
+            responseOnly &&
+            !fieldTools &&
+            !extension?.responseHome &&
+            textField && (
+              <div className="wr-commands" role="group" aria-label="文本操作">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      !canvas.current?.contains(textField.element) ||
+                      textField.element.closest('[hidden],[inert]')
+                    )
+                      return;
+                    textField.element.focus();
+                    textField.element.select();
+                  }}
+                >
+                  <ScanLine />
+                  全选本格
+                </button>
+              </div>
+            )}
+          {tab === '开始' && responseOnly && extension?.responseHome}
+          {tab === '开始' && !responseOnly && (
             <>
               <div className="wr-stack wr-history">
                 <div className="wr-row">
@@ -1966,6 +2295,7 @@ export default function WordRibbon({
           {drawing}
           {tab === '插入' && (
             <WordInsertBar
+              equationsOnly={fixedGrid}
               canvas={canvas}
               instance={instance}
               promptBlocks={promptBlocks}
@@ -1991,57 +2321,8 @@ export default function WordRibbon({
           )}
           {tab === '视图' && (
             <>
-              <div className="wr-commands">
-                <WordRibbonTip label="缩小">
-                  <button
-                    type="button"
-                    aria-label="缩小"
-                    disabled={!instance || pct <= MIN_ZOOM}
-                    onClick={() => instance?.setZoom(Math.max(MIN_ZOOM, pct - 10))}
-                  >
-                    <ZoomOut />
-                    缩小
-                  </button>
-                </WordRibbonTip>
-                <WordRibbonTip label="恢复到 100%">
-                  <button
-                    type="button"
-                    aria-label="恢复到 100%"
-                    disabled={!instance}
-                    onClick={() => instance?.setZoom(100)}
-                  >
-                    <strong>{pct}%</strong>重置
-                  </button>
-                </WordRibbonTip>
-                <WordRibbonTip label="放大">
-                  <button
-                    type="button"
-                    aria-label="放大"
-                    disabled={!instance || pct >= MAX_ZOOM}
-                    onClick={() => instance?.setZoom(Math.min(MAX_ZOOM, pct + 10))}
-                  >
-                    <ZoomIn />
-                    放大
-                  </button>
-                </WordRibbonTip>
-                <button
-                  type="button"
-                  disabled={!instance}
-                  aria-pressed={zoom?.mode === 'fit-width'}
-                  onClick={() => instance?.setZoomMode('fit-width')}
-                >
-                  <ScanLine />
-                  适应宽度
-                </button>
-              </div>
-              <div className="wr-commands">
-                <button type="button" aria-pressed={guides} onClick={() => onGuides(!guides)}>
-                  <Crop />
-                  页边距标记
-                </button>
-                {command('ruler', '标尺', Ruler, undefined, true)}
-                {command('formatting-marks', '段落标记', Pilcrow, undefined, true)}
-              </div>
+              {section && pageTools}
+              {displayTools}
             </>
           )}
         </WordRibbonStrip>
@@ -2096,4 +2377,5 @@ export default function WordRibbon({
       )}
     </div>
   );
+  return section?.host ? createPortal(ribbon, section.host) : ribbon;
 }

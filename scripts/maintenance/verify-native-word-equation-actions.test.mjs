@@ -6,6 +6,7 @@ import {
 } from '../../apps/native/src/components/word-equation-actions.ts';
 import { equation } from '../../apps/native/src/components/word-insert.ts';
 import { structures } from '../../apps/native/src/components/word-equations.ts';
+import { printedScriptHit } from '../../apps/native/src/components/word-equation-caret.ts';
 
 function action(source, label) {
   const item = structureActions(source)?.actions.find((a) => a.label === label);
@@ -84,4 +85,33 @@ test('Pointer hit testing picks the inner atom without including adjacent terms'
   const frac = equationHit(field, 19, 9);
   assert.deepEqual([frac.kind, frac.start, frac.end], ['分式', 1, 8]);
   assert.equal(equationHit(field, 30, 40), undefined);
+});
+
+test('Right-click highlights the printed script even if the hidden input is narrower', () => {
+  for (const [symbol, latex] of [
+    ['2', '^2'],
+    ['i', '_i'],
+  ]) {
+    const bounds = { left: 42, top: 8, width: 6, height: 8, right: 48, bottom: 16 };
+    const token = { textContent: symbol, getBoundingClientRect: () => bounds };
+    const math = { isConnected: true, querySelectorAll: () => [token] };
+    const atoms = [
+      { depth: 0 },
+      { latex: 'n', depth: 0 },
+      { depth: 1 },
+      { latex: symbol, depth: 1, bounds: { ...bounds, left: 30, right: 36 } },
+      { latex, depth: 0 },
+    ];
+    const field = {
+      lastOffset: atoms.length - 1,
+      getElementInfo: (i) => atoms[i],
+      getOffsetFromPoint: () => 4,
+    };
+    for (const x of [43, 47]) {
+      const script = printedScriptHit(field, math, x, 12);
+      const hit = equationHit(field, x, 12, script);
+      assert.deepEqual([hit.start, hit.end, hit.latex, hit.bounds], [1, 4, latex, bounds]);
+    }
+    assert.equal(printedScriptHit(field, math, 49, 12), undefined);
+  }
 });

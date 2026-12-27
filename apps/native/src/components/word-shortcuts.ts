@@ -136,11 +136,12 @@ export function wordShortcut(
 }
 
 export function wordDocumentTarget(target: EventTarget | null) {
-  return (
-    target instanceof Element &&
-    target.closest('.superdoc-wrapper') &&
-    !target.closest('input, select, dialog, [role="dialog"], textarea:not([data-v2-ime-host])')
+  if (!(target instanceof Element)) return false;
+  const wrapper = target.closest('.superdoc-wrapper');
+  const control = target.closest(
+    'input, select, dialog, [role="dialog"], textarea:not([data-v2-ime-host])',
   );
+  return !!wrapper && !wrapper.contains(control);
 }
 
 const labels = new Map(

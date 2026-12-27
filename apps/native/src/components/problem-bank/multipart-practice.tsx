@@ -20,7 +20,7 @@ import { GlassSpinner } from '../GlassLoadMore';
 import { STATUS_MARBLES } from './answer-sheet';
 import { ProblemRichText } from './problem-rich-text';
 import { ProblemMemoryModel } from './problem-memory-diagram';
-import { ProblemStatement } from './problem-presentation';
+import { ProblemStatement, selectingChoiceText } from './problem-presentation';
 import { NativeTableAnswer } from './native-table-answer';
 import { NativeCodeSlots } from './native-code-slots';
 import { NativeCodePlayground } from './native-code-playground';
@@ -64,6 +64,11 @@ function caseName(id: string) {
 }
 
 /** 大题里的代码小问：玻璃编辑器 + 自己试 + 运行公开测试（不算提交）。 */
+// Two adjacent multiline blanks at the same indentation have no unique
+// boundary in the assembled program. Keep their original split on the local
+// answer object across navigation. Symbols never enter JSON submissions.
+const draftSlots = Symbol('draftSlots');
+
 function PartCode({
   part,
   locale,
@@ -78,7 +83,7 @@ function PartCode({
 }: {
   part: LocalProblemPart;
   locale: 'zh-CN' | 'en-US';
-  answer: LocalPartAnswer;
+  answer: LocalPartAnswer & { [draftSlots]?: Record<string, string> };
   disabled: boolean;
   onChange: (next: LocalPartAnswer) => void;
   onRun?: RunCodePart;
@@ -102,11 +107,15 @@ function PartCode({
         {slots ? (
           <NativeCodeSlots
             template={slots}
+            savedValues={answer[draftSlots]}
             locale={locale}
             value={code}
             disabled={disabled}
             className="min-h-0 flex-1 rounded-none border-0 shadow-none"
-            onChange={(next) => onChange({ ...answer, code: next })}
+            onChange={(next, values) => {
+              const draft = { ...answer, code: next, [draftSlots]: values };
+              onChange(draft);
+            }}
           />
         ) : (
           <CodeAnswerEditor
@@ -267,6 +276,7 @@ function PartPrompt({
   onViewHiddenTests,
   onRunHiddenTests,
   showPrompt = true,
+  wordChoice,
   handwritingKey,
   handwritingMode,
   handwritingHeaderId,
@@ -283,6 +293,7 @@ function PartPrompt({
   onViewHiddenTests?: (label: string) => void;
   onRunHiddenTests?: RunHiddenCodePart;
   showPrompt?: boolean;
+  wordChoice?: boolean;
   handwritingKey?: string;
   handwritingMode?: boolean;
   handwritingHeaderId?: string;
@@ -389,12 +400,15 @@ function PartPrompt({
               <button
                 key={option.id}
                 type="button"
+                aria-label={option.id + ' · ' + option.label}
+                aria-pressed={on}
                 className={
                   on
                     ? 'native-problem-choice native-problem-choice-selected'
                     : 'native-problem-choice'
                 }
-                onClick={() =>
+                onClick={(event) => {
+                  if (selectingChoiceText(event)) return;
                   onChange({
                     ...answer,
                     selectedOptionIds: multiple
@@ -402,12 +416,16 @@ function PartPrompt({
                         ? selected.filter((id) => id !== option.id)
                         : [...selected, option.id]
                       : [option.id],
-                  })
-                }
+                  });
+                }}
               >
                 <strong>{on ? <img src={marbleImages.blue} alt="" /> : option.id}</strong>
                 <span>
-                  <ProblemRichText content={option.label} choicePrompt={part.prompt} />
+                  <ProblemRichText
+                    content={option.label}
+                    choicePrompt={part.prompt}
+                    wordChoice={wordChoice}
+                  />
                 </span>
               </button>
             );
@@ -494,6 +512,7 @@ function PartCard({
   onViewHiddenTests,
   onRunHiddenTests,
   showPrompt,
+  wordChoice,
   handwritingKey,
   handwritingMode,
   handwritingHeaderId,
@@ -510,6 +529,7 @@ function PartCard({
   onViewHiddenTests?: (label: string) => void;
   onRunHiddenTests?: RunHiddenCodePart;
   showPrompt?: boolean;
+  wordChoice?: boolean;
   handwritingKey?: string;
   handwritingMode?: boolean;
   handwritingHeaderId?: string;
@@ -533,6 +553,7 @@ function PartCard({
         onViewHiddenTests={onViewHiddenTests}
         onRunHiddenTests={onRunHiddenTests}
         showPrompt={showPrompt}
+        wordChoice={wordChoice}
         handwritingKey={handwritingKey}
         handwritingMode={handwritingMode}
         handwritingHeaderId={handwritingHeaderId}
@@ -568,6 +589,7 @@ export function MultipartPractice({
   handwritingHeaderId,
   formulaRef,
   navigationTarget,
+  responseOnly,
   activePartLabel,
   onSelectPart,
   drafts,
@@ -591,6 +613,7 @@ export function MultipartPractice({
   handwritingHeaderId?: string;
   formulaRef?: Ref<PartFormulaHandle>;
   navigationTarget?: HTMLElement | null;
+  responseOnly?: boolean;
   activePartLabel?: string;
   onSelectPart?: (label: string) => void;
   drafts: Record<string, LocalPartAnswer>;
@@ -671,13 +694,15 @@ export function MultipartPractice({
       hiddenTests={hiddenTests?.[part.label]}
       onViewHiddenTests={onViewHiddenTests}
       onRunHiddenTests={onRunHiddenTests}
-      showPrompt={!navigationTarget}
+      showPrompt={!responseOnly && !navigationTarget}
+      wordChoice={responseOnly}
       handwritingKey={handwritingKey}
       handwritingMode={handwritingMode}
       handwritingHeaderId={handwritingHeaderId}
     />
   );
 
+  if (responseOnly) return parts[page] ? card(parts[page]) : null;
   return (
     <div className="mp-root mp-single-part">
       {navigationTarget ? createPortal(strip, navigationTarget) : strip}

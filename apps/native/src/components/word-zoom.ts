@@ -1,6 +1,7 @@
 import type { SuperDocInstance } from '@superdoc/react';
 
 export const MIN_ZOOM = 25;
+export const MIN_EXAM_ZOOM = 10;
 export const MAX_ZOOM = 300;
 
 type Point = { x: number; y: number };
@@ -10,34 +11,49 @@ type Gesture = Event & { scale: number; clientX?: number; clientY?: number };
 // scale with the text, so scaling scrollTop alone drifts on longer documents.
 function pageAnchor(canvas: HTMLElement, point: Point) {
   const pages = canvas.querySelectorAll<HTMLElement>('.superdoc-page');
-  // Also works over the grey gutters, where the event target isn't a page.
+  const flow = canvas.closest<HTMLElement>('.exam-word-flow');
+  // Several parts can share a row. Use the nearest sheet when pinching
+  // between them, even if the gesture starts outside the white paper.
+  let nearest: { page: HTMLElement; rect: DOMRect; distance: number } | undefined;
   for (const page of pages) {
     const rect = page.getBoundingClientRect();
-    if (!rect.width || !rect.height || point.y < rect.top || point.y > rect.bottom) continue;
-    // SuperDoc can introduce an inner scroll host in paginated mode.
-    let host = page.parentElement;
-    while (host && host !== canvas && !/^(auto|scroll)$/.test(getComputedStyle(host).overflowY)) {
-      host = host.parentElement;
-    }
-    if (!host || host === canvas) return;
-    const scroller = host;
-    const dx = (point.x - rect.left) / rect.width;
-    const dy = (point.y - rect.top) / rect.height;
-    const index = page.dataset.pageIndex;
-    return (target: Point) => {
-      const current = scroller.contains(page)
-        ? page
-        : index &&
-          scroller.querySelector<HTMLElement>(`.superdoc-page[data-page-index="${index}"]`);
-      if (!current) return;
-      const box = current.getBoundingClientRect();
-      if (!box.width || !box.height) return;
-      const left = box.left + dx * box.width - target.x;
-      const top = box.top + dy * box.height - target.y;
-      if (Math.abs(left) >= 0.5) scroller.scrollLeft += left;
-      if (Math.abs(top) >= 0.5) scroller.scrollTop += top;
-    };
+    if (!rect.width || !rect.height) continue;
+    const y = Math.max(0, rect.top - point.y, point.y - rect.bottom);
+    if (!flow && y) continue;
+    const x = Math.max(0, rect.left - point.x, point.x - rect.left - rect.width);
+    const distance = x * x + y * y;
+    if (!nearest || distance < nearest.distance) nearest = { page, rect, distance };
+    if (!distance) break;
   }
+  if (!nearest) return;
+  const { page, rect } = nearest;
+  // SuperDoc can introduce an inner scroll host in paginated mode.
+  let host = page.parentElement;
+  while (
+    !flow &&
+    host &&
+    host !== canvas &&
+    !/^(auto|scroll)$/.test(getComputedStyle(host).overflowY)
+  )
+    host = host.parentElement;
+  const scroller = flow ?? host;
+  if (!scroller || (!flow && scroller === canvas)) return;
+  const dx = (point.x - rect.left) / rect.width;
+  const dy = (point.y - rect.top) / rect.height;
+  const index = page.dataset.pageIndex;
+  const section = flow === canvas ? page.closest('.exam-word-part') : canvas;
+  return (target: Point) => {
+    const current = scroller.contains(page)
+      ? page
+      : index && section?.querySelector<HTMLElement>(`.superdoc-page[data-page-index="${index}"]`);
+    if (!current) return;
+    const box = current.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const left = box.left + dx * box.width - target.x;
+    const top = box.top + dy * box.height - target.y;
+    if (Math.abs(left) >= 0.5) scroller.scrollLeft += left;
+    if (Math.abs(top) >= 0.5) scroller.scrollTop += top;
+  };
 }
 
 export function bindWordZoom(
@@ -55,8 +71,10 @@ export function bindWordZoom(
   let gestureScale = 0;
   let touchDistance = 0;
   let midpoint: Point | undefined;
+  const flow = canvas.closest<HTMLElement>('.exam-word-flow');
+  const exam = !!canvas.closest('.exam-word-sheet');
   const scrollHost = () =>
-    reader ? canvas : canvas.querySelector<HTMLElement>('.superdoc__sub-document');
+    reader ? canvas : (flow ?? canvas.querySelector<HTMLElement>('.superdoc__sub-document'));
 
   // Pencil pointer events belong to InkRegion. Only cancel Safari's native
   // touch gesture, never the pointer stream used to draw on the page.
@@ -94,7 +112,7 @@ export function bindWordZoom(
   function zoom(factor: number, point: Point) {
     if (!(factor > 0) || !Number.isFinite(factor)) return;
     const value = pending ?? editor.getZoom();
-    const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value * factor));
+    const next = Math.max(exam ? MIN_EXAM_ZOOM : MIN_ZOOM, Math.min(MAX_ZOOM, value * factor));
     if (next === value) return;
     if (!frame) {
       if (reader) {
@@ -132,7 +150,10 @@ export function bindWordZoom(
       }
       if (!consume(event) || !event.deltaY || gestureScale || touchDistance) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
-      zoom(Math.exp(-event.deltaY * unit * 0.01), { x: event.clientX, y: event.clientY });
+      zoom(Math.exp(-event.deltaY * unit * (exam ? 0.006 : 0.01)), {
+        x: event.clientX,
+        y: event.clientY,
+      });
     },
     options,
   );

@@ -1155,6 +1155,14 @@ export function equationInsets(above: number, below: number) {
   return { top: clearance(above), bottom: clearance(below) };
 }
 
+// The line breaker already reserved a box for each inline equation. On a
+// tightly set line, measuring the other runs after font substitution can
+// consume that box a second time. Only fit ink that grew beyond its box.
+export function equationWidthBudget(line: number, others: number, reserved: number) {
+  const available = line - 2;
+  return Math.min(available, Math.max(available - others, reserved));
+}
+
 // SuperDoc positions lines before the browser paints stacked limits. Use
 // available paragraph spacing first, then fit only the preview to the line.
 function fitTallEquation(run: HTMLElement, math: MathMLElement) {
@@ -1181,7 +1189,8 @@ function fitTallEquation(run: HTMLElement, math: MathMLElement) {
           : 0),
       0,
     );
-    const room = line.clientWidth - others - 2;
+    const reserved = run.style.width.endsWith('px') ? parseFloat(run.style.width) : 0;
+    const room = equationWidthBudget(line.clientWidth, others, reserved);
     if (room > 0 && run.offsetWidth > room) {
       const px = parseFloat(getComputedStyle(math).fontSize);
       run.style.setProperty('--we-fit-size', (px * room) / run.offsetWidth + 'px');

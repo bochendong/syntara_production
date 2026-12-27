@@ -344,7 +344,7 @@ export function gradeLocalProblem(
     const exactExam =
       grading.graderKind === 'exact_choice' &&
       problem.tags?.includes('考试原题') &&
-      problem.tags.includes('MAT102');
+      problem.tags.some((tag) => /^(?:MAT102|MAT13[56]|CSC108)$/.test(tag));
     if (overlap > 0 && !exactExam) {
       return {
         status: 'partial',

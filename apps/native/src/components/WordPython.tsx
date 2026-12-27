@@ -13,20 +13,42 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { WordCell } from '../../../../lib/teaching-activity';
-import { pythonBackspaceStart } from './problem-bank/python-editor-indentation';
-import { CodeAnswerEditor, highlightPython } from './problem-bank/code-answer-editor';
+import { CodeAnswerEditor } from './problem-bank/code-answer-editor';
+import { examplePaper, wordExampleLines } from './word-code-example';
 import { block, codeFontSize, height, sourceHeight, type Notebook } from './useWordPython';
 import './word-python.css';
 export function QuestionCode({ cell }: { cell: WordCell }) {
+  const lines = wordExampleLines(cell.code.split('\n'));
   return (
     <pre
       className="wp-example code-answer-highlight"
       data-wrap={!!cell.wrap}
       data-lines={!!cell.lines}
       aria-label="Python 代码"
-      style={{ '--wp-font': codeFontSize(cell) + 'px' } as CSSProperties}
+      style={
+        {
+          '--wp-font': codeFontSize(cell) + 'px',
+          fontFamily: examplePaper.font + ', monospace',
+          backgroundColor: '#' + examplePaper.fill,
+          borderColor: '#' + examplePaper.border,
+        } as CSSProperties
+      }
     >
-      <code>{highlightPython(cell.code)}</code>
+      <code>
+        {lines.map((runs, i) => (
+          <span key={i}>
+            {runs.map(({ text, color, italic }, j) => (
+              <span
+                key={j}
+                style={{ color: '#' + color, fontStyle: italic ? 'italic' : undefined }}
+              >
+                {text}
+              </span>
+            ))}
+            {i < lines.length - 1 ? '\n' : null}
+          </span>
+        ))}
+      </code>
     </pre>
   );
 }
@@ -138,25 +160,10 @@ export function PythonCell({ book: b, cell: c }: { book: Notebook; cell: WordCel
   useEffect(() => {
     const root = ref.current!;
     const input = root.querySelector('textarea')!;
-    // Let the browser perform the deletion so undo, selection and IME
-    // stay native. beforeinput also covers software keyboards on tablets.
-    function beforeDelete(event: InputEvent) {
-      if (
-        event.inputType !== 'deleteContentBackward' ||
-        event.isComposing ||
-        event.defaultPrevented
-      )
-        return;
-      const caret = input.selectionStart;
-      const from = pythonBackspaceStart(input.value, caret, input.selectionEnd);
-      if (from < caret - 1) input.setSelectionRange(from, caret);
-    }
-    input.addEventListener('beforeinput', beforeDelete);
     input.wrap = c.wrap ? 'soft' : 'off';
     input.maxLength = 32000;
     input.setAttribute('aria-label', 'Python 代码');
     if (active && b.instance && !input.value) input.focus({ preventScroll: true });
-    return () => input.removeEventListener('beforeinput', beforeDelete);
   }, [active, b.instance, c.wrap]);
   return (
     <div

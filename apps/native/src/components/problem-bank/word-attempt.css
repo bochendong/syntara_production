@@ -1,0 +1,96 @@
+/* A replay shares the paper with reference answers, but ungraded values
+   should never take on the green reference styling. */
+.word-solution.word-attempt > .prose {
+  color: inherit;
+}
+.word-attempt .word-blank.is-answer,
+.word-solution-cell.word-attempt-cell {
+  color: #153968;
+  background: #f2f6fb;
+}
+.word-attempt [data-mark='true'],
+.word-attempt-feedback [data-mark='true'],
+.word-attempt-cell[data-mark='true'] {
+  --attempt-ink: #126742;
+  --attempt-tint: #eef9f2;
+  --attempt-line: #a8d9bf;
+}
+.word-attempt [data-mark='false'],
+.word-attempt-feedback [data-mark='false'],
+.word-attempt-cell[data-mark='false'] {
+  --attempt-ink: #af262e;
+  --attempt-tint: #fff1f0;
+  --attempt-line: #ecb6b7;
+}
+.word-attempt .word-blank.is-answer[data-mark],
+.word-solution-cell.word-attempt-cell[data-mark] {
+  color: var(--attempt-ink);
+  background: var(--attempt-tint);
+}
+.word-attempt-cell {
+  justify-content: space-between;
+  gap: 5px;
+}
+.word-attempt-cell > :first-child {
+  min-width: 0;
+}
+.word-attempt .word-blank[data-mark]::after,
+.word-attempt-mark,
+.word-attempt .word-racket-choices > div > .word-attempt-mark {
+  flex: none;
+  color: var(--attempt-ink);
+  font:
+    700 16px/1.2 system-ui,
+    sans-serif;
+}
+.word-attempt .word-blank[data-mark]::after {
+  margin-left: 5px;
+  content: '✓';
+}
+.word-attempt .word-blank[data-mark='false']::after {
+  content: '✗';
+}
+.word-response.word-solution.word-attempt .native-problem-choice[data-mark] {
+  border-color: var(--attempt-line);
+  background: var(--attempt-tint);
+}
+.word-attempt .native-problem-choice[data-mark] > small {
+  gap: 5px;
+  color: var(--attempt-ink);
+}
+.word-response.word-attempt .native-problem-choice[data-mark] > strong {
+  border-color: var(--attempt-ink);
+  background: var(--attempt-ink);
+  color: white;
+}
+.word-attempt-page {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 6px auto;
+}
+.word-attempt-fields > div,
+.word-attempt-feedback > h4,
+.word-attempt-test {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.word-attempt-fields dd,
+.word-attempt-test pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.word-attempt-fields dt {
+  color: #536579;
+}
+.word-attempt-test > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.word-attempt-test,
+.word-attempt-feedback > p {
+  margin: 8px 0 0;
+  font-size: 14px;
+}

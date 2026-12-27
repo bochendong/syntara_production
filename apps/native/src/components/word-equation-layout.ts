@@ -469,6 +469,21 @@ export function draftFrameTop(
   return cellTop === undefined ? y : Math.max(cellTop + 1, y);
 }
 
+// The answer's text margin is fixed. Reserve the grip on the equation side
+// of the insertion point, including when reopening a saved inline equation.
+export function answerFramePosition(
+  box: Pick<DOMRect, 'left' | 'right'>,
+  line: Pick<DOMRect, 'left'>,
+  x: number,
+  hasPrefix: boolean,
+  width: number,
+) {
+  const start = Math.max(box.left + 12, line.left);
+  const left = Math.max(box.left + 12, x + (hasPrefix ? 12 : -7));
+  const wrap = hasPrefix && left + width + 16 > box.right;
+  return { left: wrap ? start : left, wrap };
+}
+
 // The document is immutable while a draft is open. Reserve space only on
 // the painted page and restore all temporary styles before the next paint.
 export function previewEquation(
@@ -579,6 +594,10 @@ export function previewEquation(
     }
   }
   const cellBox = cell?.getBoundingClientRect();
+  const answerBox =
+    !cell && canvas.hasAttribute('data-answer-box')
+      ? paragraph.closest('.ts-page')?.querySelector('.word-answer-box')?.getBoundingClientRect()
+      : undefined;
   const grow: { element: HTMLElement; base: number }[] = [];
   const move: HTMLElement[] = [];
   const slivers: HTMLElement[] = [];
@@ -640,8 +659,8 @@ export function previewEquation(
     prefix.length && cellBox
       ? Math.max(0, prefix[0].getBoundingClientRect().left - cellBox.left - 2)
       : 18;
-  const shiftPrefix = printed && prefix.length ? Math.min(18, prefixRoom) : 0;
-  const shiftInk = printed && prefix.length ? 18 - shiftPrefix : 0;
+  const shiftPrefix = printed && prefix.length && !answerBox ? Math.min(18, prefixRoom) : 0;
+  const shiftInk = printed && prefix.length && cellBox ? 18 - shiftPrefix : 0;
   const standalone = !prefix.length && !suffix.length;
   const raw = editor.dataset.state === 'raw';
   // In a tight row reserve the height of the actual field, without
@@ -664,8 +683,26 @@ export function previewEquation(
     editor.style.translate = '';
     const edge = rect ? Math.min(rect.right, bounds.right) : bounds.right;
     const inset = !printed && x > (rect?.left ?? x) + 1 && !original ? 12 : -7;
-    const wrap = !original && !standalone && x + inset + (cell ? 50 : 104) > edge && !!rect;
-    if (cellBox && rect && !original) {
+    const answer =
+      answerBox && rect
+        ? answerFramePosition(
+            answerBox,
+            rect,
+            x,
+            !!prefix.length || !!split,
+            printed ? start - x + 14 : 104,
+          )
+        : undefined;
+    const wrap =
+      answer?.wrap ?? (!original && !standalone && x + inset + (cell ? 50 : 104) > edge && !!rect);
+    if (answer && original && printed && rect) {
+      // Shift the painted run and the transparent input by the same distance.
+      const dx = answer.left - (x - 7);
+      const dy = wrap ? rect.bottom + 2 - (bounds.top + anchor.y) : 0;
+      printed.style.translate = dx / scale + 'px ' + dy / scale + 'px';
+      editor.style.left = answer.left - bounds.left + 'px';
+      editor.style.top = anchor.y + dy + 'px';
+    } else if (cellBox && rect && !original) {
       const padding = raw
         ? 3
         : editor.querySelector('.we-mathfield[data-wrap]')
@@ -704,9 +741,11 @@ export function previewEquation(
         ? Math.max(rect.left, (rect.left + rect.right - width) / 2)
         : rightAligned
           ? Math.max(rect.left, rect.right - width + 7)
-          : wrap
-            ? rect.left
-            : Math.max(bounds.left + 12, x + inset);
+          : answer
+            ? answer.left
+            : wrap
+              ? rect.left
+              : Math.max(bounds.left + 12, x + inset);
       editor.style.left = left - bounds.left + 'px';
       editor.style.maxWidth =
         Math.max(60, edge - (centered || rightAligned ? rect.left : left) - 16) + 'px';
@@ -803,6 +842,7 @@ export function previewEquation(
       copy?.remove();
       if (split) split.style.clipPath = '';
       if (printed && !original) printed.style.visibility = '';
+      if (printed && original && answerBox) printed.style.translate = '';
       for (const run of [...suffix, ...prefix]) run.style.translate = '';
       for (const row of [...lines, ...following]) row.style.removeProperty('--we-preview-shift');
     },

@@ -20,7 +20,7 @@ import { GlassSpinner } from './components/GlassLoadMore';
 import { NativeAuthGate } from './components/NativeAccountControl';
 import { NotebookLibraryPage } from './components/NotebookLibraryPage';
 import { StandaloneProblemBank, type ProblemBankLaunch } from './components/ProblemBankPage';
-import { ProblemPracticePage } from './components/ProblemPracticePage';
+import { ProblemPracticePage } from './components/PracticePage';
 import { PracticeOverlay } from './components/PracticeOverlay';
 import { NativeToast } from './components/NativeToast';
 import { problemPaperSets, usesCsc108PaperNames } from './data/problem-bank-filters';

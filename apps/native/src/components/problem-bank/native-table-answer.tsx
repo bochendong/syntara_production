@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Check, Copy, Play, X } from 'lucide-react';
-import { TableEquationField } from './TableEquationField';
 import { AnswerSelect } from './answer-select';
 import { ProblemRichText } from './problem-rich-text';
 import { highlightPython } from './code-answer-editor';
@@ -49,7 +48,8 @@ export function NativeTableAnswer({
   const [runs, setRuns] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const answerColumns = tableAnswerColumns(content);
-  const prompt = content.columns.find((column) => column.role === 'given');
+  const wide = !reference && content.columns.length > 2;
+  const romanRows = content.rows.every(({ id }) => /^[ivx]{1,4}$/i.test(id));
   async function run(rowId: string) {
     const code = tableRowCode(content, rowId);
     if (!code) return;
@@ -71,7 +71,11 @@ export function NativeTableAnswer({
     }
   }
   return (
-    <div className="native-table-answer" data-compact={answerColumns.length > 2 || undefined}>
+    <div
+      className="native-table-answer"
+      data-compact={answerColumns.length > 2 || undefined}
+      data-wide={wide || undefined}
+    >
       {content.expressionWorkspace && !reference ? (
         <TableExpressionWorkspace content={content} />
       ) : null}
@@ -86,7 +90,7 @@ export function NativeTableAnswer({
                 <span className="sr-only">{zh ? '行' : 'Row'}</span>
               </th>
               {content.columns.map((column) => (
-                <th key={column.id} data-kind={column.cellKind} data-role={column.role}>
+                <th key={column.id} scope="col" data-kind={column.cellKind} data-role={column.role}>
                   {column.header}
                 </th>
               ))}
@@ -97,7 +101,7 @@ export function NativeTableAnswer({
               <tr key={row.id}>
                 <th scope="row" className="native-table-index">
                   <span className="native-table-row-label">
-                    {/^(?:\d{1,2}|[a-z])$/i.test(row.id) ? row.id : index + 1}
+                    {romanRows || /^(?:\d{1,2}|[a-z])$/i.test(row.id) ? row.id : index + 1}
                   </span>
                   {!reference && results && content.runnable && (
                     <button
@@ -133,6 +137,12 @@ export function NativeTableAnswer({
                   )}
                 </th>
                 {content.columns.map((column) => {
+                  // The paper can stack the same cells without duplicating controls or draft keys.
+                  const caption = wide && (
+                    <span className="native-table-caption" aria-hidden="true">
+                      {column.header}
+                    </span>
+                  );
                   if (column.role === 'given' || reference) {
                     const value =
                       column.role === 'given'
@@ -144,6 +154,7 @@ export function NativeTableAnswer({
                         className="native-table-given"
                         data-kind={column.cellKind}
                       >
+                        {caption}
                         {column.cellKind === 'text' && value.includes('`') ? (
                           <ProblemRichText content={value} />
                         ) : (
@@ -158,6 +169,7 @@ export function NativeTableAnswer({
                   }
                   return (
                     <td key={column.id} className="native-table-answer-cell">
+                      {caption}
                       <div className="native-table-input-wrap">
                         {content.answerOptions?.[tableCellKey(row.id, column.id)] ? (
                           <AnswerSelect
@@ -176,16 +188,28 @@ export function NativeTableAnswer({
                             }
                           />
                         ) : (
-                          <TableEquationField
-                            label={`${index + 1} ${column.header}`}
-                            expression={prompt && row.cells[prompt.id]}
-                            kind={column.cellKind}
-                            zh={zh}
+                          <textarea
+                            aria-label={`${index + 1} ${column.header}`}
+                            data-kind={column.cellKind}
                             disabled={disabled}
                             value={values[tableCellKey(row.id, column.id)] ?? ''}
-                            onChange={(value) =>
-                              onChange({ ...values, [tableCellKey(row.id, column.id)]: value })
+                            onChange={(event) =>
+                              onChange({
+                                ...values,
+                                [tableCellKey(row.id, column.id)]: event.target.value,
+                              })
                             }
+                            placeholder={zh ? '填写答案…' : 'Enter answer…'}
+                            spellCheck={false}
+                            autoCapitalize="off"
+                            autoCorrect="off"
+                            rows={Math.min(
+                              8,
+                              Math.max(
+                                column.cellKind === 'output' ? 3 : 1,
+                                (values[tableCellKey(row.id, column.id)] ?? '').split('\n').length,
+                              ),
+                            )}
                           />
                         )}
                         <div className="native-table-quick-answers">

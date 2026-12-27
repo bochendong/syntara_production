@@ -1,5 +1,5 @@
 import { WordPending } from '../WordOpening';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import type { SuperDocInstance } from '@superdoc/react';
 import { practiceDocument, type WordQuestion } from './word-question';
 import { DocumentEditor } from '../WordEditor';
@@ -9,6 +9,9 @@ export default function PracticeWord({
   active,
   draft,
   prompt,
+  response,
+  solution,
+  scratch,
   tools,
   name,
   changed,
@@ -19,6 +22,9 @@ export default function PracticeWord({
   active: boolean;
   draft: Pick<PracticeDraft, 'word' | 'text'>;
   prompt: WordQuestion;
+  response?: ReactNode;
+  solution?: ReactNode;
+  scratch?: ReactNode;
   tools: HTMLDivElement | null;
   name: string;
   changed: (instance: SuperDocInstance) => void;
@@ -37,12 +43,8 @@ export default function PracticeWord({
     const surface = pending.current?.parentElement;
     if (!surface) return;
     let live = true;
-    async function load(width: number) {
-      const { source, promptParagraphs } = await practiceDocument(
-        initial.draft,
-        initial.prompt,
-        width,
-      );
+    async function load() {
+      const { source, promptParagraphs } = await practiceDocument(initial.draft, initial.prompt);
       if (live)
         setDocument({
           promptParagraphs,
@@ -51,23 +53,21 @@ export default function PracticeWord({
           }),
         });
     }
-    // Wait for a hidden tab to become measurable, then freeze this sheet's
-    // geometry. Resizing the pane or opening a keyboard must never reload it.
-    function open(width: number) {
-      void load(width).catch(() => {
+    // Defer hidden tabs until visible. Word fits the fixed A4 page to the viewport.
+    function open() {
+      void load().catch(() => {
         if (!live) return;
         setFailed(true);
         reportFailure();
       });
     }
-    const width = surface.clientWidth;
     let observer: ResizeObserver | undefined;
-    if (width) open(width);
+    if (surface.clientWidth) open();
     else {
       observer = new ResizeObserver(([entry], self) => {
         if (!live || !entry.contentRect.width) return;
         self.disconnect();
-        open(entry.contentRect.width);
+        open();
       });
       observer.observe(surface);
     }
@@ -88,7 +88,18 @@ export default function PracticeWord({
       name={name}
       file={document.file}
       active={active}
-      answer={{ changed, save, draw, tools, promptParagraphs: document.promptParagraphs }}
+      answer={{
+        changed,
+        response,
+        solution,
+        scratch,
+        save,
+        draw,
+        tools,
+        promptParagraphs: document.promptParagraphs,
+        table: initial.prompt.table?.content,
+        answerBox: initial.prompt.answerBox,
+      }}
     />
   );
 }

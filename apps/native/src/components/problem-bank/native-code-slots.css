@@ -42,13 +42,6 @@
     Consolas,
     monospace;
 }
-.native-slot-numbers {
-  flex: 0 0 3rem;
-  padding-inline: 8px;
-  text-align: right;
-  color: #94a3b8;
-  user-select: none;
-}
 .native-slot-source {
   flex: none;
   margin: 0;
@@ -56,8 +49,7 @@
   font: inherit;
   white-space: pre;
 }
-.native-slot-source input,
-.native-slot-source textarea {
+.native-slot-source > code input {
   box-sizing: border-box;
   border: 1px solid #a8bed8;
   border-radius: 4px;
@@ -67,14 +59,167 @@
   font: inherit;
   line-height: 20px;
 }
-.native-slot-source input:focus,
-.native-slot-source textarea:focus {
+.native-slot-source > code input:focus {
   outline: 2px solid #3183d8;
   outline-offset: -1px;
 }
-.native-slot-source textarea {
-  width: 36ch;
+.native-code-blanks .native-slot-source {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 0 16px;
+  tab-size: 4;
+  font-variant-ligatures: none;
+}
+.native-code-row {
+  display: flex;
+  align-items: flex-start;
+  min-height: 1lh;
+}
+.native-slot-numbers {
+  flex: 0 0 3rem;
+  box-sizing: border-box;
+  margin-right: 1.5ch;
+  padding-right: 1.5ch;
+  text-align: right;
+  color: #718095;
+  border-right: 1px solid #dde2e9;
+  align-self: stretch;
+  user-select: none;
+}
+.native-code-content {
+  display: contents;
+}
+.native-code-line {
+  flex: none;
+}
+.native-code-note {
+  margin-left: 2ch;
+  min-width: 12ch;
+  color: #467349;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.native-code-blank {
+  display: inline-block;
+  position: relative;
   vertical-align: top;
+  min-width: 1ch;
+  padding-right: 2px;
+}
+/* Keep the full line clickable, with a gap between consecutive blanks. */
+.native-code-blank::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0;
+  border-bottom: 1px solid #8bb0d6;
+  pointer-events: none;
+}
+.native-code-blank > span {
+  position: relative;
+}
+.native-code-blank:is([data-empty], :focus-within) {
+  min-width: 14ch;
+}
+.native-code-blank[data-empty]::before {
+  background: #e1edfc;
+  border-color: #6296cc;
+}
+.native-code-blank[data-numbered]:is([data-empty], :focus-within) {
+  min-width: 7ch;
+}
+.native-code-blank:is(:hover, :focus-within)::before {
+  background: #dcecff;
+  border-bottom: 2px solid #205bb8;
+}
+.native-code-blank input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: #205bb8;
+  font: inherit;
+}
+.native-code-blank input:focus-visible {
+  outline: none;
+}
+.native-code-blank input::selection {
+  background: rgb(43 116 213 / 25%);
+}
+.native-code-blank input::placeholder {
+  color: #5478a2;
+  text-align: center;
+}
+.native-code-line textarea {
+  box-sizing: border-box;
+  font: inherit;
+  width: 36ch;
+  border: 0;
+  padding: 0;
+  background: #e1edfc;
+  box-shadow: inset 0 -1px #6296cc;
+  resize: none;
+  vertical-align: top;
+}
+.native-code-line textarea:focus {
+  outline: 1px solid #205bb8;
+}
+
+/* Wrap within the Word page, keeping one gutter number per source line. */
+.word-response-body .native-code-blanks {
+  position: relative;
+}
+.word-response-body .native-code-content {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 2ch;
+}
+.word-response-body .native-code-line {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.word-response-body .native-code-note {
+  flex: 1 1 16ch;
+  min-width: 0;
+  margin-left: 0;
+}
+.word-response-body .native-code-blank {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+/* The highlighted mirror can wrap at rest. During edits the input renders its
+   own text so horizontal caret scrolling always tracks the visible answer. */
+.word-response-body .native-code-blank:focus-within > span {
+  display: block;
+  white-space: pre;
+  overflow: hidden;
+  visibility: hidden;
+}
+.word-response-body .native-code-blank input:focus {
+  color: inherit;
+}
+.word-response-body .native-code-line:has(.native-code-block) {
+  flex: 1;
+}
+.word-response-body .native-code-block {
+  display: flex;
+  white-space: pre;
+}
+.word-response-body .native-code-block textarea {
+  flex: 1;
+  min-width: 0;
 }
 @media (max-width: 600px) {
   .native-slot-sheet {

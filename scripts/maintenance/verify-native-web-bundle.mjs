@@ -43,6 +43,8 @@ const entry = new Set(
   Array.from(html.matchAll(/(?:src|href)="\/native-web\/assets\/([^"/]+\.js)"/g), (m) => m[1]),
 );
 assert.ok(entry.has(asset(/^index-[\w-]{8}\.js$/)));
+const practice = asset(/^ProblemPracticePage-[\w-]{8}\.js$/);
+assert.ok(!entry.has(practice), 'Load the practice editor only when opening a question');
 const engine = asset(/^docx-engine\.engine-[\w-]{8}\.js$/);
 const worker = asset(/^word-body\.worker-[\w-]{8}\.js$/);
 const runtime = asset(/^word-collaboration-[\w-]{8}\.js$/);

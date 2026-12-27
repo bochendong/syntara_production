@@ -9,7 +9,10 @@ import {
 } from 'react';
 import { Code2 } from 'lucide-react';
 import { cn } from '../../lib/cn';
-import { pythonNewlineEdit } from './python-editor-indentation';
+import { bindCodeBackspace, pythonNewlineEdit } from './python-editor-indentation';
+import { pythonLineTokens } from './python-tokens';
+import type { EditableCodeDocument } from '../../../../../lib/problem-bank/code-slots';
+import { codeAnswerRanges } from './response-controls';
 import {
   isRacketLanguage,
   racketBracketAtCaret,
@@ -21,61 +24,22 @@ import './code-answer-editor.css';
 import './racket-code.css';
 
 const INDENT = '    ';
-const PYTHON_KEYWORDS = new Set([
-  'False',
-  'None',
-  'True',
-  'and',
-  'as',
-  'assert',
-  'async',
-  'await',
-  'break',
-  'class',
-  'continue',
-  'def',
-  'del',
-  'elif',
-  'else',
-  'except',
-  'finally',
-  'for',
-  'from',
-  'global',
-  'if',
-  'import',
-  'in',
-  'is',
-  'lambda',
-  'nonlocal',
-  'not',
-  'or',
-  'pass',
-  'raise',
-  'return',
-  'try',
-  'while',
-  'with',
-  'yield',
-]);
-const PYTHON_BUILTINS = new Set([
-  'bool',
-  'dict',
-  'enumerate',
-  'float',
-  'int',
-  'len',
-  'list',
-  'max',
-  'min',
-  'print',
-  'range',
-  'set',
-  'str',
-  'sum',
-  'tuple',
-]);
+const PRACTICE_SURFACE =
+  '.word-response-body, .native-problem-practice .native-problem-practice-pane-body';
+
+// In the Word sheet one logical line may occupy several visual rows. The
+// syntax spans are already laid out at the textarea's width and zoom.
+function codeRowTop(layer: HTMLPreElement | null, index: number, style: CSSStyleDeclaration) {
+  const padding = parseFloat(style.paddingTop);
+  const height = parseFloat(style.lineHeight);
+  const row = layer?.firstElementChild?.children[index] as HTMLElement | undefined;
+  const visualIndex =
+    row && style.whiteSpace === 'pre-wrap' ? Math.round((row.offsetTop - padding) / height) : index;
+  return padding + visualIndex * height;
+}
+
 const TOKEN_CLASS = {
+  text: '',
   builtin: 'text-sky-700',
   comment: 'text-slate-500 italic',
   decorator: 'text-cyan-700',
@@ -113,115 +77,6 @@ function tokenSpan(className: string, text: string, key: string) {
   );
 }
 
-function readSingleLineString(line: string, start: number) {
-  const quote = line[start];
-  let end = start + 1;
-  while (end < line.length) {
-    if (line[end] === '\\') {
-      end += 2;
-      continue;
-    }
-    if (line[end] === quote) {
-      end += 1;
-      break;
-    }
-    end += 1;
-  }
-  return end;
-}
-
-function readTripleString(line: string, start: number, marker: string, continuation = false) {
-  const end = line.indexOf(marker, continuation ? start : start + marker.length);
-  return end === -1
-    ? { end: line.length, closed: false }
-    : { end: end + marker.length, closed: true };
-}
-
-function highlightPythonLine(line: string, lineIndex: number, tripleStringMarker: string | null) {
-  const nodes = [];
-  let index = 0;
-  let marker = tripleStringMarker;
-
-  while (index < line.length) {
-    const key = `${lineIndex}-${index}`;
-    const rest = line.slice(index);
-
-    if (marker) {
-      const { end, closed } = readTripleString(line, index, marker, true);
-      nodes.push(tokenSpan(TOKEN_CLASS.string, line.slice(index, end), key));
-      if (closed) marker = null;
-      index = end;
-      continue;
-    }
-
-    if (rest.startsWith('#')) {
-      nodes.push(tokenSpan(TOKEN_CLASS.comment, rest, key));
-      break;
-    }
-
-    const tripleMarker = rest.startsWith('"""') || rest.startsWith("'''") ? rest.slice(0, 3) : null;
-    if (tripleMarker) {
-      const { end, closed } = readTripleString(line, index, tripleMarker);
-      nodes.push(tokenSpan(TOKEN_CLASS.string, line.slice(index, end), key));
-      if (!closed) marker = tripleMarker;
-      index = end;
-      continue;
-    }
-
-    if (line[index] === '"' || line[index] === "'") {
-      const end = readSingleLineString(line, index);
-      nodes.push(tokenSpan(TOKEN_CLASS.string, line.slice(index, end), key));
-      index = end;
-      continue;
-    }
-
-    const decorator = rest.match(/^@[A-Za-z_][A-Za-z0-9_.]*/)?.[0];
-    if (decorator) {
-      nodes.push(tokenSpan(TOKEN_CLASS.decorator, decorator, key));
-      index += decorator.length;
-      continue;
-    }
-
-    const number = rest.match(/^\b\d+(?:\.\d+)?\b/)?.[0];
-    if (number) {
-      nodes.push(tokenSpan(TOKEN_CLASS.number, number, key));
-      index += number.length;
-      continue;
-    }
-
-    const identifier = rest.match(/^[A-Za-z_][A-Za-z0-9_]*/)?.[0];
-    if (identifier) {
-      const nextChar = line.slice(index + identifier.length).trimStart()[0];
-      const className = PYTHON_KEYWORDS.has(identifier)
-        ? TOKEN_CLASS.keyword
-        : PYTHON_BUILTINS.has(identifier)
-          ? TOKEN_CLASS.builtin
-          : nextChar === '('
-            ? TOKEN_CLASS.function
-            : '';
-      nodes.push(
-        className ? tokenSpan(className, identifier, key) : <span key={key}>{identifier}</span>,
-      );
-      index += identifier.length;
-      continue;
-    }
-
-    const operator = rest.match(
-      /^(?:->|==|!=|<=|>=|\+=|-=|\*=|\/=|\/\/|[-+*/%=<>:.,()[\]{}])/,
-    )?.[0];
-    if (operator) {
-      nodes.push(tokenSpan(TOKEN_CLASS.operator, operator, key));
-      index += operator.length;
-      continue;
-    }
-
-    nodes.push(<span key={key}>{line[index]}</span>);
-    index += 1;
-  }
-
-  return { nodes, tripleStringMarker: marker };
-}
-
 // Continue guides across blank lines only while both sides are indented.
 function pythonIndents(lines: string[]) {
   const widths = lines.map((line) => {
@@ -247,20 +102,29 @@ function pythonIndents(lines: string[]) {
   }
   return widths;
 }
+// Tokenize a whole fragment before laying it out in individual rows, so a
+// docstring stays a string even when the next line looks like executable code.
+export function pythonHighlightRows(lines: string[]) {
+  let tripleStringMarker: string | null = null;
+  return lines.map((line, lineIndex) => {
+    const result = pythonLineTokens(line, tripleStringMarker);
+    tripleStringMarker = result.tripleStringMarker;
+    return result.tokens.map(({ kind, text }, index) =>
+      tokenSpan(TOKEN_CLASS[kind], text, `${lineIndex}-${index}`),
+    );
+  });
+}
+
 export function highlightPython(value: string, guides = false) {
   const lines = value.split('\n');
   const widths = guides ? pythonIndents(lines) : undefined;
-  let tripleStringMarker: string | null = null;
-
-  return lines.map((line, lineIndex) => {
-    const result = highlightPythonLine(line, lineIndex, tripleStringMarker);
-    tripleStringMarker = result.tripleStringMarker;
+  return pythonHighlightRows(lines).map((tokens, lineIndex) => {
     return (
       <span key={lineIndex}>
         {!!widths?.[lineIndex] && (
           <i className="python-indent" style={{ width: widths[lineIndex] + 'ch' }} />
         )}
-        {result.nodes}
+        {tokens}
         {lineIndex < lines.length - 1 ? '\n' : null}
       </span>
     );
@@ -368,6 +232,7 @@ export function CodeAnswerEditor({
   plain = false,
   indentGuides = false,
   emptyRegionHints = [],
+  editableRanges,
   language,
 }: {
   value: string;
@@ -379,6 +244,7 @@ export function CodeAnswerEditor({
   plain?: boolean;
   indentGuides?: boolean;
   emptyRegionHints?: Array<{ offset: number; text: string }>;
+  editableRanges?: EditableCodeDocument['ranges'];
   /** publicContent.language; Racket gets paren-aware newlines and two-space tabs */
   language?: string;
 }) {
@@ -388,6 +254,16 @@ export function CodeAnswerEditor({
   const codeLayerRef = useRef<HTMLPreElement>(null);
   const matchLayerRef = useRef<HTMLPreElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    if (editableRanges) codeAnswerRanges.set(input, editableRanges);
+    const unbind = bindCodeBackspace(input, indentUnit.length, editableRanges);
+    return () => {
+      unbind?.();
+      codeAnswerRanges.delete(input);
+    };
+  }, [editableRanges, indentUnit]);
   const pendingSelection = useRef<{ start: number; end: number } | null>(null);
   const lineNumbers = lineNumbersFor(value);
   const selectionRef = useRef({ start: 0, end: 0 });
@@ -411,7 +287,46 @@ export function CodeAnswerEditor({
     if (matchLayerRef.current) matchLayerRef.current.style.transform = transform;
   }, []);
 
-  useLayoutEffect(syncScroll, [value, syncScroll]);
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    const layer = codeLayerRef.current;
+    const editor = input?.closest<HTMLElement>('.code-answer-editor');
+    const code = layer?.querySelector('code');
+    if (!input || !layer || !editor?.closest(PRACTICE_SURFACE) || !code) return syncScroll();
+    const align = () => {
+      if (!input.clientWidth) return;
+      // Leave identical space on both layers for a non-overlay scrollbar.
+      layer.style.width = input.clientWidth + 'px';
+      if (matchLayerRef.current) matchLayerRef.current.style.width = layer.style.width;
+      const style = getComputedStyle(input);
+      // The mirror shrinks immediately after deletion, unlike scrollHeight.
+      // Its final space preserves a trailing newline. Keep one row for empty code.
+      const rows = Math.max(code.offsetHeight, lineNumbers.length * parseFloat(style.lineHeight));
+      const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      // The editor may be taller than its contents. Count only the optional
+      // title, borders and horizontal scrollbar, never the unused space.
+      const title = plain ? 0 : (editor.firstElementChild as HTMLElement).offsetHeight;
+      const frame =
+        title +
+        (editor.offsetHeight - editor.clientHeight) +
+        (input.offsetHeight - input.clientHeight);
+      const height = `max(var(--word-editor-height, 0px), ${Math.ceil(rows + padding + frame)}px)`;
+      if (editor.style.getPropertyValue('--code-content-height') !== height)
+        editor.style.setProperty('--code-content-height', height);
+      if (input.scrollTop) input.scrollTop = 0;
+      syncScroll();
+      const hints = layer.querySelectorAll<HTMLElement>('.code-answer-empty-hint');
+      for (const hint of hints) {
+        const top = codeRowTop(layer, Number(hint.dataset.row), style);
+        hint.style.top = top + 'px';
+      }
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(input);
+    observer.observe(code);
+    return () => observer.disconnect();
+  }, [value, lineNumbers.length, plain, syncScroll]);
 
   useLayoutEffect(() => {
     const selection = pendingSelection.current;
@@ -439,10 +354,17 @@ export function CodeAnswerEditor({
       if (onChange(edit.value, edit.caret) === false) return;
       updateSelection(target, edit.caret);
       requestAnimationFrame(() => {
+        if (target.closest(PRACTICE_SURFACE)) {
+          target.scrollLeft = 0;
+          syncScroll();
+          return;
+        }
         const style = getComputedStyle(target);
-        const rowTop =
-          parseFloat(style.paddingTop) +
-          (edit.value.slice(0, edit.caret).split('\n').length - 1) * parseFloat(style.lineHeight);
+        const rowTop = codeRowTop(
+          codeLayerRef.current,
+          edit.value.slice(0, edit.caret).split('\n').length - 1,
+          style,
+        );
         const rowBottom = rowTop + parseFloat(style.lineHeight);
         if (rowBottom > target.scrollTop + target.clientHeight) {
           target.scrollTop = rowBottom - target.clientHeight;
@@ -557,9 +479,10 @@ export function CodeAnswerEditor({
                 <span
                   key={offset}
                   className="code-answer-empty-hint"
+                  data-row={lines.length - 1}
                   style={{
                     top: 12 + (lines.length - 1) * 24,
-                    left: `calc(16px + ${column}ch)`,
+                    left: `calc(var(--code-text-start, 16px) + ${column}ch)`,
                   }}
                 >
                   {text}

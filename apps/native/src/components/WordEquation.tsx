@@ -25,6 +25,7 @@ import {
 } from './word-equation-layout';
 import { wordClipboardText } from './word-unicode-math';
 import { wordShortcut } from './word-shortcuts';
+import { positionBlankEquation, type BlankField } from './word-editor/blank-equation';
 import {
   memo,
   useEffect,
@@ -50,6 +51,8 @@ import {
   observeEquationCaret,
   moveWrappedLine,
   printedOffset,
+  printedScriptHit,
+  visibleEquationInk,
   createEquationNavigation,
 } from './word-equation-caret';
 import { equationHit, type MathAction } from './word-equation-actions';
@@ -364,6 +367,7 @@ const wordMathSymbols = new Set([
 
 type Frame = ReturnType<typeof equationFrame>;
 export type EquationAnchor = {
+  blank?: BlankField;
   line?: HTMLElement | null;
   cell?: Element | null;
   destination?: { block: string; dy: number };
@@ -723,12 +727,12 @@ function previewInk(
   };
 }
 
-// A Word document needs formatted OMML and a new selection. A single answer
-// cell needs just the validated source, with the same input and shortcuts.
+// Locked fill-in questions store a scalar answer. Keep the same MathLive
+// controls and validation without giving the field write access to the DOCX.
 type EquationDestination =
   | {
-      insert: (rows: EquationRow[], extra?: EquationExtension) => Promise<SelectionTarget>;
       remove: (extra?: EquationExtension) => Promise<SelectionTarget>;
+      insert: (rows: EquationRow[], extra?: EquationExtension) => Promise<SelectionTarget>;
     }
   | { writeSource: (source: string) => void };
 
@@ -888,7 +892,7 @@ export default function WordEquation({
       );
       node.addEventListener('mode-change', () => setTextMode(node.mode === 'text'));
       node.placeholder =
-        anchor?.cell && anchor.cell.getBoundingClientRect().width < 158
+        anchor?.blank || (anchor?.cell && anchor.cell.getBoundingClientRect().width < 158)
           ? '\\text{公式}'
           : '\\text{在此处键入公式}';
       container.replaceChildren(node);
@@ -928,7 +932,7 @@ export default function WordEquation({
       field.current = null;
       container.replaceChildren();
     };
-  }, [anchor?.edge, anchor?.cell, canvas, initialSource, separation]);
+  }, [anchor?.edge, anchor?.cell, anchor?.blank, canvas, initialSource, separation]);
 
   useLayoutEffect(() => {
     field.current?.toggleAttribute('data-custom-font', !!font);
@@ -1006,14 +1010,31 @@ export default function WordEquation({
       node.focus();
       // The first click hit the painted Word run, before MathLive existed.
       // Map it once, after layout. Subsequent clicks belong to MathLive.
-      const point = firstClick.current;
-      if (!point) return;
+      const click = firstClick.current;
+      if (!click) return;
       const id = requestAnimationFrame(() => {
         firstClick.current = undefined;
         // MathLive can defer focus until after the first animation frame.
         if (!node.isConnected || field.current !== node) return;
+        // The answer frame reserves room for the grip after the first click.
+        // Keep the click on the same glyph, including for the context menu.
+        let point = click;
+        if (
+          showOriginal &&
+          anchor?.frame &&
+          !anchor.cell &&
+          entry.current &&
+          canvas.hasAttribute('data-answer-box')
+        ) {
+          const box = entry.current.getBoundingClientRect();
+          const parent = canvas.getBoundingClientRect();
+          point = {
+            x: click.x + box.left - parent.left - anchor.frame.left,
+            y: click.y + box.top - parent.top - anchor.frame.top,
+          };
+        }
         // A caret can scroll the hidden field before its bounds settle.
-        if (anchor?.context && openContext(node, point.x, point.y)) return;
+        if (anchor?.context && openContext(node, point.x, point.y, anchor.printed)) return;
         const offset =
           printedOffset(node, anchor?.printed, point.x, point.y) ??
           node.getOffsetFromPoint(point.x, point.y);
@@ -1023,12 +1044,13 @@ export default function WordEquation({
         }
         if (anchor?.context)
           requestAnimationFrame(() => {
-            if (node.isConnected && field.current === node) openContext(node, point.x, point.y);
+            if (node.isConnected && field.current === node)
+              openContext(node, point.x, point.y, anchor.printed);
           });
       });
       return () => cancelAnimationFrame(id);
     }
-  }, [ready, raw, mode, selected, anchor]);
+  }, [ready, raw, mode, selected, anchor, canvas, showOriginal]);
 
   useEffect(() => {
     if (!context) return;
@@ -1051,8 +1073,9 @@ export default function WordEquation({
     };
   }, [context]);
 
-  function openContext(node: MathfieldElement, x: number, y: number) {
-    const hit = equationHit(node, x, y);
+  function openContext(node: MathfieldElement, x: number, y: number, printed?: Element | null) {
+    const ink = visibleEquationInk(node, printed);
+    const hit = equationHit(node, x, y, printedScriptHit(node, ink, x, y));
     const rect = node.closest('.we-entry')?.getBoundingClientRect();
     const parent = node.closest('.we-surface')?.getBoundingClientRect();
     if (!hit || !rect || !parent) return false;
@@ -1183,11 +1206,15 @@ export default function WordEquation({
     setMenu(null);
     // MathLive can deliver input after the next keydown. Commit the live
     // value even when the user immediately leaves with Right or Return.
+    // Leaving a blank via Tab, a pointer or the ribbon should build the
+    // same fraction as Enter. Preserve explicit linear TeX and deletions.
+    if (anchor?.blank && !raw && field.current && built === undefined && edge !== 'delete')
+      buildFraction(field.current);
     const value = built ?? (raw ? textarea.current : field.current)?.value ?? source;
     const originalValue = value === original || value === initialSource;
     const pending = !!built || value !== source;
     if (pending && !extra && edge !== 'delete') setSource(value);
-    if (!value.trim() && 'writeSource' in destination) {
+    if ('writeSource' in destination && !value.trim()) {
       if (initialSource) destination.writeSource('');
       close(edge, point);
       return true;
@@ -1215,10 +1242,14 @@ export default function WordEquation({
       close(edge, point);
       return true;
     }
+    if ('writeSource' in destination && /□|\\placeholder\b/.test(value)) {
+      notice('请填完公式中的空位。');
+      (raw ? textarea : field).current?.focus();
+      return false;
+    }
     const outputs = pending ? renderRows(value) : preview;
     if (!outputs) {
       if (hasSlots && matrixStart.test(value)) notice('矩阵内容为空，未写入文档。');
-      else if (hasSlots && 'writeSource' in destination) notice('请填完公式中的空位。');
       else if (!hasSlots)
         notice(
           value.length > 1000 ? '公式过长，请控制在 1000 字以内' : '公式格式无效，内容已保留。',
@@ -1394,7 +1425,9 @@ export default function WordEquation({
         syncEquationUndo(input);
         return;
       }
-      const incomplete = hasSlots && /□|\\placeholder\b/.test(officeArguments(source));
+      // Office export turns an empty argument into {}. Tab must still visit
+      // that slot (e.g. the denominator) before it can leave the cell.
+      const incomplete = /□|\\placeholder\b/.test(input.value);
       const exit = cellExit(event.key, event.shiftKey, incomplete, vertical);
       if (exit) {
         event.preventDefault();
@@ -1426,6 +1459,22 @@ export default function WordEquation({
       }
     }
     if (!input || event.target !== input) return;
+    if (anchor?.blank && !context && !busy && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      // A blank is a single answer. Enter inside a superscript must not
+      // create a second row there. Tab still visits unfilled template slots.
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) void finish();
+        return;
+      }
+      if (event.key === 'Tab' && !/□|\\placeholder\b/.test(input.value)) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) void finish(event.shiftKey ? 'previousCell' : 'nextCell');
+        return;
+      }
+    }
     if (!(input instanceof HTMLTextAreaElement) && input.mode === 'math' && !busy && !context) {
       const bridge = extension.current;
       const { key, shiftKey, altKey, ctrlKey, metaKey } = event;
@@ -1698,7 +1747,9 @@ export default function WordEquation({
   const structure =
     preview?.length === 1 && preview[0].math.includes('<mtable') ? preview[0] : null;
   useLayoutEffect(() => {
-    if (!anchor || (raw && !anchor.cell) || !entry.current) return;
+    if (!anchor || !entry.current) return;
+    if (anchor.blank) return positionBlankEquation(canvas, entry.current, anchor.blank);
+    if (raw && !anchor.cell) return;
     const minimum =
       structure && !raw && !showOriginal
         ? documentLine(
@@ -1876,7 +1927,9 @@ export default function WordEquation({
             }}
             className="we-entry we-frame"
             data-cell={!!anchor?.cell}
-            data-narrow={!!anchor?.cell && anchor.cell.getBoundingClientRect().width < 120}
+            data-narrow={
+              !!anchor?.blank || (!!anchor?.cell && anchor.cell.getBoundingClientRect().width < 120)
+            }
             data-inline={inline}
             data-center-new={centerNew}
             data-state={raw ? 'raw' : mode}
@@ -1952,7 +2005,7 @@ export default function WordEquation({
               onContextMenuCapture={(e) => {
                 const node = field.current;
                 if (!node || raw) return;
-                if (openContext(node, e.clientX, e.clientY)) {
+                if (openContext(node, e.clientX, e.clientY, anchor?.printed)) {
                   e.preventDefault();
                   e.stopPropagation();
                 }

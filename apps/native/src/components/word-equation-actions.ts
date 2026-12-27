@@ -212,7 +212,12 @@ export function structureActions(source: string): Structure | undefined {
 
 // MathLive offsets are in postorder. A structure spans its deeper children
 // followed by its own atom. The smallest hit wins for nested fractions.
-export function equationHit(field: MathfieldElement, x: number, y: number) {
+export function equationHit(
+  field: MathfieldElement,
+  x: number,
+  y: number,
+  script?: { end: number; bounds: DOMRect },
+) {
   const point = field.getOffsetFromPoint(x, y);
   const atoms = Array.from({ length: field.lastOffset + 1 }, (_, i) => field.getElementInfo(i));
   let hit:
@@ -234,6 +239,18 @@ export function equationHit(field: MathfieldElement, x: number, y: number) {
     const depth = atom.depth ?? 0;
     let start = end - 1;
     while (start > 0 && (atoms[start]?.depth ?? 0) > depth) start--;
+    if (script?.end === end) {
+      return {
+        ...structure,
+        latex: atom.latex,
+        bounds: script.bounds,
+        start,
+        end,
+        offset: end - 1,
+        depth,
+        distance: 0,
+      };
+    }
     let offset = point;
     let distance = Infinity;
     const bounds = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };

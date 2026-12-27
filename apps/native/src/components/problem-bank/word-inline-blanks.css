@@ -1,0 +1,106 @@
+.word-inline-blanks {
+  font:
+    16px/2.35 'Times New Roman',
+    serif;
+  color: #161d28;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.word-inline-blanks > p {
+  margin: 0;
+}
+.word-inline-blanks > label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-right: 16px;
+}
+.word-inline-blanks > pre {
+  margin: 8px 0;
+  padding: 9px 12px;
+  background: #f5f6f8;
+  border: 1px solid #e1e5eb;
+  color: inherit;
+  font:
+    14px/2.1 Menlo,
+    Consolas,
+    monospace;
+  overflow-x: auto;
+}
+.word-inline-blanks > table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.word-inline-blanks td {
+  border: 1px solid #a6afbd;
+  padding: 2px 7px;
+}
+.word-blank-figure {
+  margin: 4px 0;
+  text-align: center;
+}
+.word-blank-image {
+  position: relative;
+}
+.word-blank-image > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.word-blank-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 18px;
+  background: white;
+}
+.word-inline-blanks .word-blank {
+  display: inline-block;
+  vertical-align: baseline;
+  box-sizing: border-box;
+  margin-inline: 3px;
+  max-width: 100%;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1.3px solid #536579;
+  background: transparent;
+  font: inherit;
+  line-height: 1.55;
+  text-align: center;
+  color: #153968;
+  caret-color: currentColor;
+}
+.word-inline-blanks .word-blank[data-editing-equation] {
+  opacity: 0;
+}
+.word-inline-blanks .word-blank.is-equation {
+  cursor: text;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+  padding: 3px 6px;
+  min-width: 5ch;
+}
+.word-inline-blanks .word-blank:is(input, button):hover {
+  background: #f3f7fc;
+}
+.word-inline-blanks .word-blank:is(input, button):focus {
+  outline: none;
+  border-bottom-color: #205bb8;
+  box-shadow: 0 1px #205bb8;
+  background: #eef5ff;
+}
+.word-inline-blanks .word-blank.is-answer {
+  color: #126742;
+  border-bottom-color: currentColor;
+  background: #eef9f2;
+  white-space: pre-wrap;
+}
+.word-inline-blanks .word-blank-marker .word-blank {
+  display: block;
+  width: 100%;
+  margin: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}

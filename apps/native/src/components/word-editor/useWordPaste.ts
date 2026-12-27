@@ -11,6 +11,7 @@ import { parseWordPaste, pasteModes } from '../word-clipboard';
 import { maxBytes, capturePaste, isNativeFragment, useFile } from '../word-paste-data';
 import { pasteCells } from '../word-paste-cells';
 import { cellEndpoints } from '../word-table-selection';
+import { wordDocumentTarget } from '../word-shortcuts';
 import { selectionLocked } from '../word-context';
 import { MAX_CHAT_FILE_BYTES } from '../../data/chat-files';
 import { useBundledWordFonts } from '../../data/word-font-export';
@@ -170,9 +171,11 @@ export function useWordPaste({
       !active ||
       !instance ||
       !canvas.current ||
-      (event.target as Element).closest(
-        'input,textarea:not([data-v2-ime-host]),dialog,math-field,[role="dialog"]',
-      )
+      (answer
+        ? !wordDocumentTarget(event.target)
+        : (event.target as Element).closest(
+            'input,textarea:not([data-v2-ime-host]),dialog,math-field,[role="dialog"]',
+          ))
     )
       return;
     const data = event.clipboardData;
@@ -190,6 +193,12 @@ export function useWordPaste({
       event.stopPropagation();
       return setNotice('题面只读，请在下方作答。');
     }
+    const fixedGrid = answer && !!props.answer.table;
+    if (fixedGrid && (attachment || mode === 'picture')) {
+      event.preventDefault();
+      event.stopPropagation();
+      return setNotice('作答格仅支持粘贴文字和公式。');
+    }
     const blankTarget =
       mode === 'source' &&
       !range &&
@@ -205,7 +214,8 @@ export function useWordPaste({
       event.stopPropagation();
       return openFile(files, true);
     }
-    if (mode === 'plain' || (mode === 'source' && isNativeFragment(data.types) && !range)) return;
+    const native = isNativeFragment(data.types);
+    if (!fixedGrid && (mode === 'plain' || (mode === 'source' && native && !range))) return;
     const images = files.filter((f) => f.type.startsWith('image/'));
     const source = capturePaste(data, images);
     // Only user-initiated pastes may reuse a previously selected local file.
@@ -217,6 +227,28 @@ export function useWordPaste({
           !!source.text &&
           !!(source.html || source.rtf || images.length) &&
           macWordPaste()));
+    // Native clipboard payloads can contain entire tables. In an answer cell
+    // validate the HTML conversion or use the plain text representation.
+    if (fixedGrid && (mode === 'plain' || (native && !source.html))) {
+      event.preventDefault();
+      event.stopPropagation();
+      const doc = instance.activeEditor?.doc;
+      if (!doc || !source.text || !target) return setNotice('请粘贴文字或公式。');
+      void Promise.resolve(
+        doc.clipboard.insert(
+          {
+            target,
+            payload: { items: [{ kind: 'string', type: 'text/plain', data: source.text }] },
+          },
+          { changeMode: 'direct' },
+        ),
+      )
+        .then((result) => {
+          if (!result.success) setNotice('粘贴失败，请在作答格内重试。');
+        })
+        .catch(() => setNotice('粘贴失败，请在作答格内重试。'));
+      return;
+    }
     if (!source.html && !images.length && mode !== 'picture' && !canUsePackage) {
       // Text and TSV keep their normal editor/rectangular range handlers.
       if (range && source.rtf && /\\(?:pict|mmath|object)\b/i.test(source.rtf)) {
@@ -349,6 +381,15 @@ export function useWordPaste({
       });
       if (!pasted) return;
       const { fragment, missingImages, boxes } = pasted;
+      if (
+        fixedGrid &&
+        fragment.blocks.some(
+          (block) =>
+            block.kind !== 'paragraph' ||
+            block.inlines?.some((item) => !['text', 'lineBreak', 'math'].includes(item.kind)),
+        )
+      )
+        return setNotice('作答格仅支持粘贴文字和公式。');
       if (fragment.blocks.length > 30) {
         setLayingOutPaste(true);
         // Allow the browser to paint the status before synchronous table layout.

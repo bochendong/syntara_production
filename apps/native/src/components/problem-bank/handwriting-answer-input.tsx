@@ -99,6 +99,7 @@ const countPoints = (strokes: InkStroke[]) =>
 
 export function HandwritingPanel({
   label = '手写作答面板',
+  pageHeight = INK_HEIGHT,
   underlay,
   page,
   historyKey,
@@ -109,10 +110,12 @@ export function HandwritingPanel({
   writing,
 }: HandwritingPageEditorProps & {
   label?: string;
+  pageHeight?: number;
   underlay?: ReactNode;
   /** The page and the stroke under the pen, while either is still changing. */
   onLive?: (page: HandwritingPage, stroke: InkStroke | null) => void;
 }) {
+  const sheet = { width: INK_WIDTH, height: pageHeight };
   const paperRef = useRef<HTMLDivElement>(null);
   const eraserCursor = useRef<HTMLDivElement>(null);
   const eraserPosition = useRef<{ x: number; y: number } | null>(null);
@@ -165,6 +168,7 @@ export function HandwritingPanel({
   const { areaRef, zoom, view, paperWidth, paperStyle, zoomBy, resetView, navigationProps } =
     useInkViewport({
       disabled,
+      pageHeight,
       penIsDrawing,
       onTwoFingerTap,
       top: topRoom,
@@ -176,6 +180,7 @@ export function HandwritingPanel({
     areaRef,
     view,
     paperWidth,
+    pageHeight,
     onPaint,
   });
   const { glassRef, refreshGlass } = useInkGlass({ toolbarRef, paperRef, inkRef, collapsed });
@@ -265,8 +270,9 @@ export function HandwritingPanel({
     const rect = paperRef.current!.getBoundingClientRect();
     return inkPoint(
       ((event.clientX - rect.left) / rect.width) * INK_WIDTH,
-      ((event.clientY - rect.top) / rect.height) * INK_HEIGHT,
+      ((event.clientY - rect.top) / rect.height) * pageHeight,
       event.pressure ?? 0.5,
+      pageHeight,
     );
   };
   const onPaper = (event: { clientX: number; clientY: number }) => {
@@ -514,7 +520,7 @@ export function HandwritingPanel({
       return;
     }
     const { box } = selection;
-    const shift = copyOffset(box);
+    const shift = copyOffset(box, sheet);
     const copies = selection.strokes.map((stroke) => transformInk(stroke, box, shift));
     commit(before, [...before, ...copies]);
     select(copies);
@@ -684,12 +690,13 @@ export function HandwritingPanel({
               key={`${selection.box.left}:${selection.box.top}:${selection.box.right}:${selection.strokes.length}`}
               strokes={selection.strokes}
               box={selection.box}
+              sheet={sheet}
               toArea={({ x, y }) => ({ x: x * scale + view.x, y: y * scale + view.y })}
               toPage={(event) => {
                 const rect = paperRef.current!.getBoundingClientRect();
                 return {
                   x: ((event.clientX - rect.left) / rect.width) * INK_WIDTH,
-                  y: ((event.clientY - rect.top) / rect.height) * INK_HEIGHT,
+                  y: ((event.clientY - rect.top) / rect.height) * pageHeight,
                 };
               }}
               areaWidth={paperWidth + 16}

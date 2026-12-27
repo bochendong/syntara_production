@@ -36,14 +36,9 @@
 .pp-code-body .mp-card > footer,
 .pp-code-body .mp-card > .mp-feedback,
 .pp-text-body .mp-card > footer,
-.pp-text-body .mp-card > .mp-feedback {
-  flex: none;
-}
-
+.pp-text-body .mp-card > .mp-feedback,
 .pp-text-body .mp-card > .pp-answer-preview {
-  max-height: 50%;
   flex: none;
-  overflow: auto;
 }
 
 .pp-code-body.is-code-editor .pp-code-test-region,
@@ -86,4 +81,74 @@
   color: #0f172a;
   font-family: monospace;
   font-size: 14px;
+}
+
+/* In the split view, expand the active answer and its wrappers together.
+   Keep the pane header fixed and let the whole pane body scroll. */
+.pp-resizable-panes .native-problem-practice-pane-body {
+  overflow-anchor: none;
+}
+
+.pp-resizable-panes
+  :is(.pp-text-body, .pp-code-body):not(.is-handwriting)
+  :is(
+    div:has(> .mp-root),
+    .mp-root,
+    .mp-pager,
+    .mp-page,
+    .mp-card,
+    .ink-answer-editor,
+    .ink-text-slot,
+    .ink-text-slot > textarea,
+    .pp-code-workspace
+  ),
+.pp-resizable-panes .native-problem-practice-pane-body > div:has(> .code-answer-editor),
+.pp-resizable-panes .native-problem-practice-pane-body > div > .code-answer-editor {
+  flex: 1 0 auto;
+}
+
+.pp-resizable-panes .pp-code-workspace {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  overflow: visible;
+}
+
+.pp-resizable-panes :is(.pp-code-edit-region, .pp-code-test-region, .native-blank-answer-list) {
+  min-width: 0;
+  overflow: visible;
+}
+
+.pp-resizable-panes .code-answer-editor {
+  min-width: 0;
+  height: var(--code-content-height, auto);
+}
+
+.pp-resizable-panes .pp-code-edit-region > .code-answer-editor {
+  min-height: max(220px, 100%);
+}
+
+.pp-resizable-panes textarea:not(.code-answer-input) {
+  box-sizing: border-box;
+  field-sizing: content;
+  max-height: none;
+  overflow-y: hidden;
+  resize: none;
+}
+
+.pp-resizable-panes .native-code-playground textarea {
+  min-height: calc(3lh + 14px);
+}
+
+.pp-resizable-panes :is(.pp-code-test-region pre, .ah-code, .ah-cases pre) {
+  max-height: none;
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Wide source lines and CSV files can still pan horizontally. */
+.pp-resizable-panes :is(.native-slot-sheet, .pp-code-test-region details > div:has(> table)) {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: hidden;
 }

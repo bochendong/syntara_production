@@ -1,0 +1,41 @@
+.word-table-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  color: #44516a;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.word-table-actions > * {
+  flex: none;
+}
+.word-table-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border: 1px solid #d5dce7;
+  border-radius: 5px;
+  color: #204887;
+  background: white;
+  font: inherit;
+  cursor: pointer;
+}
+.word-table-actions button:hover:not(:disabled) {
+  background: #eaf1ff;
+}
+.word-table-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.word-table-actions [role='alert'] {
+  color: #b42318;
+}
+.word-table-actions pre {
+  margin: 0;
+  white-space: pre;
+  color: #13243e;
+}

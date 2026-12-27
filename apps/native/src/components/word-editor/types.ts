@@ -1,5 +1,6 @@
+import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
 import type { WordSession } from '../word-session';
-import type { Ref, RefObject } from 'react';
+import type { ReactNode, Ref, RefObject } from 'react';
 import type { Mark } from '../../data/paper-ink';
 import type { Snapshot } from '../LessonDialog';
 import type { SuperDocRef, SuperDocInstance } from '@superdoc/react';
@@ -21,6 +22,11 @@ export type WordEditorProps = WorkspaceEditorProps & {
 export type AnswerProps = Pick<WordEditorProps, 'name' | 'file' | 'active'> & {
   answer: {
     promptParagraphs: number;
+    response?: ReactNode;
+    solution?: ReactNode;
+    scratch?: ReactNode;
+    answerBox?: boolean;
+    table?: NotebookProblemPublicTable;
     tools: HTMLDivElement | null;
     changed: (instance: SuperDocInstance) => void;
     save: () => void;

@@ -1,0 +1,215 @@
+.word-code-answer {
+  min-width: 0;
+  border: 1px solid #e1e5eb;
+  border-radius: 6px;
+  overflow: hidden;
+  color: #233041;
+  background: white;
+  font:
+    13px/1.5 system-ui,
+    sans-serif;
+}
+
+.word-code-editor {
+  display: flex;
+  min-width: 0;
+}
+
+.word-response-body .native-slot-sheet {
+  overflow: visible;
+  min-width: 0;
+}
+
+.word-response-layer:has(
+  .word-response-body[data-placement='control']
+    > :not([hidden])
+    :is(.word-code-answer, .mp-code-workspace)
+) {
+  padding-inline: 3px;
+}
+
+.word-response-body {
+  /* 4px before the numbers, 8px between the numbers and the first character. */
+  --code-line-width: 16px;
+  --code-text-start: calc(4px + var(--code-line-width) + 8px);
+  --code-text-end: 6px;
+  /* Leave room for the run bar and the paper's bottom margin. */
+  --word-editor-height: clamp(216px, calc(var(--word-response-height, 472px) - 52px), 576px);
+}
+
+.word-response-body:has(:is(.code-answer-gutter, .native-slot-source) > :nth-child(100)) {
+  --code-line-width: 24px;
+}
+
+.word-response-body:has(:is(.code-answer-gutter, .native-slot-source) > :nth-child(1000)) {
+  --code-line-width: 32px;
+}
+
+.word-response-body .native-code-blanks {
+  background: #f5f6f8;
+  font-family: Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.word-response-body .native-code-blanks .native-slot-source {
+  padding-right: var(--code-text-end);
+}
+
+.word-response-body .native-slot-numbers {
+  flex-basis: var(--code-text-start);
+  margin-right: 0;
+  padding-right: 8px;
+  border: 0;
+  font-size: 13px;
+}
+
+.word-response-body :is(.mp-code-workspace, .pp-code-edit-region) {
+  grid-template-rows: auto;
+  flex: none;
+  overflow: visible;
+}
+
+.word-response-body .mp-code-workspace .native-code-blanks {
+  border-radius: 6px;
+  border: 1px solid #e1e5eb;
+}
+
+.word-response-body .code-answer-editor {
+  min-width: 0;
+  min-height: 0;
+  height: var(--code-content-height, var(--word-editor-height));
+}
+
+.word-code-editor > .code-answer-editor {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.word-response-body .code-answer-editor,
+.word-response-body .code-answer-editor .code-answer-surface {
+  background: #f5f6f8;
+}
+
+.word-response-body .code-answer-match > div {
+  display: block;
+  height: auto;
+  min-height: 1lh;
+}
+
+.word-response-body .code-answer-empty-hint {
+  color: #52708f;
+  white-space: pre;
+}
+
+.word-code-editor:focus-within:not(:has(.native-code-blanks)) {
+  outline: 1px solid #3265a8;
+  outline-offset: -1px;
+}
+
+.word-code-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 8px;
+  border-top: 1px solid #dde3ea;
+  background: #f7f9fb;
+}
+
+.word-code-controls > span {
+  margin-right: auto;
+  color: #526276;
+  font:
+    12px ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+.word-code-controls > button:not(.pp-run-button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 5px;
+  padding: 0 8px;
+  height: 32px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.word-code-controls > button:is(:hover, [aria-expanded='true']):not(.pp-run-button) {
+  background: #e4efff;
+  color: #205bb8;
+}
+
+/* Keep the language and footer height stable while the controls move to
+   Home. Only the single-question pane owns this strip. */
+.exam-word-page
+  .word-pane:has(> .word-ribbon:not([data-collapsed]) .wr-code-run)
+  .word-code-controls
+  > button {
+  visibility: hidden;
+}
+
+.word-ribbon .wr-commands > button.wr-code-run {
+  color: #166534;
+}
+.word-ribbon .wr-commands > button.wr-code-run[data-running]:enabled {
+  color: #b42318;
+}
+.word-ribbon > .wr-strip:has(.wr-code-run) {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+/* Keep the panel heading in place as its toggle moves to the shared ribbon.
+   Other subquestions still need their own entry point. */
+.exam-word-sheet:has(.word-ribbon:not([data-collapsed]) .pr-code-panel)
+  :is(.exam-word-page, .exam-word-part[data-active])
+  .word-response
+  > .pp-tabs[data-panel-label] {
+  position: relative;
+  background: transparent;
+  box-shadow: none;
+}
+.exam-word-sheet:has(.word-ribbon:not([data-collapsed]) .pr-code-panel)
+  :is(.exam-word-page, .exam-word-part[data-active])
+  .word-response
+  > .pp-tabs[data-panel-label]
+  > button {
+  visibility: hidden;
+}
+.exam-word-sheet:has(.word-ribbon:not([data-collapsed]) .pr-code-panel)
+  :is(.exam-word-page, .exam-word-part[data-active])
+  .word-response
+  > .pp-tabs[data-panel-label]::before {
+  content: attr(data-panel-label);
+  position: absolute;
+  inset-inline-start: 6px;
+  color: #536579;
+  font-size: 13px;
+}
+.word-ribbon > .wr-strip:has(.pr-code-panel[aria-pressed='true']) > [aria-label='填空操作'] {
+  display: none;
+}
+
+.word-code-panel {
+  border-top: 1px solid #dde3ea;
+  overflow-wrap: anywhere;
+}
+
+.word-code-panel .pp-debug-console {
+  padding: 12px;
+  grid-template-rows: auto auto;
+}
+
+.word-code-panel .pp-debug-input textarea {
+  min-height: 5em;
+  flex: none;
+  border-radius: 5px;
+}

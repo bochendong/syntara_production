@@ -1,0 +1,174 @@
+import { isCsc108TestDesign } from '../../../../../lib/problem-bank/csc108-test-design';
+import {
+  assembleCodeFromSlots,
+  parseCodeTemplate,
+} from '../../../../../lib/problem-bank/code-slots';
+import type { LocalizableProblemContent } from '../../../../../lib/problem-bank/i18n';
+import type {
+  NotebookProblemPublicCode,
+  NotebookProblemPublicTable,
+  NotebookProblemGradingCode,
+  NotebookProblemGradingFillBlank,
+  NotebookProblemGradingTable,
+} from '../../../../../lib/problem-bank/schema';
+import {
+  tableAnswerKeys,
+  tableCellKey,
+  tableReferenceValues,
+} from '../../../../../lib/problem-bank/table-problem';
+import type { LocalProblemPart } from '../../data/multipart-problem';
+import type { LocalProblem } from '../../domain/models';
+import type { ProblemContentLanguage } from '../../lib/problem-language';
+import { problemSolution } from '../../lib/problem-solution';
+import type { WordAnswerTable } from '../chat-rich/word-table-answer';
+import type { WordFields } from './word-fields';
+
+const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+// multipartParts already pairs each localized part with its grading by label.
+// Never use the parent or a neighboring part as an answer fallback.
+export function wordSolutionProblem(problem: LocalProblem, part?: LocalProblemPart): LocalProblem {
+  const view = part
+    ? { ...problem, type: part.type, publicContent: part.content, grading: part.grading }
+    : problem;
+  const { explanation, translations } = view.publicContent as LocalizableProblemContent;
+  // problemSolution normally prefers grading.analysis to publicContent.explanation.
+  // An explicit translation selected for this sheet takes priority for display only.
+  if (
+    view.grading.analysis &&
+    text(explanation) &&
+    Object.values(translations ?? {}).some((t) => t?.explanation === explanation)
+  ) {
+    return { ...view, grading: { ...view.grading, analysis: explanation } };
+  }
+  return view;
+}
+
+export function wordSolutionOverview(problem: LocalProblem): string | undefined {
+  if (problem.type !== 'multipart' && problem.publicContent.type !== 'multipart') return;
+  const view = wordSolutionProblem(problem);
+  return text(view.grading.analysis) || text(view.publicContent.explanation) || undefined;
+}
+
+// Use the same locked template as the editor. Incomplete references must
+// never turn an empty block into a generated "pass" or use a draft value.
+function slotSolution(problem: LocalProblem) {
+  const { template, slots } = problem.publicContent as NotebookProblemPublicCode;
+  const { solutionSlots } = problem.grading as NotebookProblemGradingCode;
+  if (!template || !slots?.length || !solutionSlots) return '';
+  const segments = parseCodeTemplate(template, slots);
+  if (
+    !segments?.every(
+      (segment) =>
+        segment.kind === 'text' ||
+        (Object.hasOwn(solutionSlots, segment.slot.id) && text(solutionSlots[segment.slot.id])),
+    )
+  )
+    return '';
+  return assembleCodeFromSlots(template, slots, solutionSlots);
+}
+
+export function wordSolutionContent(problem: LocalProblem, locale: ProblemContentLanguage) {
+  if (isCsc108TestDesign(problem)) return problemSolution(problem, locale);
+  const { grading, publicContent, type } = problem;
+  const analysis = text(grading.analysis) || text(publicContent.explanation);
+  let answer = '';
+  let code = '';
+  if (type === 'code' || (publicContent.racketAnswer && type === 'short_answer')) {
+    code = text(grading.solutionCode) || (type === 'code' ? slotSolution(problem) : '');
+    const reference = text(grading.referenceAnswer);
+    const fenced = reference.match(/^(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n\1$/);
+    const source = fenced ? fenced[2].trim() : reference;
+    if (
+      !code &&
+      (fenced ||
+        publicContent.racketAnswer ||
+        /^(?:def |class |import |from |#lang |\(define\b|\(require\b)/m.test(source))
+    )
+      code = source;
+    if (source !== code) answer = reference;
+  } else if (type === 'fill_blank') {
+    // Slot and diagram keys are placed in their controls. Do not expose
+    // internal blank IDs or an undeclared acceptedAnswer via a text fallback.
+    answer = text(grading.referenceAnswer);
+  } else if (type === 'proof' || type === 'short_answer' || type === 'calculation') {
+    // The general viewer promotes analysis into the answer if no key exists.
+    // The Word sheet always has distinct places for these two pieces of text.
+    answer = problemSolution(
+      {
+        ...problem,
+        grading: { ...grading, analysis: undefined },
+        publicContent: { ...publicContent, explanation: undefined },
+      },
+      locale,
+    ).answer;
+  }
+  return { answer, code, explanation: analysis === answer || analysis === code ? '' : analysis };
+}
+
+function tableValues(problem: LocalProblem): Record<string, string> {
+  const grading = problem.grading as NotebookProblemGradingTable;
+  if (!Array.isArray(grading.cells)) return {};
+  // A run_check expression is a grading rule, never a sample answer.
+  const cells = grading.cells.filter(
+    (cell) => Array.isArray(cell?.acceptedAnswers) && typeof cell.acceptedAnswers[0] === 'string',
+  );
+  return tableReferenceValues({ ...grading, cells });
+}
+
+// Some tables use a structured answer control instead of a DOCX grid.
+export function wordControlTable(problem: LocalProblem): WordAnswerTable | undefined {
+  if (problem.type !== 'table' || isCsc108TestDesign(problem)) return;
+  const content = problem.publicContent as NotebookProblemPublicTable;
+  if (!Array.isArray(content.rows) || !Array.isArray(content.columns)) return;
+  const values = tableValues(problem);
+  const cells = Object.fromEntries(
+    tableAnswerKeys(content)
+      .filter((key) => Object.hasOwn(values, key))
+      .map((key) => [key, values[key]]),
+  );
+  return { content, cells };
+}
+
+export function wordSolutionTable(
+  problem: LocalProblem,
+  fields?: WordFields,
+): WordAnswerTable | undefined {
+  if (!fields || isCsc108TestDesign(problem)) return;
+  let values: Record<string, string>;
+  if (fields.kind === 'table' && problem.type === 'table') {
+    // Keep an empty projection when no key is stored: the grid must
+    // still cover every cell of the underlying editable document.
+    return { content: fields.table, cells: fields.toCells(tableValues(problem)) };
+  } else if (fields.kind === 'blanks' && problem.type === 'fill_blank') {
+    const grading = problem.grading as NotebookProblemGradingFillBlank;
+    if (!Array.isArray(grading.blanks) && !grading.answerVariants?.length) return;
+    values =
+      grading.answerVariants?.[0] ??
+      Object.fromEntries(
+        grading.blanks.map(({ id, acceptedAnswers }) => [id, acceptedAnswers?.[0]]),
+      );
+  } else return;
+  const cells = fields.toCells(values);
+  // Empty imported blanks should fall back to the written reference.
+  if (Object.values(cells).some((value) => value.trim())) return { content: fields.table, cells };
+}
+
+// insertAnswerTable adds a header row and a row-number column. SuperDoc's
+// painted cell IDs end in their zero-based position, e.g. tbl:00000005.r1.c2.
+export function wordSolutionGrid({ content, cells }: WordAnswerTable) {
+  const grid = new Map<string, { row: number; header: string; code: boolean; value: string }>();
+  content.rows.forEach((row, i) => {
+    content.columns.forEach((column, j) => {
+      if (column.role !== 'answer') return;
+      grid.set(`r${i + 1}.c${j + 1}`, {
+        row: i + 1,
+        header: column.header,
+        code: column.cellKind !== 'text',
+        // Cover ungraded cells too, so a draft cannot look like a reference.
+        value: cells[tableCellKey(row.id, column.id)] ?? '',
+      });
+    });
+  });
+  return grid;
+}

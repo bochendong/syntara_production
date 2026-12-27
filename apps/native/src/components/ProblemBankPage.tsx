@@ -14,11 +14,14 @@ import { ProblemDraftFolder, ProblemDraftButton } from './problem-bank/ProblemDr
 import { resetBankProblems } from '../data/problem-sync';
 import { getLocalRepository } from '../data/repository';
 import { useBackDismiss } from '../lib/use-back-dismiss';
-import { ProblemPracticePage, type ProblemPracticePageProps } from './ProblemPracticePage';
+import { ProblemPracticePage, type ProblemPracticePageProps } from './PracticePage';
 import { difficultyLabel, problemTypeLabel } from '../data/local-problem-grading';
 import {
   courseSeries,
   csc108PaperSourceTag,
+  usesCalculusPapers,
+  calculusPaperSourceTag,
+  paperSetKind,
   mat102PaperSourceTag,
   mat102PaperKind,
   usesMat102Papers,
@@ -27,6 +30,7 @@ import {
   matchesProblemFilters,
   namedMidtermYear,
   paperSetPositions,
+  paperQuestionTitle,
   problemPaperSeries,
   problemPaperSets,
   usesCsc108PaperNames,
@@ -36,6 +40,7 @@ import {
 } from '../data/problem-bank-filters';
 import { practiceLaunchForResults } from '../data/problem-practice-scope';
 import { ProblemTitleText } from './problem-bank/problem-rich-text';
+import { groupExamProblem } from './problem-bank/ut/edition';
 import {
   SheetCell,
   notifyProblemProgress,
@@ -238,8 +243,13 @@ const DIFFICULTY_OPTIONS = (['easy', 'medium', 'hard'] as const).map((value) => 
 // 这种情况改用完整题干，一行放不下交给 CSS 省略。
 function listTitle(problem: LocalProblem): string {
   const stem = problem.publicContent.stem;
-  if (typeof stem !== 'string' || !stem.trim()) return problem.title;
-  return /(\.\.\.|…)\s*$/.test(problem.title) ? stem.replace(/\s+/g, ' ') : problem.title;
+  const title =
+    typeof stem === 'string' && stem.trim() && /(\.\.\.|…)\s*$/.test(problem.title)
+      ? stem.replace(/\s+/g, ' ')
+      : problem.title;
+  return paperSetPositions(problem.tags).length || problem.tags?.includes('CSC108')
+    ? paperQuestionTitle(title, typeof stem === 'string' ? stem : '')
+    : title;
 }
 
 function accentVars(color: MarbleColor | null): CSSProperties {
@@ -300,13 +310,13 @@ function ChapterTube({ chapter }: { chapter: GroupProgress }) {
 
 function BankFolder({
   group,
-  partialPaper,
+  paperDetail,
   freshCount,
   onOpen,
   onPractice,
 }: {
   group: Chapter;
-  partialPaper: boolean;
+  paperDetail?: string;
   freshCount: number;
   onOpen: () => void;
   onPractice: () => void;
@@ -320,7 +330,7 @@ function BankFolder({
       <FileItem
         folderId={bankGroupFolder(group.key)}
         name={group.title}
-        detail={partialPaper ? '部分收录' : undefined}
+        detail={paperDetail}
         icon={
           <span className="cf-bank-icon">
             <img src={folderIcon} alt="" draggable={false} />
@@ -387,11 +397,7 @@ function ProblemRow({
           {[
             problem.chapterName,
             ...(paperSetPositions(problem.tags).length
-              ? paperSetPositions(problem.tags).map((position) =>
-                  problem.tags.includes('MAT102')
-                    ? position.set
-                    : `${position.set} ${position.label}`,
-                )
+              ? paperSetPositions(problem.tags).map((position) => position.set)
               : problem.tags.some((tag) => courseSeries.test(tag))
                 ? [...paperLabels(problem.tags), courseQuestionNumber(problem.tags)]
                 : problem.tags.slice(0, 2)),
@@ -523,9 +529,10 @@ export function ProblemBankPage({
   const courseId = workspace.course.id;
   const useCsc108Names = usesCsc108PaperNames(workspace.course);
   const mat102 = usesMat102Papers(workspace.course);
-  const separatePapers = useCsc108Names || mat102;
+  const calculus = usesCalculusPapers(workspace.course);
+  const separatePapers = useCsc108Names || mat102 || calculus;
   const sourceProblems = useMemo(
-    () => new Map(workspace.problems.map((problem) => [problem.id, problem])),
+    () => new Map(workspace.problems.map((problem) => [problem.id, groupExamProblem(problem)])),
     [workspace.problems],
   );
   const [statuses, , historicalMistakes, progressById] = useProblemStatuses(
@@ -594,8 +601,16 @@ export function ProblemBankPage({
       workspace.problems,
       (p) => layered && isPrivateProblem(layers, p.id),
     );
-    return visible.map((problem) => localizeProblem(problem));
-  }, [layered, layers, workspace.problems]);
+    const topicIds = new Map(
+      visible.filter((p) => p.chapterId && p.chapterName).map((p) => [p.chapterName, p.chapterId]),
+    );
+    return visible.map((problem) => {
+      const grouped = sourceProblems.get(problem.id) ?? problem;
+      const existing =
+        grouped.chapterId?.startsWith('ut-topic:') && topicIds.get(grouped.chapterName);
+      return localizeProblem(existing ? { ...grouped, chapterId: existing } : grouped);
+    });
+  }, [layered, layers, workspace.problems, sourceProblems]);
 
   // 真实课程章节优先；未分课程章节的旧题仍沿用笔记 / 知识点分组。
   const chapterOf = useMemo(() => {
@@ -711,15 +726,18 @@ export function ProblemBankPage({
   // 套题：同一道题可以在好几套里，每套按原卷题号排。
   const paperSetTitles = mat102
     ? { ...PAPER_SET_TITLES, test: '小测与补考', final: 'Final' }
-    : useCsc108Names
+    : useCsc108Names || calculus
       ? CSC108_PAPER_SET_TITLES
       : PAPER_SET_TITLES;
   const paperSetChapters = useMemo(
     () =>
-      problemPaperSets(bankProblems, useCsc108Names, (a, b) =>
-        problemOrder(sourceProblems.get(a.id) ?? a, sourceProblems.get(b.id) ?? b),
+      problemPaperSets(
+        bankProblems,
+        useCsc108Names,
+        (a, b) => problemOrder(sourceProblems.get(a.id) ?? a, sourceProblems.get(b.id) ?? b),
+        mat102 ? mat102PaperKind : (name) => paperSetKind(name, calculus || useCsc108Names),
       ).map((set, index) => {
-        const kind = mat102 ? mat102PaperKind(set.name) : set.kind;
+        const kind = set.kind;
         const year = /20(\d{2})/.exec(set.name)?.[1] ?? null;
         const chapter: Chapter = {
           key: `${PAPER_SET_PREFIX}${set.name}`,
@@ -728,15 +746,17 @@ export function ProblemBankPage({
           color: PAPER_SET_COLORS[kind],
           sourceTag: mat102
             ? mat102PaperSourceTag(set.name)
-            : useCsc108Names
-              ? csc108PaperSourceTag(set.name)
-              : undefined,
+            : calculus
+              ? calculusPaperSourceTag(set.name)
+              : useCsc108Names
+                ? csc108PaperSourceTag(set.name)
+                : undefined,
           order: index,
           ...groupProgress(set.problems, statuses),
         };
         return { ...chapter, kind };
       }),
-    [bankProblems, useCsc108Names, sourceProblems, statuses, mat102],
+    [bankProblems, useCsc108Names, sourceProblems, statuses, mat102, calculus],
   );
   const bankTabs: { mode: BankMode; label: string; count: number }[] = [
     { mode: 'chapters', label: '按章节', count: chapters.length },
@@ -1556,10 +1576,14 @@ export function ProblemBankPage({
     <div className={workspaceNavigation ? 'cf-items cf-folders cf-bank-folders' : 'pb-wall'}>
       {groups.map((group, index) => {
         const isPaper = isPaperSetKey(group.key);
-        const partialPaper =
-          mat102 &&
-          group.sourceTag === '考试原题' &&
-          group.problems.some((p) => p.tags?.includes('原卷有暂缓题'));
+        const paperDetail = isPaper
+          ? [
+              group.problems.some((p) => p.tags?.includes('原卷有暂缓题')) && '部分收录',
+              calculus && /^TT[12] Practice/.test(group.title) && '选编',
+            ]
+              .filter(Boolean)
+              .join(' · ') || undefined
+          : undefined;
         const next = firstUnpassed(group.problems);
         const open = () => openChapterKey(group.key);
         const practice = () => startPractice(group.problems, next, group.title);
@@ -1572,7 +1596,7 @@ export function ProblemBankPage({
             <BankFolder
               key={group.key}
               group={group}
-              partialPaper={partialPaper}
+              paperDetail={paperDetail}
               freshCount={freshCount}
               onOpen={open}
               onPractice={practice}
@@ -1595,7 +1619,7 @@ export function ProblemBankPage({
                   <strong>{group.title}</strong>
                   <small>
                     {group.sourceTag && <span className="pb-paper-source">{group.sourceTag}</span>}
-                    {group.problems.length} 题{partialPaper && ' · 部分收录'}
+                    {group.problems.length} 题{paperDetail && ' · ' + paperDetail}
                   </small>
                 </span>
               ) : (

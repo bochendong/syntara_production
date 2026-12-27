@@ -1,3 +1,4 @@
+import { examBodyWidth } from './paper-size';
 import { parser } from '@lezer/python';
 import { equation } from '../../word-insert';
 import { parseMathFragments } from '../../../lib/math-engine';
@@ -18,7 +19,7 @@ export function paragraph(body: string, props = '', spacing = 120) {
 }
 
 export function table(rows: string[][], height = 450) {
-  const width = Math.floor(9360 / rows[0].length);
+  const width = Math.floor(examBodyWidth / rows[0].length);
   const edges = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
     .map((k) => `<w:${k} w:val="single" w:sz="5" w:color="828993"/>`)
     .join('');

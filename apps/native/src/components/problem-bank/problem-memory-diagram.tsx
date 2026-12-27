@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ArrowRight, Network } from 'lucide-react';
 import {
   readProblemMemoryDiagram,
@@ -42,11 +42,13 @@ export function ProblemMemoryModel({
   locale,
   answer,
   referenceValues,
+  renderReadOnlyValue,
 }: {
   diagram: ProblemMemoryDiagram;
   locale: ProblemContentLanguage;
   answer?: DiagramAnswer;
   referenceValues?: Record<string, string>;
+  renderReadOnlyValue?: (id: string, text: string) => ReactNode;
 }) {
   const heading = useId();
   const [hover, setHover] = useState<DiagramHover | null>(null);
@@ -88,7 +90,9 @@ export function ProblemMemoryModel({
     if (typeof value === 'string' || referenceValues) {
       return (
         <code className="memory-model-value" {...referenceEvents}>
-          {current}
+          {typeof value !== 'string' && renderReadOnlyValue
+            ? renderReadOnlyValue(value.blankId, current)
+            : current}
         </code>
       );
     }

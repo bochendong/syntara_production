@@ -6,6 +6,12 @@ const LATEX_COMMAND =
   /\\(?:d?frac|tfrac|sqrt|log|ln|sin|cos|tan|lim|sum|prod|int|mathbb|mathbf|cdot|times|left|right)(?![A-Za-z])/;
 
 function repairProse(text: string): string {
+  // A few imported choice labels have an extra outer dollar pair enclosing
+  // a single inline expression and its punctuation. Preserve the expression.
+  text = text.replace(
+    /^\$[ \t]+(\$[^$\n]+?\$)(?:([.。!?])\$)?$/gm,
+    (_, math: string, punctuation?: string) => math + (punctuation ?? ''),
+  );
   // Keep the existing legacy dollar-run repair without rewriting valid formulas
   // that contain escaped currency symbols. Fenced programs are handled separately.
   text = text
@@ -25,11 +31,17 @@ function repairProse(text: string): string {
     const graphIdentity = graphContext && value && /^[a-z]\s*=\s*[A-Z]\([a-z]\)$/.test(value);
     const inlineMath =
       match[1] === '`' && value && !isCode && (LATEX_COMMAND.test(value) || graphIdentity);
-    result += inlineMath
-      ? value.startsWith('$') && value.endsWith('$')
-        ? value
-        : `$${value}$`
-      : match[0];
+    // Some imports contain an unmatched opening brace instead of the
+    // backslash on an infix operator. Never change balanced TeX or code.
+    const token = match[0];
+    if (!match[1] && token.includes('{mod ') && !token.includes('}')) {
+      result += token.replace(/(\s)\{mod /g, '$1\\mod ');
+    } else
+      result += inlineMath
+        ? value.startsWith('$') && value.endsWith('$')
+          ? value
+          : `$${value}$`
+        : token;
     cursor = match.index + match[0].length;
   }
   return result + numbers(text.slice(cursor));

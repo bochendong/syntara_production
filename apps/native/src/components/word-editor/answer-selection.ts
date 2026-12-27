@@ -1,3 +1,4 @@
+import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
 import type { SelectionTarget } from 'superdoc/ui';
 
 export function answerRange(
@@ -42,4 +43,104 @@ export function atAnswerStart(target: SelectionTarget | null, firstId?: string) 
       (p) => p.kind === 'text' && p.blockId === firstId && p.offset === 0,
     )
   );
+}
+
+type AnswerBlock = {
+  nodeId: string;
+  text: string;
+  tableContext?: {
+    tableOrdinal: number;
+    parentTableOrdinal?: number;
+    rowIndex: number;
+    columnIndex: number;
+    rowspan: number;
+    colspan: number;
+  };
+};
+type AnswerCell = { first: AnswerBlock; last: AnswerBlock };
+
+// The editor's formatting, script, formula and table controls all consult the
+// same set. In an exam grid, unknown IDs (including table and cell structure
+// IDs) stay locked. Only paragraph IDs from a verified answer cell are writable.
+export class AnswerTableBlocks extends Set<string> {
+  private cells: AnswerCell[] = [];
+  private byBlock = new Map<string, AnswerCell>();
+
+  override has(id: string) {
+    return !this.byBlock.has(id);
+  }
+
+  update(blocks: readonly AnswerBlock[], table: NotebookProblemPublicTable) {
+    this.clear();
+    this.cells = [];
+    this.byBlock.clear();
+    const byCoordinate = new Map<number, AnswerCell>();
+    for (const block of blocks) {
+      const cell = block.tableContext;
+      if (
+        !cell ||
+        cell.tableOrdinal !== 0 ||
+        cell.parentTableOrdinal !== undefined ||
+        cell.rowIndex < 1 ||
+        cell.rowIndex > table.rows.length ||
+        table.columns[cell.columnIndex - 1]?.role !== 'answer' ||
+        cell.rowspan !== 1 ||
+        cell.colspan !== 1
+      ) {
+        this.add(block.nodeId);
+        continue;
+      }
+      const coordinate = cell.rowIndex * (table.columns.length + 1) + cell.columnIndex;
+      let item = byCoordinate.get(coordinate);
+      if (!item) {
+        item = { first: block, last: block };
+        byCoordinate.set(coordinate, item);
+        this.cells.push(item);
+      }
+      item.last = block;
+      this.byBlock.set(block.nodeId, item);
+    }
+  }
+
+  sameCell(start: string, end: string) {
+    return this.byBlock.has(start) && this.byBlock.get(start) === this.byBlock.get(end);
+  }
+
+  firstBlock(id: string) {
+    return this.byBlock.get(id)?.first.nodeId;
+  }
+
+  coordinate(id: string) {
+    return this.byBlock.get(id)?.first.tableContext;
+  }
+
+  cellRange(rowIndex: number, columnIndex: number) {
+    const cell = this.cells.find(
+      ({ first: { tableContext } }) =>
+        tableContext?.rowIndex === rowIndex && tableContext.columnIndex === columnIndex,
+    );
+    return cell && this.range(cell.first.nodeId, 'all');
+  }
+
+  range(
+    id?: string,
+    action: 'all' | 'first' | 'next' | 'previous' = 'first',
+  ): SelectionTarget | undefined {
+    const current = id && this.byBlock.get(id);
+    if (action === 'all' && !current) return;
+    let cell = current || this.cells[0];
+    if (!cell) return;
+    if (action === 'next' || action === 'previous') {
+      const step = action === 'next' ? 1 : -1;
+      const n = this.cells.length;
+      const index = current ? this.cells.indexOf(current) + step : step > 0 ? 0 : n - 1;
+      cell = this.cells[(index + n) % n];
+    }
+    const start = { kind: 'text', blockId: cell.first.nodeId, offset: 0 } as const;
+    const end =
+      action === 'all'
+        ? ({ kind: 'text', blockId: cell.last.nodeId, offset: cell.last.text.length } as const)
+        : start;
+    return { kind: 'selection', start, end };
+  }
 }

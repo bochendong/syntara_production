@@ -8,7 +8,26 @@ const namespaces = {
   m: 'http://schemas.openxmlformats.org/officeDocument/2006/math',
 };
 
-export function equation(source: string) {
+// The OMML converter flattens these variants into ordinary letters. On a
+// locked prompt, preserve the distinction between a variable R and the set ℝ.
+const alphabets = {
+  'double-struck': Array.from('𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ'),
+  script: Array.from('𝒜ℬ𝒞𝒟ℰℱ𝒢ℋℐ𝒥𝒦ℒℳ𝒩𝒪𝒫𝒬ℛ𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵'),
+};
+
+function promptSymbols(math: string) {
+  // The converter trims text nodes before decoding XML character references.
+  // Preserve KaTeX's non-breaking spaces at the edges of \text{if } and peers.
+  return math
+    .replaceAll('\u00a0', '&#160;')
+    .replace(
+      /<mi mathvariant="(double-struck|script)">([A-Z])<\/mi>/g,
+      (_, variant: keyof typeof alphabets, letter: string) =>
+        '<mi mathvariant="normal">' + alphabets[variant][letter.charCodeAt(0) - 65] + '</mi>',
+    );
+}
+
+export function equation(source: string, mode?: 'prompt') {
   const latex = source.trim();
   if (!latex || latex.length > 1000 || /□|\\placeholder\b/.test(latex)) return null;
   const options = {
@@ -32,7 +51,7 @@ export function equation(source: string) {
     if (!math || math.includes('<merror')) return null;
     // Flatten nested KaTeX operators before conversion and omit invalid optional styles.
     const omml = mml2omml(
-      math
+      (mode === 'prompt' ? promptSymbols(math) : math)
         .replace(/<mo><mi mathvariant="normal">([^<]+)<\/mi><\/mo>/g, '<mo>$1</mo>')
         .replaceAll('<mo fence="true">∣</mo>', '<mo fence="true">|</mo>')
         // LibreOffice can't read ⋃ and ⋂ as n-ary operators. A transient

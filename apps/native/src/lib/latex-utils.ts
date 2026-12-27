@@ -62,15 +62,24 @@ export function getDirectUnicodeMathSymbol(text: string): string | null {
   return DIRECT_UNICODE_MATH_SYMBOLS[normalized] ?? null;
 }
 
-const BARE_LATEX_ENV_PATTERN = /(?<!\$)(\\begin\{([a-zA-Z*]+)\}[\s\S]+?\\end\{\2\})(?!\$)/g;
+export const DELIMITED_MATH_PATTERN =
+  /\\\[((?:[\s\S]+?))\\\]|\\\(((?:[\s\S]+?))\\\)|(?<!\\)\$\$((?:\\[\s\S]|[^\\])+?)\$\$|(?<!\\)\$((?:\\[\s\S]|[^$\\\n])+?)\$/g;
+
+const BARE_LATEX_ENV_PATTERN = /\\begin\{([a-zA-Z*]+)\}[\s\S]+?\\end\{\1\}/g;
 
 export function wrapBareLatexEnvironments(text: string): string {
   if (!text.includes('\\begin{')) return text;
 
-  return text.replace(BARE_LATEX_ENV_PATTERN, (_match, env: string) => {
-    const normalized = normalizeLatexSource(env);
-    return `$$${normalized}$$`;
-  });
+  // A function definition may precede a cases environment within a single
+  // display. Wrapping only the environment a second time breaks that formula.
+  const wrap = (part: string) => part.replace(BARE_LATEX_ENV_PATTERN, (env) => '$$' + env + '$$');
+  let result = '';
+  let offset = 0;
+  for (const match of text.matchAll(DELIMITED_MATH_PATTERN)) {
+    result += wrap(text.slice(offset, match.index)) + match[0];
+    offset = match.index + match[0].length;
+  }
+  return result + wrap(text.slice(offset));
 }
 
 const RAW_LATEX_TEXT_REPLACEMENTS = Object.entries({

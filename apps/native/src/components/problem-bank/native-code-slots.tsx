@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
-import { CodeAnswerEditor, highlightPython } from './code-answer-editor';
+import { useMemo, useState, type ReactNode } from 'react';
+import { CodeAnswerEditor, highlightPython, pythonHighlightRows } from './code-answer-editor';
+import { bindCodeBackspace } from './python-editor-indentation';
 import './native-code-slots.css';
 import { useCodeSlotDraft } from '../../../../../lib/problem-bank/use-code-slot-draft';
 import {
   assembleCodeFromSlots,
   editableCodeDocument,
   editCodeDocument,
-  extractSlotValues,
+  restoreSlotDraft,
   parseCodeTemplate,
   type CodeSlotTemplate,
 } from '../../../../../lib/problem-bank/code-slots';
@@ -14,7 +15,8 @@ import {
 type SlotProps = {
   template: CodeSlotTemplate;
   value: string;
-  onChange: (code: string) => void;
+  onChange: (code: string, values?: Record<string, string>) => void;
+  savedValues?: Record<string, string>;
   disabled?: boolean;
   className?: string;
   locale: 'zh-CN' | 'en-US';
@@ -33,13 +35,14 @@ export function NativeCodeSlots(props: SlotProps) {
 function InlineCodeSlots({
   template,
   value,
+  savedValues,
   onChange,
   disabled,
   className,
   locale,
   segments,
 }: SlotProps & { segments: NonNullable<ReturnType<typeof parseCodeTemplate>> }) {
-  const { values, update } = useCodeSlotDraft(template, value, onChange);
+  const { values, update } = useCodeSlotDraft(template, value, onChange, savedValues);
   return (
     <InlineCodeFields
       values={values}
@@ -48,7 +51,6 @@ function InlineCodeSlots({
       className={className}
       locale={locale}
       segments={segments}
-      lineCount={value.split('\n').length}
     />
   );
 }
@@ -75,9 +77,50 @@ export function NativeInlineCodeBlanks({
       disabled={disabled}
       locale="en-US"
       segments={segments}
-      lineCount={template.template.split('\n').length}
     />
   );
+}
+
+type Segments = NonNullable<ReturnType<typeof parseCodeTemplate>>;
+type Slot = Extract<Segments[number], { kind: 'slot' }>;
+type SlotRow = Array<Slot | { kind: 'text'; tokens: ReactNode; commentNumber?: string }>;
+
+function repeatsBlankNumber(row: SlotRow, placeholder: string) {
+  const end = row.at(-1);
+  if (end?.kind !== 'text' || !end.commentNumber) return false;
+  const number =
+    /^(?:complete\s+)?blank\s+(\d+)$/i.exec(placeholder.trim()) ??
+    /^第\s*(\d+)\s*空$/.exec(placeholder.trim());
+  return number?.[1] === end.commentNumber;
+}
+
+// Keep the template punctuation on the code line. Prompts live beside it, never
+// in the source used by the compiler, the clipboard or the student's draft.
+function slotLines(segments: Segments) {
+  // One lexer pass keeps triple-quoted examples open across answer fields.
+  // Only actual newlines in each fragment advance the source line number.
+  const fragments = segments.map((part) =>
+    part.kind === 'text' ? part.text.split(/\r?\n/) : part,
+  );
+  const highlighted = pythonHighlightRows(
+    fragments.flatMap((part) => (Array.isArray(part) ? part : [])),
+  );
+  let cursor = 0;
+  const rows: SlotRow[] = [[]];
+  for (const part of fragments) {
+    if (!Array.isArray(part)) rows.at(-1)!.push(part);
+    else {
+      for (let index = 0; index < part.length; index++) {
+        const tokens = highlighted[cursor++];
+        if (index) rows.push([]);
+        if (tokens.length) {
+          const commentNumber = /#\s*(\d+)\s*$/.exec(part[index])?.[1];
+          rows.at(-1)!.push({ kind: 'text', tokens, commentNumber });
+        }
+      }
+    }
+  }
+  return rows;
 }
 
 function InlineCodeFields({
@@ -87,58 +130,104 @@ function InlineCodeFields({
   className,
   locale,
   segments,
-  lineCount,
 }: {
   values: Record<string, string>;
   update: (id: string, value: string) => void;
   disabled?: boolean;
   className?: string;
   locale: SlotProps['locale'];
-  segments: NonNullable<ReturnType<typeof parseCodeTemplate>>;
-  lineCount: number;
+  segments: Segments;
 }) {
   const slots = segments.filter((part) => part.kind === 'slot');
+  function field(part: Slot, index: number, multiple: boolean) {
+    const ordinal = slots.indexOf(part) + 1;
+    const numbered = multiple || !part.slot.placeholder;
+    const { id, kind, hint, placeholder } = part.slot;
+    const text = values[id] ?? '';
+    const label = locale === 'zh-CN' ? `第 ${ordinal} 空` : `Blank ${ordinal}`;
+    const attributes = {
+      'aria-label': label,
+      'aria-description': [placeholder, hint].filter(Boolean).join(' · ') || undefined,
+      title: hint || placeholder || label,
+      value: text,
+      disabled,
+      spellCheck: false,
+      autoCapitalize: 'off',
+      autoComplete: 'off',
+      autoCorrect: 'off',
+    };
+    if (kind === 'block')
+      return (
+        <span key={index} className="native-code-block">
+          <span>{part.indent}</span>
+          <textarea
+            {...attributes}
+            ref={bindCodeBackspace}
+            placeholder={placeholder || `〔${ordinal}〕`}
+            rows={text.split('\n').length}
+            wrap="off"
+            onChange={(e) => update(id, e.target.value)}
+          />
+        </span>
+      );
+    return (
+      <span
+        key={index}
+        className="native-code-blank"
+        data-empty={!text.trim() || undefined}
+        data-numbered={numbered || undefined}
+      >
+        <span aria-hidden="true">{text ? highlightPython(text) : '\u00a0'}</span>
+        <input
+          {...attributes}
+          size={1}
+          placeholder={numbered ? `〔${ordinal}〕` : undefined}
+          onChange={(e) => update(id, e.target.value)}
+        />
+      </span>
+    );
+  }
+
+  const rows = useMemo(() => slotLines(segments), [segments]);
+  let lineNumber = 1;
   return (
-    <div className={`native-slot-sheet ${className ?? ''}`}>
-      <div className="native-slot-numbers" aria-hidden="true">
-        {Array.from({ length: lineCount }, (_, i) => (
-          <div key={i}>{i + 1}</div>
-        ))}
-      </div>
-      <pre className="native-slot-source">
-        {segments.map((part, i) => {
-          if (part.kind === 'text') return <span key={i}>{highlightPython(part.text)}</span>;
-          const ordinal = slots.indexOf(part) + 1;
-          const text = values[part.slot.id] ?? '';
-          const label = locale === 'zh-CN' ? `第 ${ordinal} 空` : `Blank ${ordinal}`;
-          const attributes = {
-            'aria-label': label,
-            placeholder: part.slot.placeholder ?? `〔${ordinal}〕`,
-            title: part.slot.hint ?? label,
-            value: text,
-            disabled,
-            spellCheck: false,
-            autoCapitalize: 'off',
-            autoComplete: 'off',
-          };
-          return part.slot.kind === 'block' ? (
-            <span key={i}>
-              {part.indent}
-              <textarea
-                {...attributes}
-                rows={Math.max(1, text.split('\n').length)}
-                onChange={(e) => update(part.slot.id, e.target.value)}
-              />
+    <div className={`native-slot-sheet native-code-blanks ${className ?? ''}`}>
+      <pre className="native-slot-source code-answer-highlight">
+        {rows.map((row, i) => {
+          const fields = row.filter((part) => part.kind === 'slot');
+          const notes = fields.flatMap((part) => {
+            const { id, placeholder, kind } = part.slot;
+            if (kind === 'block' || !placeholder || values[id]?.trim()) return [];
+            if (fields.length === 1 && repeatsBlankNumber(row, placeholder)) return [];
+            return [
+              fields.length === 1 ? placeholder : `〔${slots.indexOf(part) + 1}〕${placeholder}`,
+            ];
+          });
+          const block = fields.find((part) => part.slot.kind === 'block');
+          const height = block ? (values[block.slot.id] ?? '').split('\n').length : 1;
+          const numbers = Array.from({ length: height }, () => lineNumber++).join('\n');
+          return (
+            <span key={i} className="native-code-row">
+              <span className="native-slot-numbers" aria-hidden="true">
+                {numbers}
+              </span>
+              <span className="native-code-content">
+                <span className="native-code-line">
+                  {row.map((part, j) =>
+                    part.kind === 'text' ? (
+                      <span key={j}>{part.tokens}</span>
+                    ) : (
+                      field(part, j, fields.length > 1)
+                    ),
+                  )}
+                </span>
+                {notes.length > 0 && (
+                  <span className="native-code-note" aria-hidden="true">
+                    # {notes.join(' · ')}
+                  </span>
+                )}
+              </span>
             </span>
-          ) : (
-            <input
-              key={i}
-              {...attributes}
-              style={{
-                width: `${Math.min(80, Math.max(part.slot.kind === 'line' ? 18 : 6, (part.slot.placeholder?.length ?? 0) + 2, text.length + 2))}ch`,
-              }}
-              onChange={(e) => update(part.slot.id, e.target.value)}
-            />
           );
         })}
       </pre>
@@ -149,11 +238,7 @@ function InlineCodeFields({
 /** Block answers keep the full editor, including indentation and multiline editing. */
 function BlockCodeSlots({ template, value, onChange, disabled, className, locale }: SlotProps) {
   const templateKey = JSON.stringify(template);
-  const read = () =>
-    editableCodeDocument(
-      template,
-      extractSlotValues(template.template, template.slots, value) ?? template.initialValues,
-    );
+  const read = () => editableCodeDocument(template, restoreSlotDraft(template, value));
   const [draft, setDraft] = useState(() => ({ templateKey, code: value, document: read() }));
   const current =
     draft.templateKey === templateKey && draft.code === value
@@ -164,6 +249,7 @@ function BlockCodeSlots({ template, value, onChange, disabled, className, locale
   return (
     <CodeAnswerEditor
       value={current.document.text}
+      editableRanges={current.document.ranges}
       disabled={disabled}
       locale={locale}
       plain
