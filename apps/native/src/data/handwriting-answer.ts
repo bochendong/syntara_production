@@ -10,17 +10,21 @@ import {
 } from './handwriting-draft';
 
 /** Render the logical page rather than the visible, possibly scrolled canvas area. */
-export function renderHandwritingPage(ink: HTMLCanvasElement, page: HandwritingPage): boolean {
+export function renderHandwritingPage(
+  ink: HTMLCanvasElement,
+  page: HandwritingPage,
+  pageHeight = INK_HEIGHT,
+): boolean {
   ink.width = INK_WIDTH;
-  ink.height = INK_HEIGHT;
+  ink.height = pageHeight;
   const context = ink.getContext('2d');
   if (!context) throw new Error('无法读取手写内容，请重试。');
-  redrawInk(context, page.strokes);
-  const pixels = context.getImageData(0, 0, INK_WIDTH, INK_HEIGHT).data;
+  redrawInk(context, page.strokes, pageHeight);
+  const pixels = context.getImageData(0, 0, INK_WIDTH, pageHeight).data;
   if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) return false;
   context.globalCompositeOperation = 'destination-over';
   context.fillStyle = '#fff';
-  context.fillRect(0, 0, INK_WIDTH, INK_HEIGHT);
+  context.fillRect(0, 0, INK_WIDTH, pageHeight);
   return true;
 }
 

@@ -1,4 +1,5 @@
-export type InkToolbarCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+export type InkToolbarSide = 'left' | 'center' | 'right';
+export type InkToolbarCorner = `${'top' | 'bottom'}-${InkToolbarSide}`;
 export type InkToolbarSize = { width: number; height: number };
 export type InkToolbarPoint = { x: number; y: number };
 
@@ -29,7 +30,11 @@ export function dockInkToolbar(
 ): InkToolbarPoint {
   const bounds = inkToolbarBounds(area, toolbar);
   return {
-    x: corner.endsWith('right') ? bounds.maxX : bounds.minX,
+    x: corner.endsWith('right')
+      ? bounds.maxX
+      : corner.endsWith('center')
+        ? (bounds.minX + bounds.maxX) / 2
+        : bounds.minX,
     y: corner.startsWith('bottom') ? bounds.maxY : bounds.minY,
   };
 }
@@ -40,7 +45,8 @@ export function nearestInkToolbarCorner(
   toolbar: InkToolbarSize,
 ): InkToolbarCorner {
   const bounds = inkToolbarBounds(area, toolbar);
-  const horizontal = point.x > (bounds.minX + bounds.maxX) / 2 ? 'right' : 'left';
+  const across = (point.x - bounds.minX) / Math.max(1, bounds.maxX - bounds.minX);
+  const horizontal = across > 2 / 3 ? 'right' : across > 1 / 3 ? 'center' : 'left';
   const vertical = point.y > (bounds.minY + bounds.maxY) / 2 ? 'bottom' : 'top';
   return `${vertical}-${horizontal}`;
 }

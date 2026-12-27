@@ -1,47 +1,56 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  type ReactNode,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react';
+import { ChevronDown, GripVertical } from 'lucide-react';
 import {
   HandwritingDocumentInput,
   type HandwritingPageEditorProps,
 } from './handwriting-document-input';
+import { InkMainBar, InkOptions, type InkTool } from './ink-toolbar';
+import { InkSelection } from './ink-selection';
 import { useFloatingInkToolbar } from './use-floating-ink-toolbar';
+import { paintTransformed, useInkCanvas } from './use-ink-canvas';
 import { useInkViewport } from './use-ink-viewport';
 import { useInkGlass } from './use-ink-glass';
-import { MIN_INK_ZOOM, MAX_INK_ZOOM } from '../../lib/ink-viewport';
 import {
-  GripVertical,
-  Eraser,
-  Redo2,
-  Undo2,
-  PenLine,
-  Highlighter,
-  Minus,
-  Plus,
-  ChevronDown,
-  Trash2,
-} from 'lucide-react';
-import {
-  drawInkSegment,
-  drawHighlighterStroke,
   inkPoint,
   INK_HEIGHT,
   INK_WIDTH,
   MAX_INK_POINTS,
-  redrawInk,
   type HandwritingDocument,
   type HandwritingPage,
+  type InkPoint,
   type InkStroke,
 } from '../../data/handwriting-draft';
-import { INK_PALETTE, DEFAULT_INK_COLOR, type InkColor } from '../../lib/ink-palette';
-import { marbleImages } from '../../lib/learning-action-marbles';
+import {
+  copyOffset,
+  eraseInk,
+  inkBox,
+  recognizeInkShape,
+  selectInk,
+  settleErasers,
+  straightLine,
+  transformInk,
+  type InkTransform,
+  type InkXY,
+} from '../../lib/ink-edit';
+import { openInkHistory, recordInk, stepInk, type InkHistory } from '../../lib/ink-history';
+import { paintStroke, type InkBox } from '../../lib/ink-stroke';
+import { readInkTools, saveInkTools, type InkToolSettings } from '../../lib/ink-tools';
 import marblePen from '../../assets/handwriting/marble-pen.webp?url';
 import './handwriting-answer-input.css';
+import './ink-paper.css';
+
+/** Pause at the end of a stroke this long to tidy it into a line or shape. */
+const HOLD_MS = 550;
+const TOOLBAR_ROOM = 66;
 
 type Props = {
   draftKey: string;
@@ -72,54 +81,68 @@ export function HandwritingAnswerInput({ children, handwriting = false, ...props
   );
 }
 
+type Active =
+  | {
+      kind: 'draw';
+      pointerId: number;
+      stroke: InkStroke;
+      pointLimit: number;
+      held: { x: number; y: number };
+      timer: number;
+      shape?: 'line' | 'ellipse' | 'polygon';
+    }
+  | { kind: 'erase'; pointerId: number; before: InkStroke[]; last: InkPoint }
+  | { kind: 'lasso'; pointerId: number; points: InkXY[] };
+
+const countPoints = (strokes: InkStroke[]) =>
+  strokes.reduce((sum, stroke) => sum + stroke.points.length, 0);
+
 export function HandwritingPanel({
   label = '手写作答面板',
   underlay,
   page,
-  redoStrokes,
+  historyKey,
   disabled,
   onPageChange,
   onWritingChange,
+  onLive,
   writing,
-}: HandwritingPageEditorProps & { label?: string; underlay?: ReactNode }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+}: HandwritingPageEditorProps & {
+  label?: string;
+  underlay?: ReactNode;
+  /** The page and the stroke under the pen, while either is still changing. */
+  onLive?: (page: HandwritingPage, stroke: InkStroke | null) => void;
+}) {
+  const paperRef = useRef<HTMLDivElement>(null);
   const eraserCursor = useRef<HTMLDivElement>(null);
   const eraserPosition = useRef<{ x: number; y: number } | null>(null);
-  const paintedPage = useRef<string | null>(null);
   const {
     panelRef,
     toolbarRef,
-    corner: toolbarCorner,
-    dragging: toolbarDragging,
+    corner,
+    dragging,
     style: toolbarStyle,
     handleProps,
     collapsed,
     setCollapsed,
     consumeDragClick,
   } = useFloatingInkToolbar();
-  const { glassRef, refreshGlass } = useInkGlass({ toolbarRef, paperRef: canvas, collapsed });
-  const [initialPage] = useState(() => structuredClone(page));
-  const [initialRedo] = useState(() => structuredClone(redoStrokes));
-  const draft = useRef<HandwritingPage>(initialPage);
-  const active = useRef<{
-    pointerId: number;
-    stroke: InkStroke;
-    previousRedo: InkStroke[];
-    snapshot?: HTMLCanvasElement;
-  } | null>(null);
-  const redo = useRef<InkStroke[]>(initialRedo);
-  const [initialPointCount] = useState(() =>
-    initialPage.strokes.reduce((sum, stroke) => sum + stroke.points.length, 0),
-  );
-  const points = useRef(initialPointCount);
+
+  // Strokes are replaced, never edited, so pages, history and cached outlines can share them.
+  const draft = useRef<HandwritingPage>(page);
+  const openPage = useRef<string | null>(null);
+  const history = useRef<InkHistory | null>(null);
+  const active = useRef<Active | null>(null);
   const change = useRef(onPageChange);
   useEffect(() => {
     change.current = onPageChange;
   }, [onPageChange]);
-  const historySize = { undo: page.strokes.length, redo: redoStrokes.length };
-  const [tool, setTool] = useState<InkStroke['tool']>('pen');
-  const [width, setWidth] = useState(3);
-  const [color, setColor] = useState<InkColor>(underlay ? INK_PALETTE[1].color : DEFAULT_INK_COLOR);
+  const [steps, setSteps] = useState({ undo: false, redo: false });
+  const [tool, setTool] = useState<InkTool>('pen');
+  const [settings, setSettings] = useState<InkToolSettings>(() => readInkTools(Boolean(underlay)));
+  const [selection, setSelection] = useState<{ strokes: InkStroke[]; box: InkBox } | null>(null);
+  const [error, setError] = useState('');
+
   const marbleButtonRef = useRef<HTMLButtonElement>(null);
   const collapseButtonRef = useRef<HTMLButtonElement>(null);
   const focusToolbar = useRef(false);
@@ -134,90 +157,150 @@ export function HandwritingPanel({
     });
     focusToolbar.current = false;
   }, [collapsed]);
-  const [error, setError] = useState('');
+
+  const undoRef = useRef(() => {});
+  const penIsDrawing = useCallback(() => !!active.current, []);
+  const onTwoFingerTap = useCallback(() => undoRef.current(), []);
+  const topRoom = !collapsed && corner.startsWith('top') ? TOOLBAR_ROOM : 0;
+  const { areaRef, zoom, view, paperWidth, paperStyle, zoomBy, resetView, navigationProps } =
+    useInkViewport({
+      disabled,
+      penIsDrawing,
+      onTwoFingerTap,
+      top: topRoom,
+      bottom: !collapsed && corner.startsWith('bottom') ? TOOLBAR_ROOM : 0,
+    });
+  const refresh = useRef<(point?: { clientX: number; clientY: number }) => void>(() => {});
+  const onPaint = useCallback(() => refresh.current(), []);
+  const { inkRef, liveRef, paint, paintLive, clearLive } = useInkCanvas({
+    areaRef,
+    view,
+    paperWidth,
+    onPaint,
+  });
+  const { glassRef, refreshGlass } = useInkGlass({ toolbarRef, paperRef, inkRef, collapsed });
+  useLayoutEffect(() => {
+    refresh.current = refreshGlass;
+  }, [refreshGlass]);
+
+  const show = (strokes: InkStroke[]) => {
+    draft.current = { ...draft.current, strokes };
+    paint({ strokes });
+    const { past, future } = history.current!;
+    setSteps({ undo: past.length > 0, redo: future.length > 0 });
+  };
+  const commit = (before: InkStroke[], after: InkStroke[]) => {
+    recordInk(history.current!, before, after);
+    show(after);
+    change.current(draft.current);
+  };
+  const deselect = () => {
+    setSelection(null);
+    clearLive();
+  };
+  const step = (direction: 'undo' | 'redo') => {
+    if (active.current || disabled || !history.current) return;
+    const next = stepInk(history.current, draft.current.strokes, direction);
+    if (!next) return;
+    deselect();
+    show(next);
+    change.current(draft.current);
+  };
+  useEffect(() => {
+    undoRef.current = () => step('undo');
+  });
+
+  useLayoutEffect(() => {
+    const key = JSON.stringify([historyKey, page.imageId]);
+    if (openPage.current === key) {
+      // Only the paper can change from outside while a page is open.
+      draft.current = { ...draft.current, paper: page.paper };
+      return;
+    }
+    openPage.current = key;
+    draft.current = page;
+    history.current = openInkHistory(page.imageId, page.strokes, historyKey);
+    setSteps({
+      undo: history.current.past.length > 0,
+      redo: history.current.future.length > 0,
+    });
+    setSelection(null);
+    setError('');
+    clearLive();
+    paint({ strokes: page.strokes });
+  }, [page, historyKey, paint, clearLive]);
+
+  /** End the current gesture and return what the page should now contain. */
+  const settle = (): { before: InkStroke[]; after: InkStroke[] } | null => {
+    const current = active.current;
+    active.current = null;
+    if (!current || current.kind === 'lasso') return null;
+    if (current.kind === 'erase')
+      return current.before === draft.current.strokes
+        ? null
+        : { before: current.before, after: draft.current.strokes };
+    window.clearTimeout(current.timer);
+    return {
+      before: draft.current.strokes,
+      after: [...draft.current.strokes, { ...current.stroke, points: [...current.stroke.points] }],
+    };
+  };
+  const settleRef = useRef(settle);
+  useEffect(() => {
+    settleRef.current = settle;
+  });
   useEffect(
     () => () => {
       // A layout change can unmount the page before the pen's pointerup arrives.
-      if (!active.current) return;
-      active.current = null;
-      change.current(structuredClone(draft.current), structuredClone(redo.current));
+      const result = settleRef.current();
+      if (!result) return;
+      recordInk(history.current!, result.before, result.after);
+      draft.current = { ...draft.current, strokes: result.after };
+      change.current(draft.current);
     },
     [],
   );
-  useLayoutEffect(() => {
-    if (paintedPage.current === page.imageId) return;
-    if (draft.current.imageId !== page.imageId) {
-      draft.current = structuredClone(page);
-      redo.current = structuredClone(redoStrokes);
-      points.current = page.strokes.reduce((sum, stroke) => sum + stroke.points.length, 0);
-    }
-    const context = canvas.current?.getContext('2d');
-    if (!context) return;
-    context.setTransform(2, 0, 0, 2, 0, 0);
-    redrawInk(context, draft.current.strokes);
-    paintedPage.current = page.imageId;
-    refreshGlass();
-  }, [page, redoStrokes, refreshGlass]);
 
-  const persist = () => {
-    const snapshot = structuredClone(draft.current);
-    change.current(snapshot, structuredClone(redo.current));
-  };
-  const redraw = () => {
-    const context = canvas.current?.getContext('2d');
-    if (context) redrawInk(context, draft.current.strokes);
-    points.current = draft.current.strokes.reduce((sum, stroke) => sum + stroke.points.length, 0);
-    persist();
-    refreshGlass();
-  };
-  const finish = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (active.current?.pointerId !== event.pointerId) return;
-    active.current = null;
-    onWritingChange(false);
-    if (event.currentTarget.hasPointerCapture(event.pointerId))
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    persist();
-    refreshGlass();
-  };
-  const pointOf = (event: { clientX: number; clientY: number; pressure: number }) => {
-    const rect = canvas.current!.getBoundingClientRect();
+  const pointOf = (event: { clientX: number; clientY: number; pressure?: number }) => {
+    const rect = paperRef.current!.getBoundingClientRect();
     return inkPoint(
       ((event.clientX - rect.left) / rect.width) * INK_WIDTH,
       ((event.clientY - rect.top) / rect.height) * INK_HEIGHT,
-      event.pressure,
+      event.pressure ?? 0.5,
     );
   };
-  const { areaRef, zoom, paperStyle, zoomBy, resetView, navigationProps } = useInkViewport({
-    disabled,
-    anchorQuestion: Boolean(underlay),
-    penIsDrawing: () => !!active.current,
+  const onPaper = (event: { clientX: number; clientY: number }) => {
+    const rect = paperRef.current!.getBoundingClientRect();
+    return (
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom
+    );
+  };
+  const eraserOf = () => ({
+    radius: settings.eraser.width / 2,
+    whole: settings.eraser.whole,
+    highlighterOnly: settings.eraser.highlighterOnly,
   });
+
   const updateEraserCursor = () => {
     const cursor = eraserCursor.current;
     const area = areaRef.current;
-    const paper = canvas.current;
     const position = eraserPosition.current;
-    if (!cursor || !area || !paper) return;
-    if (!position || tool !== 'eraser' || disabled) {
-      cursor.hidden = true;
-      return;
-    }
-    const bounds = paper.getBoundingClientRect();
-    const viewport = area.getBoundingClientRect();
+    if (!cursor || !area || !paperRef.current) return;
+    const erasing = tool === 'eraser' || active.current?.kind === 'erase';
     if (
-      position.x < bounds.left ||
-      position.x > bounds.right ||
-      position.y < bounds.top ||
-      position.y > bounds.bottom ||
-      position.x < viewport.left ||
-      position.x > viewport.right ||
-      position.y < viewport.top ||
-      position.y > viewport.bottom
+      !position ||
+      !erasing ||
+      disabled ||
+      !onPaper({ clientX: position.x, clientY: position.y })
     ) {
       cursor.hidden = true;
       return;
     }
-    const diameter = ((width * 10) / INK_WIDTH) * bounds.width;
+    const viewport = area.getBoundingClientRect();
+    const diameter = (settings.eraser.width / INK_WIDTH) * paperWidth * zoom;
     cursor.style.width = `${diameter}px`;
     cursor.style.height = `${diameter}px`;
     cursor.style.left = `${position.x - viewport.left}px`;
@@ -232,342 +315,402 @@ export function HandwritingPanel({
     eraserPosition.current = { x: event.clientX, y: event.clientY };
     updateEraserCursor();
   };
+
+  const paintActive = () => {
+    const current = active.current;
+    if (current?.kind === 'draw') {
+      paintLive((context) => paintStroke(context, current.stroke, { live: true }));
+      onLive?.(draft.current, current.stroke);
+    } else if (current?.kind === 'lasso')
+      paintLive((context, scale) => {
+        context.beginPath();
+        current.points.forEach(({ x, y }) => context.lineTo(x, y));
+        context.closePath();
+        context.fillStyle = 'rgb(52 120 202 / 8%)';
+        context.fill();
+        context.strokeStyle = '#3478ca';
+        context.lineWidth = 1.5 / scale;
+        context.setLineDash([6 / scale, 5 / scale]);
+        context.stroke();
+      });
+  };
+  const hold = () => {
+    const current = active.current;
+    if (current?.kind !== 'draw' || current.shape) return;
+    const shape = recognizeInkShape(current.stroke.points);
+    if (!shape || shape.points.length > current.pointLimit) return;
+    current.shape = shape.kind;
+    current.stroke = { ...current.stroke, shape: true, points: shape.points };
+    paintActive();
+  };
+  const eraseTo = (point: InkPoint) => {
+    const current = active.current;
+    if (current?.kind !== 'erase') return;
+    const next = eraseInk(draft.current.strokes, current.last, point, eraserOf());
+    current.last = point;
+    if (next === draft.current.strokes) return;
+    draft.current = { ...draft.current, strokes: next };
+    paint({ strokes: next });
+    onLive?.(draft.current, null);
+  };
+
+  const begin = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    trackEraserCursor(event);
+    // Button 5 is the eraser end of a stylus.
+    const flipped = event.button === 5;
+    if (
+      disabled ||
+      active.current ||
+      (event.button !== 0 && !flipped) ||
+      event.pointerType === 'touch'
+    )
+      return;
+    event.preventDefault();
+    setError('');
+    if (selection) deselect();
+    if (!onPaper(event)) return;
+    areaRef.current?.focus({ preventScroll: true });
+    const point = pointOf(event);
+    const { pointerId } = event;
+    const using = flipped ? 'eraser' : tool;
+    if (using === 'lasso' || using === 'eraser') {
+      const strokes = settleErasers(draft.current.strokes);
+      if (using === 'lasso') {
+        draft.current = { ...draft.current, strokes };
+        active.current = { kind: 'lasso', pointerId, points: [point] };
+      } else {
+        active.current = {
+          kind: 'erase',
+          pointerId,
+          before: draft.current.strokes,
+          last: point,
+        };
+        draft.current = { ...draft.current, strokes };
+        eraseTo(point);
+        // Converting older eraser marks alone is not an edit.
+        if (draft.current.strokes === strokes) active.current.before = strokes;
+      }
+    } else {
+      const pointLimit = MAX_INK_POINTS - countPoints(draft.current.strokes);
+      if (pointLimit <= 0) {
+        setError('这一页的笔迹已达到上限，请清理部分笔迹后继续。');
+        return;
+      }
+      const { pen, highlighter } = settings;
+      active.current = {
+        kind: 'draw',
+        pointerId,
+        pointLimit,
+        stroke:
+          using === 'pen'
+            ? { tool: 'pen', pen: pen.kind, color: pen.color, width: pen.width, points: [point] }
+            : {
+                tool: 'highlighter',
+                color: highlighter.color,
+                width: highlighter.width,
+                points: [point],
+              },
+        held: { x: event.clientX, y: event.clientY },
+        timer: window.setTimeout(hold, HOLD_MS),
+      };
+    }
+    onWritingChange(true);
+    event.currentTarget.setPointerCapture(pointerId);
+    paintActive();
+    updateEraserCursor();
+  };
+  const move = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    trackEraserCursor(event);
+    const current = active.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    const coalesced = event.nativeEvent.getCoalescedEvents?.() ?? [];
+    const samples = (coalesced.length ? coalesced : [event.nativeEvent]).map(pointOf);
+    if (current.kind === 'erase') {
+      samples.forEach(eraseTo);
+      return;
+    }
+    if (current.kind === 'draw' && current.shape) {
+      // A straightened line still follows the pen; closed shapes stay as drawn.
+      if (current.shape === 'line') {
+        const [from] = current.stroke.points;
+        current.stroke.points = straightLine(from, samples[samples.length - 1]).map((point) => ({
+          ...point,
+          pressure: 0.5,
+        }));
+        paintActive();
+      }
+      return;
+    }
+    const points: InkXY[] = current.kind === 'draw' ? current.stroke.points : current.points;
+    for (const point of samples) {
+      if (current.kind === 'draw' && points.length >= current.pointLimit) {
+        setError('这一页的笔迹已达到上限，请清理部分笔迹后继续。');
+        break;
+      }
+      const previous = points[points.length - 1];
+      if (Math.hypot(point.x - previous.x, point.y - previous.y) >= 0.5) points.push(point);
+    }
+    if (
+      current.kind === 'draw' &&
+      Math.hypot(event.clientX - current.held.x, event.clientY - current.held.y) > 3
+    ) {
+      current.held = { x: event.clientX, y: event.clientY };
+      window.clearTimeout(current.timer);
+      current.timer = window.setTimeout(hold, HOLD_MS);
+    }
+    paintActive();
+    refreshGlass(event);
+  };
+  const finish = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const current = active.current;
+    if (current?.pointerId !== event.pointerId) return;
+    const result = settle();
+    onWritingChange(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId))
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    if (result) commit(result.before, result.after);
+    clearLive();
+    updateEraserCursor();
+    if (current.kind === 'lasso') select(selectInk(draft.current.strokes, current.points));
+  };
+
+  const select = (strokes: InkStroke[]) =>
+    setSelection(strokes.length ? { strokes, box: inkBox(strokes) } : null);
+  /** Replace the selected strokes in place and keep the result selected. */
+  const editSelection = (edit: (stroke: InkStroke) => InkStroke) => {
+    if (!selection) return;
+    const chosen = new Set(selection.strokes);
+    const edited: InkStroke[] = [];
+    const before = draft.current.strokes;
+    commit(
+      before,
+      before.map((stroke) => {
+        if (!chosen.has(stroke)) return stroke;
+        const next = edit(stroke);
+        edited.push(next);
+        return next;
+      }),
+    );
+    clearLive();
+    select(edited);
+  };
+  const previewSelection = (transform: InkTransform | null) => {
+    if (!selection) return;
+    const { strokes } = draft.current;
+    if (!transform) {
+      paint({ strokes });
+      clearLive();
+      return;
+    }
+    paint({ strokes, hidden: new Set(selection.strokes) });
+    paintLive((context) => paintTransformed(context, selection.strokes, selection.box, transform));
+  };
+  const copySelection = () => {
+    if (!selection) return;
+    const before = draft.current.strokes;
+    if (countPoints(before) + countPoints(selection.strokes) > MAX_INK_POINTS) {
+      setError('这一页的笔迹已达到上限，请清理部分笔迹后继续。');
+      return;
+    }
+    const { box } = selection;
+    const shift = copyOffset(box);
+    const copies = selection.strokes.map((stroke) => transformInk(stroke, box, shift));
+    commit(before, [...before, ...copies]);
+    select(copies);
+  };
+  const deleteSelection = () => {
+    if (!selection) return;
+    const chosen = new Set(selection.strokes);
+    const before = draft.current.strokes;
+    commit(
+      before,
+      before.filter((stroke) => !chosen.has(stroke)),
+    );
+    deselect();
+  };
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    event.stopPropagation();
+    if (disabled || active.current) return;
+    const command = event.metaKey || event.ctrlKey;
+    const key = event.key.toLowerCase();
+    if (command && (key === 'z' || key === 'y')) {
+      event.preventDefault();
+      step(key === 'y' || event.shiftKey ? 'redo' : 'undo');
+    } else if (selection && (key === 'backspace' || key === 'delete')) {
+      event.preventDefault();
+      deleteSelection();
+    } else if (selection && key === 'escape') deselect();
+  };
+  const pickTool = (next: InkTool) => {
+    if (active.current) return;
+    // Tapping the tool in hand shows or hides its options.
+    if (next === tool) setCollapsed(!collapsed);
+    deselect();
+    setTool(next);
+  };
+  const scale = (paperWidth * zoom) / INK_WIDTH;
+  const hasInk = page.strokes.length > 0;
   return (
     <section
-      ref={panelRef}
       className="ink-panel"
       aria-label={label}
-      onKeyDown={(event) => event.stopPropagation()}
+      data-printed={underlay ? true : undefined}
+      onKeyDown={onKeyDown}
       onContextMenu={(event) => event.preventDefault()}
     >
-      <fieldset
-        ref={toolbarRef}
-        className={`ink-tools ${toolbarDragging ? 'is-dragging' : ''} ${collapsed ? 'is-collapsed' : ''}`}
-        style={toolbarStyle}
-        data-corner={toolbarCorner}
+      <InkMainBar
+        tool={tool}
         disabled={disabled}
-        aria-label={collapsed ? '手写工具（已收起）' : '手写工具'}
-      >
-        <canvas
-          ref={glassRef}
-          className="ink-glass-surface"
-          aria-hidden="true"
-          hidden={collapsed}
-        />
-        <button
-          ref={marbleButtonRef}
-          type="button"
-          className="ink-marble-button"
-          hidden={!collapsed}
-          aria-label="展开手写工具栏"
-          aria-expanded={false}
-          title="点击展开；拖动移动；方向键吸附四角"
-          {...handleProps}
-          onClick={(event) => {
-            if (!consumeDragClick(event)) toggleCollapsed(false);
-          }}
+        steps={steps}
+        zoom={zoom}
+        onTool={pickTool}
+        onUndo={() => step('undo')}
+        onRedo={() => step('redo')}
+        onZoom={zoomBy}
+        onResetZoom={resetView}
+      />
+      <div ref={panelRef} className="ink-stage">
+        <fieldset
+          ref={toolbarRef}
+          className={`ink-tools ${dragging ? 'is-dragging' : ''} ${collapsed ? 'is-collapsed' : ''}`}
+          style={toolbarStyle}
+          data-corner={corner}
+          disabled={disabled}
+          aria-label={collapsed ? '工具选项（已收起）' : '工具选项'}
         >
-          <img src={marblePen} alt="" draggable={false} />
-        </button>
-        {!collapsed ? (
-          <>
-            <button
-              type="button"
-              className="ink-toolbar-grip"
-              aria-label="拖动手写工具栏"
-              title="拖动后吸附到四角，也可用方向键调整"
-              {...handleProps}
-            >
-              <GripVertical size={18} />
-            </button>
-            <div className="ink-tool-group ink-drawing-tools" role="group" aria-label="绘图工具">
+          <canvas
+            ref={glassRef}
+            className="ink-glass-surface"
+            aria-hidden="true"
+            hidden={collapsed}
+          />
+          <button
+            ref={marbleButtonRef}
+            type="button"
+            className="ink-marble-button"
+            hidden={!collapsed}
+            aria-label="展开工具选项"
+            aria-expanded={false}
+            title="点击展开；拖动移动；方向键吸附边角"
+            {...handleProps}
+            onClick={(event) => {
+              if (!consumeDragClick(event)) toggleCollapsed(false);
+            }}
+          >
+            <img src={marblePen} alt="" draggable={false} />
+          </button>
+          {!collapsed ? (
+            <>
               <button
                 type="button"
-                className="ink-icon-button"
-                aria-label="笔"
-                title="笔"
-                aria-pressed={tool === 'pen'}
-                onClick={() => {
-                  setTool('pen');
+                className="ink-toolbar-grip"
+                aria-label="拖动工具选项"
+                title="拖动后吸附到边角，也可用方向键调整"
+                {...handleProps}
+              >
+                <GripVertical size={18} />
+              </button>
+              <InkOptions
+                tool={tool}
+                settings={settings}
+                canClear={hasInk && !writing}
+                canSelect={hasInk && !writing}
+                onSettings={(next) => {
+                  setSettings(next);
+                  saveInkTools(next);
                 }}
-              >
-                <PenLine size={23} strokeWidth={1.7} />
-              </button>
-              <button
-                type="button"
-                className="ink-icon-button"
-                aria-label="荧光笔"
-                title="荧光笔"
-                aria-pressed={tool === 'highlighter'}
-                onClick={() => setTool('highlighter')}
-              >
-                <Highlighter size={22} strokeWidth={1.7} />
-              </button>
-              <button
-                type="button"
-                className="ink-icon-button"
-                aria-label="橡皮"
-                title="橡皮"
-                aria-pressed={tool === 'eraser'}
-                onClick={() => {
-                  setTool('eraser');
+                onClear={() => commit(draft.current.strokes, [])}
+                onSelectAll={() => {
+                  const strokes = settleErasers(draft.current.strokes);
+                  draft.current = { ...draft.current, strokes };
+                  paint({ strokes });
+                  select(strokes);
                 }}
-              >
-                <Eraser size={22} strokeWidth={1.7} />
-              </button>
-            </div>
-            <div className="ink-tool-group ink-width-presets" role="group" aria-label="笔画粗细">
-              {(
-                [
-                  { value: 2, label: '细', stroke: 1.25 },
-                  { value: 3, label: '中', stroke: 2.5 },
-                  { value: 5, label: '粗', stroke: 4 },
-                ] as const
-              ).map((preset) => (
-                <button
-                  type="button"
-                  key={preset.value}
-                  className="ink-width-button"
-                  aria-label={`${preset.label}笔画`}
-                  title={`${preset.label}笔画`}
-                  aria-pressed={width === preset.value}
-                  onClick={() => {
-                    setWidth(preset.value);
-                  }}
-                >
-                  <Minus size={23} strokeWidth={preset.stroke} />
-                </button>
-              ))}
-            </div>
-            <div className="ink-tool-group ink-color-palette" role="group" aria-label="墨水颜色">
-              {INK_PALETTE.map((ink) => (
-                <button
-                  type="button"
-                  key={ink.id}
-                  className={`ink-color-button is-${ink.id}`}
-                  aria-label={`${ink.label}墨水`}
-                  title={`${ink.label}墨水`}
-                  aria-pressed={color === ink.color}
-                  onClick={() => {
-                    setColor(ink.color);
-                    if (tool === 'eraser') setTool('pen');
-                  }}
-                >
-                  <img
-                    className="ink-color-bead"
-                    src={marbleImages[ink.marble]}
-                    alt=""
-                    draggable={false}
-                  />
-                </button>
-              ))}
-            </div>
-            <div className="ink-tool-group ink-toolbar-actions">
-              <button
-                type="button"
-                className="ink-icon-button ink-undo"
-                aria-label="撤销笔画"
-                title="撤销"
-                disabled={!historySize.undo}
-                onClick={() => {
-                  const stroke = draft.current.strokes.pop();
-                  if (stroke) redo.current.push(stroke);
-                  redraw();
-                }}
-              >
-                <Undo2 size={22} strokeWidth={1.7} />
-              </button>
-              <button
-                type="button"
-                className="ink-icon-button"
-                aria-label="重做笔画"
-                title="重做"
-                disabled={!historySize.redo}
-                onClick={() => {
-                  const stroke = redo.current.pop();
-                  if (stroke) draft.current.strokes.push(stroke);
-                  redraw();
-                }}
-              >
-                <Redo2 size={22} strokeWidth={1.7} />
-              </button>
-              <button
-                type="button"
-                className="ink-icon-button ink-clear-page"
-                aria-label="清空当前页笔迹"
-                title="清空当前页笔迹"
-                disabled={writing || !historySize.undo}
-                onClick={() => {
-                  redo.current.push(...[...draft.current.strokes].reverse());
-                  draft.current.strokes = [];
-                  redraw();
-                }}
-              >
-                <Trash2 size={21} strokeWidth={1.7} />
-              </button>
+              />
               <button
                 ref={collapseButtonRef}
                 type="button"
-                className="ink-icon-button"
-                aria-label="收起手写工具栏"
+                className="ink-icon-button ink-collapse"
+                aria-label="收起工具选项"
                 aria-expanded={true}
-                title="收起工具栏"
+                title="收起"
                 onClick={() => toggleCollapsed(true)}
               >
-                <ChevronDown size={20} strokeWidth={1.7} />
+                <ChevronDown size={18} strokeWidth={1.7} />
               </button>
+            </>
+          ) : null}
+        </fieldset>
+        <div
+          ref={areaRef}
+          className="ink-paper-area"
+          role="region"
+          aria-label="可缩放手写画布，双指缩放，单指移动"
+          tabIndex={0}
+          {...navigationProps}
+        >
+          {underlay && (
+            <div className="ink-underlay" style={paperStyle}>
+              {underlay}
             </div>
-          </>
-        ) : null}
-      </fieldset>
-      <div
-        ref={areaRef}
-        className="ink-paper-area"
-        role="region"
-        aria-label="可缩放手写画布，双指缩放，单指移动"
-        tabIndex={0}
-        {...navigationProps}
-      >
-        {underlay && (
-          <div className="ink-underlay" style={paperStyle}>
-            {underlay}
-          </div>
-        )}
-        <canvas
-          ref={canvas}
-          width={INK_WIDTH * 2}
-          height={INK_HEIGHT * 2}
-          className={`ink-paper${tool === 'eraser' ? ' is-erasing' : ''}`}
-          style={paperStyle}
-          aria-label="手写画布"
-          onPointerEnter={trackEraserCursor}
-          onPointerLeave={() => {
-            eraserPosition.current = null;
-            updateEraserCursor();
-          }}
-          onPointerDown={(event) => {
-            trackEraserCursor(event);
-            if (disabled || active.current || event.button !== 0 || event.pointerType === 'touch')
-              return;
-            if (points.current >= MAX_INK_POINTS) {
-              setError('这一页的笔迹已达到上限，请清理部分笔迹后继续。');
-              return;
-            }
-            event.preventDefault();
-            setError('');
-            const context = event.currentTarget.getContext('2d');
-            if (!context) {
-              setError('浏览器无法打开画布。');
-              return;
-            }
-            const point = pointOf(event);
-            let snapshot: HTMLCanvasElement | undefined;
-            if (tool === 'highlighter') {
-              const copy = document.createElement('canvas');
-              copy.width = event.currentTarget.width;
-              copy.height = event.currentTarget.height;
-              const copyContext = copy.getContext('2d');
-              if (copyContext) {
-                copyContext.drawImage(event.currentTarget, 0, 0);
-                snapshot = copy;
+          )}
+          <div
+            ref={paperRef}
+            className="ink-paper"
+            data-paper={underlay ? undefined : (page.paper ?? 'lined')}
+            style={paperStyle}
+          />
+          <canvas ref={inkRef} className="ink-layer" aria-hidden="true" />
+          <canvas
+            ref={liveRef}
+            className={`ink-layer is-live is-${tool}`}
+            role="img"
+            aria-label="手写画布"
+            onPointerEnter={trackEraserCursor}
+            onPointerLeave={() => {
+              eraserPosition.current = null;
+              updateEraserCursor();
+            }}
+            onPointerDown={begin}
+            onPointerMove={move}
+            onPointerUp={finish}
+            onPointerCancel={finish}
+            onLostPointerCapture={finish}
+          />
+          {selection && !disabled ? (
+            <InkSelection
+              key={`${selection.box.left}:${selection.box.top}:${selection.box.right}:${selection.strokes.length}`}
+              strokes={selection.strokes}
+              box={selection.box}
+              toArea={({ x, y }) => ({ x: x * scale + view.x, y: y * scale + view.y })}
+              toPage={(event) => {
+                const rect = paperRef.current!.getBoundingClientRect();
+                return {
+                  x: ((event.clientX - rect.left) / rect.width) * INK_WIDTH,
+                  y: ((event.clientY - rect.top) / rect.height) * INK_HEIGHT,
+                };
+              }}
+              areaWidth={paperWidth + 16}
+              topRoom={topRoom}
+              onPreview={previewSelection}
+              onCommit={(transform) =>
+                editSelection((stroke) => transformInk(stroke, selection.box, transform))
               }
-            }
-            const stroke: InkStroke = {
-              tool,
-              color,
-              width: tool === 'eraser' ? width * 10 : tool === 'highlighter' ? width * 6 : width,
-              points: [point],
-            };
-            draft.current.strokes.push(stroke);
-            points.current++;
-            active.current = {
-              pointerId: event.pointerId,
-              stroke,
-              previousRedo: redo.current,
-              snapshot,
-            };
-            redo.current = [];
-            onWritingChange(true);
-            event.currentTarget.setPointerCapture(event.pointerId);
-            if (tool === 'highlighter') drawHighlighterStroke(context, stroke);
-            else drawInkSegment(context, stroke, point, point);
-            refreshGlass(event);
-          }}
-          onPointerMove={(event) => {
-            trackEraserCursor(event);
-            const current = active.current;
-            if (!current || current.pointerId !== event.pointerId) return;
-            event.preventDefault();
-            const context = event.currentTarget.getContext('2d');
-            if (!context) return;
-            const samples =
-              typeof event.nativeEvent.getCoalescedEvents === 'function'
-                ? event.nativeEvent.getCoalescedEvents()
-                : [];
-            for (const sample of samples.length ? samples : [event.nativeEvent]) {
-              if (points.current >= MAX_INK_POINTS) break;
-              const point = pointOf(sample);
-              const previous = current.stroke.points[current.stroke.points.length - 1];
-              if (Math.hypot(point.x - previous.x, point.y - previous.y) < 0.5) continue;
-              current.stroke.points.push(point);
-              points.current++;
-              if (current.stroke.tool !== 'highlighter')
-                drawInkSegment(context, current.stroke, previous, point);
-            }
-            if (current.stroke.tool === 'highlighter') {
-              if (current.snapshot) {
-                context.save();
-                context.globalCompositeOperation = 'source-over';
-                context.globalAlpha = 1;
-                context.clearRect(0, 0, INK_WIDTH, INK_HEIGHT);
-                context.drawImage(current.snapshot, 0, 0, INK_WIDTH, INK_HEIGHT);
-                drawHighlighterStroke(context, current.stroke);
-                context.restore();
-              } else {
-                redrawInk(context, draft.current.strokes);
-              }
-            }
-            refreshGlass(event);
-          }}
-          onPointerUp={finish}
-          onPointerCancel={finish}
-          onLostPointerCapture={finish}
-        />
-        <div ref={eraserCursor} className="ink-eraser-cursor" aria-hidden="true" hidden />
+              onCopy={copySelection}
+              onColor={(color) => {
+                const all = selection.strokes.every((stroke) => stroke.tool === 'highlighter');
+                editSelection((stroke) =>
+                  all || stroke.tool === 'pen' ? { ...stroke, color } : stroke,
+                );
+              }}
+              onDelete={deleteSelection}
+            />
+          ) : null}
+          <div ref={eraserCursor} className="ink-eraser-cursor" aria-hidden="true" hidden />
+        </div>
       </div>
-      <fieldset
-        className={`ink-view-controls ${toolbarCorner.startsWith('bottom') ? 'at-top' : 'at-bottom'}`}
-        aria-label="画布视图"
-        disabled={disabled}
-      >
-        <button
-          type="button"
-          aria-label="缩小画布"
-          title="缩小画布"
-          disabled={zoom <= MIN_INK_ZOOM}
-          onClick={() => zoomBy(1 / 1.25)}
-        >
-          <Minus size={18} />
-        </button>
-        <button
-          type="button"
-          className="ink-zoom-reset"
-          aria-label={`缩放 ${Math.round(zoom * 100)}%，点击适合宽度`}
-          title="适合宽度"
-          onClick={resetView}
-        >
-          {Math.round(zoom * 100)}%
-        </button>
-        <button
-          type="button"
-          aria-label="放大画布"
-          title="放大画布"
-          disabled={zoom >= MAX_INK_ZOOM}
-          onClick={() => zoomBy(1.25)}
-        >
-          <Plus size={18} />
-        </button>
-      </fieldset>
       {error ? (
         <p role="alert" className="native-problem-practice-error">
           {error}

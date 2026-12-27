@@ -68,3 +68,65 @@
     display: none;
   }
 }
+
+.ink-notebook .ink-note-pages[hidden] {
+  display: none;
+}
+.ink-live-bar {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid #16182114;
+  color: #475569;
+  background: #f8fafc;
+  font-size: 13px;
+}
+.ink-live-bar::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a9b4c2;
+}
+.ink-live-bar[data-online]::before {
+  background: #34a874;
+}
+.ink-live-bar small {
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+.ink-live-bar button {
+  height: 30px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  color: #1d4f9c;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.ink-notebook .word-actions button:disabled,
+.ink-live-bar button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.ink-live-bar button:enabled:hover {
+  background: #e7f0ff;
+}
+.ink-note-pages .ink-live-watchers {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #2b7d58;
+}
+.ink-note-pages .ink-live-watchers + small {
+  margin-left: 8px;
+}
+.ink-watch .ink-layer.is-live {
+  cursor: grab;
+}

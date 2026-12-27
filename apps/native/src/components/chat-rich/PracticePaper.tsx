@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, Keyboard, PenLine } from 'lucide-reac
 import { MAX_CHAT_IMAGES, type PendingChatImage } from '../../data/chat-images';
 import { wordFilename } from '../../lib/course-files';
 import { usePracticeDraft, type PracticeDraft } from './use-practice-draft';
-import { type HandwritingPage, type InkStroke } from '../../data/handwriting-draft';
+import type { HandwritingPage } from '../../data/handwriting-draft';
 import { renderHandwritingPage } from '../../data/handwriting-answer';
 import { HandwritingPanel } from '../problem-bank/handwriting-answer-input';
 import { ProblemRichText } from '../problem-bank/problem-rich-text';
@@ -42,7 +42,6 @@ export default function PracticePaper({
   record,
 }: Props) {
   const { draft, status, update, changed, flush } = usePracticeDraft(draftKey);
-  const [redo, setRedo] = useState<InkStroke[]>([]);
   const [drawing, setDrawing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -224,14 +223,13 @@ export default function PracticePaper({
         </div>
       ) : writing ? (
         <HandwritingPanel
+          historyKey={draftKey}
           page={page}
           disabled={false}
           writing={drawing}
-          redoStrokes={redo}
           underlay={prompt}
           onWritingChange={setDrawing}
-          onPageChange={(next, history) => {
-            setRedo(history);
+          onPageChange={(next) => {
             setError('');
             update({ page: next });
           }}

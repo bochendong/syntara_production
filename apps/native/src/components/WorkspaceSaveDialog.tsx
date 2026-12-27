@@ -15,6 +15,8 @@ import {
 export type WorkspaceEditorProps = {
   readOnly?: boolean;
   syncLabel?: string;
+  workspaceTime?: number;
+  onSavedCopy?: (id: string, file: File, folder: CourseFolder, handout?: HandoutFolder) => void;
   id: string;
   name: string;
   file?: File;

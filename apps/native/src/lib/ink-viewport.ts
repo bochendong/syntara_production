@@ -1,6 +1,7 @@
 import { INK_HEIGHT, INK_WIDTH } from '../data/handwriting-draft';
 
-export type InkViewportSize = { width: number; height: number };
+/** `top` and `bottom` keep room for a floating toolbar, so no line of the page is stuck under it. */
+export type InkViewportSize = { width: number; height: number; top?: number; bottom?: number };
 export type InkView = { zoom: number; x: number; y: number };
 export type InkViewPoint = { x: number; y: number };
 export const MIN_INK_ZOOM = 0.5;
@@ -15,19 +16,19 @@ export function inkPaperSize(size: InkViewportSize, zoom: number) {
 export function clampInkView(view: InkView, size: InkViewportSize): InkView {
   const zoom = Math.min(MAX_INK_ZOOM, Math.max(MIN_INK_ZOOM, view.zoom));
   const paper = inkPaperSize(size, zoom);
-  const clampAxis = (offset: number, viewport: number, page: number) =>
-    page + EDGE * 2 <= viewport
-      ? (viewport - page) / 2
-      : Math.min(EDGE, Math.max(viewport - page - EDGE, offset));
+  const clampAxis = (offset: number, viewport: number, page: number, start = 0, end = 0) =>
+    page + EDGE * 2 + start + end <= viewport
+      ? start + (viewport - start - end - page) / 2
+      : Math.min(EDGE + start, Math.max(viewport - page - EDGE - end, offset));
   return {
     zoom,
     x: clampAxis(view.x, size.width, paper.width),
-    y: clampAxis(view.y, size.height, paper.height),
+    y: clampAxis(view.y, size.height, paper.height, size.top, size.bottom),
   };
 }
 
 export function resetInkView(size: InkViewportSize): InkView {
-  return clampInkView({ zoom: 1, x: EDGE, y: EDGE }, size);
+  return clampInkView({ zoom: 1, x: EDGE, y: EDGE + (size.top ?? 0) }, size);
 }
 
 export function zoomInkView(

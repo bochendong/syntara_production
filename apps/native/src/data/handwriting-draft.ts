@@ -1,4 +1,6 @@
-import { DEFAULT_INK_COLOR, type InkColor } from '../lib/ink-palette';
+import type { InkColor } from '../lib/ink-palette';
+import { addNotebookPage, type InkPagePlace } from '../lib/ink-notebook';
+import { paintStrokes } from '../lib/ink-stroke';
 import Dexie, { type Table } from 'dexie';
 
 export type InkPoint = { x: number; y: number; pressure: number };
@@ -12,7 +14,15 @@ export type InkStroke = {
   shape?: true;
   points: InkPoint[];
 };
-export type HandwritingPage = { imageId: string; strokes: InkStroke[] };
+export const INK_PAPERS = [
+  { id: 'lined', label: '横线' },
+  { id: 'grid', label: '方格' },
+  { id: 'dots', label: '点阵' },
+  { id: 'blank', label: '空白' },
+] as const;
+export type InkPaper = (typeof INK_PAPERS)[number]['id'];
+/** Pages from before paper templates have no `paper` and stay lined. */
+export type HandwritingPage = { imageId: string; strokes: InkStroke[]; paper?: InkPaper };
 export type HandwritingDocument = { pages: HandwritingPage[] };
 export type HandwritingAnswer = HandwritingPage | HandwritingDocument;
 export type HandwritingDraft = HandwritingDocument & {
@@ -25,7 +35,7 @@ export const MAX_HANDWRITING_PAGES = 4;
 export function handwritingPages(answer: HandwritingAnswer): HandwritingPage[] {
   return ('pages' in answer ? answer.pages : [answer])
     .slice(0, MAX_HANDWRITING_PAGES)
-    .map(({ imageId, strokes }) => ({ imageId, strokes }));
+    .map(({ imageId, strokes, paper }) => ({ imageId, strokes, ...(paper && { paper }) }));
 }
 
 export function handwritingHasContent(answer: HandwritingAnswer | undefined) {
@@ -48,11 +58,25 @@ export function createHandwritingDraft(
   return { key, pages, activePageId };
 }
 
-export function appendHandwritingPage(draft: HandwritingDraft): HandwritingDraft {
+/** Answers are capped at four sheets; notebooks are not. */
+export function appendHandwritingPage(
+  draft: HandwritingDraft,
+  place: InkPagePlace = 'end',
+  paper?: InkPaper,
+): HandwritingDraft {
   if (draft.pages.length >= MAX_HANDWRITING_PAGES) return draft;
-  const page = { imageId: crypto.randomUUID(), strokes: [] };
-  return { ...draft, pages: [...draft.pages, page], activePageId: page.imageId };
+  return addNotebookPage(draft, place, paper);
 }
+
+export function setInkPaper(draft: HandwritingDraft, paper: InkPaper): HandwritingDraft {
+  return {
+    ...draft,
+    pages: draft.pages.map((page) =>
+      page.imageId === draft.activePageId ? { ...page, paper } : page,
+    ),
+  };
+}
+
 /** Remove one sheet and select its nearest remaining neighbor. */
 export function removeHandwritingPage(draft: HandwritingDraft, imageId: string): HandwritingDraft {
   const index = draft.pages.findIndex((page) => page.imageId === imageId);
@@ -76,74 +100,27 @@ export function handwritingDraftKey(account: string, course: string, problem: st
   return JSON.stringify([account, course, problem, part]);
 }
 
-export function inkPoint(x: number, y: number, pressure: number): InkPoint {
+export function inkPoint(
+  x: number,
+  y: number,
+  pressure: number,
+  pageHeight = INK_HEIGHT,
+): InkPoint {
   return {
     x: Math.max(0, Math.min(INK_WIDTH, x)),
-    y: Math.max(0, Math.min(INK_HEIGHT, y)),
+    y: Math.max(0, Math.min(pageHeight, y)),
     pressure: Math.max(0.2, Math.min(1, pressure || 0.5)),
   };
 }
 
-export function drawInkSegment(
+export function redrawInk(
   context: CanvasRenderingContext2D,
-  stroke: InkStroke,
-  from: InkPoint,
-  to: InkPoint,
+  strokes: InkStroke[],
+  pageHeight = INK_HEIGHT,
 ) {
-  context.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
-  context.strokeStyle = stroke.color ?? DEFAULT_INK_COLOR;
-  context.fillStyle = stroke.color ?? DEFAULT_INK_COLOR;
-  context.lineWidth = stroke.width * (stroke.tool === 'pen' ? 0.6 + to.pressure : 1);
-  context.lineCap = 'round';
-  context.lineJoin = 'round';
-  if (from.x === to.x && from.y === to.y) {
-    context.beginPath();
-    context.arc(to.x, to.y, context.lineWidth / 2, 0, Math.PI * 2);
-    context.fill();
-  } else {
-    context.beginPath();
-    context.moveTo(from.x, from.y);
-    context.lineTo(to.x, to.y);
-    context.stroke();
-  }
-}
-
-/** Draw one translucent path at once so overlapping segments don't create dark joints. */
-export function drawHighlighterStroke(context: CanvasRenderingContext2D, stroke: InkStroke) {
-  if (!stroke.points.length) return;
-  context.save();
-  context.globalCompositeOperation = 'multiply';
-  context.globalAlpha = 0.3;
-  context.strokeStyle = stroke.color ?? DEFAULT_INK_COLOR;
-  context.fillStyle = stroke.color ?? DEFAULT_INK_COLOR;
-  context.lineWidth = stroke.width;
-  context.lineCap = 'round';
-  context.lineJoin = 'round';
-  context.beginPath();
-  const [first, ...remaining] = stroke.points;
-  if (!remaining.length) {
-    context.arc(first.x, first.y, stroke.width / 2, 0, Math.PI * 2);
-    context.fill();
-  } else {
-    context.moveTo(first.x, first.y);
-    for (const point of remaining) context.lineTo(point.x, point.y);
-    context.stroke();
-  }
-  context.restore();
-}
-
-export function redrawInk(context: CanvasRenderingContext2D, strokes: InkStroke[]) {
-  context.clearRect(0, 0, INK_WIDTH, INK_HEIGHT);
-  for (const stroke of strokes) {
-    if (stroke.tool === 'highlighter') {
-      drawHighlighterStroke(context, stroke);
-      continue;
-    }
-    stroke.points.forEach((point, index) =>
-      drawInkSegment(context, stroke, stroke.points[Math.max(0, index - 1)], point),
-    );
-  }
+  context.clearRect(0, 0, INK_WIDTH, pageHeight);
   context.globalCompositeOperation = 'source-over';
+  paintStrokes(context, strokes);
 }
 
 let drafts: Table<HandwritingDraft | LegacyHandwritingDraft, string> | undefined;

@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { createInkGlassMap, diffuseInkGlass, refractInkGlass } from '../../lib/ink-glass';
 
+/** Writing lines on one page; ink-paper.css draws the same number. */
+const INK_RULES = 34;
+
 /** Samples only our own answer canvas, so the lens works in WebKit as well as Chromium. */
 export function useInkGlass({
   toolbarRef,
   paperRef,
+  inkRef,
   collapsed,
 }: {
   toolbarRef: RefObject<HTMLFieldSetElement | null>;
-  paperRef: RefObject<HTMLCanvasElement | null>;
+  paperRef: RefObject<HTMLElement | null>;
+  inkRef: RefObject<HTMLCanvasElement | null>;
   collapsed: boolean;
 }) {
   const glassRef = useRef<HTMLCanvasElement>(null);
@@ -30,8 +35,9 @@ export function useInkGlass({
   useEffect(() => {
     const toolbar = toolbarRef.current;
     const paper = paperRef.current;
+    const ink = inkRef.current;
     const glass = glassRef.current;
-    if (collapsed || !toolbar || !paper || !glass) return;
+    if (collapsed || !toolbar || !paper || !ink || !glass) return;
     const context = glass.getContext('2d');
     const sample = document.createElement('canvas');
     const source = sample.getContext('2d', { willReadFrequently: true });
@@ -52,7 +58,7 @@ export function useInkGlass({
       const bar = toolbar.getBoundingClientRect();
       const page = paper.getBoundingClientRect();
       bounds.current = bar;
-      if (!bar.width || !bar.height || !page.width) return;
+      if (!bar.width || !bar.height || !page.width || !page.height) return;
       const density = Math.min(window.devicePixelRatio || 1, 1.5);
       const size = `${bar.width}:${bar.height}:${density}`;
       if (!map || previousSize !== size) {
@@ -71,7 +77,8 @@ export function useInkGlass({
       const y = page.top - bar.top + margin;
       const style = getComputedStyle(paper);
       const scale = page.width / paper.offsetWidth;
-      const spacing = (parseFloat(style.getPropertyValue('--ink-rule-spacing')) || 28) * scale;
+      const ruled = paper.dataset.paper === 'lined' || paper.dataset.paper === 'grid';
+      const spacing = page.height / INK_RULES;
       source.setTransform(density, 0, 0, density, 0, 0);
       source.fillStyle = '#edf1f6';
       source.fillRect(0, 0, map.sampleWidth / density, map.sampleHeight / density);
@@ -84,12 +91,19 @@ export function useInkGlass({
       source.fillStyle = style.getPropertyValue('--ink-rule-color').trim() || '#e9eef5';
       for (
         let line = y + Math.max(0, Math.floor(-y / spacing)) * spacing;
-        line < bar.height + margin * 2;
+        ruled && line < bar.height + margin * 2;
         line += spacing
       ) {
         source.fillRect(x, line, page.width, scale);
       }
-      source.drawImage(paper, x, y, page.width, page.height);
+      const layer = ink.getBoundingClientRect();
+      source.drawImage(
+        ink,
+        layer.left - bar.left + margin,
+        layer.top - bar.top + margin,
+        layer.width,
+        layer.height,
+      );
       source.restore();
       const pixels = source.getImageData(0, 0, map.sampleWidth, map.sampleHeight);
       diffuseInkGlass(
@@ -110,7 +124,7 @@ export function useInkGlass({
     update.current = schedule;
     reduceTransparency.addEventListener('change', schedule);
     const changes = new MutationObserver(schedule);
-    changes.observe(paper, { attributes: true, attributeFilter: ['style', 'class'] });
+    changes.observe(paper, { attributes: true, attributeFilter: ['style', 'class', 'data-paper'] });
     changes.observe(toolbar, {
       attributes: true,
       attributeFilter: ['style', 'class', 'data-corner'],
@@ -141,6 +155,6 @@ export function useInkGlass({
       update.current = () => {};
       bounds.current = null;
     };
-  }, [toolbarRef, paperRef, collapsed]);
+  }, [toolbarRef, paperRef, inkRef, collapsed]);
   return { glassRef, refreshGlass };
 }

@@ -5,9 +5,10 @@ import {
   nearestInkToolbarCorner,
   type InkToolbarCorner,
   type InkToolbarPoint,
+  type InkToolbarSide,
 } from '../../lib/ink-toolbar-position';
 
-const CORNER_KEY = 'syntara.handwriting-toolbar-corner.v1';
+const CORNER_KEY = 'syntara.handwriting-toolbar-corner.v2';
 const COLLAPSED_KEY = 'syntara.handwriting-toolbar-collapsed.v1';
 function readCollapsed() {
   try {
@@ -18,22 +19,26 @@ function readCollapsed() {
 }
 function readCorner(): InkToolbarCorner {
   try {
-    const value = localStorage.getItem(CORNER_KEY);
+    const value =
+      localStorage.getItem(CORNER_KEY) ??
+      localStorage.getItem('syntara.handwriting-toolbar-corner.v1');
     if (
       value === 'top-left' ||
+      value === 'top-center' ||
       value === 'top-right' ||
       value === 'bottom-left' ||
+      value === 'bottom-center' ||
       value === 'bottom-right'
     )
       return value;
   } catch {
     /* This preference must not prevent handwriting. */
   }
-  return 'top-right';
+  return 'top-center';
 }
 
 export function useFloatingInkToolbar() {
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLFieldSetElement>(null);
   const [corner, setCorner] = useState<InkToolbarCorner>(readCorner);
   const [point, setPoint] = useState<InkToolbarPoint | null>(null);
@@ -92,12 +97,14 @@ export function useFloatingInkToolbar() {
   };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const current = anchor.current;
+    const [edge, side] = current.split('-') as ['top' | 'bottom', InkToolbarSide];
+    const sides: InkToolbarSide[] = ['left', 'center', 'right'];
+    const at = sides.indexOf(side);
     let next: InkToolbarCorner | undefined;
-    if (event.key === 'ArrowLeft') next = current.startsWith('top') ? 'top-left' : 'bottom-left';
-    if (event.key === 'ArrowRight') next = current.startsWith('top') ? 'top-right' : 'bottom-right';
-    if (event.key === 'ArrowUp') next = current.endsWith('right') ? 'top-right' : 'top-left';
-    if (event.key === 'ArrowDown')
-      next = current.endsWith('right') ? 'bottom-right' : 'bottom-left';
+    if (event.key === 'ArrowLeft') next = `${edge}-${sides[Math.max(0, at - 1)]}`;
+    if (event.key === 'ArrowRight') next = `${edge}-${sides[Math.min(2, at + 1)]}`;
+    if (event.key === 'ArrowUp') next = `top-${side}`;
+    if (event.key === 'ArrowDown') next = `bottom-${side}`;
     if (event.key === 'Home') next = 'top-left';
     if (event.key === 'End') next = 'bottom-right';
     if (!next) return;

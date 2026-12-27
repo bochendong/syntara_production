@@ -128,61 +128,6 @@
     500 2.65cqw/1.85 'Songti SC',
     serif;
 }
-.practice-paper .ink-panel .ink-tools:not(.is-collapsed) {
-  position: relative;
-  top: auto;
-  right: auto;
-  left: auto;
-  bottom: auto;
-  flex: none;
-  justify-content: center;
-  margin: 13px auto 5px;
-  border: 1px solid #e1e5eb;
-  border-radius: 15px;
-  padding: 5px 10px;
-  background: white;
-  box-shadow:
-    0 3px 11px #1123440e,
-    0 1px 3px #12254409;
-  min-height: 44px;
-  gap: 1px;
-}
-.practice-paper .ink-tools :is(.ink-glass-surface, .ink-toolbar-grip),
-.practice-paper .ink-color-button:is(.is-purple, .is-amber) {
-  display: none;
-}
-.practice-paper .ink-tools .ink-tool-group {
-  gap: 1px;
-  padding: 0 4px;
-}
-.practice-paper .ink-tools .ink-tool-group button {
-  height: 33px;
-  width: 30px;
-  border-radius: 8px;
-}
-.practice-paper .ink-tools .ink-tool-group button:disabled {
-  opacity: 0.32;
-}
-.practice-paper .ink-tools .ink-tool-group svg {
-  width: 19px;
-  height: 19px;
-}
-.practice-paper .ink-tools .ink-undo {
-  display: inline-flex;
-}
-.practice-paper .ink-tools .ink-color-bead {
-  display: none;
-}
-.practice-paper .ink-tools .ink-color-button[aria-pressed='true'] {
-  outline: none;
-}
-.practice-paper .ink-view-controls {
-  left: auto;
-  right: 12px;
-}
-.practice-paper .ink-view-controls button {
-  height: 30px;
-}
 .paper-text {
   width: min(100%, 920px);
   align-self: center;
@@ -242,19 +187,6 @@
   .course-preview .practice-paper .paper-bar .paper-send {
     padding: 0 8px;
   }
-  .practice-paper .ink-panel .ink-tools:not(.is-collapsed) {
-    max-width: calc(100% - 8px);
-    padding: 4px;
-    margin: 6px auto 2px;
-  }
-  .practice-paper .ink-tools .ink-tool-group {
-    padding: 0 1px;
-  }
-  .practice-paper .ink-tools .ink-tool-group button {
-    width: 25px;
-    min-width: 0;
-    padding: 0;
-  }
 }
 .paper-question > div > small {
   margin-left: auto;
@@ -269,41 +201,6 @@
 .paper-text h3 {
   margin: 20px 0 10px;
   font-size: 16px;
-}
-.practice-paper .ink-tools .ink-tool-group.ink-toolbar-actions {
-  order: -1;
-  border: 0;
-  border-right: 1px solid #e3e7ea;
-}
-.practice-paper .ink-tools .ink-color-button {
-  position: relative;
-}
-.practice-paper .ink-tools .ink-color-button:before {
-  content: '';
-  position: absolute;
-  width: 17px;
-  height: 17px;
-  border-radius: 100%;
-  background: #172b4d;
-}
-.practice-paper .ink-tools .ink-color-button.is-blue:before {
-  background: #3b82d0;
-}
-.practice-paper .ink-tools .ink-color-button.is-pink:before {
-  background: #c25f88;
-}
-.practice-paper .ink-tools .ink-color-button.is-green:before {
-  background: #348b6c;
-}
-.practice-paper .ink-tools .ink-color-button[aria-pressed='true']:before {
-  outline: 1.5px solid #346dcf;
-  outline-offset: 2px;
-}
-.practice-paper .ink-tools .ink-color-palette {
-  order: 0;
-}
-.practice-paper .ink-tools .ink-width-presets {
-  order: 1;
 }
 .practice-paper .paper-question .katex-display > .katex {
   text-align: left;

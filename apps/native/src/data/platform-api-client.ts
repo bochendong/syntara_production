@@ -4,7 +4,8 @@ import type {
   BankComparison,
   BankComparisonGroup,
 } from '../../../../lib/problem-bank/bank-comparison';
-import { browserApp, previewChat } from './browser-runtime';
+import { browserApp, browserAccountId, previewChat } from './browser-runtime';
+import type { InkRelay } from './ink-live';
 import {
   browserChat,
   browserGrade,
@@ -1606,6 +1607,26 @@ export function getManagedCourseContent(
 ): Promise<ManagedContentPage> {
   return invokeQuery('native_get_store', { managementOf: courseId, kind, page, query, group });
 }
+// The note key is the same [workspace scope, file id] pair used by local storage.
+// Keep it bound to the original account even if the user signs out during a poll.
+export const inkLiveRelay: InkRelay = async ({ note, ...message }, signal) => {
+  const [scope, id] = JSON.parse(String(note));
+  const [accountId, courseId] = JSON.parse(scope);
+  const requestId = crypto.randomUUID();
+  const payload = { ...message, action: 'inkLive', accountId, courseId, note: id };
+  if (browserApp) {
+    if (browserAccountId() !== accountId) throw Error('账号已切换');
+    const timeout = AbortSignal.timeout(35_000);
+    return browserRequest('/api/native/v1/workspace-files', {
+      method: 'POST',
+      headers: browserCommandHeaders({ requestId }),
+      body: JSON.stringify(payload),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+  }
+  return invokeJson('native_sync_workspace_file', { requestId, payload });
+};
+
 export type ProblemDraftItem = LocalProblem & {
   sourceFileName?: string;
   pdfIndex?: number;

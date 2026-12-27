@@ -101,7 +101,7 @@ export function CoursePreview({
   const fileState = useFileSyncState(
     workspaceDB,
     wordScope,
-    preview.shown && (syncEnabled || !!lastWord),
+    preview.shown && (syncEnabled || !!lastWord || tabs.some((tab) => tab.kind === 'ink')),
   );
   const fileLabels = syncEnabled ? fileState?.labels : undefined;
   const chatLabels = useFileSyncLabels(
@@ -198,6 +198,7 @@ export function CoursePreview({
             ) : tab.kind === 'doc' || tab.kind === 'ink' ? (
               <Boundary name={tab.name} fallback={<p role="status">正在加载编辑器…</p>}>
                 <Editor
+                  key={tab.kind === 'ink' ? wordScope : undefined}
                   id={tab.id}
                   name={tab.name}
                   file={tab.file}
@@ -205,33 +206,34 @@ export function CoursePreview({
                   courseName={course}
                   readOnly={tab.id.startsWith('handout:') && !files.canManageHandouts}
                   syncLabel={fileLabels?.get(tab.id)}
+                  workspaceTime={fileState?.savedAt.get(tab.id)}
+                  onSavedCopy={(
+                    id: string,
+                    file: File,
+                    folder: CourseFolder,
+                    handout?: HandoutFolder,
+                  ) =>
+                    preview.openSavedCopy(
+                      tab.id,
+                      {
+                        kind: tab.kind,
+                        id,
+                        name: file.name,
+                        file,
+                        initialFolder: folder,
+                        teacherHandout: handout === '老师讲义',
+                      },
+                      handout ?? folder,
+                    )
+                  }
                   initialFolder={tab.initialFolder}
                   newHandout={tab.newHandout}
                   {...(tab.kind === 'doc'
                     ? {
                         visible,
-                        workspaceTime: fileState?.savedAt.get(tab.id),
                         quickReturn: preview.recentWord && active === tab.id,
                         resident: visible || (preview.shown && !pair && recent.includes(tab.id)),
                         canManageHandouts: !!files.canManageHandouts,
-                        onSavedCopy: (
-                          id: string,
-                          file: File,
-                          folder: CourseFolder,
-                          handout?: HandoutFolder,
-                        ) =>
-                          preview.openSavedCopy(
-                            tab.id,
-                            {
-                              kind: 'doc',
-                              id,
-                              name: file.name,
-                              file,
-                              initialFolder: folder,
-                              teacherHandout: handout === '老师讲义',
-                            },
-                            handout ?? folder,
-                          ),
                         onOpenDocx: (file: File) =>
                           preview.show({
                             kind: 'doc',
@@ -241,7 +243,7 @@ export function CoursePreview({
                             initialFolder: tab.initialFolder,
                           }),
                       }
-                    : {})}
+                    : { liveEnabled: syncEnabled && fileState?.liveInk.has(tab.id) })}
                   onSaved={(folder, handout?: HandoutFolder) => {
                     if (tab.newHandout) preview.finishHandout(tab.id, handout ?? tab.newHandout);
                     else preview.navigate(folder);

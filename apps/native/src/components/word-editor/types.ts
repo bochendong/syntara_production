@@ -3,18 +3,15 @@ import type { Ref, RefObject } from 'react';
 import type { Mark } from '../../data/paper-ink';
 import type { Snapshot } from '../LessonDialog';
 import type { SuperDocRef, SuperDocInstance } from '@superdoc/react';
-import type { CourseFolder, HandoutFolder } from '../../lib/course-files';
 import type { WorkspaceEditorProps } from '../WorkspaceSaveDialog';
 
 export type WordEditorProps = WorkspaceEditorProps & {
-  workspaceTime?: number;
   reloadFile?: (file: File) => void;
   resident?: boolean;
   quickReturn?: boolean;
   visible?: boolean;
   session?: WordSession;
   canManageHandouts?: boolean;
-  onSavedCopy?: (id: string, file: File, folder: CourseFolder, handout?: HandoutFolder) => void;
   onOpenDocx?: (file: File) => void;
   onBrowse?: () => void;
   courseTitle?: string;

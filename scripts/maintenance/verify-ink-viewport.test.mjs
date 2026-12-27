@@ -88,6 +88,16 @@ test('resizing the answer pane preserves zoom and the logical point at the viewp
   near(from.y, to.y);
 });
 
+test('a docked toolbar never covers the first or last line of the page', () => {
+  const size = { width: 1000, height: 700, top: 66, bottom: 0 };
+  const start = viewport.resetInkView(size);
+  assert.equal(start.y, 74);
+  assert.equal(viewport.clampInkView({ ...start, y: 500 }, size).y, 74);
+  const below = { ...size, top: 0, bottom: 66 };
+  const end = viewport.clampInkView({ zoom: 1, x: 8, y: -9999 }, below);
+  assert.equal(end.y + viewport.inkPaperSize(below, 1).height, 700 - 66 - 8);
+});
+
 test('touch always navigates while pen and mouse reach the drawing surface without a mode switch', async () => {
   const { readFileSync } = await import('node:fs');
   const { default: ts } = await import('typescript');
@@ -113,7 +123,12 @@ test('touch always navigates while pen and mouse reach the drawing surface witho
     mod.exports,
   );
   let writing = false;
-  const hook = mod.exports.useInkViewport({ disabled: false, penIsDrawing: () => writing });
+  let undos = 0;
+  const hook = mod.exports.useInkViewport({
+    disabled: false,
+    penIsDrawing: () => writing,
+    onTwoFingerTap: () => undos++,
+  });
   const captured = [];
   const area = {
     clientWidth: 1000,
@@ -175,6 +190,28 @@ test('touch always navigates while pen and mouse reach the drawing surface witho
     assert.equal(e.consumed, false, 'desktop mouse drawing still works');
     assert.ok(!('hand' in hook));
     assert.ok(!('setHand' in hook));
+
+    const finger = (id, timeStamp, type = 'pointerdown') => ({
+      ...event('touch', id, id * 30, 100),
+      timeStamp,
+      type,
+    });
+    const tap = (firstEnd, duration, move = 0) => {
+      nav.onPointerDownCapture(finger(1, 0));
+      nav.onPointerDownCapture(finger(2, 10));
+      if (move) nav.onPointerMoveCapture({ ...finger(2, 20), clientX: 60 + move });
+      nav.onPointerUpCapture(finger(1, 50, firstEnd));
+      nav.onPointerUpCapture(finger(2, duration, 'pointerup'));
+    };
+    tap('pointerup', 90);
+    assert.equal(undos, 1, 'a quick two-finger tap undoes exactly one step');
+    tap('pointercancel', 90);
+    tap('pointerup', 400);
+    tap('pointerup', 90, 24);
+    assert.equal(undos, 1, 'cancelled taps, long presses and pinch gestures never undo');
+    const grab = { ...finger(1, 0), target: { closest: (name) => name === '[data-ink-grab]' } };
+    nav.onPointerDownCapture(grab);
+    assert.equal(grab.consumed, false, 'the selection handle owns its drag gesture');
   } finally {
     for (const cleanup of cleanups) cleanup?.();
     if (original === undefined) delete globalThis.ResizeObserver;

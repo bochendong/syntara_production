@@ -17,6 +17,10 @@ export async function dispatchCommand(context: WorkspaceRequest, body: unknown) 
     case 'gradeWordChoice':
     case 'gradeWordFill':
       return workspaceSuccess(requestId, await submitWordChoice(db, userId, body));
+    case 'inkLive': {
+      const { inkLive } = await import('@/lib/server/ink-live');
+      return workspaceSuccess(requestId, await inkLive(db, userId, body, signal));
+    }
     case 'watchLessonInk':
       return watchWorkspaceInk(db, userId, body, signal);
     case 'previewLessonInk':

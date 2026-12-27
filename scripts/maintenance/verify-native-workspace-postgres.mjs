@@ -93,6 +93,18 @@ test('workspace route checks bearer identity, personal ownership, course grants 
       ['teacher', 'admin', 'manager'].includes(user),
     );
 
+  // Private notebook previews reuse course access, including after revocation.
+  const notebook = { action: 'inkLive', note: 'qa-ink' };
+  const join = { ...notebook, op: 'join', name: 'Pad' };
+  for (const user of ['visitor', 'inactive']) await invoke(user, 'POST', join, 403);
+  await invoke('admin', 'POST', { ...join, accountId: 'student' }, 403);
+  const { device, others } = await invoke('student', 'POST', join);
+  assert.ok(device);
+  assert.deepEqual(others, []);
+  const leave = { ...notebook, op: 'leave', device };
+  assert.deepEqual(await invoke('teacher', 'POST', leave), { gone: true });
+  assert.deepEqual(await invoke('student', 'POST', leave), {});
+
   // Personal documents stay private, even from course and platform administrators.
   const address = { id: 'qa', bucket: 'file' };
   const metadata = { name: 'qa.txt', kind: 'text', byteLength: 1, savedAt: 42, folder: '笔记' };
@@ -143,6 +155,7 @@ test('workspace route checks bearer identity, personal ownership, course grants 
   await db.courseManager.deleteMany({ where: { courseId } });
   for (const user of ['student', 'assistant', 'manager']) await invoke(user, 'GET', {}, 403);
   await invoke('student', 'POST', { ...file, expectedRevision: 2 }, 403);
+  await invoke('student', 'POST', join, 403);
   await invoke('manager', 'POST', toggle, 403);
   await invoke('student', 'GET', { courseId: '__general_chat__', ...address }, 403);
 

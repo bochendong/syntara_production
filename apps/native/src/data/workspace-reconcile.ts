@@ -60,9 +60,24 @@ export function planChange(
   return 'conflict';
 }
 
+export const MAX_CLOUD_FILE_BYTES = 25 * 1024 * 1024;
+
+// A note must already have a personal cloud copy before another device can watch it.
+// Keep live ink available during a normal save while its next acknowledgement is pending.
+export function canShareInk(details: Details, stamp?: SyncStamp) {
+  return (
+    details.kind === 'ink' &&
+    !details.accessRevoked &&
+    Number(details.byteLength) <= MAX_CLOUD_FILE_BYTES &&
+    stamp?.bucket === 'file' &&
+    stamp.revision > 0 &&
+    !!stamp.local
+  );
+}
+
 // Only the revision acknowledged for this exact local snapshot is safe to show as synced.
 export function syncLabel(details: Details, stamp?: SyncStamp) {
   if (stamp && stamp.revision > 0 && stamp.local === signature(details)) return '已同步';
-  if (Number(details.byteLength) > 25 * 1024 * 1024) return '超过 25 MB，仅存本机';
+  if (Number(details.byteLength) > MAX_CLOUD_FILE_BYTES) return '超过 25 MB，仅存本机';
   return '已存本机，待同步';
 }

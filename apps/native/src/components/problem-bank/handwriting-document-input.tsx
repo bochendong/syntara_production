@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, Trash2 } from 'lucide-react';
+import { InkPageMenu } from './ink-page-menu';
 import { HandwritingPageDeleteConfirmation } from './handwriting-page-delete-confirmation';
 import {
   appendHandwritingPage,
@@ -9,22 +10,21 @@ import {
   MAX_HANDWRITING_PAGES,
   readHandwritingDraft,
   saveHandwritingDraft,
+  setInkPaper,
   type HandwritingDocument,
   type HandwritingDraft,
   type TemporaryInk,
   type HandwritingPage,
-  type InkStroke,
 } from '../../data/handwriting-draft';
 
 export type HandwritingPageEditorProps = {
   page: HandwritingPage;
-  redoStrokes: InkStroke[];
+  historyKey?: string;
   disabled: boolean;
-  onPageChange: (page: HandwritingPage, redo: InkStroke[]) => void;
+  onPageChange: (page: HandwritingPage) => void;
   onWritingChange: (writing: boolean) => void;
   writing: boolean;
 };
-const EMPTY_REDO: InkStroke[] = [];
 export const TemporaryInkContext = createContext<TemporaryInk | undefined>(undefined);
 
 export function HandwritingDocumentInput({
@@ -43,7 +43,6 @@ export function HandwritingDocumentInput({
   const temporaryInk = useContext(TemporaryInkContext);
   const [documentDraft, setDocumentDraft] = useState<HandwritingDraft | null>(null);
   const latest = useRef<HandwritingDraft | null>(null);
-  const [redos, setRedos] = useState<Record<string, InkStroke[]>>({});
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const [error, setError] = useState('');
   const [writing, setWriting] = useState(false);
@@ -103,11 +102,6 @@ export function HandwritingDocumentInput({
     const next = removeHandwritingPage(current, imageId);
     if (next === current) return;
     focusActivePage.current = true;
-    setRedos((before) => {
-      const remaining = { ...before };
-      delete remaining[imageId];
-      return remaining;
-    });
     save(next);
     setDeletePageId(null);
   };
@@ -120,6 +114,7 @@ export function HandwritingDocumentInput({
   const activePage =
     documentDraft.pages.find((page) => page.imageId === documentDraft.activePageId) ??
     documentDraft.pages[0];
+  const full = documentDraft.pages.length >= MAX_HANDWRITING_PAGES;
   const pagesHeader = (
     <div
       ref={pagesHeaderRef}
@@ -144,21 +139,22 @@ export function HandwritingDocumentInput({
           </button>
         ))}
       </div>
-      <button
-        type="button"
+      <InkPageMenu
         className="ink-add-page"
-        aria-label="新页面"
-        title={
-          documentDraft.pages.length >= MAX_HANDWRITING_PAGES ? '最多 4 页' : '新页面，最多 4 页'
-        }
-        disabled={disabled || writing || documentDraft.pages.length >= MAX_HANDWRITING_PAGES}
-        onClick={() => {
-          if (latest.current) save(appendHandwritingPage(latest.current));
+        disabled={disabled || writing}
+        full={full}
+        fullNote={`每份作答最多 ${MAX_HANDWRITING_PAGES} 页`}
+        paper={activePage.paper}
+        onAdd={(place, paper) => {
+          if (latest.current) save(appendHandwritingPage(latest.current, place, paper));
+        }}
+        onPaper={(paper) => {
+          if (latest.current) save(setInkPaper(latest.current, paper));
         }}
       >
-        <Plus size={14} />
-        {documentDraft.pages.length >= MAX_HANDWRITING_PAGES ? '已达 4 页' : '新页面'}
-      </button>
+        {full ? null : <Plus size={14} />}
+        {full ? '纸张' : '新页面'}
+      </InkPageMenu>
       <button
         type="button"
         className="ink-delete-page"
@@ -180,14 +176,13 @@ export function HandwritingDocumentInput({
       {header ? createPortal(pagesHeader, header) : pagesHeader}
       <PageEditor
         page={activePage}
-        redoStrokes={redos[activePage.imageId] ?? EMPTY_REDO}
+        historyKey={documentDraft.key}
         disabled={disabled}
         onWritingChange={setWriting}
         writing={writing}
-        onPageChange={(page, redo) => {
+        onPageChange={(page) => {
           const current = latest.current;
           if (!current) return;
-          setRedos((before) => ({ ...before, [page.imageId]: redo }));
           save({
             ...current,
             pages: current.pages.map((before) => (before.imageId === page.imageId ? page : before)),

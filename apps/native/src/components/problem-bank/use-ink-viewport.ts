@@ -21,18 +21,24 @@ import {
 export function useInkViewport({
   disabled,
   penIsDrawing,
-  anchorQuestion = false,
+  top = 0,
+  bottom = 0,
+  onTwoFingerTap,
 }: {
-  anchorQuestion?: boolean;
+  /** Room kept for the floating toolbar. */
+  top?: number;
+  bottom?: number;
+  onTwoFingerTap?: () => void;
   disabled: boolean;
   penIsDrawing: () => boolean;
 }) {
   const areaRef = useRef<HTMLDivElement>(null);
-  const sizeRef = useRef<InkViewportSize>({ width: 1, height: 1 });
+  const sizeRef = useRef<InkViewportSize>({ width: 0, height: 0 });
   const viewRef = useRef<InkView>({ zoom: 1, x: 8, y: 8 });
   const [view, setView] = useState<InkView>({ zoom: 1, x: 8, y: 8 });
   const [paperWidth, setPaperWidth] = useState(1);
   const pointers = useRef(new Map<number, InkViewPoint>());
+  const tap = useRef<{ time: number; moved: number; fingers: number } | null>(null);
   const update = (next: InkView) => {
     viewRef.current = next;
     setView(next);
@@ -40,21 +46,18 @@ export function useInkViewport({
   useLayoutEffect(() => {
     const area = areaRef.current;
     if (!area) return;
-    let initialized = false;
     const resize = () => {
       const previous = sizeRef.current;
-      const next = { width: area.clientWidth, height: area.clientHeight };
+      const next = { width: area.clientWidth, height: area.clientHeight, top, bottom };
       if (!next.width || !next.height) return;
       sizeRef.current = next;
       setPaperWidth(inkPaperSize(next, 1).width);
-      // Keep the prompt visible at the top when moving from split view to full screen.
-      const atTop =
-        anchorQuestion &&
-        viewRef.current.zoom === 1 &&
-        viewRef.current.y === resetInkView(previous).y;
+      // Keep the first line in place when the pane or the toolbar changes size.
+      const atTop = viewRef.current.zoom === 1 && viewRef.current.y === resetInkView(previous).y;
       const nextView =
-        initialized && !atTop ? resizeInkView(viewRef.current, previous, next) : resetInkView(next);
-      initialized = true;
+        previous.width && !atTop
+          ? resizeInkView(viewRef.current, previous, next)
+          : resetInkView(next);
       viewRef.current = nextView;
       setView(nextView);
     };
@@ -62,7 +65,7 @@ export function useInkViewport({
     const observer = new ResizeObserver(resize);
     observer.observe(area);
     return () => observer.disconnect();
-  }, [anchorQuestion]);
+  }, [top, bottom]);
   useEffect(() => {
     const area = areaRef.current;
     if (!area) return;
@@ -102,12 +105,24 @@ export function useInkViewport({
     event.preventDefault();
     event.stopPropagation();
   };
+  // The selection frame moves writing with a finger; everywhere else a finger moves the page.
+  const isGrab = (event: ReactPointerEvent<HTMLDivElement>) =>
+    !!(event.target as Element | null)?.closest?.('[data-ink-grab]');
   const finish = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (pointers.current.delete(event.pointerId)) consume(event);
+    if (!pointers.current.delete(event.pointerId)) return;
+    consume(event);
+    if (event.type !== 'pointerup') tap.current = null;
+    if (pointers.current.size || !tap.current) return;
+    const { time, moved, fingers } = tap.current;
+    tap.current = null;
+    if (!disabled && fingers === 2 && moved < 12 && event.timeStamp - time < 280)
+      onTwoFingerTap?.();
   };
   return {
     areaRef,
     zoom: view.zoom,
+    view,
+    paperWidth,
     paperStyle: {
       width: paperWidth,
       transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
@@ -161,20 +176,28 @@ export function useInkViewport({
         if (event.pointerType === 'pen') {
           // A pen takes priority over any fingers already resting on the paper.
           pointers.current.clear();
+          tap.current = null;
           return;
         }
-        if (event.pointerType !== 'touch') return;
+        if (event.pointerType !== 'touch' || isGrab(event)) return;
         consume(event);
         if (disabled || penIsDrawing()) return;
         pointers.current.set(event.pointerId, point(event));
+        if (pointers.current.size === 1)
+          tap.current = { time: event.timeStamp, moved: 0, fingers: 1 };
+        else if (tap.current)
+          tap.current.fingers = Math.max(tap.current.fingers, pointers.current.size);
         event.currentTarget.setPointerCapture(event.pointerId);
       },
       onPointerMoveCapture: (event: ReactPointerEvent<HTMLDivElement>) => {
-        if (event.pointerType !== 'touch') return;
+        if (event.pointerType !== 'touch' || isGrab(event)) return;
         consume(event);
-        if (disabled || penIsDrawing() || !pointers.current.has(event.pointerId)) return;
+        const previous = pointers.current.get(event.pointerId);
+        if (disabled || penIsDrawing() || !previous) return;
         const before = [...pointers.current.values()];
-        pointers.current.set(event.pointerId, point(event));
+        const next = point(event);
+        pointers.current.set(event.pointerId, next);
+        if (tap.current) tap.current.moved += Math.hypot(next.x - previous.x, next.y - previous.y);
         update(
           moveInkGesture(viewRef.current, before, [...pointers.current.values()], sizeRef.current),
         );

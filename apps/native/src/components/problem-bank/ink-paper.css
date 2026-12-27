@@ -1,0 +1,136 @@
+/* Rules are a share of the page, so writing stays on its line at every pane size. */
+.ink-paper,
+.ink-paper-sheet {
+  --ink-rule-color: #e3e9f2;
+  --ink-rows: calc(100% / 34);
+  --ink-columns: calc(100% / 28.333);
+  background-color: white;
+}
+.ink-paper,
+:is(.ink-paper, .ink-paper-sheet)[data-paper='lined'] {
+  background-image: linear-gradient(var(--ink-rule-color) 1px, transparent 1px);
+  background-size: 100% var(--ink-rows);
+}
+:is(.ink-paper, .ink-paper-sheet)[data-paper='grid'] {
+  background-image:
+    linear-gradient(var(--ink-rule-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ink-rule-color) 1px, transparent 1px);
+  background-size: var(--ink-columns) var(--ink-rows);
+}
+:is(.ink-paper, .ink-paper-sheet)[data-paper='dots'] {
+  background-image: radial-gradient(#c3cedd 1px, transparent 1.3px);
+  background-size: var(--ink-columns) var(--ink-rows);
+}
+:is(.ink-paper, .ink-paper-sheet)[data-paper='blank'] {
+  background-image: none;
+}
+
+.ink-page-menu {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: min(348px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  border: 1px solid rgb(255 255 255 / 80%);
+  border-radius: var(--radius-lg, 24px);
+  color: #243651;
+  background: rgb(250 252 255 / 88%);
+  backdrop-filter: saturate(140%) blur(var(--glass-blur-md, 24px));
+  -webkit-backdrop-filter: saturate(140%) blur(var(--glass-blur-md, 24px));
+  box-shadow:
+    inset 0 1px 1px #fff,
+    0 18px 48px rgb(35 48 70 / 22%),
+    0 2px 6px rgb(35 48 70 / 10%);
+  outline: none;
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ink-page-menu > strong {
+  display: block;
+  margin-bottom: 10px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ink-page-menu > small {
+  display: block;
+  margin-top: 8px;
+  text-align: center;
+  color: #64748b;
+}
+.ink-page-menu button {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.ink-page-menu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ink-page-menu button:focus-visible {
+  outline: 2px solid #3478ca;
+  outline-offset: 2px;
+}
+.ink-page-places {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 3px;
+  border-radius: 13px;
+  background: rgb(30 50 80 / 7%);
+}
+.ink-page-places button {
+  height: 34px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.ink-page-places button[aria-pressed='true'] {
+  background: white;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgb(35 48 70 / 14%);
+}
+.ink-page-papers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.ink-page-papers button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+}
+.ink-paper-sheet {
+  --ink-rule-color: #cfd9e6;
+  --ink-rows: 9px;
+  --ink-columns: 9px;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 5 / 6;
+  border: 1px solid #d9e1ec;
+  border-radius: 7px;
+  background-position: 0 -1px;
+}
+.ink-page-papers button:hover .ink-paper-sheet {
+  border-color: #9bbbe8;
+}
+.ink-page-papers button[aria-current] .ink-paper-sheet {
+  border-color: #3478ca;
+  box-shadow: 0 0 0 1px #3478ca;
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .ink-page-menu {
+    background: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

@@ -200,7 +200,7 @@ export async function saveWorkspaceFile(
     const old = await files.get([scope, id]);
     // Sync can install another device's file while Word is exporting.
     if (expectedFileTime !== undefined && old?.savedAt !== expectedFileTime)
-      throw new WorkspaceError('文档已在其他位置更新，请另存为副本。');
+      throw new WorkspaceVersionError('文档已在其他位置更新，请另存为副本。');
     if (edit && (!old?.draft || old.savedAt !== edit.expected))
       throw new WorkspaceError('稿件已变化，请重新打开后再编辑。');
     const activities = edit ? edit.activities : old?.activities;
@@ -298,6 +298,7 @@ export function watchDirectory(scope: string, includeDrafts = false) {
 }
 
 export class WorkspaceError extends Error {}
+export class WorkspaceVersionError extends WorkspaceError {}
 
 async function checkFolder(scope: string, folder: CourseFolder | null) {
   if (!isNoteFolder(folder)) throw new WorkspaceError('个人文档和文件夹只能保存在「笔记」中。');

@@ -85,6 +85,17 @@
 | 保存、删除和发布 | `write.ts`、`handout-directory.ts` | 写入核对版本，过期请求返回 409。删除标记保留供离线同步使用。普通保存不能改变发布范围。 |
 | 批注与 Word 正文 | `ink-access.ts`、`ink.ts`、`word-body.ts` | 新订阅和写入复核文档版本、归属和受众。实时预览使用已建立的个人会话。正文检查点与笔迹分开保存。 |
 
+### 个人手写笔记
+
+同一账号在两台设备上打开同一门课里已同步的手写笔记后，开始书写即可让对端只读观看。
+`InkEditor.tsx` 和 `InkWatch.tsx` 分开维护本机草稿与实时画面。切回本机可继续编辑。
+工作区版本更新时，未修改的笔记自动重载。有本机修改时，保存会提示另存副本。
+仅存本机的文件、只读测试服预览、作答纸和 Word 讲义都不会加入此会话。
+
+`inkLive` 通过工作区 API 验证个人身份和课程权限。设备可通过 WebRTC 直连，
+连接期间也能用 `lib/server/ink-live.ts` 中转。中转消息仅保存在进程内，重启后需重新连接。
+多实例部署时，同一账号、课程和笔记的连接需路由到同一实例。持久化仍走原有工作区保存和同步流程。
+
 ## 样式入口和覆盖顺序
 
 下表路径相对 `apps/native/src`。两个入口只组织 `@import`。新增规则时先找到对应模块，
@@ -165,6 +176,7 @@ node --experimental-strip-types --test \
   scripts/maintenance/verify-course-tools-parity.test.mjs \
   scripts/maintenance/verify-native-chat-desk.test.mjs \
   scripts/maintenance/verify-cross-device-sync.test.mjs
+node --experimental-strip-types --test scripts/maintenance/verify-handwriting.test.mjs scripts/maintenance/verify-ink-*.test.mjs
 node --experimental-strip-types --test scripts/maintenance/verify-native-word-*.test.mjs \
   scripts/maintenance/verify-word-ink-colors.test.mjs scripts/maintenance/verify-word-python.test.mjs
 node --experimental-strip-types --test \

@@ -7,11 +7,13 @@ const { clampInkToolbar, dockInkToolbar, nearestInkToolbarCorner } = await jiti.
 );
 const area = { width: 1000, height: 600 };
 const toolbar = { width: 500, height: 60 };
-test('all four docks keep the complete toolbar inside the canvas', () => {
+test('all six docks keep the complete toolbar inside the canvas', () => {
   const expected = {
     'top-left': { x: 10, y: 10 },
+    'top-center': { x: 250, y: 10 },
     'top-right': { x: 490, y: 10 },
     'bottom-left': { x: 10, y: 530 },
+    'bottom-center': { x: 250, y: 530 },
     'bottom-right': { x: 490, y: 530 },
   };
   for (const [corner, point] of Object.entries(expected)) {
@@ -52,7 +54,7 @@ test('docked toolbar has no stale measured position through collapse, expansion 
   const { default: ts } = await import('typescript');
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   const saved = new Map([
-    ['syntara.handwriting-toolbar-corner.v1', 'bottom-right'],
+    ['syntara.handwriting-toolbar-corner.v2', 'bottom-right'],
     ['syntara.handwriting-toolbar-collapsed.v1', 'true'],
   ]);
   Object.defineProperty(globalThis, 'localStorage', {
@@ -139,6 +141,17 @@ test('docked toolbar has no stale measured position through collapse, expansion 
     render();
     assert.equal(hook.corner, 'top-left');
     assert.equal(hook.style, undefined);
+    const arrow = (key) => {
+      hook.handleProps.onKeyDown({ key, preventDefault() {}, stopPropagation() {} });
+      render();
+    };
+    arrow('ArrowRight');
+    assert.equal(hook.corner, 'top-center');
+    arrow('ArrowDown');
+    assert.equal(hook.corner, 'bottom-center');
+    assert.equal(saved.get('syntara.handwriting-toolbar-corner.v2'), 'bottom-center');
+    arrow('ArrowRight');
+    assert.equal(hook.corner, 'bottom-right');
   } finally {
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
     else delete globalThis.localStorage;

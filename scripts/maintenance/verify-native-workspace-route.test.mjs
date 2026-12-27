@@ -161,6 +161,30 @@ test('Word grading, ink previews and streaming preserve the authenticated user a
   assert.equal(await route.POST(req), stream);
 });
 
+test('live notebooks forward the authenticated account and disconnect signal to the relay', async () => {
+  const db = {};
+  const { route, post } = fixture({
+    db,
+    services: {
+      '@/lib/server/ink-live': {
+        inkLive: async (store, user, command, signal) => {
+          assert.equal(store, db);
+          assert.equal(user, 'alice');
+          assert.deepEqual(command, body);
+          assert.equal(signal, request.signal);
+          return { events: [] };
+        },
+      },
+    },
+  });
+  const body = { action: 'inkLive', op: 'poll', note: 'id' };
+  const request = post(body);
+  const response = await route.POST(request);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('cache-control'), /no-store/);
+  assert.deepEqual((await response.json()).data, { events: [] });
+});
+
 test('failed authorization precedes loading any renderer or generation service', async () => {
   const deny = async () => {
     throw new workspace.WorkspaceApiError(403, 'denied');

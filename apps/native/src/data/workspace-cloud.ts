@@ -16,6 +16,7 @@ import { resolveNativePlatformToken } from './platform-auth-token';
 import { unwrapPlatformEnvelope } from './platform-api-client';
 import {
   planChange,
+  MAX_CLOUD_FILE_BYTES,
   signature,
   type Ref,
   type Details,
@@ -403,7 +404,7 @@ async function reconcile(scope: string, entry: SyncEntry, cloud: Cloud, canManag
       if (plan === 'create' && bucket === 'handout' && !body.metadata.draft)
         body.destination = body.metadata.teacherHandout ? 'teacher' : 'student';
       const bytes = await localBytes(scope, entry);
-      if (bytes.byteLength > 25 * 1024 * 1024) throw Error('超出云端文件大小上限');
+      if (bytes.byteLength > MAX_CLOUD_FILE_BYTES) throw Error('超出云端文件大小上限');
       body.dataBase64 = base64(bytes);
     }
     const { item } = await cloud.write(body);

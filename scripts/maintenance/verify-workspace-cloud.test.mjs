@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  canShareInk,
   planChange,
   signature,
   syncLabel,
@@ -10,6 +11,18 @@ const ref = { bucket: 'file', id: 'paper' };
 const local = { savedAt: 1, name: 'original' };
 const stamp = { ...ref, scope: '["student","course"]', revision: 1, local: signature(local) };
 const remote = { ...ref, revision: 1, deleted: false };
+test('only previously synced personal notebooks can stream live ink', () => {
+  const note = { ...local, kind: 'ink', byteLength: 64 };
+  assert.equal(canShareInk(note, stamp), true);
+  assert.equal(canShareInk({ ...note, savedAt: 2 }, stamp), true);
+  assert.equal(canShareInk(note), false);
+  assert.equal(canShareInk(note, { ...stamp, local: null }), false);
+  assert.equal(canShareInk(note, { ...stamp, bucket: 'handout' }), false);
+  assert.equal(canShareInk({ ...note, accessRevoked: true }, stamp), false);
+  assert.equal(canShareInk({ ...note, byteLength: 25 * 1024 * 1024 + 1 }, stamp), false);
+  assert.equal(canShareInk({ ...note, kind: 'doc' }, stamp), false);
+});
+
 test('fresh device or missing listing cannot cause remote deletion', () => {
   assert.equal(planChange({ ...ref, remote }, false), 'pull');
   assert.equal(planChange({ ...ref, stamp }, false), 'retry');
