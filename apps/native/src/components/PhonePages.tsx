@@ -188,6 +188,7 @@ export function PhonePage({
   overlay = false,
   wide = false,
   largeTitle = false,
+  inert,
   onBack,
   children,
 }: {
@@ -199,6 +200,7 @@ export function PhonePage({
   wide?: boolean;
   /** 页面自己在返回键旁画大标题（.phone-large-head），顶栏透明，滚动后才收成玻璃条。 */
   largeTitle?: boolean;
+  inert?: boolean;
   onBack: () => void;
   children: ReactNode;
 }) {
@@ -252,6 +254,7 @@ export function PhonePage({
   return (
     <section
       ref={pageRef}
+      inert={inert}
       className={`phone-page${overlay ? ' phone-page-overlay' : ''}${wide ? ' phone-page-wide' : ''}${largeTitle ? ' phone-page-large' : ''}${largeTitle && scrolled ? ' is-scrolled' : ''}`}
       aria-label={title}
       onTouchStart={handleTouchStart}

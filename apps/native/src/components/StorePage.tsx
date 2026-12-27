@@ -4,11 +4,21 @@ import {
   type ReactNode,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
-import { BadgeCheck, ChevronRight, Search, Star, X } from 'lucide-react';
-import { storeCourseCode } from '../../../../lib/course-space/course-display-name';
+import {
+  ArrowRight,
+  BadgeCheck,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Search,
+  Sparkle,
+  X,
+} from 'lucide-react';
 import { bundledMarbleAvatar, resolveNativeCourseAvatar } from '../assets';
 import {
   getNativeStoreCourse,
@@ -33,10 +43,21 @@ import {
   getMockStoreCourse,
   joinMockStoreCourse,
 } from '../data/mock-store';
+import {
+  selectStoreCourses,
+  storeCampuses,
+  storeTerm,
+  storeTitle,
+  type StoreSort,
+} from '../lib/store-catalog';
+import { useBackDismiss } from '../lib/use-back-dismiss';
+import alpineLake from '../assets/store/alpine-lake.webp?url';
+import coastalLighthouse from '../assets/store/coastal-lighthouse.webp?url';
+import hilltopTemple from '../assets/store/hilltop-temple.webp?url';
 import './store-page.css';
 
 /**
- * App 商城，参照 App Store：大标题、精选大卡、热门排行、按学科的横向货架、课程详情页。
+ * App 商城，参照 App Store：精选轮播、热门排行、按学科及校区筛选的课程卡片、课程详情页。
  * 课程都是机构做好的，点「获取」只是加入（引用，不复制），之后变成「打开」。
  * 和网页 /store/courses 同一份数据。
  */
@@ -66,29 +87,6 @@ function marbleFor(course: Pick<NativeStoreCourse, 'id' | 'courseCode' | 'avatar
   );
 }
 
-/** 商城课程名都带学校前缀，如 "UTM-CSC 108"。 */
-function codeOf(course: NativeStoreCourse): string | null {
-  return storeCourseCode({ ...course, organizationName: course.organization?.name });
-}
-
-function titleOf(course: NativeStoreCourse): string {
-  return codeOf(course) || course.name;
-}
-
-function subtitleOf(course: NativeStoreCourse): string {
-  return codeOf(course) ? course.name : (course.organization?.name ?? '');
-}
-
-/** 精选 / 热门的排序：评分、学习人数、内容量。 */
-function popularity(course: NativeStoreCourse): number {
-  return (
-    course.averageRating * Math.min(course.reviewCount, 20) * 2 +
-    course.learnerCount * 3 +
-    course.notebookCount +
-    course.problemCount * 0.05
-  );
-}
-
 function compactCount(value: number): string {
   if (value >= 10000) return `${(value / 10000).toFixed(value >= 100000 ? 0 : 1)}万`;
   return String(value);
@@ -98,15 +96,16 @@ function compactCount(value: number): string {
 function flyMarble(from: HTMLElement | null, src: string) {
   if (!from || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const rect = from.getBoundingClientRect();
+  const size = Math.min(rect.width, rect.height);
   const marble = document.createElement('img');
   marble.src = src;
   marble.alt = '';
   marble.className = 'st-flying-marble';
   Object.assign(marble.style, {
-    left: `${rect.left}px`,
+    left: `${rect.left + (rect.width - size) / 2}px`,
     top: `${rect.top}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
+    width: `${size}px`,
+    height: `${size}px`,
   });
   document.body.appendChild(marble);
   const dx = 36 - (rect.left + rect.width / 2);
@@ -130,7 +129,7 @@ function GetButton({
 }: {
   course: NativeStoreCourse;
   state: JoinState;
-  size?: 'sm' | 'lg';
+  size?: 'sm' | 'lg' | 'hero';
   onGet: (course: NativeStoreCourse, event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const joining = state === 'joining';
@@ -142,11 +141,14 @@ function GetButton({
       : course.admission?.mode === 'approval'
         ? '申请加入'
         : '获取';
+  const hero =
+    size === 'hero' && !pending && (course.joined || course.admission?.mode !== 'approval');
   return (
     <button
       type="button"
       className={`st-get st-get-${size}${course.joined ? ' is-open' : ''}${joining ? ' is-busy' : ''}`}
-      aria-label={`${label}${course.name}`}
+      aria-label={`${label}${hero ? '课程' : ''}${course.name}`}
+      aria-busy={joining}
       data-onboarding={
         course.id === PLATFORM_TUTORIAL_COURSE_ID
           ? course.joined
@@ -160,170 +162,193 @@ function GetButton({
         onGet(course, event);
       }}
     >
-      {joining ? <span className="st-get-ring" aria-hidden /> : label}
+      {joining ? (
+        <span className="st-get-ring" aria-hidden />
+      ) : hero ? (
+        <>
+          {label}课程
+          <ArrowRight size={20} aria-hidden />
+        </>
+      ) : (
+        label
+      )}
     </button>
   );
 }
 
-function Rating({ value, count }: { value: number; count?: number }) {
-  if (!value) return null;
+type CardProps = {
+  course: NativeStoreCourse;
+  state: JoinState;
+  onOpen: (course: NativeStoreCourse, button: HTMLButtonElement) => void;
+  onGet: (course: NativeStoreCourse, event: MouseEvent<HTMLButtonElement>) => void;
+};
+
+function courseStats(course: NativeStoreCourse, withTerm = false) {
   return (
-    <span className="st-rating" aria-label={`评分 ${value}`}>
-      <Star size={11} strokeWidth={0} fill="currentColor" aria-hidden />
-      {value.toFixed(1)}
-      {count ? <small>({compactCount(count)})</small> : null}
-    </span>
+    [
+      withTerm && storeTerm(course),
+      course.notebookCount && `${course.notebookCount} 章`,
+      course.problemCount && `${course.problemCount} 题`,
+    ]
+      .filter(Boolean)
+      .join(' · ') || storeCourseCategory(course).label
   );
 }
 
-/** 精选大卡：整张卡是课程的颜色，一颗大弹珠浮在右下。 */
-function FeatureCard({
-  course,
-  state,
-  onOpen,
-  onGet,
-}: {
-  course: NativeStoreCourse;
-  state: JoinState;
-  onOpen: (course: NativeStoreCourse) => void;
-  onGet: (course: NativeStoreCourse, event: MouseEvent<HTMLButtonElement>) => void;
-}) {
-  const scene = bundledMarbleAvatar(course.avatarUrl)?.sceneUrl;
-  return (
-    <article
-      className={`st-feature${scene ? ' has-scene' : ''}`}
-      style={{
-        ...tintFor(course),
-        ...(scene ? ({ '--st-scene': `url("${scene}")` } as CSSProperties) : {}),
-      }}
-      role="button"
-      tabIndex={0}
-      onClick={() => onOpen(course)}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-          event.preventDefault();
-          onOpen(course);
-        }
-      }}
-    >
-      <div className="st-feature-copy">
-        <small>{course.organization?.name ?? '精选'}</small>
-        <h3>{titleOf(course)}</h3>
-        {course.description || course.courseCode ? (
-          <p>{course.description || course.name}</p>
-        ) : null}
-      </div>
-      {scene ? null : (
-        <img className="st-feature-marble" src={marbleFor(course)} alt="" aria-hidden />
-      )}
-      <div className="st-feature-bar">
-        <img src={marbleFor(course)} alt="" aria-hidden data-fly />
-        <span>
-          <strong>{course.name}</strong>
-          <small>
-            {course.notebookCount} 章{course.problemCount ? ` · ${course.problemCount} 题` : ''}
-          </small>
-        </span>
-        <GetButton course={course} state={state} onGet={onGet} />
-      </div>
-    </article>
-  );
+// 商城有独立封面的头像主题，其他课程沿用资料页的场景图。
+const covers: Record<string, string> = {
+  SSR01: alpineLake,
+  R21: coastalLighthouse,
+  SSR04: hilltopTemple,
+};
+
+function sceneFor(course: NativeStoreCourse) {
+  const avatar = bundledMarbleAvatar(course.avatarUrl) ?? bundledMarbleAvatar(marbleFor(course));
+  return avatar && (covers[avatar.id] ?? avatar.sceneUrl);
 }
 
-/** App Store 式的一行：弹珠图标、名字、副标题、获取。 */
-function CourseRow({
-  course,
-  rank,
-  state,
-  onOpen,
-  onGet,
-}: {
-  course: NativeStoreCourse;
-  rank?: number;
-  state: JoinState;
-  onOpen: (course: NativeStoreCourse) => void;
-  onGet: (course: NativeStoreCourse, event: MouseEvent<HTMLButtonElement>) => void;
-}) {
+function FeatureCard({ course, state, onOpen, onGet }: CardProps) {
+  const title = storeTitle(course).replace(/^([a-z]+)-(?=[a-z]+\s*\d)/i, '$1 · ');
   return (
-    <div
-      className="st-row"
-      role="button"
-      tabIndex={0}
-      onClick={() => onOpen(course)}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-          event.preventDefault();
-          onOpen(course);
-        }
-      }}
-    >
-      <img className="st-row-marble" src={marbleFor(course)} alt="" aria-hidden data-fly />
-      {rank ? <b className="st-row-rank">{rank}</b> : null}
-      <span className="st-row-copy">
-        <strong>{titleOf(course)}</strong>
-        <small>{subtitleOf(course)}</small>
-        <Rating value={course.averageRating} count={course.reviewCount} />
+    <div className="st-feature" style={tintFor(course)}>
+      <img className="st-cover" src={sceneFor(course)} alt="" fetchPriority="high" />
+      <span className="st-kicker">
+        <Sparkle size={22} fill="currentColor" aria-hidden />
+        本周精选
       </span>
-      <GetButton course={course} state={state} onGet={onGet} />
+      <h2>
+        <button
+          type="button"
+          className="st-more"
+          onClick={(event) => onOpen(course, event.currentTarget)}
+        >
+          {title}
+        </button>
+      </h2>
+      <p>{courseStats(course, true)}</p>
+      <GetButton course={course} state={state} size="hero" onGet={onGet} />
     </div>
   );
 }
 
-/** 机构货架上的竖卡：彩色底上一颗弹珠。 */
-function CourseTile({
+function CourseCard({
   course,
+  rank,
+  showStats,
+  state,
   onOpen,
-}: {
-  course: NativeStoreCourse;
-  onOpen: (course: NativeStoreCourse) => void;
+  onGet,
+}: CardProps & {
+  rank?: number;
+  showStats?: boolean;
 }) {
+  const title = storeTitle(course);
   return (
-    <button type="button" className="st-tile" onClick={() => onOpen(course)}>
-      <span className="st-tile-art" style={tintFor(course)}>
-        <img src={marbleFor(course)} alt="" aria-hidden />
-        {course.joined ? <i className="st-tile-joined" aria-label="已获取" /> : null}
-      </span>
-      <strong>{titleOf(course)}</strong>
-      <small>{subtitleOf(course)}</small>
-    </button>
+    <article className={rank ? 'st-row' : 'st-tile'}>
+      {rank ? (
+        <span className="st-rank">{rank}</span>
+      ) : (
+        <div className="st-art" style={tintFor(course)}>
+          <img className="st-cover" loading="lazy" src={sceneFor(course)} alt="" />
+        </div>
+      )}
+      <img className="st-avatar" loading="lazy" src={marbleFor(course)} alt="" data-fly />
+      <div className="st-copy">
+        <button
+          type="button"
+          className="st-more"
+          title={title}
+          onClick={(event) => onOpen(course, event.currentTarget)}
+        >
+          {title}
+        </button>
+        <small>
+          {rank || showStats ? courseStats(course, showStats) : storeCourseCategory(course).label}
+        </small>
+      </div>
+      <GetButton course={course} state={state} onGet={onGet} />
+    </article>
   );
 }
 
-function Shelf({
-  title,
-  icon,
-  onSeeAll,
-  children,
-}: {
-  title: string;
-  icon?: ReactNode;
-  onSeeAll?: () => void;
-  children: ReactNode;
+function StoreHighlights({
+  featured,
+  ranked,
+  stateOf,
+  onOpen,
+  onGet,
+}: Pick<CardProps, 'onOpen' | 'onGet'> & {
+  featured: NativeStoreCourse[];
+  ranked: NativeStoreCourse[];
+  stateOf: (course: NativeStoreCourse) => JoinState;
 }) {
+  const [slide, setSlide] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const current = featured[slide % featured.length];
+  const move = (delta: number) => setSlide((i) => (i + delta + featured.length) % featured.length);
+  return (
+    <div className="st-highlights">
+      <section className="st-carousel" aria-label="精选课程" aria-roledescription="轮播">
+        <div aria-live="polite" aria-atomic="true">
+          <FeatureCard
+            key={current.id}
+            course={current}
+            state={stateOf(current)}
+            onOpen={onOpen}
+            onGet={onGet}
+          />
+        </div>
+        {featured.length > 1 && (
+          <div className="st-controls">
+            <button type="button" aria-label="上一门精选课程" onClick={() => move(-1)}>
+              <ChevronLeft aria-hidden />
+            </button>
+            <button type="button" aria-label="下一门精选课程" onClick={() => move(1)}>
+              <ChevronRight aria-hidden />
+            </button>
+          </div>
+        )}
+      </section>
+      <section className="st-popular">
+        <header>
+          <h2>热门课程{expanded && <small> · {ranked.length} 门</small>}</h2>
+          {ranked.length > 4 && (
+            <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              {expanded ? '收起' : '查看全部'}
+              {expanded ? (
+                <ChevronUp size={18} aria-hidden />
+              ) : (
+                <ChevronRight size={18} aria-hidden />
+              )}
+            </button>
+          )}
+        </header>
+        <div className="st-ranking">
+          {(expanded ? ranked : ranked.slice(0, 4)).map((course, i) => (
+            <CourseCard
+              key={course.id}
+              course={course}
+              rank={i + 1}
+              state={stateOf(course)}
+              onOpen={onOpen}
+              onGet={onGet}
+            />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Shelf({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="st-shelf">
       <header className="st-shelf-head">
-        <h2>
-          {icon}
-          {title}
-        </h2>
-        {onSeeAll ? (
-          <button type="button" onClick={onSeeAll} aria-label={`查看全部${title}`}>
-            全部
-            <ChevronRight size={16} aria-hidden />
-          </button>
-        ) : null}
+        <h2>{title}</h2>
       </header>
       {children}
     </section>
   );
-}
-
-function chunk<T>(items: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let index = 0; index < items.length; index += size)
-    out.push(items.slice(index, index + size));
-  return out;
 }
 
 /** 课程详情：大图标 + 获取，信息条，章节，简介，评价。 */
@@ -332,7 +357,9 @@ function StoreDetail({
   state,
   onBack,
   onGet,
+  joinError,
 }: {
+  joinError?: string;
   course: NativeStoreCourse;
   state: JoinState;
   onBack: () => void;
@@ -340,21 +367,28 @@ function StoreDetail({
 }) {
   const [detail, setDetail] = useState<NativeStoreCourseDetail | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useBackDismiss(true, onBack, 20);
 
   useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
     let cancelled = false;
     (mockStoreEnabled ? getMockStoreCourse(course.id) : getNativeStoreCourse(course.id))
       .then((next) => {
         if (!cancelled) setDetail(next);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setLoadFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [course.id]);
+  }, [course.id, attempt]);
 
   const merged = { ...(detail ?? course), joined: course.joined } as NativeStoreCourseDetail;
-  const scene = bundledMarbleAvatar(course.avatarUrl)?.sceneUrl;
+  const scene = sceneFor(course);
   const facts = [
     merged.averageRating
       ? {
@@ -384,7 +418,9 @@ function StoreDetail({
         <header className={`st-detail-head${scene ? ' has-scene' : ''}`}>
           <img className="st-detail-marble" src={marbleFor(course)} alt="" aria-hidden data-fly />
           <div className="st-detail-title">
-            <h1>{titleOf(course)}</h1>
+            <h1 ref={heading} tabIndex={-1}>
+              {storeTitle(course)}
+            </h1>
             {course.courseCode ? <p>{course.name}</p> : null}
             {course.organization ? (
               <span className="st-org">
@@ -395,6 +431,11 @@ function StoreDetail({
               </span>
             ) : null}
             <GetButton course={course} state={state} size="lg" onGet={onGet} />
+            {joinError && (
+              <p role="alert" className="phone-page-error">
+                {joinError}
+              </p>
+            )}
             {course.organization && !course.joined ? <CoursePrivacyNote /> : null}
             {course.admission?.mode === 'approval' && !course.joined ? (
               <p>
@@ -439,6 +480,19 @@ function StoreDetail({
               ))}
             </div>
           </Shelf>
+        ) : loadFailed ? (
+          <p className="phone-page-error" role="alert">
+            暂时无法加载课程详情。
+            <button
+              type="button"
+              onClick={() => {
+                setLoadFailed(false);
+                setAttempt((value) => value + 1);
+              }}
+            >
+              重试
+            </button>
+          </p>
         ) : !detail ? (
           <GlassSkeletonRows rows={1} height={120} />
         ) : null}
@@ -493,7 +547,12 @@ export function StorePage({
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
-  const [joining, setJoining] = useState<string | null>(null);
+  const [joining, setJoining] = useState<Set<string>>(() => new Set());
+  const [joinError, setJoinError] = useState<{ id: string; message: string } | null>(null);
+  const [campus, setCampus] = useState('');
+  const [sort, setSort] = useState<StoreSort>('popular');
+  const searchInput = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [applying, setApplying] = useState<NativeStoreCourse | null>(null);
@@ -519,55 +578,61 @@ export function StorePage({
   }, [reload]);
 
   const all = useMemo(() => courses ?? [], [courses]);
-  const ranked = useMemo(() => [...all].sort((a, b) => popularity(b) - popularity(a)), [all]);
+  const ranked = useMemo(
+    () => selectStoreCourses(all, { query: '', category: null, campus: '', sort: 'popular' }),
+    [all],
+  );
   const onboarding = useSyncExternalStore(onboardingStore.subscribe, onboardingStore.snapshot);
   const featured = onboardingFeaturedCourses(ranked, onboarding?.status === 'active');
-  const categories = useMemo(() => groupStoreCoursesByCategory(ranked), [ranked]);
+  const categories = useMemo(() => groupStoreCoursesByCategory(all), [all]);
+  const campuses = useMemo(() => storeCampuses(all), [all]);
+  const filtering = Boolean(query.trim() || campus || category);
+  const listed = useMemo(() => {
+    if (filtering || sort !== 'popular')
+      return selectStoreCourses(all, { query, category, campus, sort });
+    // 默认首排优先展示不同的封面主题，每个主题只取热度最高的一门。
+    const themes = new Set(['R13', ...Object.keys(covers)]);
+    const first: NativeStoreCourse[] = [];
+    const rest: NativeStoreCourse[] = [];
+    for (const course of ranked) {
+      const theme = bundledMarbleAvatar(course.avatarUrl)?.id;
+      if (theme && themes.delete(theme)) first.push(course);
+      else rest.push(course);
+    }
+    return [...first, ...rest];
+  }, [all, ranked, category, campus, filtering, query, sort]);
 
-  const terms = useMemo(() => query.trim().toLowerCase().split(/\s+/).filter(Boolean), [query]);
-  const listMode = terms.length > 0 || category !== null;
-  const listed = useMemo(
-    () =>
-      ranked.filter((course) => {
-        const subject = storeCourseCategory(course);
-        if (category && subject.id !== category) return false;
-        const haystack = [
-          course.name,
-          course.courseCode,
-          course.organization?.name,
-          course.university,
-          course.campus,
-          subject.label,
-          ...course.tags,
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        return terms.every((term) => haystack.includes(term));
-      }),
-    [ranked, category, terms],
-  );
+  useEffect(() => {
+    if (openId === null && opener.current) {
+      opener.current.focus({ preventScroll: true });
+      opener.current = null;
+    }
+  }, [openId]);
 
   const stateOf = (course: NativeStoreCourse): JoinState =>
-    joining === course.id ? 'joining' : 'idle';
-  const openCourse = (course: NativeStoreCourse) => setOpenId(course.id);
+    joining.has(course.id) ? 'joining' : 'idle';
+  const openCourse = (course: NativeStoreCourse, button: HTMLButtonElement) => {
+    opener.current = button;
+    setOpenId(course.id);
+  };
 
   const get = async (course: NativeStoreCourse, event: MouseEvent<HTMLButtonElement>) => {
     if (course.joined) {
       onOpenCourse(mockStoreEnabled ? await joinMockStoreCourse(course.id) : course.id);
       return;
     }
-    if (course.applicationStatus === 'pending') return;
+    if (joining.has(course.id) || course.applicationStatus === 'pending') return;
     if (course.admission?.mode === 'approval' && !mockStoreEnabled) {
       setApplying(course);
       return;
     }
+    const eventTarget = event.currentTarget;
     const marble =
-      event.currentTarget
-        .closest('.st-feature-bar, .st-row, .st-detail-head')
+      eventTarget
+        .closest('.st-tile, .st-row, .st-detail-head')
         ?.querySelector<HTMLElement>('[data-fly]') ?? null;
-    setJoining(course.id);
-    setError(null);
+    setJoining((ids) => new Set(ids).add(course.id));
+    setJoinError(null);
     try {
       const result = mockStoreEnabled
         ? { courseId: await joinMockStoreCourse(course.id), status: 'joined' }
@@ -582,52 +647,74 @@ export function StorePage({
       }
       const joinedId = result.courseId;
       if (course.id === PLATFORM_TUTORIAL_COURSE_ID) completeOnboardingStep('store');
-      flyMarble(marble, marbleFor(course));
+      flyMarble(marble ?? eventTarget, marbleFor(course));
       setCourses((current) =>
         (current ?? []).map((item) => (item.id === course.id ? { ...item, joined: true } : item)),
       );
       await onJoined(joinedId);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setJoinError({
+        id: course.id,
+        message: cause instanceof Error ? cause.message : String(cause),
+      });
     } finally {
-      setJoining(null);
+      setJoining((ids) => {
+        const next = new Set(ids);
+        next.delete(course.id);
+        return next;
+      });
     }
   };
 
   const openCourseData = openId ? all.find((course) => course.id === openId) : null;
-  const categoryName = categories.find((group) => group.id === category)?.label;
 
   return (
     <>
-      <PhonePage title={categoryName ?? '商城'} overlay largeTitle onBack={onBack}>
+      <PhonePage title="课程商城" overlay largeTitle onBack={onBack} inert={!!openCourseData}>
         <div className="st-page">
-          <header className="phone-large-head phone-large-head-aligned st-head">
-            <h1>{categoryName ?? '商城'}</h1>
-            <label className="phone-search st-search">
-              <Search size={17} />
+          <header className="st-head">
+            <h1>课程商城</h1>
+            <div className="st-search">
+              <Search size={20} aria-hidden />
               <input
+                ref={searchInput}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索课程"
+                placeholder="搜索课程、课号或学校"
                 aria-label="搜索商城课程"
                 type="search"
               />
-              {query || category ? (
+              {query && (
                 <button
                   type="button"
-                  aria-label="清除"
+                  aria-label="清除搜索"
                   onClick={() => {
                     setQuery('');
-                    setCategory(null);
+                    searchInput.current?.focus();
                   }}
                 >
-                  <X size={14} />
+                  <X size={16} aria-hidden />
                 </button>
-              ) : null}
-            </label>
+              )}
+            </div>
+            <div className="st-select st-campus">
+              <select
+                value={campus}
+                aria-label="校区"
+                onChange={(event) => setCampus(event.target.value)}
+              >
+                <option value="">全部校区</option>
+                {campuses.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown aria-hidden />
+            </div>
           </header>
 
-          {categories.length ? (
+          {categories.length > 0 && (
             <nav className="st-categories" aria-label="课程分类">
               <button
                 type="button"
@@ -644,92 +731,94 @@ export function StorePage({
                   onClick={() => setCategory(group.id)}
                 >
                   {group.label}
-                  <small>{group.courses.length}</small>
                 </button>
               ))}
             </nav>
-          ) : null}
+          )}
 
-          {error ? (
-            <p className="phone-page-error">
+          {joinError && !openCourseData && (
+            <div className="st-join-error" role="alert">
+              {joinError.message}
+              <button type="button" aria-label="关闭提示" onClick={() => setJoinError(null)}>
+                <X size={18} aria-hidden />
+              </button>
+            </div>
+          )}
+          {error && (
+            <p className="phone-page-error" role="alert">
               {error}{' '}
               <button type="button" onClick={() => setReload((value) => value + 1)}>
                 重试
               </button>
             </p>
-          ) : null}
-
-          {courses === null && !error ? (
-            <>
-              <GlassSkeletonRows rows={1} height={300} />
-              <GlassSkeletonRows rows={3} height={64} />
-            </>
-          ) : !all.length && courses !== null ? (
-            <PhoneEmpty title="商城里还没有课程" hint="机构上架课程后会出现在这里。" />
-          ) : listMode ? (
-            listed.length ? (
-              <div className="st-list">
-                {listed.map((course) => (
-                  <CourseRow
-                    key={course.id}
-                    course={course}
-                    state={stateOf(course)}
-                    onOpen={openCourse}
-                    onGet={get}
-                  />
-                ))}
-              </div>
-            ) : (
-              <PhoneEmpty title="没有匹配的课程" hint="换个关键词再试。" />
+          )}
+          {courses === null ? (
+            !error && (
+              <>
+                <GlassSkeletonRows rows={1} height={300} />
+                <GlassSkeletonRows rows={3} height={64} />
+              </>
             )
+          ) : !all.length ? (
+            <PhoneEmpty title="商城里还没有课程" hint="机构上架课程后会出现在这里。" />
           ) : (
             <>
-              <div className="st-features" role="list">
-                {featured.map((course) => (
-                  <FeatureCard
-                    key={course.id}
-                    course={course}
-                    state={stateOf(course)}
-                    onOpen={openCourse}
-                    onGet={get}
-                  />
-                ))}
-              </div>
-
-              {ranked.length > 3 ? (
-                <Shelf title="热门">
-                  <div className="st-columns">
-                    {chunk(ranked.slice(0, 12), 3).map((column, columnIndex) => (
-                      <div key={columnIndex} className="st-column">
-                        {column.map((course, index) => (
-                          <CourseRow
-                            key={course.id}
-                            course={course}
-                            rank={columnIndex * 3 + index + 1}
-                            state={stateOf(course)}
-                            onOpen={openCourse}
-                            onGet={get}
-                          />
-                        ))}
-                      </div>
-                    ))}
+              {!filtering && (
+                <StoreHighlights
+                  featured={featured}
+                  ranked={ranked}
+                  stateOf={stateOf}
+                  onOpen={openCourse}
+                  onGet={get}
+                />
+              )}
+              <section className="st-explore">
+                <header>
+                  <h2>{query.trim() ? '搜索结果' : '探索课程'}</h2>
+                  {filtering && <span role="status">{listed.length} 门</span>}
+                  <div className="st-select st-sort">
+                    <select
+                      value={sort}
+                      aria-label="课程排序"
+                      onChange={(event) => setSort(event.target.value as StoreSort)}
+                    >
+                      <option value="popular">默认排序</option>
+                      <option value="recent">最近更新</option>
+                      <option value="problems">题目最多</option>
+                      <option value="learners">学习人数</option>
+                    </select>
+                    <ChevronDown aria-hidden />
                   </div>
-                </Shelf>
-              ) : null}
-
-              {categories.map((group) => (
-                <Shelf
-                  key={group.id}
-                  title={group.label}
-                  onSeeAll={group.courses.length > 2 ? () => setCategory(group.id) : undefined}
-                >
+                </header>
+                {listed.length ? (
                   <div className="st-tiles">
-                    {group.courses.map((course) => (
-                      <CourseTile key={course.id} course={course} onOpen={openCourse} />
+                    {listed.map((course) => (
+                      <CourseCard
+                        key={course.id}
+                        course={course}
+                        showStats={filtering}
+                        state={stateOf(course)}
+                        onOpen={openCourse}
+                        onGet={get}
+                      />
                     ))}
                   </div>
-                </Shelf>
-              ))}
+                ) : (
+                  <div className="st-no-results">
+                    <PhoneEmpty title="没有匹配的课程" hint="换个关键词或调整筛选条件。" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCategory(null);
+                        setCampus('');
+                        setQuery('');
+                      }}
+                    >
+                      清除筛选
+                    </button>
+                  </div>
+                )}
+              </section>
             </>
           )}
         </div>
@@ -738,6 +827,7 @@ export function StorePage({
       {openCourseData ? (
         <StoreDetail
           course={openCourseData}
+          joinError={joinError?.id === openCourseData.id ? joinError.message : undefined}
           state={stateOf(openCourseData)}
           onBack={() => setOpenId(null)}
           onGet={get}
