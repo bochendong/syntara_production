@@ -7,7 +7,7 @@
   margin-bottom: 6px;
 }
 
-.practice-ribbon :where(.wr-tabs, .wr-commands, .word-actions) button:not(.pac-chip, .pg-points) {
+.practice-ribbon :where(.wr-header, .wr-commands) button:not(.pac-chip, .pg-points) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -21,6 +21,34 @@
 .practice-ribbon button:disabled {
   cursor: default;
   opacity: 0.38;
+}
+
+.practice-ribbon > .wr-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 6px;
+}
+
+.practice-ribbon .pr-start,
+.practice-ribbon .pr-navigation {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.practice-ribbon .pr-start .pr-bank,
+.practice-ribbon .pr-navigation button {
+  flex: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--word-blue);
+  gap: 3px;
+}
+
+.practice-ribbon .pr-bank:focus-visible,
+.practice-ribbon .pr-navigation button:focus-visible {
+  outline: 2px solid var(--word-blue);
+  outline-offset: -2px;
 }
 
 .practice-ribbon .wr-strip[data-tab] {
@@ -78,7 +106,7 @@
 
 .practice-ribbon .word-actions {
   min-width: 0;
-  max-width: 60%;
+  justify-content: flex-end;
 }
 .practice-ribbon .word-actions > button {
   flex: none;
@@ -97,15 +125,17 @@
   max-width: 200px;
 }
 .pr-position {
-  margin-inline: 4px;
+  min-width: 7ch;
+  text-align: center;
+  font-weight: 600;
+  color: #273549;
 }
 
 .practice-ribbon .pr-sheet {
   min-width: 0;
   flex: 1;
-  margin-inline: 8px;
+  margin-right: 8px;
   padding-inline: 6px;
-  border-left: var(--wr-divider);
 }
 .pr-sheet-grid {
   display: grid;
@@ -143,8 +173,25 @@
 .practice-ribbon .pg-points-label {
   display: none;
 }
+@container practice (max-width: 900px) {
+  .practice-ribbon .wr-tabs button {
+    min-width: 34px;
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .practice-ribbon .wr-tabs button[aria-pressed='true']::after {
+    inset-inline: 4px;
+  }
+}
+@container practice (max-width: 780px) {
+  .practice-ribbon .pr-bank span,
+  .practice-ribbon .pr-navigation button span {
+    display: none;
+  }
+}
 @container practice (max-width: 640px) {
   .practice-ribbon .pr-title,
+  .practice-ribbon .pg-points-main,
   .practice-ribbon .pr-passed {
     display: none;
   }
@@ -161,21 +208,24 @@
     min-width: 43px;
   }
   .practice-ribbon .word-actions {
-    max-width: unset;
     gap: 2px;
   }
-  .practice-ribbon .wr-tabs button {
-    min-width: 34px;
-    font-size: 12px;
-    padding-inline: 4px;
+}
+@container practice (max-width: 600px) {
+  .practice-ribbon > .wr-header {
+    grid-template-columns: auto minmax(0, 1fr);
   }
-  .practice-ribbon .wr-tabs button[aria-pressed='true']::after {
-    inset-inline: 4px;
+  .practice-ribbon .pr-start {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .practice-ribbon .pr-navigation button {
+    height: 34px;
+    min-width: 34px;
   }
 }
 @container practice (max-width: 435px) {
   .practice-ribbon .wr-strip[data-tab='作答'] .pr-languages,
-  .practice-ribbon .pg-points-main,
   .practice-ribbon .word-actions .pp-submit svg {
     display: none;
   }

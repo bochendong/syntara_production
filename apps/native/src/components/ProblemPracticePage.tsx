@@ -197,6 +197,8 @@ import './course-pages.css';
 import { activeResponse, paperEdition, formatEdition } from './problem-bank/ut/edition';
 import { PaperDownload, PaperTools, PracticePanes } from './problem-bank/ut/PaperTools';
 import './problem-bank/ut/paper.css';
+import { ExamWordSheet } from './problem-bank/ExamWordSheet';
+import { useExamWord, useAfterWordSave, wordCanShowPrompt } from './problem-bank/use-exam-word';
 import { PracticeRibbon } from './problem-bank/PracticeRibbon';
 import { GlassSpinner } from './GlassLoadMore';
 import {
@@ -206,6 +208,7 @@ import {
 import {
   MultipartPractice,
   PartSubmitButton,
+  PartMarble,
   type PartCodeRun,
 } from './problem-bank/multipart-practice';
 import { LearningEmptyState } from './LearningEmptyState';
@@ -429,14 +432,15 @@ export function ProblemPracticePage({
   const [currentId, selectId] = useState(
     orderedIds.includes(launch.initialProblemId) ? launch.initialProblemId : orderedIds[0],
   );
-  const setCurrentId = useCallback(
+  const showProblem = useCallback(
     (id: string) => {
       const problem = problemMap.get(id);
-      if (!problem) return;
+      if (!problem || currentId === id) return;
+      setLoading(true);
       selectId(id);
       onProblemChange?.(problem);
     },
-    [problemMap, onProblemChange],
+    [currentId, problemMap, onProblemChange],
   );
   const [document, setDocument] = useState<LocalProblemDocument | null>(null);
   const [historyCursor, setHistoryCursor] = useState<string | null>(null);
@@ -534,10 +538,7 @@ export function ProblemPracticePage({
   const [submissionNotice, setSubmissionNotice] = useState<SubmissionFeedback | null>(null);
   const [stackedPanes, practiceRef] = useStackedPanes();
   const [partDrafts, setPartDrafts] = useState<Record<string, LocalPartAnswer>>({});
-  useEffect(() => {
-    if (mistakeRoundId && !loading && answer && document?.problem.id === currentId)
-      roundDrafts.current.set(currentId, { answer, parts: partDrafts });
-  }, [mistakeRoundId, loading, answer, document, currentId, partDrafts]);
+  const restoredAnswer = useRef<LocalProblemAnswer | null>(null);
   const [stemCollapsed, setStemCollapsed] = useState(true);
   const [paneRatio, setPaneRatio] = useState(readPaneRatio);
   const [resizing, setResizing] = useState(false);
@@ -576,7 +577,7 @@ export function ProblemPracticePage({
     [currentProblem],
   );
   const [splitStudy, setSplitStudy] = useState(false);
-  const paper = !!edition && !splitStudy;
+  const paper = !splitStudy;
   useEffect(() => {
     if (paper && !loading) panesRef.current?.scrollTo(0, 0);
   }, [paper, loading, currentId]);
@@ -789,18 +790,65 @@ export function ProblemPracticePage({
     (paper || !stackedPanes) &&
     Boolean(handwritingModes[handwritingModeKey]);
   const activeAnswer: LocalProblemAnswer | null =
-    edition && answer?.kind === 'text' ? activeResponse(answer, handwritingMode) : answer;
+    answer?.kind === 'text' ? activeResponse(answer, handwritingMode) : answer;
   const activeDraft = useCallback(
     (label: string, draft: LocalPartAnswer | undefined): LocalPartAnswer | undefined => {
-      if (!edition || !draft || !('handwriting' in draft || 'text' in draft)) return draft;
+      if (!draft || !('handwriting' in draft || 'text' in draft)) return draft;
       return activeResponse(
         draft,
         (paper || !stackedPanes) &&
           Boolean(handwritingModes[JSON.stringify([currentId, label, handwritingReset])]),
       );
     },
-    [edition, currentId, handwritingModes, handwritingReset, paper, stackedPanes],
+    [currentId, handwritingModes, handwritingReset, paper, stackedPanes],
   );
+  const draftId = JSON.stringify([
+    accountStorageKey('exam'),
+    draftScope,
+    currentProblem?.courseId,
+    currentId,
+    currentProblem?.updatedAt,
+  ]);
+  // Only remember answers edited in this tab. Opening a question must not pin
+  // an outdated local attempt ahead of a later history synchronization.
+  useEffect(() => {
+    if (loading || !answer || document?.problem.id !== currentId) return;
+    if (mistakeRoundId || answer !== restoredAnswer.current || Object.keys(partDrafts).length) {
+      roundDrafts.current.set(draftId, { answer, parts: partDrafts });
+    }
+  }, [mistakeRoundId, loading, answer, document, currentId, draftId, partDrafts]);
+  const wordKeyFor = (label?: string) => JSON.stringify([draftId, label]);
+  const wordKey = wordKeyFor(writtenPart?.label);
+  const word = useExamWord(wordKey, (text) => {
+    setFeedback(null);
+    if (writtenPart) {
+      const { label } = writtenPart;
+      setPartDrafts((current) => ({
+        ...current,
+        [label]: { ...current[label], images: [], text },
+      }));
+    } else {
+      setAnswer((current) =>
+        current?.kind === 'text' ? { ...current, images: [], text } : current,
+      );
+    }
+  });
+  const setCurrentId = useAfterWordSave(word.before, showProblem);
+  const [fallbackWord, setFallbackWord] = useState<string>();
+  const wordView =
+    paper &&
+    !loading &&
+    !handwritingMode &&
+    rightTab === 'answer' &&
+    !structuredRacket &&
+    fallbackWord !== wordKey &&
+    !memoryModel &&
+    (isMultipart
+      ? !!writtenPart
+      : answer?.kind === 'text' &&
+        ['proof', 'calculation', 'short_answer'].includes(currentProblem?.type ?? '')) &&
+    wordCanShowPrompt(publicContent, stem) &&
+    (!writtenPart || wordCanShowPrompt(writtenPart.content, writtenPart.prompt));
   const visibleLeftTab = handwritingMode ? 'description' : leftTab;
   const activePartCode = activePart?.type === 'code' ? asCodeContent(activePart.content) : null;
   const activePartMemoryModel = useMemo(
@@ -999,14 +1047,13 @@ export function ProblemPracticePage({
       currentProblem.courseId,
       currentProblem.id,
     );
+    const existing = roundDrafts.current.get(draftId);
     const restoreAnswer = (
       nextDocument: LocalProblemDocument | null,
       expectedAnswer?: LocalProblemAnswer,
     ) => {
       const latest = editorAttempts(nextDocument, mistakeRoundId)[0];
-      let next =
-        roundDrafts.current.get(currentProblem.id)?.answer ??
-        restoreProblemAnswer(currentProblem, latest?.answer);
+      let next = existing?.answer ?? restoreProblemAnswer(currentProblem, latest?.answer);
       if (next.kind === 'code') {
         try {
           const draft =
@@ -1022,6 +1069,7 @@ export function ProblemPracticePage({
         }
         if (!expectedAnswer) draftRef.current = { key: draftKey, code: next.code, dirty: false };
       }
+      restoredAnswer.current = next;
       setAnswer((current) => (expectedAnswer && current !== expectedAnswer ? current : next));
       return next;
     };
@@ -1036,7 +1084,7 @@ export function ProblemPracticePage({
     setSolutionSeen(false);
     setSolutionError(null);
     setSolutionNotice(null);
-    setPartDrafts(roundDrafts.current.get(currentProblem.id)?.parts ?? {});
+    setPartDrafts(existing?.parts ?? {});
     setStemCollapsed(true);
     setLoading(true);
     setError(null);
@@ -1098,7 +1146,15 @@ export function ProblemPracticePage({
       snapshotSequence.current += 1;
       saveDraft();
     };
-  }, [currentProblem, saveDraft, launch.classSessionId, previewStore, draftScope, mistakeRoundId]);
+  }, [
+    currentProblem,
+    saveDraft,
+    launch.classSessionId,
+    previewStore,
+    draftScope,
+    mistakeRoundId,
+    draftId,
+  ]);
 
   // Refresh history without replacing the learner's current answer or unsent draft.
   useEffect(() => {
@@ -1870,6 +1926,11 @@ export function ProblemPracticePage({
           ),
           temporaryInk,
         );
+        word.clear();
+        roundDrafts.current.delete(draftId);
+        for (const label of [undefined, ...parts.map((part) => part.label)]) {
+          word.documents.delete(wordKeyFor(label));
+        }
         setHandwritingReset((value) => value + 1);
       }
       setDocument(classroomProblemDocument(saved.document, launch.classSessionId));
@@ -2059,11 +2120,26 @@ export function ProblemPracticePage({
     });
   };
 
+  const submitWritten = useAfterWordSave(word.before, (all = false) => {
+    if (writtenPart) {
+      const labels = all
+        ? parts
+            .filter((part) =>
+              partDraftIsDirty(partDrafts[part.label], savedParts.answers[part.label]),
+            )
+            .map((part) => part.label)
+        : [writtenPart.label];
+      if (labels.length) void submitParts(labels);
+    } else if (answerHasContent(activeAnswer)) void submitAnswer();
+    else setError('请先写下解答。');
+  });
+  const askAfterSave = useAfterWordSave(word.before, askAgent);
+  const solutionAfterSave = useAfterWordSave(word.before, requestSolution);
   const exitButton = embedded ? (
     <button
       type="button"
       className="phone-glass-button"
-      onClick={onBack}
+      onClick={() => word.before(onBack)}
       disabled={snapshotBusy}
       title="返回题库"
       aria-label="返回题库"
@@ -2074,7 +2150,7 @@ export function ProblemPracticePage({
     <button
       type="button"
       className="phone-glass-button pp-close"
-      onClick={onMinimize ?? onBack}
+      onClick={() => word.before(onMinimize ?? onBack)}
       disabled={snapshotBusy}
       aria-label={onMinimize ? '最小化做题' : '关闭做题'}
     >
@@ -2094,6 +2170,31 @@ export function ProblemPracticePage({
     );
   }
 
+  const sheetNumber = launch.numbers?.[currentId] ?? currentIndex + 1;
+  const sheetEdition = edition ?? {
+    course: chapterTitle || (language === 'zh-CN' ? '练习' : 'Practice'),
+    source: '',
+    marks: null,
+  };
+  const selectPart = (label: string) =>
+    word.before(() => {
+      setPartSelection({ problemId: currentProblem.id, label });
+      setRightTab('answer');
+      setStemCollapsed(false);
+      if (
+        !parts.some(
+          (part) =>
+            part.label === label &&
+            ['short_answer', 'calculation', 'proof', 'fill_blank'].includes(part.type),
+        )
+      )
+        setLeftTab('description');
+    });
+  const toggleWriting = () =>
+    word.before(() => {
+      if (!paper && !handwritingMode) resizePanes(25);
+      setHandwritingModes((current) => ({ ...current, [handwritingModeKey]: !handwritingMode }));
+    });
   const rightTabs: Array<{ id: RightTab; label: string; icon: typeof Code2 }> = isCode
     ? [
         { id: 'code', label: '代码', icon: Code2 },
@@ -2136,8 +2237,8 @@ export function ProblemPracticePage({
         <span key={id} role="listitem">
           <SheetCell
             size="sm"
-            disabled={snapshotBusy}
-            number={paper && !embedded ? undefined : (launch.numbers?.[id] ?? index + 1)}
+            disabled={snapshotBusy || submitting || photoBusy}
+            number={launch.numbers?.[id] ?? index + 1}
             status={statuses.get(id)}
             previouslyIncorrect={
               !mistakeRoundId &&
@@ -2170,6 +2271,24 @@ export function ProblemPracticePage({
         problemId={currentProblem.id}
       />
     ) : null;
+  const photoInput = (
+    <PhotoAnswerInput
+      key={handwritingModeKey}
+      maxImageBytes={writtenPart ? 180 * 1024 : undefined}
+      disabled={loading || submitting || snapshotBusy}
+      onBusyChange={setPhotoBusy}
+      onError={setError}
+      onSubmit={async (images) => {
+        if (writtenPart) {
+          await submitParts([writtenPart.label], {
+            [writtenPart.label]: { images },
+          });
+        } else {
+          await submitAnswer(images);
+        }
+      }}
+    />
+  );
   const answerTools =
     rightTab !== 'stats' && (rightTab !== 'answer' || !handwritingMode) ? (
       <>
@@ -2194,7 +2313,7 @@ export function ProblemPracticePage({
           disabled={loading || submitting || snapshotBusy || debugRunning || photoBusy}
           onClick={() => {
             if (rightTab === 'solution') setRightTab(isCode ? 'code' : 'answer');
-            else void requestSolution();
+            else solutionAfterSave();
           }}
         >
           {snapshotBusy ? (
@@ -2210,9 +2329,19 @@ export function ProblemPracticePage({
     ) : null;
   const submit = (
     <>
-      {isMultipart &&
-      activePart &&
-      (rightTab === 'answer' || (rightTab === 'tests' && activePartCode)) ? (
+      {wordView && word.dirty ? (
+        <button
+          type="button"
+          className="pp-submit pp-header-submit"
+          disabled={submitting || snapshotBusy || photoBusy}
+          onClick={() => submitWritten()}
+        >
+          <SendHorizontal size={14} />
+          {writtenPart ? '提交本问' : '提交'}
+        </button>
+      ) : isMultipart &&
+        activePart &&
+        (rightTab === 'answer' || (rightTab === 'tests' && activePartCode)) ? (
         <PartSubmitButton
           answer={
             activeDraft(
@@ -2225,10 +2354,10 @@ export function ProblemPracticePage({
             savedParts.answers[activePart.label],
           )}
           submitting={loading || submitting || snapshotBusy || debugRunning || photoBusy}
-          onSubmit={() => void submitParts([activePart.label])}
+          onSubmit={() => (wordView ? submitWritten() : void submitParts([activePart.label]))}
         />
       ) : null}
-      {rightTab === 'answer' && !isMultipart && !isCode ? (
+      {rightTab === 'answer' && !isMultipart && !isCode && !(wordView && word.dirty) ? (
         <button
           type="button"
           className="pp-submit pp-header-submit"
@@ -2240,7 +2369,7 @@ export function ProblemPracticePage({
             photoBusy ||
             snapshotBusy
           }
-          onClick={() => void submitAnswer()}
+          onClick={() => (wordView ? submitWritten() : void submitAnswer())}
         >
           {submitting ? <GlassSpinner size={14} /> : <SendHorizontal size={14} />}提交
         </button>
@@ -2257,7 +2386,7 @@ export function ProblemPracticePage({
     ) : null;
   const agent =
     onAskAgent && currentProblem ? (
-      <ProblemAgentAskMenu disabled={loading} onAsk={askAgent} />
+      <ProblemAgentAskMenu disabled={loading} onAsk={askAfterSave} />
     ) : null;
   const points =
     showGameInvite && gameStatus ? (
@@ -2273,8 +2402,9 @@ export function ProblemPracticePage({
       position={currentIndex + 1}
       total={total}
       passed={passed}
-      locked={snapshotBusy}
-      back={onBack}
+      locked={snapshotBusy || submitting || photoBusy}
+      word={wordView}
+      back={() => word.before(onBack)}
       move={goRelative}
       answerTools={answerTools}
       submit={submit}
@@ -2284,13 +2414,15 @@ export function ProblemPracticePage({
       download={download}
       history={rightTab === 'history'}
       toggleHistory={() =>
-        setRightTab(rightTab !== 'history' ? 'history' : isCode ? 'code' : 'answer')
+        word.before(() =>
+          setRightTab(rightTab !== 'history' ? 'history' : isCode ? 'code' : 'answer'),
+        )
       }
       language={canSwitchLanguage ? language : undefined}
-      changeLanguage={setLanguageChoice}
+      changeLanguage={(value) => word.before(() => setLanguageChoice(value))}
       languageBusy={submitting || snapshotBusy}
       paper={paper}
-      setPaper={(value) => setSplitStudy(!value)}
+      setPaper={(value) => word.before(() => setSplitStudy(!value))}
       renderSheet={renderSheet}
     />
   ) : (
@@ -2317,13 +2449,13 @@ export function ProblemPracticePage({
             disabled={snapshotBusy}
             aria-label={
               paper
-                ? edition.course + ' 答题卡'
+                ? sheetEdition.course + ' 答题卡'
                 : '第 ' + (currentIndex + 1) + ' 题，共 ' + total + ' 题，答题卡'
             }
             onClick={() => setSheetOpen((open) => !open)}
           >
             {paper ? (
-              <span>{edition.course} · 答题卡</span>
+              <span>{sheetEdition.course} · 答题卡</span>
             ) : (
               <>
                 {chapterTitle ? <span className="pp-question-chapter">{chapterTitle}</span> : null}
@@ -2374,17 +2506,15 @@ export function ProblemPracticePage({
         {submit}
       </div>
       <div className="pp-header-tools">
-        {download && (
-          <PaperTools paper={paper} onToggle={() => setSplitStudy((v) => !v)}>
-            {download}
-          </PaperTools>
-        )}
+        <PaperTools paper={paper} onToggle={() => word.before(() => setSplitStudy((v) => !v))}>
+          {download}
+        </PaperTools>
         {agent}
         {canSwitchLanguage ? (
           <ContentLanguageSwitch
             label="题目语言"
             value={language}
-            onChange={setLanguageChoice}
+            onChange={(value) => word.before(() => setLanguageChoice(value))}
             busy={submitting || snapshotBusy}
           />
         ) : null}
@@ -2393,7 +2523,7 @@ export function ProblemPracticePage({
           <button
             type="button"
             className="phone-glass-button"
-            disabled={currentIndex <= 0 || snapshotBusy}
+            disabled={currentIndex <= 0 || snapshotBusy || submitting || photoBusy}
             onClick={() => goRelative(-1)}
             aria-label="上一题"
           >
@@ -2402,7 +2532,7 @@ export function ProblemPracticePage({
           <button
             type="button"
             className="phone-glass-button"
-            disabled={currentIndex >= total - 1 || snapshotBusy}
+            disabled={currentIndex >= total - 1 || snapshotBusy || submitting || photoBusy}
             onClick={() => goRelative(1)}
             aria-label="下一题"
           >
@@ -2414,6 +2544,23 @@ export function ProblemPracticePage({
     </header>
   );
 
+  const previousParts =
+    paper && edition?.course === 'MAT102' && activePart && activePart !== parts[0] ? (
+      <details className="ut-previous-parts" key={currentId}>
+        <summary>{language === 'zh-CN' ? '查看前面小问的条件' : 'Review earlier parts'}</summary>
+        {parts.slice(0, parts.indexOf(activePart)).map((part) => (
+          <ProblemRichText key={part.label} content={'(' + part.label + ') ' + part.prompt} />
+        ))}
+      </details>
+    ) : null;
+  const dirtyParts = parts.filter(
+    (part) =>
+      (word.dirty && part.label === writtenPart?.label) ||
+      partDraftIsDirty(partDrafts[part.label], savedParts.answers[part.label]),
+  );
+  const wordPart =
+    writtenPart && (partDrafts[writtenPart.label] ?? savedParts.answers[writtenPart.label]);
+  const wordResult = savedParts.results.find((result) => result.label === writtenPart?.label);
   const practice = (
     <section
       ref={practiceRef}
@@ -2489,9 +2636,92 @@ export function ProblemPracticePage({
           <GlassSpinner size={18} />
           正在从本机打开题目…
         </div>
+      ) : wordView ? (
+        <ExamWordSheet
+          key={JSON.stringify([wordKey, language, handwritingReset])}
+          session={word}
+          draftKey={wordKey}
+          text={writtenPart ? (wordPart?.text ?? '') : answer?.kind === 'text' ? answer.text : ''}
+          prompt={{
+            course: sheetEdition.course,
+            title: sheetEdition.source,
+            question: stem,
+            number: sheetNumber,
+            language,
+            points: writtenPart
+              ? writtenPart.points || undefined
+              : (sheetEdition.marks ?? undefined),
+            part: writtenPart
+              ? { label: writtenPart.label, prompt: writtenPart.prompt }
+              : undefined,
+          }}
+          busy={submitting || snapshotBusy || photoBusy}
+          fallback={() => setFallbackWord(wordKey)}
+          draw={toggleWriting}
+          tools={
+            <>
+              {writtenPart && (
+                <div className="mp-strip" role="group" aria-label="小问">
+                  {parts.map((part) => (
+                    <PartMarble
+                      key={part.label}
+                      label={part.label}
+                      result={savedParts.results.find((r) => r.label === part.label)}
+                      current={part.label === writtenPart.label}
+                      onClick={() => selectPart(part.label)}
+                    />
+                  ))}
+                </div>
+              )}
+              {rightTabs
+                .filter((tab) => tab.id === 'stats' || (tab.id === 'history' && !embedded))
+                .map((tab) => (
+                  <button
+                    type="button"
+                    key={tab.id}
+                    className="pp-run-button"
+                    onClick={() => word.before(() => setRightTab(tab.id))}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              <button
+                type="button"
+                className="pp-run-button"
+                aria-pressed={false}
+                disabled={submitting || snapshotBusy || photoBusy}
+                onClick={toggleWriting}
+              >
+                <PenLine size={14} />
+                手写
+              </button>
+              {photoInput}
+            </>
+          }
+          previous={previousParts}
+          footer={
+            <>
+              {writtenPart && dirtyParts.length > 1 && (
+                <button
+                  type="button"
+                  className="pp-submit"
+                  disabled={submitting || snapshotBusy}
+                  onClick={() => submitWritten(true)}
+                >
+                  一起提交
+                </button>
+              )}
+              {wordResult?.feedback || feedback ? (
+                <span>{wordResult?.feedback ?? feedback}</span>
+              ) : null}
+              {error || solutionError ? <span role="alert">{error || solutionError}</span> : null}
+            </>
+          }
+        />
       ) : (
         <PracticePanes
-          edition={paper ? edition : null}
+          edition={paper ? sheetEdition : null}
+          questionNumber={sheetNumber}
           language={language}
           ref={panesRef}
           className={cn(
@@ -2702,22 +2932,7 @@ export function ProblemPracticePage({
                     {paper ? (
                       <ProblemImageAssets content={publicContent as NotebookProblemPublicContent} />
                     ) : null}
-                    {paper &&
-                    edition.course === 'MAT102' &&
-                    activePart &&
-                    activePart !== parts[0] ? (
-                      <details className="ut-previous-parts" key={currentId}>
-                        <summary>
-                          {language === 'zh-CN' ? '查看前面小问的条件' : 'Review earlier parts'}
-                        </summary>
-                        {parts.slice(0, parts.indexOf(activePart)).map((part) => (
-                          <ProblemRichText
-                            key={part.label}
-                            content={'(' + part.label + ') ' + part.prompt}
-                          />
-                        ))}
-                      </details>
-                    ) : null}
+                    {previousParts}
                     {activePart ? (
                       <section
                         className="mp-current-prompt"
@@ -2893,35 +3108,12 @@ export function ProblemPracticePage({
                             ? '退出手写，切换到文字作答'
                             : '切换到手写作答'
                       }
-                      onClick={() => {
-                        if (!paper && !handwritingMode) resizePanes(25);
-                        setHandwritingModes((current) => ({
-                          ...current,
-                          [handwritingModeKey]: !handwritingMode,
-                        }));
-                      }}
+                      onClick={toggleWriting}
                     >
                       <PenLine size={14} /> {handwritingMode ? '退出' : '手写'}
                     </button>
                     <span id={handwritingHeaderId} className="pp-handwriting-page-slot" />
-                    {!handwritingMode ? (
-                      <PhotoAnswerInput
-                        key={handwritingModeKey}
-                        maxImageBytes={writtenPart ? 180 * 1024 : undefined}
-                        disabled={loading || submitting || snapshotBusy}
-                        onBusyChange={setPhotoBusy}
-                        onError={setError}
-                        onSubmit={async (images) => {
-                          if (writtenPart) {
-                            await submitParts([writtenPart.label], {
-                              [writtenPart.label]: { images },
-                            });
-                          } else {
-                            await submitAnswer(images);
-                          }
-                        }}
-                      />
-                    ) : null}
+                    {!handwritingMode ? photoInput : null}
                   </div>
                 ) : null}
                 {isCode && rightTab === 'tests' ? <span ref={setRunAllTarget} /> : null}
@@ -3137,21 +3329,7 @@ export function ProblemPracticePage({
                     formulaRef={partFormulaRef}
                     navigationTarget={partNavigationTarget}
                     activePartLabel={activePart?.label}
-                    onSelectPart={(label) => {
-                      setPartSelection({ problemId: currentProblem.id, label });
-                      setRightTab('answer');
-                      setStemCollapsed(false);
-                      if (
-                        !parts.some(
-                          (part) =>
-                            part.label === label &&
-                            ['short_answer', 'calculation', 'proof', 'fill_blank'].includes(
-                              part.type,
-                            ),
-                        )
-                      )
-                        setLeftTab('description');
-                    }}
+                    onSelectPart={selectPart}
                     locale={language}
                     drafts={partDrafts}
                     saved={savedParts.answers}

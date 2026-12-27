@@ -51,21 +51,23 @@
 .is-ut-paper.native-problem-practice .pp-resizable-panes {
   display: block;
   overflow: auto;
-  padding: 16px clamp(8px, 2.2vw, 36px) 44px;
-  background: #e9edf1;
+  padding: 16px 12px 44px;
+  background: var(--chat-workspace-bg, #f4f5f7);
   color-scheme: light;
   scrollbar-gutter: stable both-edges;
   overscroll-behavior: contain;
 }
 .is-ut-paper .ut-sheet {
-  --ut-serif: UTRoman, 'Songti SC', SimSun, 'Times New Roman', serif;
+  --ut-serif: UTRoman, 'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', 'Songti SC', SimSun, serif;
   --ut-mono: UTMono, Menlo, Consolas, monospace;
+  --ut-text: 17.6px;
+  /* Match the Word editor's US Letter page and 1-inch side margins at 110% zoom. */
   box-sizing: border-box;
   display: block;
-  width: min(100%, 864px);
+  width: min(100%, 898px);
   min-height: 100%;
   margin: auto;
-  padding: clamp(20px, 4vw, 42px) clamp(25px, 5.4vw, 70px) 54px;
+  padding: clamp(20px, 20cqw - 102px, 82px) clamp(14px, 29cqw - 162px, 105px) 54px;
   background: white;
   color: #151c23;
   border: 1px solid #c9cfd6;
@@ -75,17 +77,23 @@
   display: flex;
   gap: 12px;
   align-items: baseline;
-  font: 16px/1.4 var(--ut-serif);
-  border-bottom: 1px solid #303844;
+  justify-content: space-between;
+  font: var(--ut-text)/1.45 var(--ut-serif);
+  color: #161d28;
+  border-bottom: 1px solid #38404c;
   padding-bottom: 9px;
-  margin-bottom: 18px;
+  margin-bottom: 24px;
+}
+.ut-paper-heading > div {
+  overflow-wrap: anywhere;
 }
 .ut-paper-heading span {
-  flex: 1;
-  text-align: center;
+  margin-inline-start: 1.25em;
 }
 .ut-paper-heading strong {
   font-weight: 700;
+}
+.ut-paper-heading > strong {
   white-space: nowrap;
 }
 .is-ut-paper .ut-sheet .native-problem-practice-pane {
@@ -106,6 +114,23 @@
   max-height: none;
   grid-template-columns: minmax(0, 1fr);
 }
+/* Attach the number to the prompt, below any question tools. Keep the editor
+   and reference or output panels at the full width of the writing area. */
+.is-ut-paper
+  .ut-sheet
+  > section:first-of-type:not(:has(.pp-statement-tabs .pp-tab:first-child[aria-pressed='false']))
+  > .native-problem-rich-scroll {
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.65em;
+  &::before {
+    content: counter(ut-question) '.';
+    font: 700 var(--ut-text)/1.55 var(--ut-serif);
+    color: #161d28;
+  }
+  & > * {
+    grid-column: 2;
+  }
+}
 .is-ut-paper .ut-sheet .native-problem-practice-pane > header {
   padding: 0;
   min-height: 0;
@@ -118,9 +143,9 @@
 .is-ut-paper .ut-sheet .pp-header-actions {
   flex-wrap: wrap;
 }
-.is-ut-paper .ut-sheet .pp-answer-header {
+.is-ut-paper .ut-sheet .native-problem-practice-pane > .pp-answer-header {
   border-top: 1px solid #bec7cf;
-  padding-top: 15px;
+  padding-top: 10px;
   margin-top: 24px;
   scroll-margin: 24px;
 }
@@ -137,9 +162,9 @@
 }
 .is-ut-paper .ut-sheet :is(.prose, .prose p, .mp-current-prompt h3, h2) {
   font-family: var(--ut-serif);
-  font-size: 17px;
+  font-size: var(--ut-text);
   line-height: 1.55;
-  color: #10151a;
+  color: #161d28;
   letter-spacing: normal;
 }
 .is-ut-paper .ut-sheet .prose p + p {
@@ -185,6 +210,9 @@
 }
 .is-ut-paper .ut-sheet .space-y-8 :is(span:has(> svg), span.h-px) {
   display: none;
+}
+.is-ut-paper .ut-sheet .space-y-8 h2 {
+  margin-block: 0;
 }
 .is-ut-paper .ut-sheet .space-y-8 > * + * {
   margin-top: 1em;
@@ -291,14 +319,12 @@
     scrollbar-gutter: auto;
   }
   .is-ut-paper .ut-sheet {
-    padding: 20px 14px 32px;
-  }
-  .is-ut-paper .ut-sheet :is(.prose, .prose p, .mp-current-prompt h3, h2) {
-    font-size: 16px;
+    --ut-text: 16px;
+    padding-bottom: 32px;
   }
   .is-ut-paper .ut-sheet .ut-paper-heading {
-    font-size: 14px;
     gap: 6px;
+    margin-bottom: 16px;
   }
   .is-ut-paper .ut-sheet .mp-stem-body {
     display: block;

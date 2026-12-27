@@ -5,10 +5,12 @@ import { toLatex } from '../word-equation-edit';
 
 // Only material in the main answer body belongs in the grading request. In particular,
 // don't upload the DOCX package, metadata, deleted pictures or external relationships.
-export function wordAnswerBody(body: Element) {
+export function wordAnswerBody(body: Element, mode: 'chat' | 'bank' = 'chat') {
   const ids: string[] = [];
   function read(node: Element): string {
     const children = () => Array.from(node.children, read);
+    if (mode === 'bank' && ['drawing', 'pict', 'object'].includes(node.localName))
+      throw new Error('题库文字作答不支持内嵌图片，请移除图片或改用拍照提交。');
     switch (node.localName) {
       case 'sdt':
         return isWordQuestion(node) ? '' : children().join('');
@@ -53,9 +55,18 @@ export function wordAnswerBody(body: Element) {
     }
   }
   const text = read(body).trim();
-  if (text.length > 3600)
+  if (mode === 'chat' && text.length > 3600)
     throw new Error('作答超过 3600 字，请精简后再提交。完整内容已保存在本机。');
   return { text, ids };
+}
+
+export async function readBankWordAnswer(file: Blob): Promise<string> {
+  const { body } = await wordDocument(file);
+  // Unlike legacy chat drafts, bank documents are always opened with a tagged
+  // question. Never grade the whole sheet if an export loses its boundary.
+  if (!Array.from(body.children).some(isWordQuestion))
+    throw new Error('无法区分题面和作答，请重新打开本题。');
+  return wordAnswerBody(body, 'bank').text;
 }
 
 export async function readWordAnswer(file: Blob, available = MAX_CHAT_IMAGES) {

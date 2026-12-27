@@ -11,7 +11,7 @@ import { parseWordPaste, pasteModes } from '../word-clipboard';
 import { maxBytes, capturePaste, isNativeFragment, useFile } from '../word-paste-data';
 import { pasteCells } from '../word-paste-cells';
 import { cellEndpoints } from '../word-table-selection';
-import { contextSelection } from '../word-context';
+import { selectionLocked } from '../word-context';
 import { MAX_CHAT_FILE_BYTES } from '../../data/chat-files';
 import { useBundledWordFonts } from '../../data/word-font-export';
 import { prepareCellMath } from '../word-cell-math';
@@ -180,6 +180,16 @@ export function useWordPaste({
     const files = clipboardFiles(data);
     const attachment = files.find((f) => /[.]docx$/i.test(f.name));
     const range = cellEndpoints(instance);
+    const selection = instance.ui.selection.getSnapshot();
+    const target = selection.selectionTarget;
+    const guard = answer ? promptBlocks.current : undefined;
+    // React capture runs before the canvas listeners, including plain text,
+    // native fragments and rectangular clipboard selections.
+    if (answer && (selection.status !== 'ready' || selectionLocked(target, guard, range))) {
+      event.preventDefault();
+      event.stopPropagation();
+      return setNotice('题面只读，请在下方作答。');
+    }
     const blankTarget =
       mode === 'source' &&
       !range &&
@@ -223,18 +233,7 @@ export function useWordPaste({
       return setNotice('剪贴板中没有单独的图片，请从 Word 复制为图片。');
     const root = canvas.current;
     const doc = instance.activeEditor?.doc;
-    const selection = instance.ui.selection.getSnapshot();
-    const target = selection.selectionTarget;
-    const guard = answer ? promptBlocks.current : undefined;
-    if (
-      !doc ||
-      (!range &&
-        (selection.status !== 'ready' ||
-          !target ||
-          !insertionPoint(target) ||
-          contextSelection(undefined, target, false, guard).locked)) ||
-      (range && (guard?.has(range.start.blockId) || guard?.has(range.end.blockId)))
-    )
+    if (!doc || (!range && (selection.status !== 'ready' || !target || !insertionPoint(target))))
       return setNotice('请先在可编辑的正文中点击粘贴位置。');
     const revision = version.current;
     const unchanged = () =>

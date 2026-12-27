@@ -21,6 +21,7 @@ export function usePracticeDraft(key: string) {
   const current = useRef<PracticeDraft | undefined>(undefined);
   const [status, setStatus] = useState('正在读取…');
   const revision = useRef(0);
+  const unsaved = useRef(false);
   const editor = useRef<SuperDocInstance | null>(null);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -30,7 +31,7 @@ export function usePracticeDraft(key: string) {
       const value = await drafts.get(key);
       if (!live) return;
       current.current = value ?? {
-        writing: true,
+        writing: false,
         page: { imageId: crypto.randomUUID(), strokes: [] },
         text: '',
       };
@@ -48,6 +49,7 @@ export function usePracticeDraft(key: string) {
   const persist = useCallback(
     (instance?: SuperDocInstance) => {
       const token = ++revision.current;
+      unsaved.current = true;
       setStatus('保存中…');
       async function write() {
         if (instance) {
@@ -62,7 +64,10 @@ export function usePracticeDraft(key: string) {
           setDraft(current.current);
         }
         await drafts.put(current.current!, key);
-        if (token === revision.current) setStatus('已保存');
+        if (token === revision.current) {
+          unsaved.current = false;
+          setStatus('已保存');
+        }
         return true;
       }
       const task = write().catch(() => {
@@ -85,14 +90,17 @@ export function usePracticeDraft(key: string) {
     window.clearTimeout(timer.current);
     const instance = editor.current;
     editor.current = null;
-    const saved = await (instance ? persist(instance) : pending.get(key));
-    if (saved === false || editor.current) return;
+    const task = pending.get(key);
+    const saved = await (instance
+      ? persist(instance)
+      : (task ?? (unsaved.current ? persist() : undefined)));
+    if (saved === false || editor.current || unsaved.current) return;
     return current.current;
   }, [key, persist]);
 
   useLayoutEffect(() => {
     function warn(event: BeforeUnloadEvent) {
-      if (editor.current || pending.has(key)) event.preventDefault();
+      if (editor.current || pending.has(key) || unsaved.current) event.preventDefault();
     }
     window.addEventListener('beforeunload', warn);
     return () => {

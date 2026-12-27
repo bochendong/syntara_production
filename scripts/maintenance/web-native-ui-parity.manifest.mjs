@@ -132,6 +132,7 @@ const pendingReview = {
     'PracticeGameBannerCard',
     'PracticeGameRewardDialog',
   ],
+  'problem-bank/ExamWordSheet': ['ExamWordSheet'],
   'problem-bank/PracticeRibbon': ['PracticeRibbon'],
   'problem-bank/ProblemAgentCoach': ['ProblemAgentAskMenu'],
   'problem-bank/ProblemDraftFolder': ['ProblemDraftButton', 'ProblemDraftFolder'],

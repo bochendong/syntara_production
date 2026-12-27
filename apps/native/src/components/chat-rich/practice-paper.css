@@ -439,3 +439,9 @@
     font-size: 12px;
   }
 }
+
+@container practice-sheet (width < 1020px) {
+  .paper-bar > div:first-child button span {
+    display: none;
+  }
+}

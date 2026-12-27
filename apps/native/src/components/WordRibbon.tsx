@@ -11,6 +11,7 @@ import { measureCellMath, paintEquation, wrapCellMath } from './word-cell-render
 import { useWordPicture, PictureTools } from './WordPicture';
 import WordInsertBar from './WordInsertBar';
 import WordContextMenu, { useWordContext } from './WordContextMenu';
+import { selectionLocked } from './word-context';
 import { TableGrid, TableTools, useWordTable, type TableActions } from './WordTable';
 import { extendCellRange, cellEndpoints, clearCellRange } from './word-table-selection';
 import WordTableDialog, { type DeleteMode } from './WordTableDialog';
@@ -237,6 +238,14 @@ export default function WordRibbon({
   useEffect(() => instance?.ui.toolbar.observe(setToolbar), [instance]);
   useEffect(() => instance?.ui.zoom.observe(setZoom), [instance]);
   const states = toolbar?.commands;
+  function answerLocked() {
+    if (!instance || !promptBlocks) return false;
+    const selection = instance.ui.selection.getSnapshot();
+    return (
+      selection.status !== 'ready' ||
+      selectionLocked(selection.selectionTarget, promptBlocks.current, cellEndpoints(instance))
+    );
+  }
   useEffect(() => {
     if (instance && canvas.current)
       return observeEquationFormats(canvas.current, instance, wrapCellMath, (math, item) => {
@@ -254,6 +263,11 @@ export default function WordRibbon({
     }
     function finish() {
       painter.setPointerSelecting(false);
+      if (
+        promptBlocks &&
+        selectionLocked(instance?.ui.selection.getSnapshot().selectionTarget, promptBlocks.current)
+      )
+        return painter.cancel();
       void painter.notifyPointerUp();
     }
     function cancel(event: KeyboardEvent) {
@@ -271,7 +285,7 @@ export default function WordRibbon({
       pane?.removeEventListener('keydown', cancel, true);
       painter.setPointerSelecting(false);
     };
-  }, [canvas, instance, toolbar?.copyFormatActive]);
+  }, [canvas, instance, toolbar?.copyFormatActive, promptBlocks]);
   const scale = (zoom?.value || 100) / 100;
   useEffect(() => {
     const root = canvas.current;
@@ -432,7 +446,7 @@ export default function WordRibbon({
         end.blockId !== actual.end.blockId ||
         start.offset !== actual.start.offset ||
         end.offset !== actual.end.offset ||
-        promptBlocks?.current.has(start.blockId)
+        selectionLocked(actual, promptBlocks?.current)
       )
         return;
       event.preventDefault();
@@ -626,6 +640,7 @@ export default function WordRibbon({
     if (!instance) return;
     try {
       if (id === 'font-size' || id === 'grow-font' || id === 'shrink-font') {
+        if (answerLocked()) return notice('题面只读，请在下方作答。');
         if (await resizeSelection(id, value)) return;
         if (
           editingScript &&
@@ -643,6 +658,8 @@ export default function WordRibbon({
         )
           return;
       }
+      if (!['undo', 'redo', 'ruler', 'formatting-marks'].includes(id) && answerLocked())
+        return notice('题面只读，请在下方作答。');
       const result = await instance.ui.toolbar.executeAsync(id, value);
       if (!result || (typeof result !== 'boolean' && !result.success)) throw new Error();
       instance.focus();
@@ -723,6 +740,7 @@ export default function WordRibbon({
   }, [canvas, instance, editingScript, promptBlocks, notice]);
 
   async function toggleInline(position: WordScript | 'caps' | 'smallCaps' | 'double') {
+    if (answerLocked()) return notice('题面只读，请在下方作答。');
     const doc = instance?.activeEditor?.doc;
     if (!instance || !doc) return notice('请先点击要编辑的位置。');
     try {
@@ -823,7 +841,7 @@ export default function WordRibbon({
     if (!instance) return;
     const selection = instance.ui.selection.getSnapshot();
     const target = insertionPoint(selection.selectionTarget);
-    if (target?.end.kind === 'text' && promptBlocks?.current.has(target.end.blockId))
+    if (selectionLocked(selection.selectionTarget, promptBlocks?.current))
       return notice('请在题目下方的答题区插入内容。');
     if (!target || selection.status !== 'ready') return notice('请先在正文中点击要插入的位置');
     if (kind === 'formula') {
@@ -943,7 +961,7 @@ export default function WordRibbon({
   async function insertGrid(rows: number, columns: number) {
     if (!instance) return;
     const target = insertionPoint(instance.ui.selection.getSnapshot().selectionTarget);
-    if (!target || target.end.kind !== 'text' || promptBlocks?.current.has(target.end.blockId))
+    if (!target || target.end.kind !== 'text' || answerLocked())
       return notice('请先在可编辑正文中放置光标。');
     try {
       const id = await createTable(target, { kind: 'table', rows, columns });
@@ -1059,7 +1077,7 @@ export default function WordRibbon({
       !instance ||
       selection?.status !== 'ready' ||
       point?.kind !== 'text' ||
-      promptBlocks?.current.has(point.blockId)
+      selectionLocked(selection.selectionTarget, promptBlocks?.current)
     )
       return notice('请先在要编号的段落中放置光标。');
     const target = { kind: 'block', nodeType: 'paragraph', nodeId: point.blockId } as const;
@@ -1311,13 +1329,7 @@ export default function WordRibbon({
     if (action === 'ribbon') return setExpanded((open) => !open);
     const selection = instance.ui.selection.getSnapshot();
     const target = selection.selectionTarget;
-    if (
-      promptBlocks &&
-      (!target ||
-        [target.start, target.end].some(
-          (point) => point.kind === 'text' && promptBlocks.current.has(point.blockId),
-        ))
-    )
+    if (selectionLocked(target, promptBlocks?.current))
       return notice('请先在题目下方的答题区编辑。');
     switch (action) {
       case 'copy-inline':
@@ -1349,7 +1361,12 @@ export default function WordRibbon({
             includeHidden: true,
           });
           if (!catalog) throw new Error();
-          await applyWordStyle(instance, paragraphStyles(catalog.styles)[value], wordFont);
+          await applyWordStyle(
+            instance,
+            paragraphStyles(catalog.styles)[value],
+            wordFont,
+            answerLocked,
+          );
         } catch {
           notice('无法应用段落样式，请在正文中重试。');
         }
@@ -1932,6 +1949,7 @@ export default function WordRibbon({
               {(expanded || formula) && (
                 <WordStyles
                   instance={instance}
+                  locked={answerLocked}
                   disabled={!instance || !!formula || states?.['linked-style']?.enabled === false}
                   notice={notice}
                   changed={changed}

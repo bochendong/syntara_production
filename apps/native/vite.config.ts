@@ -49,7 +49,7 @@ export default defineConfig({
     web && webBundleBudget(),
     // SuperDoc registers compiler options. Use the compiler-enabled entry in
     // the development server only, leaving production's Vue runtime intact.
-    web && {
+    {
       name: 'syntara-vue-dev',
       apply: 'serve',
       config() {
@@ -87,7 +87,9 @@ export default defineConfig({
       // shared chunk with no package origin for the external DOCX engine.
       'superdoc',
       // Share runtime instances between the external engine and the SDK.
-      ...(web ? ['superdoc > vue', 'yjs', 'superdoc/collaboration-worker'] : []),
+      'superdoc > vue',
+      'yjs',
+      ...(web ? ['superdoc/collaboration-worker'] : []),
       'mathlive',
       'echarts/core',
       'echarts/components',

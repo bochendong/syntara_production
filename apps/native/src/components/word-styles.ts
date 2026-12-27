@@ -148,7 +148,9 @@ export async function applyWordStyle(
   instance: SuperDocInstance,
   item: GalleryItem,
   family = 'Microsoft YaHei',
+  locked?: () => boolean,
 ) {
+  if (locked?.()) throw new Error('题面只读');
   const doc = instance.activeEditor?.doc;
   if (!doc) throw new Error('文档未就绪');
   let id = item.id;
@@ -180,6 +182,7 @@ export async function applyWordStyle(
       if (!result.success) throw new Error('无法创建样式');
     }
   }
+  if (locked?.()) throw new Error('题面只读');
   const result = await instance.ui.toolbar.executeAsync('linked-style', id);
   if (!result || (typeof result !== 'boolean' && !result.success)) throw new Error('无法应用样式');
   instance.focus();

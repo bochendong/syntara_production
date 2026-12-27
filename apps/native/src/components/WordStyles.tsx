@@ -28,11 +28,13 @@ function preview(item: GalleryItem): CSSProperties {
 
 export default function WordStyles({
   instance,
+  locked,
   disabled,
   notice,
   changed,
 }: {
   instance: SuperDocInstance | null;
+  locked?: () => boolean;
   disabled: boolean;
   notice: (message: string) => void;
   changed: () => void;
@@ -113,7 +115,7 @@ export default function WordStyles({
     setMenu(false);
     setBusy(true);
     try {
-      await applyWordStyle(instance, item, wordFont);
+      await applyWordStyle(instance, item, wordFont, locked);
       if (!item.style) refresh((n) => n + 1);
       changed();
     } catch {

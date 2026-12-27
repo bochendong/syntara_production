@@ -142,21 +142,23 @@ export default function PracticePaper({
         <div>
           <button
             type="button"
-            title="上一题"
+            aria-label="上一题"
             disabled={locked || !index}
             onClick={() => void afterSave(() => navigate(index - 1))}
           >
             <ChevronLeft size={17} />
+            <span>上一题</span>
           </button>
           <span>
             {index + 1} / {total}
           </span>
           <button
             type="button"
-            title="下一题"
+            aria-label="下一题"
             disabled={locked || index + 1 === total}
             onClick={() => void afterSave(() => navigate(index + 1))}
           >
+            <span>下一题</span>
             <ChevronRight size={17} />
           </button>
         </div>
@@ -168,7 +170,7 @@ export default function PracticePaper({
             onClick={() => switchMode(false)}
           >
             <Keyboard size={16} />
-            打字
+            Word
           </button>
           <button
             type="button"

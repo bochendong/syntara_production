@@ -8,20 +8,29 @@ import type { ComponentPropsWithRef } from 'react';
 export function PracticePanes({
   edition,
   language,
+  questionNumber,
   children,
   ...props
 }: ComponentPropsWithRef<'div'> & {
   edition: PaperEdition | null;
   language: ProblemContentLanguage;
+  questionNumber: number;
 }) {
   return (
     <div {...props}>
-      <div className="ut-sheet">
+      <div
+        className="ut-sheet"
+        style={edition ? { counterReset: 'ut-question ' + questionNumber } : undefined}
+      >
         {edition && (
           <div className="ut-paper-heading">
-            <strong>{edition.course}</strong>
-            <span>{edition.source}</span>
-            {edition.marks && <strong>{marksText(edition.marks, language === 'zh-CN')}</strong>}
+            <div>
+              <strong>{edition.course}</strong>
+              {edition.source && edition.source !== edition.course && <span>{edition.source}</span>}
+            </div>
+            {edition.marks ? (
+              <strong>{marksText(edition.marks, language === 'zh-CN')}</strong>
+            ) : null}
           </div>
         )}
         {children}

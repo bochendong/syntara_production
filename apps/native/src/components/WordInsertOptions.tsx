@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, type RefObject } from 'react';
 import { X } from 'lucide-react';
 import type { SuperDocInstance } from '@superdoc/react';
 import { insertionPoint } from './word-insert';
+import { selectionLocked } from './word-context';
 import {
   addCover,
   readPart,
@@ -54,6 +55,8 @@ async function prepare(
   const p = insertionPoint(snapshot.selectionTarget)?.end;
   if (option.type === 'symbols' || option.type === 'cover') return { kind: option.type } as const;
   if (option.type === 'mark' || option.type === 'ref') {
+    if (selectionLocked(snapshot.selectionTarget, protectedIds))
+      throw new Error('题面只读，请在下方作答。');
     if (
       p?.kind === 'text' &&
       option.type === 'mark' &&

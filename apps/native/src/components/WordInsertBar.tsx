@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { SuperDocInstance } from '@superdoc/react';
 import { insertionPoint, insertWordContent } from './word-insert';
+import { selectionLocked } from './word-context';
 import { picture } from './WordInsertDialog';
 import { commonEquations, Formula } from './WordEquation';
 import { wordKeyLabel } from './word-shortcuts';
@@ -220,7 +221,7 @@ export default function WordInsertBar({
     if (
       snap?.status !== 'ready' ||
       selection?.end.kind !== 'text' ||
-      promptBlocks?.current.has(selection.end.blockId)
+      selectionLocked(snap.selectionTarget, promptBlocks?.current)
     ) {
       notice('请先在可编辑的正文中放置光标。');
       return null;

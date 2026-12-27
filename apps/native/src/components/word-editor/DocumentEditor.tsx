@@ -11,6 +11,7 @@ import { SuperDocEditor, type SuperDocRef, type SuperDocInstance } from '@superd
 import WorkspaceSaveDialog from '../WorkspaceSaveDialog';
 import type { WordQuestion } from '../../../../../lib/word-question';
 import WordRibbon from '../WordRibbon';
+import { wordDocumentTarget } from '../word-shortcuts';
 
 import type { DocumentEditorProps } from './types';
 import { useWordDocument } from './useWordDocument';
@@ -233,7 +234,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
       (event.metaKey || event.ctrlKey) &&
       !event.shiftKey &&
       event.key.toLowerCase() === 'a' &&
-      (event.target as Element).closest('.superdoc-wrapper') &&
+      wordDocumentTarget(event.target) &&
       !event.currentTarget.querySelector('.we-mode')
     ) {
       event.preventDefault();

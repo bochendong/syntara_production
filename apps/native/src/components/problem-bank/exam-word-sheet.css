@@ -1,0 +1,113 @@
+/* Practice can open without the course preview's control styles. */
+.exam-word-sheet :where(.word-ribbon button, .word-ribbon label) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.exam-word-sheet :where(.word-ribbon button:disabled) {
+  cursor: default;
+  opacity: 0.42;
+}
+.exam-word-sheet .word-ribbon svg:where(:not([width='13'], [width='14'])) {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke-width: 1.7;
+}
+.exam-word-page .word-ribbon {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.exam-word-sheet,
+.exam-word-page {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--chat-workspace-bg, #f4f6f8);
+  color: #202733;
+  color-scheme: light;
+}
+.exam-word-bar,
+.exam-word-actions,
+.exam-word-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.exam-word-bar {
+  position: relative;
+  z-index: 4;
+  padding: 0 10px 0 0;
+}
+.exam-word-tools {
+  --word-blue: #205bb8;
+  flex: 1;
+  min-width: 0;
+}
+.exam-word-tools .wr-header > .wr-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.exam-word-actions .mp-strip {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  min-width: 0;
+  max-width: 40cqw;
+  scrollbar-width: thin;
+}
+.exam-word-actions button {
+  white-space: nowrap;
+}
+.exam-word-actions .pp-run-button {
+  min-height: 29px;
+}
+.exam-word-footer {
+  justify-content: center;
+  padding: 5px 12px;
+  max-height: 18%;
+  overflow: auto;
+  font-size: 13px;
+}
+.exam-word-footer:empty {
+  display: none;
+}
+.exam-word-warning {
+  margin: 4px 12px;
+  font-size: 13px;
+  color: #a63131;
+}
+.exam-word-sheet .ut-previous-parts {
+  position: relative;
+  max-height: 25%;
+  flex: none;
+  overflow: auto;
+  margin: 0 12px;
+  background: white;
+}
+@container practice (width < 820px) {
+  .exam-word-bar {
+    flex-wrap: wrap-reverse;
+    gap: 0;
+    padding: 0;
+  }
+  .exam-word-actions {
+    padding: 0 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .exam-word-tools {
+    flex-basis: 100%;
+  }
+  .exam-word-actions .mp-strip {
+    flex: none;
+    max-width: 48cqw;
+  }
+}

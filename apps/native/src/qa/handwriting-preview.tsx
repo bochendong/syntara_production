@@ -9,9 +9,12 @@ import '../tailwind.css';
 import '../components/marble-tokens.css';
 import '../styles.css';
 import '../components/compact-layout.css';
+import '../components/course-preview.css';
 
 if (!import.meta.env.DEV) throw new Error('仅供本机开发预览。');
-const gradingCheck = new URLSearchParams(window.location.search).get('grading-check') === '1';
+const params = new URLSearchParams(window.location.search);
+const gradingCheck = params.get('grading-check') === '1';
+const embedded = params.get('embedded') === '1';
 const fixturePrefix = gradingCheck ? 'browser-grading-qa' : 'handwriting-qa';
 const now = Date.now();
 const common = {
@@ -134,8 +137,12 @@ await repo.importArchive({
 });
 function Preview() {
   return (
-    <main style={{ height: '100dvh', padding: 12 }}>
+    <main
+      className={embedded ? 'course-preview' : undefined}
+      style={{ height: '100dvh', padding: embedded ? 0 : 12 }}
+    >
       <ProblemPracticePage
+        embedded={embedded}
         problems={problems}
         launch={{
           problemIds: problems.map((p) => p.id),
@@ -143,7 +150,9 @@ function Preview() {
           title: '全题型作答预览 · 本机样例',
         }}
         onBack={() => {
-          window.location.href = '/handwriting-preview.html';
+          window.location.href = embedded
+            ? '/handwriting-preview.html?embedded=1'
+            : '/handwriting-preview.html';
         }}
         loadHiddenTests={async (problemId, part) => ({
           cases:
