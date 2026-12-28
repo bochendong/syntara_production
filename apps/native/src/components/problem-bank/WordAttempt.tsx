@@ -158,13 +158,8 @@ function InkPage({ strokes, label }: { strokes: InkStroke[]; label: string }) {
   );
 }
 
-function WrittenAttempt({ problem, data, locale }: Props) {
+export function wordAnswerMedia(answer: WordAttemptData['answer'], locale: ProblemContentLanguage) {
   const zh = locale === 'zh-CN';
-  const { answer, marks } = data;
-  const { language, racketAnswer } = problem.publicContent;
-  const statements = racketBooleanTable(problem.publicContent);
-  const code = answer.code ?? answer.sourceCode ?? (racketAnswer ? answer.text : undefined);
-  const memory = readProblemMemoryDiagram(problem.publicContent);
   const images = answer.images ?? [];
   const pages = !images.length && answer.handwriting ? handwritingPages(answer.handwriting) : [];
   const omitted = !images.length && !pages.length && answer.hasImages;
@@ -198,6 +193,18 @@ function WrittenAttempt({ problem, data, locale }: Props) {
       </div>
     );
   }
+  return null;
+}
+
+function WrittenAttempt({ problem, data, locale }: Props) {
+  const zh = locale === 'zh-CN';
+  const { answer, marks } = data;
+  const { language, racketAnswer } = problem.publicContent;
+  const statements = racketBooleanTable(problem.publicContent);
+  const code = answer.code ?? answer.sourceCode ?? (racketAnswer ? answer.text : undefined);
+  const memory = readProblemMemoryDiagram(problem.publicContent);
+  const media = wordAnswerMedia(answer, locale);
+  if (media) return media;
   const fields = Object.entries(answer.blanks ?? answer.cells ?? {});
   const column = statements?.columns.find(({ role }) => role === 'answer');
   if (statements && column && fields.length) {

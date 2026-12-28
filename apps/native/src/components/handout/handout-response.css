@@ -362,12 +362,10 @@
 .hl-response .word-inline-blanks tr:has(> td:nth-child(5)) > td:first-child {
   width: auto;
 }
-:is(.hl-response, .wl-handout-practice)
-  .word-inline-blanks
-  table:has(td:nth-child(15)):has(.word-truth-options) {
+.hl-response .word-inline-blanks table:has(td:nth-child(15)):has(.word-truth-options) {
   table-layout: auto;
 }
-:is(.hl-response, .wl-handout-practice)
+.hl-response
   .word-inline-blanks
   table:has(td:nth-child(15))
   .word-truth-options
@@ -381,14 +379,13 @@
   > td:first-child {
   width: 52%;
 }
-:is(.hl-response, .wl-handout-practice) .word-inline-blanks table:has(td:nth-child(8)) {
+.hl-response .word-inline-blanks table:has(td:nth-child(8)) {
   table-layout: fixed;
 }
-:is(.hl-response, .wl-handout-practice) .word-inline-blanks tr:has(> td:nth-child(8)) td {
+.hl-response .word-inline-blanks tr:has(> td:nth-child(8)) td {
   text-align: center;
   padding: 3px 2px;
 }
-.wl-handout-practice .word-inline-blanks table:has(td:nth-child(8)) td .word-blank,
 .hl-response .word-inline-blanks td .word-blank {
   min-width: 0 !important;
   width: 100% !important;
@@ -435,7 +432,7 @@
 
 /* A truth assignment has no label column. Give each variable the same
    space as its controls instead of reserving 39% for the first variable. */
-:is(.hl-response, .wl-handout-practice)
+.hl-response
   .word-inline-blanks
   table:not(.word-choice-pairs):has(tr:nth-child(2) > td:first-child .word-truth-options)
   tr

@@ -1,9 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Expand, Eye, History, SendHorizontal } from 'lucide-react';
+import { Eye, SendHorizontal } from 'lucide-react';
 import { submitHandout, type HandoutPractice } from '../../data/handout-exam';
 import {
   handoutPartDraft,
-  handoutPartRecords,
   submitHandoutParts,
   partValue,
   writeHandoutPart,
@@ -25,31 +24,17 @@ import { wordSolutionContent, wordSolutionProblem } from '../problem-bank/word-s
 import { WordInlineBlanks } from '../problem-bank/WordInlineBlanks';
 import { questionImages, wordChoiceInstruction } from '../problem-bank/word-exam-prompt';
 import { nextChoice, wordReviewPanels } from '../problem-bank/WordReviewPanels';
-import type { createExamDrafts } from '../problem-bank/use-exam-word';
+import { wordAnswerMedia } from '../problem-bank/WordAttempt';
 import './handout-response.css';
 
-export type ReadingPractice = HandoutPractice & {
-  scope: string;
-  drafts: ReturnType<typeof createExamDrafts>;
-};
-type Panel = 'solution' | 'history';
 type Props = {
   problem: LocalProblem;
   part?: LocalProblemPart;
-  firstPart?: boolean;
-  handout: ReadingPractice;
-  expand: () => void;
+  handout: HandoutPractice;
   pageBreak?: boolean;
 };
 
-export function HandoutResponse({
-  problem: parent,
-  part,
-  firstPart,
-  handout,
-  expand,
-  pageBreak,
-}: Props) {
+export function HandoutResponse({ problem: parent, part, handout, pageBreak }: Props) {
   const problem = part ? wordSolutionProblem(parent, part) : parent;
   const { id, publicContent } = problem;
   const { store } = handout;
@@ -57,21 +42,23 @@ export function HandoutResponse({
     const draft = store.readDraft(id);
     return part ? handoutPartDraft(draft, part) : (draft ?? emptyAnswerForProblem(problem));
   }
-  function history(records: ReturnType<typeof store.attempts>) {
-    return part ? handoutPartRecords(records, part.label, !!firstPart) : records;
+  // A graded choice can receive its answer key only after submission.
+  function choiceKey(attempts: ReturnType<typeof store.attempts>) {
+    const ids = attempts.find((item) => Array.isArray(item.result?.correctOptionIds))?.result
+      ?.correctOptionIds;
+    return Array.isArray(ids) ? ids : undefined;
   }
   const [initial] = useState(() => {
     try {
       return {
         answer: readAnswer(),
-        records: history(store.attempts(id)),
+        correctOptionIds: problem.type === 'choice' ? choiceKey(store.attempts(id)) : undefined,
         error: store.hasUnsavedDraft(id) ? '作答未保存，请检查本机存储空间。' : undefined,
       };
     } catch {
       return {
         answer: (store.hasUnsavedDraft(id) && readAnswer()) || emptyAnswerForProblem(problem),
-        records: [],
-        error: '无法读取本机记录。',
+        error: '无法读取本机作答。',
       };
     }
   });
@@ -86,25 +73,24 @@ export function HandoutResponse({
       answer.kind === 'code' &&
       (answer.code === publicContent.starterCode || emptyCodeSlotAnswer(template, answer.code))
     );
-  const [records, setRecords] = useState(initial.records);
-  const [panel, setPanel] = useState<Panel>();
-  const [record, setRecord] = useState(0);
+  const [correctOptionIds, setCorrectOptionIds] = useState(initial.correctOptionIds);
+  const [show, setShow] = useState(false);
   const response = useRef<HTMLElement>(null);
-  const previousPanel = useRef(panel);
+  const previousShow = useRef(show);
   const draftPosition = useRef<number | null>(null);
   // Replacing a multi-sheet answer with a short key can otherwise leave
   // the reader looking at a different exercise. Only move on a panel change,
   // never while selecting text, scrolling or typing.
   useLayoutEffect(() => {
-    if (previousPanel.current === panel) return;
-    previousPanel.current = panel;
+    if (previousShow.current === show) return;
+    previousShow.current = show;
     function restorePosition() {
       const box = response.current?.querySelector<HTMLElement>('.hl-box');
       const pane = box?.closest<HTMLElement>('.wl-scroll');
       if (!box || !pane) return;
       const rect = box.getBoundingClientRect();
       const bounds = pane.getBoundingClientRect();
-      if (!panel && draftPosition.current !== null) {
+      if (!show && draftPosition.current !== null) {
         // The toolbar was at the end of a long draft. Return to the same
         // part of the answer even if the key occupied fewer sheets.
         pane.scrollTop += rect.bottom - bounds.top - draftPosition.current;
@@ -112,7 +98,7 @@ export function HandoutResponse({
       } else if (
         rect.bottom < bounds.top + 48 ||
         rect.top > bounds.bottom - 48 ||
-        (panel === 'solution' && draftPosition.current !== null && rect.top < bounds.top)
+        (show && draftPosition.current !== null && rect.top < bounds.top)
       ) {
         pane.scrollTop += rect.top - bounds.top - 64;
       }
@@ -123,17 +109,12 @@ export function HandoutResponse({
       frame = requestAnimationFrame(restorePosition);
     });
     return () => cancelAnimationFrame(frame);
-  }, [panel]);
+  }, [show]);
   const [error, setError] = useState(initial.error);
   const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState(false);
   const fields = useMemo(() => wordFieldsFor(publicContent), [publicContent]);
-  const replay = panel === 'history' ? records[record] : undefined;
-  const returned = records.find((item) => Array.isArray(item.result?.correctOptionIds))?.result
-    ?.correctOptionIds;
-  const grading = Array.isArray(returned)
-    ? { ...problem.grading, correctOptionIds: returned }
-    : problem.grading;
+  const grading = correctOptionIds ? { ...problem.grading, correctOptionIds } : problem.grading;
   const hasExplanationImage = questionImages(publicContent)?.some(
     (im) => im.role === 'explanation' && im.src,
   );
@@ -148,16 +129,13 @@ export function HandoutResponse({
         grading.blanks ||
         hasExplanationImage
       );
-  const show = panel === 'solution' || !!replay;
-  const completion = panel === 'solution' ? codeKey?.code || undefined : undefined;
+  const completion = show ? codeKey?.code || undefined : undefined;
   const review =
     show && !completion
       ? wordReviewPanels({
           problem: { ...problem, grading },
           fields,
           locale: 'zh-CN',
-          replay,
-          partLabel: replay?.answer.kind === 'parts' ? part?.label : undefined,
           selectedIds: answer.kind === 'choice' ? answer.selectedOptionIds : undefined,
         })
       : undefined;
@@ -180,15 +158,14 @@ export function HandoutResponse({
       setError(e instanceof Error ? e.message : '作答未保存。');
     }
   }
-  function toggle(name: Panel) {
-    if (!panel) {
+  function toggleAnswer() {
+    if (!show) {
       const box = response.current?.querySelector('.hl-box')?.getBoundingClientRect();
       const pane = response.current?.closest('.wl-scroll')?.getBoundingClientRect();
       draftPosition.current =
         box && pane && box.height > pane.height ? box.bottom - pane.top : null;
     }
-    setPanel((current) => (current === name ? undefined : name));
-    setRecord(0);
+    setShow((current) => !current);
   }
   async function submit() {
     if (busy || !canSubmit) return;
@@ -198,7 +175,7 @@ export function HandoutResponse({
       const saved = part
         ? await submitHandoutParts(store, parent, { [part.label]: partValue(answer) })
         : await submitHandout(handout, id, answer);
-      setRecords(history(saved.document.attempts));
+      if (answer.kind === 'choice') setCorrectOptionIds(choiceKey(saved.document.attempts));
       setFeedback(
         saved.attempt.status === 'pending'
           ? '已保存'
@@ -226,9 +203,9 @@ export function HandoutResponse({
         '第 ' + problem.order + ' 题' + (part ? formatPartLabel(part.label) : '') + '作答'
       }
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && panel) {
+        if (event.key === 'Escape' && show) {
           event.stopPropagation();
-          setPanel(undefined);
+          setShow(false);
         }
       }}
     >
@@ -258,38 +235,7 @@ export function HandoutResponse({
         )}
         <div className="hl-box">
           <div className="hl-heading">
-            <strong>
-              {replay
-                ? part && replay.answer.kind !== 'parts'
-                  ? '原整题作答'
-                  : '作答记录'
-                : show
-                  ? '参考答案'
-                  : '作答'}
-            </strong>
-            {replay && (
-              <div className="hl-records">
-                <button
-                  type="button"
-                  aria-label="较早记录"
-                  disabled={record + 1 >= records.length}
-                  onClick={() => setRecord(record + 1)}
-                >
-                  <ChevronLeft />
-                </button>
-                <span>
-                  {records.length - record} / {records.length}
-                </span>
-                <button
-                  type="button"
-                  aria-label="较新记录"
-                  disabled={!record}
-                  onClick={() => setRecord(record - 1)}
-                >
-                  <ChevronRight />
-                </button>
-              </div>
-            )}
+            <strong>{show ? '参考答案' : '作答'}</strong>
             {hint && !show && <small>{hint}</small>}
           </div>
           {!aboveBox && instruction && <ProblemRichText content={instruction} />}
@@ -337,46 +283,28 @@ export function HandoutResponse({
                 }
               />
             ) : answer.kind === 'text' ? (
-              answer.handwriting || answer.images?.length ? (
-                <button type="button" onClick={expand}>
-                  查看图文作答
-                </button>
-              ) : (
+              <>
+                {wordAnswerMedia(
+                  { images: answer.images, handwriting: answer.handwriting },
+                  'zh-CN',
+                )}
                 <textarea
                   aria-label="解答输入框"
                   rows={2}
                   value={answer.text}
                   onChange={(event) => write({ ...answer, text: event.currentTarget.value })}
                 />
-              )
+              </>
             ) : null}
           </div>
           <div className="hl-tools">
             {hasKey && (
-              <button
-                type="button"
-                aria-pressed={panel === 'solution'}
-                onClick={() => toggle('solution')}
-              >
+              <button type="button" aria-pressed={show} onClick={toggleAnswer}>
                 <Eye />
                 答案
               </button>
             )}
-            <button
-              type="button"
-              aria-pressed={panel === 'history'}
-              onClick={() => toggle('history')}
-            >
-              <History />
-              记录
-            </button>
-            <button type="button" disabled={busy} title="展开到完整 Word 做题器" onClick={expand}>
-              <Expand />
-              展开
-            </button>
-            <span role="status">
-              {panel === 'history' && !replay ? '暂无提交记录' : !show && feedback}
-            </span>
+            <span role="status">{!show && feedback}</span>
             <button
               type="button"
               className="hl-send"

@@ -3,7 +3,8 @@ import { formatPartLabel, multipartParts } from '../../data/multipart-problem';
 import type { PrintedParts } from '../../data/handout-printed-parts';
 import type { LocalProblem } from '../../domain/models';
 import { InkRegion } from '../InkRegion';
-import { HandoutResponse, type ReadingPractice } from './HandoutResponse';
+import type { HandoutPractice } from '../../data/handout-exam';
+import { HandoutResponse } from './HandoutResponse';
 import { typeset } from './printed-content';
 
 function PrintedPrompt({ text, image }: { text: string; image?: HTMLImageElement }) {
@@ -32,19 +33,15 @@ export function HandoutParts({
   image,
   first,
   pageBreak,
-  expand,
-  revision,
 }: {
   index: number;
   problem: LocalProblem;
-  handout: ReadingPractice;
+  handout: HandoutPractice;
   printed: PrintedParts;
   row: number;
   image?: HTMLImageElement;
   first: boolean;
   pageBreak: boolean;
-  expand: (index: number, label: string) => void;
-  revision: number;
 }) {
   const parts = useMemo(() => multipartParts(problem), [problem]);
   const shared = printed.firstPartRow === undefined && !!printed.stem;
@@ -98,14 +95,7 @@ export function HandoutParts({
               className="wl-response-unit"
               tabIndex={-1}
             >
-              <HandoutResponse
-                key={revision}
-                problem={problem}
-                part={part}
-                firstPart={!i}
-                handout={handout}
-                expand={() => expand(index, part.label)}
-              />
+              <HandoutResponse problem={problem} part={part} handout={handout} />
             </div>
           </Fragment>
         );

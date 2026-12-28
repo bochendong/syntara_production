@@ -1160,26 +1160,6 @@
   }
 }
 
-.wl-workspace:has(> .wl-handout-practice) {
-  position: relative;
-}
-.wl-workspace:has(> .wl-handout-practice) > :is(.wl-toolbar, .wl-bar, .wl-reader) {
-  visibility: hidden;
-}
-.wl-handout-practice {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  background: #f4f5f7;
-  z-index: 3;
-}
-.wl-handout-practice > .native-problem-practice {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-}
-
 .wl-reader .wl-status .wl-exercises {
   display: flex;
   align-items: center;

@@ -4,7 +4,7 @@ import type { WordCell } from '../../../../lib/teaching-activity';
 import { useWordPython, type Notebook } from './useWordPython';
 import {
   gradeHandout,
-  handoutTitle,
+  type HandoutPractice,
   speedUpCourse,
   handoutProblems,
   lessonExercises,
@@ -13,7 +13,7 @@ import {
 } from '../data/handout-exam';
 import { readPracticeMap } from '../data/handout-practice-map';
 import { mat102Reading, practiceSpace, wordCrop } from '../data/mat102-reading';
-import { HandoutResponse, type ReadingPractice } from './handout/HandoutResponse';
+import { HandoutResponse } from './handout/HandoutResponse';
 import { HandoutParts } from './handout/HandoutParts';
 import { pythonListings, pythonParagraph, renderPythonListing } from './handout/printed-python';
 import { preparePromptFigures } from './handout/prompt-figures';
@@ -27,7 +27,6 @@ import {
 } from './handout/SpeedUpPages';
 import type { LocalProblem } from '../domain/models';
 import { createHandoutStore } from '../data/handout-practice-store';
-import { createExamDrafts, visibleExamPart } from './problem-bank/use-exam-word';
 import { bindPracticeFields } from './problem-bank/practice-fields';
 import { choiceRanges, paragraphKey } from '../data/choice-rows';
 import { WordPending } from './WordOpening';
@@ -45,8 +44,6 @@ import {
 } from 'lucide-react';
 import {
   Fragment,
-  lazy,
-  Suspense,
   useMemo,
   useEffect,
   useLayoutEffect,
@@ -72,9 +69,6 @@ import katexStyles from 'katex/dist/katex.min.css?inline';
 import formulaStyles from './lesson-math.css?inline';
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-const Practice = lazy(async () => ({
-  default: (await import('./ProblemPracticePage')).ProblemPracticePage,
-}));
 
 function boldLabel(paragraph: Element) {
   const runs = Array.from(paragraph.children).filter(
@@ -507,10 +501,8 @@ type ReaderControls = {
 function Pages({
   paper: p,
   notebook,
-  openExercise,
   practice,
   problems,
-  revision,
   notes,
   lesson,
   course,
@@ -521,10 +513,8 @@ function Pages({
   setZoom,
 }: ReaderControls & {
   paper: Paper;
-  openExercise?: (index: number, label?: string) => void;
-  practice?: ReadingPractice;
+  practice?: HandoutPractice;
   problems?: LocalProblem[];
-  revision: number;
   notebook: Notebook;
   notes: NotePage[];
   lesson: Lesson;
@@ -771,7 +761,7 @@ function Pages({
         const first = exercise?.start === index;
         const item = p.source[index];
         const mode = p.reading?.get(index);
-        const live = !!practice && !!openExercise && !!problems;
+        const live = !!practice && !!problems;
         if (live && number !== undefined && exercise?.multipart) {
           const printed = exercise.multipart;
           const from = printed.firstPartRow ?? exercise.end - 1;
@@ -788,8 +778,6 @@ function Pages({
                 image={row.querySelector('img') ?? undefined}
                 first={first}
                 pageBreak={breakBefore}
-                expand={openExercise}
-                revision={revision}
               />
             );
         }
@@ -854,7 +842,7 @@ function Pages({
                 <ProblemRichText content={exercise.inlineChoices.promptSuffix} />
               </div>
             )}
-            {response !== undefined && practice && problems && openExercise && (
+            {response !== undefined && practice && problems && (
               <div
                 data-question={group}
                 data-exercise={!show ? response : undefined}
@@ -863,11 +851,9 @@ function Pages({
                 tabIndex={-1}
               >
                 <HandoutResponse
-                  key={revision}
                   problem={problems[response]}
                   pageBreak={!show && breakBefore}
                   handout={practice}
-                  expand={() => openExercise(response)}
                 />
               </div>
             )}
@@ -973,11 +959,6 @@ export default function LessonReader({
     };
   }, [lesson, controls.course, controls.courseTitle]);
 
-  const [first, open] = useState<number>();
-  const [revision, refresh] = useState(0);
-  const active = useRef<number>(0);
-  const [initialPart, setInitialPart] = useState<string>();
-  const practicePane = useRef<HTMLDivElement>(null);
   const scope = controls.answers?.storage;
   const session = useMemo(() => {
     if (!paper?.exercises.length || !scope) return;
@@ -986,9 +967,6 @@ export default function LessonReader({
     return {
       problems,
       questions,
-      ids: problems.map((p) => p.id),
-      scope,
-      drafts: createExamDrafts(),
       store: createHandoutStore(scope, problems, questions),
     };
   }, [paper, scope, controls.course, lesson.file]);
@@ -998,8 +976,6 @@ export default function LessonReader({
       session && grade
         ? {
             store: session.store,
-            scope: session.scope,
-            drafts: session.drafts,
             grade: (id: string, answer: Parameters<typeof gradeHandout>[1]) =>
               gradeHandout(
                 session.questions.get(id),
@@ -1011,44 +987,6 @@ export default function LessonReader({
         : undefined,
     [session, grade],
   );
-  const name = handoutTitle(lesson.file.name, controls.course);
-  const launch = useMemo(
-    () =>
-      session && first !== undefined
-        ? {
-            problemIds: session.ids,
-            initialProblemId: session.ids[first],
-            teacherPreview: true,
-            language: 'zh-CN' as const,
-            title: name.toLowerCase().startsWith(controls.course.toLowerCase())
-              ? name
-              : controls.course + ' · ' + name,
-          }
-        : undefined,
-    [session, controls.course, name, first],
-  );
-  function start(index: number, label?: string) {
-    active.current = index;
-    setInitialPart(label);
-    open(index);
-  }
-  function back() {
-    const part = visibleExamPart(practicePane.current);
-    refresh((n) => n + 1);
-    open(undefined);
-    requestAnimationFrame(() => {
-      const pane = scroll.current;
-      const target = '[data-response="' + active.current + '"]';
-      const button = pane?.querySelector<HTMLElement>(
-        target + (part ? '[data-part="' + CSS.escape(part) + '"]' : ''),
-      );
-      if (!button || !pane) return;
-      button.focus({ preventScroll: true });
-      const y = button.getBoundingClientRect().top - pane.getBoundingClientRect().top;
-      if (first !== active.current || y < 0 || y > pane.clientHeight * 0.7)
-        pane.scrollTop += y - Math.min(90, pane.clientHeight * 0.16);
-    });
-  }
   function jump(direction: -1 | 0 | 1) {
     const pane = scroll.current;
     if (!pane) return;
@@ -1081,7 +1019,6 @@ export default function LessonReader({
         ? stem.top - 36
         : sheet.top - Math.min(14, page.scale * 18);
     pane.scrollTop += position - top;
-    active.current = Number(target.el.dataset.exercise);
   }
   if (error)
     return (
@@ -1094,15 +1031,13 @@ export default function LessonReader({
     );
   return (
     <>
-      <div className="wl-reader" data-focus={focus || undefined} inert={!!launch}>
+      <div className="wl-reader" data-focus={focus || undefined}>
         <PaperInk.Provider value={ink.value}>
           {paper ? (
             <ReaderPages
               {...controls}
-              openExercise={session ? start : undefined}
               practice={handout}
               problems={session?.problems}
-              revision={revision}
               notes={extra.notes}
               paper={paper}
               lesson={lesson}
@@ -1133,7 +1068,7 @@ export default function LessonReader({
               </button>
               <button type="button" title="定位当前页练习" onClick={() => jump(0)}>
                 <PenLine />
-                练习 {session.ids.length}
+                练习 {session.problems.length}
               </button>
               <button
                 type="button"
@@ -1182,22 +1117,6 @@ export default function LessonReader({
           </button>
         </div>
       </div>
-      {launch && session && handout && (
-        <div className="wl-handout-practice" ref={practicePane}>
-          <Suspense fallback={<WordPending />}>
-            <Practice
-              embedded
-              launch={launch}
-              problems={session.problems}
-              handout={{ ...handout, initialPart }}
-              onBack={back}
-              onProblemChange={(problem) => {
-                active.current = session.ids.indexOf(problem.id);
-              }}
-            />
-          </Suspense>
-        </div>
-      )}
     </>
   );
 }
