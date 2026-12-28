@@ -1,11 +1,17 @@
 import type { SKRSContext2D } from '@napi-rs/canvas';
-import { motionPainter, family } from './motion-canvas';
+import { motionPainter, family, type ObserveLabel, type LabelOpacity } from './motion-canvas';
 import type { Film } from './motion-director';
 
 export async function compose(v: Film, signal: AbortSignal) {
   const render = await motionPainter(v, signal);
-  return (c: SKRSContext2D, i: number, t: number) => {
-    render(c, i, t);
+  return (
+    c: SKRSContext2D,
+    i: number,
+    t: number,
+    observe?: ObserveLabel,
+    opacity?: LabelOpacity,
+  ) => {
+    render(c, i, t, observe, opacity);
     const voice = v.shots[i].voice;
     const fade = c.createLinearGradient(0, 594, 0, 720);
     fade.addColorStop(0, 'rgba(4,13,26,0)');

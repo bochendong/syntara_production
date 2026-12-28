@@ -153,6 +153,19 @@ export interface NativeMessageMetadata {
     responseId?: string | null;
     inputTokens?: number | null;
     outputTokens?: number | null;
+    cachedInputTokens?: number | null;
+    cacheWriteTokens?: number | null;
+    reasoningTokens?: number | null;
+    steps?: Array<{
+      inputTokens: number | null;
+      outputTokens: number | null;
+      cachedInputTokens: number | null;
+      cacheWriteTokens: number | null;
+      reasoningTokens: number | null;
+      finishReason: string;
+    }>;
   };
+  /** One entry per server turn, including intermediate workspace lookups. */
+  modelTurns?: Array<NonNullable<NativeMessageMetadata['model']>>;
   [key: string]: unknown;
 }

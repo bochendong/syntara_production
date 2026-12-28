@@ -2,7 +2,7 @@
 
 import { memo, useMemo } from 'react';
 import { ZoomableProblemImage } from '@/lib/problem-bank/zoomable-problem-image';
-import { expandLegacyCodeTables } from '@/lib/problem-bank/markdown-structure';
+import { expandLegacyCodeTables, proofIndentation } from '@/lib/problem-bank/markdown-structure';
 import { protectProblemMath, repairProblemProseMath } from '@/lib/problem-bank/problem-prose-math';
 import {
   renderHtmlWithLatex,
@@ -188,7 +188,7 @@ function renderCodeBlock(lines: string[], language: string): string {
 
 function renderInlineFormatting(text: string): string {
   return (
-    escapeHtml(text)
+    escapeHtml(proofIndentation(text))
       // Only attribute-free line breaks are markup; all other HTML stays escaped.
       .replace(/&lt;br\s*\/?&gt;/gi, '<br/>')
       .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')

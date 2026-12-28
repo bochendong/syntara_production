@@ -401,7 +401,7 @@ export function buildProblemExplainPrompt(args: {
   const problemText = formatProblemContentForPrompt(args.problemContent);
   const method = explainMethodSection(
     detectExplainSubject({ courseName: args.notebookName, problemText }),
-    { traceBlock: false },
+    { traceBlock: false, courseName: args.notebookName, problemText },
   );
   return clipPromptText(
     [

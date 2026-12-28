@@ -3,7 +3,8 @@ import { readDirectory, loadWorkspaceFile } from '../data/workspace-files';
 import { listChatFiles } from '../data/chat-temporary-files';
 import { notebookAttachments, temporaryFiles } from '../data/workspace-chat-files';
 import { prepareChatImage } from '../data/chat-images';
-import { notebookSections, searchAliases } from './context';
+import { cachedNotebookMatch, notebookSections, searchAliases, searchTerms } from './context';
+import { handoutAliases, handoutQuery, numberedHandout } from './handout-search';
 import { workspaceIndex, type SearchBody } from './workspace-index';
 import { fileProfiles } from './workspace-profile';
 import {
@@ -45,13 +46,18 @@ async function readPage(
   const id = entry.row.id;
   if (entry.kind === 'notebook') {
     let doc = await ctx.repository.loadNotebookDocument(id);
-    if (doc && entry.version !== undefined && doc.notebook.updatedAt !== entry.version)
-      throw Error();
     if (!doc?.pages.length && !doc?.markdownSections.length && ctx.syncedNotebook) {
       const archive = await ctx.syncedNotebook(id);
       if (archive) doc = { ...archive, pages: archive.notebookPages };
     }
-    if (!doc || doc.notebook.id !== id || doc.notebook.courseId !== ctx.workspace.course.id)
+    if (
+      !doc ||
+      doc.notebook.id !== id ||
+      doc.notebook.name !== entry.row.name ||
+      doc.notebook.kind !== entry.row.kind ||
+      doc.notebook.courseId !== ctx.workspace.course.id ||
+      (entry.version !== undefined && doc.notebook.updatedAt !== entry.version)
+    )
       throw Error();
     const paged = doc.notebook.kind === 'image';
     if (!paged && page !== 1) throw Error();
@@ -137,14 +143,40 @@ async function searchText(
   catalog: Entry[] = entries,
 ): Promise<WorkspaceMatch[]> {
   const { query } = request;
-  const related = request.related ?? searchAliases(query);
+  const aliases = root === '讲义' ? handoutAliases(query) : [];
+  const related = request.related ?? [...searchAliases(query), ...aliases];
+  // Full-text indexing is time-limited and may only fetch three archives per
+  // batch. Try high-signal lecture titles first without changing directory order.
+  let ordered = entries;
+  if (root === '讲义') {
+    const topic = [query, ...related].join(' ');
+    const { priority } = handoutQuery(topic, searchTerms(topic));
+    ordered = entries
+      .map((entry) => ({
+        entry,
+        score:
+          priority(
+            [entry.row.name, ...(entry.kind === 'notebook' ? (entry.row.tags ?? []) : [])].join(
+              ' ',
+            ),
+          ) +
+          (entry.kind === 'notebook' && cachedNotebookMatch(ctx.repository, entry.row, query)
+            ? 3
+            : 0),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .map(({ entry }) => entry);
+  }
   const { hits, incomplete } = await workspaceIndex(ctx.repository).search(
     ctx.scope,
-    entries,
+    ordered,
     query,
     related,
     (entry) => indexText(ctx, entry),
     request.related?.length === 0,
+    root === '讲义' &&
+      (/\w[-_]\w/.test(query) ||
+        (!request.related && aliases.includes(query.normalize('NFKC').toLowerCase()))),
   );
   const warning = incomplete || partial ? '部分资料没有可检索文字或尚未完整索引。' : '';
   if (!hits.length)
@@ -249,6 +281,34 @@ async function readEntry(
   }
 }
 
+// A model may ask for the same directory twice, exhausting the duplicate-read
+// guard before opening the one document the user explicitly asked to read.
+// Only accelerate exact, unambiguous content requests in the named folder.
+function requestedBodyFolder(question: string, query: string) {
+  if (
+    !query ||
+    /目录|列表|路径|位置|存在|文件名|标题|有哪些文件|不|没|勿|禁止|别|无须|无需|仅列|只列|能否|是否|可以吗|举例|示例|假如|如果|假设|比如|ignore|don't|never/i.test(
+      question,
+    )
+  )
+    return;
+  const titles = Array.from(
+    question.matchAll(/[《「“"]([^》」”"\n]{1,200})[》」”"]/gu),
+    (m) => m[1],
+  );
+  if (
+    titles.length !== 1 ||
+    titles[0] !== query ||
+    !/正文|内容|总结|概括|解释|写了|什么|哪几|怎么|如何|引用/.test(question)
+  )
+    return;
+  // Bind the source to the quoted title. A second mention such as “帮我做笔记”
+  // is not permission to open a personal document of the same name.
+  return /^(?:请你?|帮我|麻烦你?|帮忙)*(?:查阅?|阅读|读取|读一下|翻看|总结|概括|解释|根据)(?:一下)?\s*(?:我的?|课程)?\s*(笔记|讲义|临时文件)(?:里|中|下)?的?\s*[《「“"]/.exec(
+    question.trim(),
+  )?.[1];
+}
+
 export async function exploreFiles(
   ctx: ReadContext,
   handles: WorkspaceHandles,
@@ -259,16 +319,35 @@ export async function exploreFiles(
 ): Promise<WorkspaceMatch[]> {
   const { scope, workspace, layers } = ctx;
   const { query, id, list } = request;
+  const source = list ? requestedBodyFolder(ctx.question ?? '', query) : undefined;
+  if (source && source !== root)
+    return [
+      { folder: root, title: root, text: '指定资料在其他文件夹，请核对来源。', unavailable: true },
+    ];
   const directory = await (ctx.storage?.readDirectory ?? readDirectory)(scope).catch(() => null);
-  const temporary = root === '临时文件' ? await listChatFiles(scope) : [];
+  const temporary =
+    root === '临时文件' ? await (ctx.storage?.listChatFiles ?? listChatFiles)(scope) : [];
   const entries = directoryEntries(
     root,
     workspace.notebooks,
     layers.privateNotebookIds,
     directory ?? { folders: [], documents: [] },
     temporary,
+    ctx,
   );
-  const selected = id ? handles.find(scope, entries, id) : undefined;
+  if (source === root && directory && !id && !request.offset && !request.page && !request.related) {
+    const matches = directoryItems(entries, request);
+    if (matches.length === 1 && matches[0].kind !== 'directory' && matches[0].row.name === query)
+      return [await readEntry(ctx, handles, matches[0], { folder: root, query }, images)];
+  }
+  let selected = id ? handles.find(scope, entries, id) : undefined;
+  if (!id && !list && root === '讲义' && request.related?.length !== 0) {
+    const numbered = numberedHandout(query);
+    if (numbered) {
+      const candidates = entries.filter((entry) => numbered(entry.row.name));
+      if (candidates.length === 1) selected = candidates[0];
+    }
+  }
   const unavailable = (text: string) => [
     { folder: root, title: query || root, text, unavailable: true },
   ];
@@ -292,13 +371,16 @@ export async function exploreFiles(
           layers.privateNotebookIds,
           directory ?? { folders: [], documents: [] },
           [],
+          ctx,
         ),
       ),
     ];
-    if (query && !list && !file && !offset) {
-      const searchable = selected
-        ? entries.filter((e) => e.path.startsWith(selected.path + '/'))
-        : entries;
+    if (query && !list && (!file || request.related?.length) && !offset) {
+      const searchable = file
+        ? [file]
+        : selected
+          ? entries.filter((e) => e.path.startsWith(selected.path + '/'))
+          : entries;
       const hits = await searchText(ctx, handles, root, searchable, request, !directory, catalog);
       if (hits.some((hit) => !hit.unavailable)) return hits;
     }

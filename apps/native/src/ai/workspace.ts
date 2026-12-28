@@ -1,3 +1,4 @@
+import { skipsWorkspace } from '../../../../lib/chat/context-opt-out';
 import { z } from 'zod';
 import { teachingRequest } from '../../../../lib/workspace-read';
 import { compareHandouts } from '../../../../lib/handout-order';
@@ -8,6 +9,7 @@ import {
   type StudentQuestions,
 } from '../../../../lib/student-chat-files';
 import type { WorkspaceHandles } from './workspace-directory';
+import type { listChatFiles } from '../data/chat-temporary-files';
 import { exploreFiles } from './workspace-reader';
 import type { LocalCourseWorkspace, LocalProblem, LocalProblemAttempt } from '../domain/models';
 import type { LocalRepository } from '../data/repository';
@@ -17,7 +19,8 @@ import { courseChats, studentAnswers, studentSessions, sessionProgress } from '.
 import { visibleBankProblems } from '../data/problem-bank-filters';
 import { readRemovedMistakes, sortMistakes } from '../data/mistake-book';
 import { listWorkspaceFiles, loadWorkspaceFile, type readDirectory } from '../data/workspace-files';
-import { chunksOf, notebookChunks, searchTerms, safeText } from './context';
+import { memoryTerms, notebookAccess, notebookChunks, searchTerms, safeText } from './context';
+import { memoryExcerpt, memoryMatches, memoryTitle } from './memory-recall';
 import { examKey, findFocusedProblem } from './problem-focus';
 import type { WorkspaceResponse, WorkspaceMatch } from './types';
 
@@ -50,9 +53,19 @@ export function visibleWorkspace(workspace: LocalCourseWorkspace, layers: Course
 }
 
 export type ReadContext = {
-  storage?: { readDirectory: typeof readDirectory; loadWorkspaceFile: typeof loadWorkspaceFile };
+  storage?: {
+    readDirectory: typeof readDirectory;
+    loadWorkspaceFile: typeof loadWorkspaceFile;
+    listChatFiles?: typeof listChatFiles;
+  };
   handles?: WorkspaceHandles;
   resultSlots?: number;
+  /** Current user text, never a model-supplied filename or a prior turn. */
+  question?: string;
+  skipMemory?: boolean;
+  activeMemoryId?: string;
+  skipHandouts?: boolean;
+  skipPersonalNotes?: boolean;
   repository: LocalRepository;
   workspace: LocalCourseWorkspace;
   layers: CourseLayerState;
@@ -274,19 +287,12 @@ async function noteRows(
   for (const { n, score } of ranked.slice(0, 30)) {
     if (!score && rows.length >= 4 && rows.some((r) => r.score >= 500)) break;
     if (!query && rows.length >= 4) break;
-    let chunks = await notebookChunks(ctx.repository, n).catch(() => []);
-    // A synced course may contain only a catalog. Read the archive in memory without
-    // importing it, overwriting local edits, or marking anything as completed.
-    if (!chunks.length && ctx.syncedNotebook && (score || !rows.length)) {
-      const remote = await ctx.syncedNotebook(n.id).catch(() => null);
-      if (remote?.notebook.id === n.id && remote.notebook.courseId === ctx.workspace.course.id) {
-        chunks = chunksOf({
-          notebook: remote.notebook,
-          pages: remote.notebookPages,
-          markdownSections: remote.markdownSections,
-        });
-      }
-    }
+    const chunks = await notebookChunks(
+      ctx.repository,
+      n,
+      score || !rows.length ? ctx.syncedNotebook : undefined,
+      JSON.stringify([ctx.scope, folder]),
+    ).catch(() => []);
     if (!chunks.length && score)
       rows.push({
         score,
@@ -369,6 +375,8 @@ async function search(
 ): Promise<WorkspaceMatch[]> {
   const { folder, query } = request;
   const { workspace } = ctx;
+  if (skipsWorkspace(ctx.question ?? '') || (folder === '笔记' && ctx.skipPersonalNotes))
+    return [{ folder, title: folder, text: '本轮已按要求跳过查阅。', unavailable: true }];
   if (folder === '学生') {
     if (!ctx.studentQuestions || request.id || request.page || request.list) return [];
     const body = questionText(await ctx.studentQuestions(), query === questionFile ? '' : query);
@@ -389,6 +397,8 @@ async function search(
       },
     ];
   }
+  if (folder === '讲义' && ctx.skipHandouts)
+    return [{ folder, title: folder, text: '已按本轮要求跳过讲义。', unavailable: true }];
   if (folder === '讲义' || folder === '笔记' || folder === '临时文件') {
     if (ctx.handles)
       return exploreFiles(ctx, ctx.handles, folder, request, images, () =>
@@ -405,18 +415,27 @@ async function search(
     case '题库':
     case '错题本':
       return ctx.phone ? [] : bankRows(ctx, folder, query);
-    case '记忆':
-      return workspace.memories
-        .map((m) => ({ m, score: relevance(m.title + ' ' + m.text, query) }))
-        .filter((r) => r.score)
-        .sort((a, b) => b.score - a.score || b.m.updatedAt - a.m.updatedAt)
+    case '记忆': {
+      if (ctx.skipMemory)
+        return [{ folder, title: folder, text: '已按本轮要求跳过记忆。', unavailable: true }];
+      const candidates =
+        !query && ctx.activeMemoryId
+          ? workspace.memories.filter((m) => m.id === ctx.activeMemoryId)
+          : workspace.memories;
+      return memoryMatches(candidates, query, memoryTerms(query), true)
+        .filter((r) => !query || r.score)
+        .sort((a, b) => b.score - a.score || b.memory.updatedAt - a.memory.updatedAt)
         .slice(0, 4)
-        .map(({ m }) => ({
-          folder,
-          target: { kind: 'memory' as const, id: m.id },
-          title: m.title,
-          text: m.text,
-        }));
+        .map(({ memory, concepts, offset }) => {
+          const labels = concepts.length ? '关联概念 · ' + concepts.join('、') + '\n' : '';
+          return {
+            folder,
+            target: { kind: 'memory' as const, id: memory.id },
+            title: memoryTitle(memory),
+            text: labels + memoryExcerpt(memory.text, offset, 4800 - labels.length),
+          };
+        });
+    }
     case '课堂':
       return ctx.phone
         ? []
@@ -472,9 +491,18 @@ export async function readWorkspace(
   const images: WorkspaceResponse['images'] = [];
   let remaining = 3;
   const fetchNotebook = ctx.syncedNotebook;
+  const access = notebookAccess(ctx.question ?? '', ctx.layers.privateNotebookIds, ctx);
   const input: ReadContext = {
     ...ctx,
-    workspace: visibleWorkspace(ctx.workspace, ctx.layers),
+    workspace: visibleWorkspace(
+      {
+        ...ctx.workspace,
+        notebooks: ctx.workspace.notebooks.filter(access.allows),
+      },
+      ctx.layers,
+    ),
+    skipPersonalNotes: access.skipPersonalNotes,
+    skipHandouts: access.skipHandouts,
     syncedNotebook: fetchNotebook
       ? async (id) => (remaining-- > 0 ? fetchNotebook(id) : null)
       : undefined,

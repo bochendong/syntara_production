@@ -114,6 +114,8 @@ export async function prepareCourseTurnContext(args: {
   db: PrismaClient;
   access: TrustedCourseAccess;
   selection?: ChatContextSelection;
+  omitConversationHistory?: boolean;
+  omitHandouts?: boolean;
   now?: Date;
 }): Promise<CourseTurnContext | null> {
   if (!args.selection) return null;
@@ -356,20 +358,22 @@ export async function prepareCourseTurnContext(args: {
           problem: { select: { title: true, tags: true } },
         },
       }),
-      db.courseConversationMessage.findMany({
-        where: {
-          ownerId: subjectUserId,
-          courseId,
-          role: 'user',
-          deletedAt: null,
-          conversation: { deletedAt: null },
-          createdAt: { ...(from ? { gte: from } : {}), lte: to },
-          ...(topicName ? { plainText: { contains: topicName, mode: 'insensitive' } } : {}),
-        },
-        select: { id: true, plainText: true, createdAt: true },
-        orderBy: { createdAt: 'desc' },
-        take: 5,
-      }),
+      args.omitConversationHistory
+        ? []
+        : db.courseConversationMessage.findMany({
+            where: {
+              ownerId: subjectUserId,
+              courseId,
+              role: 'user',
+              deletedAt: null,
+              conversation: { deletedAt: null },
+              createdAt: { ...(from ? { gte: from } : {}), lte: to },
+              ...(topicName ? { plainText: { contains: topicName, mode: 'insensitive' } } : {}),
+            },
+            select: { id: true, plainText: true, createdAt: true },
+            orderBy: { createdAt: 'desc' },
+            take: 5,
+          }),
     ]);
 
     context.evidence.push({
@@ -381,11 +385,13 @@ export async function prepareCourseTurnContext(args: {
         to: to.toISOString(),
         studentName: subjectName,
         statistics: groups,
-        recentQuestions: recentQuestions.map((question) => ({
-          ...question,
-          plainText: question.plainText?.slice(0, 1200),
-        })),
-        recentQuestionsAreSample: true,
+        recentQuestions: args.omitConversationHistory
+          ? undefined
+          : recentQuestions.map((question) => ({
+              ...question,
+              plainText: question.plainText?.slice(0, 1200),
+            })),
+        recentQuestionsAreSample: args.omitConversationHistory ? undefined : true,
         recentAttempts: recent,
         recentAttemptsAreSample: true,
       },
@@ -425,7 +431,7 @@ export async function prepareCourseTurnContext(args: {
         context.gaps.push('日历超过 30 项，仅展示首批事项；需要时按日期继续查阅。');
     }
   }
-  if (topicName) {
+  if (topicName && !args.omitHandouts) {
     const sections = await db.markdownNotebookSection.findMany({
       where: {
         notebook: {
@@ -454,35 +460,8 @@ export async function prepareCourseTurnContext(args: {
       });
     if (!sections.length) context.gaps.push('没有找到这个知识点的明确讲义片段。');
   }
-  // Private cross-conversation notes are visible only to their owner.
-  if (subjectUserId === access.userId) {
-    const notes = await db.studyMemory.findMany({
-      where: {
-        ownerId: subjectUserId,
-        courseId,
-        scope: 'private',
-        status: 'active',
-        ...(topicName
-          ? {
-              OR: [
-                { title: { contains: topicName, mode: 'insensitive' } },
-                { text: { contains: topicName, mode: 'insensitive' } },
-              ],
-            }
-          : {}),
-      },
-      select: { id: true, title: true, text: true, sourceReferences: true, updatedAt: true },
-      orderBy: { updatedAt: 'desc' },
-      take: 5,
-    });
-    for (const note of notes)
-      context.evidence.push({
-        id: note.id,
-        kind: 'note',
-        title: note.title,
-        content: { text: note.text.slice(0, 1200), sources: note.sourceReferences },
-        updatedAt: note.updatedAt.toISOString(),
-      });
-  }
+  // The course agent selects private notes once, using the learner's words.
+  // Opening a page or invoking read_selected_context must not append extra notes.
+  if (args.omitHandouts) delete context.selection.notebookId;
   return context;
 }

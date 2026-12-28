@@ -1,3 +1,4 @@
+import { handoutScope, updateHandoutCatalog } from './handout-catalog';
 import { syncCourseCalendar } from './calendar-sync';
 import { flushLearningProgress } from './progress-sync';
 import { readCourseWithIndependentProgress } from '../lib/course-progress-refresh';
@@ -133,6 +134,7 @@ export async function syncCourseData(
   options: { skipProblems?: boolean } = {},
 ): Promise<CourseDataSyncResult> {
   if (!(await isPlatformCourse(repository, courseId))) return NOTHING_CHANGED;
+  const scope = handoutScope(courseId);
   const remote = await readCourseWithIndependentProgress(
     () => flushLearningProgress(repository, courseId),
     () => getNativeCourseData(courseId),
@@ -170,6 +172,8 @@ export async function syncCourseData(
     result.notebooks = true;
   }
   writeJson(NOTEBOOK_VERSION_KEY, versions);
+  if (remote.courseId === courseId)
+    updateHandoutCatalog(repository, courseId, scope, remote.notebooks);
 
   // 学习记忆：网页上新增或改过的写进本机，网页上删掉的在本机归档。
   const localMemories = new Map(local.memories.map((memory) => [memory.id, memory]));

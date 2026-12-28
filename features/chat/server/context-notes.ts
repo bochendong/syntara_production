@@ -1,23 +1,107 @@
-import type { PrismaClient } from '@/lib/server/generated-prisma';
+import { skipsPersonalNotes, skipsSavedMemory, skipsWorkspace } from '@/lib/chat/context-opt-out';
+import type { Prisma, PrismaClient } from '@/lib/server/generated-prisma';
 import { prisma } from '@/lib/server/prisma';
 import { findCourseConversationAccessRole } from '@/features/learn-conversations/server/course-conversation-repository';
 import { resolveCourseNotebookAccess } from '@/lib/server/repositories/course-enrollment-repository';
 
-/** Small readable notes. Live scores, calendars and submissions stay in their own stores. */
-export async function readCourseNotes(db: PrismaClient, userId: string, courseId: string) {
-  return db.studyMemory
-    .findMany({
-      where: {
-        ownerId: userId,
-        OR: [{ courseId }, { targetType: 'platform', courseId: null }],
-        scope: 'private',
-        status: 'active',
-      },
-      select: { id: true, title: true, text: true, sourceReferences: true, updatedAt: true },
-      orderBy: { updatedAt: 'desc' },
-      take: 5,
+export function skipsCourseNotes(question: string) {
+  return skipsSavedMemory(question) || skipsPersonalNotes(question) || skipsWorkspace(question);
+}
+
+const fillers = new Set(
+  'about and are can course did does error errors explain for from have how last learning made memory memories mistake mistakes please previous problem question remember show tell that the this using was were what when where why with you your'.split(
+    ' ',
+  ),
+);
+
+function noteTerms(question: string) {
+  const text = question
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\b(?:ubc|cpsc|csc|math|stat|econ|mat)(?:[ -]*\d{2,3}[a-z]?)?\b/g, ' ')
+    .replace(
+      /我在|我的|之前|以前|最近|上次|记得|记忆|学习|笔记|问题|这次|这道|这门课|怎么|什么|哪里|哪一步|讲解|解释|一下|犯过|错误|出错|犯错|错在|请问|帮我|能否|关于|请用|请讲|可以|有没有|谢谢|你好/g,
+      ' ',
+    );
+  const terms = (text.match(/[a-z][a-z0-9_-]{2,}|[\p{Script=Han}]{2,}/gu) ?? [])
+    .map((word) => word.replace(/^[我请对在]|[吗的呢有上]$/g, ''))
+    .filter((word) => word.length >= 2 && word.length <= 64 && !fillers.has(word));
+  return [...new Set(terms)].slice(0, 8);
+}
+
+/** Scope and match before limiting. Never put raw student evidence in the model prompt. */
+export async function readCourseNotes(
+  db: PrismaClient,
+  userId: string,
+  courseId: string,
+  question: string,
+  notebookIds: string[],
+  topic?: string,
+) {
+  if (!userId || !courseId || skipsCourseNotes(question)) return [];
+  const recent =
+    /^(?:(?:请|帮我|我)?(?:看看|有哪些|列出|显示)?(?:我的?)?(?:最近的?)?(?:有哪些)?(?:学习)?记忆|(?:show (?:me )?(?:my )?)?recent (?:learning )?memories|what do you remember about me)[呢吗。！？?!. ]*$/i.test(
+      question.trim(),
+    );
+  const preferences =
+    /我(?:的|之前的|以前的)?(?:学习|讲解|教学)?偏好|我喜欢.{0,8}(?:讲|学|方式)|\b(?:i prefer|my (?:learning |teaching )?prefer(?:red|ences?))\b/i.test(
+      question,
+    );
+  const refersToTopic =
+    /(?:这个?|当前的?|该)(?:知识点|主题|概念)|\b(?:this|current) (?:topic|concept)\b/i.test(
+      question,
+    );
+  const terms = noteTerms(topic && refersToTopic ? [topic, question].join(' ') : question);
+  const preference = { kind: { in: ['learning_preference', 'preference'] } };
+  const matches: Prisma.StudyMemoryWhereInput[] = preferences ? [preference] : [];
+  for (const term of terms) {
+    const contains = { contains: term.replaceAll('_', '\\_'), mode: 'insensitive' as const };
+    matches.push({ title: contains }, { text: contains });
+  }
+  if (!recent && !matches.length) return [];
+  const notes = await db.studyMemory.findMany({
+    where: {
+      ownerId: userId,
+      scope: 'private',
+      status: 'active',
+      OR: [
+        { courseId, targetType: 'course', notebookId: null },
+        { courseId, notebookId: { in: notebookIds } },
+        // Only an explicit preference request can use account-wide preferences.
+        ...(preferences
+          ? [{ courseId: null, notebookId: null, targetType: 'platform', ...preference }]
+          : []),
+      ],
+      ...(!recent ? { AND: [{ OR: matches }] } : {}),
+    },
+    select: { id: true, title: true, text: true, kind: true, updatedAt: true },
+    orderBy: { updatedAt: 'desc' },
+    take: recent ? 5 : 32,
+  });
+  const needles = terms.map(
+    (term) => new RegExp(/^[a-z]/.test(term) ? '\\b' + term + '\\b' : term, 'i'),
+  );
+  return notes
+    .map(({ id, title, text, kind, updatedAt }) => {
+      let score = recent || (preferences && preference.kind.in.includes(kind)) ? 1 : 0;
+      let offset = -1;
+      if (!recent)
+        for (const term of needles) {
+          if (term.test(title)) score += 2;
+          const at = text.search(term);
+          if (at >= 0) {
+            score++;
+            if (offset < 0) offset = at;
+          }
+        }
+      const start = Math.max(0, Math.min(offset - 300, text.length - 999));
+      const excerpt = start ? '…' + text.slice(start, start + 999) : text.slice(0, 1000);
+      return { score, note: { id, title: title.slice(0, 200), text: excerpt, updatedAt } };
     })
-    .then((notes) => notes.map((n) => ({ ...n, text: n.text.slice(0, 1000) })));
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5)
+    .map(({ note }) => note);
 }
 
 export async function readNotebookReplyContext(args: {
@@ -43,7 +127,7 @@ export async function readNotebookReplyContext(args: {
     ...new Set(args.question.match(/[A-Za-z_][A-Za-z_0-9]{2,}|[\u4e00-\u9fa5]{2,8}/g) || []),
   ].slice(0, 6);
   const [notes, sections, shared] = await Promise.all([
-    readCourseNotes(prisma, args.userId, notebook.courseId),
+    readCourseNotes(prisma, args.userId, notebook.courseId, args.question, [notebook.id]),
     prisma.markdownNotebookSection.findMany({
       where: {
         notebookId: notebook.id,
@@ -60,17 +144,19 @@ export async function readNotebookReplyContext(args: {
       orderBy: { order: 'asc' },
       take: 4,
     }),
-    prisma.studyMemory.findMany({
-      where: {
-        courseId: notebook.courseId,
-        scope: 'public',
-        status: 'active',
-        OR: [{ notebookId: notebook.id }, { notebookId: null }],
-      },
-      select: { id: true, title: true, text: true },
-      orderBy: { updatedAt: 'desc' },
-      take: 4,
-    }),
+    skipsCourseNotes(args.question)
+      ? []
+      : prisma.studyMemory.findMany({
+          where: {
+            courseId: notebook.courseId,
+            scope: 'public',
+            status: 'active',
+            OR: [{ notebookId: notebook.id }, { notebookId: null }],
+          },
+          select: { id: true, title: true, text: true },
+          orderBy: { updatedAt: 'desc' },
+          take: 4,
+        }),
   ]);
   return {
     available: true,

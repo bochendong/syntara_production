@@ -62,6 +62,7 @@ export async function chatVideo(
       502,
       'generation_failed',
       error instanceof MovieUnavailable ? error.message : '视频讲解未能完成，请稍后重试。',
+      error instanceof MovieUnavailable && error.usage ? { usage: error.usage } : undefined,
     );
   }
 }

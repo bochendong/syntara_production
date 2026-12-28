@@ -58,6 +58,18 @@ async function renderer(native) {
 }
 for (const native of [true, false]) {
   const render = await renderer(native);
+  test(`${native ? 'native' : 'web'} preserves indentation in proof replies without decoding arbitrary HTML or code`, () => {
+    const proof = render('> **Proof**\n> &emsp; Case 1\n> &emsp;&emsp; Then\n> &ensp;&nbsp; End');
+    assert.match(proof, /\u2003 Case 1/);
+    assert.match(proof, /\u2003\u2003 Then/);
+    assert.match(proof, /\u2002\u00a0 End/);
+    const unsafe = render('&emsp;&lt;img src=x&gt; <script>alert(1)</script>');
+    assert.doesNotMatch(unsafe, /<script|<img/);
+    assert.match(unsafe, /&amp;lt;/);
+    assert.match(render('inline `&emsp;`'), /&amp;emsp;/);
+    assert.match(render('```txt\n&emsp; plain\n```'), /&amp;emsp;/);
+    assert.match(render('an &emsp; entity'), /&amp;emsp;/);
+  });
   test(`${native ? 'native' : 'web'} renders the three reported math statements`, () => {
     const numbers = render(
       '8 小时销量 16{,}690 张，16 小时后为 100{,}000 张，随后增加 5{,}000 张。',

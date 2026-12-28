@@ -26,6 +26,21 @@ export function activityGuide(input: NativeChatRequest) {
     'Python 示例可用 python 围栏直接运行和单步调试。需要时给可独立运行的小例子和 print 调用，避免文件、网络、交互式 input 和外部包。',
   ];
   if (input.context.problemCoach || input.context.focusProblem) return rules.join('\n');
+  // A vocabulary question, error diagnosis or plain-text follow-up doesn't
+  // need the JSON schemas for every interactive widget.
+  const question = input.messages?.at(-1)?.text ?? '';
+  const requestsActivity =
+    /活动|交互|练习|试试|演示|动态|动画|测验|模拟|填空|预测|找错|推导|卡片|闪卡|配对|真值表|数据表|绘图|图像|数据结构|实验|知识图|手写|复述|连线|排序|出题|考考|quiz|activity|interactive|flashcards?|predict|plot|demo|exercise|practice|debug/i.test(
+      question,
+    );
+  if (
+    !requestsActivity &&
+    !input.interaction &&
+    /什么意思|是啥|怎么用|是什么|是什么意思|怎么回事|区别|报错|会出现|error|为什么错|为什么会|只解释|只要一句|what (?:is|does)|how (?:to|do i) use/i.test(
+      question,
+    )
+  )
+    return rules.join('\n');
   return [
     ...rules,
     '## 聊天内活动',

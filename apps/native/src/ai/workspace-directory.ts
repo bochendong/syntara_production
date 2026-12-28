@@ -5,6 +5,7 @@ import type { WorkspaceRecord } from '../data/workspace-files';
 import type { TemporaryFile } from '../data/chat-temporary-files';
 import { folderTrail, type LocalFolder } from '../lib/course-files';
 import type { WorkspaceMatch } from './types';
+import { numberedHandout } from './handout-search';
 
 export type FileRoot = '讲义' | '笔记' | '临时文件';
 type Source =
@@ -13,6 +14,35 @@ type Source =
   | { kind: 'file'; row: WorkspaceRecord }
   | { kind: 'temporary'; row: TemporaryFile };
 export type Entry = Source & { root: FileRoot; parent: string; path: string; version?: number };
+
+// A rename, a move or new notebook metadata can occur without a new content
+// timestamp. Handles, cached text and the full-text index share this identity.
+export function entryKey(scope: string, entry: Entry) {
+  const metadata =
+    entry.kind === 'notebook'
+      ? [
+          entry.row.courseId,
+          entry.row.createdAt,
+          entry.row.tags,
+          entry.row.description,
+          entry.row.sectionCount,
+        ]
+      : entry.kind === 'file'
+        ? [entry.row.folder, entry.row.teacherHandout, entry.row.draft]
+        : undefined;
+  return JSON.stringify([
+    scope,
+    entry.root,
+    entry.parent,
+    entry.path,
+    entry.kind,
+    entry.row.id,
+    entry.row.name,
+    entry.version,
+    entry.kind !== 'directory' ? entry.row.kind : undefined,
+    metadata,
+  ]);
+}
 
 // Handles exist for one question. Rebuild the visible entries each round and resolve
 // only handles we actually returned, including the account, course and revision.
@@ -23,11 +53,8 @@ export class WorkspaceHandles {
     const file = this.personal.get(id);
     return file?.scope === scope ? file : undefined;
   }
-  private key(scope: string, item: Entry) {
-    return JSON.stringify([scope, item.root, item.kind, item.row.id, item.version]);
-  }
   expose(scope: string, item: Entry) {
-    const key = this.key(scope, item);
+    const key = entryKey(scope, item);
     const id = this.ids.get(key) ?? (item.kind === 'directory' ? 'd' : 'f') + (this.ids.size + 1);
     this.ids.set(key, id);
     if (item.root === '笔记' && item.kind === 'file' && !item.row.id.startsWith('handout:'))
@@ -35,7 +62,7 @@ export class WorkspaceHandles {
     return id;
   }
   find(scope: string, entries: Entry[], id: string) {
-    return entries.find((item) => this.ids.get(this.key(scope, item)) === id);
+    return entries.find((item) => this.ids.get(entryKey(scope, item)) === id);
   }
 }
 
@@ -45,8 +72,11 @@ export function directoryEntries(
   privateIds: string[],
   directory: { documents: WorkspaceRecord[]; folders: LocalFolder[] },
   temporary: TemporaryFile[],
+  access: { skipPersonalNotes?: boolean; skipHandouts?: boolean } = {},
 ) {
   const entries: Entry[] = [];
+  if ((root === '笔记' && access.skipPersonalNotes) || (root === '讲义' && access.skipHandouts))
+    return entries;
   const { documents, folders } = directory;
   const paths = new Map<string, string>([[root, root]]);
   if (root === '笔记') {
@@ -82,7 +112,14 @@ export function directoryEntries(
       });
   }
   for (const row of documents) {
-    const parent = root === '临时文件' && row.id.startsWith('agent-') ? root : row.folder;
+    // A chat-generated Word note is also shown under temporary files. Its
+    // underlying document still belongs to personal notes.
+    if (
+      root === '临时文件' &&
+      (access.skipPersonalNotes || row.folder === '讲义' || !row.id.startsWith('agent-'))
+    )
+      continue;
+    const parent = root === '临时文件' ? root : row.folder;
     const container = paths.get(parent);
     if (container)
       entries.push({
@@ -111,9 +148,12 @@ export function directoryItems(entries: Entry[], request: WorkspaceRequest, dire
       .toLowerCase()
       .replace(/[\s·]+/g, ' ');
   const key = normalize(query);
+  const numbered =
+    folder === '讲义' && request.related?.length !== 0 ? numberedHandout(query) : undefined;
   return entries.filter((e) =>
     query
-      ? (!directory || e.path.startsWith(path + '/')) && normalize(e.path).includes(key)
+      ? (!directory || e.path.startsWith(path + '/')) &&
+        (numbered ? numbered(e.row.name) : normalize(e.path).includes(key))
       : e.parent === parent,
   );
 }

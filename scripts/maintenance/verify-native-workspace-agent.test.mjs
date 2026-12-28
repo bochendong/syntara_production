@@ -266,6 +266,7 @@ test('read-only and general modes have no write tools, append requires a retriev
   assert.ok(read.read_workspace);
   for (const name of ['remember', 'propose_note', 'propose_calendar'])
     assert.equal(read[name], undefined);
+  input.messages = [{ role: 'user', text: '请帮我记住这个偏好，并写到我的笔记里。' }];
   input.context.workspace = {
     access: 'confirm',
     results: [
@@ -522,7 +523,12 @@ test('course chat discovers a file, reads it by handle, continues and cites the 
           assert.equal(api.read_workspace, undefined);
           assert.ok(results[2].text.endsWith('done'));
           assert.equal(results[2].location.id, results[1].location.id);
-          return { text: '结束[^w3]', finalEvent: { assistantMessage: { metadata: {} } } };
+          return {
+            text: '结束[^w3]',
+            finalEvent: {
+              assistantMessage: { metadata: { model: { inputTokens: turns.length } } },
+            },
+          };
         }
         if (results.length === 1) assert.equal(loads, 0);
         const request = { folder: '讲义', query: '' };
@@ -533,7 +539,11 @@ test('course chat discovers a file, reads it by handle, continues and cites the 
         await api.read_workspace.execute({ requests: [request] });
         return {
           text: 'reading',
-          finalEvent: { assistantMessage: { metadata: { workspaceReads: proposals.reads } } },
+          finalEvent: {
+            assistantMessage: {
+              metadata: { model: { inputTokens: turns.length }, workspaceReads: proposals.reads },
+            },
+          },
         };
       },
     },
@@ -544,6 +554,11 @@ test('course chat discovers a file, reads it by handle, continues and cites the 
     () => {},
   );
   assert.equal(new Set(turns).size, 4);
+  assert.deepEqual(
+    answer.metadata.modelTurns.map((m) => m.inputTokens),
+    [1, 2, 3, 4],
+  );
+  assert.equal(answer.metadata.model.inputTokens, 4);
   assert.equal(answer.metadata.evidence[2].sourceId, handout.id);
   assert.equal(answer.metadata.evidence[2].metadata.workspaceNumber, 3);
   assert.equal(answer.text, '结束[^w3]');

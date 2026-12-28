@@ -46,6 +46,25 @@ export function splitSegments(text: string): Segment[] {
   };
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   for (let index = 0; index < lines.length; index += 1) {
+    // A proof may use a standalone <pre> to align nested hypotheses.
+    // Treat only a complete, attribute-free block as plain text. Do not
+    // swallow fenced code, in particular quiz/activities with hidden answers.
+    if (/^[ \t]*<pre>[ \t]*$/i.test(lines[index])) {
+      let end = index + 1;
+      while (
+        end < lines.length &&
+        !CODE_FENCE.test(lines[end]) &&
+        !/^[ \t]*<\/?pre>[ \t]*$/i.test(lines[end])
+      )
+        end++;
+      if (end < lines.length && /^[ \t]*<\/pre>[ \t]*$/i.test(lines[end])) {
+        flush();
+        const code = lines.slice(index + 1, end).join('\n');
+        if (code.trim()) segments.push({ kind: 'code', language: 'text', code });
+        index = end;
+        continue;
+      }
+    }
     const open = lines[index].match(SPECIAL_FENCE);
     const fence = open ? null : lines[index].match(CODE_FENCE);
     if (fence) {

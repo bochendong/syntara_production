@@ -12,6 +12,7 @@ import { examplePaper, wordExampleLines } from '../word-code-example';
 import { wordSolutionMath } from './word-solution-math';
 import { isRacketLanguage, racketLineTokens } from '../../../../../lib/problem-bank/racket-editor';
 import './racket-code.css';
+import { proofIndentation } from '../../../../../lib/problem-bank/markdown-structure';
 import {
   protectProblemMath,
   repairProblemProseMath,
@@ -258,7 +259,7 @@ function wordChoiceCode(lines: string[], language: string, inline = false) {
 
 function renderInlineFormatting(text: string): string {
   return (
-    escapeHtml(text)
+    escapeHtml(proofIndentation(text))
       .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
       // `__init__`、`__len__` 这类 Python 名字不是粗体。
       .replace(/__([^_\n]+)__/g, (match, inner: string) =>

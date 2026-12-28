@@ -1,4 +1,4 @@
-import type { Entry } from './workspace-directory';
+import { entryKey, type Entry } from './workspace-directory';
 
 export type SearchBody = { pages: string[]; total?: number };
 type Passage = {
@@ -76,7 +76,7 @@ export class WorkspaceIndex {
   // Only after resolving the visible entry in a fresh catalog. Never cache images.
   async text(scope: string, entry: Entry, load: () => Promise<SearchBody>) {
     if (entry.version === undefined) return load();
-    const key = JSON.stringify([scope, entry.root, entry.kind, entry.row.id, entry.version]);
+    const key = entryKey(scope, entry);
     const cached = this.bodies.get(key);
     if (cached) return cached.body;
     const body = await load();
@@ -103,7 +103,7 @@ export class WorkspaceIndex {
     load: (entry: Entry) => Promise<SearchBody>,
     deadline: number,
   ) {
-    const key = JSON.stringify([scope, entry.root, entry.kind, entry.row.id, entry.version]);
+    const key = entryKey(scope, entry);
     let index = this.cache.get(key);
     if (!index) {
       if (Date.now() > deadline) throw new Error('本次索引时间已到');
@@ -131,8 +131,14 @@ export class WorkspaceIndex {
     related: string[],
     load: (entry: Entry) => Promise<SearchBody>,
     exact = false,
+    requirePhrase = false,
   ) {
     const phrases = [...new Set([query, ...related].map(normalize).filter(Boolean))];
+    // Match English identifiers as words. Keep literal lookup for symbols,
+    // single Han characters and explicitly requested substring searches.
+    const boundaries = phrases.map((phrase) =>
+      !exact && /^\w+$/.test(phrase) ? new RegExp('\\b' + phrase + '\\b') : null,
+    );
     const terms = new Map<string, number>();
     for (const [i, phrase] of phrases.entries())
       for (const term of tokens(phrase)) if (!terms.has(term)) terms.set(term, i ? 0.65 : 1);
@@ -190,7 +196,12 @@ export class WorkspaceIndex {
           score +=
             (weight * idf * tf * 2.2) / (tf + 1.2 * (0.25 + (0.75 * passage.length) / average));
         }
-        for (const [i, phrase] of phrases.entries()) if (text.includes(phrase)) score += i ? 2 : 5;
+        let phraseScore = 0;
+        for (const [i, phrase] of phrases.entries()) {
+          if (boundaries[i]?.test(text) ?? text.includes(phrase)) phraseScore += i ? 2 : 5;
+        }
+        if (requirePhrase && !phraseScore) continue;
+        score += phraseScore;
         if (score > (best?.score ?? 0)) best = { entry, passage, score };
       }
       if (best) hits.push(best);

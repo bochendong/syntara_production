@@ -1,0 +1,215 @@
+import { skipsPersonalNotes } from '../../../../lib/chat/context-opt-out';
+import { handoutVocabulary } from '../../../../lib/handout-topics';
+
+const normalize = (text: string) =>
+  text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s‐‑–—-]+/g, ' ')
+    .replace(/\b(module|lecture|worksheet|chapter|week)[ _]*0*(\d{1,3}[a-z]?)\b/g, '$1 $2')
+    .trim();
+
+function catalogLabel(label: string) {
+  // File names often start with the lecture number and use underscores.
+  return normalize(label.replace(/_/g, ' ')).replace(
+    /^(?:\[(?:en|中文)\] )?(?:(?:ubc )?[a-z]{2,5} ?\d{3}[a-z]?[ ·]+)?0*(\d{1,3})\b/,
+    'lecture $1',
+  );
+}
+
+export { skipsCourseHandouts as skipsHandouts } from '../../../../lib/chat/context-opt-out';
+
+function literal(term: string) {
+  const text = normalize(term);
+  const pattern = text.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
+  return new RegExp(
+    (/^\w/.test(text) ? '\\b' : '') + pattern + (/\w$/.test(text) ? '\\b' : ''),
+    'u',
+  );
+}
+
+const concepts = handoutVocabulary.map((names) => ({ names, tests: names.map(literal) }));
+
+export function handoutAliases(query: string) {
+  const text = normalize(query);
+  const aliases = concepts.flatMap(({ names, tests }) =>
+    tests.some((test) => test.test(text)) ? names : [],
+  );
+  // Keep numbers bound to the lecture/exercise they identify. A bare "1"
+  // in a code sample should not retrieve every notebook containing "1".
+  for (const match of text.matchAll(/\b(module|lecture|worksheet|chapter|week) (\d{1,3}[a-z]?)\b/g))
+    aliases.push(match[1] + ' ' + match[2]);
+  for (const match of text.matchAll(/\bw(\d+)\.(\d+)\b/g))
+    aliases.push(match[0], 'worksheet ' + match[1]);
+  for (const match of text.matchAll(
+    /第\s*(\d{1,3}|[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])\s*(单元|讲|章|周)/g,
+  )) {
+    const digits = '〇一二三四五六七八九';
+    const [tens, ones] = match[1].split('十');
+    const number =
+      Number(match[1]) ||
+      (ones === undefined
+        ? digits.indexOf(tens)
+        : (digits.indexOf(tens) || 1) * 10 + digits.indexOf(ones));
+    const prefix = { 单元: 'module', 讲: 'lecture', 章: 'chapter', 周: 'week' }[match[2]];
+    aliases.push(match[0], prefix + ' ' + number);
+  }
+  return [...new Set(aliases)].slice(0, 60);
+}
+
+// A numbered resource, a personal file, or a worksheet takes precedence over
+// a subject heading. Single words such as "composition" are too ambiguous.
+export function explicitHandoutTopic(question: string) {
+  const text = normalize(question);
+  if (
+    (/(?:笔记|\bnotes?\b)/.test(text) &&
+      !skipsPersonalNotes(text) &&
+      !/\b(?:lecture|course) notes?\b/.test(text)) ||
+    /(?:练习|作业|题库|工作表|草稿|[《「“"]|\b(?:worksheets?|exercises?|homework|assignments?|quiz|w\d+\.\d+)\b)/.test(
+      text,
+    ) ||
+    /(?:\b(?:lesson|module|lecture|chapter|week)[ _]*\d|第[\s一二三四五六七八九十\d]+(?:单元|[章节讲周]))/.test(
+      text,
+    )
+  )
+    return;
+  const direct = concepts.filter(({ names, tests }) =>
+    names.some(
+      (name, i) =>
+        (/^[a-z]+(?: [a-z]+)+$/.test(name) || /^\p{Script=Han}{4,}$/u.test(name)) &&
+        tests[i].test(text),
+    ),
+  );
+  return direct.length === 1 ? direct[0].names[0] : undefined;
+}
+
+// Resolve only an actual numbered title. Arbitrary numbers in programming
+// examples must not redirect a full-text search to an unrelated lecture.
+export function numberedHandout(query: string) {
+  const text = normalize(query);
+  if (
+    !/^(?:(?:module|lecture|worksheet|chapter|week) \d{1,3}[a-z]?|第\s*[\d一二三四五六七八九十]{1,3}\s*(?:单元|讲|章|周))$/.test(
+      text,
+    )
+  )
+    return;
+  const key = handoutAliases(text).find((alias) => /^[a-z]+ \d/.test(alias));
+  if (!key) return;
+  const number = literal(key);
+  return (name: string) =>
+    number.test(catalogLabel(name)) || (name.includes('第') && handoutAliases(name).includes(key));
+}
+
+const fillers = new Set(
+  '讲义 笔记 老师 课程 课上 课件 里面 按照 根据 帮我 讲讲 讲解 解释 一下 请问 这个 这道 问题 作业 题目 写法 例子 比如 举个 一个 具体 详细 分别 理解 我想 想问 需要 的是 是什 为什 什么 怎么 如何 可以 不是 哪些 为什么 时候 应该 使用 about are can course does example explain for from have how into just lecture module please show should that the this using what when where which why with worksheet would you your'.split(
+    ' ',
+  ),
+);
+
+// Catalog associations cover a broader topic than the requested passage.
+// They only choose which unopened book to try in a cold, bounded lookup.
+const catalogTopics: [RegExp, RegExp][] = [
+  [/\bshort circuit\b/, /\bbasics?\b|基础/],
+  [
+    /\b(?:stub|typecheck|check expect|signature|start_testing)\b/,
+    /\bhtdf\b|how to design functions/,
+  ],
+  [
+    /\b(?:enumerations?|namedtuple|arbitrary sized|reference rule|compound data)\b/,
+    /\bhtdd\b|how to design data/,
+  ],
+  [/\b(?:big bang|tock|on tick|world state)\b/, /\bhtdw\b|世界程序/],
+  [/\b(?:foldr|foldl|build list|filter)\b/, /abstract functions?|抽象函数/],
+  [/\b(?:bst|mutual reference)\b/, /\btrees?\b|树/],
+  [/\b(?:back ?tracking|visited)\b/, /\bsearch\b|搜索/],
+  [/\b(?:genrec|generative recursion|accumulator)\b/, /\brecursion\b|递归/],
+];
+
+export function handoutQuery(query: string, words: string[]) {
+  const aliases = handoutAliases(query);
+  const extras: string[] = [];
+  if (/\b(?:and|or)\b/i.test(query) && /\b(?:true|false)\b/i.test(query))
+    extras.push('short-circuit', '短路');
+  if (/省略|冗余|不(?:用|必|需要)?写|\b(?:omit|skip|redundant)\b/i.test(query))
+    extras.push('redundant');
+  // A lone 'knowledge' doesn't establish 'knowledge domain shift'. Keep
+  // multi-word concepts as phrases in both languages.
+  const components = new Set(aliases.flatMap((alias) => normalize(alias).split(' ')));
+  const specific = words.filter(
+    (word) =>
+      !components.has(word) &&
+      // Chinese bigrams can turn 函数组合 into an unrelated hit for 数组.
+      (!/\p{Script=Han}/u.test(word) || !aliases.some((alias) => alias.includes(word))),
+  );
+  const topics = [...new Set([...aliases, ...extras, ...specific])].filter(
+    (word) =>
+      word.length <= 80 &&
+      !fillers.has(word) &&
+      !/^(?:\d|(?:cpsc|csc|math|stat|econ|eco|mat|phl|ubc)(?:\d{2,3}[a-z]?)?$)/.test(word),
+  );
+  function weight(term: string) {
+    if (/^(?:module|lecture|worksheet|chapter|week) \d/.test(term)) return 5;
+    if (aliases.includes(term) || extras.includes(term) || /[\s_-]/.test(term)) return 2;
+    if (/^[a-z]/.test(term)) return 1;
+    return aliases.length ? 0.25 : 0.65;
+  }
+  const needles = topics.map((term) => ({ test: literal(term), weight: weight(term) }));
+  const hint = normalize([query, ...aliases, ...extras].join(' '));
+  const titles = catalogTopics.filter(([pattern]) => pattern.test(hint)).map(([, title]) => title);
+  function priority(label: string) {
+    const text = catalogLabel(label);
+    return (
+      needles.reduce((sum, { test, weight }) => sum + (test.test(text) ? weight : 0), 0) +
+      (titles.some((title) => title.test(text)) ? 1 : 0) +
+      // With equal topic evidence, consult modules before practice sheets.
+      (/\b(?:lecture|module|chapter) \d|pre class reading|第\d+讲/.test(text) ? 0.1 : 0)
+    );
+  }
+  // An explicitly typed identifier can pin down one example among several
+  // variants of the same data type. Keep matching adjacent explanation or
+  // declarations, stopping at the next section heading.
+  const identifiers = topics
+    .filter(
+      (word) => /^[a-z]\w*[-_][a-z][a-z0-9_-]*$/.test(word) && query.toLowerCase().includes(word),
+    )
+    .map(literal);
+  function rank<
+    T extends { id: string; notebookId: string; notebook: string; title: string; content: string },
+  >(chunks: T[]) {
+    const rows = chunks.map((chunk) => ({
+      chunk,
+      titleWeight: Math.min(2, priority(chunk.notebook + ' ' + chunk.title)),
+      headings: normalize(chunk.content.match(/^#{1,6}\s+[^\n]+/gm)?.join(' ') ?? ''),
+      body: normalize(chunk.content.replace(/\]\([^\n)]*\)/g, ']')),
+      score: 0,
+    }));
+    // A rare identifier is more discriminating than words shared by many
+    // worksheets. Only rank actual text, not a matching title on its own.
+    for (const { test, weight } of needles) {
+      const matched = rows.filter((row) => test.test(row.body));
+      const factor = weight * (1 + Math.log((1 + rows.length) / (1 + matched.length)));
+      for (const row of matched) row.score += factor * (test.test(row.headings) ? 1.5 : 1);
+    }
+    for (const row of rows) row.score *= 1 + row.titleWeight;
+    const ranked = [...rows].sort((a, b) => b.score - a.score);
+    const best = ranked[0]?.score ?? 0;
+    const relevant = ranked.filter((row) => row.score > 0 && row.score >= 0.4 * best);
+    const examples = relevant.filter((row) => identifiers.some((test) => test.test(row.body)));
+    if (!examples.length) return relevant.map(({ chunk }) => chunk);
+    const selected = new Set(examples);
+    const { chunk } = examples[0];
+    const index = rows.indexOf(examples[0]);
+    for (const side of [-1, 1]) {
+      const neighbor = rows[index + side];
+      if (
+        !neighbor?.score ||
+        neighbor.chunk.notebookId !== chunk.notebookId ||
+        neighbor.chunk.id.replace(/#\d+$/, '') !== chunk.id.replace(/#\d+$/, '')
+      )
+        continue;
+      if (!/^#{1,6}\s/.test((side === 1 ? neighbor.chunk : chunk).content)) selected.add(neighbor);
+    }
+    return [...selected].map(({ chunk }) => chunk);
+  }
+  return { priority, rank, empty: !needles.length };
+}

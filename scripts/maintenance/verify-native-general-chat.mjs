@@ -178,7 +178,7 @@ const llm = url(
   `export const calls=[];export async function streamLLM(options){calls.push(options);return {fullStream:(async function*(){yield {type:'text-delta',text:'可以直接聊天。'};})(),totalUsage:Promise.resolve({})};}`,
 );
 const tools = url(
-  `export const calls=[];export function createNativeChatTools(input){calls.push(input);return {};}export const latestQuestion=input=>input.messages.at(-1).text;`,
+  `export const calls=[];export const respectContextChoices=input=>input;export function createNativeChatTools(input){calls.push(input);return {};}export const latestQuestion=input=>input.messages.at(-1).text;`,
 );
 const { runNativeChat } = await load('features/native-ai/server/run-chat.ts', {
   ai,
@@ -200,7 +200,9 @@ const { runNativeChat } = await load('features/native-ai/server/run-chat.ts', {
   './attachments': url(
     `export const readNativeChatFiles=async files=>files;export const fileTextBlock=file=>Buffer.from(file.dataBase64,'base64').toString();`,
   ),
-  './prompt': url(`export const buildNativeChatSystemPrompt=()=> 'fixture';`),
+  './prompt': url(
+    `export const buildNativeChatSystemPrompt=()=> 'fixture'; export const nativeChatMaterials=()=>'';`,
+  ),
   './chat-activities': url(
     ts.transpileModule(
       readFileSync(new URL('features/native-ai/server/chat-activities.ts', root), 'utf8'),

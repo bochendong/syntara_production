@@ -42,6 +42,39 @@ const DIRECT_ANSWER_PROOF_PATTERN =
 const DIRECT_ANSWER_QUESTION_PATTERN =
   /(?:讲解|解释|说明|为什么|怎么|如何|什么是|定义|证明|推导|解答|求解|分析|比较|区别|关系|原理|总结|概括|复述|explain|why|how|what is|define|prove|derive|solve|compare|summarize|walk\s*through)/iu;
 
+// The choice card supplies a mode and a target. A mention of both words
+// elsewhere (for example a comparison question) does not select that mode.
+const COMBINED_REVIEW_CHOICE =
+  /^(?:我想|我要|我选|请)?\s*(?:讲解\s*(?:和|与|\+)\s*(?:练题目?|练习)|(?:练题目?|练习)\s*(?:和|与|\+)\s*讲解)(?:都有|都要)?$/u;
+
+function explicitLearningChoice(text: string) {
+  const question = text.normalize('NFKC').trim();
+  const separator = question.indexOf(':');
+  if (
+    separator > 0 &&
+    COMBINED_REVIEW_CHOICE.test(question.slice(0, separator).trim()) &&
+    question.slice(separator + 1).trim()
+  )
+    return 'combined_review';
+
+  // Require both a request to summarize a weak point and a confirmation cue
+  // in that same request. A technical question mentioning weakness is not a note.
+  const confirmWeakness = question
+    .split(/[。.!?;\n]/u)
+    .some(
+      (sentence) =>
+        !/(?:不要|不想|不用|无需|别)(?:再)?(?:让我|我)?(?:先)?确认/u.test(sentence) &&
+        /(?:^|,)\s*(?:(?:请|帮我|麻烦|能否)?(?:先|再)?(?:帮我)?(?:总结|整理|提炼|归纳|概括|列出)|(?:please |then )?(?:summari[sz]e|list)\b)/iu.test(
+          sentence,
+        ) &&
+        /薄弱点|薄弱环节|易错点|弱项|弱点|\b(?:weakness(?:es)?|weak points?)\b/iu.test(sentence) &&
+        /(?:可(?:供我|由我)?|待我?)确认的|(?:让我|给我|由我|我来)(?:先)?确认(?:一下)?\s*(?:$|,)|\b(?:for me to|let me|so i can) confirm\b/iu.test(
+          sentence,
+        ),
+    );
+  return confirmWeakness ? 'confirm_weakness' : null;
+}
+
 /**
  * High-confidence fast path for ordinary teaching questions.
  *
@@ -57,6 +90,7 @@ export function shouldUseDirectCourseAnswerFastPath(
     return false;
   }
   if (
+    explicitLearningChoice(input.question) ||
     DIRECT_ANSWER_WORKFLOW_PATTERN.test(question) ||
     DIRECT_ANSWER_LEARNER_STATE_PATTERN.test(question) ||
     DIRECT_ANSWER_PROOF_PATTERN.test(question)
@@ -275,6 +309,17 @@ function reviewModeFollowupText(query: string, mode: 'explain' | 'practice' | 'b
   return target ? `我想讲解和练题都有：${target}` : '都有';
 }
 
+// The card resolves a short “听讲解” to a concrete target. Keep that target
+// available to the course answerer even when the planner is bypassed.
+function explanationReviewTopic(question: string) {
+  const selected = question.trim().match(/^我想听讲解\s*[：:]\s*(.+)$/u)?.[1];
+  if (!selected || question.length > 4000) return null;
+  const topic = selected
+    .replace(/^(?:我)?(?:需要|想要|想|要|准备|打算)?\s*复习(?:一下)?\s*(?:关于)?/u, '')
+    .trim();
+  return topic && topic.length <= 120 ? topic : null;
+}
+
 function buildReviewModeChoiceAction(input: LearnTurnInput) {
   const options = [
     {
@@ -480,39 +525,48 @@ async function maybeResolveConfirmedCalendarAdd(args: {
 }
 
 function shortReviewModeReply(text: string): 'explain' | 'practice' | 'both' | null {
-  const normalized = text.trim().toLowerCase();
+  const normalized = text
+    .normalize('NFKC')
+    .trim()
+    .toLowerCase()
+    .replace(/[。.!]+$/u, '')
+    .trim();
   if (!normalized) return null;
   if (/^(听)?讲解$|^解释$|^explain$/.test(normalized)) return 'explain';
   if (/^练题目?$|^做题$|^刷题$|^练习$|^practice$/.test(normalized)) return 'practice';
-  if (/^都有$|^都要$|^两个都$|^讲解\s*\+\s*练题$|^both$/.test(normalized)) return 'both';
+  if (/^(?:都有|都要|两个都|both)$/.test(normalized) || COMBINED_REVIEW_CHOICE.test(normalized))
+    return 'both';
   return null;
 }
 
 function latestReviewModeTarget(input: LearnTurnInput): string {
-  for (const action of input.recentActions) {
-    const record = readRecord(action);
-    if (record?.kind !== 'review_mode.request_choice') continue;
-    const payload = readRecord(record.payload);
-    const targetText = payloadString(payload?.targetText);
-    if (targetText) return targetText;
-  }
-  return '';
-}
-
-function reviewModeChoiceQuestion(mode: 'explain' | 'practice' | 'both', targetText: string) {
-  if (mode === 'explain') return `我想听讲解：${targetText}`;
-  if (mode === 'practice') return `我想练题目：${targetText}`;
-  return `我想讲解和练题都有：${targetText}`;
+  // Actions are newest first. A short reply must not revive a superseded choice.
+  const record = readRecord(input.recentActions[0]);
+  if (
+    record?.kind !== 'review_mode.request_choice' ||
+    record.result ||
+    record.confirmation === 'none'
+  )
+    return '';
+  const payload = readRecord(record.payload);
+  const status = payloadString(record.status);
+  if (status && status !== 'proposed' && status !== 'needs_confirmation') return '';
+  if ([record.courseId, payload?.courseId].some((id) => id && id !== input.courseId)) return '';
+  return payloadString(payload?.targetText);
 }
 
 function resolveReviewModeChoiceInput(input: LearnTurnInput): LearnTurnInput {
   const mode = shortReviewModeReply(input.question);
   if (!mode) return input;
   const targetText = latestReviewModeTarget(input);
-  if (!targetText) return input;
   return {
     ...input,
-    question: reviewModeChoiceQuestion(mode, targetText),
+    question: targetText ? reviewModeFollowupText(targetText, mode) : input.question,
+    // A stale target in the semantic router prompt could undo this check.
+    recentActions: input.recentActions.filter(
+      (action, index) =>
+        action.kind !== 'review_mode.request_choice' || (index === 0 && Boolean(targetText)),
+    ),
   };
 }
 
@@ -777,6 +831,12 @@ async function maybeResolveExplicitProblemBankPractice(args: {
   const input = args.ctx.input;
   const target = explicitPracticeTarget(input.question);
   if (!target) return null;
+  if (
+    /(?:讲解|解释|\bexplanations?\b)/iu.test(input.question) &&
+    /(?:区别|比较|\bdifferences? between\b|\bcompare\b)/iu.test(input.question) &&
+    shouldUseDirectCourseAnswerFastPath(input)
+  )
+    return null;
   const requestedCount = 5;
 
   if (problemBankIsConfirmedEmpty(input)) {
@@ -1259,22 +1319,28 @@ async function routeWithSemanticRouter(
   });
   if (planCalendarDecision) return planCalendarDecision;
 
-  const explicitPracticeDecision = await maybeResolveExplicitProblemBankPractice({
-    ctx: reviewModeResolvedCtx,
-    recorder,
-    userEvidence,
-    searchProblemBank,
-  });
-  if (explicitPracticeDecision) return explicitPracticeDecision;
+  // Preserve explicit choices before generic mentions of practice or review
+  // can trigger exercise search or ask for the same choice a second time.
+  const choice = explicitLearningChoice(reviewModeResolvedInput.question);
+  if (!choice) {
+    const explicitPracticeDecision = await maybeResolveExplicitProblemBankPractice({
+      ctx: reviewModeResolvedCtx,
+      recorder,
+      userEvidence,
+      searchProblemBank,
+    });
+    if (explicitPracticeDecision) return explicitPracticeDecision;
 
-  const fixedWorkflowDecision = await maybeResolveFixedReviewWorkflow({
-    ctx,
-    recorder,
-    userEvidence,
-  });
-  if (fixedWorkflowDecision) return fixedWorkflowDecision;
+    const fixedWorkflowDecision = await maybeResolveFixedReviewWorkflow({
+      ctx,
+      recorder,
+      userEvidence,
+    });
+    if (fixedWorkflowDecision) return fixedWorkflowDecision;
+  }
 
   if (shouldUseDirectCourseAnswerFastPath(reviewModeResolvedInput)) {
+    const reviewTopic = explanationReviewTopic(reviewModeResolvedInput.question);
     const tool = await recorder.toolStart({
       toolId: 'answer_course_question',
       purpose: 'Route a high-confidence teaching question directly to the course answerer.',
@@ -1316,6 +1382,13 @@ async function routeWithSemanticRouter(
         'Answer the learner question directly.',
         'Use trusted course materials and retrieved evidence when available.',
         'Explain reasoning, one useful example or check, and a likely misconception when relevant.',
+        ...(reviewTopic
+          ? [
+              'Use the selected review topic. For a programming topic, walk through the example before code.',
+              'Offer at most one short check question when useful and consistent with the requested format.',
+              'Do not expose internal labels or create an unsolicited practice plan.',
+            ]
+          : []),
       ],
       forbiddenBehavior: [
         'Do not turn an ordinary explanation into a calendar, plan, practice, classroom, image, or memory-write workflow unless the learner explicitly asks.',
@@ -1326,6 +1399,15 @@ async function routeWithSemanticRouter(
     });
     const decision = createLearnTurnDecision({
       answerMode: 'course_answer',
+      planningDecision: reviewTopic
+        ? {
+            intent: 'none',
+            scopeHint: 'explicit_topic',
+            resolvedPrompt: reviewModeResolvedInput.question,
+            focusTopics: [reviewTopic],
+            shouldAskProgressFirst: false,
+          }
+        : null,
       reason: 'High-confidence ordinary teaching question routed directly to the course answerer.',
       confidence: 0.99,
       trace: recorder.trace,
@@ -1371,7 +1453,18 @@ async function routeWithSemanticRouter(
     if (!output) {
       throw new Error('AI semantic router returned no decision.');
     }
-    output = enforceExplicitExplanationRoute(semanticRouterInput, output);
+    if (!choice) output = enforceExplicitExplanationRoute(semanticRouterInput, output);
+    if (choice === 'confirm_weakness') {
+      // A request to confirm a diagnosis never authorizes an immediate write.
+      const candidates = output.proposals.some((action) => action.kind === 'memory.propose_write')
+        ? []
+        : output.directCalls.filter((action) => action.kind === 'memory.propose_write');
+      output = {
+        ...output,
+        directCalls: output.directCalls.filter((action) => action.kind !== 'memory.propose_write'),
+        proposals: [...output.proposals, ...candidates],
+      };
+    }
     validateSemanticRouterOutput(output);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

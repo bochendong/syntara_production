@@ -59,6 +59,7 @@ async function persistUsage(
     inputTokens?: number;
     outputTokens?: number;
     cachedInputTokens?: number;
+    inputTokenDetails?: { cacheReadTokens?: number };
   },
   responseContent: unknown,
 ): Promise<void> {
@@ -95,7 +96,7 @@ async function persistUsage(
     modelString: `${providerId}:${modelId}`,
     inputTokens,
     outputTokens,
-    cachedInputTokens: usage.cachedInputTokens ?? 0,
+    cachedInputTokens: usage.inputTokenDetails?.cacheReadTokens ?? usage.cachedInputTokens ?? 0,
     totalTokens,
     notebookId: requestContext?.notebookId,
     notebookName: requestContext?.notebookName,

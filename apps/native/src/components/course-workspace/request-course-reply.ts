@@ -1,3 +1,4 @@
+import { skipsPersonalNotes, skipsWorkspace } from '../../../../../lib/chat/context-opt-out';
 import type { InteractionTurn } from '../chat-rich/chat-interaction';
 import { notebookProgressCount, readableProgressNotebooks } from '../../lib/notebook-translations';
 import { problemChatCard, type ProblemChatAttachment } from '../../lib/problem-chat';
@@ -8,6 +9,8 @@ import {
 import { problemCoachText } from '../problem-bank/ProblemAgentCoach';
 import { streamNativeChat, detectChatSurface } from '../../ai/chat';
 import { buildNativeChatContext } from '../../ai/context';
+import { skipsHandouts } from '../../ai/handout-search';
+import { skipsMemory } from '../../ai/memory-recall';
 import { readWorkspace, visibleWorkspace } from '../../ai/workspace';
 import { organizationCard } from '../../ai/workspace-organize';
 import { fileChangeCard } from '../../ai/workspace-edit';
@@ -28,6 +31,7 @@ import { getWorkspaceFolder } from '../../data/workspace-files';
 import type { SupportedAiModel, ChatResponseStrength } from '../../data/ai-client';
 import type { PendingChatImage } from '../../data/chat-images';
 import type { PendingChatFile } from '../../data/chat-files';
+import { syncedHandoutTopics } from '../../data/handout-catalog';
 import { isPlatformCourse } from '../../data/chat-sync';
 import type { ThinkingRecall } from '../RecallThinking';
 import type {
@@ -57,12 +61,25 @@ export type CourseReplyContext = {
   canAskStudents: boolean;
 };
 
+// A preview tab can outlive a rename, removal or visibility change.
+function visibleTab(tab: Source | undefined, available: LocalCourseWorkspace): Source | undefined {
+  if (tab?.kind === 'note') {
+    const notebook = available.notebooks.find((n) => n.id === tab.id);
+    return notebook ? { ...tab, name: notebook.name } : undefined;
+  }
+  if (tab?.kind === 'problem') {
+    const problem = available.problems.find((p) => p.id === tab.problemId);
+    return problem ? { ...tab, name: problem.title } : undefined;
+  }
+  return tab;
+}
+
 export async function requestCourseReply({
   context: {
     workspace,
     wordScope,
     activeScope,
-    currentSource,
+    currentSource: tab,
     dirty,
     studentRecords,
     courseLearningState,
@@ -102,26 +119,48 @@ export async function requestCourseReply({
   onText: (text: string, append?: boolean) => void;
   setThinkingRecall: (recall: ThinkingRecall & { messageId: string }) => void;
 }) {
+  const requireCurrentScope = () => {
+    if (activeScope.current !== wordScope) throw new Error('工作空间已切换，请重新提问。');
+  };
+  requireCurrentScope();
   const layers = readCourseLayers(workspace.course.id);
   const available = visibleWorkspace(workspace, layers);
+  const currentSource = visibleTab(tab, available);
   const completedNotebookCount = notebookProgressCount(workspace.notebooks, courseLearningState);
   const allowedIds = new Set(available.notebooks.map((n) => n.id));
   const resetTimes = bankResetTimes(workspace.course.id);
 
   const activeProblemId =
     problem?.problemId ?? (currentSource?.kind === 'problem' ? currentSource.problemId : undefined);
-  const selectedMemory =
-    currentSource?.kind === 'memory'
-      ? available.memories.find((m) => m.id === currentSource.memoryId)
-      : undefined;
+  const last = history.at(-1);
+  const question = last?.role === 'user' ? last.text : '';
+  const skipAll = skipsWorkspace(question);
+  const skipPersonalNotes = skipsPersonalNotes(question);
+  const skipMemory = skipAll || skipsMemory(question);
+  const skipHandouts = skipsHandouts(question);
+  const activeMemoryId =
+    !skipMemory && currentSource?.kind === 'memory' ? currentSource.memoryId : undefined;
   const surface = detectChatSurface(phoneLayout);
   const context = await buildNativeChatContext({
     repository,
     workspace: available,
+    privateNotebookIds: layers.privateNotebookIds,
+    handoutTopics:
+      skipAll || skipHandouts
+        ? undefined
+        : syncedHandoutTopics(repository, workspace.course.id, wordScope),
+    syncedNotebook: async (id) => {
+      if (
+        !(await isPlatformCourse(repository, workspace.course.id)) ||
+        activeScope.current !== wordScope
+      )
+        return null;
+      return getNativeNotebook(id);
+    },
     surface,
     resetTimes,
     activeProblemId,
-    activeMemoryId: selectedMemory?.id,
+    activeMemoryId,
     readableNotebooks: readableProgressNotebooks(
       workspace.notebooks,
       completedNotebookCount,
@@ -130,7 +169,10 @@ export async function requestCourseReply({
     scheduleItems,
     history,
   });
+  requireCurrentScope();
   if (turn?.practice) delete context.focusProblem;
+  // Use the refreshed title only, never a deleted or archived tab's stale name.
+  const selectedMemory = context.memories.find((m) => m.id === activeMemoryId);
   const activeNote =
     currentSource &&
     ['doc', 'ink', 'note', 'slides', 'pdf', 'image', 'text'].includes(currentSource.kind)
@@ -152,28 +194,33 @@ export async function requestCourseReply({
       : undefined;
   const handles = new WorkspaceHandles();
   let questions: ReturnType<typeof getStudentQuestions> | undefined;
-  context.workspace = {
-    access: agentAccess,
-    studentQuestions: canAskStudents && !turn?.practice,
-    readsLeft: turn?.practice ? 0 : 5,
-    indexed: !turn?.practice,
-    profiles: !turn?.practice,
-    editing: !turn?.practice,
-    earlier: turn?.practice ? undefined : compact.earlier,
-    active:
-      currentSource && (currentSource.kind !== 'memory' || selectedMemory)
-        ? (
-            (activeNote?.folder ??
-              (currentSource.kind === 'problem' ? '题库' : currentSource.kind)) +
-            ' · ' +
-            (selectedMemory?.title || currentSource.name) +
-            (dirty.has(currentSource.id) ? '（只可查阅已保存版本）' : '')
-          ).slice(0, 300)
-        : undefined,
-  };
+  context.workspace = skipAll
+    ? { access: 'read', readsLeft: 0 }
+    : {
+        access: agentAccess,
+        studentQuestions: canAskStudents && !turn?.practice,
+        readsLeft: turn?.practice ? 0 : 5,
+        indexed: !turn?.practice,
+        profiles: !turn?.practice,
+        editing: !turn?.practice,
+        earlier: turn?.practice ? undefined : compact.earlier,
+        active:
+          currentSource &&
+          (!skipHandouts || activeNote?.folder !== '讲义') &&
+          (!skipPersonalNotes || activeNote?.folder !== '笔记') &&
+          (currentSource.kind !== 'memory' || selectedMemory)
+            ? (
+                (activeNote?.folder ??
+                  (currentSource.kind === 'problem' ? '题库' : currentSource.kind)) +
+                ' · ' +
+                (selectedMemory?.title ?? currentSource.name) +
+                (dirty.has(currentSource.id) ? '（只可查阅已保存版本）' : '')
+              ).slice(0, 300)
+            : undefined,
+      };
   // 这一轮没挂题，但前几轮在问某道题（刷新 App 后接着追问）：接着带上那道题。
   const carriedCard =
-    turn?.practice || problem || surface === 'phone'
+    skipAll || turn?.practice || problem || surface === 'phone'
       ? null
       : carriedProblemCard(
           history.map((message) => ({
@@ -197,6 +244,8 @@ export async function requestCourseReply({
         )[0],
       }).replace('学生还没有作答。', '学生当前作答见之前的对话和最近提交。')
     : '';
+  // Folder lookup and a carried problem can both await device storage.
+  requireCurrentScope();
   setThinkingRecall({
     messageId: optimisticAssistantId,
     memoryKinds: context.memories.map((memory) => memory.kind),
@@ -254,24 +303,32 @@ export async function requestCourseReply({
     {
       responseStrength: courseStrength,
       model: aiModel,
-      practiceSource: turn?.practice
-        ? currentSource?.kind === 'problem'
-          ? { id: currentSource.problemId, folder: '题库' }
-          : activeNote
-        : undefined,
+      practiceSource:
+        turn?.practice &&
+        !skipAll &&
+        !(skipPersonalNotes && activeNote?.folder === '笔记') &&
+        !(skipHandouts && activeNote?.folder === '讲义')
+          ? currentSource?.kind === 'problem'
+            ? { id: currentSource.problemId, folder: '题库' }
+            : activeNote
+          : undefined,
 
       onReading: () => onText('正在查阅工作空间…'),
       readWorkspace: async (requests, budget) => {
-        if (activeScope.current !== wordScope) throw new Error('工作空间已切换，请重新提问。');
+        requireCurrentScope();
         const fresh = await repository.loadCourseWorkspace(workspace.course.id);
         if (!fresh || fresh.course.id !== workspace.course.id)
           throw new Error('当前课程无法读取。');
         const platform = await isPlatformCourse(repository, workspace.course.id).catch(() => false);
-        if (activeScope.current !== wordScope) throw new Error('工作空间已切换，请重新提问。');
+        requireCurrentScope();
         const matches = await readWorkspace(
           {
             repository,
             workspace: fresh,
+            question,
+            skipMemory,
+            activeMemoryId,
+            skipHandouts,
             layers: readCourseLayers(workspace.course.id),
             scope: wordScope,
             phone: surface === 'phone',
@@ -303,6 +360,8 @@ export async function requestCourseReply({
         );
         // Bundled examples and newly opened Word attachments need not be saved yet.
         if (
+          !skipAll &&
+          !skipPersonalNotes &&
           turn?.practice &&
           currentSource?.kind === 'doc' &&
           currentSource.file &&
@@ -320,7 +379,7 @@ export async function requestCourseReply({
               text,
             });
         }
-        if (activeScope.current !== wordScope) throw new Error('工作空间已切换，请重新提问。');
+        requireCurrentScope();
 
         onText('');
         return matches;

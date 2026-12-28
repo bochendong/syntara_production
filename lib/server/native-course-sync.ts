@@ -1,4 +1,5 @@
 import { draftAuthority } from './course-content-drafts';
+import { buildHandoutTopicIndex, currentHandoutIndex, headingTopics } from '@/lib/handout-topics';
 import { createHash } from 'node:crypto';
 
 import {
@@ -194,10 +195,64 @@ export async function buildNativeCourseData(
   const translationRows = notebooks.length
     ? await prisma.notebook.findMany({
         where: { id: { in: notebooks.map((notebook) => notebook.id) } },
-        select: { id: true, language: true, coverSlideJson: true },
+        select: {
+          id: true,
+          language: true,
+          coverSlideJson: true,
+          ownerId: true,
+          courseId: true,
+          notebookKind: true,
+          contentVersion: true,
+          updatedAt: true,
+          removedAt: true,
+          // The (notebookId, order) index bounds the lookup per readable
+          // handout. Never load section bodies, summaries or uploader metadata.
+          markdownSections: {
+            where: {
+              courseId,
+              order: { gte: 0, lt: 24 },
+              notebook: {
+                courseId,
+                ownerId: memoryTarget.targetOwnerId,
+                notebookKind: 'markdown',
+                removedAt: null,
+              },
+            },
+            select: { title: true },
+            orderBy: { order: 'asc' },
+          },
+        },
       })
     : [];
   const translations = new Map(translationRows.map((notebook) => [notebook.id, notebook]));
+  function topicIndex(notebook: (typeof notebooks)[number]) {
+    const row = translations.get(notebook.id);
+    if (
+      !row ||
+      !memoryTarget?.targetOwnerId ||
+      row.ownerId !== memoryTarget.targetOwnerId ||
+      row.courseId !== courseId ||
+      row.removedAt !== null ||
+      row.notebookKind !== 'markdown' ||
+      notebook.notebookKind !== 'markdown' ||
+      row.contentVersion !== notebook.contentVersion ||
+      timestamp(row.updatedAt) !== timestamp(notebook.updatedAt)
+    )
+      return;
+    const revision = {
+      id: notebook.id,
+      courseId,
+      name: notebook.name,
+      contentVersion: notebook.contentVersion,
+      updatedAt: timestamp(notebook.updatedAt),
+    };
+    const stored = jsonRecord(row.coverSlideJson).handoutTopicIndex;
+    // Return a fresh projection even when reading JSON from storage.
+    return buildHandoutTopicIndex(revision, [
+      ...(currentHandoutIndex(stored, revision) ? stored.topics : []),
+      ...headingTopics(row.markdownSections.map((section) => section.title)),
+    ]);
+  }
 
   return {
     courseId,
@@ -206,6 +261,7 @@ export async function buildNativeCourseData(
       courseId,
       name: notebook.name,
       description: '',
+      topicIndex: topicIndex(notebook),
       kind: notebook.notebookKind === 'markdown' ? 'markdown' : 'image',
       tags: translations.has(notebook.id)
         ? translationTags({ ...translations.get(notebook.id)!, tags: notebook.tags })

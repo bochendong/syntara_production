@@ -1,4 +1,4 @@
-import { videoMath } from './video-math';
+import { videoMath, videoFontFamily as family } from './video-math';
 import { getQuickJS } from 'quickjs-emscripten';
 import type { SKRSContext2D } from '@napi-rs/canvas';
 import type { Film } from './motion-director';
@@ -58,6 +58,13 @@ for(const k of ['createLinearGradient','createRadialGradient'])c[k]=(...args)=>{
   return {gradientId:id,addColorStop:(p,color)=>put('stop',id,p,color)}
 };
 `;
+type LabelArgs = [text: string, x: number, y: number, maxWidth: number | undefined, runs: boolean];
+export type ObserveLabel = (...args: LabelArgs) => void;
+export type LabelOpacity = (...args: LabelArgs) => number | undefined;
+
+const frameBudgetMs = 70;
+const frameError = '动画语法错误、超时或内存超限';
+
 export async function motionPainter(v: Film, signal: AbortSignal) {
   const engine = await getQuickJS();
   const typeset = videoMath();
@@ -65,40 +72,69 @@ export async function motionPainter(v: Film, signal: AbortSignal) {
  ((c,i,t,n)=>{\n${v.program}\n})(c,i,t,n);
  return JSON.stringify(stream)
  } catch(e){return '!'+String(e).slice(0,180)}})`;
-  return (ctx: SKRSContext2D, i: number, t: number) => {
+  let retries = 0;
+  function evaluate(source: string, budgetMs: number) {
     signal.throwIfAborted();
     // Independent WASM guest per frame. No native bindings, module loader, or shared globals.
     const vm = engine.newContext();
-    let raw: string;
     try {
-      const end = performance.now() + 70;
+      const end = performance.now() + budgetMs;
+      let polls = 0;
+      let earlyTimeout = false;
       vm.runtime.setMemoryLimit(8 * 1024 * 1024);
       vm.runtime.setMaxStackSize(256 * 1024);
-      vm.runtime.setInterruptHandler(() => signal.aborted || performance.now() > end);
-      const result = vm.evalCode(
-        body + '(' + i + ',' + t + ',' + v.shots.length + ')',
-        'motion.js',
-        { type: 'global' },
-      );
+      vm.runtime.setInterruptHandler(() => {
+        if (signal.aborted) return true;
+        polls++;
+        if (performance.now() <= end) return false;
+        earlyTimeout = polls <= 4;
+        return true;
+      });
+      const result = vm.evalCode(source, 'motion.js', { type: 'global' });
       if (result.error) {
         result.error.dispose();
-        throw Error('动画语法错误、超时或内存超限');
+        signal.throwIfAborted();
+        if (earlyTimeout) return undefined;
+        throw Error(frameError);
       }
       try {
         if (vm.typeof(result.value) !== 'string') throw Error('预期指令流');
-        raw = vm.getString(result.value);
+        return vm.getString(result.value);
       } finally {
         result.value.dispose();
       }
     } finally {
       vm.dispose();
     }
+  }
+  return (
+    ctx: SKRSContext2D,
+    i: number,
+    t: number,
+    observe?: ObserveLabel,
+    opacity?: LabelOpacity,
+  ) => {
+    const source = body + '(' + i + ',' + t + ',' + v.shots.length + ')';
+    // A host scheduling pause can consume the wall deadline before QuickJS has
+    // done any substantial work. Retry that frame once in a fresh guest, using
+    // only the unused CPU budget. Bound recovery across preflight and encoding.
+    const start = process.cpuUsage();
+    let raw = evaluate(source, frameBudgetMs);
+    if (raw === undefined && retries < 12) {
+      const { user, system } = process.cpuUsage(start);
+      const remaining = frameBudgetMs - Math.ceil((user + system) / 1000);
+      if (remaining >= frameBudgetMs / 2) {
+        retries++;
+        raw = evaluate(source, remaining);
+      }
+    }
+    if (raw === undefined) throw Error(frameError);
     if (raw.startsWith('!')) throw Error(raw.slice(1, 181));
     if (raw.length > 350000) throw Error('绘图数据超限');
     ctx.reset();
     ctx.save();
     try {
-      paint(ctx, JSON.parse(raw), typeset);
+      paint(ctx, JSON.parse(raw), typeset, observe, opacity);
     } finally {
       ctx.restore();
     }
@@ -122,10 +158,26 @@ function color(s: unknown) {
   );
   return s;
 }
-export const family =
-  '"PingFang SC","Heiti SC","Noto Sans CJK SC","Noto Sans CJK JP","Arial Unicode MS",sans-serif';
+export { family };
+
+function visibleInk(ink: SKRSContext2D['fillStyle']) {
+  if (typeof ink !== 'string') return true;
+  if (ink === 'transparent') return false;
+  if (ink.startsWith('#') && (ink.length === 5 || ink.length === 9)) {
+    const opacity = ink.length === 5 ? ink[4].repeat(2) : ink.slice(-2);
+    return parseInt(opacity, 16) >= 192;
+  }
+  const alpha = /^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)(%?)\s*\)$/i.exec(ink);
+  return !alpha || Number(alpha[1]) >= (alpha[2] ? 75 : 0.75);
+}
 // Replay only primitive, bounded operations. No dynamic property assignment on the host.
-function paint(ctx: SKRSContext2D, stream: unknown, typeset: ReturnType<typeof videoMath>) {
+function paint(
+  ctx: SKRSContext2D,
+  stream: unknown,
+  typeset: ReturnType<typeof videoMath>,
+  observe?: ObserveLabel,
+  opacity?: LabelOpacity,
+) {
   check(Array.isArray(stream) && stream.length > 0 && stream.length <= 4000, 'stream');
   const gradients: ReturnType<SKRSContext2D['createLinearGradient']>[] = [];
   let depth = 0,
@@ -233,6 +285,12 @@ function paint(ctx: SKRSContext2D, stream: unknown, typeset: ReturnType<typeof v
         });
         const width = parts.reduce((sum, part) => sum + part.width, 0);
         if (!width) break;
+        let alpha;
+        if ((observe || opacity) && parts.some((part) => visibleInk(part.ink))) {
+          const text = parts.map((part) => part.text).join('');
+          observe?.(text, a[1], a[2], a[3], true);
+          alpha = opacity?.(text, a[1], a[2], a[3], true);
+        }
         let x =
           ctx.textAlign === 'center'
             ? -width / 2
@@ -240,6 +298,7 @@ function paint(ctx: SKRSContext2D, stream: unknown, typeset: ReturnType<typeof v
               ? -width
               : 0;
         ctx.save();
+        if (alpha !== undefined) ctx.globalAlpha = alpha;
         ctx.translate(a[1], a[2]);
         const scale = Math.min(1, a[3] / width);
         ctx.scale(scale, scale);
@@ -252,7 +311,7 @@ function paint(ctx: SKRSContext2D, stream: unknown, typeset: ReturnType<typeof v
         ctx.restore();
         break;
       }
-      case 'fillText':
+      case 'fillText': {
         check(
           ++texts <= 80 &&
             (typeof v === 'string' || validNumber(v)) &&
@@ -261,8 +320,19 @@ function paint(ctx: SKRSContext2D, stream: unknown, typeset: ReturnType<typeof v
             a.slice(1).every(validNumber),
           k,
         );
+        let alpha;
+        if ((observe || opacity) && visibleInk(ctx.fillStyle)) {
+          observe?.(String(v), a[1], a[2], a[3], false);
+          alpha = opacity?.(String(v), a[1], a[2], a[3], false);
+        }
+        if (alpha !== undefined) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+        }
         ctx.fillText(String(v), a[1], a[2], a[3]);
+        if (alpha !== undefined) ctx.restore();
         break;
+      }
       case 'setLineDash':
         check(Array.isArray(v) && v.length <= 20 && v.every((d) => validNumber(d) && d >= 1), k);
         ctx.setLineDash(v);

@@ -1,4 +1,5 @@
-import { relatedMemories, topicTag, normalizeConcept } from '../lib/memory-links';
+import { skipsPersonalNotes, skipsWorkspace } from '../../../../lib/chat/context-opt-out';
+import { recallMemories, skipsMemory } from './memory-recall';
 import { studentAnswers } from '../lib/course-files';
 import { groupNotebookTranslations } from '../lib/notebook-translations';
 import type { LocalCourseEvent } from '../domain/learning-experiences';
@@ -11,10 +12,21 @@ import type {
   LocalStudyMemory,
 } from '../domain/models';
 import type { LocalRepository } from '../data/repository';
+import type { NativeNotebookArchive } from '../data/platform-api-contracts';
+import { currentHandoutIndex, type HandoutTopicIndex } from '../../../../lib/handout-topics';
+import {
+  explicitHandoutTopic,
+  handoutAliases,
+  handoutQuery,
+  numberedHandout,
+  skipsHandouts,
+} from './handout-search';
 import { findFocusedProblem, focusedProblemText } from './problem-focus';
 import type { NativeChatContext, NativeChatSurface } from './types';
 
-const MAX_NOTES = 6;
+export { recallMemories } from './memory-recall';
+
+const MAX_NOTES = 4;
 const MAX_NOTE_CHARS = 5000;
 const MAX_NOTES_TOTAL_CHARS = 20_000;
 const CHUNK_CHARS = 2400;
@@ -100,6 +112,37 @@ export function notebookSections(
         }));
 }
 
+// Keep examples and design recipes intact at ordinary paragraph boundaries.
+// Very long paragraphs and fenced blocks must still fit the transport limit.
+function passageParts(text: string) {
+  const parts: string[] = [];
+  let start = 0,
+    fence = '';
+  function split(end: number) {
+    while (end - start > MAX_NOTE_CHARS) {
+      let stop = start + MAX_NOTE_CHARS;
+      if (/[\uD800-\uDBFF]/.test(text[stop - 1])) stop--;
+      parts.push(text.slice(start, stop));
+      start = stop;
+    }
+    const body = text.slice(start, end).trim();
+    if (body) parts.push(body);
+    start = end;
+  }
+  for (const gap of text.matchAll(/^ {0,3}(```|~~~).*|\r?\n[ \t]*\r?\n/gm)) {
+    if (gap[1]) fence = fence === gap[1] ? '' : fence || gap[1];
+    else if (!fence && gap.index - start >= CHUNK_CHARS) {
+      const next = gap.index + gap[0].length;
+      const prefix = text.slice(next, next + 12);
+      // Keep the next sample and any trailing delimiters with the example.
+      if (/^ {0,3}(```|~~~|[)\]}])/.test(prefix)) continue;
+      if (text.length - next > 320 || /^#{1,6}\s/.test(prefix)) split(next);
+    }
+  }
+  split(text.length);
+  return parts;
+}
+
 export function chunksOf(
   document: Pick<LocalNotebookDocument, 'notebook' | 'pages' | 'markdownSections'>,
 ): NoteChunk[] {
@@ -107,10 +150,7 @@ export function chunksOf(
   return notebookSections(document).flatMap((section) => {
     const text = withoutInlineImages(section.text).trim();
     if (!text) return [];
-    const parts: string[] = [];
-    for (let start = 0; start < text.length; start += CHUNK_CHARS) {
-      parts.push(text.slice(start, start + CHUNK_CHARS));
-    }
+    const parts = passageParts(text);
     return parts.map((content, index) => ({
       id: `${section.id}${parts.length > 1 ? `#${index + 1}` : ''}`,
       notebookId: notebook.id,
@@ -122,25 +162,66 @@ export function chunksOf(
   });
 }
 
+function chunkKey(notebook: LocalNotebook, view = 'course') {
+  return JSON.stringify([
+    view,
+    notebook.courseId,
+    notebook.id,
+    notebook.createdAt,
+    notebook.updatedAt,
+    notebook.kind,
+    notebook.name,
+    notebook.description,
+    notebook.sectionCount,
+    notebook.tags,
+  ]);
+}
+
+// Called only after resolving a fresh, visible, course-scoped catalog entry.
+// An identifier found in the lecture already used for this question should
+// take precedence over unrelated files when the Agent asks for more detail.
+export function cachedNotebookMatch(
+  repository: LocalRepository,
+  notebook: LocalNotebook,
+  query: string,
+) {
+  const chunks = chunkCaches.get(repository)?.get(chunkKey(notebook));
+  const key = normalized(query);
+  return key.length >= 3 && !!chunks?.some((chunk) => chunk.haystack.includes(key));
+}
+
 export async function notebookChunks(
   repository: LocalRepository,
   notebook: LocalNotebook,
+  syncedNotebook?: (id: string) => Promise<NativeNotebookArchive | null>,
+  view?: string,
 ): Promise<NoteChunk[]> {
-  const key = JSON.stringify([notebook.courseId, notebook.id, notebook.updatedAt]);
+  const key = chunkKey(notebook, view);
   const chunkCache = chunkCaches.get(repository) ?? new Map<string, NoteChunk[]>();
   chunkCaches.set(repository, chunkCache);
   const cached = chunkCache.get(key);
   if (cached) return cached;
-  const document = await repository.loadNotebookDocument(notebook.id);
+  let document = await repository.loadNotebookDocument(notebook.id);
+  // Courses initially sync only the catalog. Never import an archive, update
+  // progress or overwrite the student's edits while answering a question.
+  if (!document?.pages.length && !document?.markdownSections.length && syncedNotebook) {
+    const archive = await syncedNotebook(notebook.id);
+    if (archive) document = { ...archive, pages: archive.notebookPages };
+  }
   if (
     !document ||
     document.notebook.courseId !== notebook.courseId ||
+    document.notebook.updatedAt !== notebook.updatedAt ||
+    document.notebook.name !== notebook.name ||
+    document.notebook.kind !== notebook.kind ||
     document.notebook.id !== notebook.id
   )
     return [];
   const chunks = chunksOf(document);
-  if (chunkCache.size >= 60) chunkCache.clear();
-  if (chunks.length) chunkCache.set(key, chunks);
+  if (chunks.length && Number.isFinite(notebook.updatedAt)) {
+    if (chunkCache.size >= 60) chunkCache.clear();
+    chunkCache.set(key, chunks);
+  }
   return chunks;
 }
 
@@ -184,103 +265,122 @@ const STOP_TERMS = new Set([
   'why',
 ]);
 
-function score(chunk: NoteChunk, primary: string[], secondary: string[]): number {
-  let total = 0;
-  for (const term of primary) {
-    if (STOP_TERMS.has(term) || !chunk.haystack.includes(term)) continue;
-    total += term.length > 2 ? 4 : 3;
-  }
-  for (const term of secondary) {
-    if (!STOP_TERMS.has(term) && chunk.haystack.includes(term)) total += 1;
-  }
-  return total;
-}
-
-const MAX_MEMORIES = 30;
-const MAX_LINKED_MEMORIES = 20;
-/**
- * 「看过参考答案 / 隐藏测试」的求助记录每点一次就多一条，以前能占满记忆名额，
- * 每条回答都挂着一串求助珠子。相关的优先，加上“最近”补进来的，总共最多几条。
- */
-const MAX_HELP_MEMORIES = 3;
-const HELP_MEMORY_KINDS = new Set(['solution_help', 'hidden_tests_help']);
-const isHelpMemory = (memory: LocalStudyMemory) => HELP_MEMORY_KINDS.has(memory.kind);
-
-function memoryRefs(memory: LocalStudyMemory): string[] {
-  return memory.sourceReferences.filter((item): item is string => typeof item === 'string');
-}
-
-/**
- * 按星图连线挑记忆：和这次检索到的笔记节、笔记本、概念连着的珠子优先，
- * 再用最近的记忆补满。记忆越多，带给 Agent 的越相关，而不是越杂。
- */
-export function recallMemories(
-  candidates: LocalStudyMemory[],
-  notes: NativeChatContext['notes'],
-  terms: string[],
-  focus?: {
-    memoryId?: string;
-    problem?: LocalCourseWorkspace['problems'][number];
-    conversationId?: string;
-  },
-): NativeChatContext['memories'] {
-  const sections = new Set(notes.map((note) => `section:${note.id.split('#')[0]}`));
-  const notebooks = new Set(notes.flatMap((note) => (note.notebookId ? [note.notebookId] : [])));
-  const concepts = new Set(
-    focus?.problem?.tags.filter(topicTag).map((tag) => 'concept:' + normalizeConcept(tag)),
-  );
-  const selected = focus?.memoryId ? candidates.find((m) => m.id === focus.memoryId) : undefined;
-  const neighbours = new Set(
-    selected
-      ? relatedMemories(selected, candidates)
-          .slice(0, 4)
-          .map((link) => link.memory.id)
-      : [],
-  );
-  const scored = candidates.map((memory) => {
-    const refs = memoryRefs(memory);
-    let value = selected === memory ? 40 : neighbours.has(memory.id) ? 8 : 0;
-    if (focus?.problem && refs.includes('problem:' + focus.problem.id)) value += 14;
-    if (focus?.conversationId && memory.conversationId === focus.conversationId) value += 2;
-    if (
-      concepts.size &&
-      refs.some((ref) => concepts.has(normalized(ref).trim().replace(/\s+/g, ' ')))
-    )
-      value += 4;
-    if (refs.some((ref) => sections.has(ref))) value += 6;
-    if (memory.notebookId && notebooks.has(memory.notebookId)) value += 3;
-    const haystack = normalized(
-      `${memory.title} ${refs.filter((ref) => ref.startsWith('concept:')).join(' ')}`,
-    );
-    value += Math.min(6, terms.filter((term) => haystack.includes(term)).length * 2);
-    return { memory, value };
+// Resolve only an unambiguous heading in the entire visible course. The
+// local document budget must not turn two matches into a unique result.
+function indexedHandout(
+  ranked: { notebook: LocalNotebook; priority: number }[],
+  topics: ReadonlyMap<string, HandoutTopicIndex>,
+  question: string,
+) {
+  const topic = explicitHandoutTopic(question);
+  if (!topic) return;
+  const matches = ranked.flatMap(({ notebook }, position) => {
+    const index = topics.get(notebook.id);
+    return notebook.kind === 'markdown' &&
+      currentHandoutIndex(index, notebook) &&
+      index.topics.includes(topic)
+      ? [{ notebook, position, contentVersion: index.contentVersion, topic }]
+      : [];
   });
-  let helpCount = 0;
-  const linked = scored
-    .filter(({ value }) => value > 0)
-    .sort(
-      (left, right) => right.value - left.value || right.memory.updatedAt - left.memory.updatedAt,
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+async function relevantHandouts(
+  input: BuildNativeChatContextInput,
+  visible: LocalNotebook[],
+  question: string,
+) {
+  if (!visible.length || !question.trim()) return [];
+  // Greetings often occur verbatim on the first and last slide of a class.
+  if (
+    /^(?:谢谢(?:你)?|好的?|懂了|知道了|明白了|你好|嗨|hi|hello|ok(?:ay)?|thanks?|thank you)[!！.。~ ]*$/i.test(
+      question.trim(),
     )
-    .filter(({ memory }) => !isHelpMemory(memory) || ++helpCount <= MAX_HELP_MEMORIES)
-    .slice(0, MAX_LINKED_MEMORIES)
-    .map(({ memory }) => memory);
-  const linkedIds = new Set(linked.map((memory) => memory.id));
-  const recent = candidates
-    .filter((memory) => !linkedIds.has(memory.id))
-    .sort((left, right) => right.updatedAt - left.updatedAt)
-    // 刚看过答案的那条仍要让下一轮看到，但求助记录总共最多 MAX_HELP_MEMORIES 条。
-    .filter((memory) => !isHelpMemory(memory) || ++helpCount <= MAX_HELP_MEMORIES)
-    .slice(0, MAX_MEMORIES - linked.length);
-  return [...linked, ...recent].map((memory) => ({
-    id: memory.id,
-    kind: memory.kind.slice(0, 80),
-    title: memory.title.slice(0, 300),
-    text: memory.text.slice(0, 1200),
-    concepts: memoryRefs(memory)
-      .filter((ref) => ref.startsWith('concept:'))
-      .map((ref) => ref.slice('concept:'.length).slice(0, 60))
-      .slice(0, 6),
-  }));
+  )
+    return [];
+  const query = handoutQuery(
+    question,
+    searchTerms(question).filter((t) => !STOP_TERMS.has(t)),
+  );
+  if (query.empty) return [];
+  const named = numberedHandout(
+    question
+      .trim()
+      .replace(/^(?:请|帮我|请帮我)?(?:概括|总结|讲解|查看|查阅)|^(?:summarize|explain|show) /i, '')
+      .replace(/(?:的?内容|讲了什么|讲什么|的?概览)?[。！？?]?$/, ''),
+  );
+  const ranked = visible
+    .filter((n) => !input.privateNotebookIds?.includes(n.id) && (!named || named(n.name)))
+    .map((notebook) => ({
+      notebook,
+      priority: query.priority(
+        [notebook.name, ...(notebook.tags ?? []), notebook.description].join(' '),
+      ),
+    }))
+    .sort((a, b) => b.priority - a.priority);
+  const { handoutTopics, syncedNotebook } = input;
+  const strongTitle = named || ranked[0]?.priority >= 0.65;
+  const hint =
+    !strongTitle && handoutTopics?.size && syncedNotebook && input.privateNotebookIds
+      ? indexedHandout(ranked, handoutTopics, question)
+      : undefined;
+  const batch = ranked.slice(0, MAX_SEARCHED_NOTEBOOKS);
+  // Reserve a slot, retaining the same local read limit and ordering.
+  const slot = hint ? Math.min(hint.position, batch.length - 1) : -1;
+  const chunks = await Promise.all(
+    batch.map(({ notebook }, index) => {
+      if (index === slot) return [];
+      const fetch =
+        !index && strongTitle && notebook.kind === 'markdown' ? syncedNotebook : undefined;
+      return notebookChunks(input.repository, notebook, fetch).catch(() => []);
+    }),
+  );
+  // A direct request for a numbered lecture concerns the document itself.
+  // Its number may appear only in the filename, not in its opening paragraph.
+  if (named) return chunks.flat().slice(0, 2);
+  if (hint && syncedNotebook) {
+    const passages = await notebookChunks(
+      input.repository,
+      hint.notebook,
+      async (id) => {
+        // Use the single remote read only if all local sources were empty.
+        if (query.rank(chunks.flat()).length) return null;
+        const archive = await syncedNotebook(id);
+        return archive?.notebook.contentVersion === hint.contentVersion ? archive : null;
+      },
+      'topic:' + hint.contentVersion,
+    ).catch(() => []);
+    chunks[slot] = passages.filter((chunk) => handoutAliases(chunk.content).includes(hint.topic));
+  }
+  return query.rank(chunks.flat());
+}
+
+const FOLLOW_UP =
+  /^(?:那|能否|可以|请|能)?(?:再(?:解释|讲|说|来)|继续|没懂|还是不懂|为什么[？?。]?$|这一步|这题|然后呢|展开|换个)|^(?:again|continue|why[?!.]?|explain again|what next)$/i;
+
+const MEMORY_FILLERS = new Set(
+  'about are can did does explain for from have last made memory memories please previous remember tell that this using was were with you your'.split(
+    ' ',
+  ),
+);
+const GENERAL_MISTAKE_TERMS = new Set('错误 错因 犯错 error errors mistake mistakes'.split(' '));
+
+// Strip conversational filler before splitting Han text into adjacent pairs.
+// Otherwise e.g. "我以前在…" can outrank the actual topic of the question.
+export function memoryTerms(text: string) {
+  const topics = normalized(text)
+    .replace(/\b(?:ubc|cpsc|csc|mat|math|stat|econ|eco|phl)(?:[ -]*\d{2,3}[a-z]?)?\b/g, ' ')
+    .replace(
+      /之前|上次|我的|我在|以前|最近|记忆|记得|记住|记录|问题|学习|个人|帮我|讲解|解释|一个|一些|哪些|这次|这个|这道|题目|详细|为什么|上回|请问|你能|能再|有没有|哪个|的是|是否|能否|这题|哪里|关于|容易|一步|写过|犯过|什么|怎么|如何|一下|可以/g,
+      ' ',
+    );
+  // Keep known phrases intact. Splitting 函数组合 also produces 数组 (array).
+  const aliases = handoutAliases(topics);
+  const terms = searchTerms(topics).filter(
+    (t) => !STOP_TERMS.has(t) && !MEMORY_FILLERS.has(t) && !aliases.some((a) => a.includes(t)),
+  );
+  const specific = [...aliases, ...terms.filter((t) => !GENERAL_MISTAKE_TERMS.has(t))];
+  return specific.length ? specific : terms;
 }
 
 export interface BuildNativeChatContextInput {
@@ -289,12 +389,30 @@ export interface BuildNativeChatContextInput {
   surface: NativeChatSurface;
   /** 学习进度之内的笔记本（已按学习顺序排好）。 */
   readableNotebooks: LocalNotebook[];
+  /** Personal notes are read on demand through the 笔记 workspace tool. */
+  privateNotebookIds?: string[];
+  handoutTopics?: ReadonlyMap<string, HandoutTopicIndex>;
+  syncedNotebook?: (id: string) => Promise<NativeNotebookArchive | null>;
   learningState: LocalCourseLearningState | null;
   scheduleItems: LocalCourseEvent[];
   history: LocalMessage[];
   resetTimes?: Record<string, number>;
   activeProblemId?: string;
   activeMemoryId?: string;
+}
+
+// Apply one turn's source restrictions to excerpts, linked memories, progress
+// and references returned by other workspace tools.
+export function notebookAccess(
+  question: string,
+  privateIds: string[] = [],
+  flags: { skipPersonalNotes?: boolean; skipHandouts?: boolean } = {},
+) {
+  const skipPersonalNotes = flags.skipPersonalNotes || skipsPersonalNotes(question);
+  const skipHandouts = flags.skipHandouts || skipsHandouts(question);
+  const allows = (notebook: LocalNotebook) =>
+    !(privateIds.includes(notebook.id) ? skipPersonalNotes : skipHandouts);
+  return { skipPersonalNotes, skipHandouts, allows };
 }
 
 function localDateKey(date = new Date()): string {
@@ -310,31 +428,40 @@ export async function buildNativeChatContext(
 ): Promise<NativeChatContext> {
   const { repository, workspace, surface, readableNotebooks, learningState, history } = input;
   const question = history.at(-1)?.role === 'user' ? (history.at(-1)?.text ?? '') : '';
+  if (skipsWorkspace(question))
+    return { notes: [], memories: [], attempts: [], problems: [], calendar: [] };
   const earlier = history
     .slice(-5, -1)
     .map((message) => message.text.slice(0, 600))
     .join('\n');
 
-  // 学生还没标记学习进度时，不能一条笔记都不给：从整门课的笔记里检索，并告诉 Agent 进度未设置。
-  const progressUnset = readableNotebooks.length === 0;
-  const searched = (progressUnset ? workspace.notebooks : readableNotebooks).slice(
-    -MAX_SEARCHED_NOTEBOOKS,
-  );
-  const chunks = (
-    await Promise.all(searched.map((notebook) => notebookChunks(repository, notebook)))
-  ).flat();
+  // Previous model answers can mention many unrelated topics. Only carry terms
+  // from the previous user question for short follow-ups in this conversation.
+  const conversationId = history.at(-1)?.conversationId;
+  const previousQuestion = FOLLOW_UP.test(question.trim())
+    ? history
+        .slice(-5, -1)
+        .reverse()
+        .find((m) => m.role === 'user' && m.conversationId === conversationId)?.text
+    : undefined;
   const primary = searchTerms(question);
   const secondary = searchTerms(earlier);
-  let picked = chunks
-    .map((chunk) => ({ chunk, value: score(chunk, primary, secondary) }))
-    .filter(({ value }) => value >= 3)
-    .sort((left, right) => right.value - left.value)
-    .map(({ chunk }) => chunk);
-  if (!picked.length) {
-    // 没命中（比如“继续”“这题怎么做”配照片）：给正在学的那本的开头几节。
-    const currentId = learningState?.currentNotebookId ?? searched.at(-1)?.id;
-    picked = chunks.filter((chunk) => chunk.notebookId === currentId).slice(0, 2);
-  }
+  // A hidden completed lecture can leave zero readable entries. That is
+  // different from a learner who has not set any checkpoint yet.
+  const progressUnset = readableNotebooks.length === 0 && !learningState?.completedNotebookCount;
+  const completed = new Set(readableNotebooks.map((notebook) => notebook.id));
+  const access = notebookAccess(question, input.privateNotebookIds);
+  const catalog = workspace.notebooks.filter(
+    (n) => n.courseId === workspace.course.id && access.allows(n),
+  );
+  const readable = catalog.filter((n) => progressUnset || completed.has(n.id));
+  const picked = access.skipHandouts
+    ? []
+    : await relevantHandouts(
+        input,
+        readable,
+        previousQuestion ? question + '\n' + previousQuestion : question,
+      );
   const notes: NativeChatContext['notes'] = [];
   let budget = MAX_NOTES_TOTAL_CHARS;
   for (const chunk of picked) {
@@ -344,40 +471,47 @@ export async function buildNativeChatContext(
     notes.push({
       id: chunk.id,
       notebookId: chunk.notebookId,
+      // Only label excerpts after checking the course's private notebook IDs.
+      folder: input.privateNotebookIds ? '讲义' : undefined,
       notebook: chunk.notebook,
       title: chunk.title,
       content,
     });
   }
 
-  const readableIds = new Set(
-    (progressUnset ? workspace.notebooks : readableNotebooks).map((notebook) => notebook.id),
-  );
+  const readableIds = new Set(readable.map((notebook) => notebook.id));
   // A solution may have been revealed while the chat workspace stayed mounted.
   // Read local help memories again so the very next AI turn sees that snapshot.
-  let memoryCandidates = workspace.memories;
-  try {
-    memoryCandidates =
-      (await repository.loadCourseWorkspace(workspace.course.id))?.memories ?? memoryCandidates;
-  } catch {
-    // Keep the last readable workspace available if a refresh cannot be read.
+  let memoryCandidates: LocalStudyMemory[] = [];
+  if (!skipsMemory(question)) {
+    try {
+      const fresh = await repository.loadCourseWorkspace(workspace.course.id);
+      if (fresh?.course.id === workspace.course.id) memoryCandidates = fresh.memories;
+    } catch {
+      // Keep the last readable workspace available if a refresh cannot be read.
+      memoryCandidates = workspace.memories;
+    }
   }
-  const focused =
+  const currentProblem =
     surface === 'phone'
       ? undefined
       : (findFocusedProblem(workspace.problems, question) ??
-        workspace.problems.find((p) => p.id === input.activeProblemId) ??
-        findFocusedProblem(workspace.problems, question, earlier));
+        workspace.problems.find((p) => p.id === input.activeProblemId));
+  const focused =
+    currentProblem ??
+    (surface === 'phone' ? undefined : findFocusedProblem(workspace.problems, question, earlier));
   const memories = recallMemories(
     memoryCandidates
       .filter((memory) => memory.courseId === workspace.course.id && memory.status === 'active')
       .filter((memory) => !memory.notebookId || readableIds.has(memory.notebookId)),
     notes,
-    [...primary, ...secondary],
+    memoryTerms(previousQuestion ? question + '\n' + previousQuestion : question),
     {
       memoryId: input.activeMemoryId,
-      problem: focused ?? undefined,
-      conversationId: history.at(-1)?.conversationId,
+      problem: (previousQuestion ? focused : currentProblem) ?? undefined,
+      conversationId,
+      question,
+      followUp: Boolean(previousQuestion),
     },
   );
 
@@ -395,14 +529,14 @@ export async function buildNativeChatContext(
       status: event.status,
     }));
 
-  const currentNotebook = workspace.notebooks.find(
+  const currentNotebook = catalog.find(
     (notebook) => notebook.id === learningState?.currentNotebookId,
   );
   const context: NativeChatContext = {
     today,
     progress: {
-      completedNotebooks: groupNotebookTranslations(readableNotebooks).length,
-      totalNotebooks: groupNotebookTranslations(workspace.notebooks).length,
+      completedNotebooks: progressUnset ? 0 : groupNotebookTranslations(readable).length,
+      totalNotebooks: groupNotebookTranslations(catalog).length,
       currentNotebook: currentNotebook?.name ?? null,
       ...(progressUnset ? { unset: true } : {}),
     },

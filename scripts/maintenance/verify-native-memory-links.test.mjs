@@ -87,7 +87,7 @@ test('confirmed chat proposal only links known problem IDs, with no duplicate re
     {
       course: { id: 'A' },
       surface: 'desktop',
-      messages: [{ role: 'user', text: 'help' }],
+      messages: [{ role: 'user', text: '请记住这道题关于下标的错因' }],
       context: {
         workspace: { access: 'confirm', results: [] },
         memories: [],

@@ -95,6 +95,7 @@ export async function streamNativeChat(
   const matches: WorkspaceResponse['results'] = [];
   const images = [...(payload.images ?? [])];
   let remaining = canRead ? Math.min(5, workspace.readsLeft ?? 1) : 0;
+  const turns: NonNullable<NativeMessageMetadata['modelTurns']> = [];
   const seen = new Set<string>();
   const excerpts = new Set<string>();
   const budget = () => ({ imageSlots: 4 - images.length, resultSlots: 16 - matches.length });
@@ -146,6 +147,8 @@ export async function streamNativeChat(
       },
     );
     const metadata = metadataOf(result.finalEvent);
+    if (metadata?.model) turns.push(metadata.model);
+    if (metadata && turns.length > 1) metadata.modelTurns = turns;
     if (metadata?.workspaceReads && remaining && options.readWorkspace) {
       const requests = freshReads(metadata.workspaceReads, seen);
       if (requests === null) {

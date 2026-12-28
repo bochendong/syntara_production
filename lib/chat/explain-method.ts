@@ -18,9 +18,10 @@ type SubjectHint = {
 };
 
 const RACKET_COURSE =
-  /\bcpsc\s*-?\s*(?:110|107)(?!\d)|racket|htdp|how to design programs|\bbsl\b|\bisl\b/i;
+  /(?:\b|_)cpsc\s*[-_]?\s*(?:110|107)(?!\d)|racket|htdp|how to design programs|\bbsl\b|\bisl\b/i;
+const CPSC_103 = /(?:\b|_)cpsc\s*[-_]?\s*103(?!\d)/i;
 const PYTHON_COURSE =
-  /\b(?:csc\s*-?\s*(?:108|148|110|120|111|a08|a48)|cpsc\s*-?\s*103|cs\s*-?\s*103)(?!\d)|python/i;
+  /\b(?:csc\s*-?\s*(?:108|148|110|120|111|a08|a48)|cs\s*-?\s*103)(?!\d)|python/i;
 const MATH_COURSE =
   /\b(?:mat|math|mth|stat|sta|stats|phys|phy|econ|eco)\s*-?\s*[a-z]?\d{2,3}|calculus|linear algebra|probability|statistics|discrete math|微积分|高等数学|高数|线性代数|线代|概率|统计|离散数学|数学分析|常微分|微分方程/i;
 
@@ -28,14 +29,14 @@ const MATH_COURSE =
 export function detectExplainSubject(hint: SubjectHint): ExplainSubject {
   const course = [hint.courseCode, hint.courseName].filter(Boolean).join(' ');
   if (RACKET_COURSE.test(course)) return 'racket';
-  if (PYTHON_COURSE.test(course)) return 'python';
+  if (CPSC_103.test(course) || PYTHON_COURSE.test(course)) return 'python';
   if (MATH_COURSE.test(course)) return 'math';
   const problem = hint.problemText ?? '';
   if (/\(define\s|check-expect|\(@htdf|\(cond\s*\[/.test(problem)) return 'racket';
   if (/\bdef\s+\w+\s*\(|>>>\s|\bprint\(/.test(problem)) return 'python';
   const description = hint.description ?? '';
   if (RACKET_COURSE.test(description)) return 'racket';
-  if (PYTHON_COURSE.test(description)) return 'python';
+  if (CPSC_103.test(description) || PYTHON_COURSE.test(description)) return 'python';
   if (MATH_COURSE.test(description) || /\$[^$]+\$|\\frac|\\int|\\sum/.test(problem)) return 'math';
   return 'general';
 }
@@ -45,7 +46,8 @@ const COMMON = [
   '- 讲“为什么这样想”：每一步都说出它从哪来（数据定义、题目条件、定理、上一步结果），而不只是给结论。',
   '- 用一个具体的小例子走一遍：代入真实的值，一步步算出结果。一个走通的例子比三段抽象描述更有用。',
   '- 先给直觉（一句大白话或类比），再给正式写法。一次只讲透一个核心点，其它的点到为止。',
-  '- 有容易错的地方，就用一句话点出“为什么会错”；没有就不硬加。',
+  '- 对明确的误解，找出预测和实际结果第一次分开的那一步。只改变一个条件做对照，让学生能自己检验。不要用表格、代码、总结把同一过程讲三遍。',
+  '- 遵守学生要求的范围和详略。只要提示时停在关键一步。题意缺条件时说明假设，别虚构原题、代码或运行结果。',
 ];
 
 const TRACE_BLOCK = [
@@ -54,6 +56,11 @@ const TRACE_BLOCK = [
   '  - 每行一步：`这一步的式子、代码行或状态 | 一句说明`。式子会按代码显示，说明里可以用 Markdown 和 $...$。',
   '  - 3–12 步；每步只变一处，最后一步是结果。只有真的在演示执行/代换/推导过程时才用，普通说明直接写文字。',
 ];
+
+const PYTHON_RECIPE =
+  '- 函数题按 Function Design Recipe 的顺序讲：先写例子（>>> 和期望结果）→ header 与类型 → description → body → 用例子验证。';
+const CPSC_103_RECIPE =
+  '- CPSC 103 函数题用本课 HtDF。完整设计按带签名与 purpose 的 stub、examples、按输入类型选 template、实现、测试和调试来推。最终代码用 from cs103 import *、@typecheck、Python 类型标注、目的说明、注释掉的 stub 和模板说明、实际函数体，再用 start_testing()、expect(...)、summary()。不要套用其他课程的 doctest 或 Racket 格式。解释一个概念时无需抄整套配方。';
 
 const SUBJECT_METHODS: Record<ExplainSubject, string[]> = {
   racket: [
@@ -65,11 +72,11 @@ const SUBJECT_METHODS: Record<ExplainSubject, string[]> = {
     '- 写出的代码必须能在课程语言（BSL/ISL）里运行：stub 要注释掉，只用课程笔记里出现过的函数和写法；不确定课程有没有教过的函数就不要用。',
   ],
   python: [
-    '### Python（CSC108 这类入门课）怎么讲',
+    '### Python 怎么讲',
     '- 讲循环、列表、字符串处理时，用变量追踪：每次循环结束后各变量的值。可以用表格（列 = 变量，行 = 第几次循环），或用 ```trace 一行一步。',
-    '- 讲别名、可变/不可变、函数调用时，用内存模型说：变量指向哪个对象（id）、调用时新建了哪个 frame、改的是对象还是变量。',
-    '- 函数题按 Function Design Recipe 的顺序讲：先写例子（>>> 和期望结果）→ header 与类型 → description → body → 用例子验证。',
-    '- 学生的代码出错时，拿一个失败的例子逐行执行，说清在第几行、第几次循环、哪个变量的值开始和预期不一样，再说该改哪里。',
+    '- 列表、别名和复制题要交代变量指向哪个对象，哪行原地修改、哪行重新绑定。把每个相等性判断标明是在修改前还是修改后，后续代码沿用上一步状态。做独立对照要说明从相同初值重新开始。',
+    '- 解释报错要先检查原样代码能否被解析。只讲实际最先触发的错误和原因。修正语法后才会遇到的类型、属性或索引问题，要另列成不同情形。',
+    '- 能运行但结果有误时，用失败例子找第一次偏离预期的变量值和对应的行，再说该改哪里。',
     '- 优先用课程笔记里讲过的写法；学生没学过的语法（如推导式、lambda）不要主动用。',
   ],
   math: [
@@ -86,13 +93,28 @@ const SUBJECT_METHODS: Record<ExplainSubject, string[]> = {
 /** 普通课程聊天（讲概念、讲题）的讲解方法。traceBlock=false 用于不渲染 ```trace 的界面。 */
 export function explainMethodSection(
   subject: ExplainSubject,
-  options: { traceBlock?: boolean } = {},
+  options: Pick<SubjectHint, 'courseName' | 'courseCode' | 'problemText'> & {
+    traceBlock?: boolean;
+  } = {},
 ): string {
+  const cs103 =
+    subject === 'python' && CPSC_103.test([options.courseCode, options.courseName].join(' '));
+  // A decimal point can be part of the number token. Avoid adding a
+  // language-specific diagnostic to unrelated conversations.
+  const numericAccess =
+    subject === 'python' &&
+    /(?:^|[^\w.])\d(?:_?\d)*\.[a-z_]\w*\s*\(/i.test(options.problemText ?? '');
   return [
     '## 怎么讲清楚',
     ...COMMON,
     ...(options.traceBlock === false ? [] : TRACE_BLOCK),
     ...SUBJECT_METHODS[subject],
+    ...(subject === 'python' ? [cs103 ? CPSC_103_RECIPE : PYTHON_RECIPE] : []),
+    ...(numericAccess
+      ? [
+          '- 留意十进制整数字面量紧接点号的分词。即使方法存在，3.bit_length() 里的点也被读作小数点，解析时就报 SyntaxError。对照 (3).bit_length() 或变量调用，只有语法有效且对象找不到属性时才会报 AttributeError。用学生原式解释两种情况。',
+        ]
+      : []),
   ].join('\n');
 }
 

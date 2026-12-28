@@ -150,6 +150,7 @@ test('the active progress page renders one row per lecture and restores an Engli
 
 test('sync exposes only source-verified language metadata and preserves readable IDs', async () => {
   const dependencies = moduleUrl(`
+    export const draftAuthority=async()=>false;
     export const createEmptyLearnerCourseState=()=>({});
     export const isLearnerCourseState=()=>false;
     export const previewLearnerProgressCheckpoint=()=>({});
@@ -160,7 +161,10 @@ test('sync exposes only source-verified language metadata and preserves readable
     export const resolveReadableStudyMemoryTarget=async db=>db.allowed?{}:null;
   `);
   let source = compile(read('lib/server/native-course-sync.ts'));
-  source = source.replace(/from '(@\/[^']+)'/g, `from '${dependencies}'`);
+  const topics = moduleUrl(compile(read('lib/handout-topics.ts')));
+  source = source
+    .replace("from '@/lib/handout-topics'", `from '${topics}'`)
+    .replace(/from '(@\/[^']+|\.\/course-content-drafts)'/g, `from '${dependencies}'`);
   const { buildNativeCourseData, buildNativeNotebookArchive } = await import(moduleUrl(source));
   const row = {
     ...notebook('en', 'en'),

@@ -56,6 +56,7 @@ export interface NativeChatContext {
   notes: Array<{
     id: string;
     notebookId?: string;
+    folder?: '讲义';
     notebook: string;
     title: string;
     content: string;

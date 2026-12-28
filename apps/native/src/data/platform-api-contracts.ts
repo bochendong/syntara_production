@@ -1,3 +1,4 @@
+import type { HandoutTopicIndex } from '../../../../lib/handout-topics';
 import type { PhotoAnswerImage } from './local-problem-grading';
 import type { LocalCourseEvent } from '../domain/learning-experiences';
 import type {
@@ -529,7 +530,10 @@ export interface NativeConversationSyncResult {
 }
 
 /** 网页笔记的列表信息；contentVersion 变了才需要重新下载正文。 */
-export type NativeSyncedNotebook = LocalNotebook & { contentVersion: number };
+export type NativeSyncedNotebook = LocalNotebook & {
+  contentVersion: number;
+  topicIndex?: HandoutTopicIndex;
+};
 
 /** 网页上已生成好的课堂，answerMessageId 是挂课堂的那条老师回复。 */
 export interface NativeSyncedMiniLecture {

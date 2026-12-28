@@ -1,11 +1,11 @@
-import { videoMath } from './video-math';
+import { videoMath, videoFontFamily as family } from './video-math';
 import { createCanvas, type SKRSContext2D } from '@napi-rs/canvas';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Readable } from 'node:stream';
+import { Readable, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { VideoPlan } from './chat-video-plan';
 
@@ -28,21 +28,67 @@ export function interpolate(track: Track, x: number) {
     dx = b.x - a.x,
     t = (x - a.x) / dx;
   if (!track.smooth) return mix(a.y, b.y, t);
-  const secant = (j: number) => (pts[j + 1].y - pts[j].y) / (pts[j + 1].x - pts[j].x);
+  const width = (j: number) => pts[j + 1].x - pts[j].x;
+  const secant = (j: number) => (pts[j + 1].y - pts[j].y) / width(j);
   function slope(j: number) {
-    if (j === 0 || j === pts.length - 1) return secant(i - 1);
+    // Shape-preserving cubic Hermite slopes. Reusing the edge secant makes a
+    // three-point x² graph show 0.375 at x=0.5 instead of 0.25.
+    if (pts.length === 2) return secant(0);
+    if (j === 0 || j === pts.length - 1) {
+      const edge = j ? j - 1 : 0;
+      const next = j ? edge - 1 : 1;
+      const h = width(edge),
+        k = width(next),
+        d = secant(edge),
+        e = secant(next);
+      const m = ((2 * h + k) * d - h * e) / (h + k);
+      if (m * d <= 0) return 0;
+      return d * e < 0 && Math.abs(m) > 3 * Math.abs(d) ? 3 * d : m;
+    }
     const u = secant(j - 1),
       v = secant(j);
-    return u * v <= 0 ? 0 : (2 * u * v) / (u + v);
+    const a = 2 * width(j) + width(j - 1);
+    const b = width(j) + 2 * width(j - 1);
+    return u * v <= 0 ? 0 : (a + b) / (a / u + b / v);
   }
   return mix(a.y, b.y, ease(t)) + dx * t * (1 - t) * ((1 - t) * slope(i - 1) - t * slope(i));
 }
 function ticks(min: number, max: number) {
-  const base = 10 ** Math.floor(Math.log10((max - min) / 5));
-  const d = ([1, 2, 2.5, 5, 10].find((m) => m * base >= (max - min) / 6) ?? 10) * base;
-  return Array.from({ length: 7 }, (_, i) =>
-    Number(((Math.ceil(min / d) + i) * d).toPrecision(7)),
+  const span = max - min;
+  const base = 10 ** Math.floor(Math.log10(span / 5));
+  // Keep individual units visible when comparing small integer steps.
+  const d =
+    span >= 3 && span <= 8
+      ? 1
+      : ([1, 2, 2.5, 5, 10].find((m) => m * base >= span / 6) ?? 10) * base;
+  return Array.from({ length: 9 }, (_, i) =>
+    Number(((Math.ceil(min / d) + i) * d).toPrecision(14)),
   ).filter((x) => x <= max);
+}
+
+// Give converging points separate labels, even at the edge of the plot.
+type Box = { left: number; top: number; right: number; bottom: number };
+function graphLabel(x: number, y: number, w: number, occupied: Box[]) {
+  const left = x < 897 ? [x - w - 18, x + 18] : [x + 18, x - w - 18];
+  for (const distance of [19, 54, 89, 124, 159]) {
+    for (const offset of [-distance, distance]) {
+      const top = y + offset - 16;
+      if (top < 162 || top + 32 > 518) continue;
+      for (const l of left) {
+        if (l < 608 || l + w > 1198) continue;
+        if (
+          occupied.some(
+            (b) =>
+              l < b.right + 2 && l + w > b.left - 2 && top < b.bottom + 2 && top + 32 > b.top - 2,
+          )
+        )
+          continue;
+        const box = { left: l, top, right: l + w, bottom: top + 32 };
+        occupied.push(box);
+        return box;
+      }
+    }
+  }
 }
 export function drawScene(
   c: SKRSContext2D,
@@ -53,7 +99,9 @@ export function drawScene(
 ) {
   const s = v.shots[index],
     opening = index === 0 && progress < 0;
-  const t = ease(Math.min(1, Math.max(0, progress)));
+  // The first half shows the move. Hold the destination while the line explains it.
+  const t = Math.min(1, Math.max(0, progress));
+  const motion = ease(Math.min(1, 2 * t));
   const X = (x: number) => 616 + (562 * (x - v.left)) / (v.right - v.left);
   const Y = (y: number) => 509 - (330 * (y - v.bottom)) / (v.top - v.bottom);
   const sky = c.createRadialGradient(965, 265, 15, 965, 265, 990);
@@ -62,8 +110,6 @@ export function drawScene(
   sky.addColorStop(1, '#0a1322');
   c.fillStyle = sky;
   c.fillRect(0, 0, width, height);
-  const family =
-    '"PingFang SC","Heiti SC","Noto Sans CJK SC","Noto Sans CJK JP","Arial Unicode MS",sans-serif';
   function text(
     value: string,
     x: number,
@@ -114,9 +160,10 @@ export function drawScene(
   const chunks: string[] = [];
   let remaining = heading;
   while (remaining.length > 10) {
-    const pivot = Math.round(remaining.length / Math.ceil(remaining.length / 10));
+    const rows = Math.ceil(remaining.length / 10);
+    const pivot = Math.round(remaining.length / rows);
     const split = remaining.slice(0, 10).search(/[，。！？、]/u) + 1;
-    const cut = split >= 3 ? split : pivot;
+    const cut = split >= 3 && remaining.length - split <= (rows - 1) * 10 ? split : pivot;
     chunks.push(remaining.slice(0, cut));
     remaining = remaining.slice(cut);
   }
@@ -162,24 +209,37 @@ export function drawScene(
     dot(809 + i * colWidth, 129, 5, color);
     text(tr.label, 821 + i * colWidth, 136, 21, color, colWidth - 22);
     c.beginPath();
-    const xs = tr.smooth
-      ? Array.from({ length: 301 }, (_, n) => mix(start, end, n / 300))
-      : tr.points.map((p) => p.x);
+    const xs = tr.points.map((p) => p.x);
+    if (tr.smooth) {
+      // Preserve every supplied extremum, including peaks narrower than a sampling step.
+      for (let n = 1; n < 300; n++) xs.push(mix(start, end, n / 300));
+      xs.sort((a, b) => a - b);
+    }
     xs.forEach((x, j) => {
       const y = Y(interpolate(tr, x));
       if (j) c.lineTo(X(x), y);
       else c.moveTo(X(x), y);
     });
+    // Keep both colors visible along coincident paths.
+    if (i)
+      c.setLineDash(
+        [
+          [14, 8],
+          [4, 7],
+          [14, 7, 4, 7],
+        ][i - 1],
+      );
     c.strokeStyle = color + '22';
     c.lineWidth = 11;
     c.stroke();
     c.strokeStyle = color;
     c.lineWidth = 3.7;
     c.stroke();
+    c.setLineDash([]);
   });
   const pts = s.dots.map((d) => {
     const tr = tracks[d.track];
-    const x = mix(tr.points[0].x, tr.points[tr.points.length - 1].x, mix(d.from, d.to, t));
+    const x = mix(tr.points[0].x, tr.points[tr.points.length - 1].x, mix(d.from, d.to, motion));
     return { x: X(x), y: Y(interpolate(tr, x)), color: palette[d.color], label: d.label };
   });
   if (s.connect) {
@@ -204,7 +264,7 @@ export function drawScene(
     }
     line(a.x, a.y, b.x, b.y, palette.amber, 3.6);
   }
-  pts.forEach(({ x, y, color, label }, j) => {
+  pts.forEach(({ x, y, color }) => {
     c.setLineDash([5, 7]);
     line(x, y, x, y0, color + '80', 1.7);
     c.setLineDash([]);
@@ -213,21 +273,32 @@ export function drawScene(
     halo.addColorStop(1, color + '00');
     c.fillStyle = halo;
     c.fillRect(x - 40, y - 40, 80, 80);
-    dot(x, y, 11, '#08172d');
-    dot(x, y, 8, color);
-    dot(x - 2, y - 2, 2.6, white);
-    if (label) {
-      const right = x > 1000,
-        up = y > 462 || (y > 221 && j % 2 === 0);
-      const l = right ? x - 18 : x + 18,
-        h = y + (up ? -13 : 29);
-      c.font = '21px ' + family;
-      const size = Math.min(145, c.measureText(label).width);
-      c.fillStyle = '#08172ded';
-      c.fillRect(l - (right ? size : 0) - 5, h - 23, size + 10, 31);
-      text(label, l, h, 21, color, 145, right ? 'right' : 'left');
-    }
   });
+  pts.forEach(({ x, y, color }, i) => {
+    const same = pts.slice(i + 1).filter((other) => Math.hypot(other.x - x, other.y - y) < 2);
+    const r = 8 + same.length * 5;
+    dot(x, y, r + 2, '#08172d');
+    dot(x, y, r, color);
+    dot(x - 2, y - 2, 2.6, white);
+  });
+  const occupied = pts.map(({ x, y }) => ({
+    left: x - 12,
+    right: x + 12,
+    top: y - 12,
+    bottom: y + 12,
+  }));
+  for (const { x, y, color, label } of pts) {
+    if (!label) continue;
+    c.font = '21px ' + family;
+    const w = Math.min(145, c.measureText(label).width) + 10;
+    const box = graphLabel(x, y, w, occupied);
+    if (!box) continue;
+    if (Math.abs(box.top + 16 - y) > 30)
+      line(x, y, x < box.left ? box.left : box.right, box.top + 16, color + 'ad', 1.5);
+    c.fillStyle = '#08172ded';
+    c.fillRect(box.left, box.top, w, 32);
+    text(label, box.left + 5, box.top + 23, 21, color, 145);
+  }
   line(68, 599, 1212, 599, '#53718b', 1);
   line(68, 599, 68 + (1144 * (index + t)) / v.shots.length, 599, palette.jade, 2);
   if (!opening) {
@@ -256,11 +327,37 @@ export async function requireVideoEncoder(signal: AbortSignal) {
   if (!/\blibx264\b/.test(stdout) || !/\baac\b/.test(stdout)) throw Error('缺少视频编码器');
 }
 
-export function renderVideo(v: VideoPlan, voices: Buffer[], signal: AbortSignal) {
+export function graphPainter(v: VideoPlan) {
   const typeset = videoMath();
-  return encodeFilm(v, voices, signal, 2 * fps, (ctx, i, t) =>
-    drawScene(ctx, v, Math.max(i, 0), t, typeset),
-  );
+  return (ctx: SKRSContext2D, i: number, t: number) =>
+    drawScene(ctx, v, Math.max(i, 0), t, typeset);
+}
+
+export function renderVideo(
+  v: VideoPlan,
+  voices: Buffer[],
+  signal: AbortSignal,
+  draw = graphPainter(v),
+) {
+  return encodeFilm(v, voices, signal, 2 * fps, draw);
+}
+
+// Require at least two 50 ms windows above -50 dBFS after removing DC.
+// A single click in a silent recording must not qualify as narration.
+function audible(pcm: Buffer) {
+  const n = 1200;
+  let active = 0;
+  for (let start = 0; start + 2 * n <= pcm.length; start += 2 * n) {
+    let sum = 0,
+      squares = 0;
+    for (let i = start; i < start + 2 * n; i += 2) {
+      const sample = pcm.readInt16LE(i) / 32768;
+      sum += sample;
+      squares += sample * sample;
+    }
+    if (squares / n - (sum / n) ** 2 > 1e-5 && ++active >= 2) return true;
+  }
+  return false;
 }
 
 export async function encodeFilm(
@@ -270,13 +367,20 @@ export async function encodeFilm(
   intro: number,
   draw: (ctx: SKRSContext2D, i: number, t: number) => void,
 ) {
+  signal.throwIfAborted();
   if (
     voices.length !== v.shots.length ||
-    voices.some((b) => b.length < 24000 || b.length > 48000 * 24 || b.length % 2)
+    voices.some((b) => b.length < 24000 || b.length > 48000 * 24 || b.length % 2 || !audible(b))
   )
     throw Error('旁白不完整');
   const samples = 48000 / fps;
   const durations = voices.map((b) => Math.ceil(b.length / samples) + 10);
+  let frame = intro;
+  const timeline = voices.map((b, i) => {
+    const start = frame / fps;
+    frame += durations[i];
+    return { start, speechEnd: start + b.length / 48000, end: frame / fps };
+  });
   const pcm = Buffer.concat([
     Buffer.alloc(intro * samples),
     ...voices.map((b, i) => Buffer.concat([b, Buffer.alloc(durations[i] * samples - b.length)])),
@@ -284,9 +388,7 @@ export async function encodeFilm(
   if (pcm.length > 48000 * 115) throw Error('旁白过长');
   const dir = await mkdtemp(join(tmpdir(), 'syntara-movie-'));
   try {
-    const target = join(dir, 'movie.mp4'),
-      audio = join(dir, 'speech.pcm');
-    await writeFile(audio, pcm);
+    const target = join(dir, 'movie.mp4');
     const canvas = createCanvas(width, height),
       ctx = canvas.getContext('2d');
     async function* frames() {
@@ -295,7 +397,9 @@ export async function encodeFilm(
         for (let frame = 0; frame < length; frame++) {
           signal.throwIfAborted();
           draw(ctx, i, i < 0 ? -1 : Math.min(1, frame / (length - 10)));
-          yield canvas.data();
+          // data() aliases the live canvas. The stream may request the next
+          // frame while FFmpeg is still reading this one.
+          yield Buffer.from(canvas.data());
         }
       }
     }
@@ -322,7 +426,7 @@ export async function encodeFilm(
         '-ac',
         '1',
         '-i',
-        audio,
+        'pipe:3',
         '-c:v',
         'libx264',
         '-threads',
@@ -341,15 +445,22 @@ export async function encodeFilm(
         '+faststart',
         target,
       ],
-      { signal, stdio: ['pipe', 'ignore', 'ignore'] },
+      { signal, stdio: ['pipe', 'ignore', 'ignore', 'pipe'] },
     );
     const done = new Promise<void>((resolve, reject) => {
       child.on('error', reject);
       child.on('close', (code) => (code === 0 ? resolve() : reject(Error('视频编码失败'))));
     });
     try {
+      const audio = child.stdio[3];
+      if (!child.stdin || !(audio instanceof Writable)) {
+        child.kill();
+        await done;
+        throw Error('编码器输入不可用');
+      }
       await Promise.all([
         done,
+        pipeline(Readable.from([pcm]), audio, { signal }),
         pipeline(Readable.from(frames(), { highWaterMark: 1 }), child.stdin, { signal }),
       ]);
     } finally {
@@ -357,7 +468,12 @@ export async function encodeFilm(
     }
     const video = await readFile(target);
     if (video.length > 9 * 1024 * 1024) throw Error('视频过大');
-    return { title: v.title, seconds: pcm.length / 48000, dataBase64: video.toString('base64') };
+    return {
+      title: v.title,
+      seconds: pcm.length / 48000,
+      timeline,
+      dataBase64: video.toString('base64'),
+    };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

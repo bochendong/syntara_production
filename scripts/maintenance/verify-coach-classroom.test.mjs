@@ -7,7 +7,7 @@ const jiti = createJiti(import.meta.url, {
   alias: { '@': fileURLToPath(new URL('../../', import.meta.url)) },
 });
 const { coachAllowsClassroom } = await jiti.import('../../lib/problem-bank/problem-coach.ts');
-const { buildNativeChatSystemPrompt } = await jiti.import(
+const { buildNativeChatSystemPrompt, nativeChatMaterials } = await jiti.import(
   '../../features/native-ai/server/prompt.ts',
 );
 
@@ -22,6 +22,7 @@ test('classroom suggestions respect hint levels and ordinary chat boundaries', (
     assert.equal(coachAllowsClassroom(move), allowed);
     const input = {
       scope: 'course',
+      messages: [{ role: 'user', text: '请解释循环。' }],
       surface: 'desktop',
       course: { name: 'CSC108', code: 'CSC108', language: 'zh-CN' },
       context: {
@@ -107,10 +108,6 @@ test('compact catalog preserves references, teacher rules, focus and recent work
   for (const expected of [
     'course-rule',
     'exact original',
-    '[^6] Book · Note5',
-    'source-5',
-    '[^m1]',
-    'short examples',
     'id=p39 Lab 39 状态:passed',
     'feedback-1',
     'detail-2-',
@@ -119,7 +116,13 @@ test('compact catalog preserves references, teacher rules, focus and recent work
   ]) {
     assert.ok(prompt.includes(expected), expected);
   }
-  assert.doesNotMatch(prompt, /suggest_classroom|detail-39-|feedback-5/);
+  assert.doesNotMatch(prompt, /suggest_classroom|detail-39-|feedback-5|source-5|short examples/);
+  const materials = JSON.parse(nativeChatMaterials(course));
+  assert.equal(materials.notes[5].citation, '[^6]');
+  assert.equal(materials.notes[5].title, 'Book · Note5');
+  assert.match(materials.notes[5].content, /source-5/);
+  assert.equal(materials.memories[0].citation, '[^m1]');
+  assert.match(materials.memories[0].text, /short examples/);
 });
 
 test('practice requests, earlier turns, named labs and attachments retain full details', () => {

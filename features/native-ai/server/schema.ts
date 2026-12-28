@@ -108,6 +108,7 @@ export const nativeChatRequestSchema = z.object({
           z.object({
             id: shortText(200),
             notebookId: shortText(200).optional(),
+            folder: z.literal('讲义').optional(),
             notebook: shortText(300),
             title: shortText(300),
             content: z.string().max(6000),

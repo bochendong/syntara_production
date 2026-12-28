@@ -559,12 +559,7 @@ test('the next AI prompt sees freshly persisted help memory even when its mounte
     at: 100,
     id: 'view',
   });
-  const notebookTranslations = await jiti.import(
-    '../../apps/native/src/lib/notebook-translations.ts',
-  );
-  const { buildNativeChatContext } = load('apps/native/src/ai/context.ts', {
-    '../lib/notebook-translations': notebookTranslations,
-  });
+  const { buildNativeChatContext } = await jiti.import('../../apps/native/src/ai/context.ts');
   const workspace = {
     course: { id: 'course', name: 'Math' },
     notebooks: [],
@@ -584,10 +579,8 @@ test('the next AI prompt sees freshly persisted help memory even when its mounte
   });
   assert.equal(context.memories.length, 1);
   assert.match(context.memories[0].text, /查看了参考答案/);
-  const { buildNativeChatSystemPrompt } = await jiti.import(
-    '../../features/native-ai/server/prompt.ts',
-  );
-  const prompt = buildNativeChatSystemPrompt({
+  const { nativeChatMaterials } = await jiti.import('../../features/native-ai/server/prompt.ts');
+  const prompt = nativeChatMaterials({
     surface: 'phone',
     course: { name: 'Math', language: 'zh-CN' },
     context,

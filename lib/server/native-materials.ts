@@ -4,6 +4,7 @@ import { createManualCourseProblem } from '@/lib/server/notebook-problems/servic
 import { findCourseAccessRole } from '@/lib/server/repositories/course-enrollment-repository';
 import { refreshCourseSummaryFields } from '@/lib/server/repositories/notebook-repository';
 import { createHash } from 'node:crypto';
+import { buildHandoutTopicIndex, markdownHandoutTopics } from '@/lib/handout-topics';
 import { toPrismaJson } from '@/lib/server/prisma-json';
 import {
   resolveCourseProblemImportAdmin,
@@ -164,6 +165,19 @@ async function uploadSharedNativeNotes(
       message: 'The accepted shared-note preview hash does not match this payload.',
     };
   if (existing) return { ...receipt, status: 'saved', replayed: true };
+  // Index only the text accepted in the reviewed shared import. Existing
+  // notes, private uploads and previews are never backfilled or rewritten.
+  const updatedAt = new Date();
+  const handoutTopicIndex = buildHandoutTopicIndex(
+    {
+      id: input.clientId,
+      courseId: input.courseId,
+      name,
+      updatedAt: updatedAt.getTime(),
+      contentVersion: 1,
+    },
+    markdownHandoutTopics(input.text),
+  );
   try {
     await prisma.$transaction(async (tx) => {
       if (grant) assertCourseProblemImportGrant(grant, input.courseId, course.ownerId);
@@ -180,6 +194,9 @@ async function uploadSharedNativeNotes(
           courseId: input.courseId,
           name,
           language,
+          ...(handoutTopicIndex
+            ? { updatedAt, coverSlideJson: toPrismaJson({ handoutTopicIndex }) }
+            : {}),
           description: 'Reviewed course notes',
           tags: ['reviewed-course-import'],
           notebookKind: 'markdown',

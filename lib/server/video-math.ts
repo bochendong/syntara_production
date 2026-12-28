@@ -8,6 +8,9 @@ import type { LiteElement } from '@mathjax/src/js/adaptors/lite/Element.js';
 import '@mathjax/src/js/input/tex/ams/AmsConfiguration.js';
 import '@mathjax/src/js/input/tex/color/ColorConfiguration.js';
 
+export const videoFontFamily =
+  '"PingFang SC","Heiti SC","Noto Sans CJK SC","Noto Sans CJK JP","Arial Unicode MS",sans-serif';
+
 const adaptor = liteAdaptor();
 RegisterHTMLHandler(adaptor);
 const math = mathjax.document('', {
@@ -22,7 +25,7 @@ const math = mathjax.document('', {
   OutputJax: new SVG({ fontCache: 'none' }),
 });
 const commands = new Set(
-  'frac tfrac dfrac sqrt lim limits to rightarrow leftarrow leftrightarrow Rightarrow Leftarrow Leftrightarrow mapsto implies iff infty sum prod int iint iiint oint partial nabla cdot cdots ldots dots vdots ddots times div pm mp le ge leq geq ne neq approx equiv sim propto ll gg mid in notin subset subseteq supset supseteq emptyset cap cup setminus forall exists neg land lor wedge vee perp parallel angle circ degree ell prime sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh log ln exp min max sup inf det gcd mod pmod binom vec bar overline hat tilde dot ddot left right big Big bigl bigr Bigl Bigr lvert rvert vert lVert rVert Vert lfloor rfloor lceil rceil langle rangle mathrm mathbf mathit mathbb mathcal operatorname text textcolor quad qquad displaystyle mathrel mathop alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi varpi rho varrho sigma varsigma tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega'.split(
+  'frac tfrac dfrac sqrt lim limits to rightarrow leftarrow leftrightarrow Rightarrow Leftarrow Leftrightarrow mapsto implies iff infty sum prod int iint iiint oint partial nabla cdot cdots ldots dots vdots ddots times div pm mp lt gt le ge leq geq ne neq not nless ngtr nleq ngeq approx equiv sim propto ll gg mid in notin subset subseteq supset supseteq emptyset cap cup setminus forall exists neg land lor wedge vee perp parallel angle circ degree ell prime sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh log ln exp min max sup inf det gcd mod pmod binom vec bar overline underline underbrace overbrace boxed hat tilde dot ddot left right big Big bigl bigr Bigl Bigr lvert rvert vert lVert rVert Vert lfloor rfloor lceil rceil langle rangle mathrm mathbf mathit mathbb mathcal operatorname text textcolor quad qquad displaystyle mathrel mathop alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi varpi rho varrho sigma varsigma tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega'.split(
     ' ',
   ),
 );
@@ -48,8 +51,7 @@ function checkSource(tex: string) {
   check(!/[\\#]/u.test(rest));
 }
 type Paint = (c: SKRSContext2D) => void;
-// Only retain MathJax's glyph outlines and fraction rules. No SVG or guest markup
-// is interpreted by the host. Positions and scales remain continuous during motion.
+// Replay bounded primitives, never SVG markup, guest styles or external fonts.
 function outlines(node: LiteElement): Paint {
   const a = node.attributes;
   const transform = String(a.transform ?? '');
@@ -66,7 +68,8 @@ function outlines(node: LiteElement): Paint {
   );
   check(!rest.trim());
   const fill = a.fill;
-  if (fill && fill !== 'currentColor') {
+  const border = node.kind === 'rect' && fill === 'none';
+  if (fill && fill !== 'currentColor' && !border) {
     check(ink.test(fill));
     ops.push((c) => {
       c.fillStyle = fill;
@@ -75,10 +78,57 @@ function outlines(node: LiteElement): Paint {
   if (node.kind === 'path') {
     const path = new Path2D(a.d);
     ops.push((c) => c.fill(path));
+  } else if (node.kind === 'svg') {
+    // MathJax stretches long braces and overlines by clipping a single bar glyph.
+    // Accept just that operation, with no scaling of the viewport or nested markup.
+    const bar = node.children[0] as LiteElement;
+    const [x, y, width, height] = [a.x, a.y, a.width, a.height].map(Number);
+    const box = String(a.viewBox).split(/\s+/).map(Number);
+    check(
+      node.children.length === 1 &&
+        bar.kind === 'path' &&
+        ['5F', 'AF', '2015'].includes(bar.attributes['data-c']) &&
+        box.length === 4 &&
+        box[2] === width &&
+        box[3] === height &&
+        width > 0 &&
+        height > 0 &&
+        [x, y, ...box].every((n) => Number.isFinite(n) && Math.abs(n) < 60000),
+    );
+    const rect = new Path2D();
+    rect.rect(x, y, width, height);
+    ops.push((c) => {
+      c.clip(rect);
+      c.translate(x - box[0], y - box[1]);
+    }, outlines(bar));
   } else if (node.kind === 'rect') {
     const coords = [a.x ?? 0, a.y ?? 0, a.width, a.height].map(Number);
     check(coords.every(Number.isFinite));
-    ops.push((c) => c.fillRect(coords[0], coords[1], coords[2], coords[3]));
+    if (border) {
+      const width = Number(a['stroke-width']);
+      check(width > 0 && width <= 100);
+      ops.push((c) => {
+        c.lineWidth = width;
+        c.strokeStyle = c.fillStyle;
+        c.strokeRect(coords[0], coords[1], coords[2], coords[3]);
+      });
+    } else ops.push((c) => c.fillRect(coords[0], coords[1], coords[2], coords[3]));
+  } else if (node.kind === 'text') {
+    // MathJax places Han annotations in plain mtext nodes instead of path glyphs.
+    // It allocates 1000 local units per character and positions the baseline.
+    const label = adaptor.textContent(node);
+    check(
+      node.parent.attributes['data-mml-node'] === 'mtext' &&
+        node.children.length === 1 &&
+        node.children[0].kind === '#text' &&
+        /^[\p{Script=Han}，、。；：（）]{1,16}$/u.test(label),
+    );
+    ops.push((c) => {
+      c.font = '940px ' + videoFontFamily;
+      c.textAlign = 'left';
+      c.textBaseline = 'alphabetic';
+      c.fillText(label, 0, 0, 1000 * Array.from(label).length);
+    });
   } else {
     check(node.kind === 'g' && !a['data-mjx-error']);
     for (const child of node.children) ops.push(outlines(child as LiteElement));
@@ -96,7 +146,14 @@ function layout(tex: string) {
   checkSource(tex);
   const wrapper = math.convert(tex, { display: true });
   const svg = adaptor.tags(wrapper, 'svg')[0];
-  check(svg && adaptor.tags(svg, 'path').length > 0 && adaptor.tags(svg, 'path').length <= 180);
+  check(svg);
+  const glyphs = adaptor
+    .tags(svg, 'text')
+    .reduce(
+      (n, label) => n + Array.from(adaptor.textContent(label)).length,
+      adaptor.tags(svg, 'path').length,
+    );
+  check(glyphs > 0 && glyphs <= 180);
   const [x, y, width, height] = String(svg.attributes.viewBox).split(/\s+/).map(Number);
   check(
     [x, y, width, height].every(Number.isFinite) &&

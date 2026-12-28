@@ -140,6 +140,14 @@ export async function browserChat<T>(
     headers: browserCommandHeaders(request),
     body: JSON.stringify(request.payload),
   });
+  return consumeNativeChat(response, request.requestId, onEvent);
+}
+
+export async function consumeNativeChat(
+  response: Response,
+  requestId: string,
+  onEvent?: (event: NativePlatformStreamEvent) => void,
+): Promise<NativeChatTurnResult> {
   if (!response.body) throw new Error('回复没有数据。');
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -161,14 +169,17 @@ export async function browserChat<T>(
       .join('\n');
     if (!raw) return;
     const data = JSON.parse(raw);
-    if (event === 'error') throw new Error(data.error?.message || 'Agent 回复失败。');
+    if (event === 'error')
+      throw Object.assign(new Error(data.error?.message || 'Agent 回复失败。'), {
+        model: data.error?.model,
+      });
     if (event === 'text_delta') text += data.delta || '';
     if (event === 'done') {
       finalEvent = data;
       text = data.assistantMessage?.text || text;
       finished = true;
     }
-    onEvent?.({ requestId: request.requestId, sequence: ++sequence, event, data });
+    onEvent?.({ requestId, sequence: ++sequence, event, data });
   };
   try {
     while (true) {
@@ -190,7 +201,7 @@ export async function browserChat<T>(
   }
   if (!finished || !text.trim()) throw new Error('回复中断，请重试。');
   return {
-    requestId: request.requestId,
+    requestId,
     text: text.trim(),
     model: null,
     responseId: null,

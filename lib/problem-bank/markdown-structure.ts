@@ -57,3 +57,14 @@ export function expandLegacyCodeTables(text: string): string {
   }
   return output.join('\n');
 }
+
+// Model-generated proofs sometimes use spacing entities to show scope. Decode
+// only leading spaces in prose. Code is protected by the inline renderer.
+export function proofIndentation(text: string): string {
+  return text.replace(/^[ \t]*(?:&(?:emsp|ensp|nbsp);[ \t]*)+/gm, (prefix) =>
+    prefix
+      .replaceAll('&emsp;', '\u2003')
+      .replaceAll('&ensp;', '\u2002')
+      .replaceAll('&nbsp;', '\u00a0'),
+  );
+}

@@ -1,3 +1,10 @@
+import { canProposeMemory } from './memory-intent';
+import {
+  skipsWorkspace,
+  skipsPersonalNotes,
+  skipsSavedMemory,
+  skipsCourseHandouts,
+} from '../../../lib/chat/context-opt-out';
 import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
 
@@ -56,11 +63,82 @@ export interface NativeChatProposals {
 
 const ACCEPTED = { ok: true, note: '已显示给学生确认。继续用文字回答即可。' };
 
+function blockedFolders(question: string) {
+  const blocked = new Set<string>();
+  if (skipsPersonalNotes(question)) blocked.add('笔记');
+  if (skipsSavedMemory(question)) blocked.add('记忆');
+  if (skipsCourseHandouts(question)) blocked.add('讲义');
+  return blocked;
+}
+
+// Apply the same boundaries to course context from earlier clients before
+// creating either the model messages or their numbered evidence metadata.
+export function respectContextChoices(input: NativeChatRequest): NativeChatRequest {
+  if (input.scope === 'general') return input;
+  const question = latestQuestion(input);
+  const { context } = input;
+  const { workspace } = context;
+  const all = skipsWorkspace(question);
+  const blocked = blockedFolders(question);
+  if (!all && !blocked.size) return input;
+  const rows = workspace?.results;
+  const images = rows?.some((row) => (all || blocked.has(row.folder)) && row.location?.imageNumber)
+    ? []
+    : input.images;
+  if (all)
+    return {
+      ...input,
+      images,
+      context: {
+        notes: [],
+        memories: [],
+        attempts: [],
+        problems: [],
+        calendar: [],
+        workspace: { access: 'read', readsLeft: 0 },
+      },
+    };
+  return {
+    ...input,
+    images,
+    context: {
+      ...context,
+      // Legacy clients mixed personal notebooks into automatic excerpts.
+      // A source label only narrows these excerpts. It cannot grant tool access.
+      notes: blocked.has('讲义')
+        ? []
+        : blocked.has('笔记')
+          ? context.notes.filter((note) => note.folder === '讲义' && !!note.notebookId)
+          : context.notes,
+      memories: blocked.has('记忆') ? [] : context.memories,
+      progress:
+        context.progress && (blocked.has('讲义') || blocked.has('笔记'))
+          ? { ...context.progress, currentNotebook: null }
+          : context.progress,
+      workspace: workspace && {
+        ...workspace,
+        active: undefined,
+        results: rows?.map((row) =>
+          blocked.has(row.folder)
+            ? {
+                folder: row.folder,
+                title: row.folder,
+                text: '本轮已按要求跳过查阅。',
+                unavailable: true,
+              }
+            : row,
+        ),
+      },
+    },
+  };
+}
+
 export function createNativeChatTools(
   input: NativeChatRequest,
   proposals: NativeChatProposals,
 ): ToolSet {
-  if (input.scope === 'general') return {};
+  if (input.scope === 'general' || skipsWorkspace(latestQuestion(input))) return {};
+  const blocked = blockedFolders(latestQuestion(input));
   const workspace = input.context.workspace;
   const nextId = () => `${input.requestId}:action:${proposals.actions.length + 1}`;
   const knownEventIds = new Set(input.context.calendar.map((event) => event.id));
@@ -218,10 +296,12 @@ export function createNativeChatTools(
         execute: async ({ requests }) => {
           if (proposals.reads || proposals.moves || proposals.change || proposals.actions.length)
             return { ok: false };
-          const allowed = requests.filter(({ folder }) =>
-            folder === '学生'
-              ? !!workspace.studentQuestions && explore
-              : input.surface !== 'phone' || !['题库', '错题本', '课堂'].includes(folder),
+          const allowed = requests.filter(
+            ({ folder }) =>
+              !blocked.has(folder) &&
+              (folder === '学生'
+                ? !!workspace.studentQuestions && explore
+                : input.surface !== 'phone' || !['题库', '错题本', '课堂'].includes(folder)),
           );
           if (!allowed.length) return { ok: false, note: '本设备不可查阅这些资料。' };
           proposals.reads = allowed;
@@ -229,7 +309,7 @@ export function createNativeChatTools(
         },
       });
     }
-    if (workspace.access === 'confirm') {
+    if (workspace.access === 'confirm' && !blocked.has('笔记')) {
       const movable = new Set(
         workspace.results?.flatMap((row) =>
           row.folder === '笔记' && !row.unavailable ? (row.location?.movable ?? []) : [],
@@ -381,6 +461,7 @@ export function createNativeChatTools(
     });
   }
 
+  if (!canProposeMemory(input)) delete tools.remember;
   return tools;
 }
 

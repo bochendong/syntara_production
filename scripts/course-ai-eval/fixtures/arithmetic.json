@@ -1,0 +1,29 @@
+{
+  "courses": {
+    "math": {
+      "name": "基础算术"
+    }
+  },
+  "cases": [
+    {
+      "id": "sum",
+      "course": "math",
+      "question": "2 + 3 等于几？用一个例子说清楚。",
+      "rubric": "正确结果为 5，用合并物品等方式解释加法。",
+      "expect": {
+        "all": ["5"],
+        "noRead": true
+      }
+    },
+    {
+      "id": "product",
+      "course": "math",
+      "question": "2 × 3 是多少？为什么？",
+      "rubric": "乘法结果为 6，可以用两组三个来解释。",
+      "expect": {
+        "all": ["6"],
+        "noRead": true
+      }
+    }
+  ]
+}

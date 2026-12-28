@@ -96,77 +96,42 @@ function escapeAttr(text: string): string {
 }
 
 /** 来源标题只留小节名，笔记本名放在 title 提示里。 */
-function shortSourceTitle(source: ChatRichSource | undefined, index: number): string {
-  if (!source) return `笔记 ${index}`;
+function shortSourceTitle(source: ChatRichSource): string {
   const parts = source.title.split(' · ');
   return parts[parts.length - 1] || source.title;
-}
-
-function citationChips(html: string, sources: ChatRichSource[]): string {
-  return html.replace(/(?:@@SYNCITE(\d+)@@\s*)+/g, (group) => {
-    const indexes = [...group.matchAll(/@@SYNCITE(\d+)@@/g)].map((item) => Number(item[1]));
-    const unique = [...new Set(indexes)];
-    const first = unique[0];
-    const source = sources[first - 1];
-    const extra =
-      unique.length > 1 ? `<span class="chat-cite-more">+${unique.length - 1}</span>` : '';
-    return `<button type="button" class="chat-cite" data-cite="${unique.join(',')}" title="${escapeAttr(
-      source?.title ?? `笔记 ${first}`,
-    )}"><span class="chat-cite-dot"></span><span class="chat-cite-text">${escapeAttr(
-      shortSourceTitle(source, first),
-    )}</span>${extra}</button>`;
-  });
-}
-
-function memoryChips(html: string, memories: ChatRichMemory[]): string {
-  return html.replace(/(?:@@SYNMEM(\d+)@@\s*)+/g, (group) => {
-    const indexes = [...group.matchAll(/@@SYNMEM(\d+)@@/g)].map((item) => Number(item[1]));
-    const unique = [...new Set(indexes)];
-    const memory = memories[unique[0] - 1];
-    const marble = memoryMarble(memory?.kind);
-    const extra =
-      unique.length > 1 ? `<span class="chat-cite-more">+${unique.length - 1}</span>` : '';
-    return `<button type="button" class="chat-cite chat-cite-memory chat-cite-${marble.color}" data-memory="${unique.join(
-      ',',
-    )}" title="${escapeAttr(`${marble.label} · ${memory?.title ?? '学习记忆'}`)}"><img class="chat-cite-marble" src="${
-      marbleImages[marble.color]
-    }" alt="" /><span class="chat-cite-text">${escapeAttr(
-      memory?.title ?? marble.label,
-    )}</span>${extra}</button>`;
-  });
 }
 
 function workspaceLabel(item: NativeTeachingEvidence) {
   return String(item.metadata?.workspaceFolder) + ' · ' + (item.title || '打开资料');
 }
-function workspaceChips(html: string, sources: NativeTeachingEvidence[]) {
-  return html.replace(/@@SYNWORK(\d{1,2})@@/g, (_, number: string) => {
-    const index = sources.findIndex((row) => row.metadata?.workspaceNumber === Number(number));
-    if (index < 0) return '';
-    const label = escapeAttr(workspaceLabel(sources[index]));
-    return (
-      '<button type="button" class="chat-cite chat-workspace-cite" data-workspace-index="' +
-      index +
-      '" title="' +
-      label +
-      '"><span class="chat-cite-text">' +
-      label +
-      '</span></button>'
-    );
-  });
-}
 
+// Every source has its own click target. Replace only visible text in the
+// renderer's escaped HTML, leaving code, links and tag attributes intact.
 function renderMarkdown(text: string, refs: RichRefs): string {
-  const marked = text
-    .replace(/\[\^w(\d{1,2})\]/g, '@@SYNWORK$1@@')
-    .replace(/\[\^m(\d{1,2})\]/g, '@@SYNMEM$1@@')
-    .replace(/\[\^(\d{1,2})\]/g, '@@SYNCITE$1@@');
-  return workspaceChips(
-    memoryChips(
-      citationChips(badgeCells(renderProblemRichTextHtml(marked)), refs.sources),
-      refs.memories,
-    ),
-    refs.workspace,
+  const html = badgeCells(renderProblemRichTextHtml(text));
+  if (!html.includes('[^')) return html;
+  return html.replace(
+    /<(a|code|pre|math)\b[^>]*>[\s\S]*?<\/\1>|<[^>]*>|\[\^([wm]?)([1-9]\d?)\]/g,
+    (literal, _tag, kind, digits) => {
+      if (!digits) return literal;
+      const number = Number(digits);
+      if (kind === 'w') {
+        const index = refs.workspace.findIndex((row) => row.metadata?.workspaceNumber === number);
+        if (index < 0) return literal;
+        const label = escapeAttr(workspaceLabel(refs.workspace[index]));
+        return `<button type="button" class="chat-cite chat-workspace-cite" data-workspace-index="${index}" title="${label}"><span class="chat-cite-text">${label}</span></button>`;
+      }
+      if (kind === 'm') {
+        const memory = refs.memories[number - 1];
+        if (!memory) return literal;
+        const marble = memoryMarble(memory.kind);
+        const title = escapeAttr(`${marble.label} · ${memory.title}`);
+        return `<button type="button" class="chat-cite chat-cite-memory chat-cite-${marble.color}" data-memory="${number}" title="${title}"><img class="chat-cite-marble" src="${marbleImages[marble.color]}" alt="" /><span class="chat-cite-text">${escapeAttr(memory.title || marble.label)}</span></button>`;
+      }
+      const source = refs.sources[number - 1];
+      if (!source) return literal;
+      return `<button type="button" class="chat-cite" data-cite="${number}" title="${escapeAttr(source.title)}"><span class="chat-cite-dot"></span><span class="chat-cite-text">${escapeAttr(shortSourceTitle(source))}</span></button>`;
+    },
   );
 }
 
@@ -285,14 +250,13 @@ export const ChatRichText = memo(function ChatRichText({
     }
     const memoryChip = (event.target as HTMLElement).closest<HTMLElement>('[data-memory]');
     if (memoryChip) {
-      const memory = memories[Number(memoryChip.dataset.memory?.split(',')[0]) - 1];
+      const memory = memories[Number(memoryChip.dataset.memory) - 1];
       if (memory && onOpenMemory) onOpenMemory(memory);
       return;
     }
     const chip = (event.target as HTMLElement).closest<HTMLElement>('[data-cite]');
     if (!chip) return;
-    const first = Number(chip.dataset.cite?.split(',')[0]);
-    const source = sources[first - 1];
+    const source = sources[Number(chip.dataset.cite) - 1];
     if (source && onOpenSource) onOpenSource(source);
   };
   return (
