@@ -33,3 +33,18 @@ test('a full written page moves the entire scratch or explanation heading past a
   assert.equal(paper.extraHeight(920), 1116);
   assert.equal(paper.extraHeight(930), 1116 + 920);
 });
+
+test('a standalone control may borrow half the margin without adding a blank sheet', () => {
+  const control = (end) => continuationLayout(1123, 96, 75, end, false, true);
+  // Three-part CSC108 exercise, part b at fit-to-page zoom.
+  assert.equal(control(1069.2).extraHeight(0), 0);
+  assert.equal(control(1086).extraHeight(0), 952);
+  assert.equal(control(1124).extraHeight(0), 952);
+  assert.equal(control(2021).extraHeight(0), 952);
+  assert.equal(control(2040).extraHeight(0), 1904);
+  assert.equal(continuationLayout(1123, 96, 75, 1069, false).extraHeight(0), 952);
+  assert.deepEqual(
+    continuationLayout(1100, 100, 80, 1044, true, true).extraHeight(200),
+    layout(1044, true).extraHeight(200),
+  );
+});

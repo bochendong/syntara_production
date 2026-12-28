@@ -23,6 +23,7 @@ import type { ProblemContentLanguage } from '../../lib/problem-language';
 import { problemSolution } from '../../lib/problem-solution';
 import type { WordAnswerTable } from '../chat-rich/word-table-answer';
 import type { WordFields } from './word-fields';
+import { traceReference, answerColumnOffset, editableAnswerCell } from './written-grid';
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
@@ -126,17 +127,15 @@ export function wordSolutionContent(problem: LocalProblem, locale: ProblemConten
       locale,
     ).answer;
   }
+  if (type === 'short_answer') answer = traceReference(publicContent, answer) ?? answer;
   // Some imported payoff matrices include the reasoning directly below the
   // completed table. Keep the two visible panels in sync in either language.
-  if (type === 'short_answer' && (!analysis || analysis === answer) && answer.startsWith('|')) {
-    const [matrix, ...paragraphs] = answer.split(/\r?\n\s*\r?\n/);
-    const explanation = paragraphs.join('\n\n').trim();
-    if (
-      explanation &&
-      !explanation.includes('|') &&
-      /^\|[-: |]+\|$/.test(matrix.split(/\r?\n/)[1] ?? '')
-    )
-      return { answer: matrix, code, explanation };
+  if (type === 'short_answer' && (!analysis || analysis === answer)) {
+    const matrix =
+      /^((?:[^|\n]{1,80}[:：]\r?\n)?\|[^\n]+\|\r?\n\|[-: |]+\|(?:\r?\n\|[^\n]+\|)+)\r?\n([^|]+)$/.exec(
+        answer,
+      );
+    if (matrix?.[2].trim()) return { answer: matrix[1], code, explanation: matrix[2].trim() };
   }
   return { answer, code, explanation: analysis === answer || analysis === code ? '' : analysis };
 }
@@ -189,14 +188,15 @@ export function wordSolutionTable(
   if (Object.values(cells).some((value) => value.trim())) return { content: fields.table, cells };
 }
 
-// insertAnswerTable adds a header row and a row-number column. SuperDoc's
+// insertAnswerTable adds a header row and an optional row-number column. SuperDoc's
 // painted cell IDs end in their zero-based position, e.g. tbl:00000005.r1.c2.
 export function wordSolutionGrid({ content, cells }: WordAnswerTable) {
   const grid = new Map<string, { row: number; header: string; code: boolean; value: string }>();
+  const offset = answerColumnOffset(content);
   content.rows.forEach((row, i) => {
     content.columns.forEach((column, j) => {
-      if (column.role !== 'answer') return;
-      grid.set(`r${i + 1}.c${j + 1}`, {
+      if (!editableAnswerCell(content, i, j)) return;
+      grid.set(`r${i + 1}.c${j + offset}`, {
         row: i + 1,
         header: column.header,
         code: column.cellKind !== 'text',

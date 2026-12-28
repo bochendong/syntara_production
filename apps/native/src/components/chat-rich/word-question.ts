@@ -231,6 +231,9 @@ export async function practiceDocument(
     const runs = [...styledPromptRuns(source)];
     // A sequence of formulas can fill the entire line, leaving the full
     // stop by itself. Give separate sentences their own lines on the paper.
+    const hasInlineObject = runs.some(
+      (r) => r.type === 'code' || (r.type === 'math' && !r.displayMode),
+    );
     const separateSentences =
       row === undefined && runs.filter((r) => r.type === 'math' && !r.displayMode).length >= 3;
     for (const part of runs) {
@@ -251,9 +254,10 @@ export async function practiceDocument(
           // SuperDoc groups unspaced Chinese prose into a single word.
           // Keep punctuation attached to the preceding inline object and
           // give the remaining clauses normal break opportunities.
-          const prose = /^[，。；：！？]/.test(line)
-            ? line.replace(/([，。；：！？])(?=\p{Script=Han})/gu, '$1 ')
-            : line;
+          const prose =
+            /^[，。；：！？]/.test(line) || (hasInlineObject && /\p{Script=Han}{12}/u.test(line))
+              ? line.replace(/([，。；：！？])(?=\p{Script=Han})/gu, '$1 ')
+              : line;
           text(current, prose, bold, '24', part.style === '*' ? 'emphasis' : 'body');
         }
         continue;
@@ -385,7 +389,9 @@ export async function practiceDocument(
     // the body, even for a question beginning with a table or code.
     const first = label ? paragraph() : undefined;
     if (first) text(first, label + (prompt.pageHeader ? '\u00a0\u00a0' : '  '), true);
-    for (const [index, block] of printedPromptBlocks(source, prompt).entries()) {
+    const blocks = printedPromptBlocks(source, prompt);
+    const tablePrinted = blocks.some((block) => block.kind === 'table');
+    for (const [index, block] of blocks.entries()) {
       if (block.kind === 'prose') inline(block.value, index ? undefined : first);
       else if (block.kind === 'code') {
         const example = block.lines.join('\n');
@@ -426,7 +432,7 @@ export async function practiceDocument(
       const shown = conflict
         ? { ...image, caption: undefined, alt: image.alt === image.caption ? undefined : image.alt }
         : image;
-      paragraph('display').append(await picture(shown));
+      paragraph('display').append(await picture(shown, tablePrinted));
       if (shown.caption) inline(shown.caption, paragraph('display'));
     }
   }
@@ -450,7 +456,19 @@ export async function practiceDocument(
   // The exam ribbon already shows the current question. Retain only the
   // subpart labels on the page and keep inline chat practice numbered.
   const number = prompt.pageHeader ? '' : prompt.number + '.';
-  if (!prompt.continuation || !part) await question(number, prompt.question, prompt.images);
+  if (!prompt.continuation || !part) {
+    // Some exam imports also include the page's score in the stem. Preserve
+    // part-specific marks and remove only an exact repeat of the header.
+    const score =
+      prompt.pageHeader && !part && marks
+        ? /^[(（](\d+(?:\.\d+)?)\s*(?:points?|marks?|分)[)）]\s*(?=\S)/i.exec(prompt.question)
+        : null;
+    const source =
+      score && Number(score[1]) === marks
+        ? prompt.question.slice(score[0].length)
+        : prompt.question;
+    await question(number, source, prompt.images);
+  }
   if (part) {
     const prefix = prompt.continuation && number ? number + ' ' : '';
     await question(prefix + '(' + part.label + ')', part.prompt, part.images);

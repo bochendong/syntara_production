@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { compareHandouts } from '../../../../../lib/handout-order';
 import { attachmentName } from '../FileVisual';
 import { visibleBankProblems } from '../../data/problem-bank-filters';
 import { isPrivateProblem, useCourseLayers } from '../../lib/course-layers';
@@ -134,12 +135,17 @@ export function useFileListing(
 
   const docs = matchingDocuments(directory, needle, filesOnly);
   const notes = show('笔记') ? library.notes.filter((item) => matches(item.name)) : [];
-  const handouts =
+  const notebookHandouts =
     isHandoutFolder(folder) || (!!needle && (!folder || folder === '讲义'))
       ? handoutActions.notes.filter(
           (item) => (!isHandoutFolder(folder) || item.folder === folder) && matches(item.name),
         )
       : [];
+  // Resolve the visible names first. A Word upload and a notebook share the
+  // same course sequence, even when the results span several pages.
+  const handouts = [...docs.filter((item) => item.folder === '讲义'), ...notebookHandouts].sort(
+    compareHandouts,
+  );
   const archived = show('临时文件') ? temporary.filter((row) => matches(row.name)) : [];
   const generated = folder === '临时文件' ? chatNotes.filter((row) => matches(row.name)) : [];
   const uploads = show('临时文件') ? files.filter(({ item }) => matches(attachmentName(item))) : [];
@@ -173,7 +179,7 @@ export function useFileListing(
   );
   const groups = {
     children,
-    docs,
+    otherDocs: docs.filter((item) => item.folder !== '讲义'),
     handouts,
     notes,
     uploads,
@@ -197,6 +203,7 @@ export function useFileListing(
   const total = lists.reduce((sum, items) => sum + items.length, directories.length);
 
   return {
+    docs,
     handoutActions,
     folderDetail,
     needle,

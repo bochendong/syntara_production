@@ -1,6 +1,10 @@
 import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
 import type { SelectionTarget } from 'superdoc/ui';
-import { isWrittenGrid } from '../problem-bank/written-grid';
+import {
+  answerColumnOffset,
+  editableAnswerCell,
+  isWrittenGrid,
+} from '../problem-bank/written-grid';
 
 export function answerRange(
   blocks: readonly { nodeId: string; text: string }[],
@@ -76,6 +80,8 @@ export class AnswerTableBlocks extends Set<string> {
     this.clear();
     this.cells = [];
     this.byBlock.clear();
+    const offset = answerColumnOffset(table);
+    const width = table.columns.length + offset;
     const byCoordinate = new Map<number, AnswerCell>();
     for (const block of blocks) {
       const cell = block.tableContext;
@@ -85,14 +91,14 @@ export class AnswerTableBlocks extends Set<string> {
         cell.parentTableOrdinal !== undefined ||
         cell.rowIndex < 1 ||
         cell.rowIndex > table.rows.length ||
-        table.columns[cell.columnIndex - 1]?.role !== 'answer' ||
+        !editableAnswerCell(table, cell.rowIndex - 1, cell.columnIndex - offset) ||
         cell.rowspan !== 1 ||
         cell.colspan !== 1
       ) {
         this.add(block.nodeId);
         continue;
       }
-      const coordinate = cell.rowIndex * (table.columns.length + 1) + cell.columnIndex;
+      const coordinate = cell.rowIndex * width + cell.columnIndex;
       let item = byCoordinate.get(coordinate);
       if (!item) {
         item = { first: block, last: block };
@@ -114,7 +120,7 @@ export class AnswerTableBlocks extends Set<string> {
       end?.tableOrdinal !== 0 ||
       end.parentTableOrdinal !== undefined ||
       end.rowIndex !== table.rows.length ||
-      end.columnIndex !== table.columns.length ||
+      end.columnIndex !== width - 1 ||
       end.rowspan !== 1 ||
       end.colspan !== 1
     )

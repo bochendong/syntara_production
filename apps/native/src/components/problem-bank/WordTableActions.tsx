@@ -13,6 +13,7 @@ import {
   answerCell,
   editAnswerCell,
 } from '../word-editor/answer-table-session';
+import { answerColumnOffset } from './written-grid';
 import './word-table-actions.css';
 
 export function WordTableActions({
@@ -49,9 +50,16 @@ export function WordTableActions({
   if (!copy && !quick.length && !runnable && !results?.length) return null;
 
   const row = cell && table.rows[cell.rowIndex - 1];
-  const column = cell && table.columns[cell.columnIndex - 1];
+  const offset = answerColumnOffset(table);
+  const column = cell && table.columns[cell.columnIndex - offset];
   const label =
-    row && cell && (/^(?:\d{1,2}|[a-z])$/i.test(row.id) ? row.id : String(cell.rowIndex));
+    row &&
+    cell &&
+    (!offset
+      ? row.cells[table.columns[0].id]
+      : /^(?:\d{1,2}|[a-z])$/i.test(row.id)
+        ? row.id
+        : String(cell.rowIndex));
   const result =
     row && column && results?.find((item) => item.key === tableCellKey(row.id, column.id));
   const code = row && runnable && tableRowCode(table, row.id);

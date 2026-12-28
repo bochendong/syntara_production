@@ -1,0 +1,90 @@
+.exam-drawing[open] {
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+  width: min(94vw, 850px);
+  height: 94dvh;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d4dce8;
+  border-radius: 12px;
+  background: white;
+  color: #1d304a;
+}
+.exam-drawing::backdrop {
+  background: #14233766;
+}
+.exam-drawing > header {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  gap: 12px;
+  font-size: 14px;
+}
+.exam-drawing > header span {
+  color: #475b75;
+  font-size: 12px;
+}
+.exam-drawing > header button {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.exam-drawing > details {
+  padding: 6px 14px;
+  border-block: 1px solid #dfe5ed;
+  overflow: auto;
+  max-height: 32dvh;
+  font-size: 14px;
+}
+.exam-drawing summary {
+  cursor: pointer;
+}
+.exam-drawing > .ink-pages-header {
+  padding: 6px 14px;
+}
+.exam-drawing .ink-underlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  background: white;
+}
+.exam-drawing .ink-paper {
+  background: white;
+}
+.exam-drawing .ink-underlay + .ink-paper {
+  background: transparent;
+}
+.word-scratch-layer .exam-drawing-attachment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  max-width: 100%;
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid #b7c9e2;
+  border-radius: 6px;
+  background: #f7faff;
+  color: #164997;
+  font:
+    500 16px/1.5 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.exam-drawing-attachment small {
+  color: #495c76;
+}
+.exam-drawing-thumbnail {
+  position: relative;
+  width: 66px;
+  background: white;
+  outline: 1px solid #c7d2df;
+}
+.exam-drawing-thumbnail canvas {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: auto;
+}

@@ -27,6 +27,8 @@ test('a bilingual matrix restores its draft only for the protected row and colum
   const moreRows = en + '\n| C | Fill in | Fill in |';
   const longer = writtenGridText(grid(moreRows, zh), cells);
   assert.deepEqual(writtenGridCells(grid(zh, moreRows), longer), { [writtenNotes]: longer });
+  const translatedOnly = writtenGrid({ type: 'short_answer', stem: zh }, en);
+  assert.deepEqual(writtenGridCells(translatedOnly.table, draft), cells);
 });
 
 Object.assign(globalThis, { DOMParser, XMLSerializer });
@@ -104,6 +106,83 @@ test('editable payoff matrix and follow-up prose form one short answer, without 
   assert.deepEqual(await readBankWordTable(source, grid.table), cells);
   const restored = await practiceDocument({ text, word: source }, view);
   assert.deepEqual(await readBankWordTable(restored.source, grid.table), cells);
+});
+
+test('iteration tables keep the Python setup, lock givens and round-trip optional rows and notes', async () => {
+  const stem = [
+    'Complete the table for each iteration.',
+    '~~~python',
+    'while value > 0:',
+    '    value -= 1',
+    '~~~',
+    '| Iteration number | \x60value\x60 | \x60count\x60 |',
+    '|---:|---:|---:|',
+    '| 0 | 3 | 0 |',
+    '| 1 | {{value_one}} | {{counter_one}} |',
+    '|   |   |   |',
+  ].join('\n');
+  const { table, prompt: question } = writtenGrid({ type: 'short_answer', stem });
+  assert.match(question, /~~~python/);
+  assert.doesNotMatch(question, /Iteration number|\{\{/);
+  const cells = {
+    '2:c1': '2',
+    '2:c2': '1',
+    '3:c0': '',
+    '3:c1': '',
+    '3:c2': '',
+    [writtenNotes]: 'Optional row.',
+  };
+  const forged = { ...cells, '1:c1': 'tampered', '2:c0': '42' };
+  const text = writtenGridText(table, forged);
+  assert.doesNotMatch(text, /tampered|42|~~~|\{\{/);
+  assert.deepEqual(writtenGridCells(table, text), cells);
+  const tampered = text.replace('| 0 | 3 |', '| 0 | 4 |');
+  assert.deepEqual(writtenGridCells(table, tampered), { [writtenNotes]: tampered });
+  const view = { ...prompt, question, table: { content: table, cells: forged } };
+  const { source } = await practiceDocument({ text }, view);
+  const { body } = await wordDocument(source);
+  const rows = byName(body.children[1], 'tr');
+  assert.deepEqual(
+    byName(rows[0], 'tc').map((cell) => cell.textContent),
+    ['Iteration number', 'value', 'count'],
+  );
+  assert.deepEqual(
+    byName(rows[1], 'tc').map((cell) => cell.textContent),
+    ['0', '3', '0'],
+  );
+  assert.deepEqual(
+    rows.map((row) => byName(row, 'lock').length),
+    [3, 3, 1, 0],
+  );
+  assert.deepEqual(await readBankWordTable(source, table), cells);
+  const restored = await practiceDocument({ text, word: source }, view);
+  assert.deepEqual(await readBankWordTable(restored.source, table), cells);
+  assert.equal(writtenGrid({ type: 'short_answer', stem: stem.replace('~~~\n|', '|') }), undefined);
+});
+
+test('translation examples remain locked while logic is typeset and Python answers stay literal', async () => {
+  const stem = [
+    'Translate these statements into Python.',
+    '| Propositional logic | Python translation |',
+    '|---|---|',
+    '| $p \\lor q$ | \x60p or q\x60 (given example) |',
+    '| $\\neg p$ | |',
+  ].join('\n');
+  const { table, prompt: question } = writtenGrid({ type: 'short_answer', stem });
+  const cells = { '2:c1': 'not p', [writtenNotes]: 'First part.' };
+  const { source } = await practiceDocument(
+    { text: '' },
+    { ...prompt, question, table: { content: table, cells } },
+  );
+  const { body } = await wordDocument(source);
+  const rows = byName(body.children[1], 'tr');
+  assert.equal(byName(rows[1], 'tc')[2].textContent, 'p or q (given example)');
+  assert.equal(rows[2].getElementsByTagNameNS('*', 'oMath').length, 1);
+  assert.deepEqual(
+    rows.map((row) => byName(row, 'lock').length),
+    [3, 3, 2],
+  );
+  assert.deepEqual(await readBankWordTable(source, table), cells);
 });
 
 test('the answer is one Word table with locked row labels, headers and given expressions', async () => {
@@ -241,4 +320,31 @@ test('multiple answer columns preserve exact code and output, including blank li
     { ...prompt, table: { content: table, cells } },
   );
   assert.deepEqual(await readBankWordTable(source, table), cells);
+});
+
+test('long locked Python lines fit without borrowing the whole output column', async () => {
+  for (const example of [
+    '    return source.readline().strip()',
+    'write_spending_report("lunch.txt", "report.txt", "NBA", 12)',
+  ]) {
+    const contentWithCode = {
+      ...content,
+      rows: [{ id: 'a', cells: { expression: example } }],
+    };
+    const cells = { 'a:value': 'Output' };
+    const { source } = await practiceDocument(
+      { text: '' },
+      { ...prompt, table: { content: contentWithCode, cells } },
+    );
+    const { body } = await wordDocument(source);
+    const table = byName(body, 'tbl')[0];
+    const [, code, output] = byName(table, 'gridCol').map((n) => Number(val(n, 'w')));
+    const cell = byName(byName(table, 'tr')[1], 'tc')[1];
+    assert.equal(cell.textContent, example);
+    const size = Number(val(byName(cell, 'sz')[0]));
+    assert.ok(size >= 17 && size <= 21);
+    assert.ok(code - 270 >= size * 6.03 * example.length);
+    assert.ok(output >= (code + output) * 0.24);
+    assert.deepEqual(await readBankWordTable(source, contentWithCode), cells);
+  }
 });

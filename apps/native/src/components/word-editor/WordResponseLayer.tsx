@@ -171,6 +171,7 @@ function positionPaper(
     examPaper.vertical * unit,
     bottom,
     !!layer,
+    !!response?.querySelector('[data-placement="control"]'),
   );
   if (layer) {
     layer.hidden = false;

@@ -363,3 +363,10 @@ test('Switching away during a DOCX read cancels obsolete preparation before XML 
   await assert.rejects(open(), { name: 'AbortError' });
   assert.equal(reads, 1);
 });
+
+test('imported prime glyphs in a calculus prompt render like LaTeX derivatives', () => {
+  const expected = equation("w''(x)", 'prompt')?.omml;
+  assert.ok(expected);
+  assert.equal(equation('w′′(x)', 'prompt')?.omml, expected);
+  assert.equal(equation('w″(x)', 'prompt')?.omml, expected);
+});

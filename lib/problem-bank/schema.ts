@@ -459,7 +459,25 @@ export const notebookProblemPublicContentSchema = z.discriminatedUnion('type', [
   notebookProblemPublicTableSchema,
 ]);
 
+// Presentation text stays in the protected grading record. It never supplies a
+// key to the grader, nor does it add a solution to the public question.
+const solutionText = z
+  .object({
+    referenceAnswer: z.string().trim().min(1).max(40000).optional(),
+    referenceProof: z.string().trim().min(1).max(16000).optional(),
+    analysis: z.string().trim().min(1).max(12000).optional(),
+  })
+  .strict();
+const presentation = z
+  .object({
+    'zh-CN': solutionText.optional(),
+    'en-US': solutionText.optional(),
+  })
+  .strict()
+  .optional();
+
 export const notebookProblemGradingShortAnswerSchema = z.object({
+  presentation,
   type: z.literal('short_answer'),
   graderKind: z.literal('rubric').optional(),
   referenceAnswer: z.string().trim().min(1).max(12000).optional(),
@@ -478,6 +496,7 @@ export const notebookProblemGradingShortAnswerSchema = z.object({
 });
 
 export const notebookProblemGradingChoiceSchema = z.object({
+  presentation,
   type: z.literal('choice'),
   graderKind: z.literal('exact_choice').optional(),
   correctOptionIds: z.array(z.string().trim().min(1).max(64)).max(12).default([]),
@@ -485,6 +504,7 @@ export const notebookProblemGradingChoiceSchema = z.object({
 });
 
 export const notebookProblemGradingProofSchema = z.object({
+  presentation,
   type: z.literal('proof'),
   graderKind: z.literal('rubric').optional(),
   referenceProof: z.string().trim().min(1).max(16000).optional(),
@@ -503,6 +523,7 @@ export const notebookProblemGradingProofSchema = z.object({
 });
 
 export const notebookProblemGradingCalculationSchema = z.object({
+  presentation,
   type: z.literal('calculation'),
   graderKind: z.literal('numeric_or_exact').optional(),
   numericEquivalenceVersion: z.literal('scalar-v1').optional(),
@@ -515,6 +536,7 @@ export const notebookProblemGradingCalculationSchema = z.object({
 });
 
 export const notebookProblemGradingFillBlankSchema = z.object({
+  presentation,
   type: z.literal('fill_blank'),
   graderKind: z.literal('blank_match').optional(),
   referenceAnswer: z.string().trim().min(1).max(12000).optional(),
@@ -567,6 +589,7 @@ export const notebookTableCellGradingSchema = z.object({
 });
 
 export const notebookProblemGradingTableSchema = z.object({
+  presentation,
   type: z.literal('table'),
   graderKind: z.literal('table_match').optional(),
   scoring: z.literal('complete_rows').optional(),
@@ -585,6 +608,7 @@ export const notebookProblemPartGradingSchema = z.discriminatedUnion('type', [
 ]);
 
 export const notebookProblemGradingMultipartSchema = z.object({
+  presentation,
   type: z.literal('multipart'),
   graderKind: z.literal('per_part').optional(),
   /// 按 label 对应 publicContent.parts

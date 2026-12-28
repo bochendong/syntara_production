@@ -3,6 +3,7 @@ import type { LocalProblem, LocalProblemAttempt } from '../../domain/models';
 import type { ProblemContentLanguage } from '../../lib/problem-language';
 import { wordAttemptData } from './word-attempt-data';
 import type { WordFields } from './word-fields';
+import type { writtenGrid } from './written-grid';
 import { wordSolutionOverview, wordSolutionTable } from './word-solution-data';
 import { wordAttemptPanels } from './WordAttempt';
 import { WordInlineBlanks } from './WordInlineBlanks';
@@ -59,6 +60,7 @@ export function nextChoice(problem: LocalProblem, selectedIds: string[], id: str
 export function wordReviewPanels({
   problem,
   fields,
+  matrix,
   locale,
   replay,
   selectedIds,
@@ -67,6 +69,7 @@ export function wordReviewPanels({
 }: {
   problem: LocalProblem;
   fields?: WordFields;
+  matrix?: ReturnType<typeof writtenGrid>;
   locale: ProblemContentLanguage;
   replay?: LocalProblemAttempt;
   selectedIds?: string[];
@@ -77,6 +80,7 @@ export function wordReviewPanels({
     return wordAttemptPanels({
       problem,
       fields,
+      matrix,
       locale,
       data: wordAttemptData(replay, problem, partLabel),
     });

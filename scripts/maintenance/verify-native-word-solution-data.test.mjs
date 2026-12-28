@@ -33,6 +33,14 @@ test('matrix reasoning is shown below the completed answer when no separate anal
   const view = wordSolutionContent(item, 'en-US');
   assert.equal(view.explanation, 'Both choose A.');
   assert.equal(view.answer, matrix);
+  const intro = '收益矩阵为：\n' + matrix;
+  assert.deepEqual(
+    wordSolutionContent(
+      { ...item, grading: { referenceAnswer: intro + '\n双方均选择 A。' } },
+      'zh-CN',
+    ),
+    { answer: intro, explanation: '双方均选择 A。', code: '' },
+  );
   assert.equal(
     wordSolutionContent(
       { ...item, grading: { ...item.grading, analysis: 'Other explanation' } },
@@ -40,6 +48,37 @@ test('matrix reasoning is shown below the completed answer when no separate anal
     ).explanation,
     'Other explanation',
   );
+});
+
+test('trace solutions only fill matching published records and never expose raw placeholders', () => {
+  const solve = (rows, referenceAnswer) =>
+    wordSolutionContent(
+      {
+        type: 'short_answer',
+        grading: { referenceAnswer },
+        publicContent: {
+          type: 'short_answer',
+          stem:
+            'Give each iteration.\n| Iteration number | \x60x\x60 | \x60count\x60 |\n|---|---|---|\n' +
+            rows,
+        },
+      },
+      'en-US',
+    ).answer;
+  const rows = '| 0 | 2 | 0 |\n| 1 | | |\n| | | |';
+  const records = '{"iteration":0,"x":2,"count":0}\n{"iteration":1,"x":1,"count":1}';
+  assert.ok(solve(rows, records).endsWith('| 0 | 2 | 0 |\n| 1 | 1 | 1 |'));
+  for (const invalid of [
+    records.replace('2', '8'),
+    records.replace('count', 'other'),
+    records.split('\n')[0],
+    records + ' bad',
+  ]) {
+    assert.equal(solve(rows, invalid), invalid);
+  }
+  const sentence = 'At the end of iteration 1, \x60x = 2\x60 and \x60count = 1\x60.';
+  assert.ok(solve('| 1 | {{x_one}} | {{count_one}} |', sentence).endsWith('| 1 | 2 | 1 |'));
+  assert.equal(solve('| 2 | | |', sentence), sentence);
 });
 
 test('long option keys get stable display letters without renaming stored options', () => {

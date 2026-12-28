@@ -7,7 +7,11 @@ import { formatEquationRuns, toLatex } from '../word-equation-edit';
 import { equation } from '../word-insert';
 import { appendWordCode } from './word-prompt-code';
 import { examplePaper } from '../word-code-example';
-import { isWrittenGrid } from '../problem-bank/written-grid';
+import {
+  answerColumnOffset,
+  editableAnswerCell,
+  isWrittenGrid,
+} from '../problem-bank/written-grid';
 
 export type WordAnswerTable = {
   content: NotebookProblemPublicTable;
@@ -26,9 +30,10 @@ export function answerTableCells(body: Element, content: NotebookProblemPublicTa
   const rows = children(tables[0], 'tr');
   if (rows.length !== content.rows.length + 1) throw invalid;
   const result = new Map<string, Element>();
+  const offset = answerColumnOffset(content);
   for (const [i, row] of rows.entries()) {
     const cells = children(row, 'tc');
-    if (cells.length !== content.columns.length + 1) throw invalid;
+    if (cells.length !== content.columns.length + offset) throw invalid;
     for (const [j, cell] of cells.entries()) {
       const span = cell.getElementsByTagNameNS('*', 'gridSpan')[0];
       if (
@@ -41,8 +46,8 @@ export function answerTableCells(body: Element, content: NotebookProblemPublicTa
         .getElementsByTagNameNS('*', 'tag')[0]
         ?.getAttributeNS(cell.namespaceURI, 'val');
       if (tag?.startsWith('syntara.practice.fixed.') && tag !== fixedTag(i, j)) throw invalid;
-      const column = content.columns[j - 1];
-      if (i && j && column.role === 'answer') {
+      const column = content.columns[j - offset];
+      if (editableAnswerCell(content, i - 1, j - offset)) {
         if (!children(cell, 'p').length || children(cell, 'sdt').length) throw invalid;
         result.set(tableCellKey(content.rows[i - 1].id, column.id), cell);
       }
@@ -74,17 +79,40 @@ export function insertAnswerTable(
     w('tblLayout', { type: 'fixed' }),
   );
   const grid = w('tblGrid');
-  const numberWidth = Math.min(640, Math.round(width * 0.11));
+  const offset = answerColumnOffset(content);
+  const numberWidth = offset ? Math.min(640, Math.round(width * 0.11)) : 0;
   const count = content.columns.length;
   // Long substrate names need a wider fixed column than the reaction labels.
   const available = width - numberWidth;
-  const labelWidth =
+  let labelWidth =
     written && count >= 4 && content.rows.some((row) => row.cells.c0?.length > 14)
       ? Math.floor(available * 0.32)
       : Math.floor(available / count);
+  // Wrapping after a Python return can change the apparent program. Reserve
+  // at least 24% for each answer column, then fit the entire example column
+  // to a common size (Menlo advances about 6.02 twips per half point).
+  const first = content.columns[0];
+  let codeSize = 21;
+  if (
+    !written &&
+    (count === 2 || count === 3) &&
+    first.role === 'given' &&
+    first.cellKind === 'code'
+  ) {
+    let longest = 1;
+    for (const row of content.rows)
+      for (const line of (row.cells[first.id] ?? '').split(/\r?\n/))
+        longest = Math.max(longest, line.replaceAll('\t', '    ').length);
+    const maxWidth = Math.floor(available * (1 - 0.24 * (count - 1)));
+    const padding = 310; // two 135-twip insets plus borders and rounding
+    const advance = 6.03 * longest;
+    labelWidth = Math.max(labelWidth, Math.min(maxWidth, Math.ceil(padding + 21 * advance)));
+    codeSize = Math.max(17, Math.min(21, Math.floor((labelWidth - padding) / advance)));
+  }
   const cellWidth = Math.floor((available - labelWidth) / Math.max(count - 1, 1));
-  const widths = [numberWidth, ...content.columns.map((_, i) => (i ? cellWidth : labelWidth))];
-  widths[count] += available - labelWidth - cellWidth * (count - 1);
+  const widths = content.columns.map((_, i) => (i ? cellWidth : labelWidth));
+  widths[count - 1] += available - labelWidth - cellWidth * (count - 1);
+  if (offset) widths.unshift(numberWidth);
   for (const size of widths) grid.append(w('gridCol', { w: String(size) }));
   table.append(props, grid);
   body.insertBefore(table, children(body, 'p')[0] ?? children(body, 'sectPr')[0]);
@@ -102,8 +130,10 @@ export function insertAnswerTable(
     tr.append(rowProps);
     table.append(tr);
     for (const [j, size] of widths.entries()) {
-      const column = content.columns[j - 1];
-      const key = row && column?.role === 'answer' ? tableCellKey(row.id, column.id) : undefined;
+      const column = content.columns[j - offset];
+      const key = editableAnswerCell(content, i - 1, j - offset)
+        ? tableCellKey(row.id, column.id)
+        : undefined;
       const example = row && column?.role === 'given' && column.cellKind === 'code';
       const tc = w('tc');
       const cellProps = w('tcPr');
@@ -142,13 +172,23 @@ export function insertAnswerTable(
             ? (cells[key] ?? '')
             : (row.cells[column.id] ?? '');
       if (example) {
-        appendWordCode(w, target, value.split(/\r?\n/), 'python', 'cell');
+        appendWordCode(
+          w,
+          target,
+          value.split(/\r?\n/),
+          'python',
+          'cell',
+          j === offset ? codeSize : 21,
+        );
         continue;
       }
-      const code = row && column && column.cellKind !== 'text';
+      const inlineCode =
+        written && !key && /^\x60([^\x60]+)\x60(\s*(?:\(.*\)|（.*）))?$/.exec(value);
+      const code = inlineCode || (row && column && column.cellKind !== 'text');
       const font = code ? 'Courier New' : 'Times New Roman';
       const sizePt = code || width < 6000 ? 11 : 12;
-      for (const line of value.split(/\r?\n/)) {
+      const display = inlineCode ? inlineCode[1] + (inlineCode[2] ?? '') : value;
+      for (const line of display.split(/\r?\n/)) {
         const p = w('p');
         target.append(p);
         const pr = w('pPr');

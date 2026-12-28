@@ -7,10 +7,15 @@ export function continuationLayout(
   bottomMargin: number,
   answerEnd: number,
   notes: boolean,
+  standaloneControl = false,
 ) {
   const limit = pageHeight - bottomMargin;
   const body = limit - topMargin;
-  const pagesFor = (end: number) => Math.max(0, Math.ceil((end - limit - 1) / body));
+  // A wrapped code line or control border can enter the bottom margin
+  // without leaving the sheet. Keep at least half the margin clear. Text
+  // and scratch work still break at the normal printable boundary.
+  const tolerance = standaloneControl && !notes ? Math.max(1, bottomMargin / 2) : 1;
+  const pagesFor = (end: number) => Math.max(0, Math.ceil((end - limit - tolerance) / body));
   const answerPages = pagesFor(answerEnd);
   const lastLine = limit + answerPages * body;
   const moveNotes = notes && lastLine - answerEnd < 118;

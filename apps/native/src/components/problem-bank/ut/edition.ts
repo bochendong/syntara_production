@@ -58,7 +58,13 @@ export function quizSource(source: string, stem: unknown) {
   return version && suffix && version[1] !== suffix[1] ? source.slice(0, -2) : source;
 }
 
-export function paperEdition(p: LocalProblem): PaperEdition | null {
+// Only localize the printed label. The original source is also a catalogue
+// key for grouping questions, whose value must survive language changes.
+export function printedSource(source: string, language?: string) {
+  return language === 'en-US' && source === '期中复习题集' ? 'Midterm Review' : source;
+}
+
+export function paperEdition(p: LocalProblem, language?: string): PaperEdition | null {
   if (p.status !== 'published') return null;
   const key = editionKey(p);
   const entry = registry[key];
@@ -67,7 +73,10 @@ export function paperEdition(p: LocalProblem): PaperEdition | null {
   return {
     course: String(course),
     marks: typeof marks === 'number' ? marks : null,
-    source: quizSource(String(catalog[key]?.[0] || source || ''), p.publicContent.stem),
+    source: printedSource(
+      quizSource(String(catalog[key]?.[0] || source || ''), p.publicContent.stem),
+      language,
+    ),
   };
 }
 

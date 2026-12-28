@@ -39,6 +39,36 @@ const select = (start, end = start) => ({
   end: point(end),
 });
 
+test('Tab skips mixed-column givens and reaches a blank iteration number and the notes', () => {
+  const grid = new AnswerTableBlocks();
+  const { table } = writtenGrid({
+    type: 'short_answer',
+    stem: 'Complete the table for each iteration.\n| Iteration number | value |\n|---|---|\n| 0 | 3 |\n| 1 | |\n| | |',
+  });
+  grid.update(
+    [
+      paragraph('prompt'),
+      cell('n', 0, 0),
+      cell('value', 0, 1),
+      cell('zero', 1, 0),
+      cell('example', 1, 1),
+      cell('one', 2, 0),
+      cell('first', 2, 1),
+      cell('next', 3, 0),
+      cell('second', 3, 1),
+      paragraph('note'),
+    ],
+    table,
+  );
+  for (const id of ['prompt', 'n', 'value', 'zero', 'example', 'one'])
+    assert.equal(selectionLocked(select(id), grid), true);
+  assert.deepEqual(grid.range(), select('first'));
+  assert.deepEqual(grid.range('first', 'next'), select('next'));
+  assert.deepEqual(grid.range('next', 'next'), select('second'));
+  assert.deepEqual(grid.range('second', 'next'), select('note'));
+  assert.equal(selectionLocked(select('first', 'next'), grid), true);
+});
+
 test('Tab reaches the explanation as one range, without crossing the table on edit or backspace', () => {
   const grid = new AnswerTableBlocks();
   grid.update(blocks, table);

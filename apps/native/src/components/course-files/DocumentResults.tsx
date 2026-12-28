@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import {
   Download,
   Eye,
@@ -67,7 +66,7 @@ export function DocumentResults({
     folderDetail,
     directories,
     children,
-    docs,
+    otherDocs: docs,
     notes,
     handouts,
     root,
@@ -201,6 +200,9 @@ export function DocumentResults({
       />
     );
   }
+  function renderHandout(item: FileListing['handouts'][number]) {
+    return 'savedAt' in item ? renderDocument(item) : renderNotebook(item);
+  }
   const addTile = !needle && additions.length > 0 && (
     <button
       type="button"
@@ -307,35 +309,32 @@ export function DocumentResults({
       )}
       {noteGrid ? null : isHandoutFolder(folder) ? (
         <>
-          {(addTile || docs.length > 0 || handouts.length > 0) && (
+          {(addTile || handouts.length > 0) && (
             <div className="cf-items">
-              {docs.slice(0, limit).map(renderDocument)}
-              {handouts.slice(0, limit).map(renderNotebook)}
+              {handouts.slice(0, limit).map(renderHandout)}
               {addTile}
             </div>
           )}
-          {folder === '草稿' && !needle && !docs.length && !handouts.length && (
+          {folder === '草稿' && !needle && !handouts.length && (
             <p className="cf-handout-empty">也可拖入文件，每份不超过 10 MB</p>
           )}
         </>
       ) : (
         <>
-          {(
-            [
-              ['课程讲义', handouts],
-              ['我的笔记', notes],
-            ] as const
-          ).map(
-            ([heading, items]) =>
-              items.length > 0 && (
-                <Fragment key={heading}>
-                  <h3>{heading}</h3>
-                  <div className="cf-items">
-                    {items.slice(0, limit).map(renderNotebook)}
-                    {items === notes && !docs.length && noteListTile}
-                  </div>
-                </Fragment>
-              ),
+          {handouts.length > 0 && (
+            <>
+              <h3>课程讲义</h3>
+              <div className="cf-items">{handouts.slice(0, limit).map(renderHandout)}</div>
+            </>
+          )}
+          {notes.length > 0 && (
+            <>
+              <h3>我的笔记</h3>
+              <div className="cf-items">
+                {notes.slice(0, limit).map(renderNotebook)}
+                {!docs.length && noteListTile}
+              </div>
+            </>
           )}
           {(docs.length > 0 || (noteListTile && !notes.length)) && (
             <>

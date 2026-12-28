@@ -113,6 +113,49 @@ test('recorded formula, photos and ungraded snapshots stay distinct from the cur
   );
 });
 
+test('a replay keeps the given example, typeset logic and saved answer separate from the key', () => {
+  const { writtenGrid, writtenGridText } = load(
+    '../../apps/native/src/components/problem-bank/written-grid.ts',
+  );
+  const stem = [
+    'Translate these statements into Python.',
+    '| Propositional logic | Python translation |',
+    '|---|---|',
+    '| $p \\lor q$ | \x60p or q\x60 (given example) |',
+    '| $\\neg p$ | |',
+  ].join('\n');
+  const problem = {
+    type: 'short_answer',
+    publicContent: { type: 'short_answer', stem },
+    grading: { referenceAnswer: 'must not leak' },
+  };
+  const { table } = writtenGrid(problem.publicContent);
+  const text = writtenGridText(table, { '2:c1': 'my answer', explanation: 'my note' });
+  const { paper } = view(
+    problem,
+    { answer: { text }, marks: {}, status: 'pending', result: {} },
+    'en-US',
+  );
+  assert.match(paper, /<table/);
+  assert.match(paper, /katex|mathml|<math/);
+  assert.match(paper, /given example/);
+  assert.match(paper, /my answer/);
+  assert.match(paper, /my note/);
+  assert.doesNotMatch(paper, /must not leak/);
+});
+
+test('a drawing submission replays the explanation and the saved figure together', () => {
+  const { paper } = replay('short-answer', {
+    answer: {
+      kind: 'text',
+      text: 'drawn at the intersection',
+      images: [{ id: 'drawn', name: 'figure', dataUrl: 'data:image/png;base64,AA==' }],
+    },
+  });
+  assert.match(paper, /drawn at the intersection/);
+  assert.match(paper, /alt="figure"/);
+});
+
 test('code is displayed without running it, with saved public checks in the lower box', () => {
   for (const id of ['code', 'code-slots']) {
     const { paper, feedback } = replay(id);

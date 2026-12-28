@@ -28,7 +28,10 @@ function promptSymbols(math: string) {
 }
 
 export function equation(source: string, mode?: 'prompt') {
-  const latex = source.trim();
+  // Printed derivatives may use Unicode primes copied from the source PDF.
+  // Normalize the prompt only, preserving input from the equation editor.
+  const latex =
+    mode === 'prompt' ? source.trim().replaceAll('′', "'").replaceAll('″', "''") : source.trim();
   if (!latex || latex.length > 1000 || /□|\\placeholder\b/.test(latex)) return null;
   const options = {
     trust: false,

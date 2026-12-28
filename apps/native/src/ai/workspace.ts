@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { teachingRequest } from '../../../../lib/workspace-read';
+import { compareHandouts } from '../../../../lib/handout-order';
 import {
   questionFile,
   questionPath,
@@ -246,10 +247,11 @@ async function noteRows(
     .then((rows) => rows.filter((row) => (row.folder !== '讲义') === personal))
     .catch(() => null);
   if (list) {
-    const names = [
-      ...notebooks.map((n) => n.name),
-      ...(files ?? []).map((file) => file.name + (file.kind === 'ink' ? '（手写）' : '')),
-    ].filter((name) => relevance(name, query));
+    const items = [...notebooks, ...(files ?? [])];
+    if (!personal) items.sort(compareHandouts);
+    const names = items
+      .map((item) => item.name + (item.kind === 'ink' ? '（手写）' : ''))
+      .filter((name) => relevance(name, query));
     return [
       {
         folder,

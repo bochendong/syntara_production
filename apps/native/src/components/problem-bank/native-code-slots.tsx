@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { CodeAnswerEditor, highlightPython, pythonHighlightRows } from './code-answer-editor';
 import { bindCodeBackspace } from './python-editor-indentation';
 import './native-code-slots.css';
+import { codeSlotLabel } from './code-slot-label';
 import { useCodeSlotDraft } from '../../../../../lib/problem-bank/use-code-slot-draft';
 import {
   assembleCodeFromSlots,
@@ -186,7 +187,8 @@ function InlineCodeFields({
   function field(part: Slot, index: number, multiple: boolean) {
     const ordinal = slots.indexOf(part) + 1;
     const numbered = multiple || !part.slot.placeholder;
-    const { id, kind, hint, placeholder } = part.slot;
+    const { id, kind, hint } = part.slot;
+    const placeholder = codeSlotLabel(part.slot.placeholder, locale);
     const text = values[id] ?? '';
     const label = locale === 'zh-CN' ? `第 ${ordinal} 空` : `Blank ${ordinal}`;
     const attributes = {
@@ -241,7 +243,8 @@ function InlineCodeFields({
         {rows.map((row, i) => {
           const fields = row.filter((part) => part.kind === 'slot');
           const notes = fields.flatMap((part) => {
-            const { id, placeholder, kind } = part.slot;
+            const { id, kind } = part.slot;
+            const placeholder = codeSlotLabel(part.slot.placeholder, locale);
             if (kind === 'block' || !placeholder || values[id]?.trim()) return [];
             if (fields.length === 1 && repeatsBlankNumber(row, placeholder)) return [];
             return [
@@ -312,8 +315,10 @@ function BlockCodeSlots({
         .map((range) => ({
           offset: range.end,
           text:
-            template.slots.find((slot) => slot.id === range.id)?.placeholder ??
-            (locale === 'zh-CN' ? '在这里写代码' : 'Write code here'),
+            codeSlotLabel(
+              template.slots.find((slot) => slot.id === range.id)?.placeholder,
+              locale,
+            ) ?? (locale === 'zh-CN' ? '在这里写代码' : 'Write code here'),
         }))}
       className={`native-unified-code ${className ?? ''}`}
       onChange={(text, caretAfterEdit) => {

@@ -1,4 +1,4 @@
-// Reviewed CHEM233 scans contain fragments of adjacent questions. Match only
+// Some reviewed scans contain fragments of adjacent questions or answer markers. Match only
 // these exact assets. Never infer a trim from white space or an image ID.
 type Frame = [
   width: number,
@@ -9,7 +9,21 @@ type Frame = [
   w: number,
   h: number,
 ];
+// This source pairs a data table with a curve. Some questions also
+// print the complete table as native Word cells. Only those need the curve alone.
+const chartWithTable: Frame = [
+  1450,
+  697,
+  '9097cbd09e44d9231f0ccbdba776f342c4ecee55519f6254606356283d533c3b',
+  745,
+  0,
+  705,
+  697,
+];
 const frames: Frame[] = [
+  // The space above the scatter plots contains part of an answer bubble.
+  [955, 635, '85bb593c898a2261c5e1b767aeb60e7e4402e5dc9155705b3548051b0d3e2694', 0, 14, 955, 621],
+  [953, 630, 'f03ab7945229426cb1a4912747a758b4d7964f7036aceb3eda0868dd1d371452', 0, 14, 953, 616],
   [627, 315, 'aa66ee972ae9010aca3da3acb18872eac86fd8bcb76fe46e82e4d61c0d4248d3', 0, 30, 627, 285],
   [397, 207, 'f0a296e41ec60e8edc4a59ba5e6e4f9a52e96d0414c37bed8ed9e1eb66cc335b', 0, 29, 397, 178],
   [343, 286, '8bcd840dd1359dd732507031676b9ed2a71557df651fc08bd902a6ff77609766', 0, 29, 343, 257],
@@ -51,12 +65,18 @@ const frames: Frame[] = [
   [1253, 969, '8fae9742aeb5f01475df325320c413290b375418430fa48f045167c86bf37333', 0, 0, 1253, 937],
 ];
 
-export async function printedImageBounds(src: string, width: number, height: number) {
+export async function printedImageBounds(
+  src: string,
+  width: number,
+  height: number,
+  tablePrinted = false,
+) {
+  const candidates = tablePrinted ? [...frames, chartWithTable] : frames;
   const full = { x: 0, y: 0, width, height };
   if (
-    !frames.some(([w, h]) => w === width && h === height) ||
+    !candidates.some(([w, h]) => w === width && h === height) ||
     !globalThis.crypto?.subtle ||
-    !src.startsWith('data:image/png;base64,')
+    !/^data:image\/(?:png|webp);base64,/.test(src)
   )
     return full;
   try {
@@ -65,7 +85,7 @@ export async function printedImageBounds(src: string, width: number, height: num
     const digest = Array.from(new Uint8Array(hash), (byte) =>
       byte.toString(16).padStart(2, '0'),
     ).join('');
-    const frame = frames.find(([w, h, key]) => w === width && h === height && key === digest);
+    const frame = candidates.find(([w, h, key]) => w === width && h === height && key === digest);
     if (frame) {
       const [, , , x, y, w, h] = frame;
       return { x, y, width: w, height: h };

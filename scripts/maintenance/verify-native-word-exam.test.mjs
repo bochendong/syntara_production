@@ -453,3 +453,18 @@ test('an export without its question marker cannot send the prompt for grading',
   byName(file.body, 'tag')[0].remove();
   await assert.rejects(readBankWordAnswer(await save(file)), /题面/);
 });
+
+test('a score repeated in the page header is omitted only for an exact whole-question match', async () => {
+  for (const [question, expected] of [
+    ['(5 points) Compute', 'Compute'],
+    ['(4 points) Compute', '(4 points) Compute'],
+    ['(5) Compute', '(5) Compute'],
+  ]) {
+    const { source } = await practiceDocument(
+      { text: '' },
+      { ...prompt, question, pageHeader: true, part: undefined },
+    );
+    const { body } = await wordDocument(source);
+    assert.equal(byName(body.children[0], 'p')[0].textContent, expected);
+  }
+});

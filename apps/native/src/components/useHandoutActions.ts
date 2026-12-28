@@ -58,7 +58,7 @@ export function useHandoutActions(
         return [];
       return [{ ...original, ...e, folder: e.folder }];
     }),
-  ].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
+  ];
   const document = (file: WorkspaceRecord): Target => ({
     id: file.id,
     name: file.name,

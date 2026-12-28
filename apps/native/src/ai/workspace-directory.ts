@@ -1,4 +1,5 @@
 import type { WorkspaceRequest } from '../../../../lib/workspace-read';
+import { compareHandouts } from '../../../../lib/handout-order';
 import type { LocalNotebook } from '../domain/models';
 import type { WorkspaceRecord } from '../data/workspace-files';
 import type { TemporaryFile } from '../data/chat-temporary-files';
@@ -93,6 +94,7 @@ export function directoryEntries(
         version: row.savedAt,
       });
   }
+  if (root === '讲义') return entries.sort((a, b) => compareHandouts(a.row, b.row));
   return entries.sort(
     (a, b) =>
       a.path.localeCompare(b.path, 'zh-CN', { numeric: true }) || a.row.id.localeCompare(b.row.id),

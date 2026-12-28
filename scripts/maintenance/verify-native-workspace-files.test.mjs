@@ -1188,6 +1188,49 @@ test(
     await assert.rejects(write('alice', body), scopeError);
     await assert.rejects(write('alice', ink), scopeError);
     sql('-f', root + 'prisma/migrations/20261226041000_native_workspace_word_sync/migration.sql');
+    const directory = {
+      action: 'handoutDirectory',
+      entries: [{ id: 'md', source: 'md', name: 'Removed', folder: 'removed' }],
+    };
+    await assert.rejects(write('teacher', directory), scopeError);
+    sql(
+      '-f',
+      root + 'prisma/migrations/20261228120000_native_workspace_handout_directory/migration.sql',
+    );
+    await write('teacher', directory);
+    assert.deepEqual((await read('teacher')).directory.entries, directory.entries);
+    assert.deepEqual((await read('alice')).directory.entries, [
+      { ...directory.entries[0], name: '-' },
+    ]);
+    await write('teacher', { ...directory, expectedRevision: 1, entries: [] });
+    await rejected(write('alice', { ...directory, expectedRevision: 2 }), 403);
+    for (const invalid of [
+      { courseId: null },
+      { ownerId: 'alice' },
+      { bucket: 'unknown' },
+      { id: 'other' },
+      { data: Buffer.from('personal') },
+      { size: 1 },
+      { metadata: {} },
+      { deleted: true },
+      { sha256: 'not-empty' },
+    ]) {
+      await assert.rejects(
+        client.nativeWorkspaceFile.create({
+          data: {
+            key: 'invalid',
+            courseId: 'course',
+            bucket: 'handoutDirectory',
+            id: 'handoutDirectory',
+            metadata: [],
+            size: 0,
+            sha256: '',
+            ...invalid,
+          },
+        }),
+        scopeError,
+      );
+    }
     assert.deepEqual(await write('alice', body), { revision: 1, create: true });
     await write('alice', { ...body, expectedRevision: 1, checkpoint: true, update: 'YQ==' });
     await write('alice', { ...body, expectedRevision: 2, update: 'Yg==' });

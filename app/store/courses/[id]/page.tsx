@@ -17,6 +17,7 @@ import { resolveCourseAvatarDisplayUrl } from '@/lib/constants/course-avatars';
 import { MARBLE_AVATAR_CATALOG } from '@/lib/constants/marble-avatars';
 import avatarThemeHues from '@/lib/constants/marble-avatar-theme-hues.json';
 import { storeCourseCode } from '@/lib/course-space/course-display-name';
+import { handoutBadge } from '@/lib/handout-order';
 import store from '../store.module.css';
 import styles from './detail.module.css';
 import { PLATFORM_TUTORIAL_COURSE_ID } from '@/lib/onboarding/spotlight';
@@ -320,7 +321,7 @@ export default function StoreCourseDetailPage() {
               {course.notebooks.map((notebook, index) => {
                 const content = (
                   <>
-                    <b>{String(index + 1).padStart(2, '0')}</b>
+                    <b>{handoutBadge(notebook.name, index)}</b>
                     <strong>{notebook.name}</strong>
                     <span>
                       {notebookPages(notebook) ? `${notebookPages(notebook)} 页` : ''}

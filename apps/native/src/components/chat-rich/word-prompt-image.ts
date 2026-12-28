@@ -9,9 +9,15 @@ const drawing = ns + 'drawingml/2006/';
 const links = 'word/_rels/document.xml.rels';
 const types = '[Content_Types].xml';
 
+export function printedFigureScale(width: number, height: number) {
+  const emuPerInch = 914400;
+  const maxHeight = height >= 600 && height >= width * 0.8 ? 7.65 : 3.2;
+  return Math.min((5.5 * emuPerInch) / width, (maxHeight * emuPerInch) / height, 12700);
+}
+
 // Decode only embedded images. In particular SVG is never inserted as markup in the
 // page or carried into Word. A failed conversion must fall back to the full question.
-async function raster(src: string) {
+async function raster(src: string, tablePrinted: boolean) {
   if (
     src.length > 8_000_000 ||
     !/^data:image\/(?:png|webp|jpeg|gif|svg\+xml)(?:;charset=[\w-]+)?(?:;base64)?,/i.test(src)
@@ -25,6 +31,7 @@ async function raster(src: string) {
     src,
     image.naturalWidth,
     image.naturalHeight,
+    tablePrinted,
   );
   const scale = Math.min(1, 1600 / width, 1600 / height);
   const canvas = document.createElement('canvas');
@@ -67,8 +74,8 @@ export function promptPictures({ doc, zip }: Sheet) {
   let relationships: Document | undefined;
   let serial = 0;
   let bytes = 0;
-  return async (image: NotebookProblemImageAsset) => {
-    const { width, height, data } = await raster(image.src);
+  return async (image: NotebookProblemImageAsset, tablePrinted = false) => {
+    const { width, height, data } = await raster(image.src, tablePrinted);
     bytes += (data.length * 3) / 4;
     if (!data || bytes > 8_000_000) throw Error('题图过大。');
     relationships ??= await prepare(zip);
@@ -102,7 +109,9 @@ export function promptPictures({ doc, zip }: Sheet) {
       zip.file(links, new XMLSerializer().serializeToString(relationships));
     }
     zip.file('word/' + target, data, { base64: true });
-    const scale = Math.min((5.5 * 914400) / width, (3.2 * 914400) / height, 12700);
+    // Let tall, detailed figures use the available page height rather than
+    // shrinking a full page of labelled diagrams into a thumbnail.
+    const scale = printedFigureScale(width, height);
     const size = `cx="${Math.round(width * scale)}" cy="${Math.round(height * scale)}"`;
     const num = 73129418 + serial;
     // All interpolated values are package constants or generated ids and dimensions.

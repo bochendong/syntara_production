@@ -21,6 +21,9 @@ import {
   type PracticeGameStatus,
 } from '../lib/practice-game-notify';
 import { prepareHandwritingAnswers, prepareProblemHandwriting } from '../data/handwriting-answer';
+import { answerDiagram } from '../data/answer-diagram';
+import { DrawingAttachment, ExamDrawing } from './problem-bank/ExamDrawing';
+import { writtenGrid, writtenGridCells, writtenGridText } from './problem-bank/written-grid';
 import { problemAttemptHasMistake } from '../data/problem-attempt-history';
 import { HandwritingAnswerInput } from './problem-bank/handwriting-answer-input';
 import { TemporaryInkContext } from './problem-bank/handwriting-document-input';
@@ -49,11 +52,13 @@ import {
   useCallback,
   useEffect,
   useId,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
+  type Ref,
 } from 'react';
 import {
   ChartNoAxesColumn,
@@ -142,6 +147,7 @@ import { CodeAnswerEditor, codeLanguageLabel } from './problem-bank/code-answer-
 import { isRacketLanguage } from '../../../../lib/problem-bank/racket-editor';
 import type { ServerCodeTestRun } from './problem-bank/native-code-tests';
 import type { BrowserScriptResult } from '../../../../lib/client/browser-python';
+import { writtenCode } from './problem-bank/written-code';
 import { NativeCodeSlots, NativeInlineCodeBlanks } from './problem-bank/native-code-slots';
 import { NativeCodePlayground } from './problem-bank/native-code-playground';
 import { WorksheetChecklist } from './problem-bank/worksheet-checklist';
@@ -269,7 +275,7 @@ import {
 import type { ProblemChatAttachment } from '../lib/problem-chat';
 import type { ProblemCoachMove } from '../../../../lib/problem-bank/problem-coach';
 import {
-  DEFAULT_PROBLEM_CONTENT_LANGUAGE,
+  problemDisplayLanguage,
   hasBilingualProblem,
   localizeProblem,
   type ProblemContentLanguage,
@@ -289,6 +295,7 @@ export type ProblemPracticePageProps = {
   onBack: () => void;
   embedded?: boolean;
   onProblemChange?: (problem: LocalProblem) => void;
+  onLanguageChange?: (language: ProblemContentLanguage) => void;
   onMinimize?: () => void;
   /** iPad/桌面：「问 Agent」把这道题交给课程主聊天。没有时不显示按钮。 */
   onAskAgent?: (attachment: ProblemChatAttachment, move: ProblemCoachMove) => void;
@@ -309,8 +316,20 @@ export type ProblemPracticePageProps = {
   };
   loadHiddenTests?: (problemId: string, part?: string) => Promise<RevealedHiddenTests>;
   teacherPracticeStore?: ReturnType<typeof createTeacherPracticeStore>;
+  /** A preview picker must flush the current Word sheet before switching questions. */
+  previewNavigationRef?: Ref<(id: string) => void>;
   /** Read-only demo rows. Never restore these as answers or count them as progress. */
   previewHistory?: ReadonlyMap<string, LocalProblemDocument['attempts']>;
+  /** Offline samples may have a different chart and example feedback in each language. */
+  previewLocales?: Partial<
+    Record<
+      ProblemContentLanguage,
+      {
+        problems: LocalProblem[];
+        history: ReadonlyMap<string, LocalProblemDocument['attempts']>;
+      }
+    >
+  >;
   renderClassroomStats?: (problemId: string) => ReactNode;
   showClassroomStatsInitially?: boolean;
 };
@@ -446,13 +465,16 @@ export function ProblemPracticePage({
   onBack,
   embedded = false,
   onProblemChange,
+  onLanguageChange,
   onMinimize,
   onAskAgent,
   gameInvite,
   loadHiddenTests,
   teacherPracticeStore,
+  previewNavigationRef,
   handout,
   previewHistory,
+  previewLocales,
   renderClassroomStats,
   showClassroomStatsInitially = false,
 }: ProblemPracticePageProps) {
@@ -490,6 +512,10 @@ export function ProblemPracticePage({
   const [languageChoice, setLanguageChoice] = useState<ProblemContentLanguage | undefined>(
     launch.language,
   );
+  function chooseLanguage(value: ProblemContentLanguage) {
+    setLanguageChoice(value);
+    onLanguageChange?.(value);
+  }
   const problemMap = useMemo(
     () => new Map(problems.map((problem) => [problem.id, problem])),
     [problems],
@@ -547,6 +573,7 @@ export function ProblemPracticePage({
   const [loading, setLoading] = useState(true);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [handwritingReset, setHandwritingReset] = useState(0);
+  const [drawingId, setDrawingId] = useState<string>();
   const [handwritingModes, setHandwritingModes] = useState<Record<string, boolean>>({});
   const [snapshotBusy, setSnapshotBusy] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
@@ -641,10 +668,6 @@ export function ProblemPracticePage({
 
   const currentIndex = Math.max(0, orderedIds.indexOf(currentId));
   const currentProblem = problemMap.get(currentId) || null;
-  const edition = useMemo(
-    () => (currentProblem ? paperEdition(currentProblem) : null),
-    [currentProblem],
-  );
   const [splitStudy, setSplitStudy] = useState(false);
   const paper = !splitStudy;
   useEffect(() => {
@@ -654,10 +677,21 @@ export function ProblemPracticePage({
     if (paper && embedded && rightTab === 'history')
       panesRef.current?.querySelector('.pp-answer-header')?.scrollIntoView({ block: 'start' });
   }, [embedded, paper, rightTab]);
-  const canSwitchLanguage = currentProblem ? hasBilingualProblem(currentProblem) : false;
-  const language =
-    languageChoice ??
-    (canSwitchLanguage ? (launch.preferredLanguage ?? DEFAULT_PROBLEM_CONTENT_LANGUAGE) : 'zh-CN');
+  const canSwitchLanguage = useMemo(
+    () => !!currentProblem && hasBilingualProblem(currentProblem),
+    [currentProblem],
+  );
+  const language = useMemo(
+    () =>
+      currentProblem
+        ? problemDisplayLanguage(currentProblem, languageChoice ?? launch.preferredLanguage)
+        : 'en-US',
+    [currentProblem, languageChoice, launch.preferredLanguage],
+  );
+  const edition = useMemo(
+    () => (currentProblem ? paperEdition(currentProblem, language) : null),
+    [currentProblem, language],
+  );
   const resetAt = currentProblem && bankResetTimes(currentProblem.courseId)[currentProblem.id];
   const draftScope = mistakeRoundId
     ? `mistake:${mistakeRoundId}`
@@ -689,13 +723,15 @@ export function ProblemPracticePage({
       ? document.attempts.find((attempt) => Array.isArray(attempt.result?.correctOptionIds))?.result
           ?.correctOptionIds
       : undefined;
+  const previewLocale = launch.teacherPreview ? previewLocales?.[language] : undefined;
+  const sourceProblem = previewLocale?.problems.find((p) => p.id === currentId) ?? currentProblem;
   const displayedProblem = useMemo(() => {
-    if (!currentProblem) return null;
-    const localized = localizeProblem(currentProblem, language);
+    if (!sourceProblem) return null;
+    const localized = localizeProblem(sourceProblem, language);
     if (Array.isArray(returnedKeys) && returnedKeys.length)
       return { ...localized, grading: { ...localized.grading, correctOptionIds: returnedKeys } };
     return edition ? formatEdition(localized) : localized;
-  }, [currentProblem, language, edition, returnedKeys]);
+  }, [sourceProblem, language, edition, returnedKeys]);
   const chapterTitle = launch.title || displayedProblem?.chapterName || undefined;
   const total = orderedIds.length;
   const showGameInvite = gameInvite && !launch.classSessionId && !launch.teacherPreview;
@@ -879,6 +915,20 @@ export function ProblemPracticePage({
   const wordTable = wordFields?.kind === 'table' ? wordFields.table : undefined;
   const writtenResponse =
     !structuredRacket && !wordFields && (sheetPart ? !!writtenPart : answer?.kind === 'text');
+  const matrix = useMemo(
+    () =>
+      !isMultipart && writtenResponse && !handout
+        ? writtenGrid(wordContent, sourceProblem?.publicContent.stem)
+        : undefined,
+    [isMultipart, writtenResponse, handout, wordContent, sourceProblem],
+  );
+  const drawing = useMemo(
+    () =>
+      sourceProblem && !handout && !isMultipart && writtenResponse
+        ? answerDiagram(sourceProblem.publicContent)
+        : undefined,
+    [sourceProblem, handout, isMultipart, writtenResponse],
+  );
   const handwritingModeKey = JSON.stringify([
     currentId,
     writtenPart?.label ?? '',
@@ -890,7 +940,7 @@ export function ProblemPracticePage({
     (paper || !stackedPanes) &&
     Boolean(handwritingModes[handwritingModeKey]);
   const activeAnswer: LocalProblemAnswer | null =
-    answer?.kind === 'text' ? activeResponse(answer, handwritingMode) : answer;
+    answer?.kind === 'text' && !drawing ? activeResponse(answer, handwritingMode) : answer;
   const hasAnswer =
     answerHasContent(activeAnswer) &&
     !(handout && activeAnswer?.kind === 'code' && activeAnswer.code === codeContent?.starterCode) &&
@@ -952,7 +1002,12 @@ export function ProblemPracticePage({
     wordKey,
     (text, cells) => {
       setFeedback(null);
-      if (cells && wordFields) {
+      if (cells && matrix) {
+        const result = writtenGridText(matrix.table, cells);
+        setAnswer((current) =>
+          current?.kind === 'text' ? { ...current, images: [], text: result } : current,
+        );
+      } else if (cells && wordFields) {
         const values = wordFields.fromCells(cells);
         setAnswer((current) =>
           current?.kind === 'blanks'
@@ -967,10 +1022,14 @@ export function ProblemPracticePage({
         );
       }
     },
-    wordTable,
+    matrix?.table ?? wordTable,
     handout?.drafts,
   );
   const setCurrentId = useAfterWordSave(word.before, showProblem);
+  const canJump = launch.teacherPreview && !snapshotBusy && !submitting && !photoBusy;
+  useImperativeHandle(canJump ? previewNavigationRef : undefined, () => setCurrentId, [
+    setCurrentId,
+  ]);
   const [fallbackWord, setFallbackWord] = useState<string>();
   const activePartMemoryModel = useMemo(
     () => (activePart ? readProblemMemoryDiagram(activePart.content) : null),
@@ -998,7 +1057,10 @@ export function ProblemPracticePage({
   const readingPaper = readingHistory || readingSolution;
   const wordView = canShowWord && (!handwritingMode || readingPaper);
   const historyOpen = wordView ? readingHistory : rightTab === 'history';
-  const examples = previewStore && historyOpen ? previewHistory?.get(currentId) : undefined;
+  const examples =
+    previewStore && historyOpen
+      ? (previewLocale?.history ?? previewHistory)?.get(currentId)
+      : undefined;
   const attempts = document?.problem.id === currentId ? document.attempts : undefined;
   const records = useMemo(
     () => (readingHistory ? [...(attempts ?? []), ...(examples ?? [])] : []),
@@ -1504,7 +1566,11 @@ export function ProblemPracticePage({
       try {
         let submittedAnswer = answerToSubmit;
         if (answerToSubmit.kind === 'text' && answerToSubmit.handwriting) {
-          const images = await prepareHandwritingAnswers(answerToSubmit.handwriting);
+          const images = await prepareHandwritingAnswers(
+            answerToSubmit.handwriting,
+            undefined,
+            drawing?.background,
+          );
           const { handwriting: _handwriting, ...plain } = answerToSubmit;
           submittedAnswer = { ...plain, images };
           if (!answerHasContent(submittedAnswer)) throw new Error('请先写下解答。');
@@ -1744,6 +1810,7 @@ export function ProblemPracticePage({
       launch.freshRound,
       mistakeRoundId,
       activeAnswer,
+      drawing,
       hasAnswer,
       currentProblem,
       finish,
@@ -2119,7 +2186,9 @@ export function ProblemPracticePage({
     try {
       const repository = await getLocalRepository();
       const preparedAnswer =
-        event === 'answer_reset' ? nextAnswer : await prepareProblemHandwriting(nextAnswer);
+        event === 'answer_reset'
+          ? nextAnswer
+          : await prepareProblemHandwriting(nextAnswer, drawing?.background);
       const saved = await saveProblemLearningSnapshot(previewStore ?? repository, {
         problem,
         answer: preparedAnswer,
@@ -2409,6 +2478,10 @@ export function ProblemPracticePage({
     });
   const toggleWriting = () =>
     word.before(() => {
+      if (drawing) {
+        setDrawingId(draftId);
+        return;
+      }
       if (!paper && !handwritingMode) resizePanes(25);
       setHandwritingModes((current) => ({ ...current, [handwritingModeKey]: !handwritingMode }));
     });
@@ -2723,7 +2796,7 @@ export function ProblemPracticePage({
           <ContentLanguageSwitch
             label="题目语言"
             value={language}
-            onChange={(value) => word.before(() => setLanguageChoice(value))}
+            onChange={(value) => word.before(() => chooseLanguage(value))}
             busy={submitting || snapshotBusy}
           />
         ) : null}
@@ -3216,6 +3289,7 @@ export function ProblemPracticePage({
     return wordReviewPanels({
       problem,
       fields,
+      matrix,
       locale: language,
       replay,
       selectedIds,
@@ -3289,24 +3363,70 @@ export function ProblemPracticePage({
     const draw = () => setError('请在指定作答区内作答。');
     if (!isMultipart) {
       const values = answer?.kind === 'table' ? answer.cells : undefined;
-      const response = responseFor();
+      const text = answer?.kind === 'text' ? answer.text : '';
+      const editingMatrix = matrix && !reviewing;
+      const template =
+        !matrix && !handout && writtenResponse && currentProblem?.type === 'short_answer'
+          ? writtenCode(prompt.question, text)
+          : undefined;
+      const response = template ? (
+        <div className="word-code-answer">
+          <div className="word-code-editor">
+            <NativeCodeSlots
+              key={wordKey}
+              template={template.spec}
+              value={template.code}
+              locale={language}
+              disabled={submitting || snapshotBusy || reviewing}
+              onChange={(next) => {
+                setFeedback(null);
+                setAnswer((current) =>
+                  current?.kind === 'text' ? { ...current, text: template.save(next) } : current,
+                );
+              }}
+            />
+          </div>
+        </div>
+      ) : (
+        responseFor()
+      );
       return [
         {
           draftKey: wordKey,
-          text: answer?.kind === 'text' ? answer.text : '',
+          text: template || (matrix && reviewing) ? '' : text,
           prompt: {
             ...prompt,
+            question: template
+              ? reviewing && !replay
+                ? template.printedPrompt
+                : template.prompt
+              : (matrix?.prompt ?? prompt.question),
             points: sheetEdition.marks ?? undefined,
-            answerBox: writtenResponse,
-            answerHint: wordChoiceInstruction(wordContent, language),
+            answerBox: writtenResponse && !editingMatrix && !template,
+            answerHint: editingMatrix
+              ? language === 'zh-CN'
+                ? '在空格内作答，可在表格下方补充说明。'
+                : 'Fill in the cells. Add any notes below the table.'
+              : wordChoiceInstruction(wordContent, language),
             compactChoiceCount: compactChoiceCount(wordContent),
-            table:
-              wordFields?.kind === 'table'
+            table: editingMatrix
+              ? { content: matrix.table, cells: writtenGridCells(matrix.table, text) }
+              : wordFields?.kind === 'table'
                 ? { content: wordFields.table, cells: wordFields.toCells(values) }
                 : undefined,
           },
           response,
           scratchpad: !handout && !isCode,
+          attachment: drawing && answer?.kind === 'text' && (
+            <DrawingAttachment
+              answer={answer.handwriting}
+              background={drawing.background}
+              edit={toggleWriting}
+              busy={submitting || snapshotBusy || photoBusy}
+              english={language === 'en-US'}
+            />
+          ),
+          // The editor itself is the solution while previewing completed code.
           ...(previewCode ? { solution: response } : solutionFor()),
           draw: writtenResponse ? toggleWriting : draw,
           changed: word.changed,
@@ -3474,6 +3594,32 @@ export function ProblemPracticePage({
         />
       ) : null}
       {header}
+      {drawing && drawingId === draftId && (
+        <ExamDrawing
+          key={draftId}
+          english={language === 'en-US'}
+          draftKey={JSON.stringify([
+            handwritingDraftKey(
+              classroomDraftAccount(accountStorageKey('syntara.handwriting.v1'), draftScope),
+              currentProblem.courseId,
+              currentProblem.id,
+            ),
+            'diagram',
+            currentProblem.updatedAt,
+          ])}
+          background={drawing.background}
+          close={() => setDrawingId(undefined)}
+          onChange={(page) => {
+            setFeedback(null);
+            setAnswer((current) =>
+              current?.kind === 'text' ? { ...current, images: [], handwriting: page } : current,
+            );
+          }}
+        >
+          <ProblemRichText content={stem} />
+          {statementImages}
+        </ExamDrawing>
+      )}
       {embedded ? (
         <PracticeRibbon
           handout={!!handout}
@@ -3498,7 +3644,24 @@ export function ProblemPracticePage({
           }
           submit={submit}
           photo={wordView && !reviewing && writtenResponse && photoInput}
-          questionTools={wordView && !reviewing && (booleanTable ? responseTools : choiceTools)}
+          questionTools={
+            wordView &&
+            !reviewing &&
+            (drawing ? (
+              <button
+                type="button"
+                onClick={toggleWriting}
+                disabled={submitting || snapshotBusy || photoBusy}
+              >
+                <PenLine />
+                绘图
+              </button>
+            ) : booleanTable ? (
+              responseTools
+            ) : (
+              choiceTools
+            ))
+          }
           responseTools={!reviewing && !booleanTable && responseTools}
           inlineBlanks={!!wordFields?.inline && !reviewing}
           handwriting={
@@ -3514,7 +3677,7 @@ export function ProblemPracticePage({
           reviewTools={reviewTools}
           toggleHistory={toggleHistory}
           language={canSwitchLanguage ? language : undefined}
-          changeLanguage={(value) => word.before(() => setLanguageChoice(value))}
+          changeLanguage={(value) => word.before(() => chooseLanguage(value))}
           languageBusy={submitting || snapshotBusy}
           paper={paper}
           setPaper={(value) =>

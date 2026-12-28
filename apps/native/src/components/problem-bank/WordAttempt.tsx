@@ -24,7 +24,13 @@ import { racketBooleanTable } from './word-racket-choices';
 import { wordSolutionGrid } from './word-solution-data';
 import { WordAnswerCode } from './WordAnswerCode';
 import { WordInlineBlanks } from './WordInlineBlanks';
-import { writtenGrid, writtenGridCells, writtenNotes } from './written-grid';
+import {
+  answerColumnOffset,
+  editableAnswerCell,
+  writtenGrid,
+  writtenGridCells,
+  writtenNotes,
+} from './written-grid';
 import './word-solution.css';
 import './word-attempt.css';
 
@@ -32,6 +38,7 @@ type Props = {
   problem: LocalProblem;
   locale: ProblemContentLanguage;
   fields?: WordFields;
+  matrix?: ReturnType<typeof writtenGrid>;
   data: WordAttemptData;
 };
 
@@ -60,7 +67,12 @@ function GridAttempt({ fields, data, locale }: Props & { fields: WordFields }) {
   const zh = locale === 'zh-CN';
   function markAt(key: string, row: number) {
     const column = Number(key.split('.c')[1]);
-    return data.marks[tableCellKey(content.rows[row - 1].id, content.columns[column - 1].id)];
+    return data.marks[
+      tableCellKey(
+        content.rows[row - 1].id,
+        content.columns[column - answerColumnOffset(content)].id,
+      )
+    ];
   }
   return (
     <>
@@ -196,7 +208,7 @@ export function wordAnswerMedia(answer: WordAttemptData['answer'], locale: Probl
   return null;
 }
 
-function WrittenAttempt({ problem, data, locale }: Props) {
+function WrittenAttempt({ problem, data, locale, matrix }: Props) {
   const zh = locale === 'zh-CN';
   const { answer, marks } = data;
   const { language, racketAnswer } = problem.publicContent;
@@ -225,7 +237,7 @@ function WrittenAttempt({ problem, data, locale }: Props) {
   }
   if (!answer.text && !code && !fields.length && !memory?.editable)
     return <p>{data.missing ? '—' : zh ? '没有保存作答内容。' : 'No saved answer.'}</p>;
-  const grid = writtenGrid(problem.publicContent);
+  const grid = matrix ?? writtenGrid(problem.publicContent);
   if (grid && answer.text) {
     const { table } = grid;
     const cells = writtenGridCells(table, answer.text);
@@ -243,15 +255,17 @@ function WrittenAttempt({ problem, data, locale }: Props) {
               </tr>
             </thead>
             <tbody>
-              {table.rows.map((row) => (
+              {table.rows.map((row, i) => (
                 <tr key={row.id}>
-                  {table.columns.map((column) => (
+                  {table.columns.map((column, j) => (
                     <td className="break-words border border-slate-200 p-2" key={column.id}>
-                      {column.role === 'given'
-                        ? row.cells[column.id]
-                        : cells[tableCellKey(row.id, column.id)]
-                            .split('\n')
-                            .map((value, i) => <div key={i}>{fieldValue(value)}</div>)}
+                      {!editableAnswerCell(table, i, j) ? (
+                        <ProblemRichText content={row.cells[column.id]} />
+                      ) : (
+                        cells[tableCellKey(row.id, column.id)]
+                          .split('\n')
+                          .map((value, i) => <div key={i}>{fieldValue(value)}</div>)
+                      )}
                     </td>
                   ))}
                 </tr>

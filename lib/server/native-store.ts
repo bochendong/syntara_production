@@ -44,7 +44,7 @@ export type NativeStoreCourse = {
   updatedAt: string;
 };
 
-/** 商城详情页：章节（机构的笔记本）和几条评价。 */
+/** 商城详情页：公开的学生讲义和几条评价。 */
 export type NativeStoreCourseDetail = NativeStoreCourse & {
   notebooks: Array<{
     id: string;
@@ -90,24 +90,24 @@ export async function listNativeStoreCourses(
   userId: string,
 ): Promise<NativeStoreCourse[]> {
   await ensurePlatformTutorial(prisma);
-  const rows = await listPublicStoreCoursesForUser(prisma, userId);
-  const joined = new Set(
-    (
-      await listCoursePurchasesForSources(
-        prisma,
-        userId,
-        rows.map((row) => row.id),
-      )
-    ).map((row) => row.sourceCourseId),
-  );
-  const stats = await loadStoreStats(
-    prisma,
-    rows.map((row) => row.id),
-  );
-  const applications = await prisma.courseJoinApplication.findMany({
-    where: { userId, courseId: { in: rows.map((row) => row.id) } },
-    select: { courseId: true, status: true },
-  });
+  return decorateStoreCourses(prisma, userId, await listPublicStoreCoursesForUser(prisma, userId));
+}
+
+async function decorateStoreCourses(
+  prisma: PrismaClient,
+  userId: string,
+  rows: Awaited<ReturnType<typeof listPublicStoreCoursesForUser>>,
+): Promise<NativeStoreCourse[]> {
+  const ids = rows.map((row) => row.id);
+  const [purchases, stats, applications] = await Promise.all([
+    listCoursePurchasesForSources(prisma, userId, ids),
+    loadStoreStats(prisma, ids),
+    prisma.courseJoinApplication.findMany({
+      where: { userId, courseId: { in: ids } },
+      select: { courseId: true, status: true },
+    }),
+  ]);
+  const joined = new Set(purchases.map((row) => row.sourceCourseId));
   const applicationStatuses = new Map(applications.map((item) => [item.courseId, item.status]));
   // 「使用教程」排在最前面，新手引导好找。
   const ordered = [...rows].sort(
@@ -131,9 +131,8 @@ export async function listNativeStoreCourses(
             verified: row.organization.verified,
           }
         : null,
-      notebookCount: row.notebookCount || row._count.notebooks,
-      sceneCount:
-        row.sceneCount || row.notebooks.reduce((sum, nb) => sum + (nb.sceneCount ?? 0), 0),
+      notebookCount: row.notebookCount,
+      sceneCount: row.sceneCount,
       problemCount: row.publishedProblemCount,
       learnerCount: stats.learners.get(row.id) ?? 0,
       averageRating: rating?.count ? Math.round((rating.sum / rating.count) * 10) / 10 : 0,
@@ -241,27 +240,11 @@ export async function getNativeStoreCourseDetail(
   userId: string,
   courseId: string,
 ): Promise<NativeStoreCourseDetail | null> {
-  const course = (await listNativeStoreCourses(prisma, userId)).find(
-    (item) => item.id === courseId,
-  );
-  if (!course) return null;
-  const [notebooks, reviews] = await Promise.all([
-    prisma.notebook.findMany({
-      where: {
-        courseId,
-        removedAt: null,
-        owner: { courses: { some: { id: courseId } } },
-      },
-      orderBy: { createdAt: 'asc' },
-      take: 60,
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        sceneCount: true,
-        publishedProblemCount: true,
-      },
-    }),
+  await ensurePlatformTutorial(prisma);
+  const [row] = await listPublicStoreCoursesForUser(prisma, userId, courseId);
+  if (!row) return null;
+  const [[course], reviews] = await Promise.all([
+    decorateStoreCourses(prisma, userId, [row]),
     prisma.courseReview.findMany({
       where: { courseId },
       orderBy: { updatedAt: 'desc' },
@@ -276,7 +259,7 @@ export async function getNativeStoreCourseDetail(
   ]);
   return {
     ...course,
-    notebooks: notebooks.map((notebook) => ({
+    notebooks: row.notebooks.map((notebook) => ({
       id: notebook.id,
       name: notebook.name,
       description: notebook.description,

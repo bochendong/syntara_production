@@ -36,6 +36,7 @@ import {
   onboardingStore,
 } from '../lib/onboarding';
 import { onboardingFeaturedCourses } from '../../../../lib/onboarding/store-featured';
+import { handoutBadge } from '../../../../lib/handout-order';
 import { groupStoreCoursesByCategory, storeCourseCategory } from '../lib/store-course-categories';
 import {
   mockStoreEnabled,
@@ -476,7 +477,7 @@ function StoreDetail({
             <div className="st-chapters">
               {detail.notebooks.map((notebook, index) => (
                 <div key={notebook.id} className="st-chapter" style={tintFor(course)}>
-                  <b>{String(index + 1).padStart(2, '0')}</b>
+                  <b>{handoutBadge(notebook.name, index)}</b>
                   <strong>{notebook.name}</strong>
                   <small>
                     {notebook.sceneCount ? `${notebook.sceneCount} 页` : ''}

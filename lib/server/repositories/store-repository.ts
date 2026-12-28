@@ -1,5 +1,9 @@
+import { withStudentHandouts } from './store-handouts';
 import type { DbClient } from '@/lib/server/repositories/types';
-import { findCourseEnrollment } from '@/lib/server/repositories/course-enrollment-repository';
+import {
+  findCourseEnrollment,
+  withCourseEnrollmentSchemaFallback,
+} from '@/lib/server/repositories/course-enrollment-repository';
 
 /** 所有明确发布到商城的课程，包括无组织的个人课程。 */
 const STORE_COURSE_WHERE = {
@@ -10,10 +14,15 @@ const STORE_ORGANIZATION_SELECT = {
   select: { id: true, slug: true, name: true, logoUrl: true, verified: true },
 } as const;
 
-export function listPublicStoreCoursesForUser(db: DbClient, userId: string) {
-  return db.course.findMany({
+export async function listPublicStoreCoursesForUser(
+  db: DbClient,
+  userId: string,
+  courseId?: string,
+) {
+  const courses = await db.course.findMany({
     where: {
       ...STORE_COURSE_WHERE,
+      id: courseId,
     },
     orderBy: { updatedAt: 'desc' },
     include: {
@@ -23,21 +32,13 @@ export function listPublicStoreCoursesForUser(db: DbClient, userId: string) {
         select: { userId: true },
       },
       organization: STORE_ORGANIZATION_SELECT,
-      _count: { select: { notebooks: true } },
-      notebooks: {
-        select: {
-          sceneCount: true,
-          speechReadyCount: true,
-          speechTotalCount: true,
-          speechStatus: true,
-        },
-      },
     },
   });
+  return withStudentHandouts(db, courses, courseId !== undefined);
 }
 
-export function findPublicStoreCourseDetail(db: DbClient, userId: string, courseId: string) {
-  return db.course.findFirst({
+export async function findPublicStoreCourseDetail(db: DbClient, userId: string, courseId: string) {
+  const course = await db.course.findFirst({
     where: {
       id: courseId,
       ...STORE_COURSE_WHERE,
@@ -46,33 +47,11 @@ export function findPublicStoreCourseDetail(db: DbClient, userId: string, course
     include: {
       owner: { select: { name: true, email: true } },
       organization: STORE_ORGANIZATION_SELECT,
-      notebooks: {
-        where: {
-          removedAt: null,
-          owner: { courses: { some: { id: courseId } } },
-        },
-        orderBy: { updatedAt: 'desc' },
-        select: {
-          id: true,
-          name: true,
-          description: true,
-          tags: true,
-          avatarUrl: true,
-          listedInNotebookStore: true,
-          notebookPriceCents: true,
-          updatedAt: true,
-          createdAt: true,
-          sceneCount: true,
-          sectionCount: true,
-          problemCount: true,
-          publishedProblemCount: true,
-          speechReadyCount: true,
-          speechTotalCount: true,
-          speechStatus: true,
-        },
-      },
     },
   });
+  if (!course) return null;
+  const [detail] = await withStudentHandouts(db, [course], true);
+  return detail;
 }
 
 export function listCourseReviewRatings(db: DbClient, courseIds: string[]) {
@@ -92,16 +71,30 @@ export async function listCoursePurchasesForSources(
       where: { buyerId, sourceCourseId: { in: sourceCourseIds } },
       select: { sourceCourseId: true },
     }),
-    Promise.all(
-      sourceCourseIds.map(async (sourceCourseId) => {
-        const enrollment = await findCourseEnrollment(db, buyerId, sourceCourseId);
-        return enrollment ? { sourceCourseId } : null;
+    // Same active external student condition as findCourseEnrollment, batched for the catalog.
+    withCourseEnrollmentSchemaFallback(db, () =>
+      db.courseEnrollment.findMany({
+        where: {
+          userId: buyerId,
+          courseId: { in: sourceCourseIds },
+          course: {
+            OR: [
+              { externalBinding: null },
+              {
+                externalBinding: {
+                  memberships: { some: { userId: buyerId, role: 'STUDENT', active: true } },
+                },
+              },
+            ],
+          },
+        },
+        select: { courseId: true },
       }),
     ),
   ]);
   return [
     ...legacyPurchases,
-    ...enrollmentRows.filter((row): row is { sourceCourseId: string } => Boolean(row)),
+    ...enrollmentRows.map(({ courseId }) => ({ sourceCourseId: courseId })),
   ];
 }
 

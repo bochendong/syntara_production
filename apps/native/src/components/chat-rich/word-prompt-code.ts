@@ -12,6 +12,7 @@ export function appendWordCode(
   lines: string[],
   language: string,
   layout: 'block' | 'cell' = 'block',
+  cellHalfPoints = 21,
 ) {
   const block = layout === 'block';
   const spacing = block ? '180' : '50';
@@ -19,7 +20,9 @@ export function appendWordCode(
   // complete row into the A4 text width before wrapping at the 8.5 pt floor.
   const columns =
     block && language === 'text' ? lines.reduce((max, line) => Math.max(max, line.length), 1) : 1;
-  const halfPoints = Math.max(17, Math.min(21, Math.floor(1360 / columns)));
+  const halfPoints = block
+    ? Math.max(17, Math.min(21, Math.floor(1360 / columns)))
+    : cellHalfPoints;
   for (const [i, runs] of wordExampleLines(lines, language).entries()) {
     const p = w('p');
     const props = w('pPr');

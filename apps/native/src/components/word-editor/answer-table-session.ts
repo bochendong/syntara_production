@@ -5,6 +5,7 @@ import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank
 import { selectionLocked } from '../word-context';
 import { cellGroup } from '../word-table';
 import { cellEndpoints } from '../word-table-selection';
+import { answerColumnOffset } from '../problem-bank/written-grid';
 import { AnswerTableBlocks } from './answer-selection';
 
 export type AnswerTableSession = {
@@ -49,7 +50,8 @@ export async function editAnswerCell(
 ) {
   const { instance, root, table } = session;
   const doc = instance.activeEditor?.doc;
-  const column = table.columns[columnIndex - 1];
+  const offset = answerColumnOffset(table);
+  const column = table.columns[columnIndex - offset];
   const ready = () => {
     const current = answerCell(session);
     return (
@@ -76,10 +78,10 @@ export async function editAnswerCell(
   type Plan = Awaited<ReturnType<typeof doc.clipboard.serializeSelection>>['plan'];
   const edits: Array<{ target: SelectionTarget; plan?: Plan }> = [];
   for (const [index, col] of table.columns.entries()) {
-    if (col.role !== 'answer' || (!copy && index + 1 !== columnIndex)) continue;
-    const target = guard.cellRange(rowIndex, index + 1);
+    if (col.role !== 'answer' || (!copy && index + offset !== columnIndex)) continue;
+    const target = guard.cellRange(rowIndex, index + offset);
     if (!target) throw Error();
-    const source = copy && guard.cellRange(rowIndex - 1, index + 1);
+    const source = copy && guard.cellRange(rowIndex - 1, index + offset);
     if (copy && !source) throw Error();
     const plan =
       source && !empty(source)
