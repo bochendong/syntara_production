@@ -50,6 +50,9 @@ test('movie prompts separate untrusted chat data and omit tools', async () => {
         assert.equal(opts.signal, signal);
         assert.ok(!args.instructions.includes(input.reply));
         assert.equal(args.text.format.strict, true);
+        assert.match(args.instructions, /相邻同音字/);
+        assert.match(args.instructions, /每镜旁白.{1,7}28 字/);
+        assert.match(args.instructions, /单位只需说一次/);
       },
     },
   };
@@ -98,6 +101,7 @@ test('speech order matches shots, interrupted or missing audio is not published'
           assert.match(instructions, /标准普通话/);
           assert.match(instructions, /句末保持清晰/);
           assert.match(instructions, /字母名/);
+          assert.match(instructions, /不要吞字|不吞字/);
           assert.equal(response_format, 'pcm');
           return { arrayBuffer: async () => Uint8Array.of(+input).buffer };
         },

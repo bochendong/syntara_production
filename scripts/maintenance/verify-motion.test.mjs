@@ -79,6 +79,7 @@ test('one original generation goes straight to rendering with no second request 
   assert.ok(!('checks' in args.text.format.schema.properties));
   assert.ok(!args.instructions.includes(input.reply));
   assert.ok(!args.instructions.includes('MAT 135'));
+  assert.match(args.instructions, /相邻同音字/);
 });
 test('failed rendering, bad narration and invalid output never trigger model repairs', async () => {
   for (const result of [

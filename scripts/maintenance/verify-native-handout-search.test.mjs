@@ -1054,3 +1054,143 @@ test('a named module prioritizes relevant files within the first three tool read
   assert.equal((await run(q, 'Module 6')).remote[0], 'd5');
   assert.equal((await run(q + ' 还有 Module 1。', 'process_elements')).remote[0], 'd0');
 });
+
+test('a cold matching heading includes its definition without borrowing another section', async () => {
+  const heading = '## Type inference';
+  const question = 'Module 6 的 type inference 是啥？';
+  const { ask, remote } = fixture(
+    [
+      book(
+        'guide',
+        'Module 6 · Programming Languages',
+        [
+          heading,
+          'The compiler infers the type from surrounding code.',
+          '## Other',
+          'Unrelated.',
+        ].join('\n\n'),
+      ),
+    ],
+    { cold: true },
+  );
+  const { notes } = await ask(question);
+  assert.deepEqual(remote, ['guide']);
+  assert.match(notes[0]?.content, /compiler infers/);
+  assert.doesNotMatch(notes[0].content, /Other|Unrelated/);
+  const empty = fixture(
+    [book('empty', 'Module 6', [heading, '## Other', 'Unrelated.'].join('\n\n'))],
+    { cold: true },
+  );
+  assert.doesNotMatch(JSON.stringify((await empty.ask(question)).notes), /Other|Unrelated/);
+});
+
+test('a bilingual algorithm name matches the whole subject in either language', async () => {
+  for (const [heading, question] of [
+    ['Selection Sort', '什么是选择排序？'],
+    ['Selection Sort', 'selection_sort'],
+    ['选择排序', 'What is selection sort?'],
+  ]) {
+    const { ask } = fixture([
+      book('guide', 'Lecture 7', '## ' + heading + '\n\nPick the smallest remaining element.'),
+      book('other', 'Lecture 8', '## Insertion Sort\n\nA different selection technique.'),
+    ]);
+    const { notes } = await ask(question);
+    assert.deepEqual(
+      notes.map((n) => n.notebookId),
+      ['guide'],
+      question,
+    );
+    assert.match(notes[0].content, /smallest/);
+  }
+});
+
+test('question framing cannot hide a cached type declaration or a short subject heading', async () => {
+  const { ask, remote } = fixture([
+    book('type', 'Module 7', '~~~python\nDuration = Optional[int]\nD1 = None\n~~~'),
+    book('passing', 'Module 8', 'The duration is unknown. None of this is a definition.'),
+    book('zh', 'Lesson A', '## 递归\n\n函数调用自己来解决规模更小的问题。'),
+    book('en', 'Lesson B', '## Recursion\n\nA recursive function calls itself.'),
+  ]);
+  for (const [question, id] of [
+    ['为什么 Duration 可以为 None？', 'type'],
+    ['Duration 可以等于 None 吗？', 'type'],
+    ['怎么理解 recursion？', 'en'],
+    ['recursion 是什么意思？', 'en'],
+    ['recursion 什么意思？', 'en'],
+    ['什么是递归？', 'zh'],
+    ['递归是什么？', 'zh'],
+  ]) {
+    const { notes } = await ask(question);
+    assert.deepEqual(
+      notes.map((n) => n.notebookId),
+      [id],
+      question,
+    );
+  }
+  assert.deepEqual(remote, []);
+});
+
+test('step-by-step is a style request, while a hyphenated function name stays searchable', async () => {
+  const { ask } = fixture([
+    book(
+      'intro',
+      'Lecture 1',
+      'Follow the step-by-step instructions to install Python.\n\n' + 'z'.repeat(4720),
+    ),
+    book('paths', 'Lecture 2', 'find-best-path uses RouteNode.'),
+  ]);
+  for (const style of ['step-by-step', 'step by step', 'step‑by‑step']) {
+    assert.deepEqual((await ask('Can you explain why the sky is blue ' + style + '?')).notes, []);
+    assert.deepEqual(
+      (await ask('Explain find-best-path ' + style)).notes.map((n) => n.notebookId),
+      ['paths'],
+    );
+  }
+  assert.match((await ask('讲义中的 “step-by-step” 指什么？')).notes[0]?.content, /instructions/);
+});
+
+test('an exact function name takes priority over longer variants before the four excerpt limit', async () => {
+  for (const id of ['fn-for-lon', 'fn_for_lop']) {
+    const { ask } = fixture([
+      ...Array.from({ length: 5 }, (_, i) =>
+        book(
+          'variant' + i,
+          'Lecture ' + (i + 1) + ' · ' + id + '-acc' + i,
+          '(define (' + id + '-acc' + i + ' n) 17)',
+        ),
+      ),
+      book('definition', 'Lecture 6', '(define (' + id + ' n) 42)'),
+    ]);
+    const { notes } = await ask('请解释 ' + id + '，step by step');
+    assert.deepEqual(
+      notes.map((n) => n.notebookId),
+      ['definition'],
+      id,
+    );
+  }
+});
+
+test('a named type anchors a recipe question to its definition, skipping other guides and link lists', async () => {
+  const { ask } = fixture([
+    book('links', 'Module 3', 'HtDD Playlist\n\nHow to design data'),
+    book(
+      'general',
+      'How to Design Functions',
+      'After HtDD is introduced the template comes from the data definition.',
+    ),
+    book(
+      'data',
+      'How to Design Data',
+      [
+        '## HtDD\n\nHow to design data\n' + 'x'.repeat(2460),
+        '## Optionals\n\n~~~python\nDuration = Optional[int]\nD0 = None\nD1 = 0\n~~~',
+      ].join('\n\n'),
+    ),
+  ]);
+  const { notes } = await ask('按 HtDD，为什么 Duration 可以为 None？');
+  assert.deepEqual(
+    notes.map((n) => n.notebookId),
+    ['data'],
+  );
+  assert.match(notes[0].content, /Duration = Optional/);
+});

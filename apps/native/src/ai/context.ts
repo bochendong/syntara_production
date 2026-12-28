@@ -310,11 +310,18 @@ async function relevantHandouts(
     )
   )
     return [];
+  // Remove question frames before forming Han bigrams and code identifiers.
+  // Preserve quoted searches verbatim, including literal hyphenated names.
+  const topic = question.replace(
+    /([“"「《\x60][^”"」》\x60\n]+[”"」》\x60])|(?:怎么|如何)理解|为什么|是?什么意思|是什么|什么是|请问|(?<![\w-])(?:step[ ‐‑–—-]+by[ ‐‑–—-]+step|line[ ‐‑–—-]+by[ ‐‑–—-]+line)(?![\w-])/gi,
+    (_, literal) => literal ?? ' ',
+  );
   const query = handoutQuery(
-    question,
+    topic,
     // Bare numbers are usually example inputs. Numbered resources have
     // their own phrase aliases (Module 5, 第六讲, W7.2, ...).
-    searchTerms(question).filter((t) => !STOP_TERMS.has(t) && !/^\d/.test(t)),
+    searchTerms(topic).filter((t) => !STOP_TERMS.has(t) && !/^\d/.test(t)),
+    searchAliases(topic),
   );
   if (query.empty) return [];
   const named = numberedHandout(

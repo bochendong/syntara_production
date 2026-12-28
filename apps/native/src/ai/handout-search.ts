@@ -136,12 +136,14 @@ const generic = new Set(
 const sourceRequest =
   /(?:讲义|课件|课堂|课上|本课|课程里|老师|原文|教材|课本|\b(?:lecture|module|chapter|worksheet|handout|textbook|slides?|in (?:this|the) course)\b|\b[a-z]{2,6} ?\d{3}[a-z]?\b)/i;
 
+function passageText(text: string) {
+  return text
+    .replace(/^> *[^\n:：]{0,8}(?:整理说明|原文件提示|编者按|译者注)[：:].*$/gm, '')
+    .replace(/\]\([^\n)]*\)/g, ']');
+}
+
 function searchableBody(text: string) {
-  return normalize(
-    text
-      .replace(/^> *[^\n:：]{0,8}(?:整理说明|原文件提示|编者按|译者注)[：:].*$/gm, '')
-      .replace(/\]\([^\n)]*\)/g, ']'),
-  );
+  return normalize(passageText(text));
 }
 
 function topicPhrases(question: string, terms: string[]) {
@@ -158,7 +160,7 @@ function topicPhrases(question: string, terms: string[]) {
   return [...phrases].map(literal);
 }
 
-export function handoutQuery(query: string, words: string[]) {
+export function handoutQuery(query: string, words: string[], related: string[] = []) {
   const aliases = handoutAliases(query);
   const extras: string[] = [];
   if (/\b(?:and|or)\b/i.test(query) && /\b(?:true|false)\b/i.test(query))
@@ -205,7 +207,10 @@ export function handoutQuery(query: string, words: string[]) {
     .filter(
       (word) => /^[a-z]\w*[-_][a-z][a-z0-9_-]*$/.test(word) && query.toLowerCase().includes(word),
     )
-    .map(literal);
+    .map((word) => ({
+      exact: new RegExp('(?:^|[^\\w-])' + word + '(?![\\w-])', 'i'),
+      normalized: literal(word),
+    }));
   const text = normalize(query);
   const requested = sourceRequest.test(text);
   const phrases = topicPhrases(text, topics);
@@ -232,6 +237,7 @@ export function handoutQuery(query: string, words: string[]) {
     topics.filter(
       (term) =>
         codeNames.has(term) ||
+        related.includes(term) ||
         recognized.has(term) ||
         /^(?:module|lecture|worksheet|chapter|week) \d|^w\d+\./.test(term) ||
         (extras.includes(term) && (term !== 'redundant' || recognized.size > 0 || requested)) ||
@@ -243,8 +249,19 @@ export function handoutQuery(query: string, words: string[]) {
   // actual section. A passing mention in the body alone is insufficient.
   const subjects = topics.filter((term) => !generic.has(term));
   const singleSubject = subjects.length === 1 ? subjects[0] : undefined;
+  // A capitalized type may occur only in a declaration, even if the
+  // question contains several other terms. This permits a local scan,
+  // but only a matching declaration can promote it to evidence.
+  const typeNames = [...new Set(query.match(/\b[A-Z][A-Za-z0-9_]{2,}\b/g) ?? [])]
+    .map((word) => word.toLowerCase())
+    .filter((word) => subjects.includes(word));
   const searchBody =
-    requested || keyTerms.size > 0 || phrases.length > 0 || quoted.length > 0 || !!singleSubject;
+    typeNames.length > 0 ||
+    requested ||
+    keyTerms.size > 0 ||
+    phrases.length > 0 ||
+    quoted.length > 0 ||
+    !!singleSubject;
   function rank<
     T extends { id: string; notebookId: string; notebook: string; title: string; content: string },
   >(chunks: T[]) {
@@ -285,10 +302,43 @@ export function handoutQuery(query: string, words: string[]) {
       row.direct ||= quoted.some((test) => test.test(row.body));
       return row.direct || row.scoped || matchesPhrase(row.body);
     });
-    const ranked = eligible.sort((a, b) => b.score - a.score);
+    // Hyphens delimit words in prose but belong to identifiers in Racket.
+    // Pin the complete name before title weights or the passage cap can
+    // replace it with, for example, several accumulator variants.
+    const exact = identifiers.length
+      ? eligible.filter(({ chunk }) => {
+          const raw = passageText(chunk.content);
+          return identifiers.some((id) => id.exact.test(raw));
+        })
+      : [];
+    // A named type is a stronger anchor than generic links to its recipe.
+    // Include the declaration and other matching uses within those notes.
+    const definitions =
+      exact.length || !typeNames.length
+        ? []
+        : eligible.filter((row) => typeNames.some((term) => row.definitions.has(term)));
+    if (definitions.length) {
+      const references = needles.filter(
+        ({ term }) =>
+          typeNames.includes(term) && definitions.some((row) => row.definitions.has(term)),
+      );
+      const books = new Set(definitions.map((row) => row.chunk.notebookId));
+      const matches = eligible.filter(
+        (row) =>
+          books.has(row.chunk.notebookId) && references.some(({ test }) => test.test(row.body)),
+      );
+      const byScore = (a: (typeof matches)[number], b: (typeof matches)[number]) =>
+        b.score - a.score;
+      return [...new Set([...definitions.sort(byScore), ...matches.sort(byScore)])].map(
+        ({ chunk }) => chunk,
+      );
+    }
+    const ranked = (exact.length ? exact : eligible).sort((a, b) => b.score - a.score);
     const best = ranked[0]?.score ?? 0;
     const relevant = ranked.filter((row) => row.score > 0 && row.score >= 0.4 * best);
-    const examples = relevant.filter((row) => identifiers.some((test) => test.test(row.body)));
+    const examples = exact.length
+      ? relevant
+      : relevant.filter((row) => identifiers.some((id) => id.normalized.test(row.body)));
     if (!examples.length) {
       if (relevant.some((row) => row.direct))
         return relevant.filter((row) => row.direct).map(({ chunk }) => chunk);
@@ -303,7 +353,16 @@ export function handoutQuery(query: string, words: string[]) {
         paragraphs.find((p) =>
           needles.some(({ term, test }) => !generic.has(term) && test.test(searchableBody(p))),
         );
-      return content ? [{ ...bestChunk, content }] : [];
+      if (!content) return [];
+      // Do not send a heading as the answer to a topic search. Keep its
+      // first paragraph, stopping before any new section in the same chunk.
+      if (/^ {0,3}#{1,6}[ \t]+[^\n]+$/.test(content)) {
+        const next = paragraphs[paragraphs.indexOf(content) + 1]
+          ?.split(/^ {0,3}#{1,6}[ \t]/m, 1)[0]
+          .trim();
+        return next ? [{ ...bestChunk, content: content + '\n\n' + next }] : [];
+      }
+      return [{ ...bestChunk, content }];
     }
     const selected = new Set(examples);
     const { chunk } = examples[0];
