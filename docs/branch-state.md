@@ -2,6 +2,14 @@
 
 ## 2026-12-28 测试服基线
 
+Railway 从 `codex/staging-next` 发布了 [`4711faf4`](https://github.com/bochendong/syntara_production/commit/4711faf48af1dbce06ba1f959cb51f88b01eddde)，部署 ID 为 `99d4f288-c6a0-4abf-81e2-0495dc98c43c`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。网页入口及资源共 18 项与本地构建一致，匿名访问工作空间返回 401。
+
+课程 AI 改进了讲义与工作空间检索、记忆调用、分步解释和视频旁白。第四版用已登录账号复测，20 道脱敏短问全部通过，12 道文字专项通过 11 道，两道视频专项因中断未验收。第五版修复了按名称查找定义时误取其他例子的问题。用全部 11 份同课讲义离线重放了原请求，首次进入和已缓存两种状态都只返回有目标标识符的正文。
+
+本版通过格式、静态检查和根项目及 Native 类型检查。串行回归通过 393 项，默认跳过的数据库项已在单独的 50 项临时 PostgreSQL 测试中覆盖。上线后回读两门私有课程的 20 份讲义、2 份 Word 与原有学习记录，完成 34 项请求预检。按预算暂停付费复测，本版没有重新生成答案或视频。
+
+**2026-12-28 题库与讲义目录发布**
+
 Railway 从 `codex/staging-next` 发布了 [`88d61c6e`](https://github.com/bochendong/syntara_production/commit/88d61c6e4fbdc6eee61abd589f9d71dc83f4ecb6)，部署 ID 为 `90b85a8f-4f93-4938-9f09-d4f4597c9ec5`。讲义目录迁移 `20261228120000_native_workspace_handout_directory` 执行成功。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。
 
 备份后按 ID 和原版本核对 22 门课的 5,085 道公有题。单次事务更新 4,505 道，新增 82 个章节，另沿用 5 个章节，共归类 1,700 道题。课程版本各递增一次。两条待删除记录仅同步基准时间，保留待处理状态和草稿正文。未修改个人题、作答记录或程序私测。发布后逐题回读并比对两种语言的显示结果，7 门课另验了 2,007 条增量同步。2,995 道题可切换中英文，2,090 道保留原文。
