@@ -2,6 +2,14 @@
 
 ## 2026-12-28 测试服基线
 
+Railway 从 `codex/staging-next` 发布了 [`88d61c6e`](https://github.com/bochendong/syntara_production/commit/88d61c6e4fbdc6eee61abd589f9d71dc83f4ecb6)，部署 ID 为 `90b85a8f-4f93-4938-9f09-d4f4597c9ec5`。讲义目录迁移 `20261228120000_native_workspace_handout_directory` 执行成功。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。
+
+备份后按 ID 和原版本核对 22 门课的 5,085 道公有题。单次事务更新 4,505 道，新增 82 个章节，另沿用 5 个章节，共归类 1,700 道题。课程版本各递增一次。两条待删除记录仅同步基准时间，保留待处理状态和草稿正文。未修改个人题、作答记录或程序私测。发布后逐题回读并比对两种语言的显示结果，7 门课另验了 2,007 条增量同步。2,995 道题可切换中英文，2,090 道保留原文。
+
+核对了 33 门课的商城统计和目录，8 门课的 82 份学生 Word 讲义按公开课、原讲次、通用、补充和附录排序，文件哈希一致，5 份草稿未出现在学生目录。[网页 App](https://native-api-staging-staging-95a1.up.railway.app/test/app)、静态入口及相关资源共 30 项与本地构建一致。匿名访问题库和工作区返回 401。用只读通道实测了 CSC108 表格题的公式入口、题面与作答区切换，以及 MAT102 学生讲义顺序，未提交答案。
+
+**2026-12-28 课程商城发布**
+
 Railway 从 `codex/staging-next` 发布了 [`8c8a4c9d`](https://github.com/bochendong/syntara_production/commit/8c8a4c9dd460072753a639445a215b87bbbf1f6f)，部署 ID 为 `29bb5214-d9d4-4089-8c12-9c9811fc4bac`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。
 
 课程商城沿用课程页的导航和布局，默认按学科分组。测试服实测 34 门课程分为 7 类，切换到「题目最多」可跨学科排序，切回默认排序后恢复分组。搜索 CSC148 能看到 UTM 和 UTSG 两门课，筛选 UTM 后从详情返回，搜索词、校区和课程焦点均保留。验收未领取课程或提交申请。
