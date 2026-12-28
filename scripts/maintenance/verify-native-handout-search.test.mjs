@@ -1194,3 +1194,80 @@ test('a named type anchors a recipe question to its definition, skipping other g
   );
   assert.match(notes[0].content, /Duration = Optional/);
 });
+
+test('looking up a declaration keeps uses and constructor aliases but not the syntax alone', async () => {
+  const lesson = book('uses', '08 Routes', '(check-expect (stops R24) (list 24 18))');
+  const alias = book('group', '09 Routes', '(define NODES7 (list R20 R24A))');
+  const create = book('ctor', '10 Routes', '(make-route 24 "south")');
+  const distractors = [
+    book('syntax', '03 Shapes', '(define DOT (make-dot 24 24))'),
+    book('prefix', '01 Intro', '(define R240 (make-route 240 "north"))'),
+    book('suffix', '02 Intro', '(define R24-backup 24)'),
+    book('word', '04 Articles', 'Please define the word route.'),
+  ];
+  for (const overview of [true, false]) {
+    const { read } = fixture([...distractors, lesson, alias, create]);
+    const hits = await read({
+      query: 'define R24',
+      related: ['define NODES7', 'make-route 24'],
+      overview,
+    });
+    assert.deepEqual(hits.map((h) => h.target?.id).sort(), ['ctor', 'group', 'uses']);
+    const missing = await read({ query: 'define R48', related: ['make-route 48'] });
+    assert.equal(missing.length, 1);
+    assert.ok(missing[0].unavailable);
+  }
+});
+
+test('a declaration search checks the individual passage before ranking and honours literal mode', async () => {
+  const { read } = fixture([
+    book('all', 'Examples', '(define X11 42)\n'.repeat(90) + '\n(check-expect (cost X1) 7)'),
+    book('name', 'Helpers', '(define (count-days-extra n) n)'),
+    book('call', 'Tests', '(check-expect (count-days year) 365)'),
+  ]);
+  const [usage] = await read({ query: '(define X1' });
+  assert.match(usage.text, /cost X1/);
+  assert.deepEqual(
+    (await read({ query: 'define (count-days' })).map((h) => h.target?.id),
+    ['call'],
+  );
+  const [exact] = await read({ query: 'define X1', related: [] });
+  assert.match(exact.text, /define X11/);
+});
+
+test('an expanded function lookup cannot match def or a longer identifier alone', async () => {
+  const { read } = fixture([
+    book('test', 'Usage', 'expect(grade_score(10), True)'),
+    book('other', 'Other', 'def grade_score_avg(n): ...\ndef unrelated(): pass'),
+    book('def', 'Function', 'def grade_score(x: int) -> bool:\n    return x >= 10'),
+  ]);
+  for (const request of [
+    { query: 'def grade_score' },
+    { query: 'grade_score', related: ['def grade_score'] },
+  ]) {
+    const hits = await read(request);
+    assert.deepEqual(
+      hits.map((h) => h.target?.id),
+      ['def', 'test'],
+    );
+  }
+});
+
+test('code search keeps predicate punctuation literal and ignores bare syntax expansions', async () => {
+  const { read } = fixture([
+    book('usage', 'Contract', '(check-expect (valid? 9) true)'),
+    book('other', 'Unrelated', '(define X (make-node 9 0))'),
+    book('prefix', 'Functions', '(define (valid n) (not n))'),
+    book('similar', 'Alternative', '(define (valid-input? x) true)'),
+  ]);
+  const hits = await read({ query: 'define (valid?', related: ['define', '9', 'make'] });
+  assert.deepEqual(
+    hits.map((h) => h.target?.id),
+    ['usage'],
+  );
+  const plain = await read({ query: 'define (valid' });
+  assert.deepEqual(
+    plain.map((h) => h.target?.id),
+    ['prefix'],
+  );
+});

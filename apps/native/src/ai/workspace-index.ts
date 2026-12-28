@@ -29,6 +29,27 @@ function tokens(text: string) {
   return terms;
 }
 
+// A lookup like "define X1" can also be answered by a test that uses X1.
+// Keep names and complete alternative phrases, not isolated "define", "make"
+// or numbers. Check each passage before the best hit per document is chosen.
+function declarationTargets(phrases: string[]) {
+  const declaration =
+    /^\(?\s*(?:define(?:-struct)?|def|class|const|let|var)\s+\(?\s*([a-z_][\w-]*[?!]?)(?=$|[():=]|\s+.*\)$)/;
+  const names = phrases.map((phrase) => declaration.exec(phrase)?.[1]);
+  if (!phrases.length || (!names[0] && !names.includes(phrases[0]))) return;
+  const targets = new Set<string>();
+  for (const [i, phrase] of phrases.entries()) {
+    const name = names[i];
+    if (name) targets.add(name);
+    else if (!/^(?:define(?:-struct)?|def|class|const|let|var|make|\d+)$/.test(phrase))
+      targets.add(phrase);
+  }
+  return [...targets].map((target) => {
+    const escaped = target.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
+    return new RegExp('(?:^|[^\\w?!-])' + escaped + '(?![\\w?!-])');
+  });
+}
+
 function buildIndex({ pages, total }: SearchBody): DocumentIndex {
   const passages: Passage[] = [];
   let size = 0;
@@ -139,6 +160,7 @@ export class WorkspaceIndex {
     const boundaries = phrases.map((phrase) =>
       !exact && /^\w+$/.test(phrase) ? new RegExp('\\b' + phrase + '\\b') : null,
     );
+    const targets = exact ? undefined : declarationTargets(phrases);
     const terms = new Map<string, number>();
     for (const [i, phrase] of phrases.entries())
       for (const term of tokens(phrase)) if (!terms.has(term)) terms.set(term, i ? 0.65 : 1);
@@ -183,9 +205,11 @@ export class WorkspaceIndex {
     const hits: Hit[] = [];
     for (const { entry, passages } of docs) {
       let best: Hit | undefined;
+      const required = entry.root === '讲义' ? targets : undefined;
       for (const passage of passages) {
         const text = normalize(passage.text);
         if (exact && !text.includes(phrases[0])) continue;
+        if (required && !required.some((target) => target.test(text))) continue;
         let score = 0;
         for (const [term, weight] of terms) {
           const tf = passage.counts.get(term);
@@ -200,7 +224,7 @@ export class WorkspaceIndex {
         for (const [i, phrase] of phrases.entries()) {
           if (boundaries[i]?.test(text) ?? text.includes(phrase)) phraseScore += i ? 2 : 5;
         }
-        if (requirePhrase && !phraseScore) continue;
+        if (requirePhrase && !required && !phraseScore) continue;
         score += phraseScore;
         if (score > (best?.score ?? 0)) best = { entry, passage, score };
       }
