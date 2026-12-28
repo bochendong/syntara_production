@@ -1101,3 +1101,26 @@ test('with both sources, cite the rule separately from the worked example', () =
   assert.doesNotMatch(instructions, /RULE_TEXT_SENTINEL|EXAMPLE_SENTINEL/);
   assert.doesNotMatch(prompt.buildNativeChatSystemPrompt(fixture({})), /两处各引相应原文/);
 });
+
+test('a teaching example is independent unless the relevant original tests were actually checked', () => {
+  const request = fixture({
+    messages: [{ role: 'user', text: '按讲义给我演示这次搜索是怎么执行的。' }],
+    context: {
+      notes: [
+        {
+          id: 'case',
+          notebookId: 'lesson',
+          notebook: 'Lesson',
+          title: 'Search',
+          content: '(define start (list 1 3))\n(check-expect (search start 6) false)',
+        },
+      ],
+    },
+  });
+  const directions = prompt.buildNativeChatSystemPrompt(request);
+  assert.doesNotMatch(directions, /先说这是与结果相容/);
+  assert.match(directions, /独立示例/);
+  assert.match(directions, /逐项核对.{0,30}测试/);
+  assert.match(directions, /预期.{0,20}实际/);
+  assert.doesNotMatch(directions, /search start 6/);
+});
