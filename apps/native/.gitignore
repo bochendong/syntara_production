@@ -4,3 +4,6 @@ src-tauri/target/
 src-tauri/gen/
 *.tsbuildinfo
 .DS_Store
+
+# Private source handouts for the loopback-only preview
+/.local-handouts/

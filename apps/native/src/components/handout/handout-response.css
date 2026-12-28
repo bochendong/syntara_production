@@ -1,18 +1,102 @@
+.wl-origin .hl-printed-question {
+  text-align: left;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.hl-printed-question .hl-printed-label {
+  display: block;
+  margin-bottom: 5px;
+  color: #0070be;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hl-printed-question .katex {
+  white-space: nowrap;
+}
+.hl-printed-equation {
+  display: block;
+  text-align: center;
+}
+.hl-printed-question .katex-display {
+  margin: 0.65em 0;
+}
+.hl-printed-question .hl-printed-table {
+  width: 100%;
+  margin-block: 0.65em;
+  text-align: center;
+  line-height: 1.5;
+}
+.hl-printed-table th {
+  background: #e9edf5;
+}
+.wl-exercise:has(.hl-printed-with-options)
+  + .wl-response-unit
+  .hl-response
+  button.native-problem-choice {
+  padding-block: 3px;
+}
+.hl-sheet-seam {
+  position: absolute;
+  inset-inline: 0;
+  height: 22px;
+  background: white;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.hl-sheet-seam::before,
+.hl-sheet-seam::after {
+  content: '';
+  width: 5%;
+  border-top: 1px solid #c6cfda;
+}
 .hl-response {
   --speed-blue: #0870b9;
-  padding: 9px 0 12px;
+
   color: #192631;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
+.hl-unit {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-top: 16px;
+}
+.wl-pages:not([data-measuring]) .hl-unit {
+  min-height: var(--hl-height);
+}
+.hl-unit > :is(.hl-box, .hl-secondary) {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.hl-instruction {
+  margin-bottom: 16px;
+  font-size: 16px;
+  line-height: 1.75;
+}
+.hl-instruction .prose {
+  font: inherit;
+  color: inherit;
+}
 .hl-box,
 .hl-secondary {
-  border: 1px solid #aabcca;
-  padding: 10px 14px 0;
+  border: 1px solid #758396;
+  padding: 13px 14px 0;
   background: white;
 }
+.hl-box,
+.hl-entry {
+  display: flex;
+  flex-direction: column;
+}
+.hl-entry {
+  flex: 1 0 auto;
+}
 .hl-box:focus-within {
-  border-color: #5191be;
+  border-color: #205bb8;
 }
 .hl-heading,
 .hl-tools,
@@ -26,11 +110,12 @@
     sans-serif;
 }
 .hl-heading {
-  margin-bottom: 5px;
+  margin-bottom: 9px;
 }
 .hl-heading strong {
   font-weight: 600;
-  color: #17364d;
+  font-size: 15px;
+  color: #161d28;
 }
 .hl-heading small {
   margin-left: auto;
@@ -43,6 +128,10 @@
   gap: 7px;
   margin-top: 8px;
   padding: 4px 0;
+}
+.hl-tools svg {
+  width: 16px;
+  height: 16px;
 }
 .hl-tools span {
   margin-left: auto;
@@ -92,55 +181,24 @@
   min-height: 0;
   overflow: visible;
 }
-.hl-response .hl-entry .native-problem-practice-choices {
+.wl-pages .hl-response button.native-problem-choice {
   display: grid;
-  gap: 1px;
-}
-.wl-pages .hl-response .native-problem-practice-choices .native-problem-choice {
-  display: grid;
-  grid-template-columns: 23px minmax(0, 1fr) auto;
-  align-items: center;
   justify-content: start;
-  gap: 10px;
-  padding: 5px 7px;
-  color: inherit;
-  text-align: left;
-  min-height: 35px;
-  background: transparent;
-  font: inherit;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  font:
+    17px/1.5 'Times New Roman',
+    serif;
+  color: #161d28;
   border: 1px solid transparent;
-  border-radius: 4px;
   user-select: text;
 }
-.wl-pages
-  .hl-response
-  .native-problem-practice-choices
-  .native-problem-choice:is([aria-pressed='true'], [data-selected]) {
-  background: #edf5fc;
-  color: #0b5489;
-}
-.wl-pages .hl-response .native-problem-practice-choices .native-problem-choice[data-correct] {
-  color: #126742;
-  background: #eef9f2;
-}
 .wl-pages .hl-response .native-problem-choice > strong {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid #8799ab;
   border-radius: 50%;
-  color: #344f66;
-  font:
-    15px/1 'Times New Roman',
-    serif;
 }
 .wl-pages .hl-response [data-multiple] .native-problem-choice > strong {
   border-radius: 4px;
-}
-.hl-response .native-problem-choice > strong img {
-  width: 20px;
-  height: 20px;
 }
 .hl-response .native-problem-choice .prose,
 .hl-response .native-problem-choice p {
@@ -152,13 +210,15 @@
   line-height: 1.85;
   font-family: inherit;
 }
-.hl-response .hl-entry .word-inline-blanks td {
+.hl-response .hl-entry .word-inline-blanks :where(table:not(.word-choice-pairs)) td {
   padding: 4px 10px;
 }
-.hl-response textarea {
+.hl-response .hl-entry > textarea {
+  flex: 1 0 auto;
+  field-sizing: content;
   display: block;
   width: 100%;
-  min-height: 68px;
+  min-height: 60px;
   font:
     16px/1.68 'Microsoft YaHei',
     'PingFang SC',
@@ -171,18 +231,10 @@
   overflow: hidden;
   outline: none;
 }
-.hl-response .hl-long {
-  white-space: pre-wrap;
-  text-align: left;
-}
 .hl-secondary {
-  margin-top: 8px;
   padding-bottom: 10px;
   line-height: 1.65;
   color: #41596f;
-}
-.hl-secondary.hl-scratch {
-  border-style: dashed;
 }
 .hl-response .word-solution .problem-image-gallery img,
 .hl-response .word-attempt-page {
@@ -194,4 +246,220 @@
 }
 .hl-response .hl-tools > button:first-child {
   margin-left: -6px;
+}
+
+.hl-entry .hl-program {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  width: 100%;
+  min-width: 0;
+  /* Reserve five lines plus the editor padding on a long prompt. The
+     paginator gives this flex item the remaining height before it wraps. */
+  --word-editor-height: 150px;
+}
+.hl-program .word-code-answer {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.hl-program .word-code-editor {
+  flex: 1 0 auto;
+}
+.hl-entry .hl-program .code-answer-editor {
+  flex: 1 1 auto;
+  min-height: var(--code-content-height, var(--word-editor-height));
+  height: auto;
+  width: 100%;
+}
+.hl-entry
+  .hl-program
+  .code-answer-editor
+  :is(.code-answer-input, .code-answer-highlight, .code-answer-match, .code-answer-gutter) {
+  font-size: 13px;
+  line-height: 20px;
+}
+.hl-code-panel .pp-debug-result {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.hl-code-panel .pp-run-output {
+  grid-column: 1 / -1;
+}
+.hl-response .word-answer-code {
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+.hl-response .word-answer-code:has(> code > span:nth-child(29)) {
+  font-size: 12px;
+  line-height: 18px;
+}
+.wl-pages .hl-program .word-code-controls button.pp-run-button {
+  color: #166534;
+  background: #eefaf1;
+  padding-inline: 12px;
+}
+.hl-code-panel > .word-code-panel {
+  font:
+    13px/1.5 system-ui,
+    sans-serif;
+  border: 1px solid #758396;
+  background: white;
+}
+.hl-code-panel .native-code-test-call,
+.hl-code-panel .native-code-test-values {
+  padding-block: 6px;
+}
+.hl-code-panel .native-code-playground-result {
+  max-height: none;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.hl-code-panel textarea {
+  field-sizing: content;
+  overflow: hidden;
+  resize: none;
+}
+.hl-entry .hl-program .code-answer-input {
+  overflow-y: hidden;
+}
+
+.hl-response .word-inline-blanks table {
+  table-layout: fixed;
+  width: 100%;
+}
+.hl-response .word-inline-blanks :where(table:not(.word-choice-pairs)) tr > td:first-child {
+  width: 55%;
+}
+.hl-response
+  .word-inline-blanks
+  :where(table:not(.word-choice-pairs))
+  tr:has(> td:nth-child(3))
+  > td:first-child {
+  width: 39%;
+}
+/* In a three-way comparison, allow the relation names to fit on one line
+   alongside the property column at both narrow and desktop zoom. */
+.hl-response
+  .word-inline-blanks
+  table:not(.word-choice-pairs):has(.word-truth-options)
+  tr:first-child:has(> td:nth-child(4):last-child .katex)
+  > td:first-child {
+  width: 26%;
+}
+.hl-response
+  .word-inline-blanks
+  table:not(.word-choice-pairs):has(.word-truth-options)
+  tr:first-child:has(> td:nth-child(4):last-child .katex)
+  > td:nth-child(2) {
+  width: 30%;
+}
+.hl-response .word-inline-blanks tr:has(> td:nth-child(5)) > td:first-child {
+  width: auto;
+}
+:is(.hl-response, .wl-handout-practice)
+  .word-inline-blanks
+  table:has(td:nth-child(15)):has(.word-truth-options) {
+  table-layout: auto;
+}
+:is(.hl-response, .wl-handout-practice)
+  .word-inline-blanks
+  table:has(td:nth-child(15))
+  .word-truth-options
+  button.practice-answer-select {
+  width: 26px;
+}
+.hl-response
+  .word-inline-blanks
+  table:has(td:first-child .katex):not(.word-choice-pairs)
+  tr:has(> td:nth-child(3):last-child)
+  > td:first-child {
+  width: 52%;
+}
+:is(.hl-response, .wl-handout-practice) .word-inline-blanks table:has(td:nth-child(8)) {
+  table-layout: fixed;
+}
+:is(.hl-response, .wl-handout-practice) .word-inline-blanks tr:has(> td:nth-child(8)) td {
+  text-align: center;
+  padding: 3px 2px;
+}
+.wl-handout-practice .word-inline-blanks table:has(td:nth-child(8)) td .word-blank,
+.hl-response .word-inline-blanks td .word-blank {
+  min-width: 0 !important;
+  width: 100% !important;
+  margin-inline: 0;
+}
+
+.wl-pages .hl-response .problem-image-gallery {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 5px;
+}
+.wl-pages
+  .hl-response
+  .problem-image-gallery
+  :is(.problem-image-thumbnail-frame, .problem-image-thumbnail, .problem-image-thumbnail-img) {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  max-width: 100%;
+  max-height: 480px;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+  object-fit: contain;
+  background: white;
+}
+.wl-pages .hl-response .problem-image-gallery:has(figure:nth-of-type(2)) img {
+  max-height: 238px;
+}
+.wl-pages .hl-response .problem-image-gallery:has(figure:nth-of-type(3)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Short numeric choices can share a row below a long listing. */
+.hl-response [data-short-options] .native-problem-practice-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+}
+.hl-response [data-short-options] .native-problem-practice-choices .native-problem-choice {
+  padding-block: 3px;
+}
+
+/* A truth assignment has no label column. Give each variable the same
+   space as its controls instead of reserving 39% for the first variable. */
+:is(.hl-response, .wl-handout-practice)
+  .word-inline-blanks
+  table:not(.word-choice-pairs):has(tr:nth-child(2) > td:first-child .word-truth-options)
+  tr
+  > td {
+  width: auto;
+  text-align: center;
+  padding-inline: 3px;
+}
+.hl-response .word-inline-blanks table:not(.word-choice-pairs) tr:first-child td {
+  background: #e9ecf7;
+  font-weight: 600;
+}
+.hl-response
+  .word-inline-blanks
+  table:not(.word-choice-pairs):has(tr > td:nth-child(8):last-child)
+  tr
+  > td:first-child:has(.katex) {
+  width: 18%;
+}
+.wl-pages[data-speed-up-reading]
+  .wl-exercise
+  .wl-origin
+  table:has(tr > td:nth-child(8):last-child)
+  td {
+  text-align: center;
+  padding-inline: 4px;
 }

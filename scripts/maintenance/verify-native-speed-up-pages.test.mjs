@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { extensions } = createRequire(import.meta.url);
-const { speedUpPages, SpeedUpCover, SpeedUpRunning } = (() => {
+const { restoreSubtitleRuns, speedUpPages, SpeedUpCover, SpeedUpRunning } = (() => {
   const css = extensions['.css'];
   try {
     extensions['.css'] = () => {};
@@ -29,6 +29,43 @@ const run = (text) =>
   `<w:r><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="0870B9"/></w:rPr><w:t>${text}</w:t></w:r>`;
 const link = (id, kind, path) =>
   `<Relationship Id="${id}" Type="${rel}/${kind}" Target="${path}"/>`;
+
+test('a Word subtitle can end mid-paragraph before plain body text and equations', () => {
+  const body = '<w:rPr><w:b w:val="0"/><w:color w:val="000000"/><w:u w:val="none"/></w:rPr>';
+  const line = '<w:r><w:br/></w:r>';
+  const formula =
+    '<m:oMathPara><m:oMath><m:r><m:rPr/>' + body + '<m:t>T∨R→S</m:t></m:r></m:oMath></m:oMathPara>';
+  function restore(word, html) {
+    const paragraph = parse(
+      '<w:p ' + ns + ' xmlns:m="urn:math">' + word + '</w:p>',
+    ).documentElement;
+    const row = parse('<p>' + html + '</p>').documentElement;
+    restoreSubtitleRuns(paragraph, row);
+    return row;
+  }
+  const mixed = restore(
+    run('Example：') + line + '<w:r>' + body + '<w:t>在规定了优先级之后</w:t></w:r>',
+    '<span>Example：</span><span><br/></span><span>在规定了优先级之后</span>',
+  );
+  assert.ok(mixed.hasAttribute('data-subtitle-overrides'));
+  assert.ok(mixed.firstChild.hasAttribute('data-subtitle-label'));
+  assert.ok(!mixed.lastChild.hasAttribute('data-subtitle-label'));
+  const math = '<span><math>T∨R→S</math></span>';
+  const plain = restore(
+    '<w:r>' + body + '<w:t>化简为</w:t></w:r>' + line + formula,
+    '<span>化简为</span><span><br/></span>' + math,
+  );
+  assert.ok(plain.hasAttribute('data-subtitle-overrides'));
+  assert.doesNotMatch(plain.toString(), /data-subtitle-label/);
+  assert.ok(restore(formula, math).hasAttribute('data-subtitle-overrides'));
+  const title = restore(run('Example：') + line, '<span>Example：</span><span><br/></span>');
+  assert.ok(!title.hasAttribute('data-subtitle-overrides'));
+  assert.ok(
+    !restore(formula.replace('w:val="none"', 'w:val="single"'), math).hasAttribute(
+      'data-subtitle-overrides',
+    ),
+  );
+});
 
 function picture(cx, cy, align = 'top') {
   return `<w:drawing><wp:anchor><wp:positionV relativeFrom="page"><wp:align>${align}</wp:align></wp:positionV>

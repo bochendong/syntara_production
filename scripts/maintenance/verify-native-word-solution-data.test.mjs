@@ -23,6 +23,37 @@ const mixed = preview.find((p) => p.type === 'multipart');
 const fill = preview.find((p) => p.id === 'local-fill-inline');
 const table = preview.find((p) => p.type === 'table');
 
+test('matrix reasoning is shown below the completed answer when no separate analysis exists', () => {
+  const matrix = '| A | B |\n|---|---|\n| A | (2,2) |';
+  const item = {
+    type: 'short_answer',
+    grading: { referenceAnswer: matrix + '\n\nBoth choose A.' },
+    publicContent: { type: 'short_answer', stem: 'Complete the table.' },
+  };
+  const view = wordSolutionContent(item, 'en-US');
+  assert.equal(view.explanation, 'Both choose A.');
+  assert.equal(view.answer, matrix);
+  assert.equal(
+    wordSolutionContent(
+      { ...item, grading: { ...item.grading, analysis: 'Other explanation' } },
+      'en-US',
+    ).explanation,
+    'Other explanation',
+  );
+});
+
+test('long option keys get stable display letters without renaming stored options', () => {
+  const { optionLetter } = load('../../apps/native/src/components/problem-bank/ut/edition.ts');
+  const options = [{ id: 'ketal' }, { id: 'B' }, { id: 'constraint_2' }];
+  const problem = { publicContent: { options } };
+  assert.deepEqual(
+    options.map((o) => optionLetter(problem, o.id)),
+    ['A', 'B', 'C'],
+  );
+  assert.equal(options[0].id, 'ketal');
+  assert.equal(optionLetter({ publicContent: { options: [{ id: 'T' }, { id: 'F' }] } }, 'T'), 'T');
+});
+
 test('each sheet gets only its own reference even when grading is reordered or absent', () => {
   const parent = {
     ...mixed,
@@ -204,6 +235,34 @@ test('structured tables project accepted answers onto public answer columns', ()
     },
   });
   assert.deepEqual(result.cells, { 'r1:output': '4' });
+});
+
+test('a Python completion preserves the original docstring and omits analysis without changing grading', () => {
+  const original = preview.find((p) => p.id === 'local-code');
+  const grading = { ...original.grading, analysis: 'Teacher notes' };
+  const problem = { ...original, grading };
+  const completed = wordSolutionContent(problem, 'zh-CN');
+  assert.equal(completed.answer, '');
+  assert.equal(completed.explanation, '');
+  assert.match(
+    completed.code,
+    /"""Return the sum of positive numbers in numbers\."""\n    return sum/,
+  );
+  assert.doesNotMatch(completed.code, /pass|在这里完成函数/);
+  assert.equal(grading.analysis, 'Teacher notes');
+  const reference = 'def another(numbers):\n    return 0';
+  assert.equal(
+    wordSolutionContent({ ...problem, grading: { solutionCode: reference } }, 'en-US').code,
+    reference,
+  );
+  assert.deepEqual(
+    wordSolutionContent({ ...problem, grading: { analysis: 'Teacher notes' } }, 'zh-CN'),
+    {
+      answer: '',
+      code: '',
+      explanation: '',
+    },
+  );
 });
 
 test('template solutions need the complete published slot set and never include hidden tests', () => {

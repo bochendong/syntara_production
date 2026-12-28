@@ -6,6 +6,7 @@ import { cellEndpoints, clearCellRange } from '../word-table-selection';
 import { AnswerTableBlocks, answerRange, atAnswerStart, mutatingKey } from './answer-selection';
 import { AnswerTableContext } from './answer-table-session';
 import { ExamSection } from './ribbon-extension';
+import { isWrittenGrid } from '../problem-bank/written-grid';
 import type { EditorRefs, AnswerProps } from './types';
 
 // Keep the prompt protected during focus, select-all, paste and table edits.
@@ -162,7 +163,13 @@ export function useAnswerSelection({
       event.preventDefault();
       event.stopImmediatePropagation();
       if (active && event.type !== 'input')
-        setNotice(grid ? '请在作答单元格内编辑。' : '题面只读，请在下方作答。');
+        setNotice(
+          table && isWrittenGrid(table)
+            ? '请在作答格或表格下方的说明区编辑。'
+            : grid
+              ? '请在作答单元格内编辑。'
+              : '题面只读，请在下方作答。',
+        );
     };
     for (const type of [
       'keydown',
@@ -177,7 +184,7 @@ export function useAnswerSelection({
     ])
       root.addEventListener(type, protect, { capture: true, signal: abort.signal });
     return () => abort.abort();
-  }, [active, canvas, instance, promptParagraphs, setNotice]);
+  }, [active, canvas, instance, promptParagraphs, setNotice, table]);
   const answerEdited = useEffectEvent((doc: SuperDocInstance) => answer?.changed(doc));
   // Document changes include typing, IME commits and undo in the paginated editor.
   useEffect(() => {

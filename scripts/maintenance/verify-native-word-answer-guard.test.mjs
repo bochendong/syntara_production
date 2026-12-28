@@ -1,14 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createJiti } from 'jiti';
 import { currentTable } from '../../apps/native/src/components/word-table.ts';
 import { selectionLocked } from '../../apps/native/src/components/word-context.ts';
 import { applyWordStyle, paragraphStyles } from '../../apps/native/src/components/word-styles.ts';
-import {
-  AnswerTableBlocks,
-  answerRange,
-  atAnswerStart,
-  mutatingKey,
-} from '../../apps/native/src/components/word-editor/answer-selection.ts';
+const { AnswerTableBlocks, answerRange, atAnswerStart, mutatingKey } = createJiti(import.meta.url)(
+  '../../apps/native/src/components/word-editor/answer-selection.ts',
+);
 
 const point = (blockId, offset = 0) => ({ kind: 'text', blockId, offset });
 const select = (start, end = start) => ({ kind: 'selection', start, end });

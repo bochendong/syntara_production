@@ -20,6 +20,8 @@ import { CodeProblemStatement } from './code-problem-statement';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import { ProblemMemoryIllustration, ProblemMemoryModel } from './problem-memory-diagram';
 import { NativeTableAnswer } from './native-table-answer';
+import { CodeReferenceEditor } from './native-code-slots';
+import { wordSolutionContent } from './word-solution-data';
 import { tableReferenceValues } from '../../../../../lib/problem-bank/table-problem';
 import type { ProblemContentLanguage } from '../../lib/problem-language';
 
@@ -123,6 +125,23 @@ export function selectingChoiceText({
   return !!selection && !selection.isCollapsed && currentTarget.contains(selection.anchorNode);
 }
 
+// Some Canvas imports end in an empty editor slot. Leave the source IDs
+// intact for grading and keep the row visible for any saved selection.
+export function displayedOptions(problem: LocalProblem, selected: readonly string[] = []) {
+  const options = problemOptions(problem);
+  const last = options.at(-1);
+  const keys = problem.grading?.correctOptionIds;
+  if (
+    options.length > 2 &&
+    last?.label.trim() === 'No answer text provided.' &&
+    !selected.includes(last.id) &&
+    !(Array.isArray(keys) && keys.includes(last.id)) &&
+    problem.grading?.handoutChoice !== last.id
+  )
+    return options.slice(0, -1);
+  return options;
+}
+
 /** The same choice rows for answering and read-only management preview. */
 export function ProblemChoices({
   problem,
@@ -137,7 +156,7 @@ export function ProblemChoices({
 }) {
   return (
     <div className="native-problem-practice-choices" role="group" aria-label="选项">
-      {problemOptions(problem).map((option) => {
+      {displayedOptions(problem, selectedIds).map((option) => {
         const selected = selectedIds.includes(option.id);
         const className = `native-problem-choice${selected ? ' native-problem-choice-selected' : ''}`;
         const content = (
@@ -205,7 +224,10 @@ export function ProblemReferenceAnswer({
   notice?: string | null;
   locale?: ProblemContentLanguage;
 }) {
-  const solution = problemSolution(problem, locale);
+  const solution =
+    problem.type === 'code'
+      ? wordSolutionContent(problem, locale)
+      : problemSolution(problem, locale);
   const memoryReference = memoryModelReference(problem);
   const tableReference =
     problem.type === 'table' && Array.isArray(problem.grading.cells)
@@ -285,7 +307,13 @@ export function ProblemReferenceAnswer({
               <ProblemRichText content={solution.explanation} />
             </>
           ) : null}
-          {solution.code ? (
+          {solution.code && problem.type === 'code' ? (
+            <CodeReferenceEditor
+              content={problem.publicContent}
+              code={solution.code}
+              locale={locale}
+            />
+          ) : solution.code ? (
             <ProblemRichText
               className="mt-3"
               content={solution.code}

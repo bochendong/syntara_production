@@ -250,6 +250,68 @@ export function joinShortPages(groups: { height: number; pinned: boolean }[]) {
   return join;
 }
 
+type ReadingParagraph = {
+  style: string;
+  text: string;
+  bold?: boolean;
+  before: number;
+  after: number;
+  equation: boolean;
+  gap: boolean;
+  keep: boolean;
+};
+
+// Speed Up uses a 25.8 pt baseline. Older handouts use empty paragraphs
+// between blocks, newer ones specify Word paragraph spacing instead.
+export function readingParagraphs(rows: (ReadingParagraph | undefined)[]) {
+  const topic = (style: string) => /^(afb|affa|SyntaraLessonTitle|SyntaraTopic)$/.test(style);
+  const definition = (style: string) => /^(aff1|SyntaraDefinition)$/.test(style);
+  const list = (text: string) => /^(?:•|\d+[.)])\s/.test(text);
+  let started = false;
+  return rows.map((row, i) => {
+    if (!row) return;
+    const heading = topic(row.style);
+    const first = heading && !started;
+    if (heading) started = true;
+    if (!started) return; // Leave the cover and disclaimer alone.
+    const prev = rows[i - 1];
+    const next = rows[i + 1];
+    // Older Word copies mark a subheading with bold shading alone. Only
+    // the first line of a shaded block can introduce a new section.
+    const label =
+      definition(row.style) &&
+      !definition(prev?.style ?? '') &&
+      (row.keep || (row.bold && !row.equation && !row.text.includes('\n')));
+    const example = /^(?:例(?:题|如)?|示例|example)\s*\d*\s*[:：]$/i.test(row.text);
+    const role = row.gap
+      ? 'space'
+      : heading
+        ? 'topic'
+        : label
+          ? 'section'
+          : example
+            ? 'example'
+            : 'body';
+    const keep = heading || label || example || (!!next?.equation && !row.equation);
+    // Adjacent Word paragraphs share the larger gap. Do not add a second
+    // empty line before a formula, between list items or inside shading.
+    let before = 0;
+    if (!first && prev && !prev.gap && !row.gap) {
+      if (topic(prev.style)) before = 330;
+      else if (heading) before = bodyLine;
+      else if (label || example) before = 270;
+      else if (
+        !row.equation &&
+        !prev.equation &&
+        !(definition(row.style) && definition(prev.style)) &&
+        !(list(row.text) && list(prev.text))
+      )
+        before = Math.max(prev.after, row.before);
+    }
+    return { role, keep, first, inset: Math.min(bodyLine, before) / 15 };
+  });
+}
+
 // Pack complete units first, then move whole keep-with-next groups off an
 // overcrowded page when its continuation would be nearly empty.
 export function readerBreaks(
@@ -270,7 +332,7 @@ export function readerBreaks(
   // page at every row of an oversized chain would strand one row per page.
   const together = units.map((unit) => unit.height);
   for (let i = units.length - 2; i >= 0; i--) {
-    if (keep[i] && !units[i + 1].page && together[i] + together[i + 1] <= capacity)
+    if (keep[i] && !units[i + 1].page && together[i] + together[i + 1] - units[i].lift <= capacity)
       together[i] += together[i + 1];
   }
   for (let i = 0; i < units.length; i++) {
@@ -300,4 +362,123 @@ export function readerBreaks(
     i--;
   }
   return new Set(pages.map((p) => p.start));
+}
+
+type PracticeUnit = Parameters<typeof readerBreaks>[0][number] & {
+  panel?: 'written' | 'program' | 'control' | 'review';
+  prose?: string;
+  // Minimum space for the start of an editable response beside its stem.
+  // The full measured height still determines how many sheets it uses.
+  reserve?: number;
+};
+
+// Prefer a break between topics. If one is taller than a sheet, keep each
+// definition or worked example intact where it fits. Never join across a
+// question, a manual page break or the cover.
+function keepReadingGroups(units: PracticeUnit[], capacity: number) {
+  for (const wholeTopic of [true, false]) {
+    for (let start = 0; start < units.length; ) {
+      const first = units[start];
+      if (!first.prose || first.prose === 'body' || first.prose === 'space') {
+        start++;
+        continue;
+      }
+      let end = start + 1;
+      let height = first.height - first.lift;
+      let content = false;
+      while (end < units.length) {
+        const { page, prose } = units[end];
+        if (page || !prose || (content && prose === 'topic')) break;
+        // A chapter heading immediately followed by a topic or subheading
+        // is one introduction, even if Word left a spacer between them.
+        if (!wholeTopic && content && (prose === 'section' || prose === 'example')) break;
+        if (prose === 'body') content = true;
+        height += units[end++].height;
+      }
+      // If the heading introduces only a question, count it in the fit
+      // check. Otherwise a near-page-size stem can leave the title alone.
+      const question = units[end];
+      if (wholeTopic && !content && question?.choice && !question.page) {
+        for (let i = start; i < end; i++) units[i].choice = question.choice;
+      }
+      // A label or spacer introducing an exercise belongs to that exercise.
+      // Linking it backwards too would chain the topic to the answer panel.
+      let stop = end;
+      while (stop > start && units[stop - 1].keep) height -= units[--stop].height;
+      if (height <= capacity) for (let i = start; i < stop - 1; i++) units[i].keep = true;
+      start = end;
+    }
+  }
+}
+
+// Let a short definition introduce its own example. The next topic or
+// exercise starts a new sheet, even when two short exercises would fit.
+// Use natural heights so opening a solution never compounds old padding.
+export function practicePages(units: PracticeUnit[], capacity: number, step = capacity) {
+  let last = units.length - 1;
+  while (last > 0 && units[last].prose === 'space') last--;
+  const pages = units.map((unit, i) => {
+    const previous = units[i - 1];
+    if (!previous?.panel || (unit.panel && previous.choice === unit.choice)) return { ...unit };
+    // A short closing remark belongs below the last exercise. A code
+    // example may also end in one line of commentary before the next task.
+    const following = units[i + (units[i + 1]?.prose === 'space' ? 2 : 1)];
+    const codeNote =
+      previous.panel === 'program' &&
+      unit.prose === 'body' &&
+      following?.choice &&
+      !following.panel;
+    if ((i >= last || codeNote) && !unit.choice && unit.height < capacity / 6) return { ...unit };
+    return { ...unit, page: true };
+  });
+  keepReadingGroups(pages, capacity);
+  // Keep one native input (and one selection and undo stack). Break before
+  // the question based on its opening lines, not on a growing draft.
+  const fit = pages.map((unit) => {
+    // A long starter is still a single editor. Keep its heading and opening
+    // together and let the rest of the locked code continue with the draft.
+    const opening =
+      unit.panel === 'program' && unit.reserve ? Math.min(unit.reserve, 290) : unit.reserve;
+    return opening && unit.height > opening ? { ...unit, height: opening } : unit;
+  });
+  const breaks = readerBreaks(fit, capacity);
+  // A separate test/analysis panel can move intact to the following page.
+  // Do not let its height force the editor away from its question.
+  let used = 0;
+  // As in Word's continuous view, the intervening header, footer and
+  // page gap are hidden only while the same answer crosses a page edge.
+  // Allow for fractional CSS zoom on a full sheet (including the cover).
+  const extensions = (height: number) =>
+    height > capacity + 0.5 ? Math.ceil((height - capacity) / step) : 0;
+  const starts = new Set<number>();
+  for (const [i, unit] of pages.entries()) {
+    if (
+      breaks.has(i) ||
+      (unit.panel === 'review' && extensions(used + unit.height) > extensions(used))
+    ) {
+      starts.add(i);
+      used = -unit.lift;
+    }
+    used += unit.height;
+  }
+  const heights = pages.map(({ height }) => height);
+  const boundaries = [...starts, units.length];
+  const continuations: number[] = [];
+  for (let page = 1; page < boundaries.length; page++) {
+    const start = boundaries[page - 1];
+    let room = capacity + pages[start].lift;
+    let editor = -1;
+    for (let i = start; i < boundaries[page]; i++) {
+      const unit = pages[i];
+      room -= unit.height;
+      if (unit.panel === 'written' || unit.panel === 'program') editor = i;
+    }
+    const extra = extensions(capacity - room);
+    continuations.push(extra);
+    room += extra * step;
+    // Both editors fill the remaining space after any open panels. Leave
+    // one pixel for fractional zoom so the frame stays above the footer.
+    if (editor !== -1) heights[editor] += Math.max(0, Math.floor(room) - 1);
+  }
+  return { starts, heights, continuations };
 }

@@ -223,7 +223,8 @@ function BracketMatchLayer({
 }
 
 export function CodeAnswerEditor({
-  value,
+  value: draft,
+  previewCode,
   onChange,
   disabled,
   placeholder,
@@ -236,6 +237,8 @@ export function CodeAnswerEditor({
   language,
 }: {
   value: string;
+  /** Show a selectable, read-only completion without changing the student's document. */
+  previewCode?: string;
   onChange: (value: string, caretAfterEdit?: number) => void | boolean;
   disabled?: boolean;
   placeholder?: string;
@@ -248,6 +251,8 @@ export function CodeAnswerEditor({
   /** publicContent.language; Racket gets paren-aware newlines and two-space tabs */
   language?: string;
 }) {
+  const value = previewCode ?? draft;
+  const readOnly = previewCode !== undefined;
   const racket = isRacketLanguage(language);
   const indentUnit = racket ? '  ' : INDENT;
   const lineGutterRef = useRef<HTMLDivElement>(null);
@@ -256,14 +261,14 @@ export function CodeAnswerEditor({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const input = inputRef.current;
-    if (!input) return;
+    if (!input || readOnly) return;
     if (editableRanges) codeAnswerRanges.set(input, editableRanges);
     const unbind = bindCodeBackspace(input, indentUnit.length, editableRanges);
     return () => {
       unbind?.();
       codeAnswerRanges.delete(input);
     };
-  }, [editableRanges, indentUnit]);
+  }, [editableRanges, indentUnit, readOnly]);
   const pendingSelection = useRef<{ start: number; end: number } | null>(null);
   const lineNumbers = lineNumbersFor(value);
   const selectionRef = useRef({ start: 0, end: 0 });
@@ -341,7 +346,7 @@ export function CodeAnswerEditor({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (disabled || event.nativeEvent.isComposing) return;
+    if (disabled || readOnly || event.nativeEvent.isComposing) return;
     if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
       event.stopPropagation();
@@ -468,31 +473,33 @@ export function CodeAnswerEditor({
                 : highlightCode(value, language)}
               {value.endsWith('\n') ? ' ' : null}
             </code>
-            {emptyRegionHints.map(({ offset, text }) => {
-              const prefix = value.slice(0, offset);
-              const lines = prefix.split('\n');
-              const column = [...lines[lines.length - 1]].reduce(
-                (width, char) => (char === '\t' ? width + 4 - (width % 4) : width + 1),
-                0,
-              );
-              return (
-                <span
-                  key={offset}
-                  className="code-answer-empty-hint"
-                  data-row={lines.length - 1}
-                  style={{
-                    top: 12 + (lines.length - 1) * 24,
-                    left: `calc(var(--code-text-start, 16px) + ${column}ch)`,
-                  }}
-                >
-                  {text}
-                </span>
-              );
-            })}
+            {!readOnly &&
+              emptyRegionHints.map(({ offset, text }) => {
+                const prefix = value.slice(0, offset);
+                const lines = prefix.split('\n');
+                const column = [...lines[lines.length - 1]].reduce(
+                  (width, char) => (char === '\t' ? width + 4 - (width % 4) : width + 1),
+                  0,
+                );
+                return (
+                  <span
+                    key={offset}
+                    className="code-answer-empty-hint"
+                    data-row={lines.length - 1}
+                    style={{
+                      top: 12 + (lines.length - 1) * 24,
+                      left: `calc(var(--code-text-start, 16px) + ${column}ch)`,
+                    }}
+                  >
+                    {text}
+                  </span>
+                );
+              })}
           </pre>
           <textarea
             ref={inputRef}
             aria-label={locale === 'zh-CN' ? '代码编辑器' : 'Code editor'}
+            readOnly={readOnly}
             value={value}
             onSelect={(event) => {
               if (racket) trackCaret(event.currentTarget);
@@ -502,6 +509,7 @@ export function CodeAnswerEditor({
               };
             }}
             onChange={(event) => {
+              if (readOnly) return;
               const target = event.currentTarget;
               const caret =
                 target.selectionStart === target.selectionEnd ? target.selectionEnd : undefined;

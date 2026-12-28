@@ -7,6 +7,7 @@ import { formatEquationRuns, toLatex } from '../word-equation-edit';
 import { equation } from '../word-insert';
 import { appendWordCode } from './word-prompt-code';
 import { examplePaper } from '../word-code-example';
+import { isWrittenGrid } from '../problem-bank/written-grid';
 
 export type WordAnswerTable = {
   content: NotebookProblemPublicTable;
@@ -57,7 +58,9 @@ export function insertAnswerTable(
   restoring: boolean,
 ) {
   const saved = restoring ? answerTableCells(body, content) : undefined;
+  const written = isWrittenGrid(content);
   for (const child of Array.from(body.children)) {
+    if (written && child.localName === 'p') continue;
     if (child.localName !== 'sdt' && child.localName !== 'sectPr') child.remove();
   }
   const table = w('tbl');
@@ -73,12 +76,18 @@ export function insertAnswerTable(
   const grid = w('tblGrid');
   const numberWidth = Math.min(640, Math.round(width * 0.11));
   const count = content.columns.length;
-  const cellWidth = Math.floor((width - numberWidth) / count);
-  const widths = [numberWidth, ...content.columns.map(() => cellWidth)];
-  widths[count] += width - numberWidth - cellWidth * count;
+  // Long substrate names need a wider fixed column than the reaction labels.
+  const available = width - numberWidth;
+  const labelWidth =
+    written && count >= 4 && content.rows.some((row) => row.cells.c0?.length > 14)
+      ? Math.floor(available * 0.32)
+      : Math.floor(available / count);
+  const cellWidth = Math.floor((available - labelWidth) / Math.max(count - 1, 1));
+  const widths = [numberWidth, ...content.columns.map((_, i) => (i ? cellWidth : labelWidth))];
+  widths[count] += available - labelWidth - cellWidth * (count - 1);
   for (const size of widths) grid.append(w('gridCol', { w: String(size) }));
   table.append(props, grid);
-  body.insertBefore(table, children(body, 'sectPr')[0]);
+  body.insertBefore(table, children(body, 'p')[0] ?? children(body, 'sectPr')[0]);
 
   for (let i = 0; i <= content.rows.length; i++) {
     const row = content.rows[i - 1];
@@ -152,12 +161,18 @@ export function insertAnswerTable(
         pr.append(style);
         p.append(pr);
         if (!line) continue;
-        const xml = key && isTableEquation(line) && equation(line)?.omml;
+        const heading = written && !key && /^\$([^$]+)\$$/.exec(line);
+        const xml = heading
+          ? equation(heading[1], 'prompt')?.omml
+          : key && isTableEquation(line) && equation(line)?.omml;
         if (xml) {
           const math = new DOMParser().parseFromString(xml, 'application/xml').documentElement;
           // Python XOR and literal output can resemble a formula. A text-only
           // draft must not change value when it is opened and saved unchanged.
-          if (math.localName === 'oMath' && tableEquationValue(toLatex(math)) === line) {
+          if (
+            math.localName === 'oMath' &&
+            (heading || tableEquationValue(toLatex(math)) === line)
+          ) {
             formatEquationRuns(math, { size: sizePt });
             p.append(doc.importNode(math, true));
             continue;

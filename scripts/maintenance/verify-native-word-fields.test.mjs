@@ -51,6 +51,76 @@ test('numbered fill-in lines keep the first label with its blank, outside the pr
   assert.equal(sentence.inline.question, 'Take 3.5.');
 });
 
+test('a repaired data example stays above the complete R expression with both fields', () => {
+  const content = {
+    type: 'fill_blank',
+    taskKind: 'code_reading',
+    blanks: ['file', 'skip'].map((id) => ({ id, answerKind: 'code_token' })),
+    stemTemplate: [
+      'Read the data below.',
+      'text\nHeader\n1 2 3',
+      'Complete the call. Do not add spaces.',
+      'r\ntraffic <- read_{{file}} $"count.tsv", {{skip}}$',
+    ].join('\n\n'),
+  };
+  const fields = wordFieldsFor(content);
+  assert.equal(
+    fields.inline.question,
+    'Read the data below.\n\n~~~text\nHeader\n1 2 3\n~~~\n\nComplete the call. Do not add spaces.',
+  );
+  assert.equal(
+    fields.inline.template,
+    '~~~r\ntraffic <- read_{{file}}("count.tsv", {{skip}})\n~~~',
+  );
+  const values = { file: 'tsv', skip: 'skip=1' };
+  assert.deepEqual(fields.fromCells(fields.toCells(values)), values);
+});
+
+test('reference examples stay locked while the code block containing the first slot stays whole', () => {
+  const intro = [
+    'Read $x^{{2}}$ and `a | b`.',
+    '```r',
+    'df |> summary()',
+    '```',
+    'Then fill the call.',
+  ];
+  const response = [
+    '~~~~r',
+    'df |>',
+    '  filter(x > 1) |>',
+    '  {{step}}()',
+    '~~~~',
+    'Use one function.',
+  ];
+  const content = {
+    type: 'fill_blank',
+    blanks: [{ id: 'step' }],
+    stemTemplate: [...intro, ...response].join('\r\n'),
+  };
+  const { inline } = wordFieldsFor(content);
+  assert.equal(inline.question, intro.join('\r\n'));
+  assert.equal(inline.template, response.join('\r\n'));
+  assert.equal(
+    wordFieldsFor({ ...content, stemTemplate: response.join('\n') }).inline.question,
+    '',
+  );
+});
+
+test('a reference table stays locked, including formulas, and a table with blanks keeps its header', () => {
+  const question = 'Find $|x|$.\n| Input | Cost |\n| --- | ---: |\n| $x$ | $1.50$ |';
+  const content = { type: 'fill_blank', blanks: [{ id: 'cost' }] };
+  for (const template of [
+    '| Result | Value |\n|---|---|\n| Base | 1 |\n| Total | {{cost}} |',
+    '{{cost}} | Units\n--- | ---\n1 | two',
+    '1. Cost: {{cost}}',
+    '$$\n|x| + 1 =\n{{cost}}\n$$',
+  ]) {
+    const { inline } = wordFieldsFor({ ...content, stemTemplate: question + '\n\n' + template });
+    assert.equal(inline.question, question);
+    assert.equal(inline.template, template);
+  }
+});
+
 test('figure blanks retain the source asset and existing numbering, with sparse draft support', () => {
   const content = fixture('fill-figure');
   const fields = wordFieldsFor(content);

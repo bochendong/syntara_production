@@ -981,8 +981,13 @@ const PYTHON_CHOICE_PROMPT = /\bpython\b|(?:`{3}|~{3})py\b|^>>> /im;
 // Older choice labels can contain unmarked source or repr() output alongside ordinary prose.
 function isPythonChoice(label: string, prompt: string, wordChoice: boolean) {
   if (/^(?:`|~~~|#{1,6}\s|[-+*]\s)|^\[[^\n]*\]\(|^\$/.test(label)) return false;
+  const quotedPattern =
+    wordChoice &&
+    /\b(?:regex|regular expressions?)\b|正则表达式/i.test(prompt) &&
+    /^r?(['"])[^\n]*\1$/i.test(label);
   // A quoted collection or a Python statement can also identify itself in a short prompt.
   if (
+    !quotedPattern &&
     !PYTHON_CHOICE_PROMPT.test(prompt) &&
     !(wordChoice && /^[a-zA-Z_]\w*\s*=\s*(?:['"]|\[|\{)/.test(label)) &&
     !/^(?:[\[({]\s*['"]|def\s+\w+\(|for\s+\w+\s+in\s|print\()/.test(label)

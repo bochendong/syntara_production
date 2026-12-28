@@ -41,17 +41,19 @@ export function paperTabAt(
   if (!page) return;
   if (responseOnly) return '试题';
   if (!locked.size) return;
-  // A hit in the blank area below a table snaps to its last paragraph.
-  // Require a real answer cell, including its padding, before opening Home.
-  if (locked instanceof AnswerTableBlocks) {
+  // Empty paper can snap to the last cell. Only use that hit inside the
+  // cell bounds. A written matrix may have a separate body below the grid.
+  const grid = locked instanceof AnswerTableBlocks ? locked : undefined;
+  if (grid) {
     const cell = Array.from(page.querySelectorAll('.ts-tchrome-cell')).find(contains);
-    if (!cell) return '试题';
-    const id = cell.querySelector<HTMLElement>('.ts-para[data-block-id]')?.dataset.blockId;
-    if (id) return locked.coordinate(id) ? '开始' : '试题';
-    const hit = instance.ui.contextMenu.contextAt({ x, y });
-    return selectionLocked(hit.position?.target, locked) ? '试题' : '开始';
+    if (cell) {
+      const id = cell.querySelector<HTMLElement>('.ts-para[data-block-id]')?.dataset.blockId;
+      if (id) return grid.coordinate(id) ? '开始' : '试题';
+      const hit = instance.ui.contextMenu.contextAt({ x, y });
+      return selectionLocked(hit.position?.target, locked) ? '试题' : '开始';
+    }
   }
-  const box = page.querySelector('.word-answer-box');
+  const box = !grid && page.querySelector('.word-answer-box');
   if (box) {
     if (!contains(box)) return '试题';
     const label = Array.from(
@@ -63,7 +65,7 @@ export function paperTabAt(
   // The writable body extends from the first answer paragraph on this
   // page to the bottom margin, including the unused paper below the caret.
   const first = Array.from(page.querySelectorAll<HTMLElement>('.ts-para[data-block-id]')).find(
-    (p) => !locked.has(p.dataset.blockId!),
+    (p) => !locked.has(p.dataset.blockId!) && !grid?.coordinate(p.dataset.blockId!),
   );
   if (!first) return '试题';
   const bounds = page.getBoundingClientRect();

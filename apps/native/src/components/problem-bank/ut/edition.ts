@@ -136,8 +136,13 @@ export function formatEdition(problem: LocalProblem): LocalProblem {
 }
 
 export function optionLetter(problem: LocalProblem, id: string) {
-  if (problem.id?.startsWith('word-handout:')) {
-    const { options } = problem.publicContent;
+  const { options } = problem.publicContent;
+  // Internal keys (e.g. chemical names) can be much longer than the badge.
+  // Renumber the whole set consistently even in history and solution views.
+  if (
+    problem.id?.startsWith('word-handout:') ||
+    (Array.isArray(options) && options.some((o) => typeof o?.id === 'string' && o.id.length > 2))
+  ) {
     const index = Array.isArray(options) ? options.findIndex((option) => option?.id === id) : -1;
     return index < 0 ? '—' : String.fromCharCode(65 + index);
   }

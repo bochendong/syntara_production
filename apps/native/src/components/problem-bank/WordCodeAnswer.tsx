@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Code2, ListChecks, Loader2, Play, Square, Terminal } from 'lucide-react';
 import { isRacketLanguage } from '../../../../../lib/problem-bank/racket-editor';
 import { codeLanguageLabel } from './code-answer-editor';
@@ -71,11 +72,13 @@ export function WordCodeAnswer({
   editor,
   tests,
   debug,
+  panelHost,
   ...actions
 }: WordCodeActions & {
   editor: ReactNode;
   tests: ReactNode;
   debug: ReactNode;
+  panelHost?: HTMLElement;
 }) {
   const debugId = useId();
   const testsId = useId();
@@ -84,12 +87,28 @@ export function WordCodeAnswer({
   useLayoutEffect(() => {
     if (panel === 'code') return;
     const frame = requestAnimationFrame(() => {
+      if (panelHost) {
+        panelHost.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        return;
+      }
       root.current
         ?.querySelector('.word-code-controls')
         ?.scrollIntoView({ block: 'start', inline: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [panel]);
+  }, [panel, panelHost]);
+  // Keep custom test inputs and results mounted while editing. Handouts
+  // can paginate these panels independently of the editor and action bar.
+  const panels = (
+    <>
+      <div id={debugId} className="word-code-panel" hidden={panel !== 'debug'}>
+        {debug}
+      </div>
+      <div id={testsId} className="word-code-panel" hidden={panel !== 'tests'}>
+        {tests}
+      </div>
+    </>
+  );
   return (
     <div ref={root} className="word-code-answer" contentEditable={false}>
       <div className="word-code-editor">{editor}</div>
@@ -97,13 +116,7 @@ export function WordCodeAnswer({
         <span>{codeLanguageLabel(language)}</span>
         <WordCodeTools {...actions} inline={{ debug: debugId, tests: testsId }} />
       </div>
-      {/* Keep custom test inputs and results mounted while editing. */}
-      <div id={debugId} className="word-code-panel" hidden={panel !== 'debug'}>
-        {debug}
-      </div>
-      <div id={testsId} className="word-code-panel" hidden={panel !== 'tests'}>
-        {tests}
-      </div>
+      {panelHost ? createPortal(panels, panelHost) : panels}
     </div>
   );
 }

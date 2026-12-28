@@ -12,8 +12,9 @@ import type { ProblemContentLanguage } from '../../lib/problem-language';
 import type { WordAnswerTable } from '../chat-rich/word-table-answer';
 import { useWordReviewGrid } from '../word-editor/WordResponseLayer';
 import { NativeTableAnswer } from './native-table-answer';
+import { CodeReferenceEditor } from './native-code-slots';
 import { ProblemMemoryModel } from './problem-memory-diagram';
-import { asCodeContent, memoryModelReference } from './problem-presentation';
+import { asCodeContent, displayedOptions, memoryModelReference } from './problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import { isTableEquation } from './table-equation';
 import { optionLetter } from './ut/edition';
@@ -45,7 +46,7 @@ function ChoiceSolution({
       role="list"
       aria-label={zh ? '选项' : 'Options'}
     >
-      {problemOptions(problem).map(({ id, label }) => {
+      {displayedOptions(problem, selectedIds).map(({ id, label }) => {
         const right = correct.includes(id);
         const printed = id === problem.grading.handoutChoice;
         const selected = selectedIds.includes(id);
@@ -198,6 +199,7 @@ function explanationBlock({
 // share the lower box, including when the only explanation is an image.
 export function wordSolutionPanels(props: Props) {
   const { problem, locale, overview, overviewContent } = props;
+  const handout = problem.id?.startsWith('word-handout:');
   const zh = locale === 'zh-CN';
   const ids = problem.grading.correctOptionIds;
   const correct =
@@ -207,13 +209,12 @@ export function wordSolutionPanels(props: Props) {
           .map(({ id }) => id)
       : [];
   const { answer, code, explanation: analysis } = wordSolutionContent(problem, locale);
+  const solution = <WordSolution {...props} correct={correct} answer={answer} code={code} />;
+  if (problem.type === 'code') return { solution, explanation: null };
   const part = explanationBlock({
     title: zh ? '解析' : 'Explanation',
     text: analysis,
-    content:
-      problem.id?.startsWith('word-handout:') && problem.type !== 'choice'
-        ? undefined
-        : problem.publicContent,
+    content: handout && problem.type !== 'choice' ? undefined : problem.publicContent,
   });
   const overall = explanationBlock({
     title: zh ? '全题解析' : 'Overall explanation',
@@ -221,14 +222,14 @@ export function wordSolutionPanels(props: Props) {
     content: overviewContent,
   });
   return {
-    solution: <WordSolution {...props} correct={correct} answer={answer} code={code} />,
+    solution,
     explanation:
       part || overall ? (
         <>
           {part}
           {overall}
         </>
-      ) : (
+      ) : handout ? null : (
         explanationBlock({
           title: zh ? '解析' : 'Explanation',
           text: zh ? '暂无解析。' : 'No explanation available.',
@@ -250,7 +251,7 @@ export function WordSolution({
   const title = zh ? '参考答案' : 'Reference answer';
   const choice = problem.type === 'choice';
   const handoutImages =
-    !choice && problem.id?.startsWith('word-handout:')
+    !choice && problem.type !== 'code' && problem.id?.startsWith('word-handout:')
       ? questionImages(problem.publicContent)?.filter((image) => image.role === 'explanation')
       : undefined;
   const memory = memoryModelReference(problem);
@@ -261,7 +262,12 @@ export function WordSolution({
     memory ||
     problem.grading.handoutChoice ||
     handoutImages?.length ||
-    (choice && problem.id?.startsWith('word-handout:') && problem.grading.analysis) ||
+    (choice &&
+      problem.id?.startsWith('word-handout:') &&
+      (problem.grading.analysis ||
+        questionImages(problem.publicContent)?.some(
+          (image) => image.role === 'explanation' && image.src,
+        ))) ||
     correct.length ||
     (table && Object.keys(table.cells).length) ||
     (control && Object.keys(control.cells).length)
@@ -273,7 +279,9 @@ export function WordSolution({
       data-multiple={problem.publicContent.selectionMode === 'multiple' || undefined}
       aria-label={title}
     >
-      {table ? (
+      {problem.type === 'code' && code ? (
+        <CodeReferenceEditor content={problem.publicContent} code={code} locale={locale} />
+      ) : table ? (
         <GridSolution table={table} />
       ) : control ? (
         <ControlSolution table={control} locale={locale} />

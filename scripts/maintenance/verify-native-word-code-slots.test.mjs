@@ -50,6 +50,31 @@ test('Word slots keep hints beside the code without changing indentation or punc
   assert.deepEqual(texts('native-slot-numbers'), ['1', '2', '3', '4', '5', '6']);
 });
 
+test('a completed block replaces only the displayed text, keeping the draft out of the preview', () => {
+  const template = codeSlotTemplateFor({
+    template: 'def f(x):\n    {{body}}',
+    slots: [{ id: 'body', kind: 'block' }],
+  });
+  const value = 'def f(x):\n    return 42';
+  const renderBlock = (previewCode) =>
+    renderToStaticMarkup(
+      createElement(NativeCodeSlots, {
+        template,
+        value,
+        previewCode,
+        locale: 'zh-CN',
+        onChange() {},
+      }),
+    );
+  const html = renderBlock('def f(x):\n    return x * 2');
+  assert.equal(html.match(/<textarea/g)?.length, 1);
+  assert.match(html, /<textarea[^>]+readonly/i);
+  assert.match(html, /return x \* 2/);
+  assert.doesNotMatch(html, /42|code-answer-empty-hint/);
+  assert.match(renderBlock(), /return 42/);
+  assert.doesNotMatch(renderBlock(), /readonly/i);
+});
+
 test('multiline docstrings stay highlighted across numbered rows', () => {
   const { texts } = render({
     template: 'def f():\n    """Example:\n    return 42\n    """\n    return {{expr}}',

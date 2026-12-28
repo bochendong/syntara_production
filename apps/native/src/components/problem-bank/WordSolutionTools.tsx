@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { ArrowLeft, BookOpenText, FileCheck2 } from 'lucide-react';
 import { visibleExamPart } from './use-exam-word';
 
 type Props = {
   sheet: RefObject<HTMLElement | null>;
   exit: () => void;
+  code?: boolean;
+  parts?: ReadonlyArray<{ label: string; type: string }>;
 };
 
 // The active editor can be several pages away from the part the learner
@@ -27,13 +29,28 @@ export function jumpToWordSolution(sheet: HTMLElement | null, section: 'answer' 
   anchor.scrollIntoView({ block: 'start', inline: 'nearest' });
 }
 
-export function WordSolutionTools({ sheet, exit }: Props) {
+export function WordSolutionTools({ sheet, exit, code, parts }: Props) {
   const back = useRef<HTMLButtonElement>(null);
+  const [visible, setVisible] = useState<string>();
+  useLayoutEffect(() => {
+    if (!parts?.some((part) => part.type === 'code')) return;
+    const root = sheet.current;
+    const flow = root?.querySelector('.exam-word-flow');
+    const update = () => setVisible(visibleExamPart(root));
+    update();
+    flow?.addEventListener('scroll', update, { passive: true });
+    return () => flow?.removeEventListener('scroll', update);
+  }, [parts, sheet]);
+  const showExplanation = !code && parts?.find((part) => part.label === visible)?.type !== 'code';
   useLayoutEffect(() => {
     back.current?.focus({ preventScroll: true });
   }, []);
   return (
-    <div className="wa-picker wa-reference" role="group" aria-label="答案与解析">
+    <div
+      className="wa-picker wa-reference"
+      role="group"
+      aria-label={showExplanation ? '答案与解析' : '答案'}
+    >
       <button
         type="button"
         ref={back}
@@ -53,14 +70,16 @@ export function WordSolutionTools({ sheet, exit }: Props) {
           <FileCheck2 size={22} />
           参考答案
         </button>
-        <button
-          type="button"
-          title="定位本问的解析"
-          onClick={() => jumpToWordSolution(sheet.current, 'explanation')}
-        >
-          <BookOpenText size={22} />
-          解析
-        </button>
+        {showExplanation && (
+          <button
+            type="button"
+            title="定位本问的解析"
+            onClick={() => jumpToWordSolution(sheet.current, 'explanation')}
+          >
+            <BookOpenText size={22} />
+            解析
+          </button>
+        )}
       </div>
     </div>
   );

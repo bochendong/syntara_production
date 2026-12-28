@@ -5,7 +5,7 @@ import { wordExampleLines } from '../word-code-example';
 import { BlankEquationContext, type BlankField } from '../word-editor/blank-equation';
 import { wordKeyLabel, wordShortcut } from '../word-shortcuts';
 import { isTableEquation } from './table-equation';
-import type { WordFields } from './word-fields';
+import { statementReasonKey, type WordFields } from './word-fields';
 import './word-inline-blanks.css';
 
 type Props = {
@@ -13,6 +13,7 @@ type Props = {
   values?: Record<string, string>;
   marks?: Record<string, boolean | undefined>;
   locale: 'zh-CN' | 'en-US';
+  multiline?: boolean;
   onChange?: (id: string, value: string) => void;
 };
 
@@ -21,6 +22,7 @@ function BlankAnswer({
   value,
   width,
   marker,
+  multiline,
   canUseMath,
   mark,
   write,
@@ -29,6 +31,7 @@ function BlankAnswer({
   value: string;
   width?: string;
   marker?: string;
+  multiline: boolean;
   canUseMath: boolean;
   mark?: boolean;
   write?: (value: string) => void;
@@ -84,12 +87,14 @@ function BlankAnswer({
         dangerouslySetInnerHTML={{ __html: renderMathToHtml(value) }}
       />
     );
+  const Input = multiline ? 'textarea' : 'input';
   return (
-    <input
+    <Input
       ref={connect}
       aria-label={label}
       className="word-blank"
-      style={{ width }}
+      rows={multiline ? 1 : undefined}
+      style={multiline ? { minWidth: 'min(' + width + ', 100% - 6px)' } : { width }}
       placeholder={marker}
       value={value}
       autoComplete="off"
@@ -101,14 +106,23 @@ function BlankAnswer({
       }}
       onBlur={() => setTyping(false)}
       onKeyDown={shortcut}
-      onChange={(event) => write(event.currentTarget.value)}
+      onChange={(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+        write(event.currentTarget.value)
+      }
     />
   );
 }
 
 // Only declared IDs denote blanks. Other braces can belong to a program
 // or a formula. Repeated occurrences read and edit the same answer.
-export function WordInlineBlanks({ content, values = {}, locale, marks, onChange }: Props) {
+export function WordInlineBlanks({
+  content,
+  values = {},
+  locale,
+  marks,
+  multiline = false,
+  onChange,
+}: Props) {
   const { template, blanks, figure, figures } = content;
   const [failedImages, setFailedImages] = useState(() => new Set<string>());
   const used = new Set<string>();
@@ -121,6 +135,42 @@ export function WordInlineBlanks({ content, values = {}, locale, marks, onChange
       return [{ kind: 'prose' as const, value: template }];
     }
   }, [template]);
+  // Row decisions and choices embedded in a table share draft IDs, keyboard
+  // behavior, marking and answer replay with the corresponding written fields.
+  function choices(id: string, options: string[], label?: string) {
+    const raw =
+      Object.hasOwn(values, id) && typeof values[id] === 'string' ? values[id].trim() : '';
+    const truth = options[0] === 'True' || options[0] === 'T';
+    const current =
+      truth && /^(true|t|真)$/i.test(raw)
+        ? options[0]
+        : truth && /^(false|f|假)$/i.test(raw)
+          ? options[1]
+          : options.find((s) => s.toLowerCase() === raw.toLowerCase());
+    const either = raw === 'T 或 F' && truth && !onChange;
+    const mark = marks && Object.hasOwn(marks, id) ? marks[id] : undefined;
+    return (
+      <span className="word-truth-options" role={label ? 'group' : undefined} aria-label={label}>
+        {raw && !current && !either && <span>{raw}</span>}
+        {options.map((option) => {
+          const selected = current === option || either;
+          return (
+            <button
+              key={option}
+              type="button"
+              className="practice-answer-select"
+              aria-pressed={selected}
+              disabled={!onChange}
+              data-mark={selected && !onChange ? (mark ?? (marks ? undefined : true)) : undefined}
+              onClick={() => onChange?.(id, selected ? '' : option)}
+            >
+              {option === 'Not Well-Formed' ? <abbr title={option}>NWF</abbr> : option}
+            </button>
+          );
+        })}
+      </span>
+    );
+  }
   function field(index: number, placed = false, program = false) {
     const { id, placeholder, answerKind } = blanks[index];
     used.add(id);
@@ -130,6 +180,8 @@ export function WordInlineBlanks({ content, values = {}, locale, marks, onChange
     const label = [zh ? `第 ${index + 1} 空` : `Blank ${index + 1}`, placeholder, verdict]
       .filter(Boolean)
       .join(' · ');
+    const pair = content.fieldOptions?.[index];
+    if (pair) return choices(id, pair, label);
     const value = Object.hasOwn(values, id) && typeof values[id] === 'string' ? values[id] : '';
     const min = answerKind === 'number' ? 6 : answerKind === 'math_expression' ? 9 : 12;
     const width = Math.min(32, Math.max(min, Array.from(value).length + 2)) + 'ch';
@@ -138,6 +190,7 @@ export function WordInlineBlanks({ content, values = {}, locale, marks, onChange
         label={label}
         value={value}
         mark={mark}
+        multiline={multiline && !placed}
         width={placed ? undefined : width}
         marker={placed ? `[${index + 1}]` : undefined}
         canUseMath={!program && answerKind !== 'code_token'}
@@ -171,7 +224,24 @@ export function WordInlineBlanks({ content, values = {}, locale, marks, onChange
       <Fragment key={index}>
         {fill(run.value, (text) => {
           if (!text) return null;
-          if (run.type === 'code') return <code>{text}</code>;
+          if (run.type === 'code') {
+            if (!content.inlinePython) return <code>{text}</code>;
+            return (
+              <code>
+                {wordExampleLines([text])[0].map((token, n) => (
+                  <span
+                    key={n}
+                    style={{
+                      color: '#' + token.color,
+                      fontStyle: token.italic ? 'italic' : undefined,
+                    }}
+                  >
+                    {token.text}
+                  </span>
+                ))}
+              </code>
+            );
+          }
           if (run.type === 'math')
             return (
               <span
@@ -186,6 +256,74 @@ export function WordInlineBlanks({ content, values = {}, locale, marks, onChange
         })}
       </Fragment>
     ));
+  }
+  // Keep the original answer IDs for existing drafts, submissions and replay.
+  if (content.choiceStatements) {
+    const options = content.statementOptions ?? ['True', 'False'];
+    const title =
+      options.length > 2 ? (zh ? '分类题' : 'Classification') : zh ? '判断题' : 'True or false';
+    return (
+      <div
+        className="word-truth"
+        role="group"
+        aria-label={title}
+        data-compact={options.length > 2 || undefined}
+        data-quadrants={
+          (content.choiceStatements.join(',') === '左上,右上,左下,右下' && options.length === 4) ||
+          undefined
+        }
+        data-reasons={!!content.reasonOption || content.requireReason || undefined}
+        data-written-reason={content.requireReason || content.reasonOption === '无效' || undefined}
+      >
+        {content.choiceStatements.map((statement, index) => {
+          const { id } = blanks[index];
+          const marker = /^(\d+\.)[ \t]+/.exec(statement);
+          const reasonId = statementReasonKey(id);
+          const reason = values[reasonId] ?? '';
+          const explain = content.requireReason
+            ? options.includes(values[id])
+            : content.reasonOption && values[id] === content.reasonOption;
+          const hint =
+            content.reasonOption === '无效'
+              ? zh
+                ? '反例'
+                : 'Counterexample'
+              : zh
+                ? '理由'
+                : 'Reason';
+          return (
+            <div className="word-truth-row" key={id} role="group" aria-label={statement}>
+              <span className="word-truth-statement">
+                {marker && <span className="word-truth-index">{marker[1]}</span>}
+                <span>{prose(statement.slice(marker?.[0].length ?? 0))}</span>
+              </span>
+              {explain &&
+                (onChange ? (
+                  <textarea
+                    className="word-truth-reason"
+                    rows={1}
+                    aria-label={
+                      zh
+                        ? '第 ' +
+                          (index + 1) +
+                          (content.reasonOption === 'Not Official'
+                            ? ' 式不合规的原因'
+                            : ' 项的' + hint)
+                        : hint + ' for expression ' + (index + 1)
+                    }
+                    placeholder={hint}
+                    value={reason}
+                    onChange={(event) => onChange(reasonId, event.currentTarget.value)}
+                  />
+                ) : reason ? (
+                  <span className="word-truth-reason">{reason}</span>
+                ) : null)}
+              {choices(id, options)}
+            </div>
+          );
+        })}
+      </div>
+    );
   }
   const body = blocks.map((block, index) => {
     if (block.kind === 'prose') return <p key={index}>{prose(block.value)}</p>;
@@ -209,8 +347,12 @@ export function WordInlineBlanks({ content, values = {}, locale, marks, onChange
           )}
         </pre>
       );
+    // With two sets of choices the statement needs a full line of its own.
+    const paired =
+      block.rows[0]?.length === 3 &&
+      content.fieldOptions?.every((options) => options && options.length > 2);
     return (
-      <table key={index}>
+      <table key={index} className={paired ? 'word-choice-pairs' : undefined}>
         <tbody>
           {block.rows.map((row, i) => (
             <tr key={i}>

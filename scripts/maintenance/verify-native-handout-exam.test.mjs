@@ -4,7 +4,7 @@ import { createJiti } from 'jiti';
 
 const load = createJiti(import.meta.url);
 const { choiceRanges } = load('../../apps/native/src/data/choice-rows.ts');
-const { lessonExercises, handoutProblems, gradeHandout } = load(
+const { lessonExercises, handoutProblems, gradeHandout, submitHandout, handoutTitle } = load(
   '../../apps/native/src/data/handout-exam.ts',
 );
 const { gradeChoice } = load('../../lib/word-choice.ts');
@@ -94,6 +94,32 @@ test('explicit Word ranges preserve IDs, option content and field positions in d
   );
   assert.equal(table.grading.points, 4);
   assert.doesNotMatch(JSON.stringify(table.publicContent), /25|16|Outside/);
+});
+
+test('a printed Python stub and the closing explanation return to the answer panel', () => {
+  const rows = [
+    row('q', 'def square(x):'),
+    row('stub', 'pass'),
+    { ...row('key', 'Answer'), style: '1' },
+    row('return', 'return x*x'),
+    row('why', '返回平方。'),
+    row('next', 'Next problem'),
+  ];
+  const source = [
+    { start: 0, end: 1, code: 'def square(x):\n    ', answer: [2, 4], label: '代码题' },
+    { start: 5, end: 6, label: '简答题' },
+  ];
+  const exercises = lessonExercises(rows, [], 'CSC108', source);
+  const { problems } = handoutProblems(rows, exercises, 'CSC108');
+  assert.deepEqual(exercises[0].answer, [1, 5]);
+  assert.deepEqual(source[0].answer, [2, 4]);
+  assert.equal(problems[0].grading.referenceAnswer, 'return x*x');
+  assert.equal(problems[0].grading.analysis, '返回平方。');
+  assert.equal(problems[1].publicContent.stem, 'Next problem');
+  rows[4].style = 'affa';
+  assert.deepEqual(lessonExercises(rows, [], 'CSC108', source)[0].answer, [1, 4]);
+  rows[1].text = 'assert x > 0';
+  assert.deepEqual(lessonExercises(rows, [], 'CSC108', source)[0].answer, [2, 4]);
 });
 
 test('MAT102 interleaves unmarked exercises with anchors, without duplicating anchored examples', () => {
@@ -237,4 +263,38 @@ test('unmarked answers are saved without grading, invalid anchored input never c
     gradeHandout(grid, { kind: 'blanks', blanks: { 1: 'a'.repeat(1025) } }, neverGrade),
     /1024/,
   );
+});
+
+test('the reader and expanded practice title use the course name once', () => {
+  assert.equal(handoutTitle('02_全称命题.docx', 'MAT102'), '全称命题');
+  assert.equal(handoutTitle('MAT102 01_Logic_Sets · 轻排版.docx', 'MAT102'), 'Logic Sets · 轻排版');
+  assert.equal(handoutTitle('Data_Layout.docx', 'CSC108'), 'Data_Layout');
+});
+
+test('inline and expanded submissions preserve official grades and never grade printed examples', async () => {
+  const writes = [];
+  const store = {
+    saveProblemAttempt: async (input) => {
+      writes.push(input);
+      return { attempt: input };
+    },
+  };
+  const handout = {
+    store,
+    grade: (id, answer) => gradeHandout(id === 'pick' ? choice : undefined, answer, gradeChoice),
+  };
+  const answer = { kind: 'choice', selectedOptionIds: ['right'] };
+  const result = await submitHandout(handout, 'pick', answer);
+  assert.equal(result.grade.status, 'passed');
+  assert.deepEqual(writes[0].result.correctOptionIds, ['right']);
+  await submitHandout(handout, 'example', answer);
+  assert.equal(writes[1].status, 'pending');
+  assert.equal(writes[1].score, null);
+  assert.equal(writes[1].result.autoGraded, false);
+  assert.deepEqual(writes[1].answer, answer);
+  await assert.rejects(
+    submitHandout(handout, 'pick', { kind: 'choice', selectedOptionIds: [] }),
+    /先作答/,
+  );
+  assert.equal(writes.length, 2);
 });

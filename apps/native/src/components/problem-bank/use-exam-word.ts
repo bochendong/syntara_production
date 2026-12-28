@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import type { SuperDocInstance } from '@superdoc/react';
 import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
 import { tableAnswerColumns, tableCellKey } from '../../../../../lib/problem-bank/table-problem';
+import { isWrittenGrid, writtenNotes } from './written-grid';
 
 type Draft = { text: string; word: Blob };
 type Publish = (text: string, cells?: Record<string, string>) => void;
@@ -36,9 +37,11 @@ export function visibleExamPart(root: HTMLElement | null) {
 // answer are equivalent, including after visiting the split view.
 export function tableDraftKey(table: NotebookProblemPublicTable, cells: Record<string, string>) {
   const columns = tableAnswerColumns(table);
-  return JSON.stringify(
-    table.rows.map((row) => columns.map((column) => cells[tableCellKey(row.id, column.id)] ?? '')),
+  const values = table.rows.map((row) =>
+    columns.map((column) => cells[tableCellKey(row.id, column.id)] ?? ''),
   );
+  if (isWrittenGrid(table)) values.push([cells[writtenNotes] ?? '']);
+  return JSON.stringify(values);
 }
 
 // The DOCX belongs only to this open practice session. Grading, history and

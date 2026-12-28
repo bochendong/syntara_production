@@ -20,6 +20,40 @@ const { examplePaper, wordExampleLines } = await load.import(
 );
 const choice = (label, stem = '') => render(label, stem, undefined, true);
 
+test('quoted regex options use literal code and keep backslashes, prose stays plain', () => {
+  const prompt = 'Which of the following regular expressions would match?';
+  const pattern = "'sparkle\\d*'";
+  const html = choice(pattern, prompt);
+  assert.match(html, /word-choice-code/);
+  assert.equal(
+    new DOMParser().parseFromString(html, 'text/html').documentElement.textContent,
+    pattern,
+  );
+  assert.doesNotMatch(choice('None of the above', prompt), /word-choice-code/);
+  assert.doesNotMatch(choice(pattern, 'Which word?'), /word-choice-code/);
+});
+
+test('only a spare trailing choice is omitted, with stable keys and historical selections', async () => {
+  const { displayedOptions } = await load.import(
+    '../../apps/native/src/components/problem-bank/problem-presentation.tsx',
+  );
+  const options = [
+    { id: 'A', label: 'One' },
+    { id: 'B', label: 'Two' },
+    { id: 'C', label: 'No answer text provided.' },
+  ];
+  const problem = { publicContent: { options }, grading: { correctOptionIds: ['B'] } };
+  assert.deepEqual(displayedOptions(problem), options.slice(0, 2));
+  assert.deepEqual(displayedOptions(problem, ['C']), options);
+  assert.deepEqual(displayedOptions({ ...problem, grading: { correctOptionIds: ['C'] } }), options);
+  assert.equal(displayedOptions({ publicContent: { options: options.slice(1) } }).length, 2);
+  assert.deepEqual(
+    displayedOptions({ publicContent: { options: [...options].reverse() } }),
+    [...options].reverse(),
+  );
+  assert.equal(options.length, 3);
+});
+
 test('dragging across words in a choice leaves the answer unchanged and keyboard activation works', async () => {
   const { ProblemChoices } = await load.import(
     '../../apps/native/src/components/problem-bank/problem-presentation.tsx',

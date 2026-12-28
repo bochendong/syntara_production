@@ -10,6 +10,27 @@ import {
 
 type Answers = Record<string, string>;
 
+// Reasons travel with the draft and replay but are not extra graded choices.
+export function statementReasonKey(id: string) {
+  return 'reason:' + id;
+}
+
+export function editWordBlank(
+  inline: WordFields['inline'],
+  values: Answers | undefined,
+  id: string,
+  value: string,
+) {
+  const next = { ...values, [id]: value };
+  if (
+    inline?.reasonOption &&
+    value !== inline.reasonOption &&
+    inline.blanks.some((b) => b.id === id)
+  )
+    delete next[statementReasonKey(id)];
+  return next;
+}
+
 export type WordFields = {
   kind: 'blanks' | 'table';
   prompt: string;
@@ -17,6 +38,12 @@ export type WordFields = {
   inline?: {
     question: string;
     template: string;
+    choiceStatements?: string[];
+    statementOptions?: string[];
+    inlinePython?: boolean;
+    reasonOption?: string;
+    requireReason?: boolean;
+    fieldOptions?: (string[] | null)[];
     blanks: NotebookProblemPublicFillBlank['blanks'];
     figure: boolean;
     figures: ReturnType<typeof blankFigures>;
@@ -93,9 +120,87 @@ function blankFigures(content: NotebookProblemPublicFillBlank) {
   });
 }
 
+// A legacy R import lost both fences and printed function-call parentheses
+// as dollar signs. Only repair this paired structure, never a real R dollar
+// operator or a math expression. Preserve every original blank ID.
+function blankTemplate(content: NotebookProblemPublicFillBlank) {
+  const { stemTemplate } = content;
+  if (
+    content.taskKind !== 'code_reading' ||
+    !content.blanks.every((b) => b.answerKind === 'code_token')
+  )
+    return stemTemplate;
+  return stemTemplate.replace(
+    /(\n\n)text\n([^\x60]+?)\n\n([^]*?)\n\nr\n(\w+\s*<-\s*\w+\{\{[^{}]+\}\})\s+\$("[^"\n]+",\s*\{\{[^$\n]+)\$\s*$/,
+    (_, gap, data, instructions, call, args) =>
+      [
+        gap + '~~~text',
+        data,
+        '~~~',
+        '',
+        instructions,
+        '',
+        '~~~r',
+        call + '(' + args + ')',
+        '~~~',
+      ].join('\n'),
+  );
+}
+
+// Move a whole answer block, including any fixed rows or starter lines.
+// Complete examples before it are part of the locked question. In particular
+// a pipe in a formula or R pipeline is not a Markdown table delimiter.
+function blankBlockStart(source: string, first: number) {
+  const lines = source.split('\n');
+  let fence = '';
+  let start = -1;
+  let offset = 0;
+  let locked = 0;
+  for (const [index, line] of lines.entries()) {
+    const marker = line.trim().match(/^(`{3,}|~{3,})/)?.[1];
+    if (fence) {
+      if (marker?.startsWith(fence) && line.trim() === marker) {
+        fence = '';
+        start = -1;
+        locked = offset + line.length + 1;
+      }
+    } else if (marker) {
+      fence = marker;
+      start = offset;
+    } else if (line.includes('|')) {
+      const next = lines[index + 1]?.trim();
+      if (
+        next?.includes('|') &&
+        next
+          .replace(/^\||\|$/g, '')
+          .split('|')
+          .every((v) => /^:?-{3,}:?$/.test(v.trim()))
+      )
+        start = offset;
+    } else if (start >= 0) {
+      start = -1;
+      locked = offset;
+    }
+    if (offset + line.length >= first) {
+      if (start >= 0) return start;
+      if (!locked) return;
+      // When a multiline expression follows a reference block, leave the
+      // expression intact instead of guessing a split within its delimiters.
+      return /[$\\`]/.test(source.slice(locked, offset)) ? locked : offset;
+    }
+    offset += line.length + 1;
+  }
+}
+
 function blankFields(content: NotebookProblemPublicFillBlank, zh: boolean) {
-  const { blanks, stemTemplate } = content;
-  if (typeof stemTemplate !== 'string' || !stemTemplate.trim() || !uniqueIds(blanks)) return;
+  const { blanks } = content;
+  if (
+    typeof content.stemTemplate !== 'string' ||
+    !content.stemTemplate.trim() ||
+    !uniqueIds(blanks)
+  )
+    return;
+  const stemTemplate = blankTemplate(content);
   const ids = blanks.map(({ id }) => id);
   // Use the full template, including code fences. Double braces elsewhere may be
   // literal code or nested LaTeX groups and must survive untouched.
@@ -140,13 +245,22 @@ function blankFields(content: NotebookProblemPublicFillBlank, zh: boolean) {
   let boundary =
     first < 0
       ? before.length
-      : /^\s*(?:`{3,}|~{3,})|\|.*\|/m.test(before)
-        ? 0
-        : (Array.from(before.matchAll(/[。！？]|[.!?](?=\s)|\n/g)).at(-1)?.index ?? -1) + 1;
+      : (blankBlockStart(stemTemplate, first) ??
+        (/\|.*\|/.test(before)
+          ? 0
+          : (Array.from(before.matchAll(/[。！？]|[.!?](?=\s)|\n/g)).at(-1)?.index ?? -1) + 1));
   // A numbered item's period is not a sentence break. Keep the label
   // with its field, but leave any complete introductory sentences locked.
   const lineStart = before.lastIndexOf('\n') + 1;
-  if (first >= 0 && /^[ \t]*(?:\d+|[a-z])\.$/i.test(before.slice(lineStart, boundary)))
+  const label = before.slice(lineStart, boundary);
+  if (
+    first >= 0 &&
+    (/^[ \t]*(?:\d+|[a-z])\.$/i.test(label) ||
+      (blanks.length > 1 &&
+        boundary > lineStart &&
+        !before.slice(boundary).trim() &&
+        (/[?？]$/.test(label) || /^\s*(?:[-*•]|\d+[.)])\s+/.test(label))))
+  )
     boundary = lineStart;
   const figures = blankFigures(content);
   const inline = {
@@ -169,8 +283,52 @@ export function wordFieldsFor(
   language: 'zh-CN' | 'en-US' = 'zh-CN',
 ): WordFields | undefined {
   if (!content || content.racketAnswer || content.memoryDiagram) return;
-  if (content.type === 'fill_blank')
-    return blankFields(content as NotebookProblemPublicFillBlank, language === 'zh-CN');
+  if (content.type === 'fill_blank') {
+    const result: WordFields | undefined = blankFields(
+      content as NotebookProblemPublicFillBlank,
+      language === 'zh-CN',
+    );
+    if (result?.inline && content.handoutInlinePython === true) result.inline.inlinePython = true;
+    const choices = content.handoutFieldOptions;
+    if (
+      result?.inline &&
+      Array.isArray(choices) &&
+      choices.length === result.inline.blanks.length &&
+      choices.every(
+        (pair) =>
+          pair === null ||
+          (Array.isArray(pair) &&
+            pair.length >= 2 &&
+            new Set(pair).size === pair.length &&
+            pair.every((option) => typeof option === 'string' && option.trim())),
+      )
+    )
+      result.inline.fieldOptions = choices;
+    const statements = content.handoutChoiceStatements;
+    if (
+      result?.inline &&
+      Array.isArray(statements) &&
+      statements.length === result.inline.blanks.length &&
+      statements.every((s) => typeof s === 'string' && s.trim())
+    ) {
+      result.inline.choiceStatements = statements;
+      const options = content.handoutStatementOptions;
+      if (
+        Array.isArray(options) &&
+        options.length >= 2 &&
+        options.every((s) => typeof s === 'string' && s.trim())
+      )
+        result.inline.statementOptions = options;
+      const reasonOption = content.handoutReasonOption;
+      if (content.handoutRequireReason === true) result.inline.requireReason = true;
+      else if (
+        typeof reasonOption === 'string' &&
+        result.inline.statementOptions?.includes(reasonOption)
+      )
+        result.inline.reasonOption = reasonOption;
+    }
+    return result;
+  }
   if (content.type !== 'table') return;
   const table = content as NotebookProblemPublicTable;
   const { stem, setupCode, columns, rows } = table;

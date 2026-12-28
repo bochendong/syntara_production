@@ -1,7 +1,19 @@
 import type { LessonExercise } from './handout-exam';
-import type { HandoutRow } from './mat102-handout';
+import { mat102ChoiceExplanation, type HandoutRow } from './mat102-handout';
 
 type ReadingRow = HandoutRow & { code?: unknown; page?: boolean };
+
+// docx-preview keeps the full source bitmap and clips a rectangle from it.
+// Fit that rectangle into the Word drawing frame without importing transforms.
+export function wordCrop(clip: string) {
+  const match = /^rect\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)$/.exec(clip);
+  if (!match) return;
+  const [top, right, bottom, left] = match.slice(1).map(Number);
+  const width = right - left,
+    height = bottom - top;
+  if (!(right <= 100 && bottom <= 100 && width >= 5 && height >= 5)) return;
+  return `scale(${100 / width}, ${100 / height}) translate(-${left}%, -${top}%)`;
+}
 
 function blank(row: ReadingRow) {
   if (row.picture || row.list || row.code || row.page) return false;
@@ -43,13 +55,22 @@ export function mat102Reading(rows: HandoutRow[], exercises: LessonExercise[]) {
   for (const exercise of exercises) {
     if (!exercise.answer || exercise.start < start) continue;
     const [from, to] = exercise.answer;
-    if (exercise.end <= exercise.start || exercise.end >= from || from >= to || to > rows.length)
+    if (exercise.end <= exercise.start || exercise.end > from || from >= to || to > rows.length)
       continue;
     let marker = exercise.end;
     while (marker < from && empty[marker]) marker++;
     const heading = rows[marker];
+    if (marker === from) {
+      if (
+        exercise.options &&
+        exercise.options.length >= 2 &&
+        to === from + 1 &&
+        mat102ChoiceExplanation(heading)
+      )
+        answers.add(from);
+      continue;
+    }
     if (
-      marker === from ||
       heading.picture ||
       heading.table ||
       !/^(?:answer|答案)\s*[:：]?$/i.test(heading.text.trim()) ||
@@ -68,4 +89,37 @@ export function mat102Reading(rows: HandoutRow[], exercises: LessonExercise[]) {
     inGap = empty[i] && !answers.has(i);
   }
   return changes;
+}
+
+// The live response replaces Word's writing lines, including an empty
+// Answer heading. Keep all such markers in the static and print versions.
+export function practiceSpace(rows: HandoutRow[], exercises: LessonExercise[]) {
+  const skip = new Set<number>();
+  for (const exercise of exercises) {
+    let i = exercise.end;
+    const gap = () => {
+      while (i < rows.length && blank(rows[i])) skip.add(i++);
+    };
+    gap();
+    if (exercise.answer) {
+      i = exercise.answer[1];
+      gap();
+    } else if (
+      rows[i] &&
+      !rows[i].picture &&
+      !rows[i].table &&
+      !rows[i].list &&
+      /^(answer|答案)\s*[:：]?$/i.test(rows[i].text.trim())
+    ) {
+      const marker = i++;
+      gap();
+      if (
+        !rows[i] ||
+        exercises.some((next) => next.start === i) ||
+        /^(?:aff1|affa|afb)$/.test(rows[i].style)
+      )
+        skip.add(marker);
+    }
+  }
+  return skip;
 }

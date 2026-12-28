@@ -4,6 +4,7 @@ import { isWordQuestion } from './word-question';
 import { toLatex } from '../word-equation-edit';
 import { tableEquationValue } from '../problem-bank/table-equation';
 import { answerTableCells, type WordAnswerTable } from './word-table-answer';
+import { isWrittenGrid, writtenNotes } from '../problem-bank/written-grid';
 
 // Only material in the main answer body belongs in the grading request. In particular,
 // don't upload the DOCX package, metadata, deleted pictures or external relationships.
@@ -74,6 +75,15 @@ export async function readBankWordTable(
   const answers: Record<string, string> = {};
   for (const [key, cell] of answerTableCells(body, content)) {
     answers[key] = wordAnswerBody(cell, 'cell').text;
+  }
+  if (isWrittenGrid(content)) {
+    const blocks = Array.from(body.children);
+    answers[writtenNotes] = blocks
+      .slice(blocks.findIndex((n) => n.localName === 'tbl') + 1)
+      .filter((n) => n.localName === 'p')
+      .map((n) => wordAnswerBody(n, 'bank').text)
+      .join('\n')
+      .trim();
   }
   return answers;
 }

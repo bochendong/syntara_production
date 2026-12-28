@@ -1,4 +1,7 @@
-import { repairProblemProseMath } from '../../../../../lib/problem-bank/problem-prose-math';
+import {
+  escapeProblemPrices,
+  repairProblemProseMath,
+} from '../../../../../lib/problem-bank/problem-prose-math';
 import { parseMathFragments } from '../../lib/math-engine';
 import { unfencedWordExample } from './word-prompt-examples';
 
@@ -115,20 +118,8 @@ export function wordPromptBlocks(source: string) {
   return blocks;
 }
 
-// Currency signs from PDF imports must not absorb all the prose up to the
-// next price or percentage. Keep delimited numbers and expressions intact.
-function promptCurrency(text: string) {
-  return text
-    .replace(/\\[ \t]+\$(?=\d)/g, '\\$')
-    .replace(
-      /(?<![\\$])\$(?![ \t]+\d+\.(?:\s|$))[ \t]*(\d+(?:,\d{3})*(?:\.\d+)?)(?=[ \t]+[a-zA-Z]{2,}\b|[.,;:!?](?:\s|$))/g,
-      (_, amount: string, offset: number, input: string) =>
-        (/[a-zA-Z]/.test(input[offset - 1] ?? '') ? ' ' : '') + '\\$' + amount,
-    );
-}
-
 function* wordProse(source: string) {
-  const fragments = parseMathFragments(promptCurrency(source));
+  const fragments = parseMathFragments(escapeProblemPrices(source));
   for (const [index, part] of fragments.entries()) {
     if (part.type === 'math') {
       // An imported instruction can share delimiters with the following

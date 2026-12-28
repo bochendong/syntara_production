@@ -87,7 +87,7 @@ test('a picture-only handout answer occupies the response box exactly once', () 
   });
   assert.match(answer, /handout key/);
   assert.doesNotMatch(answer, /暂无参考答案/);
-  assert.doesNotMatch(explanation, /handout key/);
+  assert.equal(explanation, '');
 });
 
 test('grid solutions leave only the explanation below the original Word cells', () => {
@@ -106,12 +106,23 @@ test('grid solutions leave only the explanation below the original Word cells', 
   }
 });
 
-test('code uses the read-only Word block, followed by analysis and shared notes', () => {
-  const { answer, explanation } = view(fixture('code-slots'), { overview: '整题说明' });
-  assert.match(answer, /count_even/);
-  assert.match(answer, /word-answer-code/);
-  assert.doesNotMatch(answer, /<(button|input|textarea)/);
-  assert.match(explanation, /<h4>解析<\/h4>.*取余结果.*<h4>全题解析<\/h4>.*整题说明/);
+test('code fills the read-only editor without analysis, shared notes or a placeholder', () => {
+  for (const id of ['local-code-slots', 'word-handout:slots']) {
+    const sample = { ...fixture('code-slots'), id };
+    const { answer, explanation } = view(sample, { overview: '整题说明' });
+    assert.match(answer, /count_even/);
+    assert.equal(answer.match(/<input[^>]+readonly/gi)?.length, 2);
+    assert.match(answer, /value="number % 2 == 0"/);
+    assert.match(answer, /value="count \+= 1"/);
+    assert.doesNotMatch(answer, /word-answer-code|取余结果|整题说明/);
+    assert.equal(explanation, '');
+    assert.equal(view({ ...sample, grading: {} }).explanation, '');
+  }
+  const full = view(fixture('code'));
+  assert.match(full.answer, /<textarea[^>]+readonly/i);
+  assert.match(full.answer, /Return the sum of positive numbers/);
+  assert.match(full.answer, /return sum\(number/);
+  assert.equal(full.explanation, '');
 });
 
 test('unavailable keys and analysis keep both panels read-only and separate', () => {
@@ -122,6 +133,7 @@ test('unavailable keys and analysis keep both panels read-only and separate', ()
     grading: {},
   };
   const onlyAnswer = { ...empty, grading: { referenceAnswer: 'unique answer' } };
+  assert.equal(view({ ...onlyAnswer, id: 'word-handout:written' }).explanation, '');
   assert.match(view(onlyAnswer).explanation, /暂无解析/);
   assert.match(view(empty, { locale: 'en-US' }).explanation, /No explanation available/);
   assert.match(view(empty, { locale: 'en-US' }).answer, /No reference answer available/);

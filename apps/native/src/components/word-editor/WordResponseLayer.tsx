@@ -43,13 +43,13 @@ export function useWordReviewGrid() {
 
 // Use the same unzoomed coordinates as Word. Each visible continuation
 // page gets its own border without adding anything to the document model.
-function answerFrames(root: HTMLElement) {
+function answerFrames(root: HTMLElement, hasScratch: boolean) {
   return Array.from(root.querySelectorAll<HTMLElement>('.superdoc-page')).flatMap((page) => {
     const lines = page.querySelectorAll<HTMLElement>(
       '.ts-para[data-block-id][data-layout-story="body"]:not(.superdoc-structured-content-block)',
     );
     if (!lines.length || !page.offsetWidth) return [];
-    const { top, height } = answerBoxBounds(page, lines[0], lines[lines.length - 1]);
+    const { top, height } = answerBoxBounds(page, lines[0], hasScratch, lines[lines.length - 1]);
     const side = (page.offsetWidth * examPaper.side) / examPaper.width;
     return [{ page, top, height, side }];
   });
@@ -76,7 +76,12 @@ function gridHeaders(root: HTMLElement) {
   });
 }
 
-function answerBoxBounds(page: HTMLElement, first: HTMLElement, last?: HTMLElement) {
+function answerBoxBounds(
+  page: HTMLElement,
+  first: HTMLElement,
+  hasScratch: boolean,
+  last?: HTMLElement,
+) {
   const bounds = page.getBoundingClientRect();
   const scale = bounds.width / page.offsetWidth || 1;
   const unit = page.offsetHeight / examPaper.height;
@@ -89,11 +94,14 @@ function answerBoxBounds(page: HTMLElement, first: HTMLElement, last?: HTMLEleme
   const top = ((label ?? first).getBoundingClientRect().top - bounds.top) / scale - inset;
   const offset = (first.getBoundingClientRect().top - bounds.top) / scale - top;
   const available = page.offsetHeight - examPaper.vertical * unit - top;
-  const minimum = answerBoxHeight * unit + offset - inset;
+  // Handout pages without a second panel can use the full printable height.
+  const minimum = hasScratch
+    ? Math.min(available, answerBoxHeight * unit + offset - inset)
+    : available;
   const content = last
     ? (last.getBoundingClientRect().bottom - bounds.top) / scale + inset - top
     : 0;
-  return { top, height: Math.max(content, Math.min(available, minimum)), offset };
+  return { top, height: Math.max(content, minimum), offset };
 }
 
 // The last paragraph can sit halfway up a table cell.
@@ -261,7 +269,7 @@ function positionResponse(
     }
   }
   if (framed) {
-    const frame = answerBoxBounds(page, anchor);
+    const frame = answerBoxBounds(page, anchor, hasScratch);
     top = frame.top;
     host.style.setProperty('--answer-box-height', frame.height + 'px');
     host.style.setProperty('--answer-content-offset', frame.offset + 'px');
@@ -330,7 +338,8 @@ export function WordResponseLayer({
     extension.className = 'word-paper-extension';
     extension.setAttribute('aria-hidden', 'true');
     const place = () => {
-      const written = placement === 'written' && !showResponse ? answerFrames(root) : undefined;
+      const written =
+        placement === 'written' && !showResponse ? answerFrames(root, hasScratch) : undefined;
       if (showResponse) positionResponse(root, host, instance, placement, framed, hasScratch);
       positionPaper(
         root,
@@ -441,7 +450,9 @@ export function WordResponseLayer({
     scratchHost,
     hasScratch,
   ]);
-  const reviewing = !!solution;
+  // A control that renders its own read-only key remains mounted once, with
+  // the same geometry and local state when the learner returns to editing.
+  const overlay = solution === response ? null : solution;
   return (
     <>
       {(editingBox || placement === 'grid') &&
@@ -469,8 +480,8 @@ export function WordResponseLayer({
             onKeyDown={(event) => event.stopPropagation()}
             onPaste={(event) => event.stopPropagation()}
           >
-            {response && <div hidden={reviewing}>{response}</div>}
-            <WordResponseCells.Provider value={cells}>{solution}</WordResponseCells.Provider>
+            {response && <div hidden={!!overlay}>{response}</div>}
+            <WordResponseCells.Provider value={cells}>{overlay}</WordResponseCells.Provider>
           </div>,
           host,
         )}

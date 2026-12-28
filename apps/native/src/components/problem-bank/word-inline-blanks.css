@@ -9,11 +9,236 @@
 .word-inline-blanks > p {
   margin: 0;
 }
+.word-inline-blanks > p:has(> .word-truth-options button:nth-of-type(5)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  white-space: normal;
+  gap: 12px;
+  padding-block: 8px;
+}
+.word-truth-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.word-truth-row + .word-truth-row {
+  border-top: 1px solid #e1e7ef;
+}
+.word-truth-statement {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65em;
+  flex: 1;
+  min-width: 0;
+  white-space: pre-line;
+  user-select: text;
+}
+.word-truth-index {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: #506079;
+}
+.word-truth-statement .math-engine-inline {
+  margin-inline-end: 0.25em;
+}
+.word-truth-options {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  vertical-align: middle;
+}
+.word-truth-options > span {
+  max-width: 12em;
+  overflow-wrap: anywhere;
+}
+
+:is(.word-truth, .word-inline-blanks) .word-truth-options button.practice-answer-select {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 56px;
+  min-height: 34px;
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+  color: #324964;
+  background: white;
+  border: 1px solid #b4c3d4;
+  border-radius: 5px;
+  padding: 4px;
+  opacity: 1;
+  cursor: pointer;
+}
+:is(.word-truth, .word-inline-blanks) .word-truth-options button:disabled {
+  cursor: default;
+}
+.word-truth[data-compact] .word-truth-row {
+  padding: 5px 0;
+}
+.word-truth[data-compact] .word-truth-options button.practice-answer-select {
+  width: 78px;
+  min-height: 31px;
+}
+.word-truth[data-reasons] .word-truth-options button.practice-answer-select {
+  width: 99px;
+  white-space: nowrap;
+}
+.word-truth[data-reasons] .word-truth-statement {
+  flex: 0 0 auto;
+}
+.word-truth[data-reasons] .word-truth-options {
+  margin-inline-start: auto;
+}
+.word-truth-reason {
+  min-width: 0;
+  flex: 1;
+  color: #253b55;
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+textarea.word-truth-reason {
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #b4c3d4;
+  border-radius: 0;
+  padding: 3px 1px;
+}
+.word-truth[data-written-reason] .word-truth-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 8px;
+}
+.word-truth[data-written-reason] .word-truth-reason {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  box-sizing: border-box;
+}
+.word-truth[data-written-reason] textarea.word-truth-reason {
+  min-height: 3.6em;
+}
+textarea.word-truth-reason:focus {
+  outline: none;
+  border-color: #205bb8;
+}
+.word-truth[data-compact] .word-truth-row:has(.word-truth-options button:nth-of-type(4)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding-block: 10px;
+}
+.word-truth[data-compact] .word-truth-options:has(button:nth-of-type(4)) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.word-truth[data-compact]
+  .word-truth-options:has(button:nth-of-type(4))
+  button.practice-answer-select {
+  width: 100%;
+  height: 100%;
+  overflow-wrap: normal;
+}
+:is(.word-truth, .word-inline-blanks) .word-truth-options button:enabled:hover {
+  background: #f0f6fd;
+  border-color: #2877bc;
+}
+:is(.word-truth, .word-inline-blanks) .word-truth-options button:focus-visible {
+  outline: 2px solid #0870b9;
+  outline-offset: 2px;
+}
+:is(.word-truth, .word-inline-blanks)
+  .word-truth-options
+  button.practice-answer-select[aria-pressed='true'] {
+  color: white;
+  background: var(--speed-blue, #205bb8);
+  border-color: transparent;
+}
+:is(.word-truth, .word-inline-blanks) .word-truth-options button.practice-answer-select[data-mark] {
+  color: var(--attempt-ink, #116843);
+  background: var(--attempt-tint, #eaf8f1);
+  border-color: var(--attempt-line, #75b59a);
+}
+.word-inline-blanks td:has(.word-truth-options) {
+  text-align: center;
+}
+.word-inline-blanks td .word-truth-options {
+  gap: 3px;
+  max-width: 100%;
+}
+.word-inline-blanks td .word-truth-options button.practice-answer-select {
+  min-width: 24px;
+  width: 48px;
+  padding: 3px 2px;
+  min-height: 30px;
+  font-size: 13px;
+}
+.word-inline-blanks .word-choice-pairs,
+.word-choice-pairs tbody {
+  display: block;
+}
+.word-choice-pairs tr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 20px;
+  padding-block: 7px;
+  line-height: 1.35;
+}
+.word-choice-pairs tr + tr {
+  border-top: 1px solid #e1e7ef;
+}
+.word-inline-blanks table.word-choice-pairs tr > td {
+  padding: 0;
+  border: 0;
+}
+.word-inline-blanks table.word-choice-pairs tr > td:first-child {
+  grid-column: 1 / -1;
+}
+.word-choice-pairs tr:first-child {
+  text-align: center;
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+  color: #506079;
+}
+.word-choice-pairs tr:first-child td:first-child {
+  display: none;
+}
+.word-choice-pairs td .word-truth-options {
+  display: flex;
+  justify-content: center;
+}
+.word-inline-blanks .word-choice-pairs td .word-truth-options button.practice-answer-select {
+  flex: 1;
+  min-height: 31px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.word-inline-blanks .word-truth-options abbr {
+  text-decoration: none;
+}
+.word-inline-blanks td .word-truth-options:has(> span) {
+  justify-content: center;
+  flex-wrap: wrap;
+}
 .word-inline-blanks > label {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
   margin-right: 16px;
+}
+.word-inline-blanks > label:has(> textarea.word-blank) {
+  flex-wrap: wrap;
+  max-width: calc(100% - 16px);
 }
 .word-inline-blanks > pre {
   margin: 8px 0;
@@ -82,10 +307,23 @@
   padding: 3px 6px;
   min-width: 5ch;
 }
-.word-inline-blanks .word-blank:is(input, button):hover {
+.word-inline-blanks textarea.word-blank {
+  field-sizing: content;
+  max-width: calc(100% - 6px);
+  vertical-align: middle;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  resize: none;
+}
+.word-inline-blanks td textarea.word-blank {
+  max-width: 100%;
+  margin-inline: 0;
+}
+.word-inline-blanks .word-blank:is(input, textarea, button):hover {
   background: #f3f7fc;
 }
-.word-inline-blanks .word-blank:is(input, button):focus {
+.word-inline-blanks .word-blank:is(input, textarea, button):focus {
   outline: none;
   border-bottom-color: #205bb8;
   box-shadow: 0 1px #205bb8;
@@ -103,4 +341,19 @@
   margin: 0;
   overflow-x: auto;
   white-space: nowrap;
+}
+
+/* Match the two-by-two arrangement of the slope fields above this exercise. */
+.word-truth[data-quadrants] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+}
+.word-truth[data-quadrants] .word-truth-row:has(.word-truth-options button:nth-of-type(4)) {
+  grid-template-columns: auto minmax(0, 1fr);
+  padding-block: 6px;
+  border-top: 0;
+}
+.word-truth[data-quadrants] .word-truth-options:has(button:nth-of-type(4)) {
+  grid-template-columns: repeat(3, 1fr) 1.5fr;
 }

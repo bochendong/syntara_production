@@ -9,7 +9,7 @@ import {
   redrawInk,
   type InkStroke,
 } from '../../data/handwriting-draft';
-import { problemOptions } from '../../data/local-problem-grading';
+import { displayedOptions } from './problem-presentation';
 import type { LocalProblem } from '../../domain/models';
 import { renderMathToHtml } from '../../lib/math-engine';
 import type { ProblemContentLanguage } from '../../lib/problem-language';
@@ -24,6 +24,7 @@ import { racketBooleanTable } from './word-racket-choices';
 import { wordSolutionGrid } from './word-solution-data';
 import { WordAnswerCode } from './WordAnswerCode';
 import { WordInlineBlanks } from './WordInlineBlanks';
+import { writtenGrid, writtenGridCells, writtenNotes } from './written-grid';
 import './word-solution.css';
 import './word-attempt.css';
 
@@ -107,7 +108,7 @@ function ChoiceAttempt({ problem, locale, data }: Props) {
       role="list"
       aria-label={zh ? '选项' : 'Options'}
     >
-      {problemOptions(problem).map(({ id, label }) => {
+      {displayedOptions(problem, data.answer.selectedOptionIds).map(({ id, label }) => {
         const selected = data.answer.selectedOptionIds?.includes(id);
         const mark = selected ? data.marks[id] : undefined;
         return (
@@ -217,6 +218,43 @@ function WrittenAttempt({ problem, data, locale }: Props) {
   }
   if (!answer.text && !code && !fields.length && !memory?.editable)
     return <p>{data.missing ? '—' : zh ? '没有保存作答内容。' : 'No saved answer.'}</p>;
+  const grid = writtenGrid(problem.publicContent);
+  if (grid && answer.text) {
+    const { table } = grid;
+    const cells = writtenGridCells(table, answer.text);
+    if (Object.keys(cells).length > 1)
+      return (
+        <div className="prose">
+          <table className="w-full table-fixed border-collapse">
+            <thead>
+              <tr>
+                {table.columns.map((column) => (
+                  <th className="border border-slate-200 bg-slate-50 p-2" key={column.id}>
+                    <ProblemRichText content={column.header} />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((row) => (
+                <tr key={row.id}>
+                  {table.columns.map((column) => (
+                    <td className="break-words border border-slate-200 p-2" key={column.id}>
+                      {column.role === 'given'
+                        ? row.cells[column.id]
+                        : cells[tableCellKey(row.id, column.id)]
+                            .split('\n')
+                            .map((value, i) => <div key={i}>{fieldValue(value)}</div>)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {cells[writtenNotes] && <ProblemRichText content={cells[writtenNotes]} />}
+        </div>
+      );
+  }
   return (
     <>
       {answer.text && !racketAnswer && <ProblemRichText content={answer.text} />}
@@ -263,7 +301,10 @@ function WordAttempt(props: Props) {
       data-multiple={problem.publicContent.selectionMode === 'multiple' || undefined}
       aria-label={locale === 'zh-CN' ? '历史作答' : 'Submitted answer'}
     >
-      {fields?.kind === 'table' ? (
+      {problem.publicContent.handoutConverted &&
+      (data.answer.text || data.answer.handwriting || data.answer.images?.length) ? (
+        <WrittenAttempt {...props} />
+      ) : fields?.kind === 'table' ? (
         <GridAttempt {...props} fields={fields} />
       ) : fields?.inline ? (
         <WordInlineBlanks

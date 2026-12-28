@@ -1,6 +1,7 @@
 import { isCsc108TestDesign } from '../../../../../lib/problem-bank/csc108-test-design';
 import {
   assembleCodeFromSlots,
+  codeSlotTemplateFor,
   parseCodeTemplate,
 } from '../../../../../lib/problem-bank/code-slots';
 import type { LocalizableProblemContent } from '../../../../../lib/problem-bank/i18n';
@@ -68,6 +69,21 @@ function slotSolution(problem: LocalProblem) {
   return assembleCodeFromSlots(template, slots, solutionSlots);
 }
 
+// Legacy Python keys sometimes repeat just the signature before the answer.
+// Restore the given docstring only for a matching single-function starter.
+function completeStarter(content: NotebookProblemPublicCode, code: string) {
+  if (!code || !content.starterCode || content.template || content.language !== 'python')
+    return code;
+  const template = codeSlotTemplateFor(content);
+  if (!template?.derived || !template.template.endsWith('{{body}}')) return code;
+  const prefix = template.template.slice(0, template.template.lastIndexOf('\n'));
+  const signature = prefix.match(/^([\s\S]*?^def [\s\S]*?\)\s*(?:->[^:]*)?:[ \t]*)\n/m)?.[1];
+  if (!signature || !code.startsWith(signature + '\n')) return code;
+  const body = code.slice(signature.length + 1);
+  if (/^[^\s]/m.test(body) || /^\s*[rRuU]?("""|''')/.test(body)) return code;
+  return prefix + '\n' + body;
+}
+
 export function wordSolutionContent(problem: LocalProblem, locale: ProblemContentLanguage) {
   if (isCsc108TestDesign(problem)) return problemSolution(problem, locale);
   const { grading, publicContent, type } = problem;
@@ -75,7 +91,7 @@ export function wordSolutionContent(problem: LocalProblem, locale: ProblemConten
   let answer = '';
   let code = '';
   if (type === 'code' || (publicContent.racketAnswer && type === 'short_answer')) {
-    code = text(grading.solutionCode) || (type === 'code' ? slotSolution(problem) : '');
+    code = (type === 'code' && slotSolution(problem)) || text(grading.solutionCode);
     const reference = text(grading.referenceAnswer);
     const fenced = reference.match(/^(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n\1$/);
     const source = fenced ? fenced[2].trim() : reference;
@@ -86,6 +102,13 @@ export function wordSolutionContent(problem: LocalProblem, locale: ProblemConten
         /^(?:def |class |import |from |#lang |\(define\b|\(require\b)/m.test(source))
     )
       code = source;
+    if (type === 'code') {
+      return {
+        code: completeStarter(publicContent as NotebookProblemPublicCode, code),
+        answer: code ? '' : reference,
+        explanation: '',
+      };
+    }
     if (source !== code) answer = reference;
   } else if (type === 'fill_blank') {
     // Slot and diagram keys are placed in their controls. Do not expose
@@ -102,6 +125,18 @@ export function wordSolutionContent(problem: LocalProblem, locale: ProblemConten
       },
       locale,
     ).answer;
+  }
+  // Some imported payoff matrices include the reasoning directly below the
+  // completed table. Keep the two visible panels in sync in either language.
+  if (type === 'short_answer' && (!analysis || analysis === answer) && answer.startsWith('|')) {
+    const [matrix, ...paragraphs] = answer.split(/\r?\n\s*\r?\n/);
+    const explanation = paragraphs.join('\n\n').trim();
+    if (
+      explanation &&
+      !explanation.includes('|') &&
+      /^\|[-: |]+\|$/.test(matrix.split(/\r?\n/)[1] ?? '')
+    )
+      return { answer: matrix, code, explanation };
   }
   return { answer, code, explanation: analysis === answer || analysis === code ? '' : analysis };
 }

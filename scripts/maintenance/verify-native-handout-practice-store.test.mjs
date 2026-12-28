@@ -68,6 +68,30 @@ test('drafts survive switching, editing, and reopening without creating attempts
   assert.throws(() => store.writeDraft('not-a-question', choice()), /不存在/);
 });
 
+test('converted questions preserve the previous written draft without counting a submission', async () => {
+  const previous = { ...problem, type: 'short_answer' };
+  const converted = { ...problem, publicContent: { handoutConverted: true } };
+  const before = () => createHandoutStore('h', [previous], new Map());
+  const after = () => createHandoutStore('h', [converted], new Map());
+  const written = { kind: 'text', text: 'my work' };
+  before().writeDraft(problem.id, written);
+  assert.equal(after().readDraft(problem.id), undefined);
+  assert.deepEqual(after().listProblemProgress(), []);
+  assert.deepEqual(after().attempts(problem.id)[0].answer, written);
+  after().writeDraft(problem.id, choice('b'));
+  assert.deepEqual(before().readDraft(problem.id), written);
+  assert.deepEqual(after().readDraft(problem.id), choice('b'));
+  const { progress } = await submit(after(), 'a');
+  assert.equal(progress.attemptedCount, 1);
+  assert.deepEqual(
+    after()
+      .attempts(problem.id)
+      .map((a) => a.answer),
+    [choice('a'), written],
+  );
+  assert.deepEqual(after().readDraft(problem.id), choice('a'));
+});
+
 test('submissions append across opens and reset persists a blank draft, keeping only submitted records', async () => {
   const store = open();
   store.writeDraft(problem.id, choice('a'));
@@ -147,11 +171,40 @@ test('a full device never reports an unsaved attempt or discards the last good d
   await submit(store, 'a');
   store.writeDraft(problem.id, choice('b'));
   const before = await store.loadProblemDocument(problem.id);
+  const { setItem } = localStorage;
   localStorage.setItem = () => {
     throw new DOMException('full', 'QuotaExceededError');
   };
   assert.throws(() => store.writeDraft(problem.id, choice()), /未保存/);
   await assert.rejects(submit(store, 'b'), /未保存/);
   assert.deepEqual(await store.loadProblemDocument(problem.id), before);
+  assert.equal(store.hasUnsavedDraft(problem.id), true);
+  assert.deepEqual(store.readDraft(problem.id), choice());
   assert.deepEqual(open().readDraft(problem.id), choice('b'));
+  localStorage.setItem = setItem;
+  await submit(store, 'a');
+  assert.equal(store.hasUnsavedDraft(problem.id), false);
+  assert.deepEqual(store.readDraft(problem.id), choice('a'));
+});
+
+test('failed draft writes keep the latest answer in this session until a retry succeeds', () => {
+  const store = open();
+  const { setItem } = localStorage;
+  localStorage.setItem = () => {
+    throw new DOMException('full', 'QuotaExceededError');
+  };
+  const latest = choice('b');
+  assert.throws(() => store.writeDraft(problem.id, choice('a')), /未保存/);
+  assert.throws(() => store.writeDraft(problem.id, latest), /未保存/);
+  latest.selectedOptionIds.length = 0;
+  assert.equal(store.hasUnsavedDraft(problem.id), true);
+  assert.equal(store.hasUnsavedDraft(proof.id), false);
+  assert.equal(open().readDraft(problem.id), undefined);
+  store.readDraft(problem.id).selectedOptionIds.length = 0;
+  assert.deepEqual(store.readDraft(problem.id), choice('b'));
+  localStorage.setItem = setItem;
+  store.writeDraft(problem.id, choice('a'));
+  assert.equal(store.hasUnsavedDraft(problem.id), false);
+  assert.deepEqual(store.readDraft(problem.id), choice('a'));
+  assert.deepEqual(open().readDraft(problem.id), choice('a'));
 });

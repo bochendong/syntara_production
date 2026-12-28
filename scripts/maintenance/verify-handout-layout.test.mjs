@@ -12,6 +12,8 @@ import {
   joinShortPages,
   handoutRole,
   planHandout,
+  practicePages,
+  readingParagraphs,
   bodyLine,
   codeLine,
   handoutPage,
@@ -276,4 +278,288 @@ test('handout math inherits the same 12 pt base at all breakpoints', () => {
   )) {
     assert.doesNotMatch(rule[2], /font-size:\s*\d|font:[^;]*\b\d+(?:\.\d+)?(?:px|pt)\b/, rule[1]);
   }
+});
+
+test('teaching copy restores the larger Word gap once and skips the cover and exercises', () => {
+  const base = {
+    style: '',
+    text: '正文',
+    before: 0,
+    after: 120,
+    gap: false,
+    equation: false,
+    keep: false,
+  };
+  const plan = readingParagraphs([
+    { ...base, text: 'Disclaimer' },
+    { ...base, style: 'afb', before: 240 },
+    { ...base, style: 'aff1', before: 160, keep: true },
+    { ...base, before: 60 },
+    { ...base, text: '例：' },
+    { ...base, equation: true },
+    { ...base, style: 'affa', before: 240 },
+    { ...base, gap: true },
+    { ...base, style: 'aff1' },
+    { ...base, style: 'aff1' },
+    undefined,
+    { ...base, text: 'def f():' },
+  ]);
+  assert.deepEqual(
+    plan.map((p) => p?.inset),
+    [undefined, 0, 22, 8, 18, 0, 34.4, 0, 0, 0, undefined, 0],
+  );
+  assert.equal(plan[1].first, true);
+  assert.equal(plan[6].first, false);
+  assert.equal(plan[2].role, 'section');
+  assert.equal(plan[4].role, 'example');
+  assert.ok(plan[4].keep);
+  assert.equal(plan[11].keep, false);
+});
+
+test('a shaded Word heading without keepNext moves with its examples', () => {
+  const line = (text, style = '', bold = false) => ({
+    text,
+    style,
+    bold,
+    before: 0,
+    after: 0,
+    gap: !text,
+    equation: false,
+    keep: false,
+  });
+  const plan = readingParagraphs([
+    line('Connectives', 'afb'),
+    line('Disjunction (or)', 'aff1', true),
+    line('Unless', '', true),
+    line(''),
+    line('Negation (not)', 'aff1', true),
+    line('Not'),
+    line('Won’t'),
+    line('Doesn’t'),
+  ]);
+  assert.equal(plan[2].role, 'body');
+  assert.equal(plan[4].role, 'section');
+  const rows = plan.map(({ role, keep, inset }, i) => ({
+    height: [60, 60, 250, 18, 40, 38, 38, 38][i],
+    keep: keep || role === 'space',
+    prose: role,
+    page: false,
+    lift: inset,
+  }));
+  // The title and first example would fit at the foot of page one.
+  // The whole short section fits on the next sheet.
+  assert.deepEqual([...practicePages(rows, 500).starts], [0, 3]);
+  assert.deepEqual([...practicePages(rows, 600).starts], [0]);
+  assert.deepEqual(
+    readingParagraphs([
+      line('Topic', 'afb'),
+      line('Definition', 'aff1', true),
+      line('Continuation', 'aff1', true),
+      line('Text'),
+      line('Ordinary shading', 'aff1'),
+    ]).map((p) => p.role),
+    ['topic', 'section', 'body', 'body', 'body'],
+  );
+});
+
+test('short topics stay whole, long ones break before examples, and manual breaks win', () => {
+  const unit = (height, prose, lift = 0) => ({
+    height,
+    prose,
+    keep: prose !== 'body',
+    page: false,
+    lift,
+  });
+  const rows = [
+    unit(300, 'body'),
+    unit(65, 'topic', 30),
+    unit(80, 'section'),
+    unit(120, 'body'),
+    unit(55, 'example', 20),
+    unit(160, 'body'),
+  ];
+  const starts = (units) => [...practicePages(units, 500).starts];
+  assert.deepEqual(starts(rows), [0, 1]);
+  assert.ok(rows.every((r) => r.keep === (r.prose !== 'body')));
+  rows[3].height = 245;
+  assert.deepEqual(starts(rows), [0, 1, 4]);
+  rows[3].page = true;
+  assert.deepEqual(starts(rows), [0, 3]);
+});
+
+test('a spacer before an exercise cannot strand the preceding title by itself', () => {
+  const rows = [50, 20, 120, 20, 120, 300].map((height, i) => ({
+    height,
+    lift: 0,
+    page: false,
+    keep: i === 0 || i === 1 || i === 3,
+    prose: ['topic', 'space', 'body', 'space'][i],
+    choice: i >= 4 ? 'a' : undefined,
+    panel: i === 5 ? 'written' : undefined,
+  }));
+  const { starts } = practicePages(rows, 600);
+  assert.deepEqual([...starts], [0, 3]);
+});
+
+test('handout questions have separate sheets and choice controls keep their natural height', () => {
+  const unit = (height, choice, panel) => ({
+    height,
+    choice,
+    panel,
+    page: false,
+    keep: false,
+    lift: 0,
+  });
+  const units = [
+    unit(110),
+    unit(90, 'a'),
+    unit(180, 'a', 'control'),
+    unit(80, 'b'),
+    unit(150, 'b', 'written'),
+    unit(115),
+    unit(80, 'c'),
+    unit(150, 'c', 'written'),
+  ];
+  const { starts, heights } = practicePages(units, 856);
+  assert.deepEqual([...starts], [0, 3, 5]);
+  assert.deepEqual(heights, [110, 90, 180, 80, 775, 115, 80, 660]);
+  assert.equal(units[4].height, 150);
+  assert.equal(units[5].page, false);
+});
+test('a heading is part of a long question when deciding whether it fits on one page', () => {
+  const rows = [40, 60, 260, 160].map((height, i) => ({
+    height,
+    lift: 0,
+    page: false,
+    keep: i < 2,
+    prose: i === 0 ? 'topic' : undefined,
+    choice: i > 0 ? 'a' : undefined,
+    panel: i === 3 ? 'program' : undefined,
+  }));
+  assert.deepEqual([...practicePages(rows, 500).starts], [0, 3]);
+  assert.equal(rows[0].choice, undefined);
+});
+
+test('the code editor shares space with its stem and closing line without splitting off a heading', () => {
+  const units = [33, 407, 355, 38, 130, 355].map((height, i) => ({
+    height,
+    keep: i === 0,
+    page: false,
+    lift: 0,
+    choice: ['a', 'a', 'a', undefined, 'b', 'b'][i],
+    prose: i === 3 ? 'body' : undefined,
+    panel: i === 2 || i === 5 ? 'program' : undefined,
+  }));
+  const { starts, heights } = practicePages(units, 860);
+  assert.deepEqual([...starts], [0, 4]);
+  assert.deepEqual(heights, [33, 407, 381, 38, 130, 729]);
+  units[5].height = 570;
+  assert.equal(practicePages(units, 860).heights[5], 729);
+});
+
+test('long reviews continue on their own sheet without pulling in the next exercise', () => {
+  const units = [210, 540, 455, 82, 193].map((height, i) => ({
+    height,
+    choice: i < 3 ? '1' : '2',
+    panel: [undefined, 'written', 'review'][i % 3],
+    keep: false,
+    page: false,
+    lift: 0,
+  }));
+  const { starts, heights } = practicePages(units, 856);
+  assert.deepEqual([...starts], [0, 2, 3]);
+  assert.deepEqual(heights, [210, 645, 455, 82, 773]);
+});
+
+test('only a visible explanation or history occupies space below an answer', () => {
+  const units = [537, 172, 124].map((height, i) => ({
+    height,
+    choice: 'one',
+    panel: [undefined, 'written', 'review'][i],
+    keep: false,
+    page: false,
+    lift: 0,
+  }));
+  const { starts, heights } = practicePages(units, 860);
+  assert.deepEqual([...starts], [0]);
+  assert.deepEqual(heights, [537, 198, 124]);
+  units.pop();
+  assert.deepEqual(practicePages(units, 860).heights, [537, 322]);
+  units[0].lift = 20;
+  assert.deepEqual(practicePages(units, 860).heights, [537, 342]);
+});
+
+test('a growing answer keeps its stem, allocates whole continuation sheets and shrinks back', () => {
+  for (const [panel, reserve] of [
+    ['program', 290],
+    ['written', 180],
+    ['control', 180],
+  ]) {
+    const rows = [200, 250, 80, 180].map((height, i) => ({
+      height,
+      keep: i === 0,
+      page: false,
+      lift: 0,
+      choice: i < 2 ? 'a' : 'b',
+      panel: i === 1 ? panel : i === 3 ? 'written' : undefined,
+      reserve: i === 1 ? reserve : undefined,
+    }));
+    const plan = () => practicePages(rows, 856, 1076);
+    const original = plan();
+    assert.deepEqual(original.continuations, [0, 0]);
+    for (const [height, expected] of [
+      [656, 0],
+      [657, 1],
+      [1732, 1],
+      [1733, 2],
+      [8800, 8],
+    ]) {
+      rows[1].height = height;
+      const { starts, heights, continuations } = plan();
+      assert.deepEqual([...starts], [0, 2]);
+      assert.deepEqual(continuations, [expected, 0]);
+      assert.ok(heights[1] >= height);
+      assert.ok(heights[0] + heights[1] <= 856 + expected * 1076);
+      if (panel !== 'control') assert.ok(heights[0] + heights[1] >= 855 + expected * 1076);
+      assert.equal(heights[3], original.heights[3]);
+    }
+    rows[1].height = 250;
+    assert.deepEqual(plan(), original);
+  }
+});
+
+test('a review shares available continuation space or moves intact, without pushing the stem', () => {
+  const units = [856.1, 220, 1300, 120, 80].map((height, i) => ({
+    height,
+    keep: i === 1,
+    page: i === 1,
+    lift: 0,
+    panel: i === 2 ? 'control' : i === 3 ? 'review' : undefined,
+    choice: i && i < 4 ? 'q' : 'other',
+    reserve: i === 2 ? 180 : undefined,
+  }));
+  const plan = () => practicePages(units, 856, 1076);
+  assert.deepEqual(plan().continuations, [0, 1, 0]);
+  assert.deepEqual([...plan().starts], [0, 1, 4]);
+  units[3].height = 455;
+  assert.deepEqual(plan().continuations, [0, 1, 0, 0]);
+  assert.deepEqual([...plan().starts], [0, 1, 3, 4]);
+  units[3].height = 1933;
+  assert.deepEqual(plan().continuations, [0, 1, 2, 0]);
+});
+
+test('an oversized locked Python starter begins under its prompt and uses continuation pages', () => {
+  const rows = [35, 1500, 38, 300].map((height, i) => ({
+    height,
+    panel: i % 2 ? 'program' : undefined,
+    choice: i < 2 ? 'a' : 'b',
+    lift: 0,
+    keep: i % 2 === 0,
+    page: false,
+    reserve: i % 2 ? height : undefined,
+  }));
+  const { starts, continuations, heights } = practicePages(rows, 856, 1076);
+  assert.deepEqual([...starts], [0, 2]);
+  assert.deepEqual(continuations, [1, 0]);
+  assert.ok(heights[1] >= 1500);
 });

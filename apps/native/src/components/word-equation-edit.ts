@@ -640,15 +640,17 @@ function prop(node: Element, name: string, fallback = '') {
 
 // Imported DOCX files contain Office Math trees rather than the original LaTeX.
 // Reject unknown structures instead of silently flattening them to their text.
-export function toLatex(node: Element): string {
+export function toLatex(node: Element, mode?: 'lesson'): string {
+  if (node.localName === 't') return mathText(node.textContent ?? '');
+  const convert = (el: Element) => toLatex(el, mode);
   const part = (name: string) => {
     const el = child(node, name);
-    return el ? toLatex(el) : '';
+    return el ? convert(el) : '';
   };
   const body = () =>
     [...node.children]
       .filter((el) => !el.localName.endsWith('Pr'))
-      .map(toLatex)
+      .map(convert)
       .join('');
   const limits = () => {
     const sub =
@@ -656,9 +658,32 @@ export function toLatex(node: Element): string {
       sup = part('sup') || (['sSup', 'sSubSup'].includes(node.localName) ? '\\placeholder{}' : '');
     return (sub ? '_{' + sub + '}' : '') + (sup ? '^{' + sup + '}' : '');
   };
+  // A reader can show the final revision. The editor must still reject
+  // constructs it cannot round-trip without discarding tracked changes.
+  if (mode === 'lesson') {
+    // Word marks deleted structures (e.g. an entire old exponent) on
+    // ctrlPr, separately from the deleted text inside each run.
+    const settings = child(node, node.localName + 'Pr');
+    const control = settings && child(settings, 'ctrlPr');
+    if (control && child(control, 'del')) return '';
+    switch (node.localName) {
+      case 'ins':
+        return body();
+      case 'del':
+      case 'br':
+      case 'lastRenderedPageBreak':
+        return '';
+      case 'borderBox':
+        return '\\boxed{' + part('e') + '}';
+      case 'groupChr': {
+        const mark = prop(node, 'chr', '⏟');
+        if (mark === '⏟' || mark === '⏞')
+          return (mark === '⏟' ? '\\underbrace{' : '\\overbrace{') + part('e') + '}';
+        break;
+      }
+    }
+  }
   switch (node.localName) {
-    case 't':
-      return mathText(node.textContent ?? '');
     case 'r': {
       const text = body();
       // Office may merge adjacent math runs on save. Preserve spaces
@@ -668,6 +693,13 @@ export function toLatex(node: Element): string {
         .map((el) => el.textContent ?? '')
         .join('');
       const props = child(node, 'rPr');
+      if (mode === 'lesson' && prop(node, 'scr') === 'double-struck') {
+        // A single run can include punctuation and spaces next to the set.
+        return literal
+          .split(/([A-Z]+)/)
+          .map((s) => (/^[A-Z]+$/.test(s) ? '\\mathbb{' + s + '}' : mathText(s)))
+          .join('');
+      }
       if (props && child(props, 'nor')) {
         if (!text) return '\\,';
         // Normal text inside an equation includes units and multi-word labels.
@@ -751,7 +783,7 @@ export function toLatex(node: Element): string {
         '\\begin{gathered}' +
         [...node.children]
           .filter((e) => e.localName === 'e')
-          .map((cell) => toLatex(cell) || '\\placeholder{}')
+          .map((cell) => convert(cell) || (mode ? '{}' : '\\placeholder{}'))
           .join('\\\\') +
         '\\end{gathered}'
       );
@@ -760,21 +792,22 @@ export function toLatex(node: Element): string {
         '\\begin{matrix}' +
         [...node.children]
           .filter((e) => e.localName === 'mr')
-          .map(toLatex)
+          .map(convert)
           .join('\\\\') +
         '\\end{matrix}'
       );
     case 'mr':
       return [...node.children]
         .filter((e) => e.localName === 'e')
-        .map((cell) => toLatex(cell) || '\\placeholder{}')
+        .map((cell) => convert(cell) || (mode ? '{}' : '\\placeholder{}'))
         .join('&');
     case 'd': {
       const left = prop(node, 'begChr', '('),
         right = prop(node, 'endChr', ')');
       const elements = [...node.children].filter((e) => e.localName === 'e');
-      if (elements.length !== 1) break;
-      const inner = part('e');
+      if (!elements.length || (elements.length !== 1 && !mode)) break;
+      const separator = prop(node, 'sepChr', '|');
+      const inner = elements.map(convert).join(separator === '|' ? '\\mid ' : mathText(separator));
       if (left === '(' && right === ')' && inner.startsWith('\\binom')) return inner;
       const delimiter = (c: string) => (c === '‖' || c === '∥' ? '\\|' : mathText(c || '.'));
       return '\\left' + delimiter(left) + inner + '\\right' + delimiter(right);

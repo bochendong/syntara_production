@@ -109,6 +109,62 @@ test('does not include worked proofs or extract duplicate take-home questions', 
   ]);
 });
 
+test('recognizes only the single printed explanation after each quantifier choice', () => {
+  const rows = [
+    row('Example'),
+    row('有以下几种可能：'),
+    row('$p$'),
+    row('$q$'),
+    row(''),
+    row('那么显然第一种是错误的。'),
+    row('Example'),
+    row('有以下几种可能：'),
+    row('$r$'),
+    row('$s$'),
+    row('因此我们当然要选择第一种了，第一种才解释除了我们文字的意思'),
+    row('Canonical Form', { style: 'aff1' }),
+    row('我们把这两种统称为Canonical Form'),
+  ];
+  const exercises = mat102Exercises(rows);
+  assert.deepEqual(exercises, [
+    { start: 0, end: 4, label: 'Example', options: [2, 3], answer: [5, 6] },
+    { start: 6, end: 10, label: 'Example', options: [8, 9], answer: [10, 11] },
+  ]);
+  const { handoutProblems } = createJiti(import.meta.url)(
+    '../../apps/native/src/data/handout-exam.ts',
+  );
+  const { problems } = handoutProblems(
+    rows.map((row, i) => ({ ...row, id: 'p' + i, pictures: [] })),
+    exercises,
+    'MAT102',
+  );
+  for (const [i, exercise] of exercises.entries()) {
+    const problem = problems[i];
+    assert.equal(problem.id, 'word-handout:p' + exercise.start);
+    assert.deepEqual(problem.grading, {
+      type: 'choice',
+      analysis: '原稿答案：' + rows[exercise.answer[0]].text,
+    });
+  }
+});
+
+test('leaves unrelated discussions, headings and explanations after non-choice prompts alone', () => {
+  const options = [row('Example'), row('有以下几种可能：'), row('$p$'), row('$q$')];
+  const explanation = '那么显然第一种是错误的。';
+  for (const extra of [
+    [row('那么显然第一种是错误的吗？')],
+    [row('因此我们当然要选择第一种了吗？')],
+    [row('因此要选择合适的定义。')],
+    [row('Summary'), row(explanation)],
+    [row(explanation, { style: 'aff1' })],
+    [row(explanation, { picture: true })],
+  ]) {
+    assert.equal(mat102Exercises([...options, ...extra])[0].answer, undefined);
+  }
+  const [written] = mat102Exercises([row('Exercise'), row('Give a proof'), row(explanation)]);
+  assert.equal(written.answer, undefined);
+});
+
 test('separates standalone instructions and does not infer an answer from a discussion', () => {
   const rows = [
     row('Example'),

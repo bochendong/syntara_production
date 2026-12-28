@@ -3,7 +3,9 @@ import test from 'node:test';
 import { createJiti } from 'jiti';
 
 const load = createJiti(import.meta.url);
-const { mat102Reading } = load('../../apps/native/src/data/mat102-reading.ts');
+const { mat102Reading, practiceSpace, wordCrop } = load(
+  '../../apps/native/src/data/mat102-reading.ts',
+);
 const { lessonExercises } = load('../../apps/native/src/data/handout-exam.ts');
 const row = (text = '', extra = {}) => ({
   text,
@@ -17,6 +19,19 @@ const picture = () => row('', { picture: true });
 const title = (text) => row(text, { style: 'afb' });
 const table = (text) => row(text, { table: true });
 const read = (rows) => mat102Reading(rows, lessonExercises(rows, [], 'MAT102'));
+
+test('rebuilds only a bounded rectangular Word crop inside the existing picture frame', () => {
+  assert.equal(wordCrop('rect(20% 70% 45% 20%)'), 'scale(2, 4) translate(-20%, -20%)');
+  assert.match(wordCrop('rect(39.78% 63.51% 68.61% 37.51%)'), /^scale\(3\.846/);
+  for (const clip of [
+    'none',
+    'rect(10% 15% 15% 19%)',
+    'rect(1% 101% 50% 0%)',
+    'rect(1% 80% 8% 79%)',
+    'url(other)',
+  ])
+    assert.equal(wordCrop(clip), undefined);
+});
 
 test('keeps the original cover and disclaimer spacing, then compresses writing room by original row ID', () => {
   const rows = [
@@ -111,6 +126,38 @@ test('folds only explicit parsed answers, including image answers and their inte
   );
 });
 
+test('folds only the parsed quantifier explanation and preserves adjacent teaching paragraphs', () => {
+  const rows = [
+    row('Example'),
+    row('有以下几种可能：'),
+    row('$p$'),
+    row('$q$'),
+    row(),
+    row(),
+    row('那么显然第一种是错误的。'),
+    row('Example'),
+    row('有以下几种可能：'),
+    row('$x$'),
+    row('$y$'),
+    row('因此我们当然要选择第一种了，第一种才解释除了我们文字的意思'),
+    title('Canonical Form'),
+    row('我们把这两种统称为Canonical Form'),
+  ];
+  assert.deepEqual(
+    [...read(rows)],
+    [
+      [4, 'space'],
+      [5, 'omit'],
+      [6, 'answer'],
+      [11, 'answer'],
+    ],
+  );
+  assert.equal(mat102Reading(rows, []).has(6), false);
+  const exercise = { start: 7, end: 11, options: [9, 10] };
+  assert.equal(mat102Reading(rows, [{ ...exercise, answer: [11, 13] }]).has(11), false);
+  assert.equal(mat102Reading(rows, [{ ...exercise, answer: [12, 13] }]).has(12), false);
+});
+
 test('an unparsed Answer heading, empty response or unrelated discussion never starts a fold', () => {
   const rows = [
     row('Example'),
@@ -143,4 +190,26 @@ test('an unparsed Answer heading, empty response or unrelated discussion never s
   assert.deepEqual([...mat102Reading(discussion, [])], []);
   assert.deepEqual([...mat102Reading(discussion, [{ start: 0, end: 2, answer: [4, 5] }])], []);
   assert.deepEqual([...mat102Reading(discussion, [{ start: 0, end: 2, answer: [3, 8] }])], []);
+});
+
+test('live exercise boxes take the place of empty Answer lines without eating a following section', () => {
+  const rows = [
+    row('Example'),
+    row('A'),
+    row(),
+    row('Answer:'),
+    row(),
+    row('Exercise'),
+    row('B'),
+    row('Answer：'),
+    row(),
+    title('Sets'),
+    row('An exercise follows.'),
+  ];
+  const exercises = lessonExercises(rows, [], 'MAT102');
+  assert.deepEqual(
+    [...practiceSpace(rows, exercises)].sort((a, b) => a - b),
+    [2, 3, 4, 7, 8],
+  );
+  assert.equal(mat102Reading(rows, exercises).has(3), false);
 });

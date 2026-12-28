@@ -16,7 +16,7 @@ import {
 import { includeSourceLabels, arrangeSlots, decorate, explanation } from './paper-blocks';
 import { handoutRole, planHandout, type Block } from './handout-layout';
 import { rich } from './handout-ai';
-import { lessonLatex } from '../components/lesson-math';
+import { endsMathLine, lessonLatex } from '../components/lesson-math';
 import {
   activitySchema,
   bookSchema,
@@ -43,7 +43,11 @@ export type Slot = {
 };
 export type Lesson = { file: File; book: ActivityBook };
 export function paragraphText(p: Element): string {
-  if (p.localName === 'oMath') return '$' + lessonLatex(p) + '$';
+  if (p.localName === 'oMath') {
+    const expression = lessonLatex(p);
+    if (!expression.trim()) return '';
+    return '$' + expression + '$' + (endsMathLine(p) ? '\n' : '');
+  }
   if (p.localName === 't') return p.textContent || '';
   if (p.localName === 'br') return '\n';
   return Array.from(p.children, paragraphText).join('');

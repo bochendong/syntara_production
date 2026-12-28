@@ -74,6 +74,14 @@ test('solution review replaces editing commands and keeps a single exit and page
   assert.match(html, /缩放/);
   assert.doesNotMatch(html, /提交本题|重置、答案|清除选择|下一题|试题下载|退出记录|示例 #/);
 });
+test('code review keeps the reference and exit commands but has no explanation command', () => {
+  const html = renderToStaticMarkup(
+    createElement(WordSolutionTools, { sheet: { current: null }, code: true }),
+  );
+  assert.match(html, /退出答案/);
+  assert.match(html, /参考答案/);
+  assert.doesNotMatch(html, /解析/);
+});
 test('jumping between the answer and explanation targets the visible part and never focuses an editor', (t) => {
   const previous = globalThis.CSS;
   globalThis.CSS = { escape: (s) => s };

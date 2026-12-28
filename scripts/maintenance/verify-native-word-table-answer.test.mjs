@@ -8,8 +8,26 @@ const { practiceDocument, isWordQuestion } = load(
   '../../apps/native/src/components/chat-rich/word-question.ts',
 );
 const { readBankWordTable } = load('../../apps/native/src/components/chat-rich/word-answer.ts');
+const { writtenGrid, writtenGridCells, writtenGridText, writtenNotes } = load(
+  '../../apps/native/src/components/problem-bank/written-grid.ts',
+);
 const { wordDocument } = load('../../apps/native/src/ai/workspace-word.ts');
 const { equation } = load('../../apps/native/src/components/word-insert.ts');
+
+test('a bilingual matrix restores its draft only for the protected row and column labels', () => {
+  const en = 'Complete the table.\n| A | Yes | No |\n|---|---|---|\n| B | Fill in | Fill in |';
+  const zh = '完成表格。\n| 甲 | 是 | 否 |\n|---|---|---|\n| 乙 | 待填 | 待填 |';
+  const grid = (stem, other) =>
+    writtenGrid({ type: 'short_answer', stem, translations: { other: { stem: other } } }).table;
+  const cells = { '1:c1': '$x=3$', '1:c2': '4', [writtenNotes]: 'Proof' };
+  const draft = writtenGridText(grid(en, zh), cells);
+  assert.deepEqual(writtenGridCells(grid(zh, en), draft), cells);
+  const forged = draft.replace('| B |', '| C |');
+  assert.deepEqual(writtenGridCells(grid(zh, en), forged), { [writtenNotes]: forged });
+  const moreRows = en + '\n| C | Fill in | Fill in |';
+  const longer = writtenGridText(grid(moreRows, zh), cells);
+  assert.deepEqual(writtenGridCells(grid(zh, moreRows), longer), { [writtenNotes]: longer });
+});
 
 Object.assign(globalThis, { DOMParser, XMLSerializer });
 Document.prototype.querySelector = function (name) {
@@ -51,6 +69,42 @@ const prompt = {
   question: 'Give the Python value of each expression.',
   table: { content, cells: {} },
 };
+
+test('editable payoff matrix and follow-up prose form one short answer, without the locked stem', async () => {
+  const stem =
+    'Payoffs.\n| A / B | C | D |\n| --- | --- | --- |\n| E | 待填写 | 待填写 |\n| F | 待填写 | 待填写 |';
+  const grid = writtenGrid({ type: 'short_answer', stem });
+  assert.equal(grid.prompt, 'Payoffs.');
+  assert.equal(
+    writtenGrid({ type: 'short_answer', stem: stem.replace('待填写', '(3,1)') }),
+    undefined,
+  );
+  assert.equal(writtenGrid({ type: 'choice', stem }), undefined);
+  const cells = {
+    '1:c1': '(3,4)',
+    '1:c2': '(0,0)',
+    '2:c1': '1 | 2',
+    '2:c2': 'D\nC',
+    [writtenNotes]: 'My reasoning.\nNext.',
+  };
+  const text = writtenGridText(grid.table, cells);
+  assert.doesNotMatch(text, /Payoffs|待填写/);
+  assert.deepEqual(writtenGridCells(grid.table, text), cells);
+  assert.equal(writtenGridText(grid.table, {}), '');
+  assert.deepEqual(writtenGridCells(grid.table, 'Prior answer'), {
+    [writtenNotes]: 'Prior answer',
+  });
+  const view = { ...prompt, question: grid.prompt, table: { content: grid.table, cells } };
+  const { source } = await practiceDocument({ text }, view);
+  const doc = await wordDocument(source);
+  assert.deepEqual(
+    Array.from(doc.body.children, (n) => n.localName),
+    ['sdt', 'tbl', 'p', 'p', 'sectPr'],
+  );
+  assert.deepEqual(await readBankWordTable(source, grid.table), cells);
+  const restored = await practiceDocument({ text, word: source }, view);
+  assert.deepEqual(await readBankWordTable(restored.source, grid.table), cells);
+});
 
 test('the answer is one Word table with locked row labels, headers and given expressions', async () => {
   const { source } = await practiceDocument({ text: 'ignored' }, prompt);

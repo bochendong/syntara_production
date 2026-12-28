@@ -5,8 +5,10 @@ import './native-code-slots.css';
 import { useCodeSlotDraft } from '../../../../../lib/problem-bank/use-code-slot-draft';
 import {
   assembleCodeFromSlots,
+  codeSlotTemplateFor,
   editableCodeDocument,
   editCodeDocument,
+  extractSlotValues,
   restoreSlotDraft,
   parseCodeTemplate,
   type CodeSlotTemplate,
@@ -15,6 +17,7 @@ import {
 type SlotProps = {
   template: CodeSlotTemplate;
   value: string;
+  previewCode?: string;
   onChange: (code: string, values?: Record<string, string>) => void;
   savedValues?: Record<string, string>;
   disabled?: boolean;
@@ -32,9 +35,30 @@ export function NativeCodeSlots(props: SlotProps) {
   return <BlockCodeSlots {...props} />;
 }
 
+// Standalone answer views (including code parts of mixed papers) have no
+// active editor. Use the same controls without creating an editable draft.
+export function CodeReferenceEditor({
+  content,
+  code,
+  locale,
+}: {
+  content: Record<string, unknown>;
+  code: string;
+  locale: SlotProps['locale'];
+}) {
+  const template = codeSlotTemplateFor(content);
+  const props = { locale, value: code, previewCode: code, onChange: () => {} };
+  return template ? (
+    <NativeCodeSlots template={template} {...props} />
+  ) : (
+    <CodeAnswerEditor plain {...props} language={String(content.language ?? 'python')} />
+  );
+}
+
 function InlineCodeSlots({
   template,
   value,
+  previewCode,
   savedValues,
   onChange,
   disabled,
@@ -43,10 +67,28 @@ function InlineCodeSlots({
   segments,
 }: SlotProps & { segments: NonNullable<ReturnType<typeof parseCodeTemplate>> }) {
   const { values, update } = useCodeSlotDraft(template, value, onChange, savedValues);
+  const completed =
+    previewCode === undefined
+      ? undefined
+      : extractSlotValues(template.template, template.slots, previewCode);
+  if (completed === null) {
+    // A published alternative may be a different implementation. Never
+    // substitute the student's own values for a key that doesn't fit.
+    return (
+      <CodeAnswerEditor
+        plain
+        locale={locale}
+        value={value}
+        previewCode={previewCode}
+        onChange={() => {}}
+      />
+    );
+  }
   return (
     <InlineCodeFields
-      values={values}
+      values={completed ?? values}
       update={update}
+      readOnly={previewCode !== undefined}
       disabled={disabled}
       className={className}
       locale={locale}
@@ -127,6 +169,7 @@ function InlineCodeFields({
   values,
   update,
   disabled,
+  readOnly,
   className,
   locale,
   segments,
@@ -134,6 +177,7 @@ function InlineCodeFields({
   values: Record<string, string>;
   update: (id: string, value: string) => void;
   disabled?: boolean;
+  readOnly?: boolean;
   className?: string;
   locale: SlotProps['locale'];
   segments: Segments;
@@ -151,6 +195,7 @@ function InlineCodeFields({
       title: hint || placeholder || label,
       value: text,
       disabled,
+      readOnly,
       spellCheck: false,
       autoCapitalize: 'off',
       autoComplete: 'off',
@@ -162,11 +207,11 @@ function InlineCodeFields({
           <span>{part.indent}</span>
           <textarea
             {...attributes}
-            ref={bindCodeBackspace}
+            ref={readOnly ? undefined : bindCodeBackspace}
             placeholder={placeholder || `〔${ordinal}〕`}
             rows={text.split('\n').length}
             wrap="off"
-            onChange={(e) => update(id, e.target.value)}
+            onChange={readOnly ? undefined : (e) => update(id, e.target.value)}
           />
         </span>
       );
@@ -182,7 +227,7 @@ function InlineCodeFields({
           {...attributes}
           size={1}
           placeholder={numbered ? `〔${ordinal}〕` : undefined}
-          onChange={(e) => update(id, e.target.value)}
+          onChange={readOnly ? undefined : (e) => update(id, e.target.value)}
         />
       </span>
     );
@@ -236,7 +281,15 @@ function InlineCodeFields({
 }
 
 /** Block answers keep the full editor, including indentation and multiline editing. */
-function BlockCodeSlots({ template, value, onChange, disabled, className, locale }: SlotProps) {
+function BlockCodeSlots({
+  template,
+  value,
+  previewCode,
+  onChange,
+  disabled,
+  className,
+  locale,
+}: SlotProps) {
   const templateKey = JSON.stringify(template);
   const read = () => editableCodeDocument(template, restoreSlotDraft(template, value));
   const [draft, setDraft] = useState(() => ({ templateKey, code: value, document: read() }));
@@ -249,6 +302,7 @@ function BlockCodeSlots({ template, value, onChange, disabled, className, locale
   return (
     <CodeAnswerEditor
       value={current.document.text}
+      previewCode={previewCode}
       editableRanges={current.document.ranges}
       disabled={disabled}
       locale={locale}

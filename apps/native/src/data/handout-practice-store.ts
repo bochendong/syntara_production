@@ -2,6 +2,7 @@ import { isFill, type WordQuestion } from '../../../../lib/word-question';
 import type { LocalProblem, LocalProblemAttempt, LocalProblemDocument } from '../domain/models';
 import type { LocalProblemAnswer } from './local-problem-grading';
 import { createTeacherPracticeStore } from './teacher-practice-store';
+import { restoreHandoutCode } from './handout-python';
 
 type History = Pick<LocalProblemDocument, 'attempts' | 'progress'>;
 type Draft = { after: string | null; answer: LocalProblemAnswer };
@@ -84,14 +85,46 @@ export function createHandoutStore(
   const byId = new Map(problems.map((problem) => [problem.id, problem]));
   const key = (id: string) => 'syntara.handout-practice.v1:' + JSON.stringify([storage, id]);
   const last = new Map<string, string | null>();
+  // A former free-response draft is still available under its original key.
+  // New answers use their own slot so editing never overwrites that draft.
+  const draftKey = (problem: LocalProblem) =>
+    key(problem.id) + (problem.publicContent?.handoutConverted ? ':fields' : ':draft');
+  // The inline and expanded editors share this store for one open handout.
+  const unsaved = new Map<string, LocalProblemAnswer>();
 
   function read(problem: LocalProblem): History {
     const { id } = problem;
     const raw = localStorage.getItem(key(id));
     const state = raw ? JSON.parse(raw) : legacy(storage, problem, questions.get(id));
-    const attempts = state?.attempts ?? [];
+    const attempts: LocalProblemAttempt[] = state?.attempts ?? [];
     const progress = state?.progress ?? null;
     last.set(id, progress?.latestAttemptId ?? null);
+    if (
+      problem.publicContent?.handoutConverted &&
+      !attempts.some((item) => item.kind === 'written_draft')
+    ) {
+      const previous = localStorage.getItem(key(id) + ':draft');
+      const draft: Draft | null = previous && JSON.parse(previous);
+      const answer = draft?.answer;
+      if (
+        draft &&
+        draft.after === last.get(id) &&
+        answer?.kind === 'text' &&
+        (answer.text.trim() || answer.handwriting || answer.images?.length)
+      ) {
+        attempts.unshift({
+          id: 'written:' + id,
+          problemId: id,
+          kind: 'written_draft',
+          answer,
+          status: 'pending',
+          score: null,
+          result: { feedback: '题型更新前的作答，未提交。' },
+          createdAt: problem.updatedAt,
+          updatedAt: problem.updatedAt,
+        });
+      }
+    }
     return { attempts, progress };
   }
 
@@ -100,8 +133,14 @@ export function createHandoutStore(
   function writeDraft(id: string, answer: LocalProblemAnswer) {
     const problem = byId.get(id);
     if (!problem) throw new Error('讲义题目不存在。');
-    if (!last.has(id)) read(problem);
-    save(key(id) + ':draft', { after: last.get(id), answer });
+    try {
+      if (!last.has(id)) read(problem);
+      save(draftKey(problem), { after: last.get(id), answer });
+      unsaved.delete(id);
+    } catch (error) {
+      unsaved.set(id, structuredClone(answer));
+      throw error;
+    }
   }
 
   const store = createTeacherPracticeStore(problems, undefined, {
@@ -115,6 +154,7 @@ export function createHandoutStore(
       }
       save(key(id), { attempts, progress });
       last.set(id, latest.id);
+      unsaved.delete(id);
     },
   });
 
@@ -129,14 +169,25 @@ export function createHandoutStore(
       store.addProblems(rows);
     },
     writeDraft,
+    hasUnsavedDraft(id: string): boolean {
+      return unsaved.has(id);
+    },
     readDraft(id: string): LocalProblemAnswer | undefined {
+      const pending = unsaved.get(id);
+      if (pending) return structuredClone(pending);
       const problem = byId.get(id);
       if (!problem) return;
       const { attempts, progress } = read(problem);
-      const raw = localStorage.getItem(key(id) + ':draft');
+      const raw = localStorage.getItem(draftKey(problem));
       const draft: Draft | null = raw && JSON.parse(raw);
-      if (draft && draft.after === (progress?.latestAttemptId ?? null)) return draft.answer;
-      if (attempts.length) return attempts[0].answer as LocalProblemAnswer;
+      const answer =
+        draft && draft.after === (progress?.latestAttemptId ?? null)
+          ? draft.answer
+          : (attempts[0]?.answer as LocalProblemAnswer | undefined);
+      if (answer?.kind === 'code')
+        return { ...answer, code: restoreHandoutCode(problem.publicContent, answer.code) };
+      if (answer?.kind === 'text' && problem.publicContent?.handoutConverted) return;
+      if (answer) return answer;
       return legacy(storage, problem, questions.get(id))?.answer;
     },
   };

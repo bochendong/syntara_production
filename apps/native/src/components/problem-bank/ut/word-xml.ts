@@ -91,7 +91,7 @@ export class WordBody {
   }
   inline(text: string) {
     const expressions: string[] = [];
-    const { text: prose } = protectProblemMath(text, (source) => {
+    const { plainText: prose } = protectProblemMath(text, (source) => {
       const d = source.startsWith('$$') || source.startsWith('\\') ? 2 : 1;
       const math =
         equation(source.slice(d, -d)) ??

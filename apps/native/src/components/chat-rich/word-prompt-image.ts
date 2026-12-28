@@ -1,5 +1,6 @@
 import type { NotebookProblemImageAsset } from '../../../../../lib/problem-bank/schema';
 import type { wordDocument } from '../../ai/workspace-word';
+import { printedImageBounds } from './word-figure-bounds';
 
 type Sheet = Awaited<ReturnType<typeof wordDocument>>;
 const ns = 'http://schemas.openxmlformats.org/';
@@ -19,15 +20,19 @@ async function raster(src: string) {
   const image = new Image();
   image.src = src;
   await image.decode();
-  const { naturalWidth: width, naturalHeight: height } = image;
-  if (!width || !height) throw Error('题图尺寸无效。');
+  if (!image.naturalWidth || !image.naturalHeight) throw Error('题图尺寸无效。');
+  const { x, y, width, height } = await printedImageBounds(
+    src,
+    image.naturalWidth,
+    image.naturalHeight,
+  );
   const scale = Math.min(1, 1600 / width, 1600 / height);
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
   const context = canvas.getContext('2d');
   if (!context) throw Error('题图转换失败。');
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  context.drawImage(image, x, y, width, height, 0, 0, canvas.width, canvas.height);
   const png = canvas.toDataURL('image/png');
   if (!png.startsWith('data:image/png;base64,')) throw Error('题图转换失败。');
   return { width, height, data: png.slice('data:image/png;base64,'.length) };

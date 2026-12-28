@@ -1,5 +1,6 @@
 import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
 import type { SelectionTarget } from 'superdoc/ui';
+import { isWrittenGrid } from '../problem-bank/written-grid';
 
 export function answerRange(
   blocks: readonly { nodeId: string; text: string }[],
@@ -61,7 +62,8 @@ type AnswerCell = { first: AnswerBlock; last: AnswerBlock };
 
 // The editor's formatting, script, formula and table controls all consult the
 // same set. In an exam grid, unknown IDs (including table and cell structure
-// IDs) stay locked. Only paragraph IDs from a verified answer cell are writable.
+// IDs) stay locked. Each answer cell is a separate editable range. Written
+// matrices also have one continuous range for the explanation below the grid.
 export class AnswerTableBlocks extends Set<string> {
   private cells: AnswerCell[] = [];
   private byBlock = new Map<string, AnswerCell>();
@@ -99,6 +101,29 @@ export class AnswerTableBlocks extends Set<string> {
       }
       item.last = block;
       this.byBlock.set(block.nodeId, item);
+    }
+
+    if (!this.cells.length || !isWrittenGrid(table)) return;
+    // Only unwrap the trailing body after the bottom-right cell. A missing
+    // or truncated table must never turn a question paragraph into an answer.
+    let start = blocks.length;
+    while (start && !blocks[start - 1].tableContext) start--;
+    const end = blocks[start - 1]?.tableContext;
+    if (
+      start === blocks.length ||
+      end?.tableOrdinal !== 0 ||
+      end.parentTableOrdinal !== undefined ||
+      end.rowIndex !== table.rows.length ||
+      end.columnIndex !== table.columns.length ||
+      end.rowspan !== 1 ||
+      end.colspan !== 1
+    )
+      return;
+    const explanation = { first: blocks[start], last: blocks[blocks.length - 1] };
+    this.cells.push(explanation);
+    for (const block of blocks.slice(start)) {
+      this.delete(block.nodeId);
+      this.byBlock.set(block.nodeId, explanation);
     }
   }
 

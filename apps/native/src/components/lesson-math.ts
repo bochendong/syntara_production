@@ -2,11 +2,40 @@ import katex from 'katex';
 import { toLatex } from './word-equation-edit';
 
 const officeMath = 'http://schemas.openxmlformats.org/officeDocument/2006/math';
+const latinVariables: Record<string, string> = { А: 'A', В: 'B', С: 'C', а: 'a', х: 'x', у: 'y' };
 
 export function lessonLatex(node: Element) {
-  return toLatex(node)
-    .replaceAll('^{′}', "'")
-    .replace(/=\^\{h≠0\}/g, '\\overset{h\\ne 0}{=}');
+  const tex = toLatex(node, 'lesson');
+  return (
+    tex
+      .replace(/\^\{(′+)\}/g, '$1')
+      .replaceAll('′', "'")
+      .replace(/[\u200b\u2063]/g, '')
+      .replace(/[\u2005\u2009\u200a]/g, '\\,')
+      .replaceAll('•', '\\cdot ')
+      .replaceAll('⋆', '\\star ')
+      .replace(/[~～]/g, '\\sim ')
+      // Pasted predicate expressions can mix visually identical alphabets.
+      .replace(/[АВСаху]/g, (letter) => (/[∀∃]/.test(tex) ? latinVariables[letter] : letter))
+      .replaceAll('{sec}^{', '{\\sec}^{')
+      .replace(/\\(left|right)∣/g, '\\$1|')
+      // Word accepts a literal opening bracket after a row break. TeX
+      // otherwise treats it as the optional spacing argument of that break.
+      .replaceAll('\\\\[', '\\\\{}[')
+      .replace(/\\\{\\begin\{matrix\}(.+?)\\end\{matrix\}/g, '\\begin{cases}$1\\end{cases}')
+      .replace(/=\^\{h≠0\}/g, '\\overset{h\\ne 0}{=}')
+  );
+}
+
+// A hard return at the end of an Office Math run separates statements.
+// Keep it outside the TeX so the same break survives in the answer editor.
+export function endsMathLine(node: Element) {
+  const breaks = node.getElementsByTagNameNS('*', 'br');
+  if (!breaks.length) return false;
+  const content = Array.from(node.getElementsByTagNameNS('*', '*')).filter(
+    (child) => child.localName === 'br' || (child.localName === 't' && child.textContent?.trim()),
+  );
+  return content.at(-1)?.localName === 'br';
 }
 
 export function renderFormula(host: HTMLElement, source: string, displayMode: boolean) {
@@ -36,14 +65,19 @@ export function typesetParagraph(paragraph: Element, row: HTMLElement) {
     host.className = standalone ? 'wl-display' : 'wl-inline';
     try {
       const tex = lessonLatex(source);
-      if (!tex.trim() || tex.length > 4096) return;
+      if (!tex.trim()) {
+        target.remove();
+        return;
+      }
+      if (tex.length > 4096) return;
       renderFormula(host, tex, standalone);
     } catch {
       // Keep the original, sanitized MathML if this construct isn't supported.
       if (standalone) target.setAttribute('display', 'block');
       return;
     }
-    target.replaceWith(host);
+    if (!standalone && endsMathLine(source)) target.replaceWith(host, document.createElement('br'));
+    else target.replaceWith(host);
     if (standalone) {
       row.classList.add('wl-equation');
       row.style.lineHeight = 'normal';

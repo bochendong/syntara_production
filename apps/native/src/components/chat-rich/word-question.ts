@@ -14,10 +14,12 @@ import { measureCellSource } from '../word-cell-render';
 import { equation } from '../word-insert';
 import type { PracticeDraft } from './use-practice-draft';
 import { insertAnswerTable, type WordAnswerTable } from './word-table-answer';
-import { wordPromptBlocks, styledPromptRuns } from './word-prompt-blocks';
+import { styledPromptRuns } from './word-prompt-blocks';
+import { printedPart, printedPromptBlocks } from './word-printed-prompt';
 import { appendWordCode } from './word-prompt-code';
 import { promptPictures } from './word-prompt-image';
 import { examHeader } from './word-exam-header';
+import { isWrittenGrid, writtenNotes } from '../problem-bank/written-grid';
 
 export type WordQuestion = {
   course: string;
@@ -111,7 +113,15 @@ export async function practiceDocument(
 ) {
   const document = draft.word
     ? await wordDocument(draft.word)
-    : await paragraphDocument(prompt.table ? '' : draft.text, undefined, 'answer');
+    : await paragraphDocument(
+        prompt.table
+          ? isWrittenGrid(prompt.table.content)
+            ? prompt.table.cells[writtenNotes] || '\n\n\n'
+            : ''
+          : draft.text,
+        undefined,
+        'answer',
+      );
   const { doc, body, zip, element: w } = document;
   for (const child of Array.from(body.children)) if (isWordQuestion(child)) child.remove();
   // Keep the locked answer label and editable lines at the same inset.
@@ -357,6 +367,7 @@ export async function practiceDocument(
   }
 
   const picture = promptPictures(document);
+  const part = printedPart(prompt);
   const grid = prompt.table?.content;
   const setup = grid?.setupCode?.trim().replaceAll('\r\n', '\n');
   // Some multipart imports repeat the whole example in the only row.
@@ -374,15 +385,15 @@ export async function practiceDocument(
     // the body, even for a question beginning with a table or code.
     const first = label ? paragraph() : undefined;
     if (first) text(first, label + (prompt.pageHeader ? '\u00a0\u00a0' : '  '), true);
-    for (const [index, block] of wordPromptBlocks(source).entries()) {
+    for (const [index, block] of printedPromptBlocks(source, prompt).entries()) {
       if (block.kind === 'prose') inline(block.value, index ? undefined : first);
       else if (block.kind === 'code') {
         const example = block.lines.join('\n');
         if (inCell && source === prompt.question && example.trimEnd() === inCell) continue;
         // Only suppress a table's identical setup when the shared stem
         // already printed it on this sheet. A continuation still needs it.
-        if (setup && prompt.part && example.trim() === setup) {
-          if (sharedSetupPrinted && source === prompt.part.prompt) continue;
+        if (setup && part && example.trim() === setup) {
+          if (sharedSetupPrinted && source === part.prompt) continue;
           if (source === prompt.question) sharedSetupPrinted = true;
         }
         appendWordCode(w, content, block.lines, block.language);
@@ -439,10 +450,10 @@ export async function practiceDocument(
   // The exam ribbon already shows the current question. Retain only the
   // subpart labels on the page and keep inline chat practice numbered.
   const number = prompt.pageHeader ? '' : prompt.number + '.';
-  if (!prompt.continuation || !prompt.part) await question(number, prompt.question, prompt.images);
-  if (prompt.part) {
+  if (!prompt.continuation || !part) await question(number, prompt.question, prompt.images);
+  if (part) {
     const prefix = prompt.continuation && number ? number + ' ' : '';
-    await question(prefix + '(' + prompt.part.label + ')', prompt.part.prompt, prompt.part.images);
+    await question(prefix + '(' + part.label + ')', part.prompt, part.images);
   }
   const answer = paragraph('answer');
   text(answer, zh ? '作答' : 'Answer', true, '22');

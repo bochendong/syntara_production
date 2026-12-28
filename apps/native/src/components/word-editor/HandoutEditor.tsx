@@ -18,7 +18,7 @@ import {
 import { liveQuery } from 'dexie';
 import { useMemo, useEffect, useRef, useState } from 'react';
 import { readingKey, type Pen } from '../../data/paper-ink';
-import { isMat102Handout } from '../../data/handout-exam';
+import { handoutTitle, speedUpCourse } from '../../data/handout-exam';
 import LessonReader, { printPaper } from '../LessonReader';
 import { WordRevision } from '../WordRevision';
 import LessonDialog, { snapshot, storeLesson, type Snapshot } from '../LessonDialog';
@@ -35,9 +35,8 @@ export function HandoutEditor(props: WordEditorProps) {
   const { wordScope: scope, id, dirty, readOnly, active } = props;
   const [lesson, setLesson] = useState<Snapshot>();
   const [previous, remember] = useState<{ before: Snapshot; after: number }>();
-  const [mode, setMode] = useState<'edit' | 'read'>(() =>
-    isMat102Handout([props.courseName, props.courseTitle].join(' ')) ? 'read' : 'edit',
-  );
+  const speedUp = !!speedUpCourse([props.courseName, props.courseTitle].join(' '));
+  const [mode, setMode] = useState<'edit' | 'read'>(() => (speedUp ? 'read' : 'edit'));
   const [tool, pen] = useState<Pen>();
   const [preview, setPreview] = useState(false);
   const readAction = useRef<() => void>(null);
@@ -153,17 +152,27 @@ export function HandoutEditor(props: WordEditorProps) {
   return (
     <section className="word-pane wl-workspace" data-mode={editing ? 'edit' : 'read'}>
       {!editing && (
-        <div className="wl-toolbar">
+        <div className="wl-toolbar" data-speed-up={speedUp || undefined}>
           <div className="wl-identity">
             {props.onBrowse && (
               <button aria-label="返回讲义" title="返回讲义" onClick={props.onBrowse}>
                 <ChevronLeft />
               </button>
             )}
-            <FileVisual kind="doc" name={props.name} />
-            <span>{props.courseName}</span>
-            <ChevronRight />
-            <strong title={props.name}>{props.name.replace(/\.docx$/i, '')}</strong>
+            {speedUp ? (
+              <>
+                <BookOpen size={19} />
+                <span>{props.courseName}</span>
+                <strong title={props.name}>{handoutTitle(props.name, props.courseName)}</strong>
+              </>
+            ) : (
+              <>
+                <FileVisual kind="doc" name={props.name} />
+                <span>{props.courseName}</span>
+                <ChevronRight />
+                <strong title={props.name}>{props.name.replace(/\.docx$/i, '')}</strong>
+              </>
+            )}
             {props.syncLabel && (
               <span title={props.syncLabel} aria-label={props.syncLabel}>
                 {props.syncLabel === '已同步' ? <CloudCheck /> : <Cloud />}

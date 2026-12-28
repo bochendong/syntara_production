@@ -171,6 +171,7 @@ import {
 } from '../../../../lib/problem-bank/schema';
 import {
   codeSlotTemplateFor,
+  extractSlotValues,
   migrateScriptedInputDraft,
 } from '../../../../lib/problem-bank/code-slots';
 import type { NotebookCodeSlot, NotebookCodeFile } from '../../../../lib/problem-bank/schema';
@@ -215,7 +216,7 @@ import {
 import { WordAttemptPicker } from './problem-bank/WordAttemptPicker';
 import { useExamWord, useAfterWordSave, type createExamDrafts } from './problem-bank/use-exam-word';
 import { wordMemoryView } from './problem-bank/word-memory-view';
-import { wordFieldsFor } from './problem-bank/word-fields';
+import { editWordBlank, wordFieldsFor } from './problem-bank/word-fields';
 import {
   compactChoiceCount,
   wordChoiceInstruction,
@@ -275,9 +276,14 @@ import {
 } from '../lib/problem-language';
 
 import { submitHandout, type HandoutPractice } from '../data/handout-exam';
+import { submitHandoutParts } from '../data/handout-multipart';
 
 export type ProblemPracticePageProps = {
-  handout?: HandoutPractice & { drafts: ReturnType<typeof createExamDrafts>; scope: string };
+  handout?: HandoutPractice & {
+    drafts: ReturnType<typeof createExamDrafts>;
+    scope: string;
+    initialPart?: string;
+  };
   problems: LocalProblem[];
   launch: ProblemBankLaunch;
   onBack: () => void;
@@ -455,6 +461,7 @@ export function ProblemPracticePage({
   const [openedProblems] = useState(courseProblems);
   const problems = embedded ? openedProblems : courseProblems;
   const lessonStore = handout?.store;
+  const initialHandoutPart = handout?.initialPart;
   const previewStore = useMemo(
     () =>
       lessonStore ??
@@ -886,6 +893,7 @@ export function ProblemPracticePage({
     answer?.kind === 'text' ? activeResponse(answer, handwritingMode) : answer;
   const hasAnswer =
     answerHasContent(activeAnswer) &&
+    !(handout && activeAnswer?.kind === 'code' && activeAnswer.code === codeContent?.starterCode) &&
     !(activeAnswer?.kind === 'code' && emptyCodeSlotAnswer(codeSlots, activeAnswer.code));
   const emptyCodeParts = useMemo(() => emptyCodeSlotParts(parts, partDrafts), [parts, partDrafts]);
   const activeDraft = useCallback(
@@ -919,17 +927,24 @@ export function ProblemPracticePage({
       !lessonStore ||
       loading ||
       !answer ||
-      answer === restoredAnswer.current ||
+      (answer.kind === 'parts'
+        ? !Object.keys(partDrafts).length
+        : answer === restoredAnswer.current) ||
       document?.problem.id !== currentId
     )
       return;
     try {
-      lessonStore.writeDraft(currentId, answer);
+      lessonStore.writeDraft(
+        currentId,
+        answer.kind === 'parts'
+          ? { kind: 'parts', parts: { ...savedParts.answers, ...partDrafts } }
+          : answer,
+      );
       setDraftError(null);
     } catch (error) {
       setDraftError(error instanceof Error ? error.message : '讲义作答未保存。');
     }
-  }, [lessonStore, loading, answer, document?.problem.id, currentId]);
+  }, [lessonStore, loading, answer, document?.problem.id, currentId, savedParts, partDrafts]);
   const wordKeyFor = (label?: string) =>
     handout && label === undefined ? currentId : JSON.stringify([draftId, label]);
   const wordKey = wordKeyFor();
@@ -1043,9 +1058,22 @@ export function ProblemPracticePage({
     },
   });
   const solution = useMemo(
-    () => (displayedProblem ? problemSolution(displayedProblem, language) : null),
-    [displayedProblem, language],
+    () =>
+      !displayedProblem
+        ? null
+        : isCode
+          ? wordSolutionContent(displayedProblem, language)
+          : problemSolution(displayedProblem, language),
+    [displayedProblem, language, isCode],
   );
+  const previewCode =
+    readingSolution && isCode && answer?.kind === 'code' ? solution?.code || undefined : undefined;
+  const displayedCode = previewCode ?? (answer?.kind === 'code' ? answer.code : '');
+  const setup =
+    handout && typeof displayedProblem?.grading.pythonSetup === 'string'
+      ? displayedProblem.grading.pythonSetup
+      : '';
+  const runnableCode = setup ? setup + '\n\n' + displayedCode : displayedCode;
 
   useEffect(() => {
     debugSequence.current += 1;
@@ -1119,12 +1147,7 @@ export function ProblemPracticePage({
     };
   };
 
-  const debugProgram =
-    answer?.kind === 'code'
-      ? debugInput.trim()
-        ? [answer.code, debugInput].join('\n\n')
-        : answer.code
-      : '';
+  const debugProgram = debugInput.trim() ? [runnableCode, debugInput].join('\n\n') : runnableCode;
 
   const runDebug = () => {
     if (debugRunning) {
@@ -1133,7 +1156,7 @@ export function ProblemPracticePage({
       return;
     }
     if (answer?.kind !== 'code') return;
-    saveDraft();
+    if (!previewCode) saveDraft();
     const sequence = ++debugSequence.current;
     setDebugCode(debugProgram);
     setDebugResult({ phase: 'loading', output: '', error: '' });
@@ -1236,6 +1259,7 @@ export function ProblemPracticePage({
         if (!expectedAnswer) draftRef.current = { key: draftKey, code: next.code, dirty: false };
       }
       restoredAnswer.current = next;
+      if (lessonStore && next.kind === 'parts' && !existing) setPartDrafts(next.parts);
       setAnswer((current) => (expectedAnswer && current !== expectedAnswer ? current : next));
       return next;
     };
@@ -1250,7 +1274,11 @@ export function ProblemPracticePage({
     setSolutionSeen(false);
     setSolutionError(null);
     setPartDrafts(existing?.parts ?? {});
-    setPartSelection(null);
+    setPartSelection(
+      initialHandoutPart && currentProblem.id === launch.initialProblemId
+        ? { problemId: currentProblem.id, label: initialHandoutPart }
+        : null,
+    );
     setStemCollapsed(true);
     setLoading(true);
     setError(null);
@@ -1318,6 +1346,8 @@ export function ProblemPracticePage({
     launch.classSessionId,
     previewStore,
     lessonStore,
+    initialHandoutPart,
+    launch.initialProblemId,
     draftScope,
     mistakeRoundId,
     draftId,
@@ -1812,6 +1842,27 @@ export function ProblemPracticePage({
       setSubmitting(true);
       setError(null);
       try {
+        if (lessonStore) {
+          const drafts: Record<string, LocalPartAnswer> = {};
+          for (const label of labels) {
+            const draft = photoDrafts?.[label] ?? activeDraft(label, partDrafts[label]);
+            if (draft) drafts[label] = draft;
+          }
+          const saved = await submitHandoutParts(lessonStore, currentProblem, drafts);
+          if (sequence !== snapshotSequence.current) return;
+          setDocument(saved.document);
+          setPartDrafts((current) =>
+            Object.fromEntries(
+              Object.entries(current).filter(([label]) => !labels.includes(label)),
+            ),
+          );
+          setSubmissionNotice({
+            tone: 'neutral',
+            title: '作答已保存',
+            description: '可在记录中查看。',
+          });
+          return;
+        }
         const shares = partShares(parts);
         const now = Date.now();
         const previous = new Map(savedParts.results.map((item) => [item.label, item]));
@@ -2037,6 +2088,7 @@ export function ProblemPracticePage({
       isMultipart,
       orderedIds,
       partDrafts,
+      lessonStore,
       emptyCodeParts,
       activeDraft,
       parts,
@@ -2183,6 +2235,7 @@ export function ProblemPracticePage({
     );
   };
   const hasReference = useMemo(() => {
+    if (isCode) return !!(solution?.code || solution?.answer);
     if (solution && (solution.answer || solution.code || solution.explanation)) return true;
     if (!canShowWord || !displayedProblem) return false;
     const { grading } = displayedProblem;
@@ -2199,7 +2252,7 @@ export function ProblemPracticePage({
         (grading.handoutChoice ||
           (Array.isArray(grading.correctOptionIds) && grading.correctOptionIds.length)))
     );
-  }, [solution, canShowWord, displayedProblem, language, wordFields, lessonStore]);
+  }, [isCode, solution, canShowWord, displayedProblem, language, wordFields, lessonStore]);
   const requestSolution = async () => {
     setSubmissionNotice(null);
     if (!hasReference) {
@@ -2755,18 +2808,21 @@ export function ProblemPracticePage({
   );
   const codeEditor =
     isCode && answer?.kind === 'code' ? (
-      codeSlots ? (
+      codeSlots &&
+      (!handout || extractSlotValues(codeSlots.template, codeSlots.slots, answer.code)) ? (
         <NativeCodeSlots
           template={codeSlots}
           locale={language}
           className="min-h-0 flex-1 rounded-none border-0 shadow-none"
           value={answer.code}
+          previewCode={previewCode}
           onChange={changeCode}
         />
       ) : (
         <CodeAnswerEditor
           plain={wordView}
           value={answer.code}
+          previewCode={previewCode}
           onChange={changeCode}
           locale="zh-CN"
           language={codeLanguage}
@@ -2779,7 +2835,7 @@ export function ProblemPracticePage({
     isCode && answer?.kind === 'code' ? (
       <NativeCodePlayground
         key={currentProblem.id}
-        code={answer.code}
+        code={runnableCode}
         files={
           Array.isArray(publicContent.files) ? (publicContent.files as NotebookCodeFile[]) : []
         }
@@ -2788,7 +2844,7 @@ export function ProblemPracticePage({
         checklist={
           usesWorksheetChecklist ? (
             <WorksheetChecklist
-              code={answer.code}
+              code={displayedCode}
               onCheck={async (code) => {
                 const reply = await gradeNativeCode({
                   courseId: currentProblem.courseId,
@@ -2813,15 +2869,16 @@ export function ProblemPracticePage({
         language={codeLanguage}
         onRunTests={serverRunsPublicTests ? serverRunPublicTests : undefined}
         onPublicTestResult={(code, passed) => {
+          if (previewCode || code !== runnableCode) return;
           publicTestReceipts.current.set(JSON.stringify([currentProblem.id, '']), {
-            code,
+            code: answer.code,
             passed,
           });
         }}
         onRunScript={serverRunsCode ? serverRunCode : undefined}
         onTestRun={(code, passed, target) => {
           // 服务端运行的公开测试已由判题接口记录。
-          if (previewStore || (serverRunsPublicTests && target === 'public')) return;
+          if (previewCode || previewStore || (serverRunsPublicTests && target === 'public')) return;
           void getLocalRepository()
             .then((repository) =>
               queueProblemTestRun(repository, {
@@ -2834,10 +2891,12 @@ export function ProblemPracticePage({
             )
             .catch(() => undefined);
         }}
-        hiddenTests={revealedHiddenTests['']}
-        onViewHiddenTests={usesWorksheetChecklist ? undefined : () => requestHiddenTests()}
+        hiddenTests={previewCode ? undefined : revealedHiddenTests['']}
+        onViewHiddenTests={
+          previewCode || usesWorksheetChecklist ? undefined : () => requestHiddenTests()
+        }
         onRunHiddenTests={
-          loadHiddenTests ? undefined : (code, ids) => runHiddenTests('', code, ids)
+          previewCode || loadHiddenTests ? undefined : (code, ids) => runHiddenTests('', code, ids)
         }
       />
     ) : null;
@@ -3028,13 +3087,16 @@ export function ProblemPracticePage({
                 const draft = current[label] ?? savedParts.answers[label];
                 return {
                   ...current,
-                  [label]: { ...draft, blanks: { ...draft?.blanks, [id]: value } },
+                  [label]: {
+                    ...draft,
+                    blanks: editWordBlank(fields.inline, draft?.blanks, id, value),
+                  },
                 };
               });
             } else {
               setAnswer((current) =>
                 current?.kind === 'blanks'
-                  ? { ...current, blanks: { ...current.blanks, [id]: value } }
+                  ? { ...current, blanks: editWordBlank(fields.inline, current.blanks, id, value) }
                   : current,
               );
             }
@@ -3132,6 +3194,8 @@ export function ProblemPracticePage({
   ) : null;
   const wordStem = () => {
     const source = wordDisplayText(publicContent, wordContent, stem);
+    if (handout && publicContent.handoutPrintedPrompt && wordFields?.inline)
+      return [publicContent.stem, wordFields.inline.question].filter(Boolean).join('\n\n');
     if (codeContent)
       return wordCodePrompt(asCodeContent(wordContent), wordContent.template, language);
     if (!booleanTable && structuredRacket?.mode === 'constants' && currentProblem.type === 'table')
@@ -3160,7 +3224,7 @@ export function ProblemPracticePage({
     });
   }
   const reviewTools = readingSolution ? (
-    <WordSolutionTools sheet={word.root} exit={closeReview} />
+    <WordSolutionTools sheet={word.root} exit={closeReview} code={isCode} parts={parts} />
   ) : (
     readingHistory && (
       <WordAttemptPicker
@@ -3225,6 +3289,7 @@ export function ProblemPracticePage({
     const draw = () => setError('请在指定作答区内作答。');
     if (!isMultipart) {
       const values = answer?.kind === 'table' ? answer.cells : undefined;
+      const response = responseFor();
       return [
         {
           draftKey: wordKey,
@@ -3240,9 +3305,9 @@ export function ProblemPracticePage({
                 ? { content: wordFields.table, cells: wordFields.toCells(values) }
                 : undefined,
           },
-          response: responseFor(),
-          scratchpad: !isCode,
-          ...solutionFor(),
+          response,
+          scratchpad: !handout && !isCode,
+          ...(previewCode ? { solution: response } : solutionFor()),
           draw: writtenResponse ? toggleWriting : draw,
           changed: word.changed,
         },
@@ -3278,7 +3343,7 @@ export function ProblemPracticePage({
               : undefined,
         },
         response: responseFor(layout),
-        scratchpad: part.type !== 'code',
+        scratchpad: !handout && part.type !== 'code',
         ...solutionFor(layout),
         draw: layout.written ? toggleWriting : draw,
         changed: (instance) =>
@@ -3304,6 +3369,7 @@ export function ProblemPracticePage({
       session={word}
       pages={examPages()}
       current={sheetPart?.label}
+      initialPart={currentId === launch.initialProblemId ? initialHandoutPart : undefined}
       replayId={replay?.id}
       activate={(label) => {
         if (readingPaper) return;
@@ -3377,6 +3443,16 @@ export function ProblemPracticePage({
       }
     />
   ) : null;
+  // Use the same image boundary as the locked Word prompt in split view
+  // and while annotating. Explanation figures belong only to solution review.
+  const statementImages = (
+    <ProblemImageAssets
+      content={publicContent as NotebookProblemPublicContent}
+      images={questionImages(publicContent)?.filter(
+        (image) => image.role !== 'explanation' && image.src?.trim(),
+      )}
+    />
+  );
   const practice = (
     <section
       ref={practiceRef}
@@ -3707,9 +3783,7 @@ export function ProblemPracticePage({
                       content={stem}
                       className="text-[15px] leading-7 text-slate-800"
                     />
-                    {paper ? (
-                      <ProblemImageAssets content={publicContent as NotebookProblemPublicContent} />
-                    ) : null}
+                    {paper && statementImages}
                     {previousParts}
                     {activePart ? (
                       <section
@@ -3727,9 +3801,7 @@ export function ProblemPracticePage({
                       </section>
                     ) : null}
                   </div>
-                  {!paper ? (
-                    <ProblemImageAssets content={publicContent as NotebookProblemPublicContent} />
-                  ) : null}
+                  {!paper && statementImages}
                   {stackedPanes && !paper ? (
                     <button
                       type="button"

@@ -31,6 +31,31 @@ function first(root: Element | undefined, name: string, ns = word) {
   return root?.getElementsByTagNameNS(ns, name)[0];
 }
 
+// Word can keep the subtitle paragraph style after a manual line break
+// even though the author explicitly reset the text and math to body copy.
+// An underline on the paragraph would also paint under those child runs.
+export function restoreSubtitleRuns(paragraph: Element, row: Element) {
+  const parts = Array.from(paragraph.children).filter(
+    (part) => ['r', 'oMath', 'oMathPara'].includes(part.localName) && part.textContent?.trim(),
+  );
+  const plain = parts.map((part) => {
+    const props = first(part, 'rPr');
+    return (
+      first(props, 'u')?.getAttributeNS(word, 'val') === 'none' &&
+      first(props, 'color')?.getAttributeNS(word, 'val') === '000000'
+    );
+  });
+  if (!plain.includes(true)) return;
+  if (plain.includes(false)) {
+    const spans = Array.from(row.children).filter((span) => span.textContent?.trim());
+    if (spans.length !== parts.length) return;
+    spans.forEach((span, i) => {
+      if (!plain[i]) span.setAttribute('data-subtitle-label', '');
+    });
+  }
+  row.setAttribute('data-subtitle-overrides', '');
+}
+
 function runs(root: Element) {
   const out: Run[] = [];
   for (const run of Array.from(root.getElementsByTagNameNS(word, 'r'))) {

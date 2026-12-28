@@ -18,6 +18,18 @@ const title =
   /^(?:Example|Exercise|Take Home Exercise|考试真题|True or False|Question(?: \d+)?|易错考点)$/i;
 const prompt = /^(Show that\b|Determine whether\b|将以下转化为符号语言)/i;
 const solution = /^(?:Answer|答案)$/i;
+const sectionStyle = /^(?:1|aff1|affa|afb|Heading\d+)$/i;
+
+// The quantifier examples print a one-paragraph explanation without an
+// Answer heading. Keep it as source text, never as a correct option ID.
+export function mat102ChoiceExplanation(row: HandoutRow) {
+  if (row.list || row.picture || row.table || sectionStyle.test(row.style)) return false;
+  const text = row.text.trim();
+  return (
+    /^那么显然第一种是错误的[。.]?$/.test(text) ||
+    /^因此我们当然要选择第一种了(?:[，,][^。！？\r\n]+)?[。.…]?$/.test(text)
+  );
+}
 
 function line(row: HandoutRow, index: number) {
   const text = row.text.replace(/\s+/g, ' ').trim();
@@ -29,7 +41,7 @@ function line(row: HandoutRow, index: number) {
   const boundary =
     !!heading ||
     answer ||
-    /^(?:1|aff1|affa|afb|Heading\d+)$/i.test(row.style) ||
+    sectionStyle.test(row.style) ||
     /^(?:Summary|总结)$/i.test(name) ||
     /^(?:(?:那么)?显然|因此.*选择|同时[，,]还有)/.test(text);
   return { ...row, text, index, heading, instruction, answer, boundary };
@@ -110,6 +122,10 @@ export function mat102Exercises(rows: HandoutRow[]): HandoutExercise[] {
       const from = next + 1;
       next = sectionEnd(lines, from);
       if (next > from) exercise.answer = [lines[from].index, lines[next - 1].index + 1];
+    } else if (options && lines[next] && mat102ChoiceExplanation(rows[lines[next].index])) {
+      const from = lines[next].index;
+      exercise.answer = [from, from + 1];
+      next++;
     }
     exercises.push(exercise);
     i = next - 1;

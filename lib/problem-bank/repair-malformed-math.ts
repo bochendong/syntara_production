@@ -13,7 +13,15 @@ function repairLine(line: string): string {
     return line;
   }
 
+  // A closing dollar next to Chinese prose is valid in Word imports. Keep
+  // paired formulas intact: in "3. $3∈A$是否为真" the first 3 is a list marker.
   const segments = line.split(/\$+/);
+  if (
+    !line.includes('$$') &&
+    segments.length % 2 === 1 &&
+    segments.every((part, i) => i % 2 === 0 || (part.trim() && !HAN_TEXT.test(part)))
+  )
+    return line;
   let output = '';
   let previousWasMath = false;
   for (const segment of segments) {

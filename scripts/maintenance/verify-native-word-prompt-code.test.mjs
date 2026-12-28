@@ -41,6 +41,22 @@ const colors = (node) =>
   );
 const prompt = { course: 'CSC108', title: 'Quiz', number: 13 };
 
+test('wide text previews use one readable font size without altering data or spacing', async () => {
+  const lines = ['column A     B', '9'.repeat(71)];
+  const question = ['~~~text', ...lines, '~~~'].join('\n');
+  const { source } = await practiceDocument({ text: '' }, { ...prompt, question });
+  const locked = (await wordDocument(source)).body.children[0];
+  const rows = find(locked, 'p').filter(shaded);
+  assert.deepEqual(
+    rows.map((p) => p.textContent),
+    lines,
+  );
+  assert.deepEqual(
+    rows.map((p) => val(find(p, 'sz')[0])),
+    ['19', '19'],
+  );
+});
+
 test('Python trace sheets highlight only the locked code and return only student answers', async () => {
   const { publicContent } = problemPreviewFixtures.find((f) => f.id === 'table');
   const fields = wordFieldsFor(publicContent);

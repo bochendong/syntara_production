@@ -84,6 +84,58 @@ test('restored formulas are editable only in their own inline, figure and multip
   }
 });
 
+test('legacy file preview and R call stay formatted and keep all four answer fields', () => {
+  const fields = wordFieldsFor({
+    type: 'fill_blank',
+    taskKind: 'code_reading',
+    blanks: ['a', 'b', 'c', 'd'].map((id) => ({ id, answerKind: 'code_token' })),
+    stemTemplate:
+      'Preview:\n\ntext\nSample\n1 2 3\n\nFill in the call.\n\nr\ndata <- read_{{a}} $"sample.tsv", {{b}}, {{c}} = {{d}}$',
+  });
+  const html = render(fields, {}, edit);
+  assert.match(fields.inline.question, /~~~text\nSample\n1 2 3\n~~~/);
+  assert.equal(html.match(/<pre>/g)?.length, 1);
+  assert.equal(html.match(/<input /g)?.length, 4);
+  assert.equal(
+    fields.inline.template.includes('read_{{a}}("sample.tsv", {{b}}, {{c}} = {{d}})'),
+    true,
+  );
+});
+
+test('multiline handout cells preserve line breaks while fixed figure markers stay in place', () => {
+  function form(content) {
+    return renderToStaticMarkup(
+      createElement(WordInlineBlanks, {
+        content,
+        locale: 'zh-CN',
+        values: { output: 'first\nsecond' },
+        onChange: edit,
+        multiline: true,
+      }),
+    );
+  }
+  const table = form({
+    template: '| Code | Output |\n| --- | --- |\n| print(x) | {{output}} |',
+    blanks: [{ id: 'output', answerKind: 'code_token' }],
+    figures: [],
+  });
+  assert.match(table, /<td><textarea [^>]*>first\nsecond<\/textarea><\/td>/);
+  const figure = form(wordFieldsFor(fixture('fill-figure').publicContent).inline);
+  assert.match(figure, /class="word-blank-marker"[^>]*><input /);
+  assert.doesNotMatch(figure, /<textarea/);
+});
+
+test('the first question in a list of blanks stays beside its answer', () => {
+  const list = '- 国内生产者是否会受益？{{benefit}}\n- 变化量是多少？{{delta}}';
+  const { inline } = wordFieldsFor({
+    type: 'fill_blank',
+    stemTemplate: '条件见下图。\n与自由贸易相比：\n' + list,
+    blanks: [{ id: 'benefit' }, { id: 'delta' }],
+  });
+  assert.equal(inline.question, '条件见下图。\n与自由贸易相比：');
+  assert.equal(inline.template, list);
+});
+
 test('the original blank graders receive plain numbers and 2x without math delimiters', () => {
   const parent = fixture('mixed-parts');
   const part = multipartParts(parent).find(({ label }) => label === 'b');
@@ -218,7 +270,8 @@ test('code blanks retain whitespace, shared values and declaration order for unp
     blanks: [{ id: 'price' }, { id: 'rate' }, { id: 'constructor', placeholder: 'Extra' }],
   });
   const html = render(fields, { rate: 'x', price: '  2' }, edit);
-  assert.match(html, /\{\{literal\}\}/);
+  assert.match(fields.inline.question, /\{\{literal\}\}/);
+  assert.doesNotMatch(html, /\{\{literal\}\}/);
   assert.match(html, /<pre>[^]*?    [^]*?value="x".*?value="  2".*?value="x"[^]*?<\/pre>/);
   assert.match(html, /<label>Extra<input[^>]+value=""/);
   assert.equal(html.match(/<input /g).length, 4);

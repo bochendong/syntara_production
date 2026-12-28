@@ -15,6 +15,11 @@ export function appendWordCode(
 ) {
   const block = layout === 'block';
   const spacing = block ? '180' : '50';
+  // A monospaced data preview needs the same size on every line. Fit a
+  // complete row into the A4 text width before wrapping at the 8.5 pt floor.
+  const columns =
+    block && language === 'text' ? lines.reduce((max, line) => Math.max(max, line.length), 1) : 1;
+  const halfPoints = Math.max(17, Math.min(21, Math.floor(1360 / columns)));
   for (const [i, runs] of wordExampleLines(lines, language).entries()) {
     const p = w('p');
     const props = w('pPr');
@@ -52,7 +57,7 @@ export function appendWordCode(
         w('rFonts', { ascii: examplePaper.font, hAnsi: examplePaper.font, eastAsia: wordFont }),
       );
       if (italic) style.append(w('i'));
-      style.append(w('color', { val: color }), w('sz', { val: '21' }));
+      style.append(w('color', { val: color }), w('sz', { val: String(halfPoints) }));
       const t = w('t');
       t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
       t.textContent = text;

@@ -42,6 +42,7 @@ function caretLine(field: HTMLTextAreaElement) {
 
 export function revealPracticeCaret(field: HTMLTextAreaElement) {
   const viewport =
+    field.closest<HTMLElement>('.wl-scroll') ??
     field.closest<HTMLElement>('.exam-word-flow') ??
     field.closest<HTMLElement>('.superdoc__sub-document') ??
     field.closest<HTMLElement>('.native-problem-practice-pane-body');
@@ -64,7 +65,7 @@ export function revealPracticeCaret(field: HTMLTextAreaElement) {
 // Only size user-facing controls. Word manages the IME, selection and page
 // breaks for document paragraphs and table cells.
 const fields =
-  ':is(.word-response-body, .exam-scratchpad, .pp-resizable-panes) textarea:not(.ts-ime)';
+  ':is(.hl-response, .word-response-body, .exam-scratchpad, .pp-resizable-panes) textarea:not(.ts-ime)';
 
 export function bindPracticeFields(root: HTMLElement) {
   const abort = new AbortController();
@@ -73,8 +74,11 @@ export function bindPracticeFields(root: HTMLElement) {
   function fit(field: HTMLTextAreaElement) {
     if (auto || !field.clientWidth || field.classList.contains('code-answer-input')) return;
     const height = field.offsetHeight - field.clientHeight;
+    const grow = field.style.flexGrow;
+    field.style.flexGrow = '0';
     field.style.height = '0px';
     field.style.height = field.scrollHeight + height + 'px';
+    field.style.flexGrow = grow;
   }
   function edited(event: Event) {
     const field = event.target;

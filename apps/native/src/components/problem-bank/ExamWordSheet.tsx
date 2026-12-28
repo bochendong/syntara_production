@@ -7,7 +7,7 @@ import { wordFilename } from '../../lib/course-files';
 import { WordSurface } from '../WordOpening';
 import type { WordQuestion } from '../chat-rich/word-question';
 import { tableDraftKey, type useExamWord } from './use-exam-word';
-import './exam-word-sheet.css';
+import { ExamScratchpad } from './WordReviewPanels';
 
 const PracticeWord = lazy(() => import('../chat-rich/PracticeWord'));
 
@@ -18,6 +18,7 @@ export type ExamPage = {
   text: string;
   response?: ReactNode;
   scratchpad: boolean;
+  attachment?: ReactNode;
   solution?: ReactNode;
   explanation?: ReactNode;
   changed: Session['changed'];
@@ -28,6 +29,7 @@ export function ExamWordSheet({
   session: { root, error, documents, scratch, flush },
   pages,
   current,
+  initialPart,
   replayId,
   activate,
   tools,
@@ -38,6 +40,7 @@ export function ExamWordSheet({
   session: Session;
   pages: ExamPage[];
   current?: string;
+  initialPart?: string;
   replayId?: string;
   activate: (label: string) => void;
   tools: ReactNode;
@@ -57,13 +60,23 @@ export function ExamWordSheet({
     const paper = flow.current;
     if (!continuous || !paper) return;
     const unmount = zoom.mount(paper);
+    // An expanded handout starts on the part the reader was working on.
+    // Later part selection must not jump the viewport during editing.
+    if (initialPart) {
+      const section = paper.querySelector<HTMLElement>(
+        '[data-part="' + CSS.escape(initialPart) + '"]',
+      );
+      if (section)
+        paper.scrollTop +=
+          section.getBoundingClientRect().top - paper.getBoundingClientRect().top - 16;
+    }
     // At overview scale a pinch can span two pages or start in the gutter.
     const unbind = bindWordZoom(paper, zoom);
     return () => {
       unbind();
       unmount();
     };
-  }, [continuous, zoom]);
+  }, [continuous, zoom, initialPart]);
   // The same editors stay mounted. Keep the reader's place on a multi-part
   // paper and return to the draft's original scroll position when leaving.
   const reviewing = !!pages[0]?.solution;
@@ -123,7 +136,6 @@ export function ExamWordSheet({
 
   function renderPage(page: ExamPage) {
     const { draftKey, prompt, text, response, changed, draw } = page;
-    const scratchLabel = prompt.language === 'en-US' ? 'Scratch work' : '草稿';
     const panel = page.explanation ? (
       <section
         key={replayId ?? 'explanation'}
@@ -153,6 +165,7 @@ export function ExamWordSheet({
           </div>
         )}
         <PracticeWord
+          key={prompt.table ? 'grid' : 'body'}
           active
           draft={saved?.text === value ? saved : { text }}
           name={name}
@@ -162,29 +175,13 @@ export function ExamWordSheet({
           scratch={
             page.scratchpad ? (
               <>
-                <label
-                  className="exam-scratchpad"
-                  key={draftKey}
+                {!reviewing && page.attachment}
+                <ExamScratchpad
+                  scratch={scratch}
+                  draftKey={draftKey}
+                  locale={prompt.language}
                   hidden={reviewing}
-                  contentEditable={false}
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onMouseDown={(event) => event.stopPropagation()}
-                  onKeyDown={(event) => event.stopPropagation()}
-                  onPaste={(event) => event.stopPropagation()}
-                >
-                  <span>
-                    {scratchLabel}
-                    <small>{prompt.language === 'en-US' ? 'Not submitted' : '不提交'}</small>
-                  </span>
-                  <textarea
-                    aria-label={scratchLabel}
-                    defaultValue={scratch.get(draftKey) ?? ''}
-                    onChange={({ currentTarget: { value } }) => {
-                      if (value) scratch.set(draftKey, value);
-                      else scratch.delete(draftKey);
-                    }}
-                  />
-                </label>
+                />
                 {panel}
               </>
             ) : (
