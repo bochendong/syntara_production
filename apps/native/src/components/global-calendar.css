@@ -16,10 +16,11 @@
 }
 
 /* The back button stays fixed while the large title scrolls away. Give both
-   the same content column and reserve 44px + 12px for the button and gap. */
+   the same content column and reserve 44px + 12px for the button and gap.
+   A detail overlay can keep its inactive list mounted to preserve scroll. */
 .has-global-navigation
   > .native-global-page
-  > .phone-page-large:first-child:has(
+  > .phone-page-large:is(:first-child, .phone-page[inert] + *):has(
     .phone-large-head-aligned,
     .tp-teaching-head,
     .phone-calendar-head
@@ -30,7 +31,7 @@
 
 .has-global-navigation
   > .native-global-page
-  > .phone-page-large:first-child
+  > .phone-page-large:is(:first-child, .phone-page[inert] + *)
   :is(.phone-large-head-aligned, .tp-teaching-head, .phone-calendar-head) {
   flex-shrink: 0;
   padding-top: 0;

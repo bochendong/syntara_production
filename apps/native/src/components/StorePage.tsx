@@ -46,6 +46,7 @@ import {
 import {
   selectStoreCourses,
   storeCampuses,
+  storeCatalogSections,
   storeTerm,
   storeTitle,
   type StoreSort,
@@ -54,6 +55,7 @@ import { useBackDismiss } from '../lib/use-back-dismiss';
 import alpineLake from '../assets/store/alpine-lake.webp?url';
 import coastalLighthouse from '../assets/store/coastal-lighthouse.webp?url';
 import hilltopTemple from '../assets/store/hilltop-temple.webp?url';
+import './teach-page.css';
 import './store-page.css';
 
 /**
@@ -234,39 +236,38 @@ function FeatureCard({ course, state, onOpen, onGet }: CardProps) {
 function CourseCard({
   course,
   rank,
-  showStats,
+  showTerm,
   state,
   onOpen,
   onGet,
 }: CardProps & {
   rank?: number;
-  showStats?: boolean;
+  showTerm?: boolean;
 }) {
   const title = storeTitle(course);
   return (
-    <article className={rank ? 'st-row' : 'st-tile'}>
-      {rank ? (
-        <span className="st-rank">{rank}</span>
-      ) : (
+    <article className={rank ? 'st-row' : 'tp-course-card st-tile'}>
+      {!rank && (
         <div className="st-art" style={tintFor(course)}>
           <img className="st-cover" loading="lazy" src={sceneFor(course)} alt="" />
         </div>
       )}
-      <img className="st-avatar" loading="lazy" src={marbleFor(course)} alt="" data-fly />
-      <div className="st-copy">
-        <button
-          type="button"
-          className="st-more"
-          title={title}
-          onClick={(event) => onOpen(course, event.currentTarget)}
-        >
-          {title}
-        </button>
-        <small>
-          {rank || showStats ? courseStats(course, showStats) : storeCourseCategory(course).label}
-        </small>
+      <div className="tp-course-card-head">
+        {rank && <span className="st-rank">{rank}</span>}
+        <img className="tp-course-marble" loading="lazy" src={marbleFor(course)} alt="" data-fly />
+        <div className="st-copy">
+          <button
+            type="button"
+            className="st-more"
+            title={title}
+            onClick={(event) => onOpen(course, event.currentTarget)}
+          >
+            {title}
+          </button>
+          <small>{courseStats(course, showTerm)}</small>
+        </div>
+        <GetButton course={course} state={state} onGet={onGet} />
       </div>
-      <GetButton course={course} state={state} onGet={onGet} />
     </article>
   );
 }
@@ -389,6 +390,7 @@ function StoreDetail({
 
   const merged = { ...(detail ?? course), joined: course.joined } as NativeStoreCourseDetail;
   const scene = sceneFor(course);
+  const title = storeTitle(course);
   const facts = [
     merged.averageRating
       ? {
@@ -406,8 +408,11 @@ function StoreDetail({
   ].filter(Boolean) as Array<{ label: string; value: string; stars?: number }>;
 
   return (
-    <PhonePage title="" overlay onBack={onBack}>
-      <div className="st-detail">
+    <PhonePage title="课程详情" overlay largeTitle onBack={onBack}>
+      <div className="tp-page st-detail">
+        <header className="phone-large-head phone-large-head-aligned">
+          <h1>课程详情</h1>
+        </header>
         {scene ? (
           <div
             className="st-detail-scene"
@@ -418,10 +423,12 @@ function StoreDetail({
         <header className={`st-detail-head${scene ? ' has-scene' : ''}`}>
           <img className="st-detail-marble" src={marbleFor(course)} alt="" aria-hidden data-fly />
           <div className="st-detail-title">
-            <h1 ref={heading} tabIndex={-1}>
-              {storeTitle(course)}
-            </h1>
-            {course.courseCode ? <p>{course.name}</p> : null}
+            <h2 ref={heading} tabIndex={-1}>
+              {title}
+            </h2>
+            {course.courseCode && course.name.replace(/\s/g, '') !== title.replace(/\s/g, '') ? (
+              <p>{course.name}</p>
+            ) : null}
             {course.organization ? (
               <span className="st-org">
                 {course.organization.name}
@@ -602,6 +609,11 @@ export function StorePage({
     return [...first, ...rest];
   }, [all, ranked, category, campus, filtering, query, sort]);
 
+  const sections = useMemo(
+    () => storeCatalogSections(listed, { query, category, sort }),
+    [listed, query, category, sort],
+  );
+
   useEffect(() => {
     if (openId === null && opener.current) {
       opener.current.focus({ preventScroll: true });
@@ -671,53 +683,58 @@ export function StorePage({
   return (
     <>
       <PhonePage title="课程商城" overlay largeTitle onBack={onBack} inert={!!openCourseData}>
-        <div className="st-page">
+        <div className="tp-page st-page">
           <header className="st-head">
-            <h1>课程商城</h1>
-            <div className="st-search">
-              <Search size={20} aria-hidden />
-              <input
-                ref={searchInput}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索课程、课号或学校"
-                aria-label="搜索商城课程"
-                type="search"
-              />
-              {query && (
-                <button
-                  type="button"
-                  aria-label="清除搜索"
-                  onClick={() => {
-                    setQuery('');
-                    searchInput.current?.focus();
-                  }}
-                >
-                  <X size={16} aria-hidden />
-                </button>
-              )}
+            <div className="phone-large-head phone-large-head-aligned">
+              <h1>课程商城</h1>
             </div>
-            <div className="st-select st-campus">
-              <select
-                value={campus}
-                aria-label="校区"
-                onChange={(event) => setCampus(event.target.value)}
-              >
-                <option value="">全部校区</option>
-                {campuses.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown aria-hidden />
+            <div className="st-filters">
+              <div className="phone-search st-search">
+                <Search size={20} aria-hidden />
+                <input
+                  ref={searchInput}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="搜索课程、课号或学校"
+                  aria-label="搜索商城课程"
+                  type="search"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    aria-label="清除搜索"
+                    onClick={() => {
+                      setQuery('');
+                      searchInput.current?.focus();
+                    }}
+                  >
+                    <X size={16} aria-hidden />
+                  </button>
+                )}
+              </div>
+              <div className="st-select st-campus">
+                <select
+                  value={campus}
+                  aria-label="校区"
+                  onChange={(event) => setCampus(event.target.value)}
+                >
+                  <option value="">全部校区</option>
+                  {campuses.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden />
+              </div>
             </div>
           </header>
 
           {categories.length > 0 && (
-            <nav className="st-categories" aria-label="课程分类">
+            <nav className="phone-segmented st-categories" aria-label="课程分类">
               <button
                 type="button"
+                className={category === null ? 'is-active' : undefined}
                 aria-pressed={category === null}
                 onClick={() => setCategory(null)}
               >
@@ -727,6 +744,7 @@ export function StorePage({
                 <button
                   type="button"
                   key={group.id}
+                  className={category === group.id ? 'is-active' : undefined}
                   aria-pressed={category === group.id}
                   onClick={() => setCategory(group.id)}
                 >
@@ -772,38 +790,52 @@ export function StorePage({
                   onGet={get}
                 />
               )}
-              <section className="st-explore">
-                <header>
-                  <h2>{query.trim() ? '搜索结果' : '探索课程'}</h2>
-                  {filtering && <span role="status">{listed.length} 门</span>}
-                  <div className="st-select st-sort">
-                    <select
-                      value={sort}
-                      aria-label="课程排序"
-                      onChange={(event) => setSort(event.target.value as StoreSort)}
-                    >
-                      <option value="popular">默认排序</option>
-                      <option value="recent">最近更新</option>
-                      <option value="problems">题目最多</option>
-                      <option value="learners">学习人数</option>
-                    </select>
-                    <ChevronDown aria-hidden />
-                  </div>
-                </header>
-                {listed.length ? (
-                  <div className="st-tiles">
-                    {listed.map((course) => (
-                      <CourseCard
-                        key={course.id}
-                        course={course}
-                        showStats={filtering}
-                        state={stateOf(course)}
-                        onOpen={openCourse}
-                        onGet={get}
-                      />
-                    ))}
-                  </div>
-                ) : (
+              <div className="st-explore">
+                {sections.map((group, index) => (
+                  // 排序控件始终挂在第一组，切换排序时保留键盘焦点。
+                  <section
+                    key={index === 0 ? 'first' : group.id}
+                    className="st-subject"
+                    aria-label={group.label}
+                  >
+                    <header className="tp-courses-heading">
+                      <h2>{group.label}</h2>
+                      <span role={sections.length === 1 ? 'status' : undefined}>
+                        {group.courses.length} 门
+                      </span>
+                      {index === 0 && (
+                        <div className="st-select st-sort">
+                          <select
+                            value={sort}
+                            aria-label="课程排序"
+                            onChange={(event) => setSort(event.target.value as StoreSort)}
+                          >
+                            <option value="popular">默认排序</option>
+                            <option value="recent">最近更新</option>
+                            <option value="problems">题目最多</option>
+                            <option value="learners">学习人数</option>
+                          </select>
+                          <ChevronDown aria-hidden />
+                        </div>
+                      )}
+                    </header>
+                    {group.courses.length > 0 && (
+                      <div className="tp-course-grid">
+                        {group.courses.map((course) => (
+                          <CourseCard
+                            key={course.id}
+                            course={course}
+                            showTerm={filtering}
+                            state={stateOf(course)}
+                            onOpen={openCourse}
+                            onGet={get}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                ))}
+                {!listed.length && (
                   <div className="st-no-results">
                     <PhoneEmpty title="没有匹配的课程" hint="换个关键词或调整筛选条件。" />
                     <button
@@ -818,7 +850,7 @@ export function StorePage({
                     </button>
                   </div>
                 )}
-              </section>
+              </div>
             </>
           )}
         </div>

@@ -1,6 +1,6 @@
 import { storeCourseCode } from '../../../../lib/course-space/course-display-name';
 import type { NativeStoreCourse } from '../data/platform-api-contracts';
-import { storeCourseCategory } from './store-course-categories';
+import { groupStoreCoursesByCategory, storeCourseCategory } from './store-course-categories';
 
 export type StoreSort = 'popular' | 'recent' | 'problems' | 'learners';
 
@@ -114,4 +114,15 @@ export function selectStoreCourses(
       if (sort === 'learners') return b.learnerCount - a.learnerCount;
       return popularity(b) - popularity(a);
     });
+}
+
+/** 默认浏览按学科排列。搜索和跨学科排序保留筛选后的整体顺序。 */
+export function storeCatalogSections(
+  listed: NativeStoreCourse[],
+  { query, sort, category }: Pick<StoreFilters, 'query' | 'sort' | 'category'>,
+) {
+  if (listed.length && !query.trim() && (sort === 'popular' || category)) {
+    return groupStoreCoursesByCategory(listed);
+  }
+  return [{ id: 'results', label: query.trim() ? '搜索结果' : '探索课程', courses: listed }];
 }
