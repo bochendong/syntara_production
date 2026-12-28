@@ -78,6 +78,7 @@ const pendingReview = {
   TeachSessionView: ['TeachSessionView', 'SessionNameEditor'],
   TrainLesson: ['TrainLesson'],
   VoiceInputButton: ['VoiceInputButton'],
+  WordAuthored: ['AuthoredTools', 'Statements', 'InlineCode', 'AuthoredPreview'],
   WordBorders: ['BorderGlyph', 'WordBorders', 'BorderDialog'],
   WordChoice: ['useChoiceTools'],
   WordColorButton: ['WordColorButton'],
