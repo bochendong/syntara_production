@@ -1,18 +1,34 @@
 # 分支与测试服状态
 
-## 2026-12-27 测试服基线
+## 2026-12-28 测试服基线
 
-Railway 从 `codex/staging-next` 发布了 [`021977dd`](https://github.com/bochendong/syntara_production/commit/021977dd8d63544321815cb22e79ed3fb971ae9a)，部署 ID 为 `a7087c1a-46c5-467c-9e03-f430bed5e768`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。Railway 确认没有待执行的数据库迁移。
+Railway 从 `codex/staging-next` 发布了 [`211336e7`](https://github.com/bochendong/syntara_production/commit/211336e78c38fe891973db73807bceddd27619ee)，部署 ID 为 `9e300a38-813f-448b-ad94-14cb0a4fe2c1`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。
 
-本次合入[商城改版 #94](https://github.com/bochendong/syntara_production/pull/94) 和同账号跨设备手写笔记（`408a2e65`）。从 `codex/chat-motion` 迁入聊天切换与滚动恢复，从 `codex/word-exam-workspace` 迁入 Word 试卷、讲义内作答与记录回看，从 `codex/word-blanks-design` 迁入 MAT135、MAT136 的 337 条分卷记录及相关筛选和判分修改。原工作树保留。A4 作答纸尺寸与笔记纸纹分别保存，旧笔记沿用原有高度。题库、课堂和课程标签按需加载练习页。
+从 `codex/word-exam-workspace` 迁入互动讲义阅读器和题库共用的作答组件。扫描题转写数据独立打包，保留 500 kB 的脚本限制。63 份非复习课讲义按校区发布到 8 个课程的「学生讲义」，文件通过测试服的课程接口单独上传。仅部署代码不会导入讲义。原有 5 份草稿保留。
 
-[网页 App](https://native-api-staging-staging-95a1.up.railway.app/test/app) 和静态入口均与本地构建一致，另核对 39 个脚本、样式和图片的 SHA-256。未登录访问工作区文件返回 401。登录后从商城搜索 MAT 102、查看详情、返回并打开课程，在学生讲义目录看到 24 项。仅在本地样例提交作答、回看记录、展开完整练习、切换题目与手写并返回讲义。740 项功能回归、39 项工作区与文件测试、8 项作答同步与重练测试、35 项纸张和 Word 转换测试均通过。正式服和安装包未改。
+| 课程 | UTM | UTSG | 校区差异 |
+| --- | ---: | ---: | --- |
+| MAT102 | 12 | — | 仅 UTM |
+| MAT135 | 9 | 11 | 分校区原稿，共用一份封面标明双校区的通用讲义 |
+| MAT136 | — | 11 | 仅 UTSG |
+| CSC108 | 14 | 11 | UTSG 的 CSC108Y 不含第 09、11、13 讲，速查附录也移除了 Regex 和 Class，保留 10 道题 |
+| PHL245 | 7 | 7 | 两边内容相同 |
+
+[网页 App](https://native-api-staging-staging-95a1.up.railway.app/test/app) 入口和 43 份静态资源与本地构建一致，未登录请求工作区文件返回 401。82 份文件逐份回读，SHA-256 与对应发布稿一致。用隔离学生视图加载测试服讲义，验证 MAT102 判断题选中后切换参考答案仍能恢复原作答。另核对 PHL245 的二选一和三分类题、CSC108 第 09 讲的代码编辑器、两校 MAT135 第一讲和 MAT136 的换元法。未向真实学生账号写入作答记录。
 
 复现测试服时，核对版本接口、Railway 最近一次成功部署和 `codex/staging-baseline` 的完整 SHA。仅更新发布记录不会重新部署，`codex/staging-next` 可能多出文档提交。分支与线上不同时，以核实的部署提交建立工作树，保留分支历史。
 
 工作区的拆分、构建预算、协作和回归验证方法见[测试服课程工作区维护指南](architecture/staging-course-workspace.md)。
 
 ## 历次发布
+
+**2026-12-27 课程工作区与商城**
+
+Railway 从 `codex/staging-next` 发布了 [`021977dd`](https://github.com/bochendong/syntara_production/commit/021977dd8d63544321815cb22e79ed3fb971ae9a)，部署 ID 为 `a7087c1a-46c5-467c-9e03-f430bed5e768`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。Railway 确认没有待执行的数据库迁移。
+
+本次合入[商城改版 #94](https://github.com/bochendong/syntara_production/pull/94) 和同账号跨设备手写笔记（`408a2e65`）。从 `codex/chat-motion` 迁入聊天切换与滚动恢复，从 `codex/word-exam-workspace` 迁入 Word 试卷、讲义内作答与记录回看，从 `codex/word-blanks-design` 迁入 MAT135、MAT136 的 337 条分卷记录及相关筛选和判分修改。原工作树保留。A4 作答纸尺寸与笔记纸纹分别保存，旧笔记沿用原有高度。题库、课堂和课程标签按需加载练习页。
+
+[网页 App](https://native-api-staging-staging-95a1.up.railway.app/test/app) 和静态入口均与本地构建一致，另核对 39 个脚本、样式和图片的 SHA-256。未登录访问工作区文件返回 401。登录后从商城搜索 MAT 102、查看详情、返回并打开课程，在学生讲义目录看到 24 项。仅在本地样例提交作答、回看记录、展开完整练习、切换题目与手写并返回讲义。740 项功能回归、39 项工作区与文件测试、8 项作答同步与重练测试、35 项纸张和 Word 转换测试均通过。正式服和安装包未改。
 
 **2026-12-26 Word 试卷**
 
