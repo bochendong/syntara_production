@@ -1074,3 +1074,30 @@ test('comparison rechecks fixed cases and distinguishes fixes from regressions a
   b.reviews[0].grounded = null;
   assert.throws(() => compareAudits(a, b), /review/);
 });
+
+test('with both sources, cite the rule separately from the worked example', () => {
+  const request = fixture({
+    messages: [{ role: 'user', text: '按这门课的配方举例。' }],
+    context: {
+      notes: [
+        {
+          id: 's',
+          notebookId: 'd',
+          title: 'Rule',
+          notebook: 'Guide',
+          content: 'RULE_TEXT_SENTINEL',
+        },
+      ],
+      workspace: {
+        access: 'confirm',
+        readsLeft: 4,
+        results: [{ folder: '讲义', title: 'Exercise', text: 'EXAMPLE_SENTINEL' }],
+      },
+    },
+  });
+  const instructions = prompt.buildNativeChatSystemPrompt(request);
+  assert.match(instructions, /两处各引相应原文/);
+  assert.match(instructions, /保留 w/);
+  assert.doesNotMatch(instructions, /RULE_TEXT_SENTINEL|EXAMPLE_SENTINEL/);
+  assert.doesNotMatch(prompt.buildNativeChatSystemPrompt(fixture({})), /两处各引相应原文/);
+});

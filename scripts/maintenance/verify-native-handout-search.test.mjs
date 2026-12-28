@@ -241,6 +241,107 @@ test('rank the whole visible catalog before applying the local notebook limit', 
   assert.ok(local.length <= 30);
 });
 
+test('cached passages do not auto-attach for isolated API words, example numbers or conversion notes', async () => {
+  const docs = Array.from({ length: 9 }, (_, i) =>
+    book(
+      'cached-' + i,
+      'Module ' + (i + 1),
+      [
+        '> 整理说明：练习内容和示例代码均按原文件保留。',
+        '> 原文件提示：代码第 32 行在打印时未显示。',
+        'The first example uses count as a variable. An error can print a warning.',
+        'Walk through the data to break down the task.',
+        'There are 32 lines and the average is 4.75. We use the test runner.',
+        '## Composition\nFunction composition takes two functions.',
+      ].join('\n\n'),
+    ),
+  );
+  const { ask, read } = fixture(docs);
+  for (const question of [
+    '.count 是什么意思？',
+    '第一个为什么 error？',
+    '这题不是 32 行吗？n 结尾',
+    '为什么 print() 打印字符串时不显示引号？',
+    '这次先复习所有内容，保留练习题以后做。',
+    '计算经过 (32, 4.75) 和 (17, 4) 两点的直线斜率。',
+    'Why does my first test give an error?',
+    'Could you break down why I got it wrong?',
+    'Walk through this again please.',
+    'What is chemical composition?',
+  ])
+    assert.deepEqual((await ask(question)).notes, [], question);
+  // An explicit tool request still gets its exact substring search.
+  assert.match((await read({ query: 'count', related: [] }))[0]?.text, /count/);
+});
+
+test('one generic term needs a course reference; nearby subject words get one paragraph', async () => {
+  const data = [
+    'An error can signal a failed precondition.',
+    'Our cost model is an example of linear regression.',
+    'The derivative gives the slope. 线性回归是一种统计模型。',
+    'UNRELATED ' + 'long remaining text. '.repeat(80),
+  ].join('\n\n');
+  const { ask } = fixture([book('a', 'Module 8', data), book('b', 'Module 9', data)]);
+  for (const [question, match] of [
+    ['按讲义里的解释，error 是什么意思？', /failed precondition/],
+    ['What is linear regression?', /linear regression/],
+    ['什么是线性回归？', /线性回归/],
+    ['CPSC 103 里的 derivative 是什么？', /gives the slope/],
+  ]) {
+    const { notes } = await ask(question);
+    assert.equal(notes.length, 1, question);
+    assert.match(notes[0].content, match);
+    assert.doesNotMatch(notes[0].content, /UNRELATED/);
+  }
+});
+
+test('automatic evidence preserves identifiers, quoted phrases, specific recipes and cold catalog reads', async () => {
+  const docs = [
+    book('recipe', 'How to Design Data', '## HtDD\nExamples are redundant in this case.'),
+    book(
+      'id',
+      'Module 2',
+      'find-best-path uses RouteNode. fn_for_route reads each stop. The cost of travel matters.',
+    ),
+    book('noise', 'Another lecture', 'Travel examples often refer to the trip cost.'),
+  ];
+  const { ask } = fixture(docs);
+  for (const question of [
+    'find-best-path',
+    'RouteNode 的定义在哪儿？',
+    '这里为什么用 fn_for_route？',
+    '这里的 “cost of travel” 指什么？',
+  ]) {
+    const { notes } = await ask(question);
+    assert.deepEqual(
+      notes.map((n) => n.notebookId),
+      ['id'],
+      question,
+    );
+  }
+  const { ask: cold, remote } = fixture(docs, { cold: true });
+  assert.deepEqual((await cold('为什么是 32？')).notes, []);
+  assert.deepEqual(remote, []);
+  assert.match((await cold('HtDD 里哪些时候可以不写 examples？')).notes[0]?.content, /redundant/);
+  assert.deepEqual(remote, ['recipe']);
+});
+
+test('a single academic subject can name a heading outside the vocabulary without selecting passing mentions', async () => {
+  const { ask } = fixture([
+    book('other', 'Unit A', 'We mentioned eigenvectors before.'),
+    book(
+      'class',
+      'Unit B',
+      '## Eigenvectors\n\nAn eigenvector is scaled by a linear transformation.',
+    ),
+  ]);
+  const { notes } = await ask('What are eigenvectors?');
+  assert.deepEqual(
+    notes.map((n) => n.notebookId),
+    ['class'],
+  );
+});
+
 test('a mention of let is not evidence for a handout about athletes', async () => {
   const { ask, read } = fixture([book('d', 'Data', 'An athlete wants to complete her race.')]);
   assert.deepEqual((await ask('let')).notes, []);
@@ -848,4 +949,108 @@ test('removed exercise tabs cannot disclose stale names or act as a practice sou
   assert.equal(sent[0].payload.context.workspace.active, undefined);
   assert.equal(sent[0].practiceSource, undefined);
   assert.doesNotMatch(JSON.stringify(sent), /REMOVED_TITLE/);
+});
+
+test('complete designs pair the named guide with one tested example in that section only', async () => {
+  const intro = 'How to Design Functions (HtDF). Begin with the purpose.\n' + 'a'.repeat(2380);
+  const sample = (fn) =>
+    [
+      '## Worked Examples',
+      '',
+      '~~~python',
+      'def ' + fn + '(n: int) -> int:',
+      '    return n',
+      'expect(' + fn + '(1), 1)',
+      '~~~',
+    ].join('\n');
+  const guide = book(
+    'guide',
+    'How to Design Functions',
+    [intro, 'b'.repeat(2450), sample('identity')].join('\n\n'),
+  );
+  guide.markdownSections.push({
+    ...guide.markdownSections[0],
+    id: 'separate',
+    order: 2,
+    markdown: sample('unrelated'),
+  });
+  const other = book('other', 'Readings', sample('different'));
+  const request = '按本课完整 HtDF 设计写一个函数。';
+  for (const cold of [true, false]) {
+    const { ask, remote } = fixture([other, guide], { cold });
+    const { notes } = await ask(request);
+    assert.equal(notes.length, 2);
+    assert.ok(notes.every((n) => n.notebookId === 'guide'));
+    assert.match(notes[0].content, /Begin with the purpose/);
+    assert.match(notes[1].content, /expect\(identity/);
+    assert.doesNotMatch(JSON.stringify(notes), /unrelated|different/);
+    assert.deepEqual(remote, cold ? ['guide'] : []);
+    for (const question of [
+      'HtDF 是什么意思？',
+      '完整 HtDF 怎么理解？只要提示。',
+      'Explain the full HtDF, no code.',
+    ]) {
+      assert.doesNotMatch(JSON.stringify((await ask(question)).notes), /expect\(identity/);
+    }
+    assert.deepEqual((await ask('不要看讲义。' + request)).notes, []);
+  }
+  for (const aux of [
+    '## Examples\n\n~~~py\ndef never(n): return n\n~~~\n\nexpect(never(1),1)',
+    sample('never').slice(0, -3),
+    sample('never').replace('## Worked Examples', '## Different topic'),
+  ]) {
+    const { ask } = fixture([
+      book('short', 'How to Design Functions', [intro, 'c'.repeat(2450), aux].join('\n\n')),
+    ]);
+    assert.doesNotMatch(JSON.stringify((await ask(request)).notes), /never/);
+  }
+});
+
+test('a named data definition survives even when only the preceding page names the recipe', async () => {
+  const guide = book(
+    'data',
+    'How to Design Data',
+    [
+      '## HtDD\nStart with the types.\n' + 'a'.repeat(2480),
+      'More about primitives.\n' + 'b'.repeat(2500),
+      '~~~python\nDuration = Optional[int]\nD1 = None\n~~~',
+    ].join('\n\n'),
+  );
+  for (const cold of [true, false]) {
+    const result = await fixture([guide], { cold }).ask(
+      '在 HtDD 的 Duration 里，None 和零一样吗？',
+    );
+    assert.match(JSON.stringify(result.notes), /Duration = Optional/);
+  }
+});
+test('a named module prioritizes relevant files within the first three tool reads, without inferring part letters', async () => {
+  const other = Array.from({ length: 6 }, (_, i) =>
+    book('d' + i, 'Module ' + (i + 1), 'Unrelated lesson.'),
+  );
+  const first = book('first', 'Module 7: Pre-Class Reading', 'The introduction has no target.');
+  const second = book(
+    'second',
+    'Module 7: Pre-Class Reading 2',
+    'def process_elements(ns): return ns',
+  );
+  const exact = book('exact', 'Module 7b: Extra Practice', 'A different exercise.');
+  const hidden = book('hidden', 'Module 7b', 'process_elements SECRET');
+  const docs = [...other, first, second, exact, hidden];
+  const run = async (question, query) => {
+    const { ctx, read, remote } = fixture(docs, { cold: true, hidden: ['hidden'] });
+    ctx.question = question;
+    const hits = await read({ query, related: [] });
+    assert.ok(remote.length <= 3);
+    assert.ok(!remote.includes('hidden'));
+    return { hits, remote };
+  };
+  const q = 'Module 7b 中 process_elements 怎么处理列表？';
+  const { hits, remote } = await run(q, 'process_elements');
+  assert.equal(remote[0], 'exact');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].target.id, 'second');
+  assert.match(hits[0].text, /def process_elements/);
+  assert.ok((await run(q, 'missing_symbol')).hits[0].unavailable);
+  assert.equal((await run(q, 'Module 6')).remote[0], 'd5');
+  assert.equal((await run(q + ' 还有 Module 1。', 'process_elements')).remote[0], 'd0');
 });

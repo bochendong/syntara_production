@@ -285,6 +285,18 @@ function indexedHandout(
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+function hasWorkedExample(content: string) {
+  const heading = /^#{1,6}[ \t]+(?:(?:worked )?examples?\b|示例|例子)/im.exec(content);
+  if (!heading) return false;
+  const section = content.slice(heading.index + heading[0].length).split(/^#{2,6}[ \t]/m, 1)[0];
+  for (const [, , code] of section.matchAll(
+    /^ {0,3}(\x60{3}|~~~)[^\n]*\n([\s\S]*?)^ {0,3}\1[ \t]*$/gm,
+  )) {
+    if (/\b(?:def |define )/.test(code) && /\b(?:expect\(|check-expect\b)/.test(code)) return true;
+  }
+  return false;
+}
+
 async function relevantHandouts(
   input: BuildNativeChatContextInput,
   visible: LocalNotebook[],
@@ -300,7 +312,9 @@ async function relevantHandouts(
     return [];
   const query = handoutQuery(
     question,
-    searchTerms(question).filter((t) => !STOP_TERMS.has(t)),
+    // Bare numbers are usually example inputs. Numbered resources have
+    // their own phrase aliases (Module 5, 第六讲, W7.2, ...).
+    searchTerms(question).filter((t) => !STOP_TERMS.has(t) && !/^\d/.test(t)),
   );
   if (query.empty) return [];
   const named = numberedHandout(
@@ -324,6 +338,7 @@ async function relevantHandouts(
     !strongTitle && handoutTopics?.size && syncedNotebook && input.privateNotebookIds
       ? indexedHandout(ranked, handoutTopics, question)
       : undefined;
+  if (!strongTitle && !hint && !query.searchBody) return [];
   const batch = ranked.slice(0, MAX_SEARCHED_NOTEBOOKS);
   // Reserve a slot, retaining the same local read limit and ordering.
   const slot = hint ? Math.min(hint.position, batch.length - 1) : -1;
@@ -352,7 +367,34 @@ async function relevantHandouts(
     ).catch(() => []);
     chunks[slot] = passages.filter((chunk) => handoutAliases(chunk.content).includes(hint.topic));
   }
-  return query.rank(chunks.flat());
+  const available = chunks.flat();
+  const hits = query.rank(available);
+  const first = hits[0];
+  // A design guide often states the steps at the top and only shows the
+  // complete, tested implementation in a separate Examples section. Rank
+  // by topic first, then look within that same authorized guide. Never
+  // fetch an extra document or expand concept-only questions.
+  if (
+    first &&
+    /\b(?:htdf|function design recipe|how to design functions)\b|函数设计配方/i.test(question) &&
+    /完整|全套|写(?:一|个|出)|示范|示例|\b(?:full|complete|write|worked example)\b/i.test(
+      question,
+    ) &&
+    !/只(?:要|给|讲).{0,6}(?:提示|概念)|(?:不要|不用|不写).{0,6}(?:代码|示例)|\b(?:hint only|no code)\b/i.test(
+      question,
+    ) &&
+    /\b(?:htdf|how to design functions|function design recipe)\b|函数设计配方/i.test(first.content)
+  ) {
+    const example = available.find(
+      (part) =>
+        part.notebookId === first.notebookId &&
+        part.id.replace(/#\d+$/, '') === first.id.replace(/#\d+$/, '') &&
+        hasWorkedExample(part.content),
+    );
+    if (example && example !== first)
+      return [first, example, ...hits.slice(1).filter((item) => item !== example)];
+  }
+  return hits;
 }
 
 const FOLLOW_UP =

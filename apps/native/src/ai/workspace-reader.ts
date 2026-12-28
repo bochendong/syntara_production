@@ -151,6 +151,18 @@ async function searchText(
   if (root === '讲义') {
     const topic = [query, ...related].join(' ');
     const { priority } = handoutQuery(topic, searchTerms(topic));
+    // The tool may search for a function name alone. A single numbered
+    // source in the question can prioritize that volume within the existing
+    // fetch limit. A part letter does not establish a file's identity:
+    // search the parent volume too, and rank only actual body matches.
+    const numbered = (q: string) =>
+      handoutAliases(q).filter((term) =>
+        /^(?:module|lecture|worksheet|chapter|week) \d/.test(term),
+      );
+    const volumes = numbered(ctx.question ?? '');
+    const volume = volumes.length === 1 && !numbered(topic).length ? volumes[0] : '';
+    const direct = volume ? numberedHandout(volume) : undefined;
+    const parent = /\d[a-z]$/.test(volume) ? numberedHandout(volume.slice(0, -1)) : undefined;
     ordered = entries
       .map((entry) => ({
         entry,
@@ -160,6 +172,7 @@ async function searchText(
               ' ',
             ),
           ) +
+          (direct?.(entry.row.name) ? 5 : parent?.(entry.row.name) ? 2 : 0) +
           (entry.kind === 'notebook' && cachedNotebookMatch(ctx.repository, entry.row, query)
             ? 3
             : 0),

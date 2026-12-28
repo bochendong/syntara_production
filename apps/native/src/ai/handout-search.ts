@@ -125,6 +125,39 @@ const catalogTopics: [RegExp, RegExp][] = [
   [/\b(?:genrec|generative recursion|accumulator)\b/, /\brecursion\b|递归/],
 ];
 
+// A lexical hit can refine the ranking without qualifying as a reason to
+// send a handout. In particular, ignore fragments of the student's request
+// and formatting notices at the start of a converted document.
+const generic = new Set(
+  '代码 练习 内容 保留 复习 今天 打印 这个 错误 问题 哪个 怎么 是否 所有 题目 几个 完成 another code could down exercise first give help just make many need one out over plan study through use want work'.split(
+    ' ',
+  ),
+);
+const sourceRequest =
+  /(?:讲义|课件|课堂|课上|本课|课程里|老师|原文|教材|课本|\b(?:lecture|module|chapter|worksheet|handout|textbook|slides?|in (?:this|the) course)\b|\b[a-z]{2,6} ?\d{3}[a-z]?\b)/i;
+
+function searchableBody(text: string) {
+  return normalize(
+    text
+      .replace(/^> *[^\n:：]{0,8}(?:整理说明|原文件提示|编者按|译者注)[：:].*$/gm, '')
+      .replace(/\]\([^\n)]*\)/g, ']'),
+  );
+}
+
+function topicPhrases(question: string, terms: string[]) {
+  const words = new Set(terms.filter((term) => !generic.has(term)));
+  const phrases = new Set<string>();
+  for (const [, a, b] of question.matchAll(/\b([a-z]\w{2,}) (?=([a-z]\w{2,})\b)/g)) {
+    if (words.has(a) && words.has(b)) phrases.add(a + ' ' + b);
+  }
+  for (const [, a, b, c] of question.matchAll(
+    /(?=(\p{Script=Han})(\p{Script=Han})(\p{Script=Han}))/gu,
+  )) {
+    if (words.has(a + b) && words.has(b + c)) phrases.add(a + b + c);
+  }
+  return [...phrases].map(literal);
+}
+
 export function handoutQuery(query: string, words: string[]) {
   const aliases = handoutAliases(query);
   const extras: string[] = [];
@@ -153,7 +186,7 @@ export function handoutQuery(query: string, words: string[]) {
     if (/^[a-z]/.test(term)) return 1;
     return aliases.length ? 0.25 : 0.65;
   }
-  const needles = topics.map((term) => ({ test: literal(term), weight: weight(term) }));
+  const needles = topics.map((term) => ({ term, test: literal(term), weight: weight(term) }));
   const hint = normalize([query, ...aliases, ...extras].join(' '));
   const titles = catalogTopics.filter(([pattern]) => pattern.test(hint)).map(([, title]) => title);
   function priority(label: string) {
@@ -173,6 +206,45 @@ export function handoutQuery(query: string, words: string[]) {
       (word) => /^[a-z]\w*[-_][a-z][a-z0-9_-]*$/.test(word) && query.toLowerCase().includes(word),
     )
     .map(literal);
+  const text = normalize(query);
+  const requested = sourceRequest.test(text);
+  const phrases = topicPhrases(text, topics);
+  const codeNames = new Set(
+    (query.match(/\b[a-z][a-z0-9_-]*\b/gi) ?? [])
+      .filter((name) => /[_-][a-zA-Z]|[a-z][A-Z]/.test(name))
+      .map((name) => name.toLowerCase()),
+  );
+  const quoted = [...query.matchAll(/[“"「《\x60]([^”"」》\x60\n]{3,80})[”"」》\x60]/g)].map((m) =>
+    literal(m[1]),
+  );
+  // A single component of a longer name (e.g. composition) is ambiguous.
+  const recognized = new Set(
+    concepts.flatMap(({ names, tests }) =>
+      tests.some(
+        (test, i) =>
+          test.test(text) && !(names[0].includes(' ') && names[0].split(' ').includes(names[i])),
+      )
+        ? names
+        : [],
+    ),
+  );
+  const keyTerms = new Set(
+    topics.filter(
+      (term) =>
+        codeNames.has(term) ||
+        recognized.has(term) ||
+        /^(?:module|lecture|worksheet|chapter|week) \d|^w\d+\./.test(term) ||
+        (extras.includes(term) && (term !== 'redundant' || recognized.size > 0 || requested)) ||
+        catalogTopics.some(([pattern]) => pattern.test(normalize(term))),
+    ),
+  );
+  const matchesPhrase = (body: string) => phrases.some((test) => test.test(body));
+  // A standalone subject outside our vocabulary can still name an
+  // actual section. A passing mention in the body alone is insufficient.
+  const subjects = topics.filter((term) => !generic.has(term));
+  const singleSubject = subjects.length === 1 ? subjects[0] : undefined;
+  const searchBody =
+    requested || keyTerms.size > 0 || phrases.length > 0 || quoted.length > 0 || !!singleSubject;
   function rank<
     T extends { id: string; notebookId: string; notebook: string; title: string; content: string },
   >(chunks: T[]) {
@@ -180,22 +252,59 @@ export function handoutQuery(query: string, words: string[]) {
       chunk,
       titleWeight: Math.min(2, priority(chunk.notebook + ' ' + chunk.title)),
       headings: normalize(chunk.content.match(/^#{1,6}\s+[^\n]+/gm)?.join(' ') ?? ''),
-      body: normalize(chunk.content.replace(/\]\([^\n)]*\)/g, ']')),
+      body: searchableBody(chunk.content),
+      label: catalogLabel(chunk.notebook + ' ' + chunk.title),
+      // A data definition can be several pages away from its recipe.
+      // Treat a matching declaration as stronger than a stray mention.
+      definitions: new Set(
+        Array.from(chunk.content.matchAll(/^[ \t]*([A-Z][a-zA-Z0-9_]{2,})[ \t]*=(?!=)/gm), (m) =>
+          m[1].toLowerCase(),
+        ),
+      ),
       score: 0,
+      direct: false,
+      scoped: false,
     }));
     // A rare identifier is more discriminating than words shared by many
     // worksheets. Only rank actual text, not a matching title on its own.
-    for (const { test, weight } of needles) {
+    for (const { term, test, weight } of needles) {
       const matched = rows.filter((row) => test.test(row.body));
       const factor = weight * (1 + Math.log((1 + rows.length) / (1 + matched.length)));
-      for (const row of matched) row.score += factor * (test.test(row.headings) ? 1.5 : 1);
+      for (const row of matched) {
+        const heading = test.test(row.headings);
+        row.score += factor * (heading ? 1.5 : 1);
+        row.direct ||=
+          keyTerms.has(term) ||
+          (!generic.has(term) && row.definitions.has(term)) ||
+          (!generic.has(term) && ((heading && term === singleSubject) || test.test(row.label)));
+        row.scoped ||= requested && !generic.has(term);
+      }
     }
-    for (const row of rows) row.score *= 1 + row.titleWeight;
-    const ranked = [...rows].sort((a, b) => b.score - a.score);
+    const eligible = rows.filter((row) => {
+      row.score *= 1 + row.titleWeight;
+      row.direct ||= quoted.some((test) => test.test(row.body));
+      return row.direct || row.scoped || matchesPhrase(row.body);
+    });
+    const ranked = eligible.sort((a, b) => b.score - a.score);
     const best = ranked[0]?.score ?? 0;
     const relevant = ranked.filter((row) => row.score > 0 && row.score >= 0.4 * best);
     const examples = relevant.filter((row) => identifiers.some((test) => test.test(row.body)));
-    if (!examples.length) return relevant.map(({ chunk }) => chunk);
+    if (!examples.length) {
+      if (relevant.some((row) => row.direct))
+        return relevant.filter((row) => row.direct).map(({ chunk }) => chunk);
+      // A weaker phrase or source-directed lookup gets one matching
+      // paragraph. Keep fenced examples intact rather than splitting code.
+      const bestChunk = relevant[0]?.chunk;
+      if (!bestChunk) return [];
+      if (/^ {0,3}(?:\x60{3}|~~~)/m.test(bestChunk.content)) return [bestChunk];
+      const paragraphs = bestChunk.content.split(/\r?\n[ \t]*\r?\n/);
+      const content =
+        paragraphs.find((p) => matchesPhrase(searchableBody(p))) ??
+        paragraphs.find((p) =>
+          needles.some(({ term, test }) => !generic.has(term) && test.test(searchableBody(p))),
+        );
+      return content ? [{ ...bestChunk, content }] : [];
+    }
     const selected = new Set(examples);
     const { chunk } = examples[0];
     const index = rows.indexOf(examples[0]);
@@ -211,5 +320,5 @@ export function handoutQuery(query: string, words: string[]) {
     }
     return [...selected].map(({ chunk }) => chunk);
   }
-  return { priority, rank, empty: !needles.length };
+  return { priority, rank, searchBody, empty: !needles.length };
 }
