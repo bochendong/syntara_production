@@ -142,6 +142,9 @@ test('only styles statically reachable from the web entry share the initial casc
   assert.equal(chunks('layout.css', api), 'app-styles');
   assert.equal(chunks('base.css', api), 'app-styles');
   assert.equal(chunks('editor.css', api), undefined);
+  for (const source of ['data/handout-prompt-map.ts', 'components/handout/logic-symbols.ts']) {
+    assert.equal(chunks('/app/apps/native/src/' + source, api), 'handout-sources');
+  }
 });
 
 test('web build enforces the app limit even below the vendor warning threshold', () => {

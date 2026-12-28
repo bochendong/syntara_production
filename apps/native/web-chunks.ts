@@ -4,6 +4,15 @@ import type { Plugin, Rollup } from 'vite';
 // the syntax grammars and the document engine) outside these groups.
 const featureRoots = new Map(
   Object.entries({
+    // Keep the transcriptions of scanned prompts and symbols separate from
+    // the Word editor. They load with the interactive handout reader.
+    'data/handout-prompt-map.ts': 'handout-sources',
+    'components/handout/logic-figures.ts': 'handout-sources',
+    'components/handout/logic-symbols.ts': 'handout-sources',
+    'components/handout/mat135-symbols.ts': 'handout-sources',
+    'components/handout/mat136-scan-text.ts': 'handout-sources',
+    'components/handout/mat136-symbols.ts': 'handout-sources',
+    'components/handout/symbol-sources.ts': 'handout-sources',
     'components/ChatDesk.tsx': 'chat-ui',
     'components/PhonePages.tsx': 'shared-pages',
     'components/chat-rich/ChatRichText.tsx': 'chat-rich',
