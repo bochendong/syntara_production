@@ -2,6 +2,14 @@
 
 ## 2026-12-28 测试服基线
 
+Railway 从 `codex/staging-next` 发布了 [`b9eef64a`](https://github.com/bochendong/syntara_production/commit/b9eef64aebdc11b81276a9bbecc9c7642e214877)，部署 ID 为 `c5e5f5c5-159a-481a-9a0b-efc9b41937cc`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。
+
+教师可直接在讲义内插入和编辑判断、简答、代码等题型。讲义编辑时默认显示段落标记，保留手动关闭的偏好。讲义作答区原位切换答案，移除了「记录」和「展开」。此次没有重传讲义、改动现有作答或新增数据库迁移。本机插题测试页没有打入网页发布包。
+
+[网页 App](https://native-api-staging-staging-95a1.up.railway.app/test/app) 与静态入口及 60 份脚本、样式和图片的 SHA-256 均与同版本本地构建一致。匿名请求工作区文件返回 401。讲义、编辑器、文件同步和权限检查通过，本机临时 PostgreSQL 覆盖 41 次工作区路由请求。此次线上验收未以真实账号保存讲义。
+
+**2026-12-28 五门课讲义发布**
+
 Railway 从 `codex/staging-next` 发布了 [`211336e7`](https://github.com/bochendong/syntara_production/commit/211336e78c38fe891973db73807bceddd27619ee)，部署 ID 为 `9e300a38-813f-448b-ad94-14cb0a4fe2c1`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。
 
 从 `codex/word-exam-workspace` 迁入互动讲义阅读器和题库共用的作答组件。扫描题转写数据独立打包，保留 500 kB 的脚本限制。63 份非复习课讲义按校区发布到 8 个课程的「学生讲义」，文件通过测试服的课程接口单独上传。仅部署代码不会导入讲义。原有 5 份草稿保留。
@@ -230,7 +238,7 @@ MAT102 双语讲义的学习进度已统一：24 个语言版本按 12 本讲义
 
 | 用途 | 分支或标签 | 内容 |
 | --- | --- | --- |
-| 测试服源码基线 | `codex/staging-baseline` | 2026-12-27 的 `021977dd`，对应 Railway 部署 `a7087c1a` |
+| 测试服源码基线 | `codex/staging-baseline` | 2026-12-28 的 `b9eef64a`，对应 Railway 部署 `c5e5f5c5` |
 | 工作区整理前的部署提交 | `4bd8e22b` | 2026-12-26，Railway 部署 `0ef984e5` |
 | 上一次发布标记 | `staging/2026-10-25-b8d0b5c6` | 布局修复前的发布，继续保留 |
 | 测试服主要发布分支 | `codex/staging-next` | GitHub 是发布源；已授权目标仓库并启用自动部署 |
