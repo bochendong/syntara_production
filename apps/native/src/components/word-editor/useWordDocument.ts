@@ -1,3 +1,7 @@
+import { speedUpCourse } from '../../data/handout-exam';
+import headerUrl from '../../assets/handouts/speed-up-header.jpg?url';
+import footerUrl from '../../assets/handouts/speed-up-footer.jpg?url';
+import { addHandoutBands } from './handout-bands';
 import { preparePython } from '../word-python-docx';
 import { PreparedWordFiles } from '../word-session';
 import JSZip from 'jszip';
@@ -15,7 +19,13 @@ import { prepareWordFile } from '../word-relationships';
 import { useEffect, useState } from 'react';
 import type { DocumentEditorProps } from './types';
 
-async function newWordFile() {
+async function artwork(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw Error('无法加载讲义页眉页脚。');
+  return response.arrayBuffer();
+}
+
+async function newWordFile(course?: string) {
   const template = await getFileObject(
     BlankDOCX,
     '未命名文档.docx',
@@ -25,6 +35,10 @@ async function newWordFile() {
   const styles = await zip.file('word/styles.xml')?.async('string');
   if (!styles) throw new Error('缺少空白文档样式');
   zip.file('word/styles.xml', blankWordStyles(styles));
+  if (course) {
+    const [header, footer] = await Promise.all([artwork(headerUrl), artwork(footerUrl)]);
+    await addHandoutBands(zip, course, header, footer);
+  }
   return new File(
     [await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })],
     template.name,
@@ -60,11 +74,15 @@ export function useWordDocument(props: DocumentEditorProps) {
       live = false;
     };
   }, [fontState]);
+  const course =
+    workspace?.newHandout && workspace.canManageHandouts
+      ? speedUpCourse([workspace.courseName, workspace.courseTitle].join(' '))
+      : undefined;
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (file || readOnly) return;
     let live = true;
-    void newWordFile().then(
+    void newWordFile(course).then(
       (template) => {
         if (live) setBlank(template);
       },
@@ -75,7 +93,7 @@ export function useWordDocument(props: DocumentEditorProps) {
     return () => {
       live = false;
     };
-  }, [file, readOnly]);
+  }, [file, readOnly, course]);
   const [copy, setCopy] = useState<{
     source: File;
     file: File;

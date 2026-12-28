@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createJiti } from 'jiti';
 import { readerBreaks } from '../../apps/native/src/data/handout-layout.ts';
-import { questionBounds, questionFragments } from '../../apps/native/src/data/question-frames.ts';
+import {
+  questionBounds,
+  questionEdges,
+  questionFragments,
+} from '../../apps/native/src/data/question-frames.ts';
 
 const jiti = createJiti(import.meta.url);
 const { choiceRanges } = await jiti.import('../../apps/native/src/data/choice-rows.ts');
@@ -190,6 +194,46 @@ test('a frame follows the widest table and lowest picture without covering the n
   assert.equal(half.top, 93);
   const clipped = questionBounds(page, 1, [{ ...page }], 0, 1056);
   assert.ok(clipped.left > 0 && clipped.left + clipped.width < page.right);
+});
+
+test('empty Word boundaries preserve adjacent tables and text without crossing pages', () => {
+  const bounds = { left: 0, right: 816, top: 0, bottom: 1056 };
+  const row = (top, bottom, choice, empty = false, page = 1) => ({
+    page,
+    bounds,
+    rect: { ...bounds, top, bottom },
+    choice,
+    empty,
+  });
+  const rows = [
+    row(140, 270, 'A'),
+    row(230, 260, 'A'),
+    row(270, 280, undefined, true),
+    row(280, 290, undefined, true),
+    row(290, 315, 'B'),
+    row(315, 320, undefined, true),
+    row(325, 345),
+    row(100, 130, 'C', false, 2),
+  ];
+  assert.deepEqual(questionEdges(rows, 0, 1), { above: 0, below: 290 });
+  assert.deepEqual(questionEdges(rows, 4, 4), { above: 270, below: 325 });
+  assert.deepEqual(questionEdges(rows, 7, 7), { above: 0, below: 1056 });
+});
+
+test('adjacent editor frames share the available gap at every zoom and heading threshold', () => {
+  const page = { left: 0, right: 816, top: 0, bottom: 1056 };
+  const insets = { left: 0, right: 0 };
+  for (const scale of [0.5, 1, 1.1, 2]) {
+    for (const gap of [0, 2, 10, 20, 53, 54, 55, 60, 80]) {
+      const a = { ...page, top: 150, bottom: 230 };
+      const b = { ...page, top: a.bottom + gap * scale, bottom: 425 };
+      const first = questionBounds(page, scale, [a], 0, b.top, insets);
+      const second = questionBounds(page, scale, [b], a.bottom, 600, insets);
+      assert.ok(first.top + first.height <= second.top);
+      if (gap) assert.ok(first.top + first.height < second.top);
+      assert.equal(second.tight, gap < 54);
+    }
+  }
 });
 
 test('mixed Word questions map slots across runs and cells, excluding code and adjacent text', () => {

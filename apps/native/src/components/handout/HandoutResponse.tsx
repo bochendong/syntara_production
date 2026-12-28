@@ -15,7 +15,7 @@ import {
 } from '../../data/local-problem-grading';
 import type { LocalProblem } from '../../domain/models';
 import { codeSlotTemplateFor } from '../../../../../lib/problem-bank/code-slots';
-import { emptyCodeSlotAnswer } from '../../data/code-slot-submission';
+import { untouchedHandoutCode } from '../../data/code-slot-submission';
 import { HandoutProgram } from './HandoutProgram';
 import { ProblemChoices } from '../problem-bank/problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from '../problem-bank/problem-rich-text';
@@ -71,7 +71,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak }: P
     answerHasContent(answer) &&
     !(
       answer.kind === 'code' &&
-      (answer.code === publicContent.starterCode || emptyCodeSlotAnswer(template, answer.code))
+      untouchedHandoutCode(template, answer.code, publicContent.starterCode)
     );
   const [correctOptionIds, setCorrectOptionIds] = useState(initial.correctOptionIds);
   const [show, setShow] = useState(false);
@@ -264,7 +264,13 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak }: P
                   onSelect={(value) =>
                     write({
                       kind: 'choice',
-                      selectedOptionIds: nextChoice(problem, answer.selectedOptionIds, value),
+                      // The handout has no separate reset toolbar. Clicking the
+                      // last selected answer again clears the unsubmitted draft.
+                      selectedOptionIds:
+                        answer.selectedOptionIds.length === 1 &&
+                        answer.selectedOptionIds[0] === value
+                          ? []
+                          : nextChoice(problem, answer.selectedOptionIds, value),
                     })
                   }
                 />

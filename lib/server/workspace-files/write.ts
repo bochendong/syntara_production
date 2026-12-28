@@ -1,7 +1,7 @@
 import type { PrismaClient } from '../generated-prisma';
 import { z } from 'zod';
 import { readBook } from '@/lib/teaching-activity';
-import { incomplete } from '@/lib/word-question';
+import { blankStatementMessage, hasBlankStatement, incomplete } from '@/lib/word-question';
 import { command, directory, metadata, publish, setVisibility, transfer } from './schema';
 import { conflict, forbidden, invalid, WorkspaceApiError } from './errors';
 import { requireWorkspaceAccess, isDraft, isTeacherHandout } from './access';
@@ -58,6 +58,8 @@ export async function writeWorkspaceFile(db: PrismaClient, userId: string, body:
       invalid();
     if (input.metadata.activities) {
       const book = readBook(metadata.handout.parse(input.metadata).activities);
+      if (book.fills?.some(hasBlankStatement))
+        throw new WorkspaceApiError(400, blankStatementMessage);
       if (
         input.metadata.kind !== 'doc' ||
         book.items.length ||
@@ -101,6 +103,7 @@ type CurrentFile = ReturnType<typeof identity> & { revision: number; deleted: bo
 
 function pendingQuestions(raw: string) {
   const book = readBook(raw);
+  if (book.fills?.some(hasBlankStatement)) throw new WorkspaceApiError(409, blankStatementMessage);
   return (
     book.items.some((s) => s.review && s.activity.kind === 'scene') ||
     book.choices?.some(incomplete) ||

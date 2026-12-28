@@ -331,7 +331,7 @@ async function renderPaper(lesson: Lesson, course = '') {
       // The Word controls render options and the entire inline fill template.
       // Keep surrounding paragraphs in their original Word and ink positions.
       const at =
-        (grid && !keepPrompt) || (q && 'fields' in q)
+        !keepPrompt && (grid || (q && 'fields' in q))
           ? start
           : (program?.first ?? options?.[0] ?? end);
       let tail = Math.max(start, at - 1);
@@ -554,13 +554,18 @@ function Pages({
     const el = ref.current!,
       scroller = el.parentElement!;
     const unbindFields = bindPracticeFields(el);
+    // Workspace tabs remain mounted while hidden. Their zero dimensions
+    // cannot be used to recompute page breaks, zoom or the reading position.
+    const visible = () => scroller.clientWidth > 0 && scroller.clientHeight > 0;
     function layout() {
+      if (!visible()) return;
       const next = paginate(el, p, notes);
       setContinuations((current) =>
         current.length === next.length && next.every((n, i) => n === current[i]) ? current : next,
       );
     }
     const resize = new ResizeObserver(() => {
+      if (!visible()) return;
       const width = (scroller.clientWidth - 24) / p.width;
       const height = (scroller.clientHeight - 42) / p.height;
       setFit(Math.max(0.3, Math.min(1, width, zoom === -1 ? height : Infinity)));
@@ -624,6 +629,7 @@ function Pages({
     const el = ref.current!,
       scroller = el.parentElement!;
     function update() {
+      if (!scroller.clientWidth || !scroller.clientHeight) return;
       const count = Math.max(
         1,
         Math.round((parseFloat(el.style.minHeight || '0') + 20) / (p.height + 20)),
@@ -717,7 +723,7 @@ function Pages({
                       : undefined,
                 }}
               >
-                {source === 1 ? (
+                {source === 1 && p.layout?.cover ? (
                   <SpeedUpCover layout={p.layout!} />
                 ) : (
                   <SpeedUpRunning layout={p.layout!} page={printed} />
@@ -752,7 +758,7 @@ function Pages({
             ),
         )}
       {p.blocks.map(({ row, page: breakBefore, keep, index, id }) => {
-        if (p.layout && index < 8)
+        if (p.layout?.cover && index < 8)
           return index === 0 ? (
             <div key="cover" data-unit="" style={{ height: p.height - p.top - p.bottom }} />
           ) : null;

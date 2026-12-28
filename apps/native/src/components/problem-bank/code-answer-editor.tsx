@@ -347,6 +347,35 @@ export function CodeAnswerEditor({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (disabled || readOnly || event.nativeEvent.isComposing) return;
+    // The supplied function is locked. Select the current answer on the
+    // first shortcut, then allow a second Select All for copying the full file.
+    if (
+      editableRanges &&
+      (event.metaKey || event.ctrlKey) &&
+      event.key.toLowerCase() === 'a' &&
+      !event.altKey &&
+      !event.shiftKey
+    ) {
+      const input = event.currentTarget;
+      const range = editableRanges.find(
+        ({ start, end }) => input.selectionStart >= start && input.selectionEnd <= end,
+      );
+      if (range) {
+        const indent = range.multiline
+          ? (value.slice(range.start, range.end).match(/^[ \t]*/)?.[0].length ?? 0)
+          : 0;
+        const start = range.start + indent;
+        if (
+          start < range.end &&
+          (input.selectionStart !== start || input.selectionEnd !== range.end)
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          input.setSelectionRange(start, range.end);
+        }
+      }
+      return;
+    }
     if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
       event.stopPropagation();

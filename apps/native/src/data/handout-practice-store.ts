@@ -1,4 +1,4 @@
-import { isFill, type WordQuestion } from '../../../../lib/word-question';
+import { isAuthored, isFill, type WordQuestion } from '../../../../lib/word-question';
 import type { LocalProblem, LocalProblemAttempt, LocalProblemDocument } from '../domain/models';
 import type { LocalProblemAnswer } from './local-problem-grading';
 import { createTeacherPracticeStore } from './teacher-practice-store';
@@ -18,7 +18,7 @@ function save(key: string, value: unknown) {
 // Old reader entries have no timestamps. Keep their original key untouched,
 // and only include graded entries in the submission history.
 function legacy(storage: string, problem: LocalProblem, q?: WordQuestion) {
-  if (!q) return;
+  if (!q || (isFill(q) && isAuthored(q))) return;
   const raw = localStorage.getItem('word-choice:' + storage + ':' + q.stem);
   if (!raw) return;
   let old;

@@ -169,20 +169,22 @@
   color: #657185;
   user-select: none;
 }
-:is(.wp-cell, .word-response-body) .code-answer-highlight,
+:is(.wp-cell, .word-response-body, .wq-preview) .code-answer-highlight,
 .wp-example {
   color: #111;
 }
-:is(.wp-cell, .word-response-body) .code-answer-highlight :is(.text-amber-700, .text-slate-600) {
+:is(.wp-cell, .word-response-body, .wq-preview)
+  .code-answer-highlight
+  :is(.text-amber-700, .text-slate-600) {
   color: inherit;
 }
-:is(.wp-cell, .word-response-body) .code-answer-highlight .text-fuchsia-700 {
+:is(.wp-cell, .word-response-body, .wq-preview) .code-answer-highlight .text-fuchsia-700 {
   color: #0000dc;
 }
-:is(.wp-cell, .word-response-body) .code-answer-highlight .text-emerald-700 {
+:is(.wp-cell, .word-response-body, .wq-preview) .code-answer-highlight .text-emerald-700 {
   color: #a31515;
 }
-:is(.wp-cell, .word-response-body) .code-answer-highlight .text-slate-500 {
+:is(.wp-cell, .word-response-body, .wq-preview) .code-answer-highlight .text-slate-500 {
   color: #38743c;
 }
 .wp-cell .code-answer-highlight .python-indent {
@@ -208,7 +210,7 @@
 .wp-cell[data-lines='false'] .code-answer-editor > .grid {
   grid-template-columns: 1fr;
 }
-:is(.wp-cell[data-wrap='true'], .word-response-body)
+:is(.wp-cell[data-wrap='true'], .word-response-body, .wq-preview)
   .code-answer-editor
   :is(.code-answer-input, .code-answer-highlight, .code-answer-match) {
   min-width: 0;
@@ -245,10 +247,11 @@
   padding-inline: 4px;
 }
 
-:is(.wp-cell[data-wrap='true'][data-lines='true'], .word-response-body) .code-answer-highlight {
+:is(.wp-cell[data-wrap='true'][data-lines='true'], .word-response-body, .wq-preview)
+  .code-answer-highlight {
   counter-reset: wp-line;
 }
-:is(.wp-cell[data-wrap='true'][data-lines='true'], .word-response-body)
+:is(.wp-cell[data-wrap='true'][data-lines='true'], .word-response-body, .wq-preview)
   .code-answer-highlight
   > code
   > span::before {
@@ -259,17 +262,18 @@
   width: var(--code-line-width, 34px);
   text-align: right;
   color: #94a3b8;
-  font-size: 13px;
+  font-size: var(--code-number-size, 13px);
 }
-:is(.wp-cell[data-wrap='true'][data-lines='true'], .word-response-body) .code-answer-line-column {
+:is(.wp-cell[data-wrap='true'][data-lines='true'], .word-response-body, .wq-preview)
+  .code-answer-line-column {
   display: none;
 }
-:is(.wp-cell[data-wrap='true'][data-lines='true'], .word-response-body)
+:is(.wp-cell[data-wrap='true'][data-lines='true'], .word-response-body, .wq-preview)
   .code-answer-editor
   > .grid {
   grid-template-columns: 1fr;
 }
-:is(.wp-cell[data-wrap='true'][data-lines='true'], .word-response-body)
+:is(.wp-cell[data-wrap='true'][data-lines='true'], .word-response-body, .wq-preview)
   .code-answer-editor
   :is(.code-answer-input, .code-answer-highlight, .code-answer-match) {
   padding-left: var(--code-text-start, 64px);

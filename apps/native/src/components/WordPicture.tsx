@@ -293,6 +293,7 @@ export function useWordPicture(
     });
     function hit(e: MouseEvent) {
       if (!(e.target instanceof Element) || !root?.contains(e.target)) return;
+      if (e.target.closest('.wq-layer')) return;
       return (
         e.target.closest<HTMLElement>(pictureSelector) ??
         [...root.querySelectorAll<HTMLElement>(pictureSelector)].reverse().find((el) => {
@@ -389,7 +390,7 @@ export function useWordPicture(
         if (
           !(e.target instanceof Element) ||
           !root.contains(e.target) ||
-          e.target.closest('.wp-popup')
+          e.target.closest('.wp-popup,.wq-layer')
         )
           return;
         const item = live.current;
@@ -525,6 +526,7 @@ export function useWordPicture(
       'beforeinput',
       (e) => {
         if (!root.contains(e.target as Node) || !side || e.isComposing) return;
+        if (e.target instanceof Element && e.target.closest('.wq-layer')) return;
         if (e.inputType === 'insertText' && e.data) {
           e.preventDefault();
           e.stopImmediatePropagation();

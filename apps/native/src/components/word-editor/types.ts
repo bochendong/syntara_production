@@ -37,7 +37,7 @@ export type AnswerProps = Pick<WordEditorProps, 'name' | 'file' | 'active'> & {
 export type DocumentEditorProps = (WordEditorProps | AnswerProps) & {
   lesson?: Snapshot;
   onLesson?: (quote?: string) => void;
-  onCommit?: (reading?: Snapshot) => void;
+  onCommit?: (next?: Snapshot, keepEditing?: boolean) => void;
   readAction?: Ref<() => void>;
   drawLesson?: () => void;
   readLesson?: () => void;

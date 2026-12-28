@@ -1,5 +1,5 @@
 import { MAX_CHAT_FILE_BYTES } from '../../data/chat-files';
-import { useImperativeHandle, useRef, useState } from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { archiveWordInk } from '../PaperInk';
 import { readingKey, type Pen } from '../../data/paper-ink';
 import {
@@ -56,6 +56,31 @@ export function useWordSave({
   } = collaboration;
   const savedVersion = useRef(0);
   const saving = useRef(false);
+  const restoreCaret = useRef<HTMLElement | null>(null);
+  const inlinePosition = useRef<{
+    host: HTMLElement;
+    left: number;
+    top: number;
+    range?: [number, number, 'forward' | 'backward' | 'none'];
+  } | null>(null);
+  useLayoutEffect(() => {
+    const target = restoreCaret.current;
+    if (busy || !target) return;
+    restoreCaret.current = null;
+    const position = inlinePosition.current;
+    inlinePosition.current = null;
+    if (!props.active || document.activeElement !== document.body) return;
+    if (target === canvas.current)
+      editor.current?.getInstance()?.focus({ restoreSelection: true, preventScroll: true });
+    else if (target.isConnected) {
+      target.focus({ preventScroll: true });
+      if (position) {
+        if (position.range && target instanceof HTMLTextAreaElement)
+          target.setSelectionRange(...position.range);
+        position.host.scrollTo({ left: position.left, top: position.top, behavior: 'instant' });
+      }
+    }
+  }, [busy, props.active, editor, canvas]);
   const [choosing, setChoosing] = useState(false);
   const [saveError, setSaveError] = useState('');
   const label = name.replace(/\.docx$/i, '');
@@ -118,6 +143,32 @@ export function useWordSave({
     const instance = editor.current?.getInstance();
     if (!instance || busy || !loaded || saving.current) return;
     saving.current = true;
+    // The editor is inert while serializing, which blurs its input even on Cmd+S.
+    if (lesson && !readAfter && canvas.current) {
+      const focused = canvas.current.ownerDocument.activeElement;
+      if (canvas.current.contains(focused)) {
+        // Inline question fields share the canvas but own their text selection.
+        if (focused instanceof HTMLElement && focused.closest('.wq-layer')) {
+          restoreCaret.current = focused;
+          const host = canvas.current.querySelector<HTMLElement>('.superdoc__sub-document');
+          if (host)
+            inlinePosition.current = {
+              host,
+              top: host.scrollTop,
+              left: host.scrollLeft,
+              range:
+                focused instanceof HTMLTextAreaElement
+                  ? [focused.selectionStart, focused.selectionEnd, focused.selectionDirection]
+                  : undefined,
+            };
+        } else restoreCaret.current = canvas.current;
+      } else if (
+        focused instanceof HTMLElement &&
+        focused.matches('input,select') &&
+        canvas.current.closest('.word-pane')?.contains(focused)
+      )
+        restoreCaret.current = focused;
+    }
     const current = version.current;
     setBusy(true);
     setNotice('');
@@ -227,29 +278,31 @@ export function useWordSave({
               lastModified: savedAt,
             });
         }
-        if (readAfter && unchanged && lesson) {
+        if (lesson) {
           const file = new File([content], name, { type: lesson.file.type });
-          onRename(id, name);
-          onDirty(id, false);
-          onCommit?.({
-            file,
-            book,
-            record: { ...lesson.record, savedAt, activities, name },
-          });
-          return;
-        }
-        onCommit?.();
+          const next = { file, book, record: { ...lesson.record, savedAt, activities, name } };
+          if (readAfter && unchanged) {
+            onRename(id, name);
+            onDirty(id, false);
+            onCommit?.(next);
+            return;
+          }
+          onCommit?.(next, true);
+        } else onCommit?.();
         onRename(id, name);
         setNotice(
           inkCopyFailed
             ? '笔迹已写入 Word，本机笔记历史未能更新。'
-            : unchanged
-              ? strokes.length
-                ? '正文和笔迹已保存到 Word'
-                : '已保存到工作空间'
-              : '已保存，仍有新的修改未保存',
+            : unchanged && lesson && !choosing
+              ? ''
+              : unchanged
+                ? strokes.length
+                  ? '正文和笔迹已保存到 Word'
+                  : '已保存到工作空间'
+                : '已保存，仍有新的修改未保存',
         );
-        onSaved(folder);
+        // An in-place save must not navigate from 草稿 to its parent or focus the tab strip.
+        if (!lesson) onSaved(folder);
         setChoosing(false);
         if (unchanged) onDirty(id, false);
       }

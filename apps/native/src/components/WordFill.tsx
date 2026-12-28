@@ -146,8 +146,14 @@ export async function createFill(
       if (!result.success) throw Error('请先点击正文段落。');
       stem = result.paragraph.nodeId;
       await doc.format.paragraph.setSpacing(
-        { target: block(stem), line: 380, lineRule: 'atLeast', before: 180, after: 80 },
+        { target: block(stem), line: 420, lineRule: 'atLeast', before: 960, after: 200 },
         direct,
+      );
+      check(
+        await doc.format.paragraph.setIndentation(
+          { target: block(stem), left: 210, right: 210 },
+          direct,
+        ),
       );
     }
     let tableId = table?.id;
@@ -162,6 +168,20 @@ export async function createFill(
       tableId = made.table.nodeId;
       // Reserve the same space as the reader's answer control in the DOCX.
       // Only style a new template. Converted tables keep their Word formatting.
+      check(
+        await doc.tables.setLayout(
+          { nodeId: tableId, alignment: 'center', preferredWidthType: 'pct', preferredWidth: 4775 },
+          direct,
+        ),
+      );
+      const edges = ['top', 'bottom', 'left', 'right', 'insideH', 'insideV'] as const;
+      for (const edge of edges)
+        check(
+          await doc.tables.setBorder(
+            { nodeId: tableId, edge, lineStyle: 'single', lineWeightPt: 0.75, color: 'A6AFBD' },
+            direct,
+          ),
+        );
       for (let rowIndex = 0; rowIndex < rows; rowIndex++) {
         check(
           await doc.tables.setRowHeight(
@@ -181,6 +201,8 @@ export async function createFill(
               ? nextField(fields)
               : String(cell.rowIndex);
         check(await doc.tables.setCellText({ nodeId: cell.nodeId, text }, direct));
+        if (cell.rowIndex === 0)
+          check(await doc.tables.setShading({ nodeId: cell.nodeId, color: 'E9ECF7' }, direct));
         check(
           await doc.tables.setCellProperties(
             { nodeId: cell.nodeId, verticalAlign: 'center' },

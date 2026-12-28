@@ -10,12 +10,12 @@ import type { WordDocument } from './useWordDocument';
 
 const paragraphMarksKey = 'syntara.native.word.paragraph-marks.v1';
 
-function showParagraphMarks(key: string) {
+function showParagraphMarks(key: string, defaultVisible: boolean) {
   try {
     const value = localStorage.getItem(accountStorageKey(key));
-    return value === 'true';
+    return value === 'true' || (value !== 'false' && defaultVisible);
   } catch {
-    return false;
+    return defaultVisible;
   }
 }
 
@@ -24,6 +24,7 @@ export function useWordView({
   active,
   readOnly,
   answer,
+  handout,
   editorFile,
   canvas,
   document: { fontState, source, copy },
@@ -32,18 +33,19 @@ export function useWordView({
   active: boolean;
   readOnly: boolean;
   answer: boolean;
+  handout: boolean;
   canvas: RefObject<HTMLDivElement | null>;
   editorFile?: File;
   document: WordDocument;
 }) {
-  const marksKey = answer ? paragraphMarksKey + '.answer' : paragraphMarksKey;
+  const marksKey = paragraphMarksKey + (answer ? '.answer' : handout ? '.handout' : '');
   const [layoutOptions] = useState(() => ({
-    showFormattingMarks: !readOnly && showParagraphMarks(marksKey),
+    showFormattingMarks: !readOnly && showParagraphMarks(marksKey, handout),
   }));
   useEffect(() => {
     if (!instance || !active) return;
     // Document tabs stay mounted. Apply the latest view preference on return.
-    instance.setShowFormattingMarks(!readOnly && showParagraphMarks(marksKey));
+    instance.setShowFormattingMarks(!readOnly && showParagraphMarks(marksKey, handout));
     if (readOnly) return;
     function remember({ showFormattingMarks }: { showFormattingMarks: boolean }) {
       try {
@@ -56,7 +58,7 @@ export function useWordView({
     return () => {
       instance.off('formatting-marks-change', remember);
     };
-  }, [active, instance, readOnly, marksKey]);
+  }, [active, instance, readOnly, marksKey, handout]);
   useEffect(() => {
     if (active && instance && canvas.current) return alignDocumentCaret(canvas.current, instance);
   }, [active, instance, canvas]);

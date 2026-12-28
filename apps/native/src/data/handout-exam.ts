@@ -12,7 +12,15 @@ import { repairMathDecision, handoutFieldOptions } from './handout-decisions';
 import { functionSolution, handoutFunction, type HandoutFunction } from './handout-python';
 import type { WordCell } from '../../../../lib/teaching-activity';
 import type { ChoiceGrade } from '../../../../lib/word-choice';
-import { fieldPattern, isFill, type WordQuestion } from '../../../../lib/word-question';
+import {
+  fieldPattern,
+  hasBlankStatement,
+  incomplete,
+  isAuthored,
+  isFill,
+  questionType,
+  type WordQuestion,
+} from '../../../../lib/word-question';
 import type { LocalProblem } from '../domain/models';
 import {
   gradeLocalProblem,
@@ -110,15 +118,10 @@ export function lessonExercises(
   const anchored: LessonExercise[] = ranges.map(({ start, end, optionStarts, q }) => ({
     start,
     end,
-    options: optionStarts,
     q,
-    label: isFill(q)
-      ? q.kind === 'table'
-        ? '表格题'
-        : '填空题'
-      : q.multiple
-        ? '多选题'
-        : '单选题',
+    ...(isFill(q)
+      ? { label: questionType(q), keepPrompt: isAuthored(q) }
+      : { options: optionStarts, label: q.multiple ? '多选题' : '单选题' }),
   }));
   if (mapped) {
     // An authored activity in the course book takes precedence over a local exercise.
@@ -283,7 +286,7 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
                 ...(inListing(first + i + 1) ? [] : ['~~~']),
               ].join('\n');
             }
-            return fill ? row.text.replace(fieldPattern, '{{$1}}') : row.text;
+            return fill && !keepPrompt ? row.text.replace(fieldPattern, '{{$1}}') : row.text;
           })
           .filter(Boolean)
           .join('\n')
@@ -325,8 +328,12 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
           ? answerText.replace(/[^A-Z]/g, '').split('')
           : []);
       const known = keys.length > 0 && keys.every((key) => choices?.some((c) => c.id === key));
-      const type =
-        code !== undefined
+      // Authored prompts stay in Word. Only their controls and private keys
+      // belong in the reader, including code in courses other than CSC108.
+      const manual = fill?.kind === 'short_answer' || fill?.kind === 'code';
+      const type = manual
+        ? fill.kind
+        : code !== undefined
           ? 'code'
           : fill || grid
             ? 'fill_blank'
@@ -337,10 +344,19 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
                 : 'short_answer';
       const publicContent: Record<string, unknown> = { type, stem, assets: { images: assets } };
       if (converted) publicContent.handoutConverted = true;
-      if (keepPrompt && grid) publicContent.handoutPrintedPrompt = true;
+      if (keepPrompt && (grid || fill?.kind === 'true_false'))
+        publicContent.handoutPrintedPrompt = true;
       const grading: Record<string, unknown> = { type };
       if (q) grading.points = q.points;
-      if (code !== undefined) {
+      if (manual) {
+        const key = fill.fields[0].answer;
+        if (key?.trim()) grading.referenceAnswer = key;
+        if (fill.kind === 'code') {
+          publicContent.language = 'python';
+          publicContent.starterCode = fill.starterCode ?? '';
+          if (key?.trim()) grading.solutionCode = key;
+        }
+      } else if (code !== undefined) {
         publicContent.language = 'python';
         publicContent.starterCode = code;
         if (program) Object.assign(publicContent, program.content);
@@ -429,9 +445,18 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
           if (explanation) grading.analysis = explanation;
         }
       } else if (fill) {
-        publicContent.stemTemplate = stem;
-        publicContent.blanks = fill.fields.map(({ id }) => ({ id, answerKind: 'math_expression' }));
-        if (fill.fields.some((field) => field.answer))
+        const truth = fill.kind === 'true_false';
+        if (truth) {
+          publicContent.handoutChoiceStatements = fill.fields.map(({ statement }, i) =>
+            statement?.trim() ? statement : '判断项 ' + (i + 1),
+          );
+          publicContent.stemTemplate = fill.fields.map(({ id }) => '{{' + id + '}}').join(' ');
+        } else publicContent.stemTemplate = stem;
+        publicContent.blanks = fill.fields.map(({ id }) => ({
+          id,
+          answerKind: truth ? 'text' : 'math_expression',
+        }));
+        if (truth ? !incomplete(fill) : fill.fields.some((field) => field.answer))
           grading.blanks = fill.fields.map(({ id, answer }) => ({
             id,
             acceptedAnswers: answer ? [answer] : [],
@@ -548,7 +573,9 @@ export async function gradeHandout(
     if (!answer.selectedOptionIds.length) throw Error('请先作答。');
     return { ...gradeLocalProblem(problem, answer), correctOptionIds: keys };
   }
-  if (!q) return { status: 'pending', score: null, feedback: '作答已保存', autoGraded: false };
+  // Published student copies omit keys, so check only the public statements here.
+  if (!q || (isFill(q) && (q.kind === 'short_answer' || q.kind === 'code' || hasBlankStatement(q))))
+    return { status: 'pending', score: null, feedback: '作答已保存', autoGraded: false };
   const selected =
     isFill(q) && answer.kind === 'blanks'
       ? q.fields.map(({ id }) => answer.blanks[id] ?? '')

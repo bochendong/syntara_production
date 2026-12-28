@@ -200,6 +200,7 @@
 .wl-pages .hl-response [data-multiple] .native-problem-choice > strong {
   border-radius: 4px;
 }
+.hl-response .native-problem-choice > span,
 .hl-response .native-problem-choice .prose,
 .hl-response .native-problem-choice p {
   margin: 0;
@@ -332,6 +333,10 @@
 .hl-response .word-inline-blanks table {
   table-layout: fixed;
   width: 100%;
+}
+.hl-response .hl-box > .prose + .hl-entry:has(.word-inline-blanks > table:first-child),
+.hl-response .word-inline-blanks > p + table:not(.word-choice-pairs) {
+  margin-top: 10px;
 }
 .hl-response .word-inline-blanks :where(table:not(.word-choice-pairs)) tr > td:first-child {
   width: 55%;

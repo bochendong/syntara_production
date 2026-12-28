@@ -350,6 +350,7 @@ export default function WordRibbon({
     function select(event: MouseEvent | KeyboardEvent, clicked?: HTMLElement) {
       if (!root || !instance) return;
       const id = ++request;
+      if (event.target instanceof Element && event.target.closest('.wq-layer')) return;
       let run: HTMLElement | null | undefined;
       let edge: 'start' | 'end' | undefined;
       let selectRun = false;
@@ -480,7 +481,8 @@ export default function WordRibbon({
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
-        event.keyCode === 229
+        event.keyCode === 229 ||
+        (event.target instanceof Element && event.target.closest('.wq-layer'))
       )
         return;
       const target = afterMath.current;
@@ -1772,9 +1774,17 @@ export default function WordRibbon({
             instance={instance}
             canvas={canvas}
             rows={choiceEditor.rows}
+            solution={choice.solution}
+            focusRequest={choice.focusRequest}
+            clearRequest={choice.clearRequest}
+            focusAnswer={(row) => {
+              choice.focusAnswer(row);
+              selectTab('题目');
+            }}
+            change={choice.update}
             selected={choice.q?.stem}
             choose={(id) => {
-              if (id !== choice.q?.stem) {
+              if (id !== choice.q?.stem || document.activeElement?.closest('.wq-layer')) {
                 const start = { kind: 'text', blockId: id, offset: 0 } as const;
                 instance.ui.selection.apply({ kind: 'selection', start, end: start });
               }

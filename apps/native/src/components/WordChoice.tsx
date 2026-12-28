@@ -8,18 +8,52 @@ import {
   CircleCheck,
   ListMinus,
   Text,
-  ChevronDown,
   BetweenHorizontalStart,
 } from 'lucide-react';
 import type { WordChoice } from '../../../../lib/word-choice';
-import { isFill, optionsOf, type WordQuestion, type WordFill } from '../../../../lib/word-question';
+import {
+  isAuthored,
+  isFill,
+  optionsOf,
+  type WordQuestion,
+  type WordFill,
+} from '../../../../lib/word-question';
+import { authoredButtons, AuthoredTools, newAuthored } from './WordAuthored';
 import { FillTools, createFill } from './WordFill';
+import { paragraphContent } from './word-equation-edit';
+import { ensure, type WordDoc } from './word-page-tools';
 import { cellGroup, check, type TableTarget } from './word-table';
 import './word-choice.css';
 
 export type ChoiceEditor = { rows: WordQuestion[]; set: (rows: WordQuestion[]) => void };
 const block = (nodeId: string) => ({ kind: 'block', nodeType: 'paragraph', nodeId }) as const;
 const direct = { changeMode: 'direct' } as const;
+const choiceTemplate = ['请输入题干', '选项一', '选项二', '选项三', '选项四'];
+const extraOption = '选项';
+const statementSpace = (count: number) => Math.min(640, 94 + count * 52);
+async function reserveStatements(doc: WordDoc, next: WordFill, adjacent: string[]) {
+  ensure(
+    await doc.format.paragraph.setSpacing(
+      { target: block(next.after), before: statementSpace(next.fields.length) * 15 },
+      direct,
+    ),
+  );
+  if (!adjacent.length) return;
+  // Older drafts can place two exercises back to back on one sheet. Apply the
+  // same break as a new insertion only when no Word content intervenes.
+  const { blocks } = await doc.blocks.list({ nodeIds: [next.after, ...adjacent] });
+  const boundary = blocks.find((b) => b.nodeId === next.after);
+  if (!boundary) return;
+  const following = blocks.find((b) => b.ordinal === boundary.ordinal + 1);
+  if (following && adjacent.includes(following.nodeId)) {
+    ensure(
+      await doc.format.paragraph.setFlowOptions(
+        { target: block(following.nodeId), pageBreakBefore: true },
+        direct,
+      ),
+    );
+  }
+}
 export function useChoiceTools(
   instance: SuperDocInstance | null,
   canvas: RefObject<HTMLDivElement | null>,
@@ -30,6 +64,8 @@ export function useChoiceTools(
   const [current, select] = useState<string>();
   const [active, activate] = useState(false);
   const [setting, configure] = useState(false);
+  const [solution, setSolution] = useState<string>();
+  const [focusRequest, requestFocus] = useState<{ stem: string; row: number }>();
   const [busy, working] = useState(false);
   const rows = editor?.rows;
   const question = current
@@ -42,8 +78,26 @@ export function useChoiceTools(
   useEffect(() => {
     activate(!!stem);
     configure(false);
+    setSolution((id) => (id === stem ? id : undefined));
   }, [stem]);
   function update(next: WordQuestion) {
+    const doc = instance?.activeEditor?.doc;
+    if (doc && isFill(next) && next.kind === 'true_false') {
+      const old = rows?.find((row) => row.stem === next.stem);
+      if (old && isFill(old) && old.fields.length !== next.fields.length) {
+        // Only resize the reserved paragraph when adding or removing a row.
+        // Normal typing stays in the field and does not create Word edits.
+        const adjacent =
+          next.fields.length > old.fields.length
+            ? (rows ?? [])
+                .filter((row) => row.stem !== next.stem && isFill(row) && isAuthored(row))
+                .map((row) => row.stem)
+            : [];
+        void reserveStatements(doc, next, adjacent).catch(() =>
+          notice('未能调整判断题下方的间距。'),
+        );
+      }
+    }
     editor?.set(editor.rows.map((row) => (row.stem === next.stem ? next : row)));
   }
   function toggle(id: string) {
@@ -69,13 +123,17 @@ export function useChoiceTools(
     const marked = new Set<HTMLElement>();
     const continuations = new Map<string, string>();
     function read() {
+      // SuperDoc retains the old text selection while an inline answer has focus.
+      if (
+        document.activeElement?.closest('.wc-properties') ||
+        (el?.contains(document.activeElement) && document.activeElement?.closest('.wq-layer'))
+      )
+        return;
       const point = instance!.ui.selection.getSnapshot().selectionTarget?.start;
       if (point?.kind === 'text')
         select(byId.has(point.blockId) ? point.blockId : continuations.get(point.blockId));
     }
     function clear(p: HTMLElement) {
-      delete p.dataset.symbol;
-      delete p.dataset.ordinal;
       delete p.dataset.questionStem;
       delete p.dataset.choice;
       delete p.dataset.setting;
@@ -86,7 +144,6 @@ export function useChoiceTools(
       marked.clear();
       continuations.clear();
       const numbered = new Set<string>();
-      let ordinal = 0;
       let owner: string | undefined;
       let next: string | undefined;
       const pending: HTMLElement[] = [];
@@ -94,7 +151,8 @@ export function useChoiceTools(
         clear(p);
         marked.add(p);
         previous.delete(p);
-        p.dataset.questionStem = row.stem;
+        // The question text sits above the answer box, just as it does in the reader.
+        if (isFill(row) || anchor !== row.stem) p.dataset.questionStem = row.stem;
         if (row === q && setting && anchor !== row.stem) p.dataset.setting = anchor;
       }
       for (const p of el!.querySelectorAll<HTMLElement>(
@@ -127,13 +185,11 @@ export function useChoiceTools(
         numbered.add(id);
         mark(p, row, id);
         if (row.stem === id) {
-          p.dataset.ordinal = ++ordinal + '.';
           p.dataset.choice = 'stem';
         } else if (!isFill(row)) {
           const correct = row === q && q.answers?.includes(id);
           p.dataset.choice = correct ? 'correct' : 'option';
-          p.dataset.symbol = correct ? '✓' : row.multiple ? '□' : '○';
-          p.dataset.letter = String.fromCharCode(65 + row.options.indexOf(id)) + '.';
+          p.dataset.letter = String.fromCharCode(65 + row.options.indexOf(id));
         }
       }
       previous.forEach(clear);
@@ -167,12 +223,13 @@ export function useChoiceTools(
   }, [canvas, q, setting, rows, instance]);
   useEffect(() => {
     const root = canvas.current;
-    if (!root || !instance || !q || !current) return;
-    const ids = [q.stem, ...q.options, q.after];
+    if (!root || !instance || !question || !current || (fill && !isAuthored(fill))) return;
+    const ids = [question.stem, ...optionsOf(question), question.after];
     const index = ids.indexOf(current);
     function move(e: KeyboardEvent) {
       if (!(e.target instanceof Element) || !root?.contains(e.target)) return;
-      if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target.closest('.wq-layer') || e.isComposing || e.altKey || e.ctrlKey || e.metaKey)
+        return;
       if (e.key === 'Escape' && setting) {
         configure(false);
         return;
@@ -188,12 +245,29 @@ export function useChoiceTools(
         );
         if (!paragraph || paragraph.closest('.ts-table')) return;
       }
-      const target = ids[index + (e.shiftKey ? -1 : 1)];
+      if (fill && index === 0 && e.key === 'Tab' && !e.shiftKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        requestFocus({ stem: fill.stem, row: 0 });
+        return;
+      }
+      const position = index + (e.shiftKey ? -1 : 1);
+      const target = ids[position];
       if (!target) return;
       e.preventDefault();
       e.stopPropagation();
       const start = { kind: 'text' as const, blockId: target, offset: 0 };
-      instance!.ui.selection.apply({ kind: 'selection', start, end: start });
+      // Match the initial insertion selection, but never select the paragraph after a question.
+      const placeholder =
+        position < ids.length - 1 ? (choiceTemplate[position] ?? extraOption) : '';
+      const text = paragraphContent(
+        root.querySelector('.ts-para[data-block-id="' + CSS.escape(target) + '"]'),
+      );
+      const end =
+        text === placeholder || (position > 0 && placeholder && text === extraOption)
+          ? { ...start, offset: text.length }
+          : start;
+      instance!.ui.selection.apply({ kind: 'selection', start, end });
       instance!.focus({ restoreSelection: true, preventScroll: true });
       void instance!.ui.viewport?.scrollIntoView({
         target: { kind: 'text', blockId: target, range: { start: 0, end: 0 } },
@@ -203,7 +277,7 @@ export function useChoiceTools(
     }
     window.addEventListener('keydown', move, true);
     return () => window.removeEventListener('keydown', move, true);
-  }, [canvas, instance, q, current, setting]);
+  }, [canvas, instance, question, fill, current, setting]);
 
   async function boundary(last: string) {
     const doc = instance?.activeEditor?.doc;
@@ -238,9 +312,7 @@ export function useChoiceTools(
       const ids: string[] = [];
       let after = existing?.after;
       await cellGroup(doc, async () => {
-        for (const text of existing
-          ? ['选项']
-          : ['请输入题干', '选项一', '选项二', '选项三', '选项四']) {
+        for (const text of existing ? [extraOption] : choiceTemplate) {
           const result = await doc.create.paragraph(
             {
               at: existing?.after
@@ -254,13 +326,24 @@ export function useChoiceTools(
           );
           if (!result.success) throw Error();
           anchor = result.paragraph.nodeId;
+          const isStem = !existing && !ids.length;
+          if (!isStem) {
+            // Word measures paragraph indents and spacing in twips. Keep the caret
+            // in the text flow, reserving the same gutter as the reader's buttons.
+            check(
+              await doc.format.paragraph.setIndentation(
+                { target: block(anchor), left: 930, right: 210 },
+                direct,
+              ),
+            );
+          }
           await doc.format.paragraph.setSpacing(
             {
               target: block(anchor),
-              line: 380,
+              line: isStem ? 380 : 435,
               lineRule: 'atLeast',
-              before: !existing && !ids.length ? 180 : 0,
-              after: 50,
+              before: isStem ? 180 : !existing && ids.length === 1 ? 1050 : 0,
+              after: isStem ? 50 : 285,
             },
             direct,
           );
@@ -280,7 +363,7 @@ export function useChoiceTools(
       instance.ui.selection.apply({
         kind: 'selection',
         start,
-        end: { ...start, offset: existing ? 2 : 5 },
+        end: { ...start, offset: (existing ? extraOption : choiceTemplate[0]).length },
       });
       instance.focus({ restoreSelection: true });
     } catch {
@@ -288,6 +371,93 @@ export function useChoiceTools(
     } finally {
       working(false);
     }
+  }
+  async function addAuthored(draft: WordFill) {
+    const doc = instance?.activeEditor?.doc;
+    if (!instance || !doc || !editor || busy) return;
+    const point = instance.ui.selection.getSnapshot().selectionTarget?.start;
+    const anchor =
+      question?.after ?? q?.options.at(-1) ?? (point?.kind === 'text' ? point.blockId : undefined);
+    const text = draft.kind === 'true_false' ? '判断下列说法是否正确。' : choiceTemplate[0];
+    working(true);
+    try {
+      let stem = '',
+        after = '';
+      await cellGroup(doc, async () => {
+        const created = await doc.create.paragraph(
+          {
+            at: anchor ? { kind: 'after', target: block(anchor) } : { kind: 'documentEnd' },
+            text,
+          },
+          direct,
+        );
+        if (!created.success) throw Error();
+        stem = created.paragraph.nodeId;
+        check(
+          await doc.format.paragraph.setSpacing(
+            { target: block(stem), line: 380, lineRule: 'atLeast', before: 180, after: 50 },
+            direct,
+          ),
+        );
+        after = await boundary(stem);
+        // Keep the stem and the reserved writing space together. Adjacent exercises
+        // start on new sheets, but the first one stays with its Word introduction.
+        ensure(
+          await doc.format.paragraph.setKeepOptions(
+            { target: block(stem), keepNext: true, keepLines: true },
+            direct,
+          ),
+        );
+        if (question || editor.rows.some((row) => row.after === anchor && !!anchor)) {
+          ensure(
+            await doc.format.paragraph.setFlowOptions(
+              { target: block(stem), pageBreakBefore: true },
+              direct,
+            ),
+          );
+        }
+        // Leave room even when the teacher types another paragraph on this page.
+        const height = draft.kind === 'true_false' ? statementSpace(draft.fields.length) : 240;
+        check(
+          await doc.format.paragraph.setSpacing(
+            { target: block(after), before: height * 15, after: 0 },
+            direct,
+          ),
+        );
+      });
+      editor.set([...editor.rows, { ...draft, stem, after }]);
+      const truth = draft.kind === 'true_false';
+      if (truth) requestFocus({ stem, row: 0 });
+      select(stem);
+      activate(true);
+      const start = { kind: 'text' as const, blockId: stem, offset: 0 };
+      instance.ui.selection.apply({
+        kind: 'selection',
+        start,
+        end: truth ? start : { ...start, offset: text.length },
+      });
+      instance.focus({ restoreSelection: true });
+      void instance.ui.viewport?.scrollIntoView({
+        target: { kind: 'text', blockId: stem, range: { start: 0, end: text.length } },
+        block: 'center',
+        behavior: 'auto',
+      });
+    } catch {
+      notice('请在正文段落中插入题目。');
+    } finally {
+      working(false);
+    }
+  }
+  function editAnswer(reference: boolean, row = 0) {
+    if (!fill) return;
+    setSolution(reference ? fill.stem : undefined);
+    if (fill.kind === 'short_answer' && !reference) {
+      const start = { kind: 'text', blockId: fill.stem, offset: 0 } as const;
+      instance?.ui.selection.apply({ kind: 'selection', start, end: start });
+      instance?.focus({ restoreSelection: true, preventScroll: true });
+      return;
+    }
+    requestFocus({ stem: fill.stem, row });
   }
   async function appendParagraph() {
     const doc = instance?.activeEditor?.doc;
@@ -428,6 +598,14 @@ export function useChoiceTools(
   );
   return {
     q: question,
+    solution,
+    focusRequest,
+    clearRequest: () => requestFocus(undefined),
+    focusAnswer: (row: WordFill) => {
+      select(row.stem);
+      if (row.kind === 'short_answer') setSolution(row.stem);
+    },
+    update,
     beforeCode,
     extendLast,
     active: !!question && active,
@@ -472,6 +650,21 @@ export function useChoiceTools(
           </i>
           表格题
         </button>
+        {authoredButtons.map(({ kind, title, Icon }) => (
+          <button
+            key={kind}
+            className="wc-insert"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            disabled={!instance || busy || (!question && !!table)}
+            onClick={() => void addAuthored(newAuthored(kind))}
+          >
+            <i>
+              <Icon className="wib-icon" />
+            </i>
+            {title}
+          </button>
+        ))}
       </>
     ),
     tools: (inserts: ReactNode) =>
@@ -483,7 +676,17 @@ export function useChoiceTools(
             if ((e.target as HTMLElement).closest('button')) e.preventDefault();
           }}
         >
-          {fill ? (
+          {fill && isAuthored(fill) ? (
+            <>
+              <AuthoredTools
+                q={fill}
+                change={update}
+                reference={solution === fill.stem}
+                edit={editAnswer}
+              />
+              {content(inserts)}
+            </>
+          ) : fill ? (
             <FillTools
               key={fill.stem}
               q={fill}
@@ -498,22 +701,28 @@ export function useChoiceTools(
               <>
                 <div className="wr-commands">
                   <div className="wr-stack wc-properties">
-                    <label className="wr-row">
+                    <div className="wr-row wc-kind" role="group" aria-label="题型">
                       题型
-                      <span className="wr-select">
-                        <select
-                          aria-label="题型"
-                          value={q.multiple ? '多选题' : '单选题'}
-                          onChange={(e) =>
-                            update({ ...q, multiple: e.target.value === '多选题', answers: [] })
-                          }
-                        >
-                          <option>单选题</option>
-                          <option>多选题</option>
-                        </select>
-                        <ChevronDown size={13} />
+                      <span>
+                        {[false, true].map((multiple) => (
+                          <button
+                            type="button"
+                            key={String(multiple)}
+                            aria-pressed={!!q.multiple === multiple}
+                            onClick={() => {
+                              if (!!q.multiple === multiple) return;
+                              update({
+                                ...q,
+                                multiple,
+                                answers: !multiple && (q.answers?.length ?? 0) > 1 ? [] : q.answers,
+                              });
+                            }}
+                          >
+                            {multiple ? '多选' : '单选'}
+                          </button>
+                        ))}
                       </span>
-                    </label>
+                    </div>
                     <label className="wr-row">
                       分值
                       <input

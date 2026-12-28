@@ -668,7 +668,10 @@ export function WorkspaceFrame({
       hidden={!preview.shown && !(preview.recentWord && current?.kind === 'doc')}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented) {
-          if (event.target instanceof Element && event.target.closest('dialog, [role="menu"]'))
+          if (
+            event.target instanceof Element &&
+            event.target.closest('dialog, [role="menu"], .wc-tools')
+          )
             return;
           event.stopPropagation();
           if (split.picker) split.pick();

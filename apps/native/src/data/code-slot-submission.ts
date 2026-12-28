@@ -32,3 +32,17 @@ export function emptyCodeSlotParts(
   }
   return empty;
 }
+
+// A function stub with an empty inferred body is displayed as an editable
+// blank. The Python representation adds "pass" even before the first keystroke.
+export function untouchedHandoutCode(
+  template: CodeSlotTemplate | null,
+  code: string,
+  starter: unknown,
+) {
+  if (!code.trim() || (typeof starter === 'string' && code.trimEnd() === starter.trimEnd()))
+    return true;
+  return template?.derived
+    ? code.trimEnd() === initialCodeForSlots(template).trimEnd()
+    : emptyCodeSlotAnswer(template, code);
+}

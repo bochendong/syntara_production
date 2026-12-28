@@ -246,6 +246,26 @@ export default function WordInsertBar({
     void apply(async () => {
       const point = await pageFlow(doc, p, mode);
       instance?.ui.selection.apply({ kind: 'selection', start: point, end: point });
+      // The transaction finishes before the new page is painted. Empty
+      // paragraphs have no text range for the SDK viewport to scroll to.
+      const root = canvas.current;
+      if (!root) return;
+      let remaining = 30;
+      const reveal = () => {
+        if (!root.isConnected || !root.clientHeight) return;
+        const paragraph = root.querySelector<HTMLElement>(
+          '.ts-para[data-block-id="' + CSS.escape(point.blockId) + '"]',
+        );
+        if (!paragraph?.offsetHeight) {
+          if (--remaining > 0) requestAnimationFrame(reveal);
+          return;
+        }
+        const rect = paragraph.getBoundingClientRect();
+        const viewport = root.getBoundingClientRect();
+        if (rect.top < viewport.top || rect.bottom > viewport.bottom)
+          paragraph.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      };
+      requestAnimationFrame(() => requestAnimationFrame(reveal));
     }, '无法在此处分页，请在正文段落中重试。');
   }
   function addImage(clipboard: boolean) {

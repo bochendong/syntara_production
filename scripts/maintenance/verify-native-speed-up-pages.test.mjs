@@ -140,6 +140,47 @@ test('reads the three different images and cover text boxes from their own Word 
   assert.doesNotMatch(band(8), />999</);
 });
 
+test('new Speed Up handouts show page one without inventing a cover or a teacher', async () => {
+  const { addHandoutBands } = load('../../apps/native/src/components/word-editor/handout-bands.ts');
+  const zip = new JSZip();
+  zip.file(
+    'word/document.xml',
+    `<w:document ${ns}><w:body><w:p/>` +
+      '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1400"/></w:sectPr></w:body></w:document>',
+  );
+  zip.file(
+    'word/_rels/document.xml.rels',
+    '<Relationships><Relationship Id="rId1" Type="styles" Target="styles.xml"/></Relationships>',
+  );
+  zip.file(
+    '[Content_Types].xml',
+    '<Types><Override PartName="/word/document.xml" ContentType="test"/></Types>',
+  );
+  await addHandoutBands(
+    zip,
+    'MAT102',
+    Buffer.from('ffd8ff01', 'hex'),
+    Buffer.from('ffd8ff02', 'hex'),
+  );
+  const read = async (path) => parse(await zip.file(path).async('string'));
+  const body = (await read('word/document.xml')).documentElement.firstChild;
+  const layout = await speedUpPages({ body, zip, read });
+  assert.ok(layout);
+  assert.equal(layout.cover, undefined);
+  const band = (page) => renderToStaticMarkup(createElement(SpeedUpRunning, { layout, page }));
+  assert.match(band(1), /MAT 102/);
+  assert.match(band(1), /speed-up-number">1</);
+  assert.match(band(4), /speed-up-number">4</);
+  assert.doesNotMatch(band(1), /导师/);
+  assert.match(await zip.file('word/footer1.xml').async('string'), / PAGE /);
+  const header = zip.file('word/header1.xml');
+  zip.file(
+    'word/header1.xml',
+    (await header.async('string')).replaceAll('Syntara Speed Up header', 'Other'),
+  );
+  assert.equal(await speedUpPages({ body, zip, read }), undefined);
+});
+
 test('leaves ordinary documents, malformed parts and unsafe image targets to the standard reader', async () => {
   const ordinary = sample();
   ordinary.body.removeChild(ordinary.body.firstChild);

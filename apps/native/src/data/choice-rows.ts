@@ -1,4 +1,10 @@
-import { fieldPattern, isFill, optionsOf, type WordQuestion } from '../../../../lib/word-question';
+import {
+  fieldPattern,
+  isAuthored,
+  isFill,
+  optionsOf,
+  type WordQuestion,
+} from '../../../../lib/word-question';
 import { openWord } from './handout-template';
 
 const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -71,7 +77,7 @@ export function choiceRanges(
   for (const { q, start, end } of ranges) {
     if (nodes.slice(start + 1, end).some((n) => n.localName !== 'p' && n.localName !== 'tbl'))
       throw Error('题目中包含无法定位的内容，请撤销修改或在「题目」中转为正文。');
-    if (isFill(q)) {
+    if (isFill(q) && !isAuthored(q)) {
       const part = nodes.slice(start, end);
       const marks = part.flatMap((node) => {
         if (node.localName === 'p' && codes.has(paragraphKey(node))) return [];

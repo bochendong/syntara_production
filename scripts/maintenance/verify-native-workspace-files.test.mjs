@@ -1224,6 +1224,45 @@ test(
   },
 );
 
+test('Word truth drafts require statements before upload, publication or transfer', async () => {
+  const { write, read } = fixture();
+  const truth = {
+    kind: 'true_false',
+    stem: 'judge',
+    after: 'end',
+    fields: [{ id: '1', statement: '  ', answer: 'False', points: 1 }],
+    points: 1,
+  };
+  const draft = {
+    ...handout,
+    metadata: {
+      ...handout.metadata,
+      activities: JSON.stringify({ version: 1, items: [], fills: [truth] }),
+    },
+  };
+  await assert.rejects(write('teacher', { ...draft, destination: 'student' }), {
+    status: 400,
+    message: /空白判断项/,
+  });
+  await write('teacher', draft);
+  const saved = (await read('teacher', shared)).item.metadata;
+  assert.deepEqual(JSON.parse(saved.activities).fills, [truth]);
+  for (const action of [
+    { action: 'publish' },
+    {
+      action: 'transferHandout',
+      destination: 'student',
+      copyId: 'handout:copy',
+      name: '副本.docx',
+    },
+  ])
+    await assert.rejects(write('teacher', { ...shared, ...action, expectedRevision: 1 }), {
+      status: 409,
+      message: /空白判断项/,
+    });
+  assert.equal((await read('alice')).items.length, 0);
+});
+
 test('Word choices publish without keys and grade only one authorized question/version', async () => {
   const { read, write, db } = fixture();
   const single = {

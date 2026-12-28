@@ -1,4 +1,8 @@
-import { incomplete } from '../../../../lib/word-question';
+import {
+  blankStatementMessage,
+  hasBlankStatement,
+  incomplete,
+} from '../../../../lib/word-question';
 import { useState, type KeyboardEvent } from 'react';
 import { Copy, ClipboardPaste, Pencil, Trash2 } from 'lucide-react';
 import { readBook } from '../../../../lib/teaching-activity';
@@ -82,6 +86,8 @@ export function useHandoutActions(
     check(t);
     if (t.file) {
       const book = readBook(t.file.activities);
+      if (folder !== '草稿' && book.fills?.some(hasBlankStatement))
+        throw new WorkspaceError(blankStatementMessage);
       if (folder !== '草稿' && (book.choices?.some(incomplete) || book.fills?.some(incomplete)))
         throw new WorkspaceError('请先在「题目」中设置每道题的正确答案。');
       if (folder !== '草稿' && book.items.some((s) => s.review && s.activity.kind === 'scene'))

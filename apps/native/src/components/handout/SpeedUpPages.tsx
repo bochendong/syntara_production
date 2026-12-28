@@ -8,7 +8,7 @@ type Run = { text: string; style: CSSProperties };
 type Box = { style: CSSProperties; runs: Run[] };
 type Artwork = { src: string; style: CSSProperties };
 export type SpeedUpLayout = {
-  cover: Artwork;
+  cover?: Artwork;
   boxes: Box[];
   header: Artwork;
   footer: Artwork;
@@ -166,15 +166,7 @@ async function raster(paper: Paper, anchor: Element, links: Element[]) {
   return mime ? 'data:image/' + mime + ';base64,' + btoa(data) : undefined;
 }
 
-export async function speedUpPages(paper: Paper): Promise<SpeedUpLayout | undefined> {
-  const section = first(paper.body, 'sectPr');
-  const page = first(section, 'pgSz');
-  if (
-    Number(page?.getAttributeNS(word, 'w')) !== width ||
-    Number(page?.getAttributeNS(word, 'h')) !== height ||
-    !first(section, 'titlePg')
-  )
-    return;
+function coverLayout(paper: Paper, section: Element, margin: (name: string) => number) {
   const rows = Array.from(paper.body.children).filter(
     (node) => node.localName === 'p' || node.localName === 'tbl',
   );
@@ -188,8 +180,6 @@ export async function speedUpPages(paper: Paper): Promise<SpeedUpLayout | undefi
     )
   )
     return;
-  const margins = first(section, 'pgMar');
-  const margin = (name: string) => Number(margins?.getAttributeNS(word, name));
   const grid = Number(first(section, 'docGrid')?.getAttributeNS(word, 'linePitch')) || 360;
   const coverStyle = rectangle(art, margin('left'), margin('top'));
   if (!coverStyle) return;
@@ -221,6 +211,22 @@ export async function speedUpPages(paper: Paper): Promise<SpeedUpLayout | undefi
     )
   )
     return;
+  return { art, coverStyle, boxes };
+}
+
+export async function speedUpPages(paper: Paper): Promise<SpeedUpLayout | undefined> {
+  const section = first(paper.body, 'sectPr');
+  const page = first(section, 'pgSz');
+  if (
+    Number(page?.getAttributeNS(word, 'w')) !== width ||
+    Number(page?.getAttributeNS(word, 'h')) !== height
+  )
+    return;
+  const margins = first(section, 'pgMar');
+  const margin = (name: string) => Number(margins?.getAttributeNS(word, name));
+  const titlePage = first(section, 'titlePg');
+  const cover = titlePage ? coverLayout(paper, section!, margin) : undefined;
+  if (titlePage && !cover) return;
   try {
     const links = await relationships(paper, 'document.xml');
     async function band(kind: 'header' | 'footer') {
@@ -237,6 +243,16 @@ export async function speedUpPages(paper: Paper): Promise<SpeedUpLayout | undefi
       );
       const anchor = first(paragraph, 'anchor', wp);
       if (!anchor || !paragraph) return;
+      // Only our newly authored stationery may omit the cover. Ordinary
+      // documents retain their own headers and the standard reader fallback.
+      const identity = first(anchor, 'docPr', wp);
+      const marker = 'Syntara Speed Up ' + kind;
+      if (
+        !cover &&
+        identity?.getAttribute('name') !== marker &&
+        identity?.getAttribute('descr') !== marker
+      )
+        return;
       const limits =
         kind === 'header'
           ? { min: 0, max: margin('top') }
@@ -247,18 +263,18 @@ export async function speedUpPages(paper: Paper): Promise<SpeedUpLayout | undefi
       return src ? { art: { src, style }, runs: runs(paragraph) } : undefined;
     }
     const [src, header, footer] = await Promise.all([
-      raster(paper, art, links),
+      cover && raster(paper, cover.art, links),
       band('header'),
       band('footer'),
     ]);
-    if (!src || !header || !footer) return;
+    if ((cover && !src) || !header || !footer) return;
     return {
-      cover: { src, style: coverStyle },
-      boxes,
+      cover: cover && src ? { src, style: cover.coverStyle } : undefined,
+      boxes: cover?.boxes ?? [],
       header: header.art,
       footer: footer.art,
       heading: header.runs,
-      tutor: footer.runs,
+      tutor: cover ? footer.runs : [],
       firstNumber: Number(first(section, 'pgNumType')?.getAttributeNS(word, 'start') ?? 1),
     };
   } catch {
@@ -278,7 +294,7 @@ function textRuns(items: Run[]) {
 export function SpeedUpCover({ layout }: { layout: SpeedUpLayout }) {
   return (
     <div className="speed-up-sheet">
-      <img {...layout.cover} alt="" />
+      {layout.cover && <img {...layout.cover} alt="" />}
       {layout.boxes.map(({ runs, style }, i) => (
         <div className="speed-up-box" key={i} style={style}>
           <span>{textRuns(runs)}</span>
@@ -289,7 +305,7 @@ export function SpeedUpCover({ layout }: { layout: SpeedUpLayout }) {
 }
 
 export function SpeedUpRunning({ layout, page }: { layout: SpeedUpLayout; page: number }) {
-  if (page <= 1) return null;
+  if (page <= 1 && layout.cover) return null;
   return (
     <div className="speed-up-sheet" aria-hidden="true">
       <img {...layout.header} alt="" />

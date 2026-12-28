@@ -160,12 +160,17 @@ export function publicBook(book: ActivityBook): ActivityBook {
     ...(book.cells?.length ? { cells: book.cells } : {}),
     ...(book.fills?.length
       ? {
-          fills: book.fills.map(({ kind, stem, after, points, fields }) => ({
+          fills: book.fills.map(({ kind, stem, after, points, fields, starterCode }) => ({
             kind,
             stem,
             after,
             points,
-            fields: fields.map(({ id, points }) => ({ id, points })),
+            ...(kind === 'code' && starterCode !== undefined ? { starterCode } : {}),
+            fields: fields.map(({ id, points, statement }) => ({
+              id,
+              points,
+              ...(kind === 'true_false' ? { statement } : {}),
+            })),
           })),
         }
       : {}),

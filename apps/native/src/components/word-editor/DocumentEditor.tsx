@@ -128,6 +128,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
     active,
     readOnly: locked,
     answer: isAnswer,
+    handout: !!(lesson || workspace?.newHandout),
     editorFile,
     document,
     canvas,

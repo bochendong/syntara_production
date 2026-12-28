@@ -214,11 +214,14 @@ export function observeWordScript(
     session.pending = undefined;
     schedule();
   }
+  function inQuestion(event: Event) {
+    return (event.target as Element | null)?.closest?.('.wq-layer');
+  }
   // As with typing over a table selection, only take ownership of
   // composition when an explicit pending format needs an atomic insert.
   // Candidate changes and cancellation must leave the document untouched.
   function startComposition(event: CompositionEvent) {
-    if (!session.pending || event.defaultPrevented) return;
+    if (!session.pending || event.defaultPrevented || inQuestion(event)) return;
     composing = true;
     event.stopImmediatePropagation();
   }
@@ -237,6 +240,7 @@ export function observeWordScript(
     insertPending(event, event.data);
   }
   function beforeInput(event: InputEvent) {
+    if (inQuestion(event)) return;
     if (composing) return composingInput(event);
     if (event.defaultPrevented || event.isComposing || !event.cancelable || !event.data) return;
     if (event.inputType !== 'insertText' && event.inputType !== 'insertFromComposition') return;
@@ -284,6 +288,7 @@ export function observeWordScript(
     deletion++;
   }
   function beforeKey(event: KeyboardEvent) {
+    if (inQuestion(event)) return;
     if (composing) return composingInput(event);
     if (
       !event.isComposing &&

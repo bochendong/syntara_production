@@ -11,7 +11,13 @@ import type { SuperDocInstance } from '@superdoc/react';
 import { isHandoutFolder } from '../../lib/course-files';
 import type { SaveTarget } from '../WorkspaceSaveDialog';
 import type { WordChoice } from '../../../../../lib/word-choice';
-import { isFill, incomplete, type WordQuestion } from '../../../../../lib/word-question';
+import {
+  blankStatementMessage,
+  hasBlankStatement,
+  isFill,
+  incomplete,
+  type WordQuestion,
+} from '../../../../../lib/word-question';
 import { checkChoiceRows } from '../../data/choice-rows';
 import type { Notebook } from '../useWordPython';
 import type { PastedSelection } from './useWordPaste';
@@ -131,6 +137,7 @@ export async function prepareWordSave({
     book.choices = singles.length ? singles : undefined;
     book.fills = fills.length ? fills : undefined;
     if (handout && handout !== '草稿') {
+      if (fills.some(hasBlankStatement)) throw Error(blankStatementMessage);
       if (kept.some(incomplete)) throw Error('请设置每题的正确答案，或先保存到草稿。');
       if (book.items.length || book.report) throw Error('含其他互动的讲义请先保存到草稿。');
     }

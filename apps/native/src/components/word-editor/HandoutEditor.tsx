@@ -34,9 +34,16 @@ import { DocumentEditor } from './DocumentEditor';
 export function HandoutEditor(props: WordEditorProps) {
   const { wordScope: scope, id, dirty, readOnly, active } = props;
   const [lesson, setLesson] = useState<Snapshot>();
+  // Keep the same SuperDoc input for our own saves so that selection, undo and
+  // scroll survive Cmd+S. External revisions must still replace the document.
+  const [localSave, setLocalSave] = useState<{ source: Snapshot; saved: Snapshot }>();
   const [previous, remember] = useState<{ before: Snapshot; after: number }>();
   const speedUp = !!speedUpCourse([props.courseName, props.courseTitle].join(' '));
-  const [mode, setMode] = useState<'edit' | 'read'>(() => (speedUp ? 'read' : 'edit'));
+  // finishHandout keeps the new tab without a source File. Only reopening
+  // from the library supplies one and should default to reading a Speed Up draft.
+  const [mode, setMode] = useState<'edit' | 'read'>(() =>
+    speedUp && props.file ? 'read' : 'edit',
+  );
   const [tool, pen] = useState<Pen>();
   const [preview, setPreview] = useState(false);
   const readAction = useRef<() => void>(null);
@@ -108,6 +115,7 @@ export function HandoutEditor(props: WordEditorProps) {
   const published = !lesson.record.draft;
   const canEdit = !readOnly && !published;
   const editing = canEdit && mode === 'edit';
+  const input = localSave?.saved === lesson ? localSave.source : lesson;
   const teacher = !readOnly && !preview;
   const current = teacher ? lesson : student!;
   const storage = readingKey(
@@ -355,8 +363,8 @@ export function HandoutEditor(props: WordEditorProps) {
       {editing ? (
         <DocumentEditor
           {...props}
-          key={lesson.record.savedAt}
-          file={lesson.file}
+          key={input.record.savedAt}
+          file={input.file}
           lesson={lesson}
           readAction={readAction}
           pendingReviews={pending}
@@ -369,12 +377,13 @@ export function HandoutEditor(props: WordEditorProps) {
             readAction.current?.();
           }}
           onLesson={open}
-          onCommit={(next) => {
+          onCommit={(next, keepEditing) => {
             if (next !== lesson) remember(undefined);
             if (!next) return;
+            setLocalSave(keepEditing ? { source: input, saved: next } : undefined);
             setLesson(next);
             setNotice('');
-            setMode('read');
+            if (!keepEditing) setMode('read');
           }}
         />
       ) : (
