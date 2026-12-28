@@ -2,6 +2,14 @@
 
 ## 2026-12-28 测试服基线
 
+Railway 从 `codex/staging-next` 发布了 [`8c8a4c9d`](https://github.com/bochendong/syntara_production/commit/8c8a4c9dd460072753a639445a215b87bbbf1f6f)，部署 ID 为 `29bb5214-d9d4-4089-8c12-9c9811fc4bac`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。
+
+课程商城沿用课程页的导航和布局，默认按学科分组。测试服实测 34 门课程分为 7 类，切换到「题目最多」可跨学科排序，切回默认排序后恢复分组。搜索 CSC148 能看到 UTM 和 UTSG 两门课，筛选 UTM 后从详情返回，搜索词、校区和课程焦点均保留。验收未领取课程或提交申请。
+
+[网页 App](https://native-api-staging-staging-95a1.up.railway.app/test/app)、静态入口和 18 份脚本、样式及封面图片的 SHA-256 均与同版本本地构建一致。24 项本地测试通过。匿名请求工作区文件返回 401，部署时无待执行的数据库迁移。
+
+**2026-12-28 讲义编辑器发布**
+
 Railway 从 `codex/staging-next` 发布了 [`b9eef64a`](https://github.com/bochendong/syntara_production/commit/b9eef64aebdc11b81276a9bbecc9c7642e214877)，部署 ID 为 `c5e5f5c5-159a-481a-9a0b-efc9b41937cc`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。
 
 教师可直接在讲义内插入和编辑判断、简答、代码等题型。讲义编辑时默认显示段落标记，保留手动关闭的偏好。讲义作答区原位切换答案，移除了「记录」和「展开」。此次没有重传讲义、改动现有作答或新增数据库迁移。本机插题测试页没有打入网页发布包。
