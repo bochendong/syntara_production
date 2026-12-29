@@ -256,7 +256,13 @@ async function noteRows(
     (n) =>
       (!current || n.id === current) && ctx.layers.privateNotebookIds.includes(n.id) === personal,
   );
-  const files = await listWorkspaceFiles(ctx.scope)
+  // Empty queries fall back here even when the directory was injected.
+  // Keep listing and opening files on the same storage backend.
+  const files = await (
+    ctx.storage
+      ? ctx.storage.readDirectory(ctx.scope).then(({ documents }) => documents)
+      : listWorkspaceFiles(ctx.scope)
+  )
     .then((rows) => rows.filter((row) => (row.folder !== '讲义') === personal))
     .catch(() => null);
   if (list) {
@@ -326,7 +332,11 @@ async function noteRows(
         text: '',
       };
       try {
-        const blob = await loadWorkspaceFile(ctx.scope, file.id);
+        const blob = await (ctx.storage?.loadWorkspaceFile ?? loadWorkspaceFile)(
+          ctx.scope,
+          file.id,
+          file.savedAt,
+        );
         if (file.kind === 'doc') {
           const { wordText } = await import('./workspace-word');
           const text = await wordText(blob);

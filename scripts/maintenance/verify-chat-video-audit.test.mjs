@@ -26,7 +26,7 @@ for (const name of [
   'video-math',
 ])
   parts['./' + name] = await load.import('../../lib/server/' + name + '.ts');
-const { interpolate, encodeFilm, drawScene } = parts['./chat-video-render'];
+const { interpolate, encodeFilm, drawScene, trimNarrationTail } = parts['./chat-video-render'];
 const { visibleVideoReply } = parts['./chat-video-plan'];
 const { videoUsage } = parts['./chat-video-usage'];
 const signal = new AbortController().signal;
@@ -663,3 +663,43 @@ test(
     }
   },
 );
+
+test('trim only trailing speech padding and retain pauses, word endings and the minimum duration', () => {
+  const pcm = Buffer.alloc(48000 * 3);
+  pcm.writeInt16LE(2600, 0);
+  pcm.writeInt16LE(-64, 48000 * 2 - 2);
+  // Background noise under the peak cutoff, not digital silence.
+  for (let i = 48000 * 2; i < pcm.length; i += 2) pcm.writeInt16LE(i % 4 ? 63 : -63, i);
+  const saved = Buffer.from(pcm);
+  const clipped = trimNarrationTail(pcm);
+  assert.equal(clipped.length, 48000 * 2 + 160 * 48);
+  assert.deepEqual(clipped, saved.subarray(0, clipped.length));
+  assert.deepEqual(pcm, saved);
+  pcm.writeInt16LE(64, pcm.length - 150 * 48);
+  assert.equal(trimNarrationTail(pcm), pcm);
+  const short = Buffer.alloc(48000);
+  short.writeInt16LE(2000, 1000);
+  assert.equal(trimNarrationTail(short).length, 24000);
+  // An entirely silent input still reaches the existing rejection gate.
+  const silent = Buffer.alloc(48000);
+  assert.equal(trimNarrationTail(silent), silent);
+});
+
+test('graph titles keep equality signs, short words and Unicode code points on the same line', () => {
+  const { videoHeadingLines } = parts['./chat-video-render'];
+  const title = '纵截距看 x = 0 时的 y';
+  assert(videoHeadingLines(title).some((line) => line.includes('x = 0')));
+  assert(videoHeadingLines('为什么 print 换行了').some((line) => line.includes('print')));
+  for (const s of [
+    title,
+    '只移动一点',
+    '看起点，核对第二个点',
+    '这是第六个𝑥轴刻度标记的含义',
+    '例'.repeat(32),
+  ]) {
+    const lines = videoHeadingLines(s);
+    assert(lines.length <= 4);
+    assert(lines.every((line) => line && Array.from(line).length <= 10 && line.isWellFormed()));
+    assert.equal(lines.join('').replace(/\s/g, ''), s.replace(/\s/g, ''));
+  }
+});

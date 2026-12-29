@@ -2,7 +2,7 @@
 import { parseArgs } from 'node:util';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { createHash } from 'node:crypto';
+import { readCapture, resultPath, videoPath } from './capture.mjs';
 import {
   assess,
   compareAudits,
@@ -27,8 +27,6 @@ const save = (path, value) =>
     mode: 0o600,
   });
 const print = (value) => process.stdout.write(JSON.stringify(value) + '\n');
-const resultPath = (dir, id) => join(dir, 'case-' + id + '.json');
-const videoPath = (dir, id) => join(dir, 'clip-' + id + '.mp4');
 const usage =
   'pnpm eval:teaching plan DATA [--seed SEED] | run DATA --out NEW_DIR [--seed SEED] (--answers RECORDS | --live --max-usd N) | verify DIR [--review PATH] [--report PATH] [--html FILE.html] | compare OLD_DIR NEW_DIR [--report FILE]';
 
@@ -130,30 +128,8 @@ async function collect({ courses, plan }, dir, records, stopAt) {
 
 async function verify(dir, reviewFile, htmlName) {
   const checkRender = await createRenderCheck();
-  const plan = read(join(dir, 'plan.json'));
+  const { plan, results } = readCapture(dir);
   const reviews = read(reviewFile ?? join(dir, 'review.json'));
-  const results = new Map();
-  for (const test of plan.cases) {
-    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(test.id)) throw Error('Invalid case ID');
-    const path = resultPath(dir, test.id);
-    if (!existsSync(path)) continue;
-    const result = read(path);
-    if (
-      result.planHash !== digest(plan) ||
-      result.question !== test.question ||
-      result.id !== test.id
-    )
-      throw Error('Plan changed after collection.');
-    if (test.video && result.video?.audit) {
-      const clip = videoPath(dir, test.id);
-      if (
-        !existsSync(clip) ||
-        createHash('sha256').update(readFileSync(clip)).digest('hex') !== result.video.audit.sha256
-      )
-        throw Error('Missing or changed video: ' + test.id);
-    }
-    results.set(test.id, result);
-  }
   const report = summarize(plan, results, reviews, checkRender);
   if (htmlName) {
     if (!/^[a-zA-Z0-9_-]+\.html$/.test(htmlName)) throw Error('Invalid HTML filename.');

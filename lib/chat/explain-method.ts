@@ -23,7 +23,7 @@ const CPSC_103 = /(?:\b|_)cpsc\s*[-_]?\s*103(?!\d)/i;
 const PYTHON_COURSE =
   /\b(?:csc\s*-?\s*(?:108|148|110|120|111|a08|a48)|cs\s*-?\s*103)(?!\d)|python/i;
 const MATH_COURSE =
-  /\b(?:mat|math|mth|stat|sta|stats|phys|phy|econ|eco)\s*-?\s*[a-z]?\d{2,3}|calculus|linear algebra|probability|statistics|discrete math|微积分|高等数学|高数|线性代数|线代|概率|统计|离散数学|数学分析|常微分|微分方程/i;
+  /\bcsc\s*[-_]?\s*a67(?!\d)|\b(?:mat|math|mth|stat|sta|stats|phys|phy|econ|eco)\s*-?\s*[a-z]?\d{2,3}|calculus|linear algebra|probability|statistics|discrete math|微积分|高等数学|高数|线性代数|线代|概率|统计|离散数学|数学分析|常微分|微分方程/i;
 
 /** 先看课程代码和名字，再看题目里的代码长什么样。 */
 export function detectExplainSubject(hint: SubjectHint): ExplainSubject {
@@ -47,7 +47,7 @@ const COMMON = [
   '- 用一个具体的小例子走一遍：代入真实的值，一步步算出结果。一个走通的例子比三段抽象描述更有用。',
   '- 先给直觉（一句大白话或类比），再给正式写法。一次只讲透一个核心点，其它的点到为止。',
   '- 对明确的误解，找出预测和实际结果第一次分开的那一步。只改变一个条件做对照，让学生能自己检验。不要用表格、代码、总结把同一过程讲三遍。',
-  '- 遵守学生要求的范围和详略。只要提示时停在关键一步。题意缺条件时说明假设，别虚构原题、代码或运行结果。',
+  '- 遵守学生要求的范围和详略。只要提示时停在关键一步。如果缺少的条件会改变结论，先说缺什么，再分情况说明或追问。不能先下定论再在结尾说没看到原题，也不要虚构原题、代码或运行结果。',
 ];
 
 const TRACE_BLOCK = [
@@ -81,6 +81,7 @@ const SUBJECT_METHODS: Record<ExplainSubject, string[]> = {
   ],
   math: [
     '### 数学怎么讲',
+    '- 辨认命题、符号或推理时，分清按定义改写和从前提推出。缺原题时请学生把相关符号的定义和已知前提一起发来。',
     '- 先说这题属于哪一类、要用哪个定理或方法，以及“看到题目里的什么特征就该想到它”。',
     '- 推导一步一行，每一步后面用一句话写依据（用了哪条定义、定理、哪个代数变形）；不要跳步，关键变形单独解释。也可以用 ```trace，每行 `$式子$ | 依据`。',
     '- 算出结果后验算一下：代入一个具体值、检查特殊情况、单位或符号是否合理。',
@@ -90,31 +91,143 @@ const SUBJECT_METHODS: Record<ExplainSubject, string[]> = {
   general: [],
 };
 
+function wantsOneStep(question: string): boolean {
+  return (
+    /一步一步来|一次(?:只|就)?(?:讲|做|看)?一(?:小)?步|(?:带我|陪我)慢慢(?:做|来)|\bone step at a time\b/i.test(
+      question,
+    ) &&
+    !/(?:不(?:用|要|必)|别).{0,5}(?:一步一步来|一次.{0,4}一步|慢慢)|完整(?:代码|步骤|解答|过程)|(?:全部|所有)步骤|\b(?:full (?:solution|code)|all (?:the )?steps|not one step)\b/i.test(
+      question,
+    )
+  );
+}
+
+// Follow-ups about printed output sometimes omit the original expression.
+// Use the previous learner message only to identify the operation. Never
+// interpolate a learner message or a handout into the instructions.
+function questionHints(
+  subject: ExplainSubject,
+  question: string,
+  oneStep: boolean,
+  previous = '',
+): string[] {
+  const hints: string[] = [];
+  const python = subject === 'python';
+  if (oneStep)
+    hints.push(
+      '- 学生想分轮学。本轮只演示当前一个小动作，说清原因，用一道只需判断下一步的小问题停下来。等学生回应后再继续，不要展示完整算法或后续追踪。',
+    );
+  if (
+    python &&
+    /分别.{0,8}(?:意思|作用|干什么|什么用|是什么)|每(?:个|一)部分.{0,6}(?:解释|意思|作用)|\b(?:what does each part|explain each part)\b/i.test(
+      question,
+    )
+  )
+    hints.push(
+      '- 解释同一行中的几个部分时，先引用学生提供的那一行代码，再逐个对应每部分的作用、限制和哪些名字可以替换。没有原行时不要捏造。',
+    );
+  // Skip Markdown emphasis and keyword unpacking.
+  if (
+    python &&
+    /意思|区别|作用|什么|\b(?:mean|difference)\b/i.test(question) &&
+    /(?<!\*)\*\*(?!\*)(?=\s|$|[？?，,。)0-9]|是什么意思|是什么|表示|用来|和|与)|[\w)\]]\s*\*\*\s*[\w(]/i.test(
+      question.replace(/\*\*[^*\n]+\*\*/g, ''),
+    )
+  )
+    hints.push(
+      '- 先确认双星号在原式里的用法。若是乘方，用同一组运算数对比幂和乘积，尤其是学生原式中出现的小数指数。',
+    );
+  if (
+    (python || subject === 'racket') &&
+    /测试|边界|(?:要|需要|怎么|如何|为何|为什么)测|check-expect|\b(?:boundary|tests?|testing)\b|\bexpect\s*\(/i.test(
+      question,
+    )
+  )
+    hints.push(
+      '- 说明边界测试时，逐个核对输入、预期返回值和实际返回值。测试是否通过取决于两者是否相符，别把返回真值的用例和失败的用例混淆。',
+    );
+  if (
+    subject === 'racket' &&
+    /画布|叠图|图像叠加|\b(?:canvas|scene|place-image|empty-scene)\b/i.test(question)
+  )
+    hints.push(
+      '- 解释叠图时，先核对并写清原画布尺寸、各次放置坐标和作为底图的参数，标明出处。保留原值，只改必要的表达式。材料没有给出的数值不要猜。',
+    );
+  if (
+    /固定|指定|乘回|占用|分情况|\b(?:fix(?:ed|ing)?|assign(?:ed)?|multiply|cases)\b/i.test(
+      question,
+    ) &&
+    /排列|组合|计数|名额|座位|选法|乘回|乘法原理|种(?:方法|可能|情况)|号码.{0,25}(?:选|乘|种)|\b(?:permutations?|combinations?|counting|ways|seats?|slots?|choices?|multiply back)\b/i.test(
+      question,
+    )
+  )
+    hints.push(
+      '- 计数时先分清题设已指定取值，还是为了分类暂时固定。占用一个名额未必指定了取值。题设已指定就不再乘回。临时固定时，先确保各类互斥且覆盖全部。各类后续选法数相同时才直接乘，数量不等就分开计数再求和。',
+    );
+  if (!python) return hints;
+  if (/\bnot\b|取反|德摩根/i.test(question) && /<=|>=|[<>≤≥]/.test(question))
+    hints.push(
+      '- 化简比较条件时，先交代值的适用范围。区分布尔取反和改写关系符，核对等号归哪一边，代入边界验证。',
+    );
+  if (
+    /打印|输出|\b(?:print|output)\b/i.test(question) &&
+    (/\.\s*read\s*\(/i.test(question) ||
+      (/那|所以|刚才|什么时候|上面|\b(?:then|when|instead)\b/i.test(question) &&
+        /\.\s*read\s*\(/i.test(previous)))
+  )
+    hints.push(
+      '- 文件输出题先说明怎样直接打印 read() 返回的整个字符串，再区分按字符遍历字符串和按行遍历文件。对比时交代读取位置。',
+    );
+  if (
+    /\.extend\b|\bextend\b(?=\s*(?:$|[?(？]|什么|怎么|是))|(?:列表|list).{0,15}(?:拼接|合并|\+=|\bextend\b)/i.test(
+      question,
+    )
+  )
+    hints.push(
+      '- 讲列表扩展时，从相同的初始列表出发，用同一组值对比 extend 逐项加入和 append 整体加入的结果。标清原地修改及返回值。',
+    );
+  if (/\.count\b/i.test(question))
+    hints.push(
+      '- 解释列表或字符串的计数方法时，选一个匹配次数和总长度不同的例子，在同一输入上对照两个结果。',
+    );
+  if (
+    /换行|空行|文件.{0,10}(?:几行|多少行|末行|行数)|\d+\s*行.{0,12}(?:\\n|\bn\b|结尾)|\b(?:newlines?|line breaks?|blank lines?)\b/i.test(
+      question,
+    )
+  )
+    hints.push(
+      '- 解释换行时分清文件内容、逐行读取和打印效果。末行的结束符本身不会额外读出一空行，print 默认追加的换行也不会改变原文件。',
+    );
+  // A decimal point can be part of the number token.
+  if (/(?:^|[^\w.])\d(?:_?\d)*\.[a-z_]\w*\s*\(/i.test(question))
+    hints.push(
+      '- 留意十进制整数字面量紧接点号的分词。即使方法存在，3.bit_length() 里的点也被读作小数点，解析时就报 SyntaxError。对照 (3).bit_length() 或变量调用，只有语法有效且对象找不到属性时才会报 AttributeError。用学生原式解释两种情况。',
+    );
+  return hints;
+}
+
 /** 普通课程聊天（讲概念、讲题）的讲解方法。traceBlock=false 用于不渲染 ```trace 的界面。 */
 export function explainMethodSection(
   subject: ExplainSubject,
   options: Pick<SubjectHint, 'courseName' | 'courseCode' | 'problemText'> & {
     traceBlock?: boolean;
+    previousQuestion?: string;
   } = {},
 ): string {
   const cs103 =
     subject === 'python' && CPSC_103.test([options.courseCode, options.courseName].join(' '));
-  // A decimal point can be part of the number token. Avoid adding a
-  // language-specific diagnostic to unrelated conversations.
-  const numericAccess =
-    subject === 'python' &&
-    /(?:^|[^\w.])\d(?:_?\d)*\.[a-z_]\w*\s*\(/i.test(options.problemText ?? '');
+  const question = options.problemText ?? '';
+  const oneStep = wantsOneStep(question);
+  const methods = SUBJECT_METHODS[subject]
+    .filter((line) => !oneStep || !line.includes('```trace'))
+    .map((line) => (options.traceBlock === false ? line.replace('```trace', '文字追踪') : line));
   return [
     '## 怎么讲清楚',
     ...COMMON,
-    ...(options.traceBlock === false ? [] : TRACE_BLOCK),
-    ...SUBJECT_METHODS[subject],
+    ...(options.traceBlock === false || oneStep ? [] : TRACE_BLOCK),
+    ...methods,
     ...(subject === 'python' ? [cs103 ? CPSC_103_RECIPE : PYTHON_RECIPE] : []),
-    ...(numericAccess
-      ? [
-          '- 留意十进制整数字面量紧接点号的分词。即使方法存在，3.bit_length() 里的点也被读作小数点，解析时就报 SyntaxError。对照 (3).bit_length() 或变量调用，只有语法有效且对象找不到属性时才会报 AttributeError。用学生原式解释两种情况。',
-        ]
-      : []),
+    ...questionHints(subject, question, oneStep, options.previousQuestion),
   ].join('\n');
 }
 

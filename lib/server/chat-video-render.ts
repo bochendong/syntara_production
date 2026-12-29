@@ -90,6 +90,39 @@ function graphLabel(x: number, y: number, w: number, occupied: Box[]) {
     }
   }
 }
+// Balance the two scripts by approximate display width. Prefer punctuation
+// and keep a short equality or identifier intact when there is room.
+export function videoHeadingLines(heading: string) {
+  const lines: string[] = [];
+  const chars = Array.from(heading.trim());
+  const width = (s: string) =>
+    Array.from(s).reduce((sum, c) => sum + (c.charCodeAt(0) < 128 ? 1 : 2), 0);
+  while (chars.length > 10) {
+    const rows = Math.ceil(chars.length / 10);
+    const target = width(chars.join('')) / rows;
+    let best = Infinity,
+      cut = 10;
+    for (let i = Math.max(3, chars.length - (rows - 1) * 10); i <= 10; i++) {
+      const left = chars.slice(0, i).join('').trim();
+      const right = chars.slice(i).join('').trim();
+      if (!left || !right) continue;
+      let cost = Math.abs(width(left) - target);
+      if (/[，。！？、]$/.test(left)) cost -= 5;
+      if (/\w/.test(chars[i - 1]) && /\w/.test(chars[i])) cost += 20;
+      if (/[=<>≤≥+×÷−-]$/.test(left) || /^[=<>≤≥+×÷−，。！？、-]/.test(right)) cost += 40;
+      if (cost < best) {
+        best = cost;
+        cut = i;
+      }
+    }
+    const line = chars.splice(0, cut).join('').trim();
+    if (line) lines.push(line);
+  }
+  const last = chars.join('').trim();
+  if (last) lines.push(last);
+  return lines;
+}
+
 export function drawScene(
   c: SKRSContext2D,
   v: VideoPlan,
@@ -157,17 +190,7 @@ export function drawScene(
     'right',
   );
   const heading = opening ? v.title : s.heading;
-  const chunks: string[] = [];
-  let remaining = heading;
-  while (remaining.length > 10) {
-    const rows = Math.ceil(remaining.length / 10);
-    const pivot = Math.round(remaining.length / rows);
-    const split = remaining.slice(0, 10).search(/[，。！？、]/u) + 1;
-    const cut = split >= 3 && remaining.length - split <= (rows - 1) * 10 ? split : pivot;
-    chunks.push(remaining.slice(0, cut));
-    remaining = remaining.slice(cut);
-  }
-  chunks.push(remaining);
+  const chunks = videoHeadingLines(heading);
   for (const [i, chunk] of chunks.entries()) {
     text(
       chunk,
@@ -360,6 +383,18 @@ function audible(pcm: Buffer) {
   return false;
 }
 
+// Each shot already adds ten hold frames. Some narrators also supply a
+// long quiet tail. Only shorten a contiguous trailing run whose *peak* is
+// below -54 dBFS, keeping 160 ms after the last sound. Never cut an inner
+// pause, a quiet final syllable above this limit, or a sub-half-second clip.
+export function trimNarrationTail(pcm: Buffer): Buffer {
+  const bytesPerMs = 48; // 24 kHz mono signed 16-bit PCM
+  let end = pcm.length;
+  while (end >= 2 && Math.abs(pcm.readInt16LE(end - 2)) < 64) end -= 2;
+  if (!end || pcm.length - end < 350 * bytesPerMs) return pcm;
+  return pcm.subarray(0, Math.max(500 * bytesPerMs, end + 160 * bytesPerMs));
+}
+
 export async function encodeFilm(
   v: { title: string; shots: unknown[] },
   voices: Buffer[],
@@ -374,16 +409,17 @@ export async function encodeFilm(
   )
     throw Error('旁白不完整');
   const samples = 48000 / fps;
-  const durations = voices.map((b) => Math.ceil(b.length / samples) + 10);
+  const narration = voices.map(trimNarrationTail);
+  const durations = narration.map((b) => Math.ceil(b.length / samples) + 10);
   let frame = intro;
-  const timeline = voices.map((b, i) => {
+  const timeline = narration.map((b, i) => {
     const start = frame / fps;
     frame += durations[i];
     return { start, speechEnd: start + b.length / 48000, end: frame / fps };
   });
   const pcm = Buffer.concat([
     Buffer.alloc(intro * samples),
-    ...voices.map((b, i) => Buffer.concat([b, Buffer.alloc(durations[i] * samples - b.length)])),
+    ...narration.map((b, i) => Buffer.concat([b, Buffer.alloc(durations[i] * samples - b.length)])),
   ]);
   if (pcm.length > 48000 * 115) throw Error('旁白过长');
   const dir = await mkdtemp(join(tmpdir(), 'syntara-movie-'));

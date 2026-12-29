@@ -20,6 +20,7 @@ import {
   handoutQuery,
   numberedHandout,
   skipsHandouts,
+  skipsAutomaticSearch,
 } from './handout-search';
 import { findFocusedProblem, focusedProblemText } from './problem-focus';
 import type { NativeChatContext, NativeChatSurface } from './types';
@@ -302,7 +303,7 @@ async function relevantHandouts(
   visible: LocalNotebook[],
   question: string,
 ) {
-  if (!visible.length || !question.trim()) return [];
+  if (!visible.length || !question.trim() || skipsAutomaticSearch(question)) return [];
   // Greetings often occur verbatim on the first and last slide of a class.
   if (
     /^(?:谢谢(?:你)?|好的?|懂了|知道了|明白了|你好|嗨|hi|hello|ok(?:ay)?|thanks?|thank you)[!！.。~ ]*$/i.test(

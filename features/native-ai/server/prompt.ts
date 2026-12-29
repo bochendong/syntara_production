@@ -180,6 +180,8 @@ export function buildNativeChatSystemPrompt(
     courseCode: course.code,
     courseName: course.name,
     problemText: input.messages?.at(-1)?.text,
+    previousQuestion: input.messages?.slice(0, -1).findLast((message) => message.role === 'user')
+      ?.text,
   });
 
   const role = [
@@ -213,7 +215,7 @@ export function buildNativeChatSystemPrompt(
     '- ' + CODE_STYLE,
     ...(wantsHint
       ? [
-          '- 学生只要提示时，只点出一个起步动作或一个引导性问题就停。把完整算法压缩成一句话也会泄题。不要在提示后面附解法、最终值或完整代码。',
+          '- 学生只要提示时，只点出一个起步动作或一个引导性问题就停。把提示落在影响目标的关键判断上，让学生看出这一步和目标的关系。不要只叫他再读一遍题或笼统地遍历输入。把完整算法压缩成一句话也会泄题。不要在提示后面附解法、最终值或完整代码。',
         ]
       : []),
     ...(directCalculation
@@ -238,6 +240,19 @@ export function buildNativeChatSystemPrompt(
     ...(context.notes.length
       ? [
           '- 给出课程特有的规则、步骤或模板时，在第一次说明它的正文旁标出直接支持它的 citation。若 notes 给出步骤、工作空间补充例子，两处各引相应原文。例子的出处不能代替步骤的出处。不要引用只碰巧出现同一个词的资料。',
+        ]
+      : []),
+    ...(context.workspace?.readsLeft !== 0 &&
+    context.workspace?.results?.some(
+      (row) =>
+        row.folder === '讲义' &&
+        !row.unavailable &&
+        row.location?.nextOffset != null &&
+        !row.location.list &&
+        !row.location.overview,
+    )
+      ? [
+          '- 讲义正文还有下文。若规则的适用条件、例外或示例在节选末尾被截断，先按 nextOffset 续读同一处再概括。区分模板建议和硬性要求。',
         ]
       : []),
     context.workspace?.results
