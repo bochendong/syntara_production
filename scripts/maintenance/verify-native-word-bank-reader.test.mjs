@@ -172,7 +172,35 @@ test('the answer and its analysis share a single inline body, with no empty seco
   assert.doesNotMatch(display(''), /hl-review-detail|暂无解析/);
 });
 
-test('history uses an in-frame selector and return action, even with no records or reference', () => {
+test('the same answer and history controls stay in place and indicate the active view', () => {
+  for (const mode of ['draft', 'solution', 'history']) {
+    const html = renderToStaticMarkup(
+      createElement(AnswerHeading, {
+        show: mode !== 'draft',
+        hasKey: true,
+        canSubmit: true,
+        history: mode === 'history' && createElement('span', null, '暂无作答记录'),
+      }),
+    );
+    const controls = Array.from(
+      html.matchAll(/<button([^>]*)>(.*?)<\/button>/gs),
+      ([, attrs, body]) => [
+        body.replace(/<[^>]*>/g, '').trim(),
+        attrs.includes('disabled'),
+        attrs.match(/aria-pressed="(true|false)"/)?.[1],
+      ],
+    );
+    assert.deepEqual(controls, [
+      ['提交', mode !== 'draft', undefined],
+      ['答案', false, String(mode === 'solution')],
+      ['记录', false, String(mode === 'history')],
+      ['重置', mode !== 'draft', undefined],
+    ]);
+    assert.doesNotMatch(html, /返回作答|hl-return/);
+  }
+});
+
+test('history uses an in-frame selector and stays toggleable without records or a reference', () => {
   const records = ['newer', 'older'].map((id, i) => ({
     id,
     createdAt: 2000 - i,
@@ -195,11 +223,11 @@ test('history uses an in-frame selector and return action, even with no records 
   const html = display(records, true);
   assert.match(
     html,
-    /作答记录.*较新记录.*<select.*value="older" selected.*较早记录.*查看参考答案.*返回作答/s,
+    /作答记录.*较新记录.*<select.*value="older" selected.*较早记录.*查看参考答案.*收起记录/s,
   );
-  assert.doesNotMatch(html, /wa-entries|<dialog|退出记录|重置|>提交</);
+  assert.doesNotMatch(html, /wa-entries|<dialog|退出记录|返回作答/);
   const empty = display([], false);
-  assert.match(empty, /暂无作答记录.*返回作答/s);
+  assert.match(empty, /暂无作答记录.*收起记录.*aria-pressed="true".*记录<\/button>/s);
   assert.doesNotMatch(empty, /<select|查看参考答案|>答案</);
 });
 

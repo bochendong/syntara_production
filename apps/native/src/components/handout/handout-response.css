@@ -104,7 +104,6 @@
   white-space: nowrap;
 }
 .hl-heading {
-  flex-wrap: wrap;
   gap: 10px;
   margin: -3px 0 6px;
   font:
@@ -114,8 +113,10 @@
   user-select: none;
 }
 .hl-heading strong {
+  align-self: flex-start;
   font-weight: 600;
   font-size: 15px;
+  line-height: 28px;
   color: #161d28;
 }
 .hl-heading small {
@@ -124,6 +125,8 @@
   white-space: normal;
 }
 .hl-tools {
+  flex: none;
+  align-self: flex-start;
   margin-left: auto;
   gap: 3px;
   font:
@@ -268,8 +271,10 @@
 .hl-unit[data-review] .word-solution > .prose > :last-child {
   margin-bottom: 0;
 }
-.wl-pages .hl-tools button.hl-return {
-  color: #205bb8;
+.wl-pages .hl-tools button:enabled[aria-pressed='true'] {
+  color: #1754a9;
+  background: #e1edff;
+  box-shadow: inset 0 -2px #205bb8;
 }
 .hl-attempts {
   display: flex;
@@ -280,6 +285,8 @@
   font-size: 13px;
 }
 .hl-attempts select {
+  min-width: 0;
+  text-overflow: ellipsis;
   font: inherit;
   color: #1c314a;
   background-color: white;
