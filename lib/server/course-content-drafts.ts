@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type { DbClient } from './repositories/types';
 import type { CourseUpdateSummary } from '@/lib/course-space/course-update-summary';
 import {
@@ -8,7 +9,10 @@ import {
   requireCourseManagement,
   requireCourseMaterialWriter,
 } from './course-admissions';
-import { notebookProblemImportDraftSchema } from '@/lib/problem-bank/schema';
+import {
+  notebookProblemImportDraftSchema,
+  notebookProblemPublicContentSchema,
+} from '@/lib/problem-bank/schema';
 import {
   normalizeDraftForPersistence,
   withCodeReferenceVerification,
@@ -101,6 +105,24 @@ export async function contentDrafts(db: DbClient, courseId: string) {
 async function put(db: DbClient, draft: Omit<ContentDraft, 'updatedAt'>) {
   await db.$executeRaw`INSERT INTO "CourseContentDraft" ("courseId", "kind", "targetId", "operation", "payload", "baseUpdatedAt") VALUES (${draft.courseId}, ${draft.kind}, ${draft.targetId}, ${draft.operation}, ${JSON.stringify(draft.payload)}::jsonb, ${draft.baseUpdatedAt?.toISOString() ?? null}::timestamp) ON CONFLICT ("courseId", "kind", "targetId") DO UPDATE SET "operation" = EXCLUDED."operation", "payload" = EXCLUDED."payload", "updatedAt" = timezone('UTC', CURRENT_TIMESTAMP)`;
 }
+// Build the allowed edit from the stored draft, not from the client's other
+// fields. Comparing the whole result also catches reordered parts, changes to
+// images, and attempts to drop a previously saved size.
+function resizedExamContent(original: Record<string, unknown>, input: unknown) {
+  const parsed = notebookProblemPublicContentSchema.safeParse(input);
+  if (!parsed.success) return;
+  const content = parsed.data;
+  const resized = { ...original };
+  if (content.handoutAnswerSize) resized.handoutAnswerSize = content.handoutAnswerSize;
+  if (content.type === 'multipart' && Array.isArray(original.parts)) {
+    resized.parts = original.parts.map((part, index) => {
+      const size = content.parts[index]?.content.handoutAnswerSize;
+      return size ? { ...part, content: { ...part.content, handoutAnswerSize: size } } : part;
+    });
+  }
+  if (isDeepStrictEqual(resized, input) && !isDeepStrictEqual(resized, original)) return resized;
+}
+
 export async function stageContent(
   db: DbClient,
   userId: string,
@@ -182,6 +204,34 @@ export async function stageContent(
       operation: 'save',
       baseUpdatedAt: null,
       payload: { ...previous.payload, importWarnings },
+    });
+    return;
+  }
+  // The size control posts public content alone. Keep the original grading,
+  // verification results and review warnings byte-for-byte until publication.
+  // A new draft can already be marked for the next release without going live.
+  if (
+    kind === 'problems' &&
+    !live &&
+    previous?.operation === 'save' &&
+    (previous.payload.source === 'pdf' || draftRevision !== undefined) &&
+    fields.publicContent !== undefined &&
+    fields.grading === undefined
+  ) {
+    const publicContentJson =
+      draftRevision !== undefined &&
+      (previous.payload.status === 'draft' || previous.payload.status === 'published') &&
+      Object.keys(fields).length === 1 &&
+      resizedExamContent(previous.payload.publicContentJson, fields.publicContent);
+    if (!publicContentJson)
+      throw new CourseAdmissionError(400, '请重新打开草稿，单独修改作答区大小。');
+    await put(db, {
+      courseId,
+      kind,
+      targetId,
+      operation: 'save',
+      baseUpdatedAt: null,
+      payload: { ...previous.payload, publicContentJson },
     });
     return;
   }

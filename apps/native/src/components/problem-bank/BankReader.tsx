@@ -14,6 +14,7 @@ import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import type { WordQuestion } from '../chat-rich/word-question';
 import type { useExamWord } from './use-exam-word';
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
+import type { WordAnswerSize } from '../../../../../lib/word-answer-size';
 import { MemoryCanvas } from '../MemoryCanvas';
 import { MemoryAnswer } from '../handout/MemoryAnswer';
 import { emptySketch } from '../memory-sketch';
@@ -24,6 +25,7 @@ type Session = ReturnType<typeof useExamWord>;
 type Blanks = Extract<LocalProblemAnswer, { kind: 'blanks' }>;
 export type BankPage = {
   draftKey: string;
+  answerSize?: WordAnswerSize;
   revision?: number;
   prompt: WordQuestion & { sourceQuestion?: string };
   kind: string;
@@ -79,7 +81,10 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
   // A long common stem, its figures and the first subquestion can exceed a
   // page together. Make each a real pagination unit so the reader can move
   // the complete figure without covering part of it with the page seam.
+  // The outer wrapper also covers the unused space before a page break.
+  // Clicking that space must not select the following question for a photo.
   const unit = {
+    ...partActivation(item, reader),
     'data-unit': '',
     'data-question': '1',
     'data-part': part?.label,
@@ -106,7 +111,6 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
       lang={language}
       data-part={part?.label}
       data-subquestion={continuation || undefined}
-      {...partActivation(item, reader)}
     >
       {!continuation && (
         <>
@@ -207,13 +211,7 @@ function Response({
     if (show) tools?.onReview();
   }, [show, tools]);
   return (
-    <div
-      data-question="1"
-      data-response={0}
-      data-part={part}
-      className="wl-response-unit"
-      {...partActivation(item, reader)}
-    >
+    <div data-question="1" data-response={0} data-part={part} className="wl-response-unit">
       <section
         className="hl-response"
         aria-label={
@@ -228,13 +226,14 @@ function Response({
           className="hl-unit"
           data-unit=""
           data-kind={kind}
+          data-answer-size={item.answerSize}
           data-bank-program={program || undefined}
           data-empty={(!show && !item.canSubmit) || undefined}
           data-memory={!!diagram || undefined}
           data-review={show || undefined}
           data-panel={diagram ? 'memory' : written ? 'written' : program ? 'program' : 'control'}
         >
-          <div className="hl-box">
+          <div className="hl-box" {...partActivation(item, reader)}>
             <AnswerHeading
               show={!!show}
               history={show && reader.history}

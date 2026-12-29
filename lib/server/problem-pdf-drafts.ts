@@ -2,6 +2,7 @@ import { paperMarks } from '@/lib/problem-bank/paper-marks';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { courseProblemDedupeKey } from '@/features/problems/domain/problem-dedupe';
+import { withExamAnswerSizes } from '@/lib/problem-bank/exam-answer-size';
 import {
   notebookProblemImportDraftSchema,
   type NotebookProblemImportDraft,
@@ -233,7 +234,7 @@ export async function problemDraftCommand(
     const start = validPage(pageStart) ? pageStart : undefined;
     const end = validPage(pageEnd) && (!start || pageEnd >= start) ? pageEnd : undefined;
     const sourceMeta = { ...draft.sourceMeta, pageStart: start, pageEnd: end };
-    const content = draft.publicContent;
+    const content = withExamAnswerSizes(draft.publicContent);
     const controls = [
       content,
       ...(content.type === 'multipart' ? content.parts.map((p) => p.content) : []),
@@ -263,7 +264,15 @@ export async function problemDraftCommand(
       validationErrors.push('原题引用了图形，请对照原卷补充必要的题图。');
     }
     return normalizeDraftForPersistence(
-      { ...draft, sourceMeta, validationErrors, source: 'pdf', notebookId: null, status: 'draft' },
+      {
+        ...draft,
+        publicContent: content,
+        sourceMeta,
+        validationErrors,
+        source: 'pdf',
+        notebookId: null,
+        status: 'draft',
+      },
       index,
     );
   });

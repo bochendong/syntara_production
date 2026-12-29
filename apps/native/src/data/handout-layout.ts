@@ -1,3 +1,4 @@
+import type { WordAnswerSize } from '../../../../lib/word-answer-size';
 import type { LessonExercise, LessonRow } from './handout-exam';
 
 // Word uses twips for paragraph dimensions, half points for font sizes.
@@ -366,11 +367,21 @@ export function readerBreaks(
   return new Set(pages.map((p) => p.start));
 }
 
+// Use unzoomed CSS pixels for both page formats. A preset is a minimum,
+// never a limit on the length of a student's answer.
+export function answerFrameHeight(size: WordAnswerSize, capacity: number) {
+  if (size === 'auto') return 0;
+  const fraction = { small: 8, medium: 4, large: 2 };
+  return Math.max(100, Math.floor(capacity / fraction[size]));
+}
+
 type PracticeUnit = Parameters<typeof readerBreaks>[0][number] & {
   panel?: 'written' | 'program' | 'control' | 'review' | 'memory';
   prose?: string;
   subquestion?: boolean;
   bankProgram?: boolean;
+  answerSize?: WordAnswerSize;
+  outside?: number;
   // Minimum space for the start of an editable response beside its stem.
   // The full measured height still determines how many sheets it uses.
   reserve?: number;
@@ -441,14 +452,23 @@ export function authoredAnswerSpace(rows: LessonRow[], exercises: LessonExercise
   return skip;
 }
 
-// Let a short definition introduce its own example. The next topic or
-// exercise starts a new sheet, even when two short exercises would fit.
+// A preset may share its sheet with the next part. Auto takes the remainder.
+// Older documents with no preset keep their existing pagination.
 // Use natural heights so opening a solution never compounds old padding.
 export function practicePages(units: PracticeUnit[], capacity: number, step = capacity) {
   let last = units.length - 1;
   while (last > 0 && units[last].prose === 'space') last--;
-  const pages = units.map((unit, i) => {
+  const pages = units.map((source, i) => {
+    const unit = { ...source };
+    if (unit.answerSize && unit.answerSize !== 'auto') {
+      const minimum = answerFrameHeight(unit.answerSize, capacity) + (unit.outside ?? 0);
+      unit.height = Math.max(unit.height, minimum);
+    }
     const previous = units[i - 1];
+    if (previous?.answerSize && !(unit.panel && previous.choice === unit.choice)) {
+      if (previous.answerSize === 'auto') unit.page = true;
+      return unit;
+    }
     // Consecutive short parts share a sheet until the next prompt and its
     // answer no longer fit. Long editors still own their continuations.
     if (
@@ -456,7 +476,7 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
       (unit.panel && previous.choice === unit.choice) ||
       (unit.subquestion && previous.panel === 'control')
     )
-      return { ...unit };
+      return unit;
     // A short closing remark belongs below the last exercise. A code
     // example may also end in one line of commentary before the next task.
     const following = units[i + (units[i + 1]?.prose === 'space' ? 2 : 1)];
@@ -465,13 +485,29 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
       unit.prose === 'body' &&
       following?.choice &&
       !following.panel;
-    if ((i >= last || codeNote) && !unit.choice && unit.height < capacity / 6) return { ...unit };
+    if ((i >= last || codeNote) && !unit.choice && unit.height < capacity / 6) return unit;
     return { ...unit, page: true };
   });
   keepReadingGroups(pages, capacity);
   // Keep one native input (and one selection and undo stack). Break before
   // the question based on its opening lines, not on a growing draft.
-  const fit = pages.map((unit) => {
+  const fit = pages.map((unit, i) => {
+    if (unit.answerSize && unit.answerSize !== 'auto') {
+      // Preserve the opening of a written response while a student types.
+      // Moving the whole editor would strand the shared stem on an empty sheet.
+      if (unit.panel === 'written' && unit.reserve) {
+        const minimum = answerFrameHeight(unit.answerSize, capacity) + (unit.outside ?? 0);
+        const opening = Math.max(minimum, unit.reserve);
+        if (unit.height > opening) return { ...unit, height: opening };
+      }
+      // Place a complete blank frame or code starter on the next page
+      // when needed. Long responses still expand with one shared editor.
+      if (unit.height <= capacity) return unit;
+      const stem = pages[i - 1];
+      const prompt = stem?.keep && stem.choice === unit.choice ? stem.height : 0;
+      const room = capacity - prompt;
+      return { ...unit, height: room > 0 ? room : capacity };
+    }
     // A long starter is still a single editor. Keep its heading and opening
     // together and let the rest of the locked code continue with the draft.
     // In the question bank a full starter can fit on its own sheet. Moving
@@ -497,15 +533,35 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
   const extensions = (height: number) =>
     height > capacity + 0.5 ? Math.ceil((height - capacity) / step) : 0;
   const starts = new Set<number>();
+  let expanded = false;
   for (const [i, unit] of pages.entries()) {
+    // When a preset grows, its following prompt can use the remainder of
+    // the continuation, but must still fit together with its own frame.
+    let breakAfterGrowth = false;
+    if (expanded && pages[i - 1]?.answerSize && !unit.panel && !breaks.has(i)) {
+      let needed = fit[i].height;
+      for (let j = i; fit[j].keep && fit[j + 1] && !breaks.has(j + 1); j++)
+        needed += fit[j + 1].height;
+      const nextTop = extensions(used) * step;
+      const gap = Math.max(0, nextTop - used);
+      breakAfterGrowth = used + gap + needed > nextTop + capacity;
+      if (gap && !breakAfterGrowth) {
+        pages[i - 1].height += gap;
+        used += gap;
+      }
+    }
     if (
       breaks.has(i) ||
+      breakAfterGrowth ||
       (unit.panel === 'review' && extensions(used + unit.height) > extensions(used))
     ) {
       starts.add(i);
       used = -unit.lift;
+      expanded = false;
     }
     used += unit.height;
+    if (unit.answerSize && unit.answerSize !== 'auto' && unit.height > fit[i].height)
+      expanded = true;
   }
   const heights = pages.map(({ height }) => height);
   const boundaries = [...starts, units.length];
@@ -517,7 +573,11 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
     for (let i = start; i < boundaries[page]; i++) {
       const unit = pages[i];
       room -= unit.height;
-      if (unit.panel === 'written' || unit.panel === 'program' || unit.panel === 'memory')
+      if (
+        unit.answerSize === 'auto' ||
+        (!unit.answerSize &&
+          (unit.panel === 'written' || unit.panel === 'program' || unit.panel === 'memory'))
+      )
         editor = i;
     }
     const extra = extensions(capacity - room);

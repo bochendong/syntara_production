@@ -76,6 +76,25 @@
 .wl-bank .hl-unit[data-kind='choice'] .hl-entry {
   flex: 0 0 auto;
 }
+.wl-bank .hl-unit[data-answer-size='small'] .hl-word:not([data-preview]) {
+  flex-basis: 40px;
+}
+/* Keep a complete prompt and its field together on dense papers. Each
+   following subquestion also contributes its own 14px of leading. */
+.wl-bank .hl-unit[data-answer-size]:not([data-answer-size='auto']) {
+  padding-top: 10px;
+}
+.wl-bank
+  .wl-response-unit:has(+ .bank-prompt)
+  .hl-unit[data-answer-size]:not([data-answer-size='auto']) {
+  padding-bottom: 6px;
+}
+.wl-bank
+  .bank-prompt:has(+ .wl-response-unit [data-answer-size])
+  .bank-stem
+  ol:has(> li:nth-child(6)) {
+  line-height: 1.5;
+}
 .wl-bank .hl-heading .hl-feedback {
   white-space: normal;
   overflow-wrap: anywhere;

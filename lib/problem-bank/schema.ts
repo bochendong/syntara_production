@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { wordAnswerSizes } from '../word-answer-size';
 import type { QuizQuestion, Scene } from '@/lib/types/stage';
 import { problemMemoryDiagramSchema, problemMemoryDiagramViewSchema } from './memory-diagram';
 
@@ -170,6 +171,7 @@ export const notebookProblemTranslationsSchema = z
   .optional();
 
 const notebookProblemPublicBaseSchema = z.object({
+  handoutAnswerSize: z.enum(wordAnswerSizes).optional(),
   contractVersion: notebookProblemContractVersionSchema.optional(),
   statementFormat: notebookProblemStatementFormatSchema.optional(),
   explanation: z.string().trim().min(1).max(8000).optional(),

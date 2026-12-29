@@ -12,6 +12,13 @@ import {
 } from '../../data/platform-api-client';
 import { problemTypeLabel } from '../../data/local-problem-grading';
 import { fileDigest } from '../../lib/file-digest';
+import { DraftAnswerSize } from './DraftAnswerSize';
+import {
+  draftReviewPatch,
+  sizedDraft,
+  type DraftSizes,
+  type ReviewEdit,
+} from './draft-answer-size';
 import { DraftPaperDownload } from './DraftPaperDownload';
 import { ExamSourceReview } from './ExamSourceReview';
 import { ProblemEditor, type ProblemGroupTargets } from '../CourseContentEditor';
@@ -64,6 +71,8 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [review, setReview] = useState<ProblemDraftItem | null>(null);
+  const [sizes, setSizes] = useState<DraftSizes>(() => new Map());
+  const [pendingFigure, setPendingFigure] = useState(false);
   const [paper, setPaper] = useState<ReturnType<typeof draftWordPaper> | null>(null);
   // Keep only the last local source while this folder is open. A file name
   // alone cannot distinguish exam versions or a paper from its answer key.
@@ -71,6 +80,8 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
   const [editing, setEditing] = useState(false);
   const [loadingEditor, setLoadingEditor] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const sized = review && sizedDraft(review, sizes);
+  const reviewBusy = loadingEditor || sizes.size > 0 || pendingFigure;
   const [targets, setTargets] = useState<ProblemGroupTargets>({ chapters: [], notebooks: [] });
   const input = useRef<HTMLInputElement>(null);
   const selected = items.filter((row) => checked.includes(row.id));
@@ -135,22 +146,22 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
       return '已发布 ' + selected.length + ' 道题。';
     });
   }
-  async function saveFigures(row: ProblemDraftItem, publicContent?: Record<string, unknown>) {
+  async function saveReview(row: ProblemDraftItem, edit: ReviewEdit) {
     if (loadingEditor) return;
     setLoadingEditor(true);
     try {
-      await updateManagedCourseProblem(courseId, row.id, {
-        draftRevision: row.updatedAt,
-        ...(publicContent ? { publicContent, grading: row.grading } : { confirmFigures: true }),
-      });
+      await updateManagedCourseProblem(courseId, row.id, draftReviewPatch(row, edit));
+      setSizes(new Map());
+      setPendingFigure(false);
       setReview(null);
-      void run('正在更新…', async () =>
-        publicContent
-          ? row.reviewFigures
-            ? '已保存题图，请重新打开并确认本题所有题图。'
-            : '已保存题图，请复核题目后再发布。'
-          : '已确认题图，请复核题目后再发布。',
-      );
+      void run('正在更新…', async () => {
+        if (edit.kind === 'confirmFigures') return '已确认题图，请复核题目后再发布。';
+        const saved = edit.kind === 'size' ? '已保存作答区大小' : '已保存题图';
+        return (
+          saved +
+          (row.reviewFigures ? '，请重新打开并确认本题所有题图。' : '，请复核题目后再发布。')
+        );
+      });
     } catch (cause) {
       window.alert(message(cause));
     } finally {
@@ -158,8 +169,10 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
     }
   }
   function close() {
-    if (dirty && !window.confirm('放弃未保存的修改？')) return;
+    if ((dirty || sizes.size > 0 || pendingFigure) && !window.confirm('放弃未保存的修改？')) return;
     setDirty(false);
+    setSizes(new Map());
+    setPendingFigure(false);
     setEditing(false);
     setReview(null);
   }
@@ -292,7 +305,7 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
           </div>
         );
       })}
-      {review && (
+      {review && sized && (
         <CourseModal
           title={review.title}
           subtitle={[review.sourceFileName, sourceLocation(review)].filter(Boolean).join(' · ')}
@@ -326,21 +339,41 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
                   type="button"
                   className="pd-word-open"
                   disabled={loadingEditor}
-                  onClick={() =>
-                    setPaper(draftWordPaper(groups.get(draftGroupKey(review)) ?? [review], review))
-                  }
+                  onClick={() => {
+                    const rows = groups.get(draftGroupKey(review)) ?? [review];
+                    setPaper(
+                      draftWordPaper(
+                        rows.map((r) => (r.id === review.id ? sized : r)),
+                        sized,
+                      ),
+                    );
+                  }}
                 >
                   <FileText size={16} />
                   从本题开始 Word 试做
                 </button>
+                <DraftAnswerSize
+                  key={review.id}
+                  problem={review}
+                  changes={sizes}
+                  onChange={setSizes}
+                  onSave={() =>
+                    void saveReview(review, { kind: 'size', publicContent: sized.publicContent })
+                  }
+                  busy={loadingEditor}
+                  pendingFigure={pendingFigure}
+                />
                 {review.pdfDigest && (
                   <ExamSourceReview
-                    key={review.id}
+                    key={'source-' + review.id}
                     problem={review}
                     file={source?.digest === review.pdfDigest ? source.file : undefined}
                     onFile={(file) => setSource({ file, digest: review.pdfDigest! })}
-                    busy={loadingEditor}
-                    onSave={(content) => saveFigures(review, content)}
+                    busy={loadingEditor || sizes.size > 0}
+                    onSelectionChange={setPendingFigure}
+                    onSave={(publicContent) =>
+                      saveReview(review, { kind: 'figure', publicContent })
+                    }
                   />
                 )}
                 <ProblemPreview problem={review} />
@@ -349,15 +382,15 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
                     <button
                       type="button"
                       className="pd-primary"
-                      disabled={loadingEditor}
-                      onClick={() => void saveFigures(review)}
+                      disabled={reviewBusy}
+                      onClick={() => void saveReview(review, { kind: 'confirmFigures' })}
                     >
                       已核对题图，保存草稿
                     </button>
                   )}
                   <button
                     type="button"
-                    disabled={loadingEditor}
+                    disabled={reviewBusy}
                     onClick={async () => {
                       setLoadingEditor(true);
                       try {
@@ -375,7 +408,7 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
                   </button>
                   <button
                     type="button"
-                    disabled={loadingEditor}
+                    disabled={reviewBusy}
                     onClick={() => {
                       if (!window.confirm('删除这道未发布的题目？')) return;
                       setReview(null);

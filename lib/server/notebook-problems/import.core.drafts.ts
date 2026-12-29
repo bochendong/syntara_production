@@ -1,4 +1,6 @@
 import { problemContentReadinessErrors } from '@/lib/problem-bank/content-readiness';
+import { readAnswerSize } from '@/lib/word-answer-size';
+import { missingExamExplanation, withExamAnswerSizes } from '@/lib/problem-bank/exam-answer-size';
 import { tableRowCode } from '@/lib/problem-bank/table-problem';
 import { assembleCodeFromSlots } from '@/lib/problem-bank/code-slots';
 import { cs103TestsFromReference, isCs103Problem } from '@/lib/problem-bank/cs103-tests';
@@ -323,13 +325,19 @@ export function normalizeDraftMathFields(
     );
   }
 
+  const explanationWarning = '原题给解释过程计分，请保留简答作答区和对应的评分依据。';
   return {
     ...draft,
     publicContent,
     grading,
     validationErrors: Array.from(
       new Set([
-        ...draft.validationErrors.filter((error) => !error.startsWith('题面结构：')),
+        ...draft.validationErrors.filter(
+          (error) => !error.startsWith('题面结构：') && error !== explanationWarning,
+        ),
+        ...(draft.source === 'pdf' && missingExamExplanation(publicContent)
+          ? [explanationWarning]
+          : []),
         ...problemContentReadinessErrors({ ...draft, publicContent, grading }),
         ...selfContainmentValidationErrors({
           ...draft,
@@ -759,6 +767,13 @@ export function normalizeRawCandidate(
       ? ({ ...(base.publicContent as Record<string, unknown>) } as Record<string, unknown>)
       : {};
   publicContent.type = type;
+  // Invalid layout advice must not turn an otherwise usable PDF question
+  // into a generic fallback. The importer will infer a supported size.
+  if (!readAnswerSize(publicContent.handoutAnswerSize)) {
+    const size = source === 'pdf' && readAnswerSize(publicContent.answerSize);
+    if (size) publicContent.handoutAnswerSize = size;
+    else delete publicContent.handoutAnswerSize;
+  }
   publicContent.contractVersion = 'syntara.problem.v1';
   publicContent.statementFormat = 'syntara-markdown-v1';
 
@@ -1235,7 +1250,10 @@ export function normalizeCandidateDraft(
   const candidate = normalizeRawCandidate(raw, source);
   const parsed = notebookProblemImportDraftSchema.safeParse(candidate);
   if (parsed.success) {
-    return normalizeDraftMathFields(parsed.data);
+    const draft = normalizeDraftMathFields(parsed.data);
+    return source === 'pdf'
+      ? { ...draft, publicContent: withExamAnswerSizes(draft.publicContent) }
+      : draft;
   }
 
   // The extracted object can contain answers and hidden tests. Even a failed

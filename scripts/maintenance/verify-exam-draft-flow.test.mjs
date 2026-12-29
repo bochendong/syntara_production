@@ -154,7 +154,7 @@ test(
     }
     const { db, load } = await isolatedDatabase(t);
     const { problemDraftCommand } = await load('problem-pdf-drafts');
-    const { stageContent } = await load('course-content-drafts');
+    const { contentDrafts, stageContent } = await load('course-content-drafts');
     const { readNativeProblems } = await load('native-problem-sync');
     const { normalizeCandidateDraft } = await load('notebook-problems/import.core.drafts');
     const { alignExamBatch, ensureImportedDraftAnswers, ensureImportedCodeDraftsJudgeReady } =
@@ -173,6 +173,8 @@ test(
         language: 'en-US',
       });
       assert.equal(checked.drafts[1].sourceMeta.codeVerification.passed, true);
+      // A layout edit must not replace verification metadata by running Python again.
+      checked.drafts[1].sourceMeta.codeVerification.runId = 'original-check';
       return checked.drafts;
     });
     const run = (body, actor = 'teacher') =>
@@ -212,6 +214,8 @@ test(
       ],
     );
     const [figure, code] = pending;
+    assert.equal(figure.publicContent.handoutAnswerSize, 'small');
+    assert.equal(code.publicContent.handoutAnswerSize, 'large');
     assert.equal(figure.pdfDigest, digest);
     assert.equal(figure.warnings.length, 1);
     assert.deepEqual(code.warnings, []);
@@ -243,17 +247,50 @@ test(
         }),
       );
     const confirmation = { confirmFigures: true };
-    const editor = { publicContent: figure.publicContent, grading: figure.grading };
-    await rejected(save('teacher', figure, { ...editor, ...confirmation }), 400);
-    await rejected(save('teacher', figure, { ...confirmation, draftRevision: undefined }), 400);
-    await rejected(save('student', figure, confirmation), 403);
+    const rawPayload = async (id) =>
+      (await contentDrafts(db, courseId)).find((row) => row.targetId === id).payload;
+    const beforeFigure = await rawPayload(figure.id);
+    const beforeCode = await rawPayload(code.id);
+    assert.equal(beforeCode.sourceMeta.codeVerification.runId, 'original-check');
+    const medium = { ...figure.publicContent, handoutAnswerSize: 'medium' };
+    const resize = { publicContent: medium };
+    await rejected(save('student', figure, resize), 403);
+    await rejected(save('teacher', figure, { ...resize, draftRevision: undefined }), 400);
+    await rejected(save('teacher', figure, { ...resize, ...confirmation }), 400);
+    await rejected(save('teacher', figure, { ...resize, title: 'Unexpected edit' }), 400);
+    for (const forged of [
+      { stem: 'Changed question' },
+      { assets: {} },
+      { handoutAnswerSize: 'oversized' },
+    ]) {
+      await rejected(save('teacher', figure, { publicContent: { ...medium, ...forged } }), 400);
+    }
+    assert.deepEqual(await list(), pending);
+    await save('teacher', figure, resize);
+    const auto = { ...code.publicContent, handoutAnswerSize: 'auto' };
+    await save('teacher', code, { publicContent: auto });
+    const [resized, resizedCode] = await list();
+    assert.deepEqual(await rawPayload(figure.id), { ...beforeFigure, publicContentJson: medium });
+    assert.deepEqual(await rawPayload(code.id), { ...beforeCode, publicContentJson: auto });
+    assert.equal(resized.reviewFigures, true);
+    assert.deepEqual(resized.warnings, figure.warnings);
+    assert.deepEqual(resized.grading, figure.grading);
+    assert.deepEqual(resizedCode.grading, code.grading);
+    await rejected(save('teacher', figure, confirmation), 409);
+    await rejected(save('teacher', code, { publicContent: code.publicContent }), 409);
+    await rejected(publish([resized]), 409);
+    assert.equal((await run(upload)).replayed, true);
+    const editor = { publicContent: resized.publicContent, grading: resized.grading };
+    await rejected(save('teacher', resized, { ...editor, ...confirmation }), 400);
+    await rejected(save('teacher', resized, { ...confirmation, draftRevision: undefined }), 400);
+    await rejected(save('student', resized, confirmation), 403);
     // A metadata edit cannot substitute for reviewing the figure and answer.
     const title = 'Identify the blue shape';
-    await save('teacher', figure, { title, ...editor });
+    await save('teacher', resized, { title, ...editor });
     const edited = await list();
     assert.equal(edited[0].reviewFigures, true);
     await rejected(publish([edited[0]]), 409);
-    await rejected(save('teacher', figure, confirmation), 409);
+    await rejected(save('teacher', resized, confirmation), 409);
     await save('teacher', edited[0], confirmation);
     await rejected(save('teacher', edited[0], confirmation), 409);
     await rejected(publish(edited), 409);
@@ -261,7 +298,19 @@ test(
     assert.equal(reviewed[0].reviewFigures, false);
     assert.deepEqual(reviewed[0].warnings, []);
     assert.deepEqual((await student()).problems, []);
-    const release = await publish([...reviewed].reverse());
+    // "Ready for release" is still a private draft. The teacher can change
+    // its layout without publishing it or losing the earlier figure review.
+    await save('teacher', reviewed[0], { status: 'published', ...editor });
+    const [ready] = await list();
+    assert.equal(ready.status, 'published');
+    await save('teacher', ready, { publicContent: { ...medium, handoutAnswerSize: 'large' } });
+    const [adjusted] = await list();
+    assert.equal(adjusted.status, 'published');
+    assert.equal(adjusted.publicContent.handoutAnswerSize, 'large');
+    assert.equal(adjusted.reviewFigures, false);
+    await save('teacher', adjusted, resize);
+    assert.deepEqual((await student()).problems, []);
+    const release = await publish((await list()).reverse());
     assert.equal(release.addedProblems, 2);
     assert.deepEqual(await list(), []);
     const synced = await student();
@@ -273,6 +322,8 @@ test(
       ],
     );
     assert.equal(synced.problems[0].title, title);
+    assert.equal(synced.problems[0].publicContent.handoutAnswerSize, 'medium');
+    assert.equal(synced.problems[1].publicContent.handoutAnswerSize, 'auto');
     assert.deepEqual(synced.problems[0].publicContent.assets.images, [image]);
     assert.equal(synced.problems[1].publicContent.secretConfigPresent, true);
 

@@ -28,13 +28,36 @@ export function paragraph(
   return `<w:p><w:pPr>${props}<w:spacing w:before="${before}" w:after="${spacing}" w:line="${line}" w:lineRule="auto"/>${center ? '<w:jc w:val="center"/>' : ''}</w:pPr>${body}</w:p>`;
 }
 
-export function table(rows: string[][], height = 450, line = 270) {
+// Keep inline fields and checkboxes in their original paragraphs. One borderless
+// row reserves the teacher's minimum for the whole group without extra controls.
+export function answerGroup(content: string, height: number, keepTogether: boolean) {
+  const margins = ['top', 'left', 'bottom', 'right']
+    .map((side) => `<w:${side} w:w="0" w:type="dxa"/>`)
+    .join('');
+  const end = content.endsWith('</w:p>') ? '' : paragraph('', '', 0);
+  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblCellMar>${margins}</w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${examBodyWidth}"/></w:tblGrid><w:tr><w:trPr>${keepTogether ? '<w:cantSplit/>' : ''}<w:trHeight w:val="${height}" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="${examBodyWidth}" w:type="dxa"/></w:tcPr>${content}${end}</w:tc></w:tr></w:tbl>`;
+}
+
+export function table(rows: string[][], height = 450, line = 270, headerHeight = height) {
   const width = Math.floor(examBodyWidth / rows[0].length);
   const edges = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
     .map((k) => `<w:${k} w:val="single" w:sz="5" w:color="828993"/>`)
     .join('');
   const grid = rows[0].map(() => `<w:gridCol w:w="${width}"/>`).join('');
-  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${edges}</w:tblBorders><w:tblCellMar><w:top w:w="75" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:bottom w:w="75" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${rows.map((row, i) => `<w:tr><w:trPr>${height <= 1000 ? '<w:cantSplit/>' : ''}<w:trHeight w:val="${height}" w:hRule="atLeast"/>${i === 0 && rows.length > 1 ? '<w:tblHeader/>' : ''}</w:trPr>${row.map((body) => `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:vAlign w:val="${height > 1000 ? 'top' : 'center'}"/></w:tcPr>${paragraph(body, '', 0, line)}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`;
+  const body = rows
+    .map((row, i) => {
+      const minimum = i === 0 ? headerHeight : height;
+      const header = i === 0 && rows.length > 1 ? '<w:tblHeader/>' : '';
+      const cells = row
+        .map(
+          (content) =>
+            `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:vAlign w:val="${minimum > 1000 ? 'top' : 'center'}"/></w:tcPr>${paragraph(content, '', 0, line)}</w:tc>`,
+        )
+        .join('');
+      return `<w:tr><w:trPr>${minimum <= 1000 ? '<w:cantSplit/>' : ''}<w:trHeight w:val="${minimum}" w:hRule="atLeast"/>${header}</w:trPr>${cells}</w:tr>`;
+    })
+    .join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${edges}</w:tblBorders><w:tblCellMar><w:top w:w="75" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:bottom w:w="75" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${body}</w:tbl>`;
 }
 
 const pythonColor = (kind: string, token: string) => {

@@ -1,5 +1,7 @@
 import { verifyImportedTableDrafts } from './table-verify';
 import { tableAnswerKeys, tableCellKey } from '@/lib/problem-bank/table-problem';
+import { printedQuestionLabel } from '@/lib/problem-bank/paper-marks';
+import { readAnswerSize } from '@/lib/word-answer-size';
 import type { LanguageModel } from 'ai';
 import { jsonrepair } from 'jsonrepair';
 import { callLLM } from '@/lib/ai/llm';
@@ -7,6 +9,7 @@ import {
   codeReferenceSolution,
   withoutCodeReadinessErrors,
   type NotebookProblemImportDraft,
+  type NotebookProblemPublicContent,
   type NotebookProblemSource,
 } from '@/lib/problem-bank';
 import { verifyCodeBlankDraft, verifyNotebookCodeDraftReferenceAnswer } from './judge';
@@ -197,6 +200,95 @@ export function draftHasCompleteAnswer(draft: NotebookProblemImportDraft): boole
   return Boolean(codeReferenceSolution(draft));
 }
 
+// Answer and validation repairs do not see the source PDF. Retain its layout
+// only for the same task, including parts reordered by a repair.
+function repairContent(
+  original: NotebookProblemPublicContent,
+  repaired: NotebookProblemPublicContent,
+): NotebookProblemPublicContent {
+  if (original.type !== repaired.type) return repaired;
+  const parent = readAnswerSize(original.handoutAnswerSize);
+  if (original.type !== 'multipart' || repaired.type !== 'multipart') {
+    return parent ? { ...repaired, handoutAnswerSize: parent } : repaired;
+  }
+  const key = (label: string) =>
+    label
+      .trim()
+      .replace(/^\((.*)\)$/, '$1')
+      .trim();
+  let sameParts = original.parts.length === repaired.parts.length;
+  const parts = repaired.parts.map((part) => {
+    const label = key(part.label);
+    const matches = original.parts.filter((old) => key(old.label) === label);
+    if (
+      !label ||
+      matches.length !== 1 ||
+      repaired.parts.filter((p) => key(p.label) === label).length !== 1 ||
+      matches[0].content.type !== part.content.type
+    ) {
+      sameParts = false;
+      return part;
+    }
+    const size = readAnswerSize(matches[0].content.handoutAnswerSize) ?? parent;
+    return size ? { ...part, content: { ...part.content, handoutAnswerSize: size } } : part;
+  });
+  return { ...repaired, ...(sameParts && parent ? { handoutAnswerSize: parent } : {}), parts };
+}
+
+function repairIdentity(meta?: NotebookProblemImportDraft['sourceMeta']) {
+  const raw = meta?.scaffoldIndex;
+  const index = typeof raw === 'string' && raw.trim() ? Number(raw) : raw;
+  const label = printedQuestionLabel(meta?.topLevelLabel);
+  const structure = meta?.structure as { topLevelLabel?: unknown } | undefined;
+  const nested = printedQuestionLabel(structure?.topLevelLabel);
+  const conflict =
+    (index != null && !Number.isFinite(index)) || (label && nested && label !== nested);
+  return { index, label: label ?? nested, conflict };
+}
+
+// A repair batch can omit or reorder rows. Never use array position to
+// associate an answer, size or code patch with a different question.
+function matchRepairs(drafts: NotebookProblemImportDraft[], rows: unknown[]) {
+  const matches = new Map<NotebookProblemImportDraft, Record<string, unknown> | null>();
+  const originals = drafts.map((draft) => ({ draft, ...repairIdentity(draft.sourceMeta) }));
+  for (const raw of rows) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const row = raw as Record<string, unknown>;
+    if (row.draftId != null && typeof row.draftId !== 'string') continue;
+    const id = row.draftId?.trim();
+    const { index, label, conflict } = repairIdentity(
+      row.sourceMeta as NotebookProblemImportDraft['sourceMeta'],
+    );
+    if (conflict) continue;
+    const content = row.publicContent as Record<string, unknown> | undefined;
+    const stem = content?.stem ?? content?.stemTemplate;
+    const samePrompt = new Set(
+      drafts.filter((draft) => {
+        const old = draft.publicContent;
+        return (
+          typeof stem === 'string' &&
+          stem.trim() &&
+          (row.type ?? content?.type) === old.type &&
+          stem === (old.type === 'fill_blank' ? old.stemTemplate : old.stem)
+        );
+      }),
+    );
+    const knownIndex = index != null && originals.some((old) => old.index === index);
+    const knownLabel = label && originals.some((old) => old.label === label);
+    if (!id && !knownIndex && !knownLabel && !samePrompt.size) continue;
+    const candidates = originals.filter((old) => {
+      if (old.conflict || (id && id !== old.draft.draftId)) return false;
+      if (index != null && (knownIndex || old.index != null) && index !== old.index) return false;
+      if (label && (knownLabel || old.label) && label !== old.label) return false;
+      return !samePrompt.size || samePrompt.has(old.draft);
+    });
+    if (candidates.length !== 1) continue;
+    const [{ draft }] = candidates;
+    matches.set(draft, matches.has(draft) ? null : row);
+  }
+  return matches;
+}
+
 function promoteFunctionImplementationDraft(
   draft: NotebookProblemImportDraft,
 ): NotebookProblemImportDraft {
@@ -223,6 +315,9 @@ function promoteFunctionImplementationDraft(
     publicContent: {
       type: 'code',
       stem: draft.publicContent.stem,
+      ...(readAnswerSize(draft.publicContent.handoutAnswerSize)
+        ? { handoutAnswerSize: draft.publicContent.handoutAnswerSize }
+        : {}),
       assets: draft.publicContent.assets,
       language: 'python',
       functionSignature: signature,
@@ -263,6 +358,10 @@ export function mergeAnswerRepairDraft(
 ): NotebookProblemImportDraft {
   return {
     ...repaired,
+    publicContent:
+      original.draftId === repaired.draftId
+        ? repairContent(original.publicContent, repaired.publicContent)
+        : repaired.publicContent,
     draftId: original.draftId,
     notebookId: original.notebookId,
     title: original.title,
@@ -272,8 +371,8 @@ export function mergeAnswerRepairDraft(
     tags: original.tags,
     difficulty: original.difficulty,
     sourceMeta: {
-      ...original.sourceMeta,
       ...repaired.sourceMeta,
+      ...original.sourceMeta,
       answerSource: 'llm-solved',
       answerRepairAttempted: true,
     },
@@ -391,7 +490,9 @@ function codeRepairDraftFromRaw(
     },
     original.source,
   );
-  return merged.type === 'code' ? merged : null;
+  return merged.type === 'code'
+    ? { ...merged, publicContent: repairContent(original.publicContent, merged.publicContent) }
+    : null;
 }
 
 export async function ensureImportedDraftAnswers(args: {
@@ -470,20 +571,12 @@ ${JSON.stringify(candidates)}`;
   } catch {
     repairedRaw = [];
   }
-  const repairedByIndex = repairedRaw.map((raw, index) =>
-    normalizeCandidateDraft(raw, candidates[index]?.source ?? 'pdf'),
-  );
-  const repairedByDraftId = new Map(
-    repairedByIndex.map((draft) => [draft.draftId, draft] as const),
-  );
-  const candidatePositionByDraftId = new Map(
-    candidates.map((draft, index) => [draft.draftId, index] as const),
-  );
+  const repairs = matchRepairs(candidates, repairedRaw);
   drafts = drafts.map((draft) => {
-    const candidatePosition = candidatePositionByDraftId.get(draft.draftId);
-    if (candidatePosition == null) return draft;
-    const repaired = repairedByDraftId.get(draft.draftId) ?? repairedByIndex[candidatePosition];
-    if (!repaired || !draftHasCompleteAnswer(repaired)) return draft;
+    const patch = repairs.get(draft);
+    if (!patch) return draft;
+    const repaired = normalizeCandidateDraft({ ...patch, draftId: draft.draftId }, draft.source);
+    if (!draftHasCompleteAnswer(repaired)) return draft;
     return mergeAnswerRepairDraft(draft, repaired);
   });
 
@@ -549,15 +642,10 @@ async function repairGeneratedStructure(args: {
       },
       'problem-bank-structure-repair',
     );
-    const patches = parseProblemDraftArrayFromLLMText(result.text);
+    const patches = matchRepairs(failed, parseProblemDraftArrayFromLLMText(result.text));
     const repaired = drafts.map((draft): NotebookProblemImportDraft => {
-      const patch = patches.find(
-        (raw) =>
-          raw &&
-          typeof raw === 'object' &&
-          (raw as Record<string, unknown>).draftId === draft.draftId,
-      ) as Record<string, unknown> | undefined;
-      if (!patch || !failed.includes(draft)) return draft;
+      const patch = patches.get(draft);
+      if (!patch) return draft;
       const candidate = normalizeCandidateDraft(
         {
           ...draft,
@@ -567,9 +655,10 @@ async function repairGeneratedStructure(args: {
         },
         draft.source,
       );
-      return candidate.type === draft.type
+      return candidate.type === draft.type && candidate.draftId === draft.draftId
         ? {
             ...candidate,
+            publicContent: repairContent(draft.publicContent, candidate.publicContent),
             draftId: draft.draftId,
             sourceMeta: { ...draft.sourceMeta, structureRepairAttempted: true },
           }
@@ -672,32 +761,12 @@ ${JSON.stringify(
   } catch {
     repairedRaw = [];
   }
-  const repairedByIndex = repairedRaw.map((raw, index) => {
-    const original = failedCodeDrafts[index];
-    return original ? codeRepairDraftFromRaw(raw, original) : null;
-  });
-  const repairedByDraftId = new Map(
-    repairedRaw.flatMap((raw, index) => {
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
-      const draftId =
-        typeof (raw as Record<string, unknown>).draftId === 'string'
-          ? String((raw as Record<string, unknown>).draftId)
-          : '';
-      const original =
-        failedCodeDrafts.find((draft) => draft.draftId === draftId) ?? failedCodeDrafts[index];
-      const repaired = original ? codeRepairDraftFromRaw(raw, original) : null;
-      return draftId && repaired ? ([[draftId, repaired]] as const) : [];
-    }),
-  );
-  const failedPositionByDraftId = new Map(
-    failedCodeDrafts.map((draft, index) => [draft.draftId, index] as const),
-  );
+  const repairs = matchRepairs(failedCodeDrafts, repairedRaw);
   drafts = drafts.map((draft) => {
-    if (draft.type !== 'code') return draft;
-    const failedPosition = failedPositionByDraftId.get(draft.draftId);
-    if (failedPosition == null) return draft;
-    const repaired = repairedByDraftId.get(draft.draftId) ?? repairedByIndex[failedPosition];
-    if (!repaired || repaired.type !== 'code') return draft;
+    const patch = repairs.get(draft);
+    if (!patch) return draft;
+    const repaired = codeRepairDraftFromRaw(patch, draft);
+    if (!repaired) return draft;
     return {
       ...repaired,
       draftId: draft.draftId,
