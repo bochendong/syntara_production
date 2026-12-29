@@ -28,6 +28,12 @@
 .hl-word .word-canvas {
   margin-top: 0;
 }
+/* The frame extends up to 8px above its line. The embedded document has
+   only a 4px top margin, so keep the frame visible in the first paragraph. */
+.hl-word .we-surface {
+  overflow: visible;
+  clip-path: inset(-8px 0 0);
+}
 .hl-word .word-canvas .superdoc-page {
   outline: none;
   box-shadow: none;

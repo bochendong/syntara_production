@@ -18,6 +18,7 @@ import {
 import { equationScrollDelta } from '../../apps/native/src/components/word-equation-caret.ts';
 import {
   answerFramePosition,
+  equationOptionsPosition,
   cellClickAnchor,
   continuationOwner,
   draftPageFit,
@@ -30,6 +31,22 @@ import {
   nestedParagraphAt,
   equationCell,
 } from '../../apps/native/src/components/word-equation-layout.ts';
+
+test('Equation options follow the painted arrow in both the document and the answer viewport', () => {
+  const menu = { width: 154, height: 160 };
+  const arrow = { right: 374, top: 344, bottom: 376 };
+  const document = { left: 0, right: 620, top: 168, bottom: 740 };
+  const answer = { left: 96, right: 530, top: 348, bottom: 740 };
+  for (const view of [document, answer]) {
+    assert.deepEqual(equationOptionsPosition(view, arrow, menu), { x: 220, above: false });
+  }
+  assert.equal(equationOptionsPosition(answer, { ...arrow, right: 130 }, menu).x, 102);
+  assert.equal(equationOptionsPosition(answer, { ...arrow, right: 530 }, menu).x, 370);
+  assert.equal(
+    equationOptionsPosition(answer, { ...arrow, top: 660, bottom: 692 }, menu).above,
+    true,
+  );
+});
 
 test('Inline answer editing reserves the grip after the preceding text and inside the box', () => {
   for (const scale of [0.65, 1, 1.1, 1.5]) {

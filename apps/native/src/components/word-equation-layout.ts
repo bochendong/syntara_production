@@ -469,6 +469,18 @@ export function draftFrameTop(
   return cellTop === undefined ? y : Math.max(cellTop + 1, y);
 }
 
+export function equationOptionsPosition(
+  view: Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>,
+  arrow: Pick<DOMRect, 'right' | 'top' | 'bottom'>,
+  menu: Pick<DOMRect, 'width' | 'height'>,
+) {
+  const below = view.bottom - arrow.bottom;
+  return {
+    x: Math.max(view.left + 6, Math.min(arrow.right - menu.width, view.right - menu.width - 6)),
+    above: below < menu.height + 5 && arrow.top - view.top > below,
+  };
+}
+
 // The answer's text margin is fixed. Reserve the grip on the equation side
 // of the insertion point, including when reopening a saved inline equation.
 export function answerFramePosition(

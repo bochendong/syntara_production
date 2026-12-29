@@ -138,7 +138,8 @@
   color: #296447;
   font-size: 13px;
 }
-.wl-pages .hl-response button {
+/* The embedded Word editor owns its controls, including equation grips. */
+.wl-pages .hl-response button:not(:where(.hl-word *)) {
   font: inherit;
   padding: 4px 7px;
   background: transparent;
@@ -150,7 +151,7 @@
   color: #41596f;
   cursor: pointer;
 }
-.wl-pages .hl-response button:enabled:is(:hover, [aria-pressed='true']) {
+.wl-pages .hl-response button:not(:where(.hl-word *)):enabled:is(:hover, [aria-pressed='true']) {
   color: var(--speed-blue);
   background: #edf5fc;
 }

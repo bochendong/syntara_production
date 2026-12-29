@@ -18,6 +18,7 @@ import {
 } from './word-equation-input';
 import {
   previewEquation,
+  equationOptionsPosition,
   equationCell,
   cellClickAnchor,
   type EquationExtension,
@@ -1797,7 +1798,42 @@ export default function WordEquation({
     Math.min(canvas.clientWidth - 105, frame?.left ?? (anchor?.x ?? 0) - 7),
   );
   const top = Math.max(0, Math.min(canvas.clientHeight - 88, frame?.top ?? (anchor?.y ?? 0) - 8));
-  const menuAbove = top + (frame?.height ?? 32) + 164 > canvas.clientHeight;
+  // Centering and wrapping can move the frame away from the insertion
+  // caret. Anchor the menu to the painted arrow in either editor.
+  useLayoutEffect(() => {
+    if (mode !== 'options') return;
+    const panel = entry.current?.querySelector<HTMLElement>('.we-options');
+    const arrow = entry.current?.querySelector<HTMLElement>('.we-arrow');
+    if (!panel || !arrow) return;
+    const reader = canvas.closest('.wl-scroll');
+    const place = () => {
+      const viewport = canvas.getBoundingClientRect();
+      const clip = reader?.getBoundingClientRect();
+      const anchor = arrow.getBoundingClientRect();
+      const { x, above } = equationOptionsPosition(
+        {
+          left: viewport.left,
+          right: viewport.right,
+          top: Math.max(viewport.top, clip?.top ?? viewport.top),
+          bottom: Math.min(viewport.bottom, clip?.bottom ?? viewport.bottom),
+        },
+        anchor,
+        panel.getBoundingClientRect(),
+      );
+      // The arrow starts at 100% of the entry's inner width.
+      panel.style.left = `calc(100% + ${x - anchor.left}px)`;
+      panel.dataset.above = String(above);
+    };
+    place();
+    const resize = new ResizeObserver(place);
+    resize.observe(canvas);
+    resize.observe(arrow);
+    reader?.addEventListener('scroll', place);
+    return () => {
+      resize.disconnect();
+      reader?.removeEventListener('scroll', place);
+    };
+  }, [mode, canvas]);
   return (
     <div
       className="we-mode"
@@ -1972,15 +2008,7 @@ export default function WordEquation({
                   onOptions={() => setMode(mode === 'options' ? 'selected' : 'options')}
                 />
                 {mode === 'options' && (
-                  <div
-                    className="we-options"
-                    role="group"
-                    aria-label="公式操作"
-                    data-above={menuAbove}
-                    style={{
-                      left: `clamp(${6 - left}px, 100% - 141px, ${canvas.clientWidth - left - 162}px)`,
-                    }}
-                  >
+                  <div className="we-options" role="group" aria-label="公式操作">
                     <button type="button" onClick={() => edit()}>
                       编辑公式
                     </button>
