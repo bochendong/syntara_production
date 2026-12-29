@@ -13,7 +13,6 @@ import {
   ImagePlus,
   ListChecks,
   Loader2,
-  Minus,
   PenLine,
   Type,
   X,
@@ -920,10 +919,6 @@ type FilterSelectOption = {
   label: string;
   count?: number;
 };
-
-function filterOptionText(option: FilterSelectOption) {
-  return typeof option.count === 'number' ? `${option.label} (${option.count})` : option.label;
-}
 
 function FormulaReferencePanel({
   locale,
@@ -1962,69 +1957,6 @@ function ProblemDraftPreviewPanel({
   );
 }
 
-function FilterRuleRow({
-  icon: Icon,
-  label,
-  value,
-  options,
-  locale,
-  onChange,
-  onClear,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  options: FilterSelectOption[];
-  locale: 'zh-CN' | 'en-US';
-  onChange: (value: string) => void;
-  onClear: () => void;
-}) {
-  const isActive = value !== 'all';
-
-  return (
-    <div className="grid gap-1.5 md:grid-cols-[8.25rem_5.75rem_minmax(0,1fr)_1.5rem] md:items-center">
-      <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-        <Icon className="h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" />
-        <span className="truncate">{label}</span>
-      </div>
-      <select
-        value="is"
-        aria-label={`${label} ${locale === 'zh-CN' ? '关系' : 'operator'}`}
-        className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-800 shadow-sm outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-500/60 dark:focus:ring-sky-500/10"
-        onChange={() => undefined}
-      >
-        <option value="is">{locale === 'zh-CN' ? '是' : 'is'}</option>
-      </select>
-      <select
-        value={value}
-        aria-label={label}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-8 min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-500/60 dark:focus:ring-sky-500/10"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {filterOptionText(option)}
-          </option>
-        ))}
-      </select>
-      <button
-        type="button"
-        disabled={!isActive}
-        onClick={onClear}
-        aria-label={locale === 'zh-CN' ? `清除${label}筛选` : `Clear ${label.toLowerCase()} filter`}
-        className={cn(
-          'hidden h-8 w-6 items-center justify-center rounded-md text-slate-400 transition md:inline-flex',
-          isActive
-            ? 'hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-100'
-            : 'cursor-default opacity-45',
-        )}
-      >
-        <Minus className="h-3.5 w-3.5" />
-      </button>
-    </div>
-  );
-}
-
 function PhotoAnswerUploader({
   inputId,
   photos,
@@ -2158,7 +2090,6 @@ export {
   AnswerPreviewPanel,
   AttemptHistoryPanel,
   ChoiceAnswerPreviewPanel,
-  FilterRuleRow,
   FormulaReferencePanel,
   MAX_PHOTO_ANSWER_BYTES,
   MAX_PHOTO_ANSWER_FILES,

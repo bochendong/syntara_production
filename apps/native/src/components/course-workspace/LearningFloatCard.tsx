@@ -117,7 +117,6 @@ export function LearningFloatCard({
                   key={id}
                   className="learning-float-row"
                   data-tool={id}
-                  data-marble-target={id === 'memory' ? '2' : undefined}
                   onClick={folder ? () => onOpenFolder(folder) : open}
                 >
                   <Icon size={16} strokeWidth={1.65} />

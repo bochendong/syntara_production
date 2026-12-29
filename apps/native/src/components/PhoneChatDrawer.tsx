@@ -88,7 +88,6 @@ export function LearningToolsCard({ actions }: { actions: DrawerLearningAction[]
               className="phone-drawer-tool"
               data-tool={id}
               onClick={open}
-              data-marble-target={id === 'memory' ? '2' : undefined}
             >
               <LearningToolIcon tool={id} fallback={Icon} />
               <span>{label}</span>
@@ -609,12 +608,7 @@ export function PhoneChatDrawer<
                               }
                             }}
                           >
-                            <img
-                              src={avatarUrl}
-                              alt=""
-                              aria-hidden
-                              data-marble-target={current ? '1' : undefined}
-                            />
+                            <img src={avatarUrl} alt="" aria-hidden />
                             <span className="phone-drawer-course-label">{label}</span>
                             {courseMeta[course.id]?.hasUpdate ? (
                               <img

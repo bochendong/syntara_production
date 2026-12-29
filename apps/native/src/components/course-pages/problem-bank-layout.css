@@ -122,13 +122,6 @@
     align-items: stretch;
   }
 
-  .pb-chapter-side .pb-chips {
-    flex-wrap: wrap;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-  }
-
   .pb-chapter-main .pb-sheet {
     grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
     gap: 12px 8px;

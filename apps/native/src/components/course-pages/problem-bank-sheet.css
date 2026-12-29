@@ -41,12 +41,6 @@
   gap: 10px;
 }
 
-.pb-toolbar .pb-chips {
-  min-width: 0;
-  flex: 1;
-  margin-right: 0;
-}
-
 .pb-view-toggle {
   display: inline-flex;
   flex: none;
