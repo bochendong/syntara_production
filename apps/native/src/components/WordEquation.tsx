@@ -1008,7 +1008,12 @@ export default function WordEquation({
       entry.current?.querySelector<HTMLButtonElement>(target)?.focus({ preventScroll: true });
     } else if (ready && !raw && field.current) {
       const node = field.current;
+      // MathLive focuses a hidden input without a preventScroll option.
+      // In the reader let observeWrittenFlow reveal the visible frame instead.
+      const reader = canvas.closest<HTMLElement>('.wl-scroll');
+      const top = reader?.scrollTop;
       node.focus();
+      if (reader && top !== undefined && top !== reader.scrollTop) reader.scrollTop = top;
       // The first click hit the painted Word run, before MathLive existed.
       // Map it once, after layout. Subsequent clicks belong to MathLive.
       const click = firstClick.current;

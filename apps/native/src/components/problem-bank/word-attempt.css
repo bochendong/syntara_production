@@ -4,7 +4,22 @@
   color: inherit;
 }
 .word-attempt .word-blank.is-answer,
-.word-solution-cell.word-attempt-cell {
+.word-solution-cell.word-attempt .ts-tchrome-cell[data-mark] {
+  background: var(--attempt-tint);
+  box-shadow: inset -3px 0 var(--attempt-ink);
+}
+.word-attempt .ts-tchrome-cell[data-mark]::after {
+  content: '✓';
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  color: var(--attempt-ink);
+  font: 700 11px/1 system-ui;
+}
+.word-attempt .ts-tchrome-cell[data-mark='false']::after {
+  content: '✗';
+}
+.word-attempt-cell {
   color: #153968;
   background: #f2f6fb;
 }

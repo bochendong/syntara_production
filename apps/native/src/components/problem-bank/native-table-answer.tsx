@@ -199,7 +199,6 @@ export function NativeTableAnswer({
                                 [tableCellKey(row.id, column.id)]: event.target.value,
                               })
                             }
-                            placeholder={zh ? '填写答案…' : 'Enter answer…'}
                             spellCheck={false}
                             autoCapitalize="off"
                             autoCorrect="off"
@@ -212,32 +211,6 @@ export function NativeTableAnswer({
                             )}
                           />
                         )}
-                        <div className="native-table-quick-answers">
-                          {(column.cellKind === 'output' &&
-                          !content.answerOptions?.[tableCellKey(row.id, column.id)]
-                            ? (content.quickAnswers ?? ['ERROR', 'NOTHING'])
-                            : []
-                          ).map((answer) => (
-                            <button
-                              type="button"
-                              key={answer}
-                              disabled={disabled}
-                              onClick={() =>
-                                onChange({ ...values, [tableCellKey(row.id, column.id)]: answer })
-                              }
-                            >
-                              {answer === 'ERROR'
-                                ? zh
-                                  ? '报错'
-                                  : 'ERROR'
-                                : answer === 'NOTHING'
-                                  ? zh
-                                    ? '无输出'
-                                    : 'NOTHING'
-                                  : answer}
-                            </button>
-                          ))}
-                        </div>
                       </div>
                       {results?.find((item) => item.key === tableCellKey(row.id, column.id)) && (
                         <span className="native-table-verdict">

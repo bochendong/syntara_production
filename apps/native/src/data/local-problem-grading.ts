@@ -39,7 +39,13 @@ export type LocalProblemAnswer =
       handwriting?: HandwritingAnswer;
     }
   | { kind: 'code'; code: string }
-  | { kind: 'table'; cells: Record<string, string>; sourceCode?: string }
+  | {
+      kind: 'table';
+      cells: Record<string, string>;
+      sourceCode?: string;
+      wordDocx?: string;
+      images?: PhotoAnswerImage[];
+    }
   | { kind: 'blanks'; blanks: Record<string, string>; drawing?: MemoryDrawing }
   | {
       kind: 'parts';
@@ -271,6 +277,9 @@ export function restoreProblemAnswer(problem: LocalProblem, saved: unknown): Loc
       return {
         kind: 'table',
         cells: asRecord(record.cells) as typeof empty.cells,
+        ...(typeof record.wordDocx === 'string' && record.wordDocx
+          ? { wordDocx: record.wordDocx }
+          : {}),
         ...(typeof record.sourceCode === 'string' ? { sourceCode: record.sourceCode } : {}),
       };
     case 'code':

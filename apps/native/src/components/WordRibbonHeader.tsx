@@ -12,6 +12,7 @@ export default function WordRibbonHeader<T extends string>({
   select,
   practice,
   contextual,
+  homeLabel,
   expanded,
   children,
   extraTabs,
@@ -23,6 +24,7 @@ export default function WordRibbonHeader<T extends string>({
   select: (name: T) => void;
   practice?: boolean;
   contextual?: string;
+  homeLabel?: string;
   expanded?: boolean;
   children?: ReactNode;
   extraTabs?: ReactNode;
@@ -72,7 +74,7 @@ export default function WordRibbonHeader<T extends string>({
             {practice && name === '绘图'
               ? '手写'
               : contextual === '开始' && name === '开始'
-                ? '简答'
+                ? (homeLabel ?? '简答')
                 : name}
           </button>
         ))}

@@ -88,21 +88,12 @@ function mock() {
   return { session: { instance, guard, root, table }, blocks, writes, history, selection, doc };
 }
 
-test('quick answer replaces only the selected output cell in the live document', async () => {
-  const { session, blocks, writes, history, selection } = mock();
-  const selected = answerCell(session);
-  assert.equal(selected.rowIndex, 2);
-  assert.equal(selected.columnIndex, 2);
-  blocks.find((block) => block.nodeId === 'bout').text = 'unsaved output';
-  await editAnswerCell(session, selected, 'ERROR');
-  assert.equal(writes.length, 1);
-  assert.equal(writes[0].payload.items[0].data, 'ERROR');
-  assert.deepEqual(writes[0].target, {
-    ...at('bout'),
-    end: point('bout', 'unsaved output'.length),
-  });
-  assert.equal(selection.target.start.blockId, 'bout');
-  assert.deepEqual(history, ['begin', 'end']);
+test('the active cell is always read from the live selection', () => {
+  const { session, selection } = mock();
+  assert.equal(answerCell(session).rowIndex, 2);
+  assert.equal(answerCell(session).columnIndex, 2);
+  selection.target = at('aout');
+  assert.equal(answerCell(session).rowIndex, 1);
 });
 
 test('copy previous row keeps the two native fragments in one undo group and skips given cells', async () => {
@@ -135,24 +126,23 @@ test('copying an empty cell clears only its target and a partial failure rolls b
 test('invalid commands and locked, mixed, stale or disconnected targets cannot write', async () => {
   const { session, writes, selection } = mock();
   const initial = answerCell(session);
-  await assert.rejects(editAnswerCell(session, initial, 'not a quick answer'));
   for (const invalid of [at('prompt'), at('bcode'), at('bout', 'bval'), at('unmapped')]) {
     selection.target = invalid;
     assert.equal(answerCell(session), undefined);
-    await assert.rejects(editAnswerCell(session, initial, 'ERROR'));
+    await assert.rejects(editAnswerCell(session, initial));
   }
   selection.target = at('aout');
-  await assert.rejects(editAnswerCell(session, initial, 'ERROR'));
+  await assert.rejects(editAnswerCell(session, initial));
   await assert.rejects(editAnswerCell(session, answerCell(session)));
   selection.target = at('bval');
-  await assert.rejects(editAnswerCell(session, answerCell(session), 'ERROR'));
+  await assert.rejects(editAnswerCell(session, initial));
   selection.target = at('bout');
   session.root.isConnected = false;
-  await assert.rejects(editAnswerCell(session, initial, 'ERROR'));
+  await assert.rejects(editAnswerCell(session, initial));
   assert.deepEqual(writes, []);
 });
 
-test('the compact Word actions show output shortcuts and enable the runner only after grading', () => {
+test('the Word actions omit question-specific answers and enable the runner only after grading', () => {
   const { extensions } = createRequire(import.meta.url);
   const css = extensions['.css'];
   try {
@@ -163,8 +153,7 @@ test('the compact Word actions show output shortcuts and enable the runner only 
     const render = (props = {}) =>
       renderToStaticMarkup(createElement(WordTableActions, { table, locale: 'zh-CN', ...props }));
     const before = render();
-    assert.match(before, /报错/);
-    assert.match(before, /无输出/);
+    assert.doesNotMatch(before, /报错|无输出|ERROR|NOTHING/);
     assert.match(before, /复制上一行/);
     assert.doesNotMatch(before, /运行这一行/);
     assert.match(render({ results: [{ key: 'a:out', correct: true }] }), /运行这一行/);

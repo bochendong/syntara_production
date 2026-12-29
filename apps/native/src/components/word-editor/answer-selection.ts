@@ -51,6 +51,7 @@ export function atAnswerStart(target: SelectionTarget | null, firstId?: string) 
 }
 
 type AnswerBlock = {
+  type?: string;
   nodeId: string;
   text: string;
   tableContext?: {
@@ -83,7 +84,13 @@ export class AnswerTableBlocks extends Set<string> {
     const offset = answerColumnOffset(table);
     const width = table.columns.length + offset;
     const byCoordinate = new Map<number, AnswerCell>();
-    for (const block of blocks) {
+    for (const extracted of blocks) {
+      // SuperDoc gives an image-only paragraph an img:<paragraph>:0 address
+      // on extract. Its caret and image commands still use the paragraph ID.
+      const block =
+        extracted.type === 'image'
+          ? { ...extracted, nodeId: extracted.nodeId.replace(/^img:(.+):\d+$/, '$1') }
+          : extracted;
       const cell = block.tableContext;
       if (
         !cell ||
@@ -143,6 +150,11 @@ export class AnswerTableBlocks extends Set<string> {
 
   coordinate(id: string) {
     return this.byBlock.get(id)?.first.tableContext;
+  }
+
+  position(id?: string) {
+    const cell = id && this.byBlock.get(id);
+    return { index: cell ? this.cells.indexOf(cell) : -1, count: this.cells.length };
   }
 
   cellRange(rowIndex: number, columnIndex: number) {

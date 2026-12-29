@@ -8,8 +8,12 @@ import { isWrittenGrid, writtenNotes } from '../problem-bank/written-grid';
 
 // Only material in the main answer body belongs in the grading request. In particular,
 // don't upload the DOCX package, metadata, deleted pictures or external relationships.
-export function wordAnswerBody(body: Element, mode: 'chat' | 'bank' | 'cell' | 'handout' = 'chat') {
-  const ids: string[] = [];
+export function wordAnswerBody(
+  body: Element,
+  mode: 'chat' | 'bank' | 'cell' | 'handout' | 'rich-cell' = 'chat',
+  ids: string[] = [],
+) {
+  const cell = mode === 'cell' || mode === 'rich-cell';
   function read(node: Element): string {
     const children = () => Array.from(node.children, read);
     if (
@@ -23,7 +27,7 @@ export function wordAnswerBody(body: Element, mode: 'chat' | 'bank' | 'cell' | '
       case 'oMath':
         try {
           const latex = toLatex(node);
-          return mode === 'cell' ? tableEquationValue(latex) : '$' + latex + '$';
+          return cell ? tableEquationValue(latex) : '$' + latex + '$';
         } catch {
           throw new Error('这份答案中有无法识别的公式，请改用文字或手写该公式。');
         }
@@ -62,7 +66,7 @@ export function wordAnswerBody(body: Element, mode: 'chat' | 'bank' | 'cell' | '
     }
   }
   const raw = read(body);
-  const text = mode === 'cell' ? raw.replace(/\n$/, '') : raw.trim();
+  const text = cell ? raw.replace(/\n$/, '') : raw.trim();
   if (mode === 'chat' && text.length > 3600)
     throw new Error('作答超过 3600 字，请精简后再提交。完整内容已保存在本机。');
   return { text, ids };
@@ -75,16 +79,26 @@ export async function readBankWordTable(
   const { body } = await wordDocument(file);
   if (!body.children[0] || !isWordQuestion(body.children[0]))
     throw new Error('无法区分题面和作答，请重新打开本题。');
+  return readTableCells(body, content);
+}
+
+// Embedded grids have their prompt outside the document. Only declared
+// answer cells and the optional notes may supply text or image references.
+export function readTableCells(
+  body: Element,
+  content: WordAnswerTable['content'],
+  images?: string[],
+) {
   const answers: Record<string, string> = {};
   for (const [key, cell] of answerTableCells(body, content)) {
-    answers[key] = wordAnswerBody(cell, 'cell').text;
+    answers[key] = wordAnswerBody(cell, images ? 'rich-cell' : 'cell', images).text;
   }
   if (isWrittenGrid(content)) {
     const blocks = Array.from(body.children);
     answers[writtenNotes] = blocks
       .slice(blocks.findIndex((n) => n.localName === 'tbl') + 1)
       .filter((n) => n.localName === 'p')
-      .map((n) => wordAnswerBody(n, 'bank').text)
+      .map((n) => wordAnswerBody(n, images ? 'handout' : 'bank', images).text)
       .join('\n')
       .trim();
   }
@@ -103,9 +117,17 @@ export async function readBankWordAnswer(file: Blob): Promise<string> {
 // Reuse the same embedded-media checks for course chat and bank grading.
 // The editable file stays local. Only images actually referenced in the body
 // are compressed and attached to the submission.
-async function readAnswerFiles(file: Blob, available: number, mode: 'chat' | 'handout') {
+async function readAnswerFiles(
+  file: Blob,
+  available: number,
+  mode: 'chat' | 'handout',
+  table?: WordAnswerTable['content'],
+) {
   const { body, zip } = await wordDocument(file);
-  const { text, ids } = wordAnswerBody(body, mode);
+  const ids: string[] = [];
+  const text = table
+    ? Object.values(readTableCells(body, table, ids)).join('\n')
+    : wordAnswerBody(body, mode, ids).text;
   if (ids.length > available)
     throw new Error('每题最多提交 ' + MAX_CHAT_IMAGES + ' 张图片，手写作答占一张。');
   const files: File[] = [];
@@ -141,12 +163,17 @@ export async function readWordAnswer(file: Blob, available = MAX_CHAT_IMAGES) {
   return { text, images };
 }
 
-export async function bankWordImages(docx: string, maxBytes?: number) {
+export async function bankWordImages(
+  docx: string,
+  maxBytes?: number,
+  table?: WordAnswerTable['content'],
+) {
   const { preparePhotoAnswer } = await import('../../../../../lib/problem-bank/photo-answer');
   const { files } = await readAnswerFiles(
     new Blob([Uint8Array.from(atob(docx), (c) => c.charCodeAt(0))]),
     4,
     'handout',
+    table,
   );
   const images = [];
   for (const file of files) images.push(await preparePhotoAnswer(file, maxBytes));

@@ -80,6 +80,14 @@ function responseSize(unit: HTMLElement, height: number) {
 }
 
 function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
+  // Capture the actual screen position before temporarily removing the
+  // page heights. Measuring an unpadded sheet as the anchor drifts on every
+  // keystroke, even when the answer did not grow.
+  const active = document.activeElement
+    ?.closest<HTMLElement>('.hl-entry')
+    ?.closest<HTMLElement>('.hl-unit:not([data-review])');
+  const pane = el.parentElement!;
+  const anchor = active && el.contains(active) ? active.getBoundingClientRect().top : undefined;
   const units = Array.from(el.querySelectorAll<HTMLElement>('[data-unit]'));
   alignDerivations(units);
   const space = p.height - p.top - p.bottom;
@@ -106,13 +114,6 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
   });
   el.removeAttribute('data-measuring');
   const { starts, heights, continuations } = practicePages(metrics, space, step);
-  // An expanding answer or explanation may move to another sheet.
-  // Keep the active field in view while the surrounding text reflows.
-  const active = document.activeElement
-    ?.closest<HTMLElement>('.hl-entry')
-    ?.closest<HTMLElement>('.hl-unit:not([data-review])');
-  const pane = el.parentElement!;
-  const anchor = active && el.contains(active) ? active.getBoundingClientRect().top : undefined;
   const extra = new Map<number, number>();
   for (const note of notes) extra.set(note.source, (extra.get(note.source) ?? 0) + 1);
   let used = 0,

@@ -23,12 +23,7 @@ import {
 import { prepareHandwritingAnswers, prepareProblemHandwriting } from '../data/handwriting-answer';
 import { answerDiagram } from '../data/answer-diagram';
 import { DrawingAttachment, ExamDrawing } from './problem-bank/ExamDrawing';
-import {
-  writtenGrid,
-  writtenGridCells,
-  writtenGridText,
-  writtenNotes,
-} from './problem-bank/written-grid';
+import { writtenGrid, writtenGridCells, writtenGridText } from './problem-bank/written-grid';
 import { problemAttemptHasMistake } from '../data/problem-attempt-history';
 import { HandwritingAnswerInput } from './problem-bank/handwriting-answer-input';
 import { TemporaryInkContext } from './problem-bank/handwriting-document-input';
@@ -1008,15 +1003,25 @@ export function ProblemPracticePage({
   const wordKeyFor = (label?: string) =>
     handout && label === undefined ? currentId : JSON.stringify([draftId, label]);
   const wordKey = wordKeyFor();
+  const answerGrid = !isMultipart
+    ? (matrix?.table ?? (wordFields?.kind === 'table' ? wordFields.table : undefined))
+    : undefined;
   const word = useExamWord(
     wordKey,
-    (text, _, wordDocx) => {
+    (text, cells, wordDocx) => {
       setFeedback(null);
-      setAnswer((current) =>
-        current?.kind === 'text' ? { ...current, images: [], text, wordDocx } : current,
-      );
+      setAnswer((current) => {
+        if (current?.kind === 'table' && cells) return { ...current, cells, wordDocx };
+        if (current?.kind !== 'text') return current;
+        return {
+          ...current,
+          images: [],
+          text: matrix && cells ? writtenGridText(matrix.table, cells) : text,
+          wordDocx,
+        };
+      });
     },
-    undefined,
+    answerGrid,
     handout?.drafts,
     wordAnswerSnapshot,
   );
@@ -1564,14 +1569,16 @@ export function ProblemPracticePage({
         let submittedAnswer = answerToSubmit;
         if (
           !handout &&
-          answerToSubmit.kind === 'text' &&
+          (answerToSubmit.kind === 'text' || answerToSubmit.kind === 'table') &&
           answerToSubmit.wordDocx &&
-          answerToSubmit.text.includes('【图')
+          (answerToSubmit.kind === 'text'
+            ? answerToSubmit.text.includes('【图')
+            : Object.values(answerToSubmit.cells).some((v) => v.includes('【图')))
         ) {
           const { bankWordImages } = await import('./chat-rich/word-answer');
           submittedAnswer = {
             ...answerToSubmit,
-            images: await bankWordImages(answerToSubmit.wordDocx),
+            images: await bankWordImages(answerToSubmit.wordDocx, undefined, answerGrid),
           };
         }
         if (answerToSubmit.kind === 'text' && answerToSubmit.handwriting) {
@@ -1819,6 +1826,7 @@ export function ProblemPracticePage({
       launch.freshRound,
       mistakeRoundId,
       activeAnswer,
+      answerGrid,
       drawing,
       hasAnswer,
       currentProblem,
@@ -1954,9 +1962,20 @@ export function ProblemPracticePage({
               photoDrafts?.[part.label] ?? activeDraft(part.label, partDrafts[part.label]);
             if (!draft || !labels.includes(part.label) || !partAnswerHasContent(draft))
               return carried;
-            if (draft.wordDocx && draft.text?.includes('【图')) {
+            if (
+              draft.wordDocx &&
+              (draft.text?.includes('【图') ||
+                Object.values(draft.cells ?? {}).some((v) => v.includes('【图')))
+            ) {
               const { bankWordImages } = await import('./chat-rich/word-answer');
-              draft = { ...draft, images: await bankWordImages(draft.wordDocx, 180 * 1024) };
+              draft = {
+                ...draft,
+                images: await bankWordImages(
+                  draft.wordDocx,
+                  180 * 1024,
+                  part.type === 'table' ? (part.content as NotebookProblemPublicTable) : undefined,
+                ),
+              };
             }
             if (draft.handwriting) {
               const images = await prepareHandwritingAnswers(draft.handwriting, 180 * 1024);
@@ -3193,31 +3212,7 @@ export function ProblemPracticePage({
         />
       );
     }
-    if (!layout && matrix && answer?.kind === 'text') {
-      const cells = writtenGridCells(matrix.table, answer.text);
-      const edit = (values: Record<string, string>) => {
-        setFeedback(null);
-        setAnswer({ ...answer, text: writtenGridText(matrix.table, values), wordDocx: undefined });
-      };
-      return (
-        <div className="word-response">
-          <NativeTableAnswer
-            content={matrix.table}
-            values={cells}
-            onChange={edit}
-            disabled={submitting}
-            locale={language}
-          />
-          <textarea
-            className="bank-grid-notes"
-            aria-label="补充说明"
-            placeholder={language === 'zh-CN' ? '补充说明' : 'Notes'}
-            value={cells[writtenNotes] ?? ''}
-            onChange={(e) => edit({ ...cells, [writtenNotes]: e.target.value })}
-          />
-        </div>
-      );
-    }
+    if (fields?.kind === 'table' || (!layout && matrix)) return null;
     if (layout ? layout.written : writtenResponse) return null;
     const field = layout?.content ?? wordContent;
     const code = layout?.part.type === 'code';
@@ -3283,7 +3278,7 @@ export function ProblemPracticePage({
   ) : null;
   const wordStem = () => {
     const source = wordDisplayText(publicContent, wordContent, stem);
-    if (!sheetPart && wordFields?.kind === 'table') return String(wordContent.stem ?? source);
+    if (!sheetPart && wordFields?.kind === 'table') return wordFields.prompt;
     if (handout && publicContent.handoutPrintedPrompt && wordFields?.inline)
       return [publicContent.stem, wordFields.inline.question].filter(Boolean).join('\n\n');
     if (codeContent)
@@ -3411,7 +3406,18 @@ export function ProblemPracticePage({
           draftKey: wordKey,
           kind: structuredRacket || template ? 'code' : matrix ? 'table' : (answer?.kind ?? 'text'),
           written:
-            writtenResponse && !matrix && !template && answer?.kind === 'text' ? answer : undefined,
+            (writtenResponse && !template && answer?.kind === 'text') ||
+            (answerGrid && answer?.kind === 'table')
+              ? answer
+              : undefined,
+          grid:
+            answerGrid && answer
+              ? {
+                  content: answerGrid,
+                  cells:
+                    answer.kind === 'table' ? answer.cells : writtenGridCells(answerGrid, text),
+                }
+              : undefined,
           memory: readProblemMemoryDiagram(wordContent),
           blanks: answer?.kind === 'blanks' ? answer : undefined,
           editBlanks: (next) => {
@@ -3466,15 +3472,22 @@ export function ProblemPracticePage({
         draftKey,
         revision: partRevisions[label],
         kind: part.type === 'fill_blank' ? 'blanks' : layout.written ? 'text' : part.type,
-        written: layout.written
-          ? {
-              kind: 'text',
-              text: draft?.text ?? '',
-              wordDocx: draft?.wordDocx,
-              images: draft?.images,
-              handwriting: draft?.handwriting,
-            }
-          : undefined,
+        grid:
+          fields?.kind === 'table'
+            ? { content: fields.table, cells: fields.toCells(draft?.cells) }
+            : undefined,
+        written:
+          fields?.kind === 'table'
+            ? { kind: 'table', cells: draft?.cells ?? {}, wordDocx: draft?.wordDocx }
+            : layout.written
+              ? {
+                  kind: 'text',
+                  text: draft?.text ?? '',
+                  wordDocx: draft?.wordDocx,
+                  images: draft?.images,
+                  handwriting: draft?.handwriting,
+                }
+              : undefined,
         memory: readProblemMemoryDiagram(layout.content),
         blanks:
           part.type === 'fill_blank'
@@ -3506,9 +3519,7 @@ export function ProblemPracticePage({
                 prompt: fields.inline.question,
                 images: fields.inline.promptImages,
               }
-            : fields?.kind === 'table'
-              ? { ...layout.prompt, prompt: String(layout.content.stem ?? layout.prompt.prompt) }
-              : layout.prompt,
+            : layout.prompt,
           answerBox: layout.written,
           answerHint: wordChoiceInstruction(layout.content, language),
         },
@@ -3517,14 +3528,19 @@ export function ProblemPracticePage({
         ...solutionFor(layout),
 
         changed: (instance) =>
-          word.changedPart(instance, draftKey, (text, cells, wordDocx) => {
-            setFeedback(null);
-            const update = wordPartAnswer(fields, text, cells);
-            setPartDrafts((current) => ({
-              ...current,
-              [label]: { ...current[label], ...update, wordDocx },
-            }));
-          }),
+          word.changedPart(
+            instance,
+            draftKey,
+            (text, cells, wordDocx) => {
+              setFeedback(null);
+              const update = wordPartAnswer(fields, text, cells);
+              setPartDrafts((current) => ({
+                ...current,
+                [label]: { ...current[label], ...update, wordDocx },
+              }));
+            },
+            fields?.kind === 'table' ? fields.table : undefined,
+          ),
       };
     });
   }

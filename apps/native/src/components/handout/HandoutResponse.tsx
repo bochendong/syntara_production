@@ -188,7 +188,11 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
     setError(undefined);
     try {
       const latest = written.current ? await written.current.flush() : answer;
-      if (!latest || (latest.kind === 'text' && !answerHasContent(latest))) return;
+      if (
+        !latest ||
+        ((latest.kind === 'text' || latest.kind === 'table') && !answerHasContent(latest))
+      )
+        return;
       const saved = part
         ? await submitHandoutParts(store, parent, { [part.label]: partValue(latest) })
         : await submitHandout(handout, id, latest);
@@ -395,13 +399,15 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
                 ? undefined
                 : memory?.editable
                   ? '内存图'
-                  : answer.kind === 'code'
-                    ? '代码'
-                    : answer.kind === 'text'
-                      ? '简答'
-                      : answer.kind === 'blanks' && fields?.inline
-                        ? '填空'
-                        : undefined
+                  : answer.kind === 'table'
+                    ? '表格填空'
+                    : answer.kind === 'code'
+                      ? '代码'
+                      : answer.kind === 'text'
+                        ? '简答'
+                        : answer.kind === 'blanks' && fields?.inline
+                          ? '填空'
+                          : undefined
             }
             onFocusCapture={(event) => {
               if (answer.kind === 'blanks' && !memory)
@@ -464,13 +470,22 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
                   })
                 }
               />
-            ) : answer.kind === 'text' ? (
+            ) : answer.kind === 'text' || (answer.kind === 'table' && fields?.kind === 'table') ? (
               <WrittenAnswer
                 key={version}
                 answer={answer}
+                grid={
+                  answer.kind === 'table' && fields
+                    ? { content: fields.table, cells: fields.toCells(answer.cells) }
+                    : undefined
+                }
                 write={write}
                 ref={written}
-                tools={targetTools?.tab === '简答' ? targetTools : undefined}
+                tools={
+                  targetTools?.tab === '简答' || targetTools?.tab === '表格填空'
+                    ? targetTools
+                    : undefined
+                }
                 onPending={setPendingWord}
               />
             ) : null}

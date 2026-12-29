@@ -410,6 +410,7 @@ export default function ReaderRibbon(props: Props) {
           ? '试题'
           : '视图';
   const collapsed = focus && !writing && !notebook?.active;
+  const wordTab = active === '简答' || active === '表格填空';
   const wordTabs = useRef<HTMLDivElement>(null);
   const host = useCallback(
     (el: HTMLDivElement | null) => {
@@ -473,10 +474,12 @@ export default function ReaderRibbon(props: Props) {
       data-collapsed={collapsed || undefined}
     >
       <WordRibbonHeader
-        tabs={notebook || navigation ? tabs.filter((name) => name !== '简答' || collapsed) : []}
-        extraTabs={
-          active === '简答' && !collapsed && <div className="rr-word-tabs" ref={wordTabs} />
+        tabs={
+          notebook || navigation
+            ? tabs.filter((name) => !wordTab || name !== active || collapsed)
+            : []
         }
+        extraTabs={wordTab && !collapsed && <div className="rr-word-tabs" ref={wordTabs} />}
         contextual={contextual}
         active={active}
         select={select}
@@ -512,7 +515,7 @@ export default function ReaderRibbon(props: Props) {
                   className={
                     active === '内存图'
                       ? 'wr-commands rr-palette'
-                      : active === '简答'
+                      : wordTab
                         ? 'rr-word-strip'
                         : 'wr-commands rr-context'
                   }
@@ -520,7 +523,7 @@ export default function ReaderRibbon(props: Props) {
                   aria-label="作答工具"
                 />
               )}
-              {active !== '简答' && (
+              {!wordTab && (
                 <>
                   {display}
                   <div className="wr-commands rr-display" role="group" aria-label="缩放和显示设置">
@@ -545,7 +548,7 @@ export default function ReaderRibbon(props: Props) {
                   />
                 </div>
               )}
-              {active !== '简答' && (
+              {!wordTab && (
                 <div className="wr-commands rr-focus">
                   <button aria-label="专注阅读" title="收起工具栏" onClick={() => setFocus(true)}>
                     <Maximize />

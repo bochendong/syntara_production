@@ -7,7 +7,12 @@ const load = createJiti(import.meta.url);
 const { practiceDocument, isWordQuestion } = load(
   '../../apps/native/src/components/chat-rich/word-question.ts',
 );
-const { readBankWordTable } = load('../../apps/native/src/components/chat-rich/word-answer.ts');
+const { insertAnswerTable } = load(
+  '../../apps/native/src/components/chat-rich/word-table-answer.ts',
+);
+const { readBankWordTable, readTableCells } = load(
+  '../../apps/native/src/components/chat-rich/word-answer.ts',
+);
 const { writtenGrid, writtenGridCells, writtenGridText, writtenNotes } = load(
   '../../apps/native/src/components/problem-bank/written-grid.ts',
 );
@@ -286,6 +291,55 @@ test('real OMML values and multiple paragraphs survive a save, reopen and page r
   assert.equal(byName(body, 'tbl').length, 1);
   assert.match(body.textContent, /-2 \*\* 2/);
   assert.doesNotMatch(body.textContent, /tampered prompt/);
+});
+
+test('embedded Word grids keep rich answers, but never submit fixed text, formulas or images', async () => {
+  const grid = {
+    ...content,
+    assets: { images: [{ id: 'graph', role: 'question', src: 'mock' }] },
+    columns: [{ ...content.columns[0], cellKind: 'text' }, content.columns[1]],
+    rows: [
+      { id: 'a', cells: { expression: 'Let $x^2$ be `y`' } },
+      { id: 'b', cells: { expression: '![Plot](graph)' } },
+    ],
+  };
+  const { source } = await practiceDocument({ text: '' }, prompt);
+  const sheet = await wordDocument(source);
+  sheet.body.children[0].remove();
+  function image(id) {
+    const node = sheet.element('drawing');
+    const blip = sheet.doc.createElementNS(
+      'http://schemas.openxmlformats.org/drawingml/2006/main',
+      'a:blip',
+    );
+    blip.setAttributeNS(
+      'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+      'r:embed',
+      id,
+    );
+    node.append(blip);
+    return node;
+  }
+  const picture = async (asset, printed, width) => {
+    assert.equal(asset.alt, 'Plot');
+    assert.ok(width > 0 && width < 8640);
+    return image('promptRel');
+  };
+  const cells = { 'a:value': '    print(x)\n  ', 'b:value': '\\frac{1}{2}' };
+  await insertAnswerTable(sheet, { content: grid, cells }, 8640, false, picture);
+  const rows = byName(sheet.body, 'tr');
+  assert.equal(sheet.body.getElementsByTagNameNS('*', 'oMath').length, 2);
+  assert.equal(byName(rows[2], 'drawing').length, 1);
+  const first = byName(rows[1], 'tc').at(-1);
+  byName(first, 'p').at(-1).append(image('answerRel'));
+  for (const restore of [false, true]) {
+    if (restore) await insertAnswerTable(sheet, { content: grid, cells: {} }, 8640, true, picture);
+    const ids = [];
+    const saved = readTableCells(sheet.body, grid, ids);
+    assert.deepEqual(saved, { ...cells, 'a:value': '    print(x)\n  【图1】' });
+    assert.deepEqual(ids, ['answerRel']);
+    assert.equal(byName(sheet.body, 'tbl').length, 1);
+  }
 });
 
 test('malformed tables cannot silently shift answers or submit the question', async () => {

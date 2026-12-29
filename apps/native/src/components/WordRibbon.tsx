@@ -43,6 +43,7 @@ import WordRibbonHeader from './WordRibbonHeader';
 import type { AnswerProps } from './word-editor/types';
 import ExamPageTools from './word-editor/ExamPageTools';
 import { paperTabAt, practiceClickTab } from './word-editor/answer-hit';
+import { AnswerTableBlocks } from './word-editor/answer-selection';
 import { answerField, responseControlTab } from './problem-bank/response-controls';
 import { ExamSection, RibbonExtension, type ExtraRibbonTab } from './word-editor/ribbon-extension';
 import { useBlankEquation, type BlankCommands } from './word-editor/blank-equation';
@@ -146,6 +147,79 @@ import {
 import { useChoiceTools, type ChoiceEditor } from './WordChoice';
 import { WordQuestionFrames } from './WordQuestionFrames';
 const tabs = ['开始', '文件', '插入', '绘图', '布局', '视图'] as const;
+
+function GridNavigation({
+  instance,
+  guard,
+  canvas,
+}: {
+  instance: SuperDocInstance | null;
+  guard: AnswerTableBlocks;
+  canvas: RefObject<HTMLDivElement | null>;
+}) {
+  const [block, setBlock] = useState<string>();
+  useLayoutEffect(() => {
+    if (!instance) return;
+    const sync = () => {
+      const point = instance.ui.selection.getSnapshot().selectionTarget?.start;
+      setBlock(point?.kind === 'text' ? point.blockId : undefined);
+    };
+    sync();
+    return instance.ui.selection.observe(sync);
+  }, [instance]);
+  const { index, count } = guard.position(block);
+  const cell = block ? guard.coordinate(block) : undefined;
+  const row = cell?.rowIndex;
+  const column = cell?.columnIndex;
+  useLayoutEffect(() => {
+    const root = canvas.current;
+    if (!root || row === undefined || column === undefined) return;
+    // A tall cell may be painted in more than one page fragment.
+    const selector = '.ts-tchrome-cell[data-sd-cell-id$=".r' + row + '.c' + column + '"]';
+    function highlight() {
+      for (const el of root!.querySelectorAll(selector)) el.setAttribute('data-writing-cell', '');
+    }
+    highlight();
+    const stop = instance?.ui.viewport.observe(highlight);
+    return () => {
+      stop?.();
+      for (const el of root.querySelectorAll(selector)) el.removeAttribute('data-writing-cell');
+    };
+  }, [instance, canvas, row, column]);
+  function move(action: 'next' | 'previous') {
+    const target = guard.range(block, action);
+    if (!instance || !target || !canvas.current) return;
+    clearCellRange(instance, canvas.current);
+    if (instance.ui.selection.apply(target).ok)
+      instance.focus({ restoreSelection: true, preventScroll: true });
+  }
+  return (
+    <div className="wr-commands wr-grid-nav" role="group" aria-label="作答格导航">
+      <button
+        type="button"
+        aria-label="上一空"
+        title="上一空 (Shift+Tab)"
+        disabled={!instance || index <= 0}
+        onClick={() => move('previous')}
+      >
+        <ChevronLeft />
+      </button>
+      <span aria-live="polite">
+        {index < 0 ? '–' : index + 1} / {count}
+      </span>
+      <button
+        type="button"
+        aria-label="下一空"
+        title="下一空 (Tab)"
+        disabled={!instance || index + 1 >= count}
+        onClick={() => move('next')}
+      >
+        <ChevronRight />
+      </button>
+    </div>
+  );
+}
+
 export default function WordRibbon({
   notebook,
   choiceEditor,
@@ -213,6 +287,7 @@ export default function WordRibbon({
   // Reviewing affects every mounted subquestion, including those off screen.
   // Do not restore an old editing tab when a different part becomes active.
   const practice = !!extension;
+  const richGrid = !!(fixedGrid && handout);
   useLayoutEffect(() => {
     if (practice && (reviewing || section?.active === false)) {
       setNormalTab('试题');
@@ -298,6 +373,9 @@ export default function WordRibbon({
   useEffect(() => instance?.ui.toolbar.observe(setToolbar), [instance]);
   useEffect(() => viewInstance?.ui.zoom.observe(setZoom), [viewInstance]);
   const states = toolbar?.commands;
+  const codeFont = 'Menlo';
+  const codeActive = states?.['font-family']?.value === codeFont;
+  const previousFont = useRef(wordFont as string);
   function answerLocked() {
     if (!instance || !promptBlocks) return false;
     const selection = instance.ui.selection.getSnapshot();
@@ -900,7 +978,7 @@ export default function WordRibbon({
     );
   }
   function openInsert(kind: InsertKind | 'formula', source?: string) {
-    if (!instance || (fixedGrid && kind !== 'formula')) return;
+    if (!instance || (fixedGrid && kind !== 'formula' && !(richGrid && kind === 'image'))) return;
     const selection = instance.ui.selection.getSnapshot();
     const target = insertionPoint(selection.selectionTarget);
     if (
@@ -910,7 +988,7 @@ export default function WordRibbon({
         fixedGrid ? cellEndpoints(instance) : undefined,
       )
     )
-      return notice(fixedGrid ? '请在作答单元格内插入公式。' : '请在题目下方的答题区插入内容。');
+      return notice(fixedGrid ? '请在作答单元格内插入内容。' : '请在题目下方的答题区插入内容。');
     if (!target || selection.status !== 'ready') return notice('请先在正文中点击要插入的位置');
     if (kind === 'formula') {
       const root = canvas.current;
@@ -1099,7 +1177,7 @@ export default function WordRibbon({
     </button>
   );
   function insert(kind: InsertKind | 'formula', title: string, Icon: LucideIcon) {
-    if (fixedGrid && kind !== 'formula') return null;
+    if (fixedGrid && kind !== 'formula' && !(richGrid && kind === 'image')) return null;
     if (kind === 'table')
       return (
         <TableGrid
@@ -1353,6 +1431,7 @@ export default function WordRibbon({
           : visibleTabs
       }
       contextual={handout ? '开始' : undefined}
+      homeLabel={richGrid ? '表格填空' : undefined}
       active={activeTab}
       practice={!!extension}
       expanded={extension ? expanded || !!editingEquation : undefined}
@@ -2203,6 +2282,9 @@ export default function WordRibbon({
           {tab === '开始' && responseOnly && extension?.responseHome}
           {tab === '开始' && !responseOnly && (
             <>
+              {richGrid && promptBlocks?.current instanceof AnswerTableBlocks && (
+                <GridNavigation instance={instance} canvas={canvas} guard={promptBlocks.current} />
+              )}
               <div className="wr-stack wr-history">
                 <div className="wr-row">
                   {command('undo', '撤销', Undo2)}
@@ -2273,6 +2355,24 @@ export default function WordRibbon({
                 />
               )}
               <div className="wr-commands wr-shortcuts">
+                {richGrid && (
+                  <button
+                    type="button"
+                    title="切换等宽代码字体"
+                    aria-label="代码"
+                    aria-pressed={codeActive}
+                    disabled={!instance || answerLocked()}
+                    onClick={() => {
+                      const family = states?.['font-family']?.value;
+                      if (!codeActive && typeof family === 'string' && family)
+                        previousFont.current = family;
+                      void run('font-family', codeActive ? previousFont.current : codeFont);
+                    }}
+                  >
+                    <CodeXml />
+                    代码
+                  </button>
+                )}
                 {insert('formula', '公式', Pi)}
                 {insert('image', '图片', ImagePlus)}
                 {insert('table', '表格', Table2)}
@@ -2350,7 +2450,9 @@ export default function WordRibbon({
           selectedText={dialog.label}
           close={() => {
             setDialog(null);
-            requestAnimationFrame(() => instance.focus());
+            requestAnimationFrame(() =>
+              instance.focus({ preventScroll: true, restoreSelection: true }),
+            );
           }}
           insert={async (item) => {
             const tableId =

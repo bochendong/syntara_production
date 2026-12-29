@@ -65,6 +65,52 @@ function fieldValue(value: string) {
   );
 }
 
+// Word repaints table fragments when the reader zooms or repaginates.
+// Decorate only graded cells, without replacing the saved runs or pictures.
+function RecordedGrid({ fields, data, locale }: Props & { fields: WordFields }) {
+  const table = fields.table;
+  const decorate = useCallback(
+    (root: HTMLDivElement | null) => {
+      if (!root) return;
+      const offset = answerColumnOffset(table);
+      const paint = () => {
+        for (const el of root.querySelectorAll<HTMLElement>('.ts-tchrome-cell[data-sd-cell-id]')) {
+          const match = /\.r(\d+)\.c(\d+)$/.exec(el.dataset.sdCellId ?? '');
+          if (!match) continue;
+          const i = Number(match[1]) - 1,
+            j = Number(match[2]) - offset;
+          if (!editableAnswerCell(table, i, j)) continue;
+          const correct = data.marks[tableCellKey(table.rows[i].id, table.columns[j].id)];
+          if (typeof correct === 'boolean') el.dataset.mark = String(correct);
+          else delete el.dataset.mark;
+        }
+      };
+      paint();
+      const observer = new MutationObserver(paint);
+      observer.observe(root, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-sd-cell-id'],
+      });
+      return () => observer.disconnect();
+    },
+    [data.marks, table],
+  );
+  const docx = data.answer.wordDocx;
+  return (
+    <div ref={decorate}>
+      <Suspense fallback={locale === 'zh-CN' ? '正在打开表格…' : 'Opening table…'}>
+        <WrittenPreview
+          key={docx}
+          answer={{ kind: 'table', cells: data.answer.cells ?? {}, wordDocx: docx }}
+          preview
+        />
+      </Suspense>
+    </div>
+  );
+}
+
 function GridAttempt({ fields, data, locale }: Props & { fields: WordFields }) {
   const { cells, continued, inline } = useWordReviewGrid();
   const content = fields.table;
@@ -372,8 +418,11 @@ function WordAttempt(props: Props) {
       data-multiple={problem.publicContent.selectionMode === 'multiple' || undefined}
       aria-label={locale === 'zh-CN' ? '历史作答' : 'Submitted answer'}
     >
-      {problem.publicContent.handoutConverted &&
-      (data.answer.text || data.answer.handwriting || data.answer.images?.length) ? (
+      {fields?.kind === 'table' && data.answer.wordDocx ? (
+        <RecordedGrid {...props} fields={fields} />
+      ) : data.answer.wordDocx ||
+        (problem.publicContent.handoutConverted &&
+          (data.answer.text || data.answer.handwriting || data.answer.images?.length)) ? (
         <WrittenAttempt {...props} />
       ) : fields?.kind === 'table' ? (
         <GridAttempt {...props} fields={fields} />

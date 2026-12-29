@@ -2,23 +2,32 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'reac
 import type { LocalProblemAnswer } from '../../data/local-problem-grading';
 import type { ReaderTarget } from '../ReaderRibbon';
 import { wordAnswerMedia } from '../problem-bank/WordAttempt';
-import { useExamWord } from '../problem-bank/use-exam-word';
+import { tableDraftKey, useExamWord } from '../problem-bank/use-exam-word';
+import type { WordAnswerTable } from '../chat-rich/word-table-answer';
+import { writtenNotes } from '../problem-bank/written-grid';
 import { observeWrittenFlow } from './written-flow';
 import './written-answer.css';
 
-type Written = Extract<LocalProblemAnswer, { kind: 'text' }>;
+export type Written = Extract<LocalProblemAnswer, { kind: 'text' | 'table' }>;
 export type WrittenHandle = { flush: () => Promise<Written | undefined> };
 
-async function openWord(answer: Written) {
+async function openWord(answer: Written, grid?: WordAnswerTable) {
   const { DocumentEditor } = await import('../WordEditor');
   const type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   let bytes: Uint8Array<ArrayBuffer>;
-  if (answer.wordDocx) {
+  if (answer.wordDocx && !grid) {
     bytes = Uint8Array.from(atob(answer.wordDocx), (c) => c.charCodeAt(0));
   } else {
     // The printed question and its page margins already belong to the reader.
-    const { paragraphDocument } = await import('../../ai/workspace-word');
-    const { doc, body, zip, element } = await paragraphDocument(answer.text);
+    const { paragraphDocument, wordDocument } = await import('../../ai/workspace-word');
+    const source =
+      answer.wordDocx && new Blob([Uint8Array.from(atob(answer.wordDocx), (c) => c.charCodeAt(0))]);
+    const sheet = source
+      ? await wordDocument(source)
+      : await paragraphDocument(
+          grid ? (grid.cells[writtenNotes] ?? '') : answer.kind === 'text' ? answer.text : '',
+        );
+    const { doc, body, zip, element } = sheet;
     const section = element('sectPr');
     section.append(
       element('pgSz', { w: '8760', h: '11040' }),
@@ -32,7 +41,11 @@ async function openWord(answer: Written) {
         gutter: '0',
       }),
     );
-    body.append(section);
+    if (!source) body.append(section);
+    if (grid) {
+      const { insertAnswerTable } = await import('../chat-rich/word-table-answer');
+      await insertAnswerTable(sheet, grid, 8640, !!source);
+    }
     zip.file('word/document.xml', new XMLSerializer().serializeToString(doc));
     bytes = new Uint8Array(await zip.generateAsync({ type: 'arraybuffer' }));
   }
@@ -41,17 +54,19 @@ async function openWord(answer: Written) {
 
 // The handout store is local JSON. Preserve the actual Word file, including
 // image relationships and editable OMML, alongside searchable answer text.
-export async function wordAnswerSnapshot(word: Blob) {
+export async function wordAnswerSnapshot(word: Blob, table?: WordAnswerTable['content']) {
   const { wordDocument } = await import('../../ai/workspace-word');
-  const { wordAnswerBody } = await import('../chat-rich/word-answer');
+  const { wordAnswerBody, readTableCells } = await import('../chat-rich/word-answer');
   const { body, zip } = await wordDocument(word);
-  const { text } = wordAnswerBody(body, 'handout');
+  const cells = table && readTableCells(body, table, []);
+  const text = table && cells ? tableDraftKey(table, cells) : wordAnswerBody(body, 'handout').text;
   const wordDocx = await zip.generateAsync({ type: 'base64', compression: 'DEFLATE' });
-  return { text, wordDocx };
+  return { text, wordDocx, cells };
 }
 
 export default function WrittenAnswer({
   answer,
+  grid,
   tools,
   write,
   onPending,
@@ -60,6 +75,7 @@ export default function WrittenAnswer({
   ref,
 }: {
   answer: Written;
+  grid?: WordAnswerTable;
   tools?: ReaderTarget;
   write?: (answer: Written) => void;
   onPending?: (value: boolean) => void;
@@ -68,6 +84,7 @@ export default function WrittenAnswer({
   ref?: Ref<WrittenHandle>;
 }) {
   const [initial] = useState(answer);
+  const [initialGrid] = useState(grid);
   const [opened, setOpened] = useState<Awaited<ReturnType<typeof openWord>>>();
   const [failed, setFailed] = useState(false);
   const latest = useRef(initial);
@@ -75,18 +92,21 @@ export default function WrittenAnswer({
   const finish = tools?.finishWord ?? inactive;
   const { root, dirty, changed, error, flush } = useExamWord(
     'handout',
-    (text, _, wordDocx) => {
-      const next: Written = {
-        kind: 'text',
-        text,
-        wordDocx,
-        images: initial.images,
-        handwriting: initial.handwriting,
-      };
+    (text, cells, wordDocx) => {
+      const next: Written =
+        initial.kind === 'table'
+          ? { kind: 'table', cells: cells ?? {}, wordDocx }
+          : {
+              kind: 'text',
+              text,
+              wordDocx,
+              images: initial.images,
+              handwriting: initial.handwriting,
+            };
       latest.current = next;
       write?.(next);
     },
-    undefined,
+    initialGrid?.content,
     undefined,
     wordAnswerSnapshot,
   );
@@ -111,7 +131,7 @@ export default function WrittenAnswer({
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         observer.disconnect();
-        void openWord(initial).then(
+        void openWord(initial, initialGrid).then(
           (value) => {
             if (live) setOpened(value);
           },
@@ -127,15 +147,17 @@ export default function WrittenAnswer({
       live = false;
       observer.disconnect();
     };
-  }, [initial, root]);
+  }, [initial, initialGrid, root]);
 
   return (
     <>
       {!preview &&
+        initial.kind === 'text' &&
         !initial.wordDocx &&
         wordAnswerMedia({ images: initial.images, handwriting: initial.handwriting }, 'zh-CN')}
       <div
         className="hl-word"
+        data-grid={!!initialGrid || undefined}
         data-preview={preview || undefined}
         ref={root}
         aria-label={preview ? '作答记录正文' : '解答输入框'}
@@ -147,6 +169,7 @@ export default function WrittenAnswer({
             active={!!tools}
             answer={{
               promptParagraphs: 0,
+              table: initialGrid?.content,
               tools: tools?.wordTabs ?? null,
               handout: { strip: tools?.host, finish, preview },
               changed: session?.changed ?? changed,
@@ -154,8 +177,16 @@ export default function WrittenAnswer({
               draw: () => {},
             }}
           />
+        ) : initialGrid ? (
+          <div role="status" className="hl-grid-loading">
+            正在打开表格…
+          </div>
         ) : (
-          <textarea readOnly aria-label="解答输入框" value={initial.text} />
+          <textarea
+            readOnly
+            aria-label="解答输入框"
+            value={initial.kind === 'text' ? initial.text : ''}
+          />
         )}
       </div>
       {(error || failed) && <p role="alert">{error || '无法打开 Word 作答，请重新打开讲义。'}</p>}

@@ -6,6 +6,8 @@ import { isTableEquation, tableEquationValue } from '../problem-bank/table-equat
 import { formatEquationRuns, toLatex } from '../word-equation-edit';
 import { equation } from '../word-insert';
 import { appendWordCode } from './word-prompt-code';
+import { wordPromptInline } from './word-prompt-blocks';
+import { promptPictures } from './word-prompt-image';
 import { examplePaper } from '../word-code-example';
 import {
   answerColumnOffset,
@@ -56,12 +58,14 @@ export function answerTableCells(body: Element, content: NotebookProblemPublicTa
   return result;
 }
 
-export function insertAnswerTable(
-  { body, doc, element: w }: Awaited<ReturnType<typeof wordDocument>>,
+export async function insertAnswerTable(
+  sheet: Awaited<ReturnType<typeof wordDocument>>,
   { content, cells }: WordAnswerTable,
   width: number,
   restoring: boolean,
+  picture = promptPictures(sheet),
 ) {
+  const { body, doc, element: w } = sheet;
   const saved = restoring ? answerTableCells(body, content) : undefined;
   const written = isWrittenGrid(content);
   for (const child of Array.from(body.children)) {
@@ -182,13 +186,10 @@ export function insertAnswerTable(
         );
         continue;
       }
-      const inlineCode =
-        written && !key && /^\x60([^\x60]+)\x60(\s*(?:\(.*\)|（.*）))?$/.exec(value);
-      const code = inlineCode || (row && column && column.cellKind !== 'text');
+      const code = row && column && column.cellKind !== 'text';
       const font = code ? 'Courier New' : 'Times New Roman';
       const sizePt = code || width < 6000 ? 11 : 12;
-      const display = inlineCode ? inlineCode[1] + (inlineCode[2] ?? '') : value;
-      for (const line of display.split(/\r?\n/)) {
+      for (const line of value.split(/\r?\n/)) {
         const p = w('p');
         target.append(p);
         const pr = w('pPr');
@@ -201,29 +202,62 @@ export function insertAnswerTable(
         pr.append(style);
         p.append(pr);
         if (!line) continue;
-        const heading = written && !key && /^\$([^$]+)\$$/.exec(line);
-        const xml = heading
-          ? equation(heading[1], 'prompt')?.omml
-          : key && isTableEquation(line) && equation(line)?.omml;
-        if (xml) {
+        const appendMath = (source: string, given: boolean) => {
+          const xml = (given ? equation(source, 'prompt') : equation(source))?.omml;
+          if (!xml) return false;
           const math = new DOMParser().parseFromString(xml, 'application/xml').documentElement;
-          // Python XOR and literal output can resemble a formula. A text-only
-          // draft must not change value when it is opened and saved unchanged.
+          // A literal program or output may resemble a formula. Never
+          // reinterpret a student's plain-text draft if its value would change.
           if (
-            math.localName === 'oMath' &&
-            (heading || tableEquationValue(toLatex(math)) === line)
-          ) {
-            formatEquationRuns(math, { size: sizePt });
-            p.append(doc.importNode(math, true));
-            continue;
-          }
+            math.localName !== 'oMath' ||
+            (!given && tableEquationValue(toLatex(math)) !== source)
+          )
+            return false;
+          formatEquationRuns(math, { size: sizePt });
+          p.append(doc.importNode(math, true));
+          return true;
+        };
+        const appendText = (text: string, mono = false) => {
+          const run = w('r');
+          const t = w('t');
+          t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+          t.textContent = text;
+          const formatting = style.cloneNode(true) as Element;
+          if (mono)
+            formatting.replaceChild(
+              w('rFonts', { ascii: 'Menlo', hAnsi: 'Menlo', eastAsia: wordFont }),
+              children(formatting, 'rFonts')[0],
+            );
+          run.append(formatting, t);
+          p.append(run);
+        };
+        if (key) {
+          if (!isTableEquation(line) || !appendMath(line, false)) appendText(line);
+          continue;
         }
-        const run = w('r');
-        const t = w('t');
-        t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
-        t.textContent = line;
-        run.append(style.cloneNode(true), t);
-        p.append(run);
+        // Resolve only question-owned images. Never fetch URLs from a cell.
+        const figure = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(line);
+        const asset =
+          figure &&
+          content.assets?.images?.find((img) => img.id === figure[2] && img.role !== 'explanation');
+        if (asset) {
+          p.append(
+            await picture(
+              { ...asset, alt: figure[1] || asset.alt },
+              false,
+              Math.max(1, size - 2 * Number(inset) - 30),
+            ),
+          );
+          continue;
+        }
+        if (row && code && !written) {
+          appendText(line);
+          continue;
+        }
+        for (const run of wordPromptInline(line)) {
+          if (run.type === 'math' && appendMath(run.value, true)) continue;
+          appendText(run.value, run.type === 'code');
+        }
       }
     }
   }

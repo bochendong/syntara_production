@@ -106,7 +106,6 @@
 }
 .native-table-answer textarea[data-kind='output'] {
   min-height: 90px;
-  padding-bottom: 28px;
 }
 .native-table-answer textarea::placeholder {
   color: #a0aec0;
@@ -120,32 +119,6 @@
 }
 .native-table-answer textarea:disabled {
   opacity: 0.65;
-}
-.native-table-quick-answers {
-  position: absolute;
-  right: 8px;
-  bottom: 6px;
-  display: flex;
-  gap: 6px;
-  opacity: 0;
-  transition: opacity 150ms;
-}
-.native-table-input-wrap:focus-within .native-table-quick-answers,
-.native-table-input-wrap:hover .native-table-quick-answers {
-  opacity: 1;
-}
-.native-table-quick-answers button {
-  padding: 2px 6px;
-  border: 0;
-  border-radius: 5px;
-  background: #edf2f8;
-  color: #7b8ba2;
-  font-size: 10px;
-  cursor: pointer;
-}
-.native-table-quick-answers button:hover {
-  background: #e2ecfc;
-  color: #3977c4;
 }
 .native-table-icon-button {
   display: inline-flex;
@@ -275,14 +248,8 @@
 .word-response .native-table-answer-cell .native-table-caption {
   flex: 1;
 }
-@media (hover: none) {
-  .native-table-quick-answers {
-    opacity: 1;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .native-table-answer textarea,
-  .native-table-quick-answers {
+  .native-table-answer textarea {
     transition: none;
   }
 }

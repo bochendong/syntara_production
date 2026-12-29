@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import type { SuperDocInstance } from '@superdoc/react';
 import { cellGroup } from './word-table';
+import { AnswerTableBlocks } from './word-editor/answer-selection';
 import { picture } from './WordInsertDialog';
 import { ensure, type WordDoc } from './word-page-tools';
 import {
@@ -197,11 +198,18 @@ export function useWordPicture(
     }
     const item = await readPicture(doc, el).catch(() => null);
     if (ticket !== generation.current || !item || !root.contains(item.element)) return;
+    const guard = protectedBlocks?.current;
     if (
-      protectedBlocks?.current.has(item.blockId) ||
-      protectedBlocks?.current.has(el.closest<HTMLElement>('.ts-table')?.dataset.blockId ?? '')
+      guard?.has(item.blockId) ||
+      (!(guard instanceof AnswerTableBlocks) &&
+        guard?.has(el.closest<HTMLElement>('.ts-table')?.dataset.blockId ?? ''))
     )
       return;
+    if (!refresh && guard instanceof AnswerTableBlocks) {
+      const point = pointOf(item);
+      instance?.ui.selection.apply({ kind: 'selection', start: point, end: point });
+      instance?.focus({ preventScroll: true, restoreSelection: true });
+    }
     live.current = item;
     setSelected(item);
     setSide(null);
@@ -818,6 +826,7 @@ export function PictureTools({
   const picker = useRef<HTMLInputElement>(null),
     pop = useRef<HTMLDivElement>(null);
   const { props, id: imageId } = item;
+  const fixedCell = !!item.element.closest('.word-canvas[data-answer-grid]');
   const { width, height } = pictureSize(props);
   const lock = props.lockAspectRatio !== false;
   const { popup, show, run } = c;
@@ -952,17 +961,19 @@ export function PictureTools({
             另存为图片
           </button>
           <i />
-          <button
-            type="button"
-            onClick={(e) => menu(e.currentTarget, 'wrap')}
-            aria-expanded={popup?.type === 'wrap'}
-          >
-            <WrapText />
-            <span>
-              自动换行
-              <ChevronDown />
-            </span>
-          </button>
+          {!fixedCell && (
+            <button
+              type="button"
+              onClick={(e) => menu(e.currentTarget, 'wrap')}
+              aria-expanded={popup?.type === 'wrap'}
+            >
+              <WrapText />
+              <span>
+                自动换行
+                <ChevronDown />
+              </span>
+            </button>
+          )}
           <button
             type="button"
             onClick={(e) => menu(e.currentTarget, 'rotate')}
@@ -1026,11 +1037,13 @@ export function PictureTools({
                   更改图片…
                 </button>
                 <hr />
-                <button onClick={() => show({ ...popup, type: 'wrap' })}>
-                  <WrapText />
-                  自动换行
-                  <ChevronDown />
-                </button>
+                {!fixedCell && (
+                  <button onClick={() => show({ ...popup, type: 'wrap' })}>
+                    <WrapText />
+                    自动换行
+                    <ChevronDown />
+                  </button>
+                )}
                 <button onClick={crop}>
                   <Crop />
                   裁剪

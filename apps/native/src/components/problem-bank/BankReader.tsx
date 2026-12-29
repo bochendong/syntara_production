@@ -8,7 +8,8 @@ import type { NotePage, Pen } from '../../data/paper-ink';
 import { PaperInk, usePaperInk } from '../PaperInk';
 import ReaderRibbon, { type BankNavigation, type ReaderTarget } from '../ReaderRibbon';
 import { ReadingPaper } from '../handout/ReadingPaper';
-import WrittenAnswer from '../handout/WrittenAnswer';
+import WrittenAnswer, { type Written } from '../handout/WrittenAnswer';
+import type { WordAnswerTable } from '../chat-rich/word-table-answer';
 import { AnswerHeading } from '../handout/AnswerHeading';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import type { WordQuestion } from '../chat-rich/word-question';
@@ -27,7 +28,8 @@ export type BankPage = {
   revision?: number;
   prompt: WordQuestion;
   kind: string;
-  written?: Extract<LocalProblemAnswer, { kind: 'text' }>;
+  written?: Written;
+  grid?: WordAnswerTable;
   changed: Session['changed'];
   memory?: ReturnType<typeof readProblemMemoryDiagram>;
   blanks?: Blanks;
@@ -161,13 +163,15 @@ function Response({
     ? undefined
     : diagram
       ? '内存图'
-      : written
-        ? '简答'
-        : program && reader.codeTools
-          ? '代码'
-          : kind === 'blanks' || kind === 'table'
-            ? '填空'
-            : undefined;
+      : item.grid
+        ? '表格填空'
+        : written
+          ? '简答'
+          : program && reader.codeTools
+            ? '代码'
+            : kind === 'blanks' || kind === 'table'
+              ? '填空'
+              : undefined;
   const selected = reader.active === part;
   useEffect(() => {
     if (show) tools?.onReview();
@@ -195,7 +199,9 @@ function Response({
           data-empty={(!show && !item.canSubmit) || undefined}
           data-memory={!!diagram || undefined}
           data-review={show || undefined}
-          data-panel={diagram ? 'memory' : written ? 'written' : program ? 'program' : 'control'}
+          data-panel={
+            diagram ? 'memory' : written && !item.grid ? 'written' : program ? 'program' : 'control'
+          }
         >
           <div className="hl-box">
             <AnswerHeading
@@ -226,7 +232,8 @@ function Response({
                   {written ? (
                     <WrittenAnswer
                       answer={written}
-                      tools={tools}
+                      grid={item.grid}
+                      tools={tools?.tab === tab ? tools : undefined}
                       session={{ changed: item.changed, flush: reader.session.flush }}
                     />
                   ) : diagram && memory && blanks ? (

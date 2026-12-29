@@ -75,14 +75,6 @@
 .wl-bank .hl-response .word-response-body .native-table-scroll {
   max-height: none;
 }
-.wl-bank .bank-grid-notes {
-  width: 100%;
-  font: inherit;
-  min-height: 4em;
-  border: 1px solid #d4dbe5;
-  padding: 8px;
-  margin-top: 8px;
-}
 .rr-sheet :is(.pr-sheet-grid, .pp-sheet-grid) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
@@ -135,7 +127,7 @@
 .wl-bank .hl-entry .native-table-answer textarea {
   border: 1px solid transparent;
   border-radius: 1px;
-  background: #f4f7fc;
+  background: transparent;
   font:
     15px/1.45 Consolas,
     monospace;

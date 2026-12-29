@@ -89,11 +89,14 @@ export function handoutPartDraft(
 ): LocalProblemAnswer {
   const part = answer?.kind === 'parts' ? answer.parts[label] : undefined;
   if (type === 'fill_blank') return { kind: 'blanks', blanks: part?.blanks ?? {} };
+  if (type === 'table')
+    return { kind: 'table', cells: part?.cells ?? {}, wordDocx: part?.wordDocx };
   return { ...part, kind: 'text', text: part?.text ?? '' };
 }
 
 export function partValue(answer: LocalProblemAnswer): LocalPartAnswer {
-  if (answer.kind !== 'text' && answer.kind !== 'blanks') throw Error('作答类型不匹配。');
+  if (answer.kind !== 'text' && answer.kind !== 'blanks' && answer.kind !== 'table')
+    throw Error('作答类型不匹配。');
   const { kind: _kind, ...draft } = answer;
   return draft;
 }

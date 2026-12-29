@@ -185,7 +185,8 @@ export function useWordPaste({
     const range = cellEndpoints(instance);
     const selection = instance.ui.selection.getSnapshot();
     const target = selection.selectionTarget;
-    const guard = answer && !props.answer.handout ? promptBlocks.current : undefined;
+    const guard =
+      answer && (!props.answer.handout || props.answer.table) ? promptBlocks.current : undefined;
     // React capture runs before the canvas listeners, including plain text,
     // native fragments and rectangular clipboard selections.
     if (answer && (selection.status !== 'ready' || selectionLocked(target, guard, range))) {
@@ -194,10 +195,11 @@ export function useWordPaste({
       return setNotice('题面只读，请在下方作答。');
     }
     const fixedGrid = answer && !!props.answer.table;
-    if (fixedGrid && (attachment || mode === 'picture')) {
+    const richGrid = fixedGrid && props.answer.handout;
+    if (fixedGrid && (attachment || (!richGrid && mode === 'picture'))) {
       event.preventDefault();
       event.stopPropagation();
-      return setNotice('作答格仅支持粘贴文字和公式。');
+      return setNotice('不能将整份文档粘贴进作答格。');
     }
     const blankTarget =
       mode === 'source' &&
@@ -386,10 +388,14 @@ export function useWordPaste({
         fragment.blocks.some(
           (block) =>
             block.kind !== 'paragraph' ||
-            block.inlines?.some((item) => !['text', 'lineBreak', 'math'].includes(item.kind)),
+            block.inlines?.some(
+              (item) =>
+                !(richGrid && item.kind === 'image') &&
+                !['text', 'lineBreak', 'math'].includes(item.kind),
+            ),
         )
       )
-        return setNotice('作答格仅支持粘贴文字和公式。');
+        return setNotice('不能在作答格中嵌套表格或更改题面结构。');
       if (fragment.blocks.length > 30) {
         setLayingOutPaste(true);
         // Allow the browser to paint the status before synchronous table layout.

@@ -173,6 +173,21 @@ test('a Word table restricts editing to known paragraphs in a single answer cell
   );
 });
 
+test('image-only answers keep their paragraph target and Tab order', () => {
+  const grid = new AnswerTableBlocks();
+  grid.update(
+    gridBlocks.map((b) =>
+      b.nodeId === 'b' ? { ...b, type: 'image', nodeId: 'img:b:0', text: '' } : b,
+    ),
+    table,
+  );
+  assert.deepEqual(grid.position('b'), { index: 1, count: 4 });
+  assert.deepEqual(grid.range('a', 'next'), select(point('b')));
+  assert.deepEqual(grid.range('b', 'next'), select(point('c')));
+  assert.deepEqual(grid.range('c', 'previous'), select(point('b')));
+  assert.equal(grid.has('given'), true);
+});
+
 test('Word table focus and Tab stay in answer cells and select-all is local to one cell', () => {
   const grid = new AnswerTableBlocks();
   grid.update(gridBlocks, table);
@@ -183,6 +198,9 @@ test('Word table focus and Tab stay in answer cells and select-all is local to o
   );
   assert.equal(grid.range('given', 'all'), undefined);
   assert.equal(grid.firstBlock('continuation'), 'a');
+  assert.deepEqual(grid.position('given'), { index: -1, count: 4 });
+  assert.deepEqual(grid.position('continuation'), { index: 0, count: 4 });
+  assert.deepEqual(grid.position('d'), { index: 3, count: 4 });
   for (const [from, to] of [
     ['continuation', 'b'],
     ['b', 'c'],
