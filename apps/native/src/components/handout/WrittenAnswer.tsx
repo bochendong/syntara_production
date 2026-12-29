@@ -6,6 +6,7 @@ import { tableDraftKey, useExamWord } from '../problem-bank/use-exam-word';
 import type { WordAnswerTable } from '../chat-rich/word-table-answer';
 import { writtenNotes } from '../problem-bank/written-grid';
 import { observeWrittenFlow } from './written-flow';
+import { observeAnswerCode, answerCodeStyles } from './answer-code';
 import './written-answer.css';
 
 export type Written = Extract<LocalProblemAnswer, { kind: 'text' | 'table' }>;
@@ -114,6 +115,10 @@ export default function WrittenAnswer({
   useEffect(() => {
     if (opened && root.current) return observeWrittenFlow(root.current);
   }, [opened, root]);
+  const showCode = !!initialGrid || !!preview;
+  useEffect(() => {
+    if (showCode && opened && root.current) return observeAnswerCode(root.current);
+  }, [showCode, opened, root]);
   useImperativeHandle(
     ref,
     () => ({
@@ -151,6 +156,11 @@ export default function WrittenAnswer({
 
   return (
     <>
+      {showCode && (
+        <style href="word-answer-code" precedence="default">
+          {answerCodeStyles}
+        </style>
+      )}
       {!preview &&
         initial.kind === 'text' &&
         !initial.wordDocx &&

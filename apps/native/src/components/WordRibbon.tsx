@@ -36,6 +36,7 @@ import {
 } from './word-script';
 import { wordShortcut, wordKeyLabel, wordDocumentTarget } from './word-shortcuts';
 import { wordFont } from '../data/word-defaults';
+import { examplePaper } from './word-code-example';
 import { applyWordStyle, paragraphStyles } from './word-styles';
 import { Tooltip } from 'radix-ui';
 import WordRibbonStrip from './WordRibbonStrip';
@@ -373,7 +374,7 @@ export default function WordRibbon({
   useEffect(() => instance?.ui.toolbar.observe(setToolbar), [instance]);
   useEffect(() => viewInstance?.ui.zoom.observe(setZoom), [viewInstance]);
   const states = toolbar?.commands;
-  const codeFont = 'Menlo';
+  const codeFont = examplePaper.font;
   const codeActive = states?.['font-family']?.value === codeFont;
   const previousFont = useRef(wordFont as string);
   function answerLocked() {
@@ -2358,7 +2359,7 @@ export default function WordRibbon({
                 {richGrid && (
                   <button
                     type="button"
-                    title="切换等宽代码字体"
+                    title="切换代码格式和语法高亮"
                     aria-label="代码"
                     aria-pressed={codeActive}
                     disabled={!instance || answerLocked()}

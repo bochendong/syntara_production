@@ -1,10 +1,9 @@
 import { isRacketLanguage, racketLineTokens } from '../../../../lib/problem-bank/racket-editor';
 import { pythonLineTokens, type PythonTokenKind } from './problem-bank/python-tokens';
 
-// Word's read-only question examples are shared by the lesson reader and DOCX
-// exam sheets. Keep their runs independent of React and the execution notebook.
+// Question examples and editable code use the same font, lexer and palette.
 export const examplePaper = { font: 'Menlo', fill: 'F5F6F8', border: 'E1E5EB' };
-const pythonColors: Record<PythonTokenKind, string> = {
+export const pythonColors: Record<PythonTokenKind, string> = {
   text: '111111',
   operator: '111111',
   function: '111111',

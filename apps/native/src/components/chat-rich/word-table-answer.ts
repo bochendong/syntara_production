@@ -5,10 +5,10 @@ import { wordFont } from '../../data/word-defaults';
 import { isTableEquation, tableEquationValue } from '../problem-bank/table-equation';
 import { formatEquationRuns, toLatex } from '../word-equation-edit';
 import { equation } from '../word-insert';
-import { appendWordCode } from './word-prompt-code';
+import { appendWordCode, appendWordCodeRuns } from './word-prompt-code';
 import { wordPromptInline } from './word-prompt-blocks';
 import { promptPictures } from './word-prompt-image';
-import { examplePaper } from '../word-code-example';
+import { examplePaper, wordExampleLines } from '../word-code-example';
 import {
   answerColumnOffset,
   editableAnswerCell,
@@ -138,12 +138,14 @@ export async function insertAnswerTable(
       const key = editableAnswerCell(content, i - 1, j - offset)
         ? tableCellKey(row.id, column.id)
         : undefined;
-      const example = row && column?.role === 'given' && column.cellKind === 'code';
+      const syntax = column?.cellKind === 'code' || column?.cellKind === 'python_value';
+      const example = row && column?.role === 'given' && syntax;
       const tc = w('tc');
       const cellProps = w('tcPr');
       cellProps.append(w('tcW', { type: 'dxa', w: String(size) }));
       if (!i) cellProps.append(w('shd', { val: 'clear', fill: 'EFF1F4' }));
-      if (example) cellProps.append(w('shd', { val: 'clear', fill: examplePaper.fill }));
+      if (example && column.cellKind === 'code')
+        cellProps.append(w('shd', { val: 'clear', fill: examplePaper.fill }));
       const margins = w('tcMar');
       const inset = String(Math.min(135, Math.floor(size / 6)));
       margins.append(w('left', { w: inset, type: 'dxa' }), w('right', { w: inset, type: 'dxa' }));
@@ -186,8 +188,8 @@ export async function insertAnswerTable(
         );
         continue;
       }
-      const code = row && column && column.cellKind !== 'text';
-      const font = code ? 'Courier New' : 'Times New Roman';
+      const code = row && column && column.cellKind !== 'text' && (!written || !!key);
+      const font = code ? (syntax ? examplePaper.font : 'Courier New') : 'Times New Roman';
       const sizePt = code || width < 6000 ? 11 : 12;
       for (const line of value.split(/\r?\n/)) {
         const p = w('p');
@@ -217,18 +219,12 @@ export async function insertAnswerTable(
           p.append(doc.importNode(math, true));
           return true;
         };
-        const appendText = (text: string, mono = false) => {
+        const appendText = (text: string) => {
           const run = w('r');
           const t = w('t');
           t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
           t.textContent = text;
-          const formatting = style.cloneNode(true) as Element;
-          if (mono)
-            formatting.replaceChild(
-              w('rFonts', { ascii: 'Menlo', hAnsi: 'Menlo', eastAsia: wordFont }),
-              children(formatting, 'rFonts')[0],
-            );
-          run.append(formatting, t);
+          run.append(style.cloneNode(true), t);
           p.append(run);
         };
         if (key) {
@@ -256,7 +252,9 @@ export async function insertAnswerTable(
         }
         for (const run of wordPromptInline(line)) {
           if (run.type === 'math' && appendMath(run.value, true)) continue;
-          appendText(run.value, run.type === 'code');
+          if (run.type === 'code' || (row && syntax && !line.includes('`'))) {
+            appendWordCodeRuns(w, p, wordExampleLines([run.value])[0], sizePt * 2);
+          } else appendText(run.value);
         }
       }
     }

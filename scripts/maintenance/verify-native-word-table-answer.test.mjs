@@ -18,6 +18,44 @@ const { writtenGrid, writtenGridCells, writtenGridText, writtenNotes } = load(
 );
 const { wordDocument } = load('../../apps/native/src/ai/workspace-word.ts');
 const { equation } = load('../../apps/native/src/components/word-insert.ts');
+const { paintCodeLines } = load('../../apps/native/src/components/handout/answer-code.ts');
+const { examplePaper, pythonColors } = load(
+  '../../apps/native/src/components/word-code-example.ts',
+);
+
+test('live Word code colors survive split runs, wrapped comments and multiline strings', () => {
+  const doc = new DOMParser().parseFromString('<p/>', 'application/xml');
+  const chunks = [
+    ['ret', 'urn pr', 'int("Hi 🐍", 4', '2) # 中', '文'],
+    ['s = """abc'],
+    ['def"""'],
+    ['plain = ', '1'],
+  ];
+  const lines = chunks.map((line) => line.map((text) => doc.createTextNode(text)));
+  const painted = [];
+  paintCodeLines(lines, (node, start, end, color) => {
+    assert.ok(start >= 0 && start < end && end <= node.length);
+    painted.push([node.data.slice(start, end), color]);
+  });
+  assert.deepEqual(painted, [
+    ['ret', pythonColors.keyword],
+    ['urn', pythonColors.keyword],
+    ['pr', pythonColors.builtin],
+    ['int', pythonColors.builtin],
+    ['"Hi 🐍"', pythonColors.string],
+    ['4', pythonColors.number],
+    ['2', pythonColors.number],
+    ['# 中', pythonColors.comment],
+    ['文', pythonColors.comment],
+    ['"""abc', pythonColors.string],
+    ['def"""', pythonColors.string],
+    ['1', pythonColors.number],
+  ]);
+  assert.deepEqual(
+    lines.map((line) => line.map((node) => node.data)),
+    chunks,
+  );
+});
 
 test('a bilingual matrix restores its draft only for the protected row and column labels', () => {
   const en = 'Complete the table.\n| A | Yes | No |\n|---|---|---|\n| B | Fill in | Fill in |';
@@ -174,6 +212,7 @@ test('translation examples remain locked while logic is typeset and Python answe
     '| $\\neg p$ | |',
   ].join('\n');
   const { table, prompt: question } = writtenGrid({ type: 'short_answer', stem });
+  assert.equal(table.columns[1].cellKind, 'code');
   const cells = { '2:c1': 'not p', [writtenNotes]: 'First part.' };
   const { source } = await practiceDocument(
     { text: '' },
@@ -181,7 +220,14 @@ test('translation examples remain locked while logic is typeset and Python answe
   );
   const { body } = await wordDocument(source);
   const rows = byName(body.children[1], 'tr');
-  assert.equal(byName(rows[1], 'tc')[2].textContent, 'p or q (given example)');
+  const example = byName(rows[1], 'tc')[2];
+  assert.equal(example.textContent, 'p or q (given example)');
+  const colors = byName(example, 'r').map((run) => [run.textContent, val(byName(run, 'color')[0])]);
+  assert.deepEqual(
+    colors.find(([text]) => text === 'or'),
+    ['or', pythonColors.keyword],
+  );
+  assert.deepEqual(colors.at(-1), [' (given example)', '161D28']);
   assert.equal(rows[2].getElementsByTagNameNS('*', 'oMath').length, 1);
   assert.deepEqual(
     rows.map((row) => byName(row, 'lock').length),
@@ -223,6 +269,7 @@ test('the answer is one Word table with locked row labels, headers and given exp
         assert.equal(val(byName(padding, 'right')[0], 'w'), '135');
       }
       if (i && j === 2) {
+        assert.equal(val(byName(cell, 'rFonts')[0], 'ascii'), examplePaper.font);
         assert.equal(byName(cell, 'sdt').length, 0);
         assert.equal(byName(cell, 'p').length, 1);
       } else {

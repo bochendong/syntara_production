@@ -147,7 +147,7 @@ function parseGrid(content: Record<string, unknown>) {
     columns: header.map((label, i) => ({
       id: 'c' + i,
       header: label,
-      cellKind: 'text',
+      cellKind: logic && i === 1 ? 'code' : 'text',
       role: blanks.some((row) => row[i]) ? 'answer' : 'given',
     })),
     rows: rows.map((row, i) => ({

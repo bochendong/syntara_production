@@ -53,20 +53,29 @@ export function appendWordCode(
     );
     if (block) props.append(w('ind', { left: '240', right: '240' }));
     p.append(props);
-    for (const { text, color, italic } of runs) {
-      const run = w('r');
-      const style = w('rPr');
-      style.append(
-        w('rFonts', { ascii: examplePaper.font, hAnsi: examplePaper.font, eastAsia: wordFont }),
-      );
-      if (italic) style.append(w('i'));
-      style.append(w('color', { val: color }), w('sz', { val: String(halfPoints) }));
-      const t = w('t');
-      t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
-      t.textContent = text;
-      run.append(style, t);
-      p.append(run);
-    }
+    appendWordCodeRuns(w, p, runs, halfPoints);
     parent.append(p);
+  }
+}
+
+export function appendWordCodeRuns(
+  w: WordElement,
+  p: Element,
+  runs: ReturnType<typeof wordExampleLines>[number],
+  halfPoints: number,
+) {
+  for (const { text, color, italic } of runs) {
+    const run = w('r');
+    const style = w('rPr');
+    style.append(
+      w('rFonts', { ascii: examplePaper.font, hAnsi: examplePaper.font, eastAsia: wordFont }),
+    );
+    if (italic) style.append(w('i'));
+    style.append(w('color', { val: color }), w('sz', { val: String(halfPoints) }));
+    const t = w('t');
+    t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+    t.textContent = text;
+    run.append(style, t);
+    p.append(run);
   }
 }
