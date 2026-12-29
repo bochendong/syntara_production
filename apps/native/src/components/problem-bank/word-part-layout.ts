@@ -21,11 +21,11 @@ export function partHeaderMarks(points: number, sum: number, marks: number | nul
 }
 
 export function wordPartLayout(part: LocalProblemPart, language: 'zh-CN' | 'en-US') {
-  const content = wordMemoryView(part.content, language);
+  const content = wordMemoryView(part.content, language, 'paper');
   const fields = wordFieldsFor(content, language);
   const written = ['short_answer', 'proof', 'calculation'].includes(part.type);
   const supported =
-    (!content.memoryDiagram || !!readProblemMemoryDiagram(part.content)?.editable) &&
+    (!content.memoryDiagram || !!readProblemMemoryDiagram(content)) &&
     !wordDisplayText(part.content, content, part.prompt).includes('![');
   const prompt =
     part.type === 'code'

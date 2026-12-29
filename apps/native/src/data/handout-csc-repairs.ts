@@ -1,5 +1,40 @@
 import type { LessonExercise, LessonRow } from './handout-exam';
 
+// The old file/dictionary worksheets serialized output lines as literal \n.
+// Convert only the display value of these cells. In particular the adjacent
+// print(f.readlines()) prints a list whose quoted strings must keep their \n.
+const multilineOutput: [string, string, RegExp][] = [
+  ['3', "f.writelines('a\\nb\\nc\\n')", /^(?:\w\\n){3}$/],
+  ['1', 'print(f.readline().strip()) | Mei ↵ You ↵ Wu ↵ De', /^\w+\\n\w+$/],
+  ['3', 'f.readline() | Mei ↵ You ↵ Shan ↵ Kai', /^(?:\w+\\n){3}\w+$/],
+  ['1', 'for line in f.read(): ↵     line = line.strip()', /^(?:\w\\n){4}\w$/],
+  ['2', 'for line in f.readlines(): ↵     print(line)', /^(?:Line \d\\n\\n){3}$/],
+  ['1', 'print(lst1==lst2) ↵  ↵ d1 =', /^(True|False)\\n(True|False)$/],
+  ['1', 'for x in dict: ↵     print(type(x))', /^<class '\w+'>(?:\\n<class '\w+'>){2}$/],
+  ['2', 'print(dict[x]) ↵  ↵ for x in dict.values():', /^\[[\d, ]+\](?:\\n\[[\d, ]+\]){5}$/],
+];
+
+export function handoutOutputLines(content: Record<string, unknown>, id: string, value: string) {
+  const { handoutInlinePython, stemTemplate } = content;
+  if (
+    handoutInlinePython !== true ||
+    typeof stemTemplate !== 'string' ||
+    typeof value !== 'string' ||
+    !value.includes('\\n') ||
+    !stemTemplate.startsWith('| Code |')
+  )
+    return value;
+  const row = stemTemplate.split('\n').find((line) => line.endsWith('| {{' + id + '}} |'));
+  if (
+    row &&
+    multilineOutput.some(
+      ([slot, code, shape]) => slot === id && row.includes(code) && shape.test(value),
+    )
+  )
+    return value.replaceAll('\\n', '\n');
+  return value;
+}
+
 function python(lines: string[]) {
   return ['~~~python', lines.join('\n').trimEnd(), '~~~'].join('\n');
 }

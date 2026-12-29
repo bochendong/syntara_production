@@ -147,7 +147,7 @@ export async function openExample(
     const paragraphs = items.flatMap(({ text, question }, i) => {
       const stem = doc.createElementNS(w, 'w:p');
       stem.setAttributeNS(w14, 'w14:paraId', question.stem);
-      if (sizes) {
+      if (interaction) {
         question.answerSize = wordAnswerSizes[i];
         const props = doc.createElementNS(w, 'w:pPr');
         props.append(doc.createElementNS(w, 'w:keepNext'));

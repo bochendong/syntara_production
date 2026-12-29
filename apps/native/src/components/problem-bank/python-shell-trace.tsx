@@ -37,8 +37,27 @@ const traces: Record<string, Trace> = {
   },
 };
 
+// These reviewed UTM copies have the same prompt, shell and graded cell
+// identifiers as the corresponding UTSG questions. Never alias saved drafts.
+const traceSources: Record<string, string> = {
+  cmx82yg0m00b1qm01v8ju1sdd: 'cmx6sxmm500leph01ue0vi9n9',
+  cmx82yg0s00b3qm01k2wqvjal: 'cmx6sxmmc00lgph01fm22sm6a',
+  cmx82yg0y00b5qm01xtnnbk47: 'cmx6sxmmh00liph01esewls5o',
+  cmx82yg1400b7qm01oydkhj3c: 'cmx6sxmmn00lkph01p8smeu1d',
+};
+function traceFor(id: string) {
+  const source = Object.hasOwn(traceSources, id) ? traceSources[id] : id;
+  return Object.hasOwn(traces, source) ? traces[source] : undefined;
+}
+
 export function isPythonShellTrace(problemId: string, stem: string): boolean {
-  return Object.hasOwn(traces, problemId) && exampleBlock.test(stem);
+  const trace = traceFor(problemId);
+  if (!trace || !stem.includes('def ' + trace.fn + '(')) return false;
+  const lines = stem.match(exampleBlock)?.[1].split('\n') ?? [];
+  return (
+    lines.filter((line) => line.includes('____')).length === 2 &&
+    !lines.some((line) => line.split('____').length > 2)
+  );
 }
 
 const exampleBlock = /```(?:python|py)\s*\n(>>> [\s\S]*?)\n```/;
@@ -47,7 +66,7 @@ export function pythonShellTraceStem(problemId: string, stem: string, locale: Lo
   if (!isPythonShellTrace(problemId, stem)) return stem;
   const definition = stem.match(/```(?:python|py)\s*\ndef [\s\S]*?\n```/)?.[0];
   if (!definition) return stem;
-  const name = traces[problemId].fn;
+  const name = traceFor(problemId)!.fn;
   const intro =
     locale === 'zh-CN'
       ? `根据下面的定义，追踪 \`${name}\` 的执行过程。`
@@ -77,7 +96,7 @@ function Result({ correct, zh }: { correct?: boolean; zh: boolean }) {
 export function PythonShellTrace({ problemId, ...props }: Props) {
   const { content, values, onChange, disabled, locale, results } = props;
   const groupId = useId();
-  const trace = traces[problemId];
+  const trace = traceFor(problemId);
   const shell = content.stem.match(exampleBlock)?.[1];
   const blanks = content.rows.filter((row) => row.id !== 'runtime');
   const answerColumn = content.columns.find((column) => column.role === 'answer');

@@ -195,3 +195,40 @@ test('a matched figure does not move or erase the following inline blank or its 
   assert.equal(fields.inline.template, 'Area = {{area}}.');
   assert.deepEqual(fields.inline.promptImages, [graph]);
 });
+
+test('a given stack remains a diagram outside the separately graded Python blanks', () => {
+  const content = {
+    type: 'fill_blank',
+    stemTemplate: 'See the old picture. {{index}}',
+    assets: { images: [{ id: 'legacy' }] },
+    blanks: [{ id: 'index', answerKind: 'code_token' }],
+    memoryDiagram: {
+      frames: ['__main__', 'walk', 'walk'],
+      variables: [
+        { name: 'a', frame: 1, reference: 'id20' },
+        { name: 'a', frame: 2, reference: 'id20' },
+      ],
+      objects: [
+        { id: 'id20', pythonType: 'list', value: ['id1'] },
+        { id: 'id1', pythonType: 'int', value: '4' },
+      ],
+    },
+    memoryDiagramView: {
+      stemTemplate: 'Match this model.\n\n~~~python\nx = a[{{index}}]\n~~~',
+      removeImages: ['legacy'],
+    },
+  };
+  const original = structuredClone(content);
+  const layout = wordPartLayout(
+    { type: 'fill_blank', label: 'b', content, prompt: content.stemTemplate },
+    'en-US',
+  );
+  assert.ok(layout.supported);
+  assert.deepEqual(layout.content.memoryDiagram, content.memoryDiagram);
+  assert.deepEqual(layout.prompt.images, []);
+  assert.equal(layout.fields.inline.question, 'Match this model.');
+  assert.equal(layout.fields.inline.template, '~~~python\nx = a[{{index}}]\n~~~');
+  assert.deepEqual(layout.fields.fromCells({ '1:answer': '0' }), { index: '0' });
+  assert.doesNotMatch(layout.prompt.prompt, /→|Object ID|legacy|id20|old picture/);
+  assert.deepEqual(content, original);
+});

@@ -46,7 +46,7 @@ export type LocalProblemAnswer =
       wordDocx?: string;
       images?: PhotoAnswerImage[];
     }
-  | { kind: 'blanks'; blanks: Record<string, string>; drawing?: MemoryDrawing }
+  | { kind: 'blanks'; blanks: Record<string, string>; drawing?: MemoryDrawing; wordDocx?: string }
   | {
       kind: 'parts';
       parts: Record<

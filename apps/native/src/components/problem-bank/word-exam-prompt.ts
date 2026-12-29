@@ -6,6 +6,31 @@ import type {
   NotebookProblemPublicTable,
 } from '../../../../../lib/problem-bank/schema';
 
+// Let the page break between complete listings, so a long group cannot
+// strand the answer on its own sheet. Never break up a listing or detach
+// the introductory sentence from its first example.
+export function bankPromptSections(source: string) {
+  const sections: string[] = [];
+  let start = 0,
+    open = '',
+    end = 0;
+  for (const marker of source.matchAll(/^(\x60{3,}|~{3,})([^\n]*)$/gm)) {
+    if (open) {
+      if (marker[1] !== open || marker[2].trim()) return [source];
+      open = '';
+      end = marker.index + marker[0].length;
+    } else {
+      if (!/^[\w+-]*$/.test(marker[2].trim())) return [source];
+      if (end && !source.slice(end, marker.index).trim()) {
+        sections.push(source.slice(start, marker.index).trimEnd());
+        start = marker.index;
+      }
+      open = marker[1];
+    }
+  }
+  return open ? [source] : [...sections, source.slice(start)];
+}
+
 export function wordChoiceInstruction(
   content: Record<string, unknown>,
   language: 'zh-CN' | 'en-US',

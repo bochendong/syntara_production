@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import { createJiti } from 'jiti';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
-const load = createJiti(import.meta.url);
+const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const data = (name) => load('../../apps/native/src/data/' + name + '.ts');
 const { handoutPrompts } = data('handout-prompts');
 const { printedParts } = data('handout-printed-parts');
@@ -11,8 +14,13 @@ const { rowParts } = data('handout-row-parts');
 const { handoutProblems } = data('handout-exam');
 const { createHandoutStore } = data('handout-practice-store');
 const { multipartParts } = data('multipart-problem');
-const { handoutPartDraft, handoutPartRecords, submitHandoutParts, writeHandoutPart } =
-  data('handout-multipart');
+const {
+  handoutPartDraft,
+  handoutPartRecords,
+  submitHandoutParts,
+  writeHandoutPart,
+  multipartHandoutProblem,
+} = data('handout-multipart');
 const { wordAttemptData } = load(
   '../../apps/native/src/components/problem-bank/word-attempt-data.ts',
 );
@@ -56,6 +64,10 @@ test.beforeEach(() => {
 test('MAT102 keeps the shared instruction and the roman-numbered formulas inside their own subquestions', () => {
   assert.equal(problem.id, 'word-handout:7438CFA9');
   assert.equal(problem.type, 'multipart');
+  assert.deepEqual(
+    parts.map((p) => p.content.handoutAnswerSize),
+    ['auto', 'large', 'large', 'medium'],
+  );
   assert.equal(problem.grading.points, 10);
   assert.match(problem.publicContent.stem, /words explaining your setup/);
   assert.doesNotMatch(problem.publicContent.stem, /distributive/);
@@ -77,6 +89,20 @@ test('MAT102 keeps the shared instruction and the roman-numbered formulas inside
   assert.equal(parts[2].grading.analysis, 'i 和 iv 矛盾。');
   assert.equal(printedParts('03E46C1F', { text: scan.text.replace('(c)', '(b)') }, key), undefined);
   assert.equal(printedParts('03E46C1F', scan, { ...key, analysis: '' }), undefined);
+});
+
+test('a teacher preset including auto overrides the source sizes without changing any key', () => {
+  for (const size of ['small', 'medium', 'large', 'auto']) {
+    const source = {
+      ...problem,
+      publicContent: { ...problem.publicContent, handoutAnswerSize: size },
+    };
+    const override = multipartHandoutProblem(source, multipart, []);
+    assert.equal(override.id, problem.id);
+    assert.deepEqual(override.grading, problem.grading);
+    assert.ok(multipartParts(override).every((p) => p.content.handoutAnswerSize === size));
+  }
+  assert.equal(multipart.parts[3].answerSize, 'medium');
 });
 
 test('inline and full-sheet submissions share an anchor and only include the submitted drafts', async () => {
@@ -130,6 +156,10 @@ test('numbered rows require the original anchors and a matching key in order', (
   const result = numberedParts(exercise, span);
   assert.equal(result.firstPartRow, 3);
   assert.deepEqual(
+    result.parts.map((p) => p.answerSize),
+    ['medium', 'medium'],
+  );
+  assert.deepEqual(
     result.parts.map((p) => p.referenceAnswer),
     ['甲。', '乙。'],
   );
@@ -165,6 +195,8 @@ test('an explanation and a four-row classification keep their own response types
   const [a, b] = multipartParts(question);
   assert.equal(a.type, 'short_answer');
   assert.equal(b.type, 'fill_blank');
+  assert.equal(a.content.handoutAnswerSize, 'small');
+  assert.equal(b.content.handoutAnswerSize, 'medium');
   const { inline } = wordFieldsFor(b.content);
   assert.equal(inline.choiceStatements.length, 4);
   assert.doesNotMatch(inline.question, /item|\{\{/);
@@ -174,4 +206,56 @@ test('an explanation and a four-row classification keep their own response types
   const saved = await submitHandoutParts(store, question, { b: { blanks } });
   assert.deepEqual(handoutPartDraft(open(question).readDraft(question.id), b).blanks, blanks);
   assert.equal(saved.attempt.result.parts[1].status, 'passed');
+});
+
+test('the four interval-notation questions flow together unless a Word paragraph has a break', () => {
+  const span = [
+    row('4B403EEF', '例题：把不等式写成区间记号'),
+    row('96E53AE0', '1. 2 < x < 5'),
+    row('9F59948C', '2. 3 ≤ x ≤ 7'),
+    row('20C72B57', '3. −4 ≤ x < 2'),
+    row('8CA0BBE2', '4. −10 ≤ x ≤ 0'),
+  ];
+  const exercise = { start: 0, end: 5, answerText: '1. (2,5)\n2. [3,7]\n3. [−4,2)\n4. [−10,0]' };
+  const printed = numberedParts(exercise, span);
+  const [item] = handoutProblems(
+    span,
+    [{ ...exercise, label: '例题', multipart: printed }],
+    'MAT135',
+  ).problems;
+  const { extensions } = createRequire(import.meta.url);
+  const saved = { ...extensions };
+  const originalDocument = globalThis.document;
+  try {
+    for (const ext of ['.css', '.webp']) extensions[ext] = () => {};
+    const { HandoutParts } = load('../../apps/native/src/components/handout/HandoutParts.tsx');
+    // PrintedPrompt creates its text nodes before mounting them through a ref.
+    const node = () => ({ append() {} });
+    globalThis.document = { createElement: node, createDocumentFragment: node };
+    const render = (breakRow) =>
+      renderToStaticMarkup(
+        createElement(HandoutParts, {
+          index: 0,
+          row: 1,
+          problem: item,
+          printed,
+          handout: { store: open(item) },
+          blocks: span.map((_, i) => ({ page: i === breakRow })),
+          pageBreak: breakRow === 1,
+        }),
+      );
+    const paper = render();
+    assert.equal(paper.match(/data-answer-size="small"/g)?.length, 4);
+    assert.doesNotMatch(paper, /data-page=/);
+    assert.match(render(1), /data-part="1" data-page="true"/);
+    assert.match(render(3), /data-part="3" data-page="true"/);
+    assert.equal(render(3).match(/data-page=/g)?.length, 1);
+  } finally {
+    if (originalDocument) globalThis.document = originalDocument;
+    else delete globalThis.document;
+    for (const ext of ['.css', '.webp']) {
+      if (saved[ext]) extensions[ext] = saved[ext];
+      else delete extensions[ext];
+    }
+  }
 });

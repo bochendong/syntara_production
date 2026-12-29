@@ -96,6 +96,18 @@ export async function insertAnswerTable(
   // at least 24% for each answer column, then fit the entire example column
   // to a common size (Menlo advances about 6.02 twips per half point).
   const first = content.columns[0];
+  // Keep parenthesized units together in a wide table of measurements.
+  // Leave at least three quarters of the row for the numeric responses.
+  if (!written && count >= 5 && first.role === 'given' && first.cellKind === 'text') {
+    for (const label of [first.header, ...content.rows.map((row) => row.cells[first.id])]) {
+      const unit = label?.match(/（[^（）\n]{1,6}）/u)?.[0];
+      if (unit)
+        labelWidth = Math.max(
+          labelWidth,
+          Math.min(Math.floor(available / 4), 300 + 240 * [...unit].length),
+        );
+    }
+  }
   let codeSize = 21;
   if (
     !written &&

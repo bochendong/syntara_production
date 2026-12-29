@@ -1,6 +1,11 @@
+import type { NotebookProblemGradingTable } from '../../../../../lib/problem-bank/schema';
+import { scoreTableAnswers } from '../../../../../lib/problem-bank/table-problem';
 import { CodeAnswerEditor } from './code-answer-editor';
 import { runPythonDebug } from '../../data/python-debug-runner';
-import { CSC108_TEST_DESIGN_KEYS as keys } from '../../../../../lib/problem-bank/csc108-test-design';
+import {
+  CSC108_TEST_DESIGN_KEYS as keys,
+  testDesignTitles as titles,
+} from '../../../../../lib/problem-bank/csc108-test-design';
 import { CSC108_TEST_DESIGN_RUNNER } from '../../../../../lib/problem-bank/csc108-test-design-runner';
 
 type Locale = 'en-US' | 'zh-CN';
@@ -53,16 +58,11 @@ const messages: Record<string, [string, string]> = {
   distinct: ['Use different inputs for the two tests.', '两个新用例应使用不同的输入。'],
 };
 
-const titles = {
-  'zh-CN': ['给定用例的实际返回值', '在有缺陷的实现上通过的测试', '在有缺陷的实现上失败的测试'],
-  'en-US': [
-    'Actual result of the given call',
-    'Test that passes on the buggy implementation',
-    'Test that fails on the buggy implementation',
-  ],
-};
-
-export async function gradeCsc108TestDesign(values: Answers, locale: Locale) {
+export async function gradeCsc108TestDesign(
+  values: Answers,
+  locale: Locale,
+  grading?: NotebookProblemGradingTable,
+) {
   const statuses = await new Promise<string[]>((resolve, reject) => {
     let output = '';
     runPythonDebug(
@@ -98,9 +98,16 @@ export async function gradeCsc108TestDesign(values: Answers, locale: Locale) {
   });
   const cells = statuses.map((status, index) => ({ key: keys[index], correct: status === 'ok' }));
   const count = cells.filter((cell) => cell.correct).length;
+  const total = cells.length;
+  // Old offline copies can have the dedicated test runner without a table
+  // key. Preserve equal credit there, and honor any published cell weights.
+  const fraction = grading?.cells?.length
+    ? scoreTableAnswers(grading, new Map(cells.map(({ key, correct }) => [key, correct]))).fraction
+    : count / total;
   const status: 'passed' | 'partial' | 'failed' =
-    count === 3 ? 'passed' : count ? 'partial' : 'failed';
-  const summary = locale === 'zh-CN' ? '答对 ' + count + '/3 项。' : count + '/3 parts correct.';
+    count === total ? 'passed' : count ? 'partial' : 'failed';
+  const summary =
+    locale === 'zh-CN' ? `答对 ${count}/${total} 项。` : `${count}/${total} parts correct.`;
   const details = statuses.flatMap((code, index) =>
     code === 'ok'
       ? []
@@ -108,7 +115,7 @@ export async function gradeCsc108TestDesign(values: Answers, locale: Locale) {
   );
   return {
     status,
-    score: count / 3,
+    score: fraction,
     autoGraded: true,
     cells,
     feedback: [summary, ...details].join('\n'),

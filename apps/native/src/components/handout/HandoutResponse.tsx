@@ -1,3 +1,4 @@
+import { handoutGrid } from './handout-grid';
 import { readAnswerSize } from '../../../../../lib/word-answer-size';
 import { MemoryAnswer } from './MemoryAnswer';
 import { AnswerHeading, hasWordReference } from './AnswerHeading';
@@ -51,15 +52,18 @@ type Props = {
 };
 
 export function HandoutResponse({ problem: parent, part, handout, pageBreak, targetTools }: Props) {
-  const problem = useMemo(
+  const original = useMemo(
     () => (part ? wordSolutionProblem(parent, part) : parent),
     [parent, part],
   );
+  const grid = useMemo(() => (part ? undefined : handoutGrid(original)), [original, part]);
+  const problem = grid?.view ?? original;
   const { id, publicContent } = problem;
   const { store } = handout;
   function readAnswer() {
     const draft = store.readDraft(id);
-    return part ? handoutPartDraft(draft, part) : (draft ?? emptyAnswerForProblem(problem));
+    if (part) return handoutPartDraft(draft, part);
+    return draft && grid ? grid.display(draft) : (draft ?? emptyAnswerForProblem(problem));
   }
   // A graded choice can receive its answer key only after submission.
   function choiceKey(attempts: ReturnType<typeof store.attempts>) {
@@ -73,7 +77,9 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
     const attempts = items.filter((a) => a.kind === 'submit');
     return part
       ? handoutPartRecords(attempts, part.label, multipartParts(parent)[0]?.label === part.label)
-      : attempts;
+      : grid
+        ? attempts.map(grid.replay)
+        : attempts;
   }
   const [initial] = useState(() => {
     try {
@@ -149,14 +155,14 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
     Array.isArray(options) &&
     options.length >= 6 &&
     options.every((option) => typeof option?.label === 'string' && option.label.length <= 12);
-  const instruction = !part && fields?.inline?.question;
+  const instruction = !part && (grid?.instruction ?? fields?.inline?.question);
   const aboveBox = !!(fields?.inline?.reasonOption || fields?.inline?.requireReason);
   function write(next: LocalProblemAnswer) {
     setFeedback('');
     setAnswer(next);
     try {
       if (part) writeHandoutPart(store, id, part.label, next);
-      else store.writeDraft(id, next);
+      else store.writeDraft(id, grid ? grid.store(next) : next);
       setError(undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : '作答未保存。');
@@ -190,7 +196,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
         return;
       const saved = part
         ? await submitHandoutParts(store, parent, { [part.label]: partValue(latest) })
-        : await submitHandout(handout, id, latest);
+        : await submitHandout(handout, id, grid ? grid.store(latest) : latest);
       setRecords(submissions(saved.document.attempts));
       if (answer.kind === 'choice') setCorrectOptionIds(choiceKey(saved.document.attempts));
       setVerdict(saved.attempt.status);
@@ -250,7 +256,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   const images = questionImages(publicContent)?.filter(
     (im) =>
       im.role === 'option' ||
-      (fields?.inline && !publicContent.handoutPrintedPrompt && im.role === 'question'),
+      ((fields?.inline || grid) && !publicContent.handoutPrintedPrompt && im.role === 'question'),
   );
   const program = (previewCode?: string) =>
     answer.kind === 'code' ? (
@@ -509,7 +515,23 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
               records={records}
               mode={mode}
               selected={replay?.id}
-              program={reference.code ? program(reference.code) : undefined}
+              program={
+                reference.code ? (
+                  <>
+                    {program(reference.code)}
+                    {typeof grading.analysis === 'string' &&
+                      grading.analysis.trim() &&
+                      grading.analysis.trim() !== reference.code.trim() && (
+                        <div className="hl-review-detail">
+                          <div className="word-solution-explanation">
+                            <h4>解析</h4>
+                            <ProblemRichText content={grading.analysis} wordSolution />
+                          </div>
+                        </div>
+                      )}
+                  </>
+                ) : undefined
+              }
             />
           </div>
         </div>

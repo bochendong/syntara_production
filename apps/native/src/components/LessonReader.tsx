@@ -372,6 +372,7 @@ async function renderPaper(lesson: Lesson, course = '') {
     runnable,
     blocks,
     source,
+    exerciseCourse: map?.course ?? course,
     exercises,
     forRow,
     layout,
@@ -445,6 +446,7 @@ function Pages({
                 targetTools={targetTools?.index === number ? targetTools : undefined}
                 handout={practice}
                 printed={printed}
+                blocks={p.blocks}
                 row={index}
                 image={row.querySelector('img') ?? undefined}
                 first={first}
@@ -630,14 +632,18 @@ export default function LessonReader({
   const scope = controls.answers?.storage;
   const session = useMemo(() => {
     if (!paper?.exercises.length || !scope) return;
-    const { problems, questions } = handoutProblems(paper.source, paper.exercises, controls.course);
+    const { problems, questions } = handoutProblems(
+      paper.source,
+      paper.exercises,
+      paper.exerciseCourse,
+    );
     for (const problem of problems) problem.updatedAt = lesson.file.lastModified;
     return {
       problems,
       questions,
       store: createHandoutStore(scope, problems, questions),
     };
-  }, [paper, scope, controls.course, lesson.file]);
+  }, [paper, scope, lesson.file]);
   const grade = controls.answers?.grade;
   const handout = useMemo(
     () =>

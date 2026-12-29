@@ -1,3 +1,4 @@
+import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import { isCsc108TestDesign } from '../../../../../lib/problem-bank/csc108-test-design';
 import {
   assembleCodeFromSlots,
@@ -85,10 +86,38 @@ function completeStarter(content: NotebookProblemPublicCode, code: string) {
   return prefix + '\n' + body;
 }
 
+// Some imports use a serialized copy of every table key as the explanation.
+// Hide only an exact copy of the rendered cells. Extra reasoning, alternate
+// values and cells without an answer must never be discarded.
+function repeatsTableAnswer(problem: LocalProblem, detail: string) {
+  if (!detail || problem.type !== 'table') return false;
+  const grid = wordControlTable(problem);
+  if (!grid) return false;
+  const keys = tableAnswerKeys(grid.content);
+  if (!keys.length || keys.some((key) => !grid.cells[key]?.trim())) return false;
+  return ['slash', 'label'].some(
+    (format) =>
+      grid.content.rows
+        .flatMap((row) =>
+          grid.content.columns
+            .filter((c) => c.role === 'answer')
+            .map((column) => {
+              const label =
+                format === 'slash' ? row.id + ' / ' + column.id : '(' + row.id + ') ' + column.id;
+              return label + ': ' + grid.cells[tableCellKey(row.id, column.id)];
+            }),
+        )
+        .join('\n') === detail.replaceAll('\r\n', '\n'),
+  );
+}
+
 export function wordSolutionContent(problem: LocalProblem, locale: ProblemContentLanguage) {
   if (isCsc108TestDesign(problem)) return problemSolution(problem, locale);
   const { grading, publicContent, type } = problem;
-  const analysis = text(grading.analysis) || text(publicContent.explanation);
+  const analysis =
+    [text(grading.analysis), text(publicContent.explanation)].find(
+      (value) => value && !repeatsTableAnswer(problem, value),
+    ) ?? '';
   let answer = '';
   let code = '';
   if (type === 'code' || (publicContent.racketAnswer && type === 'short_answer')) {
@@ -115,6 +144,32 @@ export function wordSolutionContent(problem: LocalProblem, locale: ProblemConten
     // Slot and diagram keys are placed in their controls. Do not expose
     // internal blank IDs or an undeclared acceptedAnswer via a text fallback.
     answer = text(grading.referenceAnswer);
+    // The completed drawing already shows every assignment. Keep the
+    // equivalence rule, without printing a second numbered list of IDs.
+    if (
+      analysis.startsWith('One consistent assignment: ') &&
+      readProblemMemoryDiagram(publicContent)?.editable
+    ) {
+      const first = (grading as NotebookProblemGradingFillBlank).answerVariants?.[0];
+      if (first) {
+        const entries = Object.keys(first).map((_, i) => i + 1 + ': ' + first['memory-' + (i + 1)]);
+        if (
+          entries.length &&
+          analysis ===
+            'One consistent assignment: ' +
+              entries.join('; ') +
+              '. Consistent alternative assignments are accepted.'
+        )
+          return {
+            answer,
+            code,
+            explanation:
+              locale === 'zh-CN'
+                ? '对象编号可以不同，引用关系须保持一致。'
+                : 'Consistent alternative assignments are accepted.',
+          };
+      }
+    }
   } else if (type === 'proof' || type === 'short_answer' || type === 'calculation') {
     // The general viewer promotes analysis into the answer if no key exists.
     // The Word sheet always has distinct places for these two pieces of text.

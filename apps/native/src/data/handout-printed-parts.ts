@@ -1,3 +1,4 @@
+import type { WordAnswerSize } from '../../../../lib/word-answer-size';
 import type { LessonExercise } from './handout-exam';
 import type { HandoutPrompt } from './handout-prompts';
 
@@ -11,6 +12,7 @@ export type PrintedParts = {
     row?: number;
     points?: number;
     type: 'proof' | 'short_answer' | 'fill_blank';
+    answerSize: WordAnswerSize;
     stem: string;
     referenceAnswer: string;
     analysis?: string;
@@ -37,6 +39,8 @@ function printedKeys(
       return ['a', 'b', 'c', 'd'].map((label, i) => ({
         label,
         type: i === 0 ? 'proof' : 'short_answer',
+        // Two three-variable tables, two sets of four tests, then a simplification.
+        answerSize: i === 0 ? 'auto' : i === 3 ? 'medium' : 'large',
         referenceAnswer: answers[i + 1].trim(),
         analysis: notes[i + 1].trim(),
       }));
@@ -46,10 +50,17 @@ function printedKeys(
       const notes = /^([^。]+S[^。]+。)([^。]+U.+)$/.exec(analysis);
       if (!answers || !notes) return;
       return [
-        { label: 'a', type: 'short_answer', referenceAnswer: answers[1], analysis: notes[1] },
+        {
+          label: 'a',
+          type: 'short_answer',
+          answerSize: 'large',
+          referenceAnswer: answers[1],
+          analysis: notes[1],
+        },
         {
           label: 'b',
           type: 'short_answer',
+          answerSize: 'large',
           referenceAnswer: answers[2],
           analysis: notes[2],
           dependsOn: ['a'],
@@ -60,16 +71,27 @@ function printedKeys(
       const answers = /^① (.+?)② (.+)$/.exec(answerText);
       if (!answers) return;
       return [
-        { label: 'i', type: 'short_answer', referenceAnswer: answers[1].trim() },
-        { label: 'ii', type: 'proof', referenceAnswer: answers[2], analysis },
+        {
+          label: 'i',
+          type: 'short_answer',
+          answerSize: 'medium',
+          referenceAnswer: answers[1].trim(),
+        },
+        { label: 'ii', type: 'proof', answerSize: 'large', referenceAnswer: answers[2], analysis },
       ];
     }
     case '019B34D7': {
       const answers = /^([^。]+。)([^。]+。)\n(.+)$/.exec(answerText);
       if (!answers || analysis) return;
       return [
-        { label: 'a', type: 'short_answer', referenceAnswer: answers[1] },
-        { label: 'b', type: 'short_answer', referenceAnswer: answers[2], analysis: answers[3] },
+        { label: 'a', type: 'short_answer', answerSize: 'small', referenceAnswer: answers[1] },
+        {
+          label: 'b',
+          type: 'short_answer',
+          answerSize: 'small',
+          referenceAnswer: answers[2],
+          analysis: answers[3],
+        },
       ];
     }
     // The caller checks the original solution images for these two exercises.
@@ -79,6 +101,7 @@ function printedKeys(
         {
           label: 'a',
           type: 'proof',
+          answerSize: 'large',
           referenceAnswer: String.raw`Reflexive. For any $(a,b)\in A$, $ab=ab$, so $(a,b)\sim(a,b)$.
 
 Symmetric. If $(a,b)\sim(c,d)$, then $ad=bc$. Then $cb=da$, so $(c,d)\sim(a,b)$.
@@ -88,6 +111,7 @@ Transitive. If $(a,b)\sim(c,d)$ and $(c,d)\sim(e,f)$, then $ad=bc$ and $cf=de$. 
         {
           label: 'b',
           type: 'short_answer',
+          answerSize: 'small',
           referenceAnswer: String.raw`$[(a,b)]=[(-2,5)]$ if and only if $(a,b)\sim(-2,5)$ if and only if $5a=-2b$.`,
         },
       ];
@@ -97,12 +121,14 @@ Transitive. If $(a,b)\sim(c,d)$ and $(c,d)\sim(e,f)$, then $ad=bc$ and $cf=de$. 
         {
           label: 'a',
           type: 'short_answer',
+          answerSize: 'small',
           referenceAnswer:
             'Since the height of each rectangle is the value of the function at the left endpoint in each sub-interval, it is a left Riemann sum. The right Riemann sum would be smaller as the function is decreasing.',
         },
         {
           label: 'b',
           type: 'short_answer',
+          answerSize: 'small',
           referenceAnswer: String.raw`In this case $a=0$, $b=2$, $n=6$ and $\Delta x=\frac{b-a}{n}=\frac{2}{6}=\frac{1}{3}$.`,
         },
       ];

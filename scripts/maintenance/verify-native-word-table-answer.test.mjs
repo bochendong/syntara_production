@@ -449,3 +449,31 @@ test('long locked Python lines fit without borrowing the whole output column', a
     assert.deepEqual(await readBankWordTable(source, contentWithCode), cells);
   }
 });
+
+test('a wide numeric grid keeps full-width unit labels together and preserves each answer key', async () => {
+  const measurement = {
+    ...content,
+    columns: [
+      { id: 'label', header: '距离 $s$（公里）', cellKind: 'text', role: 'given' },
+      ...Array.from({ length: 7 }, (_, i) => ({
+        id: 'c' + i,
+        role: 'answer',
+        cellKind: 'text',
+        header: String(i),
+      })),
+    ],
+    rows: [{ id: 'a', cells: { label: '时间 $d^{-1}(s)$（分钟）' } }],
+  };
+  const cells = Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['a:c' + i, String(i * 5)]));
+  const { source } = await practiceDocument(
+    { text: '' },
+    { ...prompt, table: { content: measurement, cells } },
+  );
+  const { body } = await wordDocument(source);
+  const table = byName(body, 'tbl')[0];
+  const [, label, ...answers] = byName(table, 'gridCol').map((n) => Number(val(n, 'w')));
+  assert.ok(label >= 4 * 240 + 270);
+  assert.equal(answers.length, 7);
+  assert.ok(answers.every((w) => w >= label / 2));
+  assert.deepEqual(await readBankWordTable(source, measurement), cells);
+});

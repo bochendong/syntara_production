@@ -6,15 +6,52 @@ export function isCsc108TestDesign(
     | null
     | undefined,
 ): boolean {
+  if (problem?.publicContent.tablePracticeMode !== 'python_test_design') return false;
+  if (problem.id === 'cmx6sxmnf00lqph01oqn557e3') return true;
+  // The UTM copy uses exactly the same defective implementation and test
+  // cases as the UTSG original. The runner is specific to this exercise.
+  if (problem.id !== 'cmx82yg1o00bdqm01d6ucoffc') return false;
+  const { stem, rows, columns } = problem.publicContent as Record<string, unknown>;
   return (
-    problem?.id === 'cmx6sxmnf00lqph01oqn557e3' &&
-    problem.publicContent.tablePracticeMode === 'python_test_design'
+    typeof stem === 'string' &&
+    stem.includes('get_in_betweens([2], 1, 3)') &&
+    stem
+      .replaceAll('\r\n', '\n')
+      .includes(
+        [
+          'def get_in_betweens(nums: list[int], low: int, high: int) -> list[int]:',
+          '    result = []',
+          '    for num in nums:',
+          '        if num > low or num < high:',
+          '            result.append(num)',
+          '    return result',
+          '```',
+        ].join('\n'),
+      ) &&
+    Array.isArray(rows) &&
+    rows.length === CSC108_TEST_DESIGN_KEYS.length &&
+    rows.every((row, i) => row?.id && tableCellKey(row.id, 'ans') === CSC108_TEST_DESIGN_KEYS[i]) &&
+    Array.isArray(columns) &&
+    columns.length === 2 &&
+    columns[0]?.id === 'task' &&
+    columns[0].role === 'given' &&
+    columns[1]?.id === 'ans' &&
+    columns[1].role === 'answer'
   );
 }
 
 export const CSC108_TEST_DESIGN_KEYS = ['given', 'pass', 'fail'].map((row) =>
   tableCellKey(row, 'ans'),
 );
+
+export const testDesignTitles = {
+  'zh-CN': ['给定用例的实际返回值', '在有缺陷的实现上通过的测试', '在有缺陷的实现上失败的测试'],
+  'en-US': [
+    'Actual result of the given call',
+    'Test that passes on the buggy implementation',
+    'Test that fails on the buggy implementation',
+  ],
+};
 
 export function csc108TestDesignStem(stem: string, locale: 'en-US' | 'zh-CN') {
   const definition = stem.match(/```(?:python|py)\s*\ndef get_in_betweens\([\s\S]*?\n```/)?.[0];

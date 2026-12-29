@@ -1,3 +1,4 @@
+import { readAnswerSize } from '../../../../lib/word-answer-size';
 import type { LocalProblem, LocalProblemAttempt } from '../domain/models';
 import type { PrintedParts } from './handout-printed-parts';
 import type { HandoutStore } from './handout-practice-store';
@@ -19,6 +20,7 @@ export function multipartHandoutProblem(
   { stem, parts }: PrintedParts,
   images: { id: string; src: string }[],
 ): LocalProblem {
+  const teacherSize = readAnswerSize(problem.publicContent.handoutAnswerSize);
   const total = parts.every((part) => part.points)
     ? parts.reduce((sum, part) => sum + (part.points ?? 0), 0)
     : undefined;
@@ -30,13 +32,14 @@ export function multipartHandoutProblem(
       stem: stem.replace('@@figure@@', '').trim(),
       handoutConverted: true,
       assets: { images },
-      parts: parts.map(({ label, points, dependsOn, type, stem, classification }) => ({
+      parts: parts.map(({ label, points, dependsOn, type, stem, classification, answerSize }) => ({
         label,
         points,
         dependsOn: dependsOn ?? [],
         content: {
           type,
           stem,
+          handoutAnswerSize: teacherSize ?? answerSize,
           ...(classification && {
             stemTemplate: [
               stem,

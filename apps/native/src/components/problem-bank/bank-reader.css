@@ -40,6 +40,21 @@
   overflow-wrap: anywhere;
   max-height: none;
 }
+.wl-bank .bank-stem .prose pre.problem-rich-code-block {
+  padding: 8px 12px;
+  margin-block: 6px;
+  line-height: 1.45;
+}
+.wl-bank .bank-stem > .prose {
+  line-height: 1.6;
+}
+.wl-bank .bank-prompt:has(+ .wl-response-unit [data-memory]) .bank-stem + .bank-stem {
+  margin-top: 0.2em;
+}
+.wl-bank .hl-unit[data-memory] .hl-review .memory-model[data-graph] {
+  max-width: 550px;
+  margin-inline: auto;
+}
 .bank-stem + .bank-stem {
   margin-top: 0.5em;
 }

@@ -228,7 +228,9 @@ export function ReadingPaper({
     function observe() {
       resize.disconnect();
       resize.observe(scroller);
-      for (const u of el.querySelectorAll('[data-unit]')) resize.observe(u);
+      // A full-page frame masks the natural size of a reference while its
+      // diagram or image loads. Repack once that inner height settles.
+      for (const u of el.querySelectorAll('[data-unit], .hl-entry > .hl-review')) resize.observe(u);
       layout();
     }
     // A full-height frame can mask a shrinking field from ResizeObserver.

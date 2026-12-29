@@ -650,7 +650,9 @@
   flex: 1;
   min-height: 0;
 }
-.memory-model[data-paper] .mc-viewport {
+/* Keep the fitted board out of intrinsic row sizing even when the
+   standalone canvas stylesheet is loaded after the reader. */
+.memory-model[data-graph][data-paper] .mc-viewport {
   position: absolute;
   inset: 0;
   display: flex;

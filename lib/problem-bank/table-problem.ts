@@ -63,7 +63,9 @@ export function tableSetupNeedsDisplay(
   const normalize = (code: string) =>
     code
       .split(/\r?\n/)
-      .map((line) => line.trimEnd())
+      // The translated placeholder is prose. Match it only as a standalone
+      // omitted docstring, preserving every executable line and literal.
+      .map((line) => line.trimEnd().replace(/^(\s*""")文档字符串被省略。$/, '$1DOCSTRING OMITTED.'))
       .filter((line) => line.trim())
       .join('\n');
   return normalize(blocks.join('\n\n')) !== normalize(setup);

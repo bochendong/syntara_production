@@ -14,6 +14,8 @@ const {
   AnswerReview,
   wordReviewPanels,
   ReviewViews,
+  isPythonShellTrace,
+  pythonShellTraceStem,
 } = (() => {
   const saved = { ...extensions };
   try {
@@ -23,6 +25,7 @@ const {
       ...load('../../apps/native/src/components/handout/ReviewViews.tsx'),
       ...load('../../apps/native/src/components/problem-bank/WordAttemptPicker.tsx'),
       ...load('../../apps/native/src/components/problem-bank/WordReviewPanels.tsx'),
+      ...load('../../apps/native/src/components/problem-bank/python-shell-trace.tsx'),
     };
   } finally {
     for (const key of ['.css', '.webp'])
@@ -341,4 +344,157 @@ test('the reference and previous memory answers use the same read-only stack and
   assert.match(attempt, /data-mark="false"[^>]*>id7</);
   assert.match(attempt, /try again/);
   assert.doesNotMatch(attempt, /one integer/);
+});
+
+test('the in-frame table review typesets math, preserves code and scores only the saved cells', () => {
+  const content = {
+    type: 'table',
+    stem: 'Fill in the last column.',
+    columns: [
+      { id: 'op', header: 'Code', role: 'given', cellKind: 'code' },
+      { id: 'arg', header: '$x^2$', role: 'given', cellKind: 'text' },
+      { id: 'value', header: 'Result', role: 'answer', cellKind: 'text' },
+      { id: 'output', header: 'Output', role: 'answer', cellKind: 'output' },
+    ],
+    rows: [
+      { id: 'a', cells: { op: 'if True:\n    print(2)', arg: '$\\frac{1}{2}$' } },
+      { id: 'b', cells: { op: 'print(3)', arg: '![plot](figure)' } },
+    ],
+    assets: { images: [{ id: 'figure', role: 'question', src: 'data:image/png;base64,AA==' }] },
+  };
+  const problem = {
+    type: 'table',
+    publicContent: content,
+    grading: { cells: [{ rowId: 'a', colId: 'value', acceptedAnswers: ['\\sqrt{8}'] }] },
+  };
+  const display = (replay, table = content) =>
+    renderToStaticMarkup(
+      createElement(
+        AnswerReview,
+        wordReviewPanels({
+          problem: { ...problem, publicContent: table },
+          fields: wordFieldsFor(table),
+          locale: 'en-US',
+          replay,
+        }),
+      ),
+    );
+  const attempt = {
+    id: 'attempt',
+    status: 'partial',
+    score: 0.5,
+    answer: {
+      kind: 'table',
+      cells: {
+        'a:value': '\\sqrt{3}',
+        'a:output': '$x^2$',
+        'z:value': 'obsolete-cell',
+        'b:value': '![ignore](https://invalid.test/stored.png)',
+      },
+    },
+    result: {
+      cells: [
+        { key: 'a:value', correct: false },
+        { key: 'a:output', correct: true },
+        { key: 'a:op', correct: false },
+        { key: 'z:value', correct: true },
+      ],
+    },
+  };
+  const reference = display();
+  assert.match(reference, /sqrt.*>8</s);
+  assert.doesNotMatch(reference, /data-mark=/);
+  for (const table of [content, { ...content, answerOptions: { 'a:value': ['A', 'B'] } }]) {
+    const html = display(attempt, table);
+    assert.match(html, /native-table-answer/);
+    assert.match(html, /color:#0000DC[^>]*>if/);
+    assert.match(html, /\n[\s\S]*color:#0369A1[^>]*>print/);
+    assert.match(html, /katex.*mfrac.*sqrt.*>3</s);
+    assert.match(html, /data:image\/png;base64,AA==.*alt="plot"/);
+    assert.match(html, /<pre>\$x\^2\$<\/pre>/);
+    assert.equal(html.match(/data-mark="true"/g)?.length, 1);
+    assert.equal(html.match(/data-mark="false"/g)?.length, 1);
+    assert.doesNotMatch(
+      html,
+      />8<|a:value|obsolete-cell|<img[^>]*invalid\.test|<(textarea|button|select|input)/,
+    );
+  }
+});
+
+test('reviewed CSC108 shell traces match both campuses and never consume other tables', () => {
+  const pairs = [
+    ['cmx6sxmm500leph01ue0vi9n9', 'cmx82yg0m00b1qm01v8ju1sdd'],
+    ['cmx6sxmmc00lgph01fm22sm6a', 'cmx82yg0s00b3qm01k2wqvjal'],
+    ['cmx6sxmmh00liph01esewls5o', 'cmx82yg0y00b5qm01xtnnbk47'],
+    ['cmx6sxmmn00lkph01p8smeu1d', 'cmx82yg1400b7qm01oydkhj3c'],
+  ];
+  for (const [i, ids] of pairs.entries()) {
+    const fn = 'func' + (i + 1);
+    const raw = [
+      '```python',
+      'def ' + fn + '(x):',
+      '    return x',
+      '```',
+      '',
+      '```python',
+      '>>> ' + fn + '(____)',
+      '____',
+      '```',
+    ].join('\n');
+    for (const id of ids) {
+      assert.equal(isPythonShellTrace(id, raw), true);
+      assert.equal(isPythonShellTrace(id, raw.replace('____', '1')), false);
+      assert.equal(isPythonShellTrace(id, raw.replace('def ' + fn, 'def other')), false);
+      for (const locale of ['zh-CN', 'en-US']) {
+        const prompt = pythonShellTraceStem(id, raw, locale);
+        assert.ok(prompt.includes('def ' + fn + '('));
+        assert.ok(!prompt.includes('>>>'));
+        assert.equal(pythonShellTraceStem('other', raw, locale), raw);
+      }
+    }
+  }
+});
+
+test('test-design records replay both assertions and saved tuples without raw storage keys', () => {
+  const problem = {
+    id: 'cmx6sxmnf00lqph01oqn557e3',
+    type: 'table',
+    publicContent: { type: 'table', tablePracticeMode: 'python_test_design' },
+    grading: {
+      type: 'table',
+      cells: ['given', 'pass', 'fail'].map((rowId) => ({
+        rowId,
+        colId: 'ans',
+        matcher: 'run_check',
+      })),
+    },
+  };
+  const cells = {
+    'given:ans': '[2]',
+    'pass:ans': '([3],1,4,[3],[3])',
+    'fail:ans': 'assert get_in_betweens([1],1,4)==[1]',
+    'unknown:ans': 'obsolete',
+  };
+  const replay = {
+    id: 'history',
+    status: 'partial',
+    score: 2 / 3,
+    answer: { kind: 'table', cells },
+    result: { cells: Object.keys(cells).map((key) => ({ key, correct: key !== 'fail:ans' })) },
+  };
+  for (const locale of ['en-US', 'zh-CN']) {
+    const html = renderToStaticMarkup(
+      createElement(AnswerReview, wordReviewPanels({ problem, locale, replay })),
+    );
+    assert.match(
+      html,
+      locale === 'en-US' ? /Actual result of the given call/ : /给定用例的实际返回值/,
+    );
+    assert.equal(html.match(/class="word-answer-code"/g)?.length, 3);
+    assert.match(html, /color:#0000DC[^>]*>assert/);
+    assert.match(html.replace(/<[^>]*>/g, ''), /\(\[3\],1,4,\[3\],\[3\]\)/);
+    assert.equal(html.match(/data-mark="true"/g)?.length, 2);
+    assert.equal(html.match(/data-mark="false"/g)?.length, 1);
+    assert.doesNotMatch(html, /:ans|obsolete|<textarea/);
+  }
 });

@@ -189,28 +189,31 @@ const correctDesign = { 'given:ans': '[2]', 'pass:ans': acceptedTest, 'fail:ans'
 const newTests = await gradeTestDesign(correctDesign);
 assert.equal(newTests.status, 'passed', newTests.result.feedback);
 assert.equal(newTests.score, 6);
-const legacyTests = await gradeTestDesign({
+const legacyDesign = {
   'given:ans': '[2]',
   'pass:ans': '([3], 1, 4, [3], [3])',
   'fail:ans': '([1], 1, 4, [], [1])',
-});
+};
+const legacyTests = await gradeTestDesign(legacyDesign);
 assert.equal(legacyTests.status, 'passed', legacyTests.result.feedback);
-const mixedTests = await gradeTestDesign({
+const mixedDesign = {
   'given:ans': '[3]',
   'pass:ans': '([3], 1, 4, [3], [3])',
   'fail:ans': rejectedTest,
-});
+};
+const mixedTests = await gradeTestDesign(mixedDesign);
 assert.equal(mixedTests.status, 'partial', mixedTests.result.feedback);
 assert.equal(mixedTests.score, 5);
 assert.deepEqual(
   mixedTests.result.cells.map((cell) => cell.correct),
   [false, true, true],
 );
-const incorrectTests = await gradeTestDesign({
+const incorrectDesign = {
   'given:ans': '[]',
   'pass:ans': rejectedTest,
   'fail:ans': acceptedTest,
-});
+};
+const incorrectTests = await gradeTestDesign(incorrectDesign);
 assert.equal(incorrectTests.status, 'failed', incorrectTests.result.feedback);
 const incorrectExpected = await gradeTestDesign({
   ...correctDesign,
@@ -218,7 +221,57 @@ const incorrectExpected = await gradeTestDesign({
 });
 assert.equal(incorrectExpected.status, 'partial', incorrectExpected.result.feedback);
 assert.equal(incorrectExpected.score, 3);
+const otherCampus = {
+  ...testDesign,
+  id: 'cmx82yg1o00bdqm01d6ucoffc',
+  publicContent: {
+    ...testDesign.publicContent,
+    stem: [
+      '```python',
+      'def get_in_betweens(nums: list[int], low: int, high: int) -> list[int]:',
+      '    result = []',
+      '    for num in nums:',
+      '        if num > low or num < high:',
+      '            result.append(num)',
+      '    return result',
+      '```',
+      'get_in_betweens([2], 1, 3)',
+    ].join('\n'),
+    rows: ['given', 'pass', 'fail'].map((id) => ({ id })),
+    columns: [
+      { id: 'task', role: 'given' },
+      { id: 'ans', role: 'answer' },
+    ],
+  },
+};
+for (const [values, expected] of [
+  [correctDesign, newTests],
+  [legacyDesign, legacyTests],
+  [mixedDesign, mixedTests],
+  [incorrectDesign, incorrectTests],
+]) {
+  const result = await gradeTestDesign(values, otherCampus);
+  assert.equal(result.score, expected.score);
+  assert.equal(result.status, expected.status);
+  assert.deepEqual(result.result.cells, expected.result.cells);
+}
 for (const ordinary of [
+  { ...otherCampus, id: 'ordinary' },
+  {
+    ...otherCampus,
+    publicContent: {
+      ...otherCampus.publicContent,
+      stem: otherCampus.publicContent.stem.replace(' or ', ' and '),
+    },
+  },
+  {
+    ...otherCampus,
+    publicContent: {
+      ...otherCampus.publicContent,
+      rows: [...otherCampus.publicContent.rows].reverse(),
+    },
+  },
+  { ...otherCampus, publicContent: { ...otherCampus.publicContent, tablePracticeMode: undefined } },
   { ...testDesign, id: 'ordinary' },
   { ...testDesign, publicContent: { type: 'table' } },
 ]) {

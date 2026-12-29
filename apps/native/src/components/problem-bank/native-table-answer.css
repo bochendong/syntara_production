@@ -143,6 +143,25 @@
   margin-top: 6px;
   color: #64748b;
 }
+.word-response .native-table-answer .native-table-given:has(.native-table-verdict) {
+  position: relative;
+  padding-inline-end: 21px;
+}
+.native-table-given > .native-table-verdict {
+  position: absolute;
+  inset: 50% 4px auto auto;
+  margin: 0;
+  transform: translateY(-50%);
+  color: var(--attempt-ink, #64748b);
+}
+.native-table-answer pre > code {
+  font: inherit;
+}
+.native-table-figure {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
 .native-table-answer .native-table-setup,
 .native-table-answer .native-table-run-output {
   margin: 0 0 12px;

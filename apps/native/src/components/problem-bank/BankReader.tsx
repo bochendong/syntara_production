@@ -15,7 +15,8 @@ import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import type { WordQuestion } from '../chat-rich/word-question';
 import type { useExamWord } from './use-exam-word';
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
-import { readAnswerSize } from '../../../../../lib/word-answer-size';
+import type { WordAnswerSize } from '../../../../../lib/word-answer-size';
+import { bankPromptSections } from './word-exam-prompt';
 import { MemoryCanvas } from '../MemoryCanvas';
 import { MemoryAnswer } from '../handout/MemoryAnswer';
 import { emptySketch } from '../memory-sketch';
@@ -25,6 +26,7 @@ type Session = ReturnType<typeof useExamWord>;
 type Blanks = Extract<LocalProblemAnswer, { kind: 'blanks' }>;
 export type BankPage = {
   draftKey: string;
+  answerSize: WordAnswerSize;
   revision?: number;
   prompt: WordQuestion;
   kind: string;
@@ -69,17 +71,19 @@ function Prompt({ prompt }: { prompt: WordQuestion }) {
     <ProblemImageAssets images={items?.filter((i) => i.role !== 'explanation' && i.src?.trim())} />
   );
   const marks = points ?? (!continuation ? totalMarks : undefined);
-  return (
+  const sections = part ? [question] : bankPromptSections(question);
+  return sections.map((section, index) => (
     <div
+      key={index}
       className="wl-static wl-exercise bank-prompt"
       data-unit=""
       data-question="1"
       data-subquestion={continuation || undefined}
-      data-exercise={continuation ? undefined : 0}
+      data-exercise={continuation || index ? undefined : 0}
       data-part={part?.label}
       data-keep="true"
     >
-      {marks != null && (
+      {index === 0 && marks != null && (
         <small className="bank-marks">
           {marks}
           {language === 'en-US' ? ' pts' : ' 分'}
@@ -88,10 +92,12 @@ function Prompt({ prompt }: { prompt: WordQuestion }) {
       {!continuation && (
         <>
           <div className="bank-stem">
-            <span>{number}.</span>
-            <ProblemRichText content={question} />
+            <span aria-hidden={index > 0} style={index ? { visibility: 'hidden' } : undefined}>
+              {number}.
+            </span>
+            <ProblemRichText content={section} />
           </div>
-          {figures(images)}
+          {index === sections.length - 1 && figures(images)}
         </>
       )}
       {part && (
@@ -104,7 +110,7 @@ function Prompt({ prompt }: { prompt: WordQuestion }) {
         </>
       )}
     </div>
-  );
+  ));
 }
 
 function BlankTools({ entry }: { entry: HTMLDivElement | null }) {
@@ -195,7 +201,7 @@ function Response({
           className="hl-unit"
           data-unit=""
           data-kind={kind}
-          data-answer-size={readAnswerSize(reader.problem.publicContent.handoutAnswerSize)}
+          data-answer-size={item.answerSize}
           data-empty={(!show && !item.canSubmit) || undefined}
           data-memory={!!diagram || undefined}
           data-review={show || undefined}
@@ -333,7 +339,12 @@ export default function BankReader(props: Props) {
                     <Prompt prompt={item.prompt} />
                     {item.memory && !item.memory.editable && (
                       <div className="wl-static" data-unit="" data-keep="true" data-question="1">
-                        <MemoryCanvas diagram={item.memory.diagram} values={{}} readOnly />
+                        <MemoryCanvas
+                          diagram={item.memory.diagram}
+                          values={{}}
+                          readOnly
+                          paperPreview
+                        />
                       </div>
                     )}
                     <Response

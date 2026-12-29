@@ -1,3 +1,8 @@
+import {
+  CSC108_TEST_DESIGN_KEYS,
+  isCsc108TestDesign,
+  testDesignTitles,
+} from '../../../../../lib/problem-bank/csc108-test-design';
 import { MemoryCanvas } from '../MemoryCanvas';
 import { needsWidePaper } from '../memory-graph';
 import { combineSketch, drawingBase } from '../memory-sketch';
@@ -6,6 +11,7 @@ import { lazy, Suspense, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import { tableCellKey } from '../../../../../lib/problem-bank/table-problem';
+import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
 import {
   handwritingPages,
   INK_HEIGHT,
@@ -111,24 +117,38 @@ function RecordedGrid({ fields, data, locale }: Props & { fields: WordFields }) 
   );
 }
 
+function TableReplay({
+  content,
+  data,
+  locale,
+  values,
+}: Pick<Props, 'data' | 'locale'> & {
+  content: NotebookProblemPublicTable;
+  values: Record<string, string>;
+}) {
+  // The table iterates its declared rows and columns. Never print raw storage
+  // keys, substitute accepted answers, or expose cells from a different part.
+  return (
+    <NativeTableAnswer
+      content={content}
+      values={values}
+      results={Object.entries(data.marks).flatMap(([key, correct]) =>
+        correct === undefined ? [] : [{ key, correct }],
+      )}
+      disabled
+      reference
+      locale={locale}
+      onChange={() => {}}
+    />
+  );
+}
+
 function GridAttempt({ fields, data, locale }: Props & { fields: WordFields }) {
   const { cells, continued, inline } = useWordReviewGrid();
   const content = fields.table;
-  if (inline)
-    return (
-      <NativeTableAnswer
-        content={content}
-        values={fields.toCells(data.answer.cells)}
-        results={Object.entries(data.marks).flatMap(([key, correct]) =>
-          correct === undefined ? [] : [{ key, correct }],
-        )}
-        disabled
-        reference
-        locale={locale}
-        onChange={() => {}}
-      />
-    );
-  const grid = wordSolutionGrid({ content, cells: fields.toCells(data.answer.cells) });
+  const values = fields.toCells(data.answer.cells);
+  if (inline) return <TableReplay content={content} data={data} locale={locale} values={values} />;
+  const grid = wordSolutionGrid({ content, cells: values });
   const zh = locale === 'zh-CN';
   function markAt(key: string, row: number) {
     const column = Number(key.split('.c')[1]);
@@ -333,6 +353,36 @@ function WrittenAttempt({ problem, data, locale, matrix, paperAttemptId }: Props
   }
   if (!answer.text && !code && !fields.length && !memory?.editable)
     return <p>{data.missing ? '—' : zh ? '没有保存作答内容。' : 'No saved answer.'}</p>;
+  if (answer.cells && isCsc108TestDesign(problem))
+    return (
+      <div>
+        {CSC108_TEST_DESIGN_KEYS.map((key, index) => (
+          <section key={key}>
+            <h4>
+              {testDesignTitles[locale][index]} {markIcon(marks[key], zh)}
+            </h4>
+            <WordAnswerCode code={answer.cells?.[key] || '—'} />
+          </section>
+        ))}
+      </div>
+    );
+  // Tables with dedicated controls (choices, shell traces) have no Word
+  // grid. Their saved values still belong in the original cells.
+  if (
+    problem.type === 'table' &&
+    answer.cells &&
+    !racketAnswer &&
+    Array.isArray(problem.publicContent.columns) &&
+    Array.isArray(problem.publicContent.rows)
+  )
+    return (
+      <TableReplay
+        content={problem.publicContent as NotebookProblemPublicTable}
+        data={data}
+        locale={locale}
+        values={answer.cells}
+      />
+    );
   const grid = matrix ?? writtenGrid(problem.publicContent);
   if (grid && answer.text) {
     const { table } = grid;

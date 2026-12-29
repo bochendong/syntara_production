@@ -214,6 +214,7 @@ import {
 import { PaperDownload, PaperTools, PracticePanes } from './problem-bank/ut/PaperTools';
 import './problem-bank/ut/paper.css';
 import type { BankPage } from './problem-bank/BankReader';
+import { bankAnswerSize } from '../data/response-size';
 import { hasWordReference } from './handout/AnswerHeading';
 import { wordAnswerSnapshot } from './handout/WrittenAnswer';
 import {
@@ -898,7 +899,7 @@ export function ProblemPracticePage({
       : null;
   const sheetPart = isMultipart ? activePart : undefined;
   const wordContent = useMemo(
-    () => wordMemoryView(publicContent, language),
+    () => wordMemoryView(publicContent, language, 'paper'),
     [publicContent, language],
   );
   const wordParts = useMemo(
@@ -1667,7 +1668,11 @@ export function ProblemPracticePage({
             submittedAnswer = { ...submittedAnswer, cells: parsed.cells };
           }
           const tableResult = isTestDesign
-            ? await gradeCsc108TestDesign(submittedAnswer.cells, language)
+            ? await gradeCsc108TestDesign(
+                submittedAnswer.cells,
+                language,
+                currentProblem.grading as NotebookProblemGradingTable,
+              )
             : await gradeNativeTable(
                 currentProblem.publicContent as NotebookProblemPublicTable,
                 currentProblem.grading as NotebookProblemGradingTable,
@@ -3413,7 +3418,7 @@ export function ProblemPracticePage({
       ) : null}
     </>
   );
-  function examPages(): BankPage[] {
+  function examPages(problem: LocalProblem): BankPage[] {
     const prompt = {
       course: sheetEdition.course,
       title: sheetEdition.source,
@@ -3457,6 +3462,7 @@ export function ProblemPracticePage({
       return [
         {
           draftKey: wordKey,
+          answerSize: bankAnswerSize(problem),
           kind: structuredRacket || template ? 'code' : matrix ? 'table' : (answer?.kind ?? 'text'),
           written:
             (writtenResponse && !template && answer?.kind === 'text') ||
@@ -3512,6 +3518,9 @@ export function ProblemPracticePage({
         },
       ];
     }
+    // Use the original wording for sizing in both languages. Labels are
+    // stable across localized copies, even if their presentation order differs.
+    const originalParts = multipartParts(problem);
     const partTotal = parts.reduce((sum, part) => sum + part.points, 0);
     return wordParts.map((layout, index) => {
       const { part, fields } = layout;
@@ -3521,6 +3530,10 @@ export function ProblemPracticePage({
       const result = savedParts.results.find((r) => r.label === label);
       return {
         draftKey,
+        answerSize: bankAnswerSize(
+          problem,
+          originalParts.find((source) => source.label === label) ?? part,
+        ),
         revision: partRevisions[label],
         kind: part.type === 'fill_blank' ? 'blanks' : layout.written ? 'text' : part.type,
         grid:
@@ -3609,7 +3622,7 @@ export function ProblemPracticePage({
           key={JSON.stringify([wordKey, language, handwritingReset])}
           session={word}
           problem={displayedProblem}
-          pages={examPages()}
+          pages={examPages(currentProblem)}
           active={sheetPart?.label}
           activate={(label) => {
             setPartSelection({ problemId: currentProblem.id, label });
