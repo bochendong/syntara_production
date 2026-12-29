@@ -11,6 +11,7 @@ import { SpeedUpCover, SpeedUpRunning, type SpeedUpLayout } from './SpeedUpPages
 import { bindPracticeFields } from '../problem-bank/practice-fields';
 import { bindWordZoom } from '../word-zoom';
 import { paperSheets, type NotePage } from '../../data/paper-ink';
+import { readAnswerSize } from '../../../../../lib/word-answer-size';
 import { practicePages } from '../../data/handout-layout';
 import { InkRegion } from '../InkRegion';
 import { alignDerivations } from '../lesson-math';
@@ -84,7 +85,13 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
   el.toggleAttribute('data-measuring', true);
   const metrics = units.map((u) => {
     const height = u.getBoundingClientRect().height / ratio;
+    const answerSize = readAnswerSize(u.dataset.answerSize);
+    const box =
+      answerSize && answerSize !== 'auto' && u.querySelector<HTMLElement>(':scope > .hl-box');
     return {
+      answerSize,
+      // The question's code listing/instructions are outside the frame.
+      outside: box ? height - box.getBoundingClientRect().height / ratio : 0,
       panel: u.dataset.panel as 'written' | 'program' | 'control' | 'review' | 'memory' | undefined,
       ...responseSize(u, height),
       choice: u.closest<HTMLElement>('[data-question]')?.dataset.question,

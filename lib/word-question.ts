@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { wordAnswerSizes } from './word-answer-size';
 import {
   gradeMemory,
   memorySubmission,
@@ -29,6 +30,7 @@ export const fillSchema = z
     starterCode: z.string().max(16000).optional(),
     memoryDiagram: problemMemoryDiagramSchema.optional(),
     stem: anchor,
+    answerSize: z.enum(wordAnswerSizes).optional(),
     after: anchor,
     fields: z.array(field).max(100),
     points: z.number().int().nonnegative(),

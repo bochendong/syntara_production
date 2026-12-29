@@ -161,10 +161,11 @@ export function publicBook(book: ActivityBook): ActivityBook {
     ...(book.fills?.length
       ? {
           fills: book.fills.map(
-            ({ kind, stem, after, points, fields, starterCode, memoryDiagram }) => ({
+            ({ kind, stem, after, answerSize, points, fields, starterCode, memoryDiagram }) => ({
               kind,
               stem,
               after,
+              ...(answerSize ? { answerSize } : {}),
               points,
               ...((kind === 'code' || kind === 'memory') && starterCode !== undefined
                 ? { starterCode }
@@ -181,10 +182,11 @@ export function publicBook(book: ActivityBook): ActivityBook {
       : {}),
     ...(book.choices?.length
       ? {
-          choices: book.choices.map(({ stem, options, after, multiple, points }) => ({
+          choices: book.choices.map(({ stem, options, after, answerSize, multiple, points }) => ({
             stem,
             options,
             ...(after ? { after } : {}),
+            ...(answerSize ? { answerSize } : {}),
             multiple,
             points,
           })),

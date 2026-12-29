@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { wordAnswerSizes } from './word-answer-size';
 
 const block = z.string().min(1).max(128);
 export const choiceSchema = z
   .object({
     stem: block,
+    answerSize: z.enum(wordAnswerSizes).optional(),
     options: z.array(block).min(2).max(12),
     // First body paragraph outside the question. Older files have a
     // single-paragraph final option and no explicit end boundary.

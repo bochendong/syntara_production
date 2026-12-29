@@ -1,3 +1,5 @@
+import { wordAnswerSizes } from '../../../../lib/word-answer-size';
+import { answerFrameHeight } from '../data/handout-layout';
 import type { WordFill } from '../../../../lib/word-question';
 import { newAuthored } from '../components/WordAuthored';
 import { newWordFile } from '../components/word-editor/useWordDocument';
@@ -116,20 +118,23 @@ function exercises(practice: boolean, interaction: boolean) {
 // Only imported by the loopback editor preview. Keep the same local draft on reload.
 export async function openExample(
   scope: string,
-  kind: 'interaction' | 'memory' | 'practice' | 'dense' | 'student' | 'snap' = 'memory',
+  kind: 'sizes' | 'interaction' | 'memory' | 'practice' | 'dense' | 'student' | 'snap' = 'memory',
 ) {
-  const interaction = kind === 'interaction';
+  const sizes = kind === 'sizes';
+  const interaction = kind === 'interaction' || sizes;
   const practice = kind === 'practice';
   const dense = kind === 'dense' || kind === 'student' || kind === 'snap';
-  const id = interaction
-    ? 'handout:qa-word-interaction'
-    : kind === 'student' || kind === 'snap'
-      ? 'handout:qa-recursion-' + kind
-      : dense
-        ? 'handout:qa-memory-recursion'
-        : practice
-          ? 'handout:qa-practice-lab'
-          : 'handout:qa-memory-lab-ids';
+  const id = sizes
+    ? 'handout:qa-word-sizes'
+    : interaction
+      ? 'handout:qa-word-interaction'
+      : kind === 'student' || kind === 'snap'
+        ? 'handout:qa-recursion-' + kind
+        : dense
+          ? 'handout:qa-memory-recursion'
+          : practice
+            ? 'handout:qa-practice-lab'
+            : 'handout:qa-memory-lab-ids';
   if (!(await listWorkspaceFiles(scope, true)).some((row) => row.id === id)) {
     const blank = await newWordFile(interaction ? 'DEM101' : practice ? 'CSC108' : 'CSC148');
     const paper = await openWord(blank);
@@ -142,7 +147,12 @@ export async function openExample(
     const paragraphs = items.flatMap(({ text, question }, i) => {
       const stem = doc.createElementNS(w, 'w:p');
       stem.setAttributeNS(w14, 'w14:paraId', question.stem);
-      if (i > 0) {
+      if (sizes) {
+        question.answerSize = wordAnswerSizes[i];
+        const props = doc.createElementNS(w, 'w:pPr');
+        props.append(doc.createElementNS(w, 'w:keepNext'));
+        stem.append(props);
+      } else if (i > 0) {
         const props = doc.createElementNS(w, 'w:pPr');
         props.append(doc.createElementNS(w, 'w:pageBreakBefore'));
         stem.append(props);
@@ -156,7 +166,12 @@ export async function openExample(
       end.setAttributeNS(w14, 'w14:paraId', question.after);
       const props = doc.createElementNS(w, 'w:pPr');
       const gap = doc.createElementNS(w, 'w:spacing');
-      gap.setAttributeNS(w, 'w:before', question.kind === 'memory' ? '9600' : '3600');
+      const space = question.answerSize && answerFrameHeight(question.answerSize, 856);
+      gap.setAttributeNS(
+        w,
+        'w:before',
+        space ? String((space + 24) * 15) : question.kind === 'memory' ? '9600' : '3600',
+      );
       props.append(gap);
       end.append(props);
       return [stem, end];
@@ -169,13 +184,15 @@ export async function openExample(
       paper,
       new File(
         [],
-        interaction
-          ? '作答体验 · 四道小练习.docx'
-          : dense
-            ? '递归与共享引用 · 内存图.docx'
-            : practice
-              ? '列表与函数 · 课堂练习.docx'
-              : 'Python 内存模型 · 列表别名.docx',
+        sizes
+          ? '作答区大小 · 四道小练习.docx'
+          : interaction
+            ? '作答体验 · 四道小练习.docx'
+            : dense
+              ? '递归与共享引用 · 内存图.docx'
+              : practice
+                ? '列表与函数 · 课堂练习.docx'
+                : 'Python 内存模型 · 列表别名.docx',
         {
           type: blank.type,
         },

@@ -15,6 +15,7 @@ import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import type { WordQuestion } from '../chat-rich/word-question';
 import type { useExamWord } from './use-exam-word';
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
+import { readAnswerSize } from '../../../../../lib/word-answer-size';
 import { MemoryCanvas } from '../MemoryCanvas';
 import { MemoryAnswer } from '../handout/MemoryAnswer';
 import { emptySketch } from '../memory-sketch';
@@ -194,6 +195,7 @@ function Response({
           className="hl-unit"
           data-unit=""
           data-kind={kind}
+          data-answer-size={readAnswerSize(reader.problem.publicContent.handoutAnswerSize)}
           data-empty={(!show && !item.canSubmit) || undefined}
           data-memory={!!diagram || undefined}
           data-review={show || undefined}

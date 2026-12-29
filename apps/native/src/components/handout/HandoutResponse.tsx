@@ -1,3 +1,4 @@
+import { readAnswerSize } from '../../../../../lib/word-answer-size';
 import { MemoryAnswer } from './MemoryAnswer';
 import { AnswerHeading, hasWordReference } from './AnswerHeading';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -349,6 +350,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
         className="hl-unit"
         data-unit=""
         data-kind={answer.kind}
+        data-answer-size={readAnswerSize(publicContent.handoutAnswerSize)}
         data-memory={memory?.editable || undefined}
         data-review={show || undefined}
         data-empty={(!show && !canSubmit) || undefined}

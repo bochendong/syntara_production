@@ -353,6 +353,7 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
                 ? 'proof'
                 : 'short_answer';
       const publicContent: Record<string, unknown> = { type, stem, assets: { images: assets } };
+      if (q) publicContent.handoutAnswerSize = q.answerSize ?? 'auto';
       if (converted) publicContent.handoutConverted = true;
       if (keepPrompt && (grid || fill?.kind === 'true_false' || fill?.kind === 'memory'))
         publicContent.handoutPrintedPrompt = true;

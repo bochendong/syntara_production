@@ -113,6 +113,12 @@
   align-self: start;
   display: flow-root;
 }
+.wl-response-unit:has(+ .wl-exercise) .hl-unit[data-answer-size]:not([data-answer-size='auto']) {
+  padding-bottom: 14px;
+}
+.hl-unit[data-answer-size='small'] .hl-draft > .hl-word:not([data-grid]) {
+  flex-basis: 40px;
+}
 .hl-box:focus-within {
   border-color: #205bb8;
 }

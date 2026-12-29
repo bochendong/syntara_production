@@ -139,7 +139,12 @@ async function renderPaper(lesson: Lesson, course = '') {
   const codes = new Set(cellsById.keys());
   const ranges = choiceRanges(
     nodes,
-    [...(lesson.book.choices ?? []), ...(lesson.book.fills ?? [])],
+    // Older Word questions have no preset. Their live Auto frame also
+    // replaces the empty paragraph originally used as an end marker.
+    [...(lesson.book.choices ?? []), ...(lesson.book.fills ?? [])].map((q) => ({
+      ...q,
+      answerSize: q.answerSize ?? 'auto',
+    })),
     false,
     codes,
   );
@@ -155,8 +160,9 @@ async function renderPaper(lesson: Lesson, course = '') {
     const p = nodes[i],
       pr = child(p, 'pPr');
     const style = child(pr, 'pStyle')?.getAttributeNS(w, 'val') ?? '';
+    const pageBreak = child(pr, 'pageBreakBefore');
     const page =
-      !!child(pr, 'pageBreakBefore') ||
+      (!!pageBreak && !['0', 'false', 'off'].includes(pageBreak.getAttributeNS(w, 'val') ?? '')) ||
       (!!nodes[i - 1] &&
         Array.from(nodes[i - 1].getElementsByTagNameNS(w, 'br')).some(
           (el) => el.getAttributeNS(w, 'type') === 'page',

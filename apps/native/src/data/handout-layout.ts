@@ -1,3 +1,4 @@
+import type { WordAnswerSize } from '../../../../lib/word-answer-size';
 import type { LessonExercise, LessonRow } from './handout-exam';
 
 // Word uses twips for paragraph dimensions, half points for font sizes.
@@ -366,10 +367,20 @@ export function readerBreaks(
   return new Set(pages.map((p) => p.start));
 }
 
+// Heights are fractions of the printable area, excluding headers and margins.
+// A diagram, long answer or review can always require more room.
+export function answerFrameHeight(size: WordAnswerSize, capacity: number) {
+  if (size === 'auto') return 0;
+  const fraction = { small: 8, medium: 4, large: 2 };
+  return Math.max(100, Math.floor(capacity / fraction[size]));
+}
+
 type PracticeUnit = Parameters<typeof readerBreaks>[0][number] & {
   panel?: 'written' | 'program' | 'control' | 'review' | 'memory';
   prose?: string;
   subquestion?: boolean;
+  answerSize?: WordAnswerSize;
+  outside?: number;
   // Minimum space for the start of an editable response beside its stem.
   // The full measured height still determines how many sheets it uses.
   reserve?: number;
@@ -420,9 +431,10 @@ export function authoredAnswerSpace(rows: LessonRow[], exercises: LessonExercise
   const skip = new Set<number>();
   for (const { q, end } of exercises) {
     if (
-      !q ||
-      !('fields' in q) ||
-      (q.kind !== 'memory' && q.kind !== 'short_answer' && q.kind !== 'code')
+      !q?.after ||
+      (!q.answerSize &&
+        (!('fields' in q) ||
+          (q.kind !== 'memory' && q.kind !== 'short_answer' && q.kind !== 'code')))
     )
       continue;
     const row = rows[end];
@@ -440,14 +452,23 @@ export function authoredAnswerSpace(rows: LessonRow[], exercises: LessonExercise
   return skip;
 }
 
-// Let a short definition introduce its own example. The next topic or
-// exercise starts a new sheet, even when two short exercises would fit.
+// A teacher-sized frame leaves unused space for the following question.
+// Auto fills the sheet. Other documents retain their existing break rules.
 // Use natural heights so opening a solution never compounds old padding.
 export function practicePages(units: PracticeUnit[], capacity: number, step = capacity) {
   let last = units.length - 1;
   while (last > 0 && units[last].prose === 'space') last--;
-  const pages = units.map((unit, i) => {
+  const pages = units.map((source, i) => {
+    const unit = { ...source };
+    if (unit.answerSize && unit.answerSize !== 'auto') {
+      const minimum = answerFrameHeight(unit.answerSize, capacity) + (unit.outside ?? 0);
+      unit.height = Math.max(unit.height, minimum);
+    }
     const previous = units[i - 1];
+    if (previous?.answerSize && !(unit.panel && previous.choice === unit.choice)) {
+      if (previous.answerSize === 'auto') unit.page = true;
+      return unit;
+    }
     // Consecutive short parts share a sheet until the next prompt and its
     // answer no longer fit. Long editors still own their continuations.
     if (
@@ -455,7 +476,7 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
       (unit.panel && previous.choice === unit.choice) ||
       (unit.subquestion && previous.panel === 'control')
     )
-      return { ...unit };
+      return unit;
     // A short closing remark belongs below the last exercise. A code
     // example may also end in one line of commentary before the next task.
     const following = units[i + (units[i + 1]?.prose === 'space' ? 2 : 1)];
@@ -464,13 +485,23 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
       unit.prose === 'body' &&
       following?.choice &&
       !following.panel;
-    if ((i >= last || codeNote) && !unit.choice && unit.height < capacity / 6) return { ...unit };
+    if ((i >= last || codeNote) && !unit.choice && unit.height < capacity / 6) return unit;
     return { ...unit, page: true };
   });
   keepReadingGroups(pages, capacity);
   // Keep one native input (and one selection and undo stack). Break before
   // the question based on its opening lines, not on a growing draft.
-  const fit = pages.map((unit) => {
+  const fit = pages.map((unit, i) => {
+    // A preset reserves the full frame when testing whether the stem and
+    // answer fit. Include larger content before positioning the next question.
+    if (unit.answerSize && unit.answerSize !== 'auto') {
+      const stem = pages[i - 1];
+      const prompt = stem?.keep && stem.choice === unit.choice ? stem.height : 0;
+      // For an answer longer than a sheet keep the last prompt with the
+      // opening. Its full measured height still owns the continuation.
+      const room = capacity - prompt;
+      return room > 0 && unit.height > room ? { ...unit, height: room } : unit;
+    }
     // A long starter is still a single editor. Keep its heading and opening
     // together and let the rest of the locked code continue with the draft.
     const opening =
@@ -507,7 +538,11 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
     for (let i = start; i < boundaries[page]; i++) {
       const unit = pages[i];
       room -= unit.height;
-      if (unit.panel === 'written' || unit.panel === 'program' || unit.panel === 'memory')
+      if (
+        unit.answerSize === 'auto' ||
+        (!unit.answerSize &&
+          (unit.panel === 'written' || unit.panel === 'program' || unit.panel === 'memory'))
+      )
         editor = i;
     }
     const extra = extensions(capacity - room);
