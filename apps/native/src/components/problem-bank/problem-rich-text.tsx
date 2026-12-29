@@ -1090,7 +1090,9 @@ export const ProblemRichText = memo(function ProblemRichText({
 export function problemImageAssetsFromContent(
   content?: Pick<NotebookProblemPublicContent, 'assets'> | null,
 ): NotebookProblemImageAsset[] {
-  return (content?.assets?.images || []).filter((image) => image.src?.trim());
+  return (content?.assets?.images || []).filter(
+    (image) => image.role !== 'explanation' && image.src?.trim(),
+  );
 }
 
 export function ProblemImageAssets({
@@ -1108,12 +1110,17 @@ export function ProblemImageAssets({
 }) {
   const resolvedImages = images || problemImageAssetsFromContent(content);
   if (!resolvedImages.length) return null;
+  const singleFigure =
+    resolvedImages.length === 1 &&
+    (resolvedImages[0].width ?? 0) > 180 &&
+    resolvedImages[0].role !== 'explanation';
 
   return (
     <div
       className={cn(
         'problem-image-gallery',
         content?.blankLayout === 'figure' && 'is-figure',
+        singleFigure && content?.blankLayout !== 'figure' && 'is-figure [&_img]:max-h-[420px]',
         className,
       )}
     >

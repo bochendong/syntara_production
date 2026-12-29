@@ -56,14 +56,16 @@ export function NativeCodeTests({
   const [error, setError] = useState('');
   const [suite, setSuite] = useState<TestCase[] | null>(null);
   const tests = suite ?? examples;
-  const unmatchedExamples = suite
-    ? examples.filter(
-        (example) =>
-          !suite.some(
-            (row) => row.expression === example.expression && row.expected === example.expected,
-          ),
-      )
-    : [];
+  const assessExamples = examples[0]?.assessExamples;
+  const unmatchedExamples =
+    suite && !assessExamples
+      ? examples.filter(
+          (example) =>
+            !suite.some(
+              (row) => row.expression === example.expression && row.expected === example.expected,
+            ),
+        )
+      : [];
   async function run(cases: TestCase[]) {
     setRunning(cases.map((test) => test.id));
     setError('');
@@ -207,7 +209,9 @@ export function NativeCodeTests({
             >
               <div className="native-code-test-call">
                 <span className="native-code-test-number">{index + 1}</span>
-                {test.expression === 'course_check()' && test.description ? (
+                {assessExamples ? (
+                  <span style={{ flex: 1, fontSize: 14 }}>测试 {index + 1}</span>
+                ) : test.expression === 'course_check()' && test.description ? (
                   <span style={{ flex: 1, fontSize: 14 }}>{test.description}</span>
                 ) : (
                   <pre>{highlightCode(test.expression, language)}</pre>
@@ -227,7 +231,7 @@ export function NativeCodeTests({
                   )}
                 </button>
               </div>
-              {(test.stdin ?? keyboardInput) !== undefined ? (
+              {!assessExamples && (test.stdin ?? keyboardInput) !== undefined ? (
                 <div className="native-code-test-values">
                   <span>键盘输入</span>
                   <pre>{test.stdin ?? keyboardInput}</pre>
@@ -235,7 +239,7 @@ export function NativeCodeTests({
               ) : null}
               <div className="native-code-test-values">
                 <span>
-                  {test.expression === 'course_check()' ? (
+                  {assessExamples || test.expression === 'course_check()' ? (
                     test.coursePoints ? (
                       (result && !stale ? (result.passed ? test.coursePoints : 0) : '–') +
                       ' / ' +
@@ -258,7 +262,7 @@ export function NativeCodeTests({
                     ) : (
                       <X size={12} aria-label="未通过" />
                     )}
-                    {result.actual ? (
+                    {!assessExamples && result.actual ? (
                       <>
                         {result.passed ? '实际' : '失败原因'} <code>{result.actual}</code>
                       </>

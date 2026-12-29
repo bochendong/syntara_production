@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createJiti } from 'jiti';
 
+// The image-preview component imports a stylesheet. Node can render the
+// score and history markup without the browser's CSS loader.
+registerHooks({
+  load(url, context, nextLoad) {
+    return url.endsWith('.css')
+      ? { format: 'module', source: 'export default {}', shortCircuit: true }
+      : nextLoad(url, context);
+  },
+});
 const jiti = createJiti(import.meta.url, {
   alias: { '@': process.cwd() },
   jsx: { runtime: 'automatic' },

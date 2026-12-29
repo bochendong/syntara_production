@@ -3,7 +3,8 @@
 import { CheckCircle2, CornerDownRight, FlaskConical, Loader2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { useImperativeHandle, useMemo, useState, type Ref } from 'react';
+import { useId, useImperativeHandle, useMemo, useState, type Ref } from 'react';
+import { MAX_PHOTO_UPLOAD_BYTES } from '@/lib/problem-bank/photo-answer';
 import {
   usePartFormulaEditor,
   type PartFormulaHandle,
@@ -15,6 +16,12 @@ import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import { CodeSlotEditor } from './code-slot-editor';
 import { CodeAnswerEditor } from './code-answer-editor';
 import { CodePlayground } from './code-playground';
+import { CodeProblemStatement } from './code-problem-statement';
+import {
+  MAX_PHOTO_ANSWER_FILES,
+  PhotoAnswerUploader,
+  prepareAnswerImages,
+} from './course-problem-bank-helpers';
 import {
   codeSlotTemplateFor,
   defaultCodeAnswerFor,
@@ -82,7 +89,7 @@ function PartCodeControl({
       setRunning(false);
     }
   };
-  const cases = run?.result.publicCases ?? [];
+  const cases = content.assessExamples ? [] : (run?.result.publicCases ?? []);
   const summary = run?.result.publicSummary;
   const stale = run && run.code !== code;
   return (
@@ -301,7 +308,6 @@ function PartAnswerControl({
     const multi = content.selectionMode === 'multiple';
     return (
       <div className="space-y-2">
-        <ProblemRichText content={content.stem} />
         {content.options.map((option) => (
           <label
             key={option.id}
@@ -337,6 +343,7 @@ function PartAnswerControl({
     return (
       <TableAnswerPanel
         content={content}
+        showStem={false}
         values={value.cells ?? {}}
         disabled={disabled}
         locale={locale}
@@ -351,49 +358,43 @@ function PartAnswerControl({
   }
   if (content.type === 'fill_blank') {
     return (
-      <div className="space-y-3">
-        <ProblemImageAssets content={content} />
-        <InteractiveFillBlank
-          content={content}
-          values={value.blanks ?? {}}
-          disabled={disabled}
-          locale={locale}
-          onFocusBlank={() => undefined}
-          onChangeBlank={(blankId, text) =>
-            onChange({ ...value, blanks: { ...(value.blanks ?? {}), [blankId]: text } })
-          }
-        />
-      </div>
+      <InteractiveFillBlank
+        content={content}
+        values={value.blanks ?? {}}
+        disabled={disabled}
+        locale={locale}
+        onFocusBlank={() => undefined}
+        onChangeBlank={(blankId, text) =>
+          onChange({ ...value, blanks: { ...(value.blanks ?? {}), [blankId]: text } })
+        }
+      />
     );
   }
   return (
-    <div className="space-y-2">
-      <ProblemRichText content={content.stem} />
-      <PartTextAnswer
-        editorKey={part.label}
-        onEditorReady={onEditorReady}
-        onEditorFocus={onEditorFocus}
-        label={
-          locale === 'zh-CN'
-            ? `小问 ${formatPartLabel(part.label)} 的解答`
-            : `Answer to part ${formatPartLabel(part.label)}`
-        }
-        value={value.text ?? ''}
-        disabled={disabled}
-        rows={content.type === 'calculation' ? 2 : 5}
-        placeholder={
-          content.type === 'calculation'
-            ? locale === 'zh-CN'
-              ? '写最终结果，公式可用 $...$'
-              : 'Final result; use $...$ for math'
-            : locale === 'zh-CN'
-              ? '写下这一问的答案'
-              : 'Your answer to this part'
-        }
-        onChange={(text) => onChange({ ...value, text })}
-        className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-[15px] leading-7 shadow-none outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-      />
-    </div>
+    <PartTextAnswer
+      editorKey={part.label}
+      onEditorReady={onEditorReady}
+      onEditorFocus={onEditorFocus}
+      label={
+        locale === 'zh-CN'
+          ? `小问 ${formatPartLabel(part.label)} 的解答`
+          : `Answer to part ${formatPartLabel(part.label)}`
+      }
+      value={value.text ?? ''}
+      disabled={disabled}
+      rows={content.type === 'calculation' ? 2 : 5}
+      placeholder={
+        content.type === 'calculation'
+          ? locale === 'zh-CN'
+            ? '写最终结果，公式可用 $...$'
+            : 'Final result; use $...$ for math'
+          : locale === 'zh-CN'
+            ? '写下这一问的答案'
+            : 'Your answer to this part'
+      }
+      onChange={(text) => onChange({ ...value, text })}
+      className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-[15px] leading-7 shadow-none outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+    />
   );
 }
 
@@ -425,10 +426,13 @@ export function MultipartAnswerPanel({
   onRunCodePart?: RunCodePart;
 }) {
   const zh = locale === 'zh-CN';
+  const photoInputId = useId();
+  const [preparingPhotoFor, setPreparingPhotoFor] = useState<string | null>(null);
+  const busy = disabled || submitting || preparingPhotoFor !== null;
   const results = latestAttempt?.result?.parts ?? [];
   const savedAnswers = latestAttempt?.answer.parts ?? {};
   const formulaEditor = usePartFormulaEditor({
-    disabled: disabled || submitting,
+    disabled: busy,
     onInsertText: (label, text) =>
       onChangePart(label, { ...(drafts[label] ?? savedAnswers[label] ?? {}), text }),
   });
@@ -439,6 +443,28 @@ export function MultipartAnswerPanel({
   const dirtyLabels = content.parts
     .map((part) => part.label)
     .filter((label) => !partAnswerIsEmpty(drafts[label]));
+  const combinedPhotoBytes = dirtyLabels.reduce(
+    (sum, label) =>
+      sum + (drafts[label].images ?? []).reduce((bytes, photo) => bytes + photo.size, 0),
+    0,
+  );
+  const submitSeparately = combinedPhotoBytes > MAX_PHOTO_ANSWER_FILES * MAX_PHOTO_UPLOAD_BYTES;
+
+  const addPhotos = async (
+    label: string,
+    draft: NotebookProblemPartAnswer,
+    files: FileList | File[],
+  ) => {
+    if (busy) return;
+    setPreparingPhotoFor(label);
+    try {
+      const images = draft.images ?? [];
+      const prepared = await prepareAnswerImages(files, images.length, locale);
+      if (prepared.length) onChangePart(label, { ...draft, images: [...images, ...prepared] });
+    } finally {
+      setPreparingPhotoFor(null);
+    }
+  };
   const scrollToPart = (label: string) =>
     document
       .getElementById(`multipart-part-${label}`)
@@ -494,17 +520,53 @@ export function MultipartAnswerPanel({
                 </span>
               ) : null}
             </header>
-            <PartAnswerControl
-              part={part}
-              result={result}
-              onEditorReady={formulaEditor.registerEditor}
-              onEditorFocus={formulaEditor.activateEditor}
-              value={draft}
-              disabled={disabled || submitting}
-              locale={locale}
-              onChange={(next) => onChangePart(part.label, next)}
-              onRunCode={onRunCodePart}
-            />
+            <div className="space-y-3">
+              {part.content.type === 'code' ? (
+                <CodeProblemStatement content={part.content} locale={locale} />
+              ) : part.content.type !== 'fill_blank' ? (
+                <ProblemRichText content={part.content.stem} />
+              ) : null}
+              <ProblemImageAssets content={part.content} />
+              <PartAnswerControl
+                part={part}
+                result={result}
+                onEditorReady={formulaEditor.registerEditor}
+                onEditorFocus={formulaEditor.activateEditor}
+                value={draft}
+                disabled={busy}
+                locale={locale}
+                onChange={(next) => onChangePart(part.label, next)}
+                onRunCode={onRunCodePart}
+              />
+              {part.content.type === 'short_answer' ||
+              part.content.type === 'proof' ||
+              part.content.type === 'calculation' ? (
+                <details open={Boolean(draft.images?.length)}>
+                  <summary className="cursor-pointer text-sm font-medium text-sky-700 dark:text-sky-300">
+                    {zh ? '附上作答图片' : 'Attach answer images'} ({draft.images?.length ?? 0}/
+                    {MAX_PHOTO_ANSWER_FILES})
+                  </summary>
+                  {preparingPhotoFor === part.label ? (
+                    <p role="status" className="my-2 text-sm">
+                      {zh ? '正在处理图片…' : 'Preparing images…'}
+                    </p>
+                  ) : null}
+                  <PhotoAnswerUploader
+                    inputId={`${photoInputId}-part-${index}`}
+                    photos={draft.images ?? []}
+                    locale={locale}
+                    disabled={busy}
+                    onAddFiles={(files) => void addPhotos(part.label, draft, files)}
+                    onRemovePhoto={(id) =>
+                      onChangePart(part.label, {
+                        ...draft,
+                        images: draft.images?.filter((image) => image.id !== id),
+                      })
+                    }
+                  />
+                </details>
+              ) : null}
+            </div>
             {result?.feedback ? (
               <p
                 className={cn(
@@ -536,7 +598,7 @@ export function MultipartAnswerPanel({
                 type="button"
                 size="sm"
                 variant="outline"
-                disabled={disabled || submitting || partAnswerIsEmpty(drafts[part.label])}
+                disabled={busy || partAnswerIsEmpty(drafts[part.label])}
                 onClick={() => onSubmit([part.label])}
                 className="ml-auto h-7 gap-1 rounded-md px-2.5 text-xs"
               >
@@ -551,9 +613,16 @@ export function MultipartAnswerPanel({
           </section>
         );
       })}
+      {submitSeparately ? (
+        <p role="status" className="text-sm text-amber-700 dark:text-amber-300">
+          {zh
+            ? '图片总量较大，请逐问提交。'
+            : 'The combined images are too large. Submit each part separately.'}
+        </p>
+      ) : null}
       <Button
         type="button"
-        disabled={disabled || submitting || dirtyLabels.length === 0}
+        disabled={busy || submitSeparately || dirtyLabels.length === 0}
         onClick={() => onSubmit(dirtyLabels)}
         className="mt-1 h-9 gap-1.5 rounded-md bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700"
       >

@@ -890,15 +890,20 @@ function CodeRunOutputPanel({
   result,
   running,
   locale,
+  assessExamples,
 }: {
   result?: CourseCodeRunResult;
   running: boolean;
   locale: 'zh-CN' | 'en-US';
+  assessExamples?: true;
 }) {
   const attempt = result?.attempt;
   const outputResult = attempt?.result;
   const runTarget = result?.target ?? outputResult?.runTarget ?? 'public';
-  const caseResults = outputResult?.caseResults ?? outputResult?.publicCases ?? [];
+  const caseResults =
+    assessExamples && runTarget === 'public'
+      ? []
+      : (outputResult?.caseResults ?? outputResult?.publicCases ?? []);
   const testSummary =
     runTarget === 'secret'
       ? (outputResult?.secretSummary ?? null)
@@ -2894,6 +2899,7 @@ export function CourseProblemBankView({
       return (
         <CodeRunOutputPanel
           result={codeRunResults[selectedProblem.id]}
+          assessExamples={selectedProblemContent.assessExamples}
           running={runningCode}
           locale={locale}
         />
@@ -2920,6 +2926,15 @@ export function CourseProblemBankView({
       );
     }
 
+    if (tab === 'testcase' && selectedProblemContent.assessExamples) {
+      return (
+        <p className="px-4 py-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+          {locale === 'zh-CN'
+            ? '请自行编写示例，然后点击「运行测试」检查代码。'
+            : 'Write your own examples, then select Run tests to check your code.'}
+        </p>
+      );
+    }
     const testFiles = buildCodeTestFiles(
       selectedProblemContent,
       canEditProblems ? selectedProblem.secretJudge?.secretTests : undefined,

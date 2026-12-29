@@ -1,6 +1,8 @@
 import { fillBlankPrompt } from '../../../../../lib/problem-bank/fill-blank-presentation';
-import { codeStatementPresentation } from '../../../../../lib/problem-bank/code-statement-presentation';
-import { isRacketLanguage } from '../../../../../lib/problem-bank/racket-editor';
+import {
+  codeStatementPresentation,
+  wordSampleText,
+} from '../../../../../lib/problem-bank/code-statement-presentation';
 import type {
   NotebookProblemPublicContent,
   NotebookProblemPublicTable,
@@ -62,8 +64,6 @@ export function wordCodePrompt(
   );
   const fence = (value: string, lang = code.language) =>
     ['```' + (lang?.trim().split(/\s/)[0] || 'python'), value, '```'].join('\n');
-  const lang = code.language?.trim().toLowerCase() || 'python';
-  const prompt = isRacketLanguage(lang) || lang === 'rkt' ? '> ' : '>>> ';
   const suppliedBody = task.sections.some((section) =>
     section.items.some((item) => item.startsWith('The body below is given.')),
   );
@@ -82,7 +82,7 @@ export function wordCodePrompt(
     !task.samples.length &&
     (typeof template === 'string' ? template : code.starterCode)?.includes('>>>');
   const sampleBlocks = task.samples.flatMap((sample) => [
-    fence((sample.input.startsWith(prompt) ? '' : prompt) + sample.input + '\n' + sample.output),
+    fence(wordSampleText(sample, code.language)),
     sample.explanation,
   ]);
   const examples = task.sections.filter((section) => section.kind === 'examples').at(-1);

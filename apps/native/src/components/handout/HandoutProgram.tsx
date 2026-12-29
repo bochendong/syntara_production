@@ -205,7 +205,11 @@ export function HandoutProgram({
               spellCheck={false}
               autoCapitalize="off"
               autoComplete="off"
-              placeholder={tests.length ? 'print(' + tests[0].expression + ')' : 'print(...)'}
+              placeholder={
+                tests.length && !tests[0].assessExamples
+                  ? 'print(' + tests[0].expression + ')'
+                  : 'print(...)'
+              }
               onChange={(event) => setInput(event.currentTarget.value)}
             />
           </label>

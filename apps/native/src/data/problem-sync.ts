@@ -482,7 +482,11 @@ async function syncCourseProblemsOnce(
         existing.status !== problem.status ||
         existing.chapterId !== problem.chapterId ||
         existing.chapterName !== problem.chapterName ||
-        existing.order !== problem.order
+        existing.order !== problem.order ||
+        existing.sourceQuestion !== problem.sourceQuestion ||
+        existing.sourceMarks !== problem.sourceMarks ||
+        existing.sourcePartMarks?.length !== problem.sourcePartMarks?.length ||
+        existing.sourcePartMarks?.some((marks, index) => marks !== problem.sourcePartMarks?.[index])
       );
     })
     // 层信息只存在 course-layers 里，不进本机题库表。

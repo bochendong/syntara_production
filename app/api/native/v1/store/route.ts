@@ -275,6 +275,7 @@ const actionSchema = z.union([
   z.object({
     courseId: z.string().trim().min(1).max(200),
     action: z.literal('update-managed-problem'),
+    confirmFigures: z.literal(true).optional(),
     draftRevision: z.number().int().positive().optional(),
     id: z.string().trim().min(1).max(200),
     type: z.literal('multipart').optional(),

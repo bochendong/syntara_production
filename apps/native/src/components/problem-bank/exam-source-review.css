@@ -1,0 +1,163 @@
+.esr {
+  margin: 0 0 16px;
+  background: #f3f6fb;
+  border: 1px solid #dfe6f1;
+  border-radius: 14px;
+  color: #33445d;
+  font-size: 13px;
+  overflow: hidden;
+  min-width: 0;
+}
+.esr button,
+.esr select {
+  min-height: 34px;
+  max-width: 100%;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.esr button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-weight: 550;
+}
+.esr select {
+  background: #fff;
+  border: 1px solid #d7dfec;
+  min-width: 0;
+}
+.esr button:hover:not(:disabled),
+.esr button[aria-pressed='true'] {
+  background: #e2ebfe;
+  color: #184bad;
+}
+.esr button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.esr button.esr-toggle {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 44px;
+  gap: 8px;
+  padding-inline: 14px;
+  color: #2455ac;
+}
+.esr-toggle span {
+  font-weight: 400;
+  color: #617086;
+}
+.esr-toggle svg:last-child {
+  margin-left: auto;
+}
+.esr-toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.esr p {
+  margin: 0;
+  padding: 7px 13px;
+  line-height: 1.5;
+  color: #566780;
+}
+.esr [role='alert'] {
+  color: #a13823;
+}
+.esr-tools,
+.esr-tools > div,
+.esr-preview > div,
+.esr-file {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.esr-tools,
+.esr-file {
+  justify-content: space-between;
+  padding: 6px;
+  border-top: 1px solid #dfe6f1;
+}
+.esr-tools span {
+  font-variant-numeric: tabular-nums;
+}
+.esr-tools svg {
+  width: 16px;
+  height: 16px;
+}
+.esr-view {
+  max-height: min(55dvh, 560px);
+  overflow: auto;
+  background: #dce3ec;
+  border-block: 1px solid #dfe6f1;
+}
+.esr-page {
+  position: relative;
+  margin-inline: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.esr-page[data-selecting='true'] {
+  touch-action: none;
+  cursor: crosshair;
+}
+.esr-page img {
+  display: block;
+  pointer-events: none;
+  width: 100%;
+  height: auto;
+}
+.esr-page span {
+  pointer-events: none;
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid #215cce;
+  box-shadow: 0 0 0 5000px #14244840;
+}
+.esr-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 13px 13px;
+}
+.esr-preview > :is(img, p, div) {
+  grid-column: 1 / -1;
+}
+.esr-preview img {
+  max-width: 100%;
+  max-height: 240px;
+  justify-self: center;
+  object-fit: contain;
+}
+.esr-preview p,
+.esr-file p {
+  padding: 4px;
+}
+.esr-preview > div {
+  gap: 8px;
+}
+.esr .esr-save,
+.esr .esr-save:hover:not(:disabled),
+.esr-file button {
+  color: white;
+  background: #215cce;
+  margin-left: auto;
+  padding-inline: 14px;
+}
+@media (pointer: coarse) {
+  .esr button,
+  .esr select {
+    min-height: 42px;
+    min-width: 42px;
+  }
+  .esr select {
+    font-size: 16px;
+  }
+}

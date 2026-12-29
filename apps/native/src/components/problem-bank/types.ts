@@ -2,6 +2,7 @@ import type { NotebookCodeFile } from '../../../../../lib/problem-bank/schema';
 
 export type NotebookProblemImageAsset = {
   id: string;
+  role?: 'question' | 'context' | 'option' | 'explanation';
   src: string;
   alt?: string;
   caption?: string;
@@ -63,6 +64,7 @@ export type NotebookProblemPublicContent =
       functionSignature?: string;
       constraints: string[];
       publicTests: CodePublicTest[];
+      assessExamples?: true;
       sampleIO: CodeSampleIO[];
       statementSections?: CodeStatementSection[];
       starterCodeDescription?: string;

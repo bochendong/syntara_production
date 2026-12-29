@@ -1,22 +1,43 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronRight, FileUp, Pencil, RefreshCw, Send, Trash2 } from 'lucide-react';
+import { ChevronRight, FileText, FileUp, Pencil, RefreshCw, Send, Trash2 } from 'lucide-react';
 import folder from '../../assets/course-files/folder.png?url';
 import {
   getManagedProblemGroups,
   importProblemPdf,
   listProblemDrafts,
   publishProblemDrafts,
+  updateManagedCourseProblem,
   undoManagedCourseContent,
   type ProblemDraftItem,
 } from '../../data/platform-api-client';
 import { problemTypeLabel } from '../../data/local-problem-grading';
+import { fileDigest } from '../../lib/file-digest';
+import { DraftPaperDownload } from './DraftPaperDownload';
+import { ExamSourceReview } from './ExamSourceReview';
 import { ProblemEditor, type ProblemGroupTargets } from '../CourseContentEditor';
 import { ProblemPreview } from '../CourseContentPreview';
 import { CourseModal } from '../CourseModal';
+import { ProblemPracticePage } from '../PracticePage';
+import { WordSurface } from '../WordOpening';
+import { draftGroupKey, draftWordPaper, groupDraftPapers } from './draft-word-paper';
 import '../course-content-manager.css';
 import './problem-drafts.css';
 
 type Props = { courseId: string; onChanged?: () => Promise<void> | void };
+
+function sourceLocation(row: ProblemDraftItem) {
+  const pages =
+    row.pageStart && row.pageEnd && row.pageEnd > row.pageStart
+      ? row.pageStart + '–' + row.pageEnd
+      : row.pageStart;
+  return [
+    row.sourceLabel && '原题 ' + row.sourceLabel,
+    pages && 'PDF 第 ' + pages + ' 页',
+    row.sourceMarks != null && '原卷 ' + row.sourceMarks + ' 分',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 export function ProblemDraftButton({ disabled, ...props }: Props & { disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
@@ -43,6 +64,10 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [review, setReview] = useState<ProblemDraftItem | null>(null);
+  const [paper, setPaper] = useState<ReturnType<typeof draftWordPaper> | null>(null);
+  // Keep only the last local source while this folder is open. A file name
+  // alone cannot distinguish exam versions or a paper from its answer key.
+  const [source, setSource] = useState<{ file: File; digest: string } | null>(null);
   const [editing, setEditing] = useState(false);
   const [loadingEditor, setLoadingEditor] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -89,6 +114,7 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
     if (!file) return;
     void run('正在识别 ' + file.name + ' 中的题目和答案…', async () => {
       const { inserted, skipped, replayed } = await importProblemPdf(courseId, file);
+      if (crypto.subtle) setSource({ file, digest: await fileDigest(await file.arrayBuffer()) });
       return replayed
         ? '这份 PDF 已导入，请查看草稿或已发布的题目。'
         : '已生成 ' +
@@ -109,18 +135,35 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
       return '已发布 ' + selected.length + ' 道题。';
     });
   }
+  async function saveFigures(row: ProblemDraftItem, publicContent?: Record<string, unknown>) {
+    if (loadingEditor) return;
+    setLoadingEditor(true);
+    try {
+      await updateManagedCourseProblem(courseId, row.id, {
+        draftRevision: row.updatedAt,
+        ...(publicContent ? { publicContent, grading: row.grading } : { confirmFigures: true }),
+      });
+      setReview(null);
+      void run('正在更新…', async () =>
+        publicContent
+          ? row.reviewFigures
+            ? '已保存题图，请重新打开并确认本题所有题图。'
+            : '已保存题图，请复核题目后再发布。'
+          : '已确认题图，请复核题目后再发布。',
+      );
+    } catch (cause) {
+      window.alert(message(cause));
+    } finally {
+      setLoadingEditor(false);
+    }
+  }
   function close() {
     if (dirty && !window.confirm('放弃未保存的修改？')) return;
     setDirty(false);
     setEditing(false);
     setReview(null);
   }
-  const groups = new Map<string, ProblemDraftItem[]>();
-  for (const item of items) {
-    const name = item.pdfDigest || item.sourceFileName || '其他草稿';
-    if (!groups.has(name)) groups.set(name, []);
-    groups.get(name)!.push(item);
-  }
+  const groups = groupDraftPapers(items);
   return (
     <section className="pd-pane" aria-label="题目草稿">
       <div className="pd-actions">
@@ -155,7 +198,12 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
           <button
             type="button"
             className="pd-publish"
-            disabled={!!busy || !selected.length || selected.length > 100}
+            disabled={
+              !!busy ||
+              !selected.length ||
+              selected.length > 100 ||
+              selected.some((row) => row.warnings.length > 0)
+            }
             onClick={publish}
           >
             <Send />
@@ -165,6 +213,9 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
       </div>
       <p>AI 会拆分题目并生成参考答案。请核对后再发布，草稿对学生不可见。</p>
       <p>每份 PDF 最多 10 MB、60 页、100 题。</p>
+      {selected.some((row) => row.warnings.length > 0) && (
+        <p role="status">所选题目中有待核对的草稿，请先打开修正，或取消选择这些题目。</p>
+      )}
       {(busy || notice) && <p role="status">{busy || notice}</p>}
       {(error || selected.length > 100) && <p role="alert">{error || '一次最多发布 100 道题。'}</p>}
       {!items.length && !busy && !error && (
@@ -177,22 +228,34 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
         const all = rows.every((r) => checked.includes(r.id));
         return (
           <div key={name} className="pd-group">
-            <label>
-              <input
-                type="checkbox"
+            <div className="pd-group-head">
+              <label>
+                <input
+                  type="checkbox"
+                  disabled={!!busy}
+                  checked={all}
+                  onChange={() =>
+                    setChecked((current) =>
+                      all
+                        ? current.filter((id) => !rows.some((row) => row.id === id))
+                        : [...new Set([...current, ...rows.map((r) => r.id)])],
+                    )
+                  }
+                />
+                <strong>{rows[0].sourceFileName || '其他草稿'}</strong>
+                <span>{rows.length} 题</span>
+              </label>
+              <DraftPaperDownload rows={rows} disabled={!!busy} report={setError} />
+              <button
+                type="button"
+                className="pd-word-open"
                 disabled={!!busy}
-                checked={all}
-                onChange={() =>
-                  setChecked((current) =>
-                    all
-                      ? current.filter((id) => !rows.some((row) => row.id === id))
-                      : [...new Set([...current, ...rows.map((r) => r.id)])],
-                  )
-                }
-              />
-              <strong>{rows[0].sourceFileName || '其他草稿'}</strong>
-              <span>{rows.length} 题</span>
-            </label>
+                onClick={() => setPaper(draftWordPaper(rows))}
+              >
+                <FileText size={16} />
+                {rows.length > 1 ? 'Word 整卷试做' : 'Word 试做'}
+              </button>
+            </div>
             {rows.map((row) => (
               <div className="pd-row" key={row.id}>
                 <input
@@ -215,7 +278,7 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
                   </span>
                   <small>
                     {problemTypeLabel(row.type)}
-                    {row.pageStart ? ' · 第 ' + row.pageStart + ' 页' : ''}
+                    {sourceLocation(row) && ' · ' + sourceLocation(row)}
                     {row.warnings.length
                       ? ' · 需核对'
                       : row.status === 'published'
@@ -232,7 +295,7 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
       {review && (
         <CourseModal
           title={review.title}
-          subtitle={review.sourceFileName}
+          subtitle={[review.sourceFileName, sourceLocation(review)].filter(Boolean).join(' · ')}
           busy={loadingEditor}
           onClose={close}
         >
@@ -259,8 +322,39 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
               />
             ) : (
               <>
+                <button
+                  type="button"
+                  className="pd-word-open"
+                  disabled={loadingEditor}
+                  onClick={() =>
+                    setPaper(draftWordPaper(groups.get(draftGroupKey(review)) ?? [review], review))
+                  }
+                >
+                  <FileText size={16} />
+                  从本题开始 Word 试做
+                </button>
+                {review.pdfDigest && (
+                  <ExamSourceReview
+                    key={review.id}
+                    problem={review}
+                    file={source?.digest === review.pdfDigest ? source.file : undefined}
+                    onFile={(file) => setSource({ file, digest: review.pdfDigest! })}
+                    busy={loadingEditor}
+                    onSave={(content) => saveFigures(review, content)}
+                  />
+                )}
                 <ProblemPreview problem={review} />
                 <div className="pd-actions">
+                  {review.reviewFigures && (
+                    <button
+                      type="button"
+                      className="pd-primary"
+                      disabled={loadingEditor}
+                      onClick={() => void saveFigures(review)}
+                    >
+                      已核对题图，保存草稿
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={loadingEditor}
@@ -302,6 +396,19 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
                 </div>
               </>
             )}
+          </div>
+        </CourseModal>
+      )}
+      {paper && (
+        <CourseModal
+          title={'Word 试做 · ' + paper.launch.title}
+          subtitle="仅老师可见。作答只在本次窗口保留，在线批改已关闭。"
+          onClose={() => setPaper(null)}
+        >
+          <div className="pd-word-preview">
+            <WordSurface name={paper.launch.title + '.docx'}>
+              <ProblemPracticePage {...paper} embedded draftPreview onBack={() => setPaper(null)} />
+            </WordSurface>
           </div>
         </CourseModal>
       )}

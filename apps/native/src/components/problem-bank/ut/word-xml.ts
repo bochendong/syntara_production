@@ -7,24 +7,34 @@ import {
   repairProblemProseMath,
 } from '../../../../../../lib/problem-bank/problem-prose-math';
 
-const xml = (s: string) => s.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const xml = (s: string) =>
+  s
+    .replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
+    .replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const ink = '161D28';
 export function run(value: string, color = ink, mono = false, bold = false, italic = false) {
-  const face = mono ? 'LM Mono 8' : 'LM Roman 10';
-  return `<w:r><w:rPr><w:rFonts w:ascii="${face}" w:hAnsi="${face}" w:eastAsia="Songti SC" w:hint="eastAsia"/>${bold ? '<w:b/>' : ''}${italic ? '<w:i/>' : ''}<w:color w:val="${color}"/><w:sz w:val="${mono ? 19 : 23}"/></w:rPr><w:t xml:space="preserve">${xml(value).replace(/\r?\n/g, '</w:t><w:br/><w:t xml:space="preserve">')}</w:t></w:r>`;
+  const face = mono ? 'Courier New' : 'Times New Roman';
+  return `<w:r><w:rPr><w:rFonts w:ascii="${face}" w:hAnsi="${face}" w:eastAsia="Songti SC" w:cs="${face}"/>${bold ? '<w:b/>' : ''}${italic ? '<w:i/>' : ''}<w:color w:val="${color}"/><w:sz w:val="${mono ? 18 : 23}"/></w:rPr><w:t xml:space="preserve">${xml(value).replace(/\r?\n/g, '</w:t><w:br/><w:t xml:space="preserve">')}</w:t></w:r>`;
 }
 
-export function paragraph(body: string, props = '', spacing = 120) {
-  return `<w:p><w:pPr>${props}<w:spacing w:after="${spacing}" w:line="292" w:lineRule="auto"/></w:pPr>${body}</w:p>`;
+export function paragraph(
+  body: string,
+  props = '',
+  spacing = 120,
+  line = 270,
+  before = 0,
+  center = false,
+) {
+  return `<w:p><w:pPr>${props}<w:spacing w:before="${before}" w:after="${spacing}" w:line="${line}" w:lineRule="auto"/>${center ? '<w:jc w:val="center"/>' : ''}</w:pPr>${body}</w:p>`;
 }
 
-export function table(rows: string[][], height = 450) {
+export function table(rows: string[][], height = 450, line = 270) {
   const width = Math.floor(examBodyWidth / rows[0].length);
   const edges = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
     .map((k) => `<w:${k} w:val="single" w:sz="5" w:color="828993"/>`)
     .join('');
   const grid = rows[0].map(() => `<w:gridCol w:w="${width}"/>`).join('');
-  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${edges}</w:tblBorders><w:tblCellMar><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${rows.map((row, i) => `<w:tr><w:trPr>${height <= 1000 ? '<w:cantSplit/>' : ''}<w:trHeight w:val="${height}" w:hRule="atLeast"/>${i === 0 && rows.length > 1 ? '<w:tblHeader/>' : ''}</w:trPr>${row.map((body) => `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:vAlign w:val="${height > 1000 ? 'top' : 'center'}"/></w:tcPr>${paragraph(body, '', 0)}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`;
+  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${edges}</w:tblBorders><w:tblCellMar><w:top w:w="75" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:bottom w:w="75" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${rows.map((row, i) => `<w:tr><w:trPr>${height <= 1000 ? '<w:cantSplit/>' : ''}<w:trHeight w:val="${height}" w:hRule="atLeast"/>${i === 0 && rows.length > 1 ? '<w:tblHeader/>' : ''}</w:trPr>${row.map((body) => `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:vAlign w:val="${height > 1000 ? 'top' : 'center'}"/></w:tcPr>${paragraph(body, '', 0, line)}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`;
 }
 
 const pythonColor = (kind: string, token: string) => {
@@ -94,8 +104,8 @@ export class WordBody {
     const { plainText: prose } = protectProblemMath(text, (source) => {
       const d = source.startsWith('$$') || source.startsWith('\\') ? 2 : 1;
       const math =
-        equation(source.slice(d, -d)) ??
-        equation(parseMathFragments(source).find((t) => t.type === 'math')?.value ?? '');
+        equation(source.slice(d, -d), 'prompt') ??
+        equation(parseMathFragments(source).find((t) => t.type === 'math')?.value ?? '', 'prompt');
       if (!math) throw new Error('无法转换公式');
       expressions.push(math.omml);
       return '';
@@ -126,14 +136,20 @@ export class WordBody {
       })
       .join('');
   }
-  prose(value: string) {
+  prose(value: string, props = '') {
     const blocks = repairProblemProseMath(value).split(
       /(?:^|\n)[ \t]*(?:\x60{3}|~~~)[^\n]*\n([\s\S]*?)\n[ \t]*(?:\x60{3}|~~~)[ \t]*(?=\n|$)/,
     );
     return blocks
       .map((block, i) => {
-        if (i % 2) return paragraph(this.python(block));
+        if (i % 2) return paragraph(this.python(block), props, 80, 240);
+        // PDF imports can omit the blank lines around a Markdown table.
+        // Isolate its header, separator and body before splitting paragraphs.
         return block
+          .replace(
+            /^[ \t]*\|[^\n]*\|[ \t]*\n[ \t]*\|[- :|]+\|[ \t]*(?:\n[ \t]*\|[^\n]*\|[ \t]*)*/gm,
+            '\n\n$&\n\n',
+          )
           .trim()
           .split(/\n\s*\n/)
           .filter(Boolean)
@@ -155,7 +171,7 @@ export class WordBody {
                   ),
               );
             }
-            return paragraph(this.inline(part.replace(/^#{1,6}\s+/gm, '')));
+            return paragraph(this.inline(part.replace(/^#{1,6}\s+/gm, '')), props);
           })
           .join('');
       })

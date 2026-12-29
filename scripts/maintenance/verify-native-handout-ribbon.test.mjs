@@ -105,6 +105,7 @@ test('bank navigation places previous and next after the inline answer sheet', (
     notebook: undefined,
     navigation: {
       index: 1,
+      part: 'b',
       total: 21,
       passed: 2,
       disabled: false,
@@ -121,6 +122,7 @@ test('bank navigation places previous and next after the inline answer sheet', (
   const row = html.split('class="wr-strip"')[0];
   assert.match(row, /试题<.*绘图<.*aria-label="查找"/);
   assert.doesNotMatch(row, /视图/);
+  assert.match(html, /第 2 题（b），共 21 题，2 题通过/);
   assert.match(html, /页面显示.*专注阅读.*rr-bank-sheet.*答题卡.*2 \/ 21 通过.*上一题".*下一题"/);
   assert.match(html, /第 2 题，曾经做错过，现已通过.*aria-current="true">2<\/button>/);
   assert.doesNotMatch(html, /rr-number|sheet-cell-orb/);

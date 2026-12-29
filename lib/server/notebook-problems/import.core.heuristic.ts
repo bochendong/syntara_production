@@ -115,7 +115,9 @@ export function isWeakProblemTitle(
 ): boolean {
   const singleLine = normalizeWhitespace(title);
   if (!singleLine) return true;
-  if (singleLine.length > 48) return true;
+  // Concise English exam titles often exceed 48 characters. Keep them up
+  // to the existing 80-character display limit instead of inventing a topic.
+  if (singleLine.length > 80) return true;
   if (/^(untitled problem|imported problem|未命名题目|题目)$/i.test(singleLine)) return true;
   if (MATH_SYMBOL_PATTERN.test(singleLine)) return true;
   if (

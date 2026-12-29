@@ -1631,6 +1631,9 @@ export type ProblemDraftItem = LocalProblem & {
   sourceFileName?: string;
   pdfIndex?: number;
   pageStart?: number;
+  pageEnd?: number;
+  sourceLabel?: string;
+  reviewFigures?: boolean;
   pdfDigest?: string;
   warnings: string[];
 };
@@ -1905,6 +1908,7 @@ export function updateManagedCourseProblem(
   patch: {
     title?: string;
     draftRevision?: number;
+    confirmFigures?: true;
     status?: 'draft' | 'published';
     difficulty?: 'easy' | 'medium' | 'hard';
     chapterId?: string | null;

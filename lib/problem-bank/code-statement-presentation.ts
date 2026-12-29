@@ -1,3 +1,17 @@
+// Python suppresses None in interactive mode. Show an explicit print so
+// students can reproduce the transcript, including calls that mutate inputs.
+export function wordSampleText(sample: { input: string; output: string }, language = 'python') {
+  const lang = language.trim().toLowerCase();
+  const prompt = ['racket', 'scheme', 'rkt'].includes(lang) ? '> ' : '>>> ';
+  const input = sample.input.startsWith(prompt) ? sample.input.slice(prompt.length) : sample.input;
+  const showNone =
+    /^(?:python(?:3)?|py)$/.test(lang) &&
+    sample.output.trim() === 'None' &&
+    !/^\s*print\s*\(/.test(input) &&
+    !/[\r\n]/.test(input);
+  return prompt + (showNone ? 'print(' + input + ')' : input) + '\n' + sample.output;
+}
+
 /** Separate the original exam's grading instructions from the actual task. */
 export function racketStatementConstraints(text: string) {
   const blocks: string[] = [];
@@ -94,6 +108,7 @@ type CodeStatementInput = {
   template?: string;
   starterCode?: string;
   statementSections?: StatementSection[];
+  assessExamples?: true;
   sampleIO?: Array<{ input: string; output: string; explanation?: string }>;
   constraints?: string[];
   starterCodeDescription?: string;
@@ -154,7 +169,14 @@ export function codeStatementPresentation(content: CodeStatementInput, locale: '
     }))
     .filter((section) => section.body || section.items.length || section.code);
   const hasDocstringExamples = /(?:"""|''')[\s\S]*>>>/.test(given);
-  const samples = content.sampleIO ?? [];
+  // The original sections may ask students to write examples. Hide only the supplied cases.
+  const samples = content.assessExamples ? [] : (content.sampleIO ?? []);
+  const shownConstraints = new Set(
+    sections
+      .filter((section) => section.kind === 'constraints')
+      .flatMap((section) => [section.body, ...section.items])
+      .map(normalize),
+  );
   // A doctest may omit a None return and the observable effect of the call.
   const hasExplainedNone = samples.some(
     (sample) => sample.output.trim() === 'None' && sample.explanation?.trim(),
@@ -162,9 +184,15 @@ export function codeStatementPresentation(content: CodeStatementInput, locale: '
   return {
     stem,
     sections,
-    samples: hasDocstringExamples && !hasExplainedNone ? [] : samples,
+    samples:
+      hasDocstringExamples && !hasExplainedNone
+        ? samples.filter(
+            (sample) =>
+              !givenText.includes(normalize('>>> ' + sample.input + '\n' + sample.output)),
+          )
+        : samples,
     constraints: [...new Set([...(content.constraints ?? []), ...extractedConstraints])].filter(
-      (item) => !FILLER.has(normalize(item)),
+      (item) => !FILLER.has(normalize(item)) && !shownConstraints.has(normalize(item)),
     ),
     starterDescription: cleanText(content.starterCodeDescription) || undefined,
   };

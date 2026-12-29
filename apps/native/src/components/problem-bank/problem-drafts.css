@@ -81,6 +81,7 @@ button.pd-folder {
   background: #e2eaff;
 }
 .pd-actions button:disabled,
+.pd-word-open:disabled,
 .pd-folder:disabled,
 .pd-row button:disabled {
   cursor: default;
@@ -110,10 +111,52 @@ button.pd-folder {
   align-items: center;
   padding: 0 14px;
 }
-.pd-group label {
+.pd-group-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 14px;
   background: #7183b40e;
+}
+.pd-group-head label {
+  flex: 1 1 155px;
+  min-width: 0;
+  padding: 3px 0;
   cursor: pointer;
-  padding-block: 13px;
+}
+button.pd-word-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: #215cce;
+  color: white;
+  font:
+    600 13px/18px system-ui,
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button.pd-word-open:hover:enabled {
+  background: #184bab;
+}
+button.pd-word-download {
+  color: #204b9e;
+  background: #e6efff;
+}
+button.pd-word-download:hover:enabled {
+  background: #d8e5ff;
+}
+.pd-group-head .pd-word-download + .pd-word-open {
+  margin-left: 0;
+}
+.pd-review > .pd-word-open {
+  margin: 0 0 14px;
 }
 .pd-group label span {
   margin-left: auto;
@@ -165,4 +208,40 @@ button.pd-folder {
 }
 .cp-dialog:has(.pd-review) .cp-dialog-head {
   overflow-wrap: anywhere;
+}
+.cp-dialog:has(.pd-word-preview) {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+.cp-dialog:has(.pd-word-preview) > .cp-dialog-head {
+  padding: 9px 16px;
+  align-items: center;
+}
+.cp-dialog:has(.pd-word-preview) > .cp-dialog-head > div {
+  min-width: 0;
+}
+.cp-dialog:has(.pd-word-preview) > .cp-dialog-head h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cp-dialog:has(.pd-word-preview) > .cp-dialog-head p {
+  margin-top: 2px;
+}
+.cp-dialog-body:has(> .pd-word-preview),
+.pd-word-preview {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
 }

@@ -46,6 +46,10 @@ export interface LocalNotebook {
 export interface LocalProblem {
   id: string;
   courseId: string;
+  sourceQuestion?: string;
+  /** Original points printed on the paper, independent of the normalized grade. */
+  sourceMarks?: number;
+  sourcePartMarks?: number[];
   notebookId: string | null;
   chapterId?: string | null;
   chapterName?: string | null;

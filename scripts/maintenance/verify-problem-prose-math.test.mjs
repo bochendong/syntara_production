@@ -58,6 +58,23 @@ async function renderer(native) {
 }
 for (const native of [true, false]) {
   const render = await renderer(native);
+  test(`${native ? 'native' : 'web'} preserves set notation in function signatures`, () => {
+    const plain = render(String.raw`Let $f:X\to X$, $f:X\to Y$ and $g:Y\to Z$ be functions.`);
+    assert.equal(plain.replace(/<[^>]+>/g, ''), 'Let f:X→X, f:X→Y and g:Y→Z be functions.');
+    assert.doesNotMatch(plain, /mathbb|katex-error/);
+
+    const explicit = render(String.raw`Let $h:X\to \mathbb{Z}$ and $k:\mathbb Z\to Y$.`);
+    assert.equal((explicit.match(/class="mord mathbb">Z</g) ?? []).length, 2);
+    assert.doesNotMatch(explicit, /mathbb">[XY]|katex-error/);
+
+    const singleton = render(String.raw`$j:\{X\}\to \{Z\}$`);
+    assert.equal(singleton.replace(/<[^>]+>/g, ''), 'j:{X}→{Z}');
+    assert.doesNotMatch(singleton, /mathbb|katex-error/);
+
+    const repaired = render(String.raw`$f:X\toY$ and $g:Y Z$`);
+    assert.equal(repaired.replace(/<[^>]+>/g, ''), 'f:X→Y and g:Y→Z');
+    assert.doesNotMatch(repaired, /mathbb|katex-error/);
+  });
   test(`${native ? 'native' : 'web'} preserves indentation in proof replies without decoding arbitrary HTML or code`, () => {
     const proof = render('> **Proof**\n> &emsp; Case 1\n> &emsp;&emsp; Then\n> &ensp;&nbsp; End');
     assert.match(proof, /\u2003 Case 1/);

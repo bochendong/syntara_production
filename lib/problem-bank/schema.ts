@@ -406,6 +406,8 @@ export const notebookProblemPublicCodeSchema = notebookProblemPublicBaseSchema.e
   courseRubric: z.enum(['checks', 'weighted']).optional(),
   publicTestCode: z.string().max(80000).optional(),
   publicTests: z.array(notebookCodeTestSchema).max(24).default([]),
+  /// Students supply their own examples. Keep the author's cases for preflight and grading.
+  assessExamples: z.literal(true).optional(),
   sampleIO: z.array(notebookCodeSampleIoSchema).max(12).default([]),
   statementSections: z.array(notebookCodeStatementSectionSchema).max(10).optional(),
   starterCodeDescription: z.string().trim().min(1).max(1000).optional(),

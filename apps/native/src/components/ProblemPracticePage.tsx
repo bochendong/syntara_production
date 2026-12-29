@@ -1,5 +1,6 @@
 import { courseSeries, courseQuestionNumber, paperLabels } from '../data/problem-bank-filters';
 import { createTeacherPracticeStore } from '../data/teacher-practice-store';
+import { canGradeDraftTable } from './problem-bank/draft-word-paper';
 import { bindPracticeFields } from './problem-bank/practice-fields';
 import { classroomDraftAccount, classroomProblemDocument } from '../data/classroom-practice-scope';
 import { editorAttempts } from '../data/practice-editor';
@@ -108,6 +109,7 @@ import {
 } from '../data/local-problem-grading';
 import {
   aggregatePartResults,
+  formatPartLabel,
   gradeLocalPart,
   isMultipartProblem,
   multipartParts,
@@ -290,6 +292,8 @@ import { submitHandout, type HandoutPractice } from '../data/handout-exam';
 import { handoutPartRecords, submitHandoutParts } from '../data/handout-multipart';
 
 export type ProblemPracticePageProps = {
+  /** Unreleased questions have no platform identity. Keep all work in this window. */
+  draftPreview?: boolean;
   handout?: HandoutPractice & {
     drafts: ReturnType<typeof createExamDrafts>;
     scope: string;
@@ -343,6 +347,12 @@ type RightTab = 'answer' | 'code' | 'tests' | 'history' | 'solution' | 'stats';
 type WordReview =
   | { kind: 'history'; problemId: string; id?: string }
   | { kind: 'solution'; problemId: string };
+
+const draftNotice: SubmissionFeedback = {
+  tone: 'neutral',
+  title: '本次作答已暂存',
+  description: '试做时不在线批改，可查看参考答案自行核对。',
+};
 
 const PROGRESS_PRESENTATION: Record<string, { label: string; icon: typeof CheckCircle2 }> = {
   passed: { label: '已通过', icon: CheckCircle2 },
@@ -502,7 +512,8 @@ function PracticeFinish({
 
 export function ProblemPracticePage({
   problems: courseProblems,
-  launch,
+  launch: requestedLaunch,
+  draftPreview = false,
   onBack,
   embedded = false,
   onProblemChange,
@@ -513,12 +524,20 @@ export function ProblemPracticePage({
   loadHiddenTests,
   teacherPracticeStore,
   previewNavigationRef,
-  handout,
+  handout: requestedHandout,
   previewHistory,
   previewLocales,
   renderClassroomStats,
   showClassroomStatsInitially = false,
 }: ProblemPracticePageProps) {
+  const handout = draftPreview ? undefined : requestedHandout;
+  const launch = useMemo(
+    () =>
+      draftPreview
+        ? { ...requestedLaunch, teacherPreview: true, classSessionId: undefined }
+        : requestedLaunch,
+    [draftPreview, requestedLaunch],
+  );
   // A workspace refresh replaces the course objects. Keep this tab's snapshot
   // so the document loading effect won't overwrite an in-progress answer.
   const [openedProblems] = useState(courseProblems);
@@ -527,11 +546,13 @@ export function ProblemPracticePage({
   const initialHandoutPart = handout?.initialPart;
   const previewStore = useMemo(
     () =>
-      lessonStore ??
-      (launch.teacherPreview
-        ? (teacherPracticeStore ?? createTeacherPracticeStore(problems))
-        : null),
-    [launch.teacherPreview, problems, teacherPracticeStore, lessonStore],
+      draftPreview
+        ? createTeacherPracticeStore(problems)
+        : (lessonStore ??
+          (launch.teacherPreview
+            ? (teacherPracticeStore ?? createTeacherPracticeStore(problems))
+            : null)),
+    [draftPreview, launch.teacherPreview, problems, teacherPracticeStore, lessonStore],
   );
   const [previewDraftScope] = useState(
     () => handout?.scope ?? `teacher-preview:${crypto.randomUUID()}`,
@@ -539,7 +560,7 @@ export function ProblemPracticePage({
   // Each launch owns its round, including while its document tab is in the background.
   const [mistakeRoundId] = useState(() => (launch.freshRound ? crypto.randomUUID() : undefined));
   const [temporaryInk] = useState<TemporaryInk | undefined>(() =>
-    mistakeRoundId ? new Map() : undefined,
+    mistakeRoundId || draftPreview ? new Map() : undefined,
   );
   const roundDrafts = useRef(
     new Map<
@@ -775,6 +796,7 @@ export function ProblemPracticePage({
       : (launch.classSessionId ?? (resetAt ? `bank-round-${resetAt}` : undefined));
   const [practiceAccount, setPracticeAccount] = useState<NativeDeviceUser | null>(null);
   useEffect(() => {
+    if (draftPreview) return;
     let useInitialSession = true;
     const unsubscribe = subscribeNativeAuth((session) => {
       useInitialSession = false;
@@ -789,7 +811,7 @@ export function ProblemPracticePage({
       useInitialSession = false;
       unsubscribe();
     };
-  }, []);
+  }, [draftPreview]);
   const courseMeta = usePlatformCourseMeta()[currentProblem?.courseId ?? ''];
   const teacher = teachesCourse(practiceAccount?.role, courseMeta) ? practiceAccount : null;
   const courseLayers = useCourseLayers(currentProblem?.courseId ?? '');
@@ -836,6 +858,7 @@ export function ProblemPracticePage({
   }, [gameBanner, gameReward, noticeSeen]);
   const celebrateSubmission = useCallback(
     (problemId: string, status: ProblemStatus, nextStatuses: Map<string, ProblemStatus>) => {
+      if (draftPreview) return;
       if (showGameInvite && status === 'passed' && statuses.get(problemId) !== 'passed')
         gameInvite.onPassed?.();
       const newlyPassed = milestones.current.record(problemId, statuses.get(problemId), status);
@@ -848,7 +871,7 @@ export function ProblemPracticePage({
         title: chapterTitle || '这一组题',
       });
     },
-    [chapterTitle, gameInvite, orderedIds, showGameInvite, statuses],
+    [draftPreview, chapterTitle, gameInvite, orderedIds, showGameInvite, statuses],
   );
   const dismissCelebration = () => {
     setCelebration(null);
@@ -864,7 +887,7 @@ export function ProblemPracticePage({
   const usesWorksheetChecklist = publicContent.codePracticeMode === 'design-checklist';
   const structuredRacket = racketAnswerSpec(publicContent);
   const structuredRacketDraftKey =
-    currentProblem && !mistakeRoundId
+    currentProblem && !mistakeRoundId && !draftPreview
       ? problemCodeDraftKey(
           classroomDraftAccount(accountStorageKey('syntara.racket-answer-draft.v1'), draftScope),
           currentProblem.courseId,
@@ -1273,6 +1296,7 @@ export function ProblemPracticePage({
   const debugProgram = debugInput.trim() ? [runnableCode, debugInput].join('\n\n') : runnableCode;
 
   const runDebug = () => {
+    if (draftPreview) return;
     if (debugRunning) {
       cancelDebugRef.current?.();
       cancelDebugRef.current = null;
@@ -1370,7 +1394,9 @@ export function ProblemPracticePage({
       if (next.kind === 'code') {
         try {
           const draft =
-            !mistakeRoundId && readProblemCodeDraftRecord(window.localStorage, draftKey);
+            !draftPreview &&
+            !mistakeRoundId &&
+            readProblemCodeDraftRecord(window.localStorage, draftKey);
           if (draft && draft.savedAt >= (latest?.createdAt ?? 0))
             next = { kind: 'code', code: draft.code };
         } catch {
@@ -1470,6 +1496,7 @@ export function ProblemPracticePage({
     };
   }, [
     currentProblem,
+    draftPreview,
     saveDraft,
     launch.classSessionId,
     previewStore,
@@ -1613,6 +1640,7 @@ export function ProblemPracticePage({
       if (!currentProblem || !answerToSubmit || submitting) return;
       if (images ? !answerHasContent(answerToSubmit) : !hasAnswer) return;
       if (
+        !draftPreview &&
         answerToSubmit.kind === 'code' &&
         !usesWorksheetChecklist &&
         !codeReadyToSubmit(
@@ -1663,7 +1691,7 @@ export function ProblemPracticePage({
         let grade =
           lessonSubmission?.grade ??
           gradeLocalProblem(groupExamProblem(currentProblem), submittedAnswer);
-        if (submittedAnswer.kind === 'code') {
+        if (!draftPreview && submittedAnswer.kind === 'code') {
           if (!previewStore && !(await isPlatformCourse(repository, currentProblem.courseId))) {
             throw new Error('这道代码题需要连接课程服务器才能提交和判分。');
           }
@@ -1700,7 +1728,11 @@ export function ProblemPracticePage({
           };
         }
         let tableCells: Array<{ key: string; correct: boolean }> | undefined;
-        if (currentProblem.type === 'table' && submittedAnswer.kind === 'table') {
+        if (
+          currentProblem.type === 'table' &&
+          submittedAnswer.kind === 'table' &&
+          (!draftPreview || (!isTestDesign && canGradeDraftTable(currentProblem.grading)))
+        ) {
           if (structuredRacket && submittedAnswer.sourceCode !== undefined) {
             const parsed = parseRacketTableAnswer(
               currentProblem.publicContent as NotebookProblemPublicTable,
@@ -1766,7 +1798,9 @@ export function ProblemPracticePage({
           };
         }
         let aiGradingError: string | null = null;
+        if (draftPreview && grade.status === 'pending') grade.feedback = draftNotice.description;
         if (
+          !draftPreview &&
           !handout &&
           import.meta.env.VITE_SYNTARA_STAGING_PREVIEW !== true &&
           grade.status === 'pending' &&
@@ -1828,7 +1862,7 @@ export function ProblemPracticePage({
                   ...(serverCodeId ? { serverCodeId, serverCodeResult } : {}),
                   gradingProvider: structuredRacket
                     ? 'racket-structured'
-                    : isTestDesign || isTrace
+                    : isTestDesign || isTrace || draftPreview
                       ? 'local'
                       : grade.autoGraded
                         ? 'syntara-platform-ai'
@@ -1853,9 +1887,11 @@ export function ProblemPracticePage({
         if (sequence !== snapshotSequence.current) return;
         setDocument(classroomProblemDocument(saved.document, launch.classSessionId));
         setSubmissionNotice(
-          handout && grade.status === 'pending'
-            ? { tone: 'neutral', title: '作答已保存', description: '可在记录中查看。' }
-            : submissionFeedback([grade]),
+          draftPreview && grade.status === 'pending'
+            ? draftNotice
+            : handout && grade.status === 'pending'
+              ? { tone: 'neutral', title: '作答已保存', description: '可在记录中查看。' }
+              : submissionFeedback([grade]),
         );
         setFeedback(grade.feedback);
         const status: ProblemStatus = grade.status === 'pending' ? 'pending' : grade.status;
@@ -1868,6 +1904,7 @@ export function ProblemPracticePage({
         roundAnswered.current.add(currentProblem.id);
         // 这一组每题都做过了：弹珠落进罐子。
         if (
+          !draftPreview &&
           finish === 'hidden' &&
           orderedIds.every((id) =>
             launch.freshRound ? roundAnswered.current.has(id) : nextStatuses.has(id),
@@ -1885,6 +1922,7 @@ export function ProblemPracticePage({
       }
     },
     [
+      draftPreview,
       launch.freshRound,
       mistakeRoundId,
       activeAnswer,
@@ -1977,7 +2015,7 @@ export function ProblemPracticePage({
           draft?.code ?? '',
         );
       });
-      if (untested) {
+      if (!draftPreview && untested) {
         blockedCodePart.current = untested.label;
         setPublicTestRequired(true);
         return;
@@ -2040,7 +2078,7 @@ export function ProblemPracticePage({
               LocalPartResult,
               'publicSummary' | 'secretSummary' | 'caseResults' | 'designRecipe'
             > = {};
-            if (part.type === 'code') {
+            if (!draftPreview && part.type === 'code') {
               // 代码小问在服务器上跑公开 + 隐藏测试；结果和其他小问一起存成整题作答
               try {
                 const reply = await gradeNativeCode({
@@ -2085,7 +2123,7 @@ export function ProblemPracticePage({
                 };
               }
             }
-            if (part.type === 'table') {
+            if (part.type === 'table' && (!draftPreview || canGradeDraftTable(part.grading))) {
               const tableResult = await gradeNativeTable(
                 part.content as NotebookProblemPublicTable,
                 part.grading as NotebookProblemGradingTable,
@@ -2094,7 +2132,10 @@ export function ProblemPracticePage({
               grade = tableResult;
               tableCells = tableResult.cells;
             }
+            if (draftPreview && grade.status === 'pending')
+              grade.feedback = draftNotice.description;
             if (
+              !draftPreview &&
               import.meta.env.VITE_SYNTARA_STAGING_PREVIEW !== true &&
               grade.status === 'pending' &&
               (part.type === 'short_answer' ||
@@ -2170,6 +2211,8 @@ export function ProblemPracticePage({
             feedback: summary,
             autoGraded: results.every((item) => item.status !== 'pending'),
             gradingProvider: 'local',
+            // The snapshot includes older answers too. Only the submitted parts get a new record.
+            submittedLabels: [...completedLabels],
             parts: results,
           },
         });
@@ -2183,14 +2226,17 @@ export function ProblemPracticePage({
         if (sequence !== snapshotSequence.current) return;
         setDocument(classroomProblemDocument(saved.document, launch.classSessionId));
         setSubmissionNotice(
-          submissionFeedback(
-            results
-              .filter((part) => labels.includes(part.label))
-              .map((part) =>
-                part.gradedAt === now ? part : { ...part, status: 'pending' as const },
+          draftPreview &&
+            results.some((part) => completedLabels.has(part.label) && part.status === 'pending')
+            ? draftNotice
+            : submissionFeedback(
+                results
+                  .filter((part) => labels.includes(part.label))
+                  .map((part) =>
+                    part.gradedAt === now ? part : { ...part, status: 'pending' as const },
+                  ),
+                true,
               ),
-            true,
-          ),
         );
         setPartDrafts((current) => {
           const next = { ...current };
@@ -2206,6 +2252,7 @@ export function ProblemPracticePage({
         celebrateSubmission(currentProblem.id, status, nextStatuses);
         roundAnswered.current.add(currentProblem.id);
         if (
+          !draftPreview &&
           finish === 'hidden' &&
           results.every((part) => Boolean(part.gradedAt)) &&
           orderedIds.every(
@@ -2228,6 +2275,7 @@ export function ProblemPracticePage({
       }
     },
     [
+      draftPreview,
       launch.freshRound,
       mistakeRoundId,
       currentProblem,
@@ -2550,9 +2598,10 @@ export function ProblemPracticePage({
     course: chapterTitle || (language === 'zh-CN' ? '练习' : 'Practice'),
     source: '',
     marks:
-      handout && typeof currentProblem.grading.points === 'number'
+      currentProblem.sourceMarks ??
+      (handout && typeof currentProblem.grading.points === 'number'
         ? currentProblem.grading.points
-        : null,
+        : null),
   };
   const selectPart = (label: string) =>
     word.before(() => {
@@ -2643,6 +2692,7 @@ export function ProblemPracticePage({
     </div>
   );
   const classroom =
+    !draftPreview &&
     teacher &&
     currentProblem.status === 'published' &&
     !isPrivateProblem(courseLayers, currentProblem.id) ? (
@@ -2656,7 +2706,24 @@ export function ProblemPracticePage({
   const photoInput = (
     <PhotoAnswerInput
       key={handwritingModeKey}
-      submissionLabel={wordView ? '图片作答' : undefined}
+      draftPreview={draftPreview}
+      bankParts={
+        wordView && writtenPart && wordParts.length > 1
+          ? {
+              root: word.root,
+              active: writtenPart.label,
+              eligible: wordParts.filter((p) => p.written && !p.fields).map((p) => p.part.label),
+              select: (label) => setPartSelection({ problemId: currentProblem.id, label }),
+            }
+          : undefined
+      }
+      submissionLabel={
+        wordView
+          ? writtenPart
+            ? `图片作答 ${formatPartLabel(writtenPart.label)}`
+            : '图片作答'
+          : undefined
+      }
       maxImageBytes={writtenPart ? 180 * 1024 : undefined}
       disabled={loading || submitting || snapshotBusy}
       onBusyChange={setPhotoBusy}
@@ -2775,7 +2842,7 @@ export function ProblemPracticePage({
       />
     ) : null;
   const agent =
-    onAskAgent && currentProblem ? (
+    !draftPreview && onAskAgent && currentProblem ? (
       <ProblemAgentAskMenu disabled={loading} onAsk={askAfterSave} />
     ) : null;
   const points =
@@ -2990,7 +3057,7 @@ export function ProblemPracticePage({
       )
     ) : null;
   const codeTests =
-    isCode && answer?.kind === 'code' ? (
+    !draftPreview && isCode && answer?.kind === 'code' ? (
       <NativeCodePlayground
         key={currentProblem.id}
         code={runnableCode}
@@ -3087,7 +3154,7 @@ export function ProblemPracticePage({
         setPartDrafts((current) => ({ ...current, [label]: next }));
       }}
       onSubmit={(labels) => void submitParts(labels)}
-      onRunCode={runCodePart}
+      onRunCode={draftPreview ? undefined : runCodePart}
       onPublicTestResult={(label, code, passed) => {
         publicTestReceipts.current.set(JSON.stringify([currentProblem.id, label]), {
           code,
@@ -3095,8 +3162,8 @@ export function ProblemPracticePage({
         });
       }}
       hiddenTests={revealedHiddenTests}
-      onViewHiddenTests={requestHiddenTests}
-      onRunHiddenTests={loadHiddenTests ? undefined : runHiddenTests}
+      onViewHiddenTests={draftPreview ? undefined : requestHiddenTests}
+      onRunHiddenTests={draftPreview || loadHiddenTests ? undefined : runHiddenTests}
     />
   );
   const answerControls =
@@ -3111,7 +3178,7 @@ export function ProblemPracticePage({
             grading={currentProblem.grading}
             value={answer.kind === 'table' ? answer : { text: answer.text }}
             draftKey={structuredRacketDraftKey}
-            activePanel={rightTab === 'tests' ? 'tests' : 'code'}
+            activePanel={!draftPreview && rightTab === 'tests' ? 'tests' : 'code'}
             lastAttemptAt={attemptsForEditor[0]?.createdAt}
             disabled={loading || submitting || snapshotBusy}
             onChange={(sourceCode, cells) => {
@@ -3128,6 +3195,7 @@ export function ProblemPracticePage({
         ) : null}
         {!structuredRacket && currentProblem.type === 'table' && answer?.kind === 'table' ? (
           <TableInput
+            allowRun={!draftPreview}
             problemId={currentProblem.id}
             content={publicContent as NotebookProblemPublicTable}
             locale={language}
@@ -3222,7 +3290,7 @@ export function ProblemPracticePage({
     },
     runDebug,
     running: debugRunning,
-    disabled: loading || submitting || snapshotBusy,
+    disabled: draftPreview || loading || submitting || snapshotBusy,
   };
   function responseFor(layout?: WordPartLayout) {
     const fields = layout ? layout.fields : wordFields;
@@ -3303,7 +3371,7 @@ export function ProblemPracticePage({
           tests ? 'is-code-tests' : 'is-code-editor',
         )}
       >
-        {(structuredRacket || code) && (
+        {!draftPreview && (structuredRacket || code) && (
           <div
             className="pp-tabs"
             role="group"
@@ -3333,7 +3401,7 @@ export function ProblemPracticePage({
       </div>
     );
   }
-  const responseTools = isCode ? (
+  const responseTools = draftPreview ? null : isCode ? (
     <WordCodeTools {...codeActions} />
   ) : activePartCode || structuredRacket ? (
     <button
@@ -3444,6 +3512,7 @@ export function ProblemPracticePage({
           ? wordFields.inline.promptImages
           : questionImages(wordContent),
       number: sheetNumber,
+      sourceQuestion: currentProblem?.sourceQuestion,
       language,
     };
 
@@ -3568,7 +3637,12 @@ export function ProblemPracticePage({
         prompt: {
           ...prompt,
           continuation: index > 0,
-          ...partHeaderMarks(part.points, partTotal, sheetEdition.marks),
+          ...(currentProblem?.sourceMarks && !edition
+            ? {
+                points: currentProblem.sourcePartMarks?.[index],
+                totalMarks: currentProblem.sourceMarks,
+              }
+            : partHeaderMarks(part.points, partTotal, sheetEdition.marks)),
           part: fields?.inline
             ? {
                 ...layout.prompt,
@@ -3608,6 +3682,7 @@ export function ProblemPracticePage({
         }
       >
         <BankReader
+          temporaryInk={draftPreview}
           key={JSON.stringify([wordKey, language, handwritingReset])}
           session={word}
           problem={displayedProblem}
@@ -3648,6 +3723,7 @@ export function ProblemPracticePage({
           }
           navigation={{
             index: currentIndex,
+            part: writtenPart?.label,
             total,
             passed,
             disabled: snapshotBusy || submitting || photoBusy,
@@ -4466,7 +4542,24 @@ export function ProblemPracticePage({
         aria-label="本地做题器"
         aria-busy={loading}
         onKeyDownCapture={(event) => {
+          if (
+            draftPreview &&
+            (event.metaKey || event.ctrlKey) &&
+            !event.altKey &&
+            event.key.toLowerCase() === 's'
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            word.before(() =>
+              setSubmissionNotice({
+                tone: 'neutral',
+                title: '仅在本次窗口暂存',
+                description: '关闭试做后会清空作答。',
+              }),
+            );
+          }
           if (readingPaper && event.key === 'Escape') {
+            if (draftPreview) event.preventDefault();
             event.stopPropagation();
             closeReview();
           }

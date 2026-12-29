@@ -1,5 +1,13 @@
 # 分支与测试服状态
 
+## 2026-12-29 测试服基线
+
+Railway 从 `codex/staging-next` 发布了 [`548a5c3d`](https://github.com/bochendong/syntara_production/commit/548a5c3dadd541e6744dbcceeb8e0f4e595d8622)，部署 ID 为 `19db2898-3474-4ef9-a3bf-a6fb07051329`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。网页入口和静态资源共 30 项的 SHA-256 与本地构建一致，匿名访问课程列表返回 401。无待执行的数据库迁移。
+
+题库与讲义共用 Word 阅读模式。每题的提交、答案、记录和重置放在作答标题行，缺少参考答案时隐藏答案入口。答案、解析与作答记录留在原框内。修正了公式所在行的段落标记位置。登录演示课程实测题库第二题，打开记录再返回时作答框位置和高度不变。《作答体验 · 四道小练习》四题均显示框内操作，点击简答区后出现公式、图片和表格工具。未提交或重置线上作答。
+
+格式、静态检查、根项目及 Native 和 Vite 类型检查、测试服网页构建通过。相关回归 785 项通过，另用临时 PostgreSQL 补测通过作答记录权限及分页。缺少本机讲义目录，跳过已安装讲义公式与修正锚点检查。
+
 ## 2026-12-28 测试服基线
 
 Railway 从 `codex/staging-next` 发布了 [`4711faf4`](https://github.com/bochendong/syntara_production/commit/4711faf48af1dbce06ba1f959cb51f88b01eddde)，部署 ID 为 `99d4f288-c6a0-4abf-81e2-0495dc98c43c`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。网页入口及资源共 18 项与本地构建一致，匿名访问工作空间返回 401。

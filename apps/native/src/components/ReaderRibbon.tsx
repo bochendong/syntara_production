@@ -156,6 +156,7 @@ function PagePicker({
 
 export type BankNavigation = {
   index: number;
+  part?: string;
   total: number;
   passed: number;
   disabled: boolean;
@@ -163,6 +164,11 @@ export type BankNavigation = {
   renderSheet: () => ReactNode;
   tools?: ReactNode;
 };
+
+function questionLabel(index: number, count: number, part?: string) {
+  return `第 ${index + 1} 题${part ? '（' + part + '）' : ''}，共 ${count} 题`;
+}
+
 function QuestionPicker({
   problems,
   index,
@@ -177,9 +183,9 @@ function QuestionPicker({
   jump: (n: number) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const count = problems.length;
-  const label =
-    '第 ' + (index + 1) + ' 题' + (part ? '（' + part + '）' : '') + '，共 ' + count + ' 题';
+  const label = questionLabel(index, count, part);
   // Read the latest results on open, including submissions made without changing tabs.
   const sheet = open
     ? problems.map((problem) => {
@@ -194,7 +200,12 @@ function QuestionPicker({
     : [];
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className="rr-number" aria-label={'答题卡，' + label} title="答题卡">
+      <Popover.Trigger
+        ref={setTrigger}
+        className="rr-number"
+        aria-label={'答题卡，' + label}
+        title="答题卡"
+      >
         <LayoutGrid />
         <span>
           {index + 1}
@@ -202,7 +213,7 @@ function QuestionPicker({
           <ChevronDown />
         </span>
       </Popover.Trigger>
-      <Popover.Portal>
+      <Popover.Portal container={trigger?.closest('dialog')}>
         <Popover.Content
           className="rr-sheet"
           sideOffset={8}
@@ -267,7 +278,7 @@ function useExercise(
       const target = event.target;
       if (
         !(target instanceof Element) ||
-        target.closest('dialog, .hl-tools, .ink-panel, .word-ink-sheet, .wp-cell')
+        target.closest('.wl-scroll dialog, .hl-tools, .ink-panel, .word-ink-sheet, .wp-cell')
       )
         return;
       // Word owns clicks within the formula surface. Commit before another
@@ -562,7 +573,7 @@ export default function ReaderRibbon(props: Props) {
                         questionCount <= 10 ? questionCount : Math.ceil(questionCount / 2),
                     } as CSSProperties
                   }
-                  title={`第 ${questionIndex + 1} 题，共 ${questionCount} 题，${navigation.passed} 题通过`}
+                  title={`${questionLabel(questionIndex, questionCount, navigation.part)}，${navigation.passed} 题通过`}
                 >
                   <div className="rr-bank-summary">
                     答题卡

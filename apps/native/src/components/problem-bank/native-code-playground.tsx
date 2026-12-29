@@ -130,11 +130,12 @@ export function NativeCodePlayground({
 }) {
   const keyboardSample =
     stdin !== undefined && !onRunScript && tests.some((test) => test.stdin !== undefined);
+  const showExamples = !tests[0]?.assessExamples;
   const nextId = useRef(1);
   const [customTests, setCustomTests] = useState<CustomTest[]>([
     {
       id: 0,
-      expression: keyboardSample ? (example ?? '') : '',
+      expression: keyboardSample && showExamples ? (example ?? '') : '',
       result: null,
       error: '',
       running: false,
@@ -257,7 +258,10 @@ export function NativeCodePlayground({
                       }
                     }}
                     aria-label={`自定义测试 ${tests.length + index + 1} 的表达式`}
-                    placeholder={tests[0]?.expression || example || '输入一个表达式，回车运行'}
+                    placeholder={
+                      (showExamples && (tests[0]?.expression || example)) ||
+                      '输入一个表达式，回车运行'
+                    }
                     spellCheck={false}
                     autoCapitalize="off"
                     autoComplete="off"

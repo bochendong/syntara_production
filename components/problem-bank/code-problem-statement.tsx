@@ -194,7 +194,7 @@ function CodeSamplesSection({
                 {locale === 'zh-CN' ? `示例 ${index + 1}:` : `Example ${index + 1}:`}
               </h3>
             </div>
-            <pre className="overflow-x-auto rounded-md border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-[13px] leading-7 text-slate-700 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
+            <pre className="overflow-x-auto rounded-md border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-[13px] leading-7 whitespace-pre-wrap text-slate-700 shadow-sm [overflow-wrap:anywhere] dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
               <code>
                 <span className="font-semibold text-blue-700 dark:text-blue-300">
                   {locale === 'zh-CN' ? '输入:' : 'Input:'}
@@ -245,7 +245,7 @@ function CodeConstraintsSection({
         {constraints.map((constraint, index) => (
           <li key={`${constraint}-${index}`} className="flex items-start gap-3">
             <span className="mt-3 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-500 dark:bg-teal-400" />
-            {isRacketLanguage(language) ? (
+            {isRacketLanguage(language) || /`[^`]+`/.test(constraint) ? (
               <div className="min-w-0 flex-1">
                 <ProblemRichText content={constraint} />
               </div>

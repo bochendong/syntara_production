@@ -96,6 +96,7 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
       keep: !!u.dataset.keep,
       page: !!u.dataset.page,
       subquestion: u.hasAttribute('data-subquestion'),
+      bankProgram: u.hasAttribute('data-bank-program'),
       // Suppress the space before the first line on a new sheet.
       lift: u.classList.contains('wl-plot')
         ? Math.max(0, p.top - 64)

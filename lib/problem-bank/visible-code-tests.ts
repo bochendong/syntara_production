@@ -55,15 +55,19 @@ export function publicSuiteRows(
 
 /** Prefer the published tests; examples are only a fallback for older content. */
 export function visibleCodeTests(content: {
+  assessExamples?: true;
   publicTests?: CodeTest[];
   sampleIO?: CodeSample[];
-}): Array<CodeTest & { stdin?: string }> {
-  if (content.publicTests?.length) return content.publicTests;
-  return (content.sampleIO ?? []).map((sample, index) => ({
-    id: `sample-${index + 1}`,
-    expression: sample.input,
-    expected: sample.output,
-    description: sample.explanation,
-    ...(sample.stdin !== undefined ? { stdin: sample.stdin } : {}),
-  }));
+}): Array<CodeTest & { stdin?: string; assessExamples?: true }> {
+  const tests = content.publicTests?.length
+    ? content.publicTests
+    : (content.sampleIO ?? []).map((sample, index) => ({
+        id: `sample-${index + 1}`,
+        expression: sample.input,
+        expected: sample.output,
+        description: sample.explanation,
+        ...(sample.stdin !== undefined ? { stdin: sample.stdin } : {}),
+      }));
+  // Preserve executable cases for the offline runner and its per-code pass receipts.
+  return content.assessExamples ? tests.map((test) => ({ ...test, assessExamples: true })) : tests;
 }
