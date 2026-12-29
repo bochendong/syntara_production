@@ -1,10 +1,35 @@
+import { bindWrittenSelection } from './written-selection';
+
 // The Word SDK gives even an empty document a full paper-sized zoom box.
 // Count occupied lines, not that box or the spare space the reader assigned.
 export function observeWrittenFlow(root: HTMLElement) {
   const pane = root.closest<HTMLElement>('.wl-scroll');
+  const unbind = pane && bindWrittenSelection(root, pane);
   let frame = 0;
   let reveal = 0;
   let lastCaret: number | undefined;
+  let pointing = false;
+  const events = new AbortController();
+  const options = { capture: true, signal: events.signal };
+  // The clicked line is already on screen. Don't nudge it into the typing
+  // margin, even if a previous caret reveal is waiting for the next frame.
+  root.addEventListener(
+    'pointerdown',
+    () => {
+      pointing = true;
+      cancelAnimationFrame(reveal);
+    },
+    options,
+  );
+  for (const type of ['keydown', 'beforeinput', 'input', 'paste', 'cut', 'drop']) {
+    root.addEventListener(
+      type,
+      () => {
+        pointing = false;
+      },
+      options,
+    );
+  }
   function measure() {
     frame = 0;
     const bounds = root.getBoundingClientRect();
@@ -37,6 +62,7 @@ export function observeWrittenFlow(root: HTMLElement) {
       if (!caret?.isConnected || !root.contains(document.activeElement)) return;
       const at = caret.getBoundingClientRect();
       const view = pane.getBoundingClientRect();
+      if (pointing && at.bottom > view.top && at.top < view.bottom) return;
       if (at.bottom > view.bottom - 24) pane.scrollTop += at.bottom - view.bottom + 24;
       else if (at.top < view.top + 24) pane.scrollTop += at.top - view.top - 24;
     });
@@ -57,6 +83,8 @@ export function observeWrittenFlow(root: HTMLElement) {
   resize.observe(root);
   schedule();
   return () => {
+    events.abort();
+    unbind?.();
     observer.disconnect();
     resize.disconnect();
     cancelAnimationFrame(frame);

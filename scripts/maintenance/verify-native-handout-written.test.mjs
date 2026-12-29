@@ -62,3 +62,64 @@ test('a new Word draft cannot replace the DOCX in submitted handout history', as
   const parts = { kind: 'parts', parts: { a: partValue(doc) } };
   assert.deepEqual(handoutPartDraft(parts, { type: 'short_answer', label: 'a' }), doc);
 });
+
+test('a small click movement cannot start Word autoscroll and only a drag to the reader edge unlocks it', (t) => {
+  const { bindWrittenSelection } = load(
+    '../../apps/native/src/components/handout/written-selection.ts',
+  );
+  const host = new EventTarget();
+  const previous = globalThis.Element;
+  globalThis.Element = class extends EventTarget {
+    ownerDocument = { defaultView: host };
+    closest(selector) {
+      return selector === '.superdoc-page' ? this : null;
+    }
+  };
+  const root = new Element();
+  const attributes = new Set();
+  const pane = {
+    getBoundingClientRect: () => ({ top: 150, bottom: 720 }),
+    toggleAttribute: (name, on) => (on ? attributes.add(name) : attributes.delete(name)),
+    removeAttribute: (name) => attributes.delete(name),
+  };
+  const stop = bindWrittenSelection(root, pane);
+  t.after(() => {
+    stop();
+    if (previous) globalThis.Element = previous;
+    else delete globalThis.Element;
+  });
+  function mouse(type, clientX, clientY, buttons = 1) {
+    const e = Object.assign(new Event(type), { clientX, clientY, buttons, button: 0 });
+    const blocked = t.mock.method(e, 'stopPropagation');
+    (type === 'mousedown' ? root : host).dispatchEvent(e);
+    return blocked.mock.callCount();
+  }
+  const selecting = () => attributes.has('data-selecting-answer');
+  mouse('mousedown', 480, 251);
+  assert.equal(mouse('mousemove', 481, 251), 1);
+  assert.equal(mouse('mousemove', 482, 253), 1);
+  assert.equal(mouse('mouseup', 482, 253, 0), 0);
+  assert.equal(selecting(), false);
+  assert.equal(mouse('mousemove', 481, 251), 0);
+  for (const finish of ['mouseup', 'blur', 'pointercancel']) {
+    mouse('mousedown', 360, 250);
+    assert.equal(mouse('mousemove', 420, 250), 0);
+    assert.equal(selecting(), true);
+    mouse('mousemove', 420, 155);
+    assert.equal(selecting(), false);
+    mouse('mousemove', 420, 400);
+    assert.equal(selecting(), true);
+    mouse('mousemove', 420, 710);
+    assert.equal(selecting(), false);
+    mouse('mousemove', 360, 250);
+    assert.equal(selecting(), true);
+    host.dispatchEvent(new Event(finish));
+    assert.equal(selecting(), false);
+  }
+  mouse('mousedown', 360, 158);
+  mouse('mousemove', 420, 158);
+  assert.equal(selecting(), true);
+  stop();
+  assert.equal(selecting(), false);
+  assert.equal(mouse('mousemove', 361, 158), 0);
+});

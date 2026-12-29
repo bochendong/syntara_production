@@ -1,3 +1,8 @@
+/* Keep the text width unchanged on platforms with classic scrollbars. */
+.wl-scroll[data-selecting-answer] {
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+}
 .hl-word {
   display: flex;
   flex: 1 0 100px;
