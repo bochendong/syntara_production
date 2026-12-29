@@ -77,6 +77,7 @@ function metadataOf(finalEvent: unknown): NativeMessageMetadata | undefined {
 export async function streamNativeChat(
   payload: NativeChatPayload,
   options: {
+    signal?: AbortSignal;
     responseStrength?: ChatResponseStrength;
     model?: string;
     readWorkspace?: (
@@ -89,6 +90,8 @@ export async function streamNativeChat(
   onDelta: (delta: string) => void,
   runTurn = runNativeChatTurn,
 ): Promise<NativeChatResult> {
+  const { signal } = options;
+  signal?.throwIfAborted();
   const workspace = payload.context.workspace;
   const canRead =
     options.readWorkspace && workspace && payload.scope !== 'general' && !workspace.results;
@@ -116,6 +119,7 @@ export async function streamNativeChat(
   }
 
   for (;;) {
+    signal?.throwIfAborted();
     // Only send numbered excerpts and turn-local handles. Keep navigation IDs on device.
     const input =
       matches.length && workspace
@@ -143,9 +147,11 @@ export async function streamNativeChat(
       },
       (event) => {
         const delta = deltaOf(event);
-        if (delta) onDelta(delta);
+        if (delta && !signal?.aborted) onDelta(delta);
       },
+      signal,
     );
+    signal?.throwIfAborted();
     const metadata = metadataOf(result.finalEvent);
     if (metadata?.model) turns.push(metadata.model);
     if (metadata && turns.length > 1) metadata.modelTurns = turns;
@@ -167,6 +173,7 @@ export async function streamNativeChat(
       for (const row of response.results) {
         const key = JSON.stringify({
           ...row,
+          target: row.target && { ...row.target, paragraph: undefined },
           location: row.location && { ...row.location, query: undefined },
         });
         if (excerpts.has(key)) continue;
@@ -195,6 +202,7 @@ export async function streamNativeChat(
                     workspaceNumber: index + 1,
                     courseId: payload.course.id,
                     ...(location?.page ? { workspacePage: location.page } : {}),
+                    ...(target?.paragraph ? { workspaceParagraph: target.paragraph } : {}),
                   },
                 },
               ],

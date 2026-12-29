@@ -10,7 +10,7 @@ import type { NativeAuthSession } from './data/native-auth';
 import { CreateCourseDialog } from './components/CreateCourseDialog';
 import { CoursePublishDialog } from './components/CoursePublishDialog';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Plus, Store } from 'lucide-react';
 
 import { CourseWorkspace } from './components/CourseWorkspace';
 import { ChatWorkspaceShell } from './components/ChatWorkspaceShell';
@@ -60,7 +60,6 @@ import { courseSettingsRole, readCoursePreferences } from './lib/course-preferen
 import { teachesCourse } from './lib/platform-course-meta';
 import { usePlatformCourseMeta } from './lib/use-platform-course-meta';
 import { resolveNativeCourseAvatar } from './assets';
-import { marbleImages } from './lib/learning-action-marbles';
 import type { LocalCourseEvent } from './domain/learning-experiences';
 import { useResponseStrength } from './lib/use-response-strength';
 import './components/global-calendar.css';
@@ -613,10 +612,8 @@ function AuthenticatedApp({
 
   if (loading) {
     return (
-      <div className="launch-state">
-        <span className="launch-orb">
-          <GlassSpinner size={23} />
-        </span>
+      <div className="launch-state" role="status">
+        <GlassSpinner size={32} />
         <strong>正在载入 Learn</strong>
         <span>正在恢复本地课程、笔记本与会话…</span>
       </div>
@@ -721,8 +718,8 @@ function AuthenticatedApp({
       <div className="launch-state launch-state-light">
         {launchCourses.length ? (
           <>
-            <GlassSpinner size={23} />
-            <strong>正在打开聊天</strong>
+            <GlassSpinner size={32} />
+            <strong role="status">正在打开聊天</strong>
             {error ? <p role="alert">{error}</p> : null}
             <button type="button" onClick={() => window.location.reload()}>
               重新载入
@@ -736,12 +733,12 @@ function AuthenticatedApp({
                 browserApp
                   ? {
                       label: '新建课程',
-                      icon: <img src={marbleImages.purple} alt="" />,
+                      icon: <Plus aria-hidden />,
                       onClick: () => setCreatingCourse(true),
                     }
                   : {
                       label: '去商城挑一门',
-                      icon: <img src={marbleImages.blue} alt="" />,
+                      icon: <Store aria-hidden />,
                       onClick: () => setGlobalPage('store'),
                     }
               }
@@ -767,10 +764,8 @@ function AuthenticatedApp({
     content = renderGeneral();
   } else if (!workspace || workspace.course.id !== selectedCourseId) {
     content = (
-      <div className="launch-state launch-state-light">
-        <span className="launch-orb">
-          <GlassSpinner size={23} />
-        </span>
+      <div className="launch-state launch-state-light" role="status">
+        <GlassSpinner size={32} />
         <strong>正在打开课程</strong>
       </div>
     );

@@ -125,7 +125,7 @@ export function SheetCell({
   current?: boolean;
   previouslyIncorrect?: boolean;
   title?: string;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'inline';
   /** 机构新发布的题：右上角一颗小蓝珠。 */
   fresh?: boolean;
   disabled?: boolean;
@@ -145,6 +145,7 @@ export function SheetCell({
         `is-${size}`,
         status ? `is-${status}` : 'is-todo',
         current ? 'is-current' : '',
+        recovered && size === 'inline' ? 'is-recovered' : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -154,13 +155,17 @@ export function SheetCell({
       disabled={disabled}
       onClick={onClick}
     >
-      <span className="sheet-cell-orb">
-        {status ? (
-          <img src={marbleImages[recovered ? 'purple' : STATUS_MARBLES[status]]} alt="" />
-        ) : null}
-        <b>{number ?? '私'}</b>
-        {fresh ? <img className="sheet-cell-new" src={marbleImages.blue} alt="新" /> : null}
-      </span>
+      {size === 'inline' ? (
+        number
+      ) : (
+        <span className="sheet-cell-orb">
+          {status ? (
+            <img src={marbleImages[recovered ? 'purple' : STATUS_MARBLES[status]]} alt="" />
+          ) : null}
+          <b>{number ?? '私'}</b>
+          {fresh ? <img className="sheet-cell-new" src={marbleImages.blue} alt="新" /> : null}
+        </span>
+      )}
       {difficulty && size === 'md' ? (
         <span className="sheet-cell-ticks" aria-hidden>
           {Array.from({ length: DIFFICULTY_TICKS[difficulty] ?? 1 }, (_, index) => (

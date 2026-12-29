@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic } from 'lucide-react';
 import { transcribeNativeAudio } from '../data/platform-api-client';
-import { marbleImages } from '../lib/learning-action-marbles';
 import {
   connectRealtimeTranscription,
   type RealtimeTranscription,
@@ -77,7 +76,7 @@ export function VoiceInputButton({
     typeof MediaRecorder !== 'undefined' &&
     Boolean(navigator.mediaDevices?.getUserMedia);
 
-  /** 音量只用来让弹珠跟着声音跳，不存。到两分钟自动停。 */
+  /** 音量只用来显示实时波形，不存。到两分钟自动停。 */
   const watchLevel = (stream: MediaStream, startedAt: number, onLimit: () => void) => {
     const audioContext = new AudioContext();
     const analyser = audioContext.createAnalyser();
@@ -273,13 +272,8 @@ export function VoiceInputButton({
     <span className="voice-input">
       {state === 'recording' ? (
         <span className="voice-input-meter" aria-hidden>
-          {(['blue', 'purple', 'pink'] as const).map((color, index) => (
-            <img
-              key={color}
-              src={marbleImages[color]}
-              alt=""
-              style={{ transform: `translateY(${-level * (6 + index * 3)}px)` }}
-            />
+          {[6, 12, 16, 10, 7].map((height) => (
+            <i key={height} style={{ transform: `scaleY(${(3 + level * height) / 16})` }} />
           ))}
           <small>{`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`}</small>
         </span>

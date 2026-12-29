@@ -399,6 +399,8 @@ export interface NativePlatformCourse {
   hasUpdate?: boolean;
   /** 「+3 题，改了 1 篇笔记」这样的更新摘要；没有更新时为空。 */
   updateSummary?: string | null;
+  /** Older course-list endpoints omit the original creation date. */
+  createdAt?: string;
   updatedAt: string;
 }
 

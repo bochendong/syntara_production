@@ -397,10 +397,240 @@ select,
   display: none;
 }
 
+.conversation-empty-state .suggestion-row button {
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  color: #526176;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: left;
+  transition:
+    background 180ms ease,
+    color 180ms ease;
+}
+
+.conversation-empty-state .suggestion-row button:hover {
+  background: rgb(255 255 255 / 72%);
+  color: #1e293b;
+}
+
+.conversation-empty-state .suggestion-row button:focus-visible {
+  outline: 2px solid #8b9fc0;
+  outline-offset: 3px;
+}
+
+@media (max-width: 540px) {
+  .conversation-empty-state .suggestion-row {
+    gap: 8px;
+  }
+
+  .conversation-empty-state .suggestion-row button {
+    min-height: 56px;
+    padding: 8px 4px;
+    font-size: 14px;
+  }
+}
+
+.conversation-composer-footer {
+  padding: 6px 12px calc(8px + env(safe-area-inset-bottom));
+  border: 0;
+  background: #fff;
+}
+
+.conversation-composer {
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  grid-template-areas:
+    'text text text'
+    'photo . send';
+  gap: 6px 8px;
+  padding: 12px 10px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--radius-lg);
+  background: #fff;
+  box-shadow: 0 6px 24px rgb(15 23 42 / 8%);
+}
+
+.conversation-composer textarea {
+  grid-area: text;
+  min-height: 28px;
+  max-height: 140px;
+  padding: 2px 8px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.conversation-composer .composer-icon-button {
+  grid-area: photo;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #0f172a;
+}
+
+.composer-course-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  max-width: 100%;
+  align-self: center;
+  justify-self: start;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.chat-scope-picker {
+  position: relative;
+  padding: 5px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chat-scope-picker.is-locked {
+  cursor: default;
+}
+.chat-scope-picker:not(.is-locked):hover,
+.chat-scope-picker[aria-expanded='true'] {
+  background: rgb(15 23 42 / 5%);
+}
+.chat-scope-picker:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
+.chat-scope-picker > svg {
+  flex: none;
+}
+.chat-scope-chevron {
+  transition: transform 160ms ease;
+}
+.chat-scope-picker[aria-expanded='true'] .chat-scope-chevron {
+  transform: rotate(180deg);
+}
+.chat-scope-popover {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  overflow: hidden;
+  border: 1px solid rgb(15 23 42 / 8%);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow:
+    0 8px 32px rgb(15 23 42 / 12%),
+    0 2px 6px rgb(15 23 42 / 4%);
+  color: #1e293b;
+  font-size: 14px;
+}
+
+.chat-scope-options {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+.chat-scope-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  cursor: pointer;
+}
+.chat-scope-option.is-active {
+  background: #f3f4f7;
+}
+.chat-scope-options:focus-visible .chat-scope-option.is-active {
+  box-shadow: inset 0 0 0 1px #c4b5fd;
+}
+.chat-scope-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #f0f2f8;
+  color: #64748b;
+}
+.chat-scope-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.chat-scope-option-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.chat-scope-option-copy > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-scope-check {
+  flex: none;
+  color: #6752b8;
+}
+
+.general-composer .chat-scope-picker {
+  grid-column: 1 / 3;
+  margin-left: 0;
+}
+
+.composer-course-label img {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.composer-course-label > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-composer .model-chip {
+  display: none;
+}
+
 .conversation-composer .composer-send-button {
   grid-area: send;
   width: 40px;
   height: 40px;
   border-radius: 50%;
   box-shadow: none;
+}
+
+.conversation-empty-state .suggestion-row button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.conversation-empty-state .suggestion-row svg {
+  flex: none;
+  color: #5577bc;
 }

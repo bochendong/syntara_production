@@ -1,9 +1,14 @@
+import type { ChatQuote } from './chat-quote';
+import type { Citation } from './chat-citation';
 import type { CourseLearningPage } from './native-launch';
 import type { FolderHistory, WorkspaceFolder } from './course-files';
 import type { Source } from '../components/WorkspaceFrame';
 import type { ProblemChatRequest } from './problem-chat';
 
-export type WorkspaceRequest = { folder: WorkspaceFolder } | { source: Source } | { browse: true };
+export type WorkspaceRequest =
+  | { folder: WorkspaceFolder }
+  | { source: Source; citation?: Citation }
+  | { browse: true };
 export type Side = 'left' | 'right';
 export type Status = {
   conversationId: string | null;
@@ -27,6 +32,7 @@ export type ChatTab = Status & {
   document?: { owner: number; id: string };
   request?: WorkspaceRequest;
   problemChat?: ProblemChatRequest;
+  quote?: ChatQuote;
   choosing?: boolean;
   side: Side;
 };
@@ -86,18 +92,18 @@ function onePane(tabs: ChatTab[], selected: number, previousSplit?: PreviousSpli
   };
 }
 
-// Merge in visible strip order. A fresh split opens a picker, so toggling
-// back before choosing anything should return to the original tab.
-export function mergePanes(state: Layout): Layout {
+// An explicit expansion keeps the target pane, including a new-tab picker.
+// A plain merge still discards empty pickers and follows keyboard focus.
+export function mergePanes(state: Layout, expand?: Side): Layout {
   if (state.right === null) return state;
   const ordered = [
     ...state.tabs.filter((t) => t.side === 'left'),
     ...state.tabs.filter((t) => t.side === 'right'),
   ];
-  const content = ordered.filter((t) => !t.choosing);
+  const content = expand ? ordered : ordered.filter((t) => !t.choosing);
   const tabs = content.length ? content : [ordered.find((t) => t.key === state[state.focus])!];
   const selected =
-    tabs.find((t) => t.key === state[state.focus]) ??
+    tabs.find((t) => t.key === state[expand ?? state.focus]) ??
     tabs.find((t) => t.key === state.left || t.key === state.right) ??
     tabs[0];
   // Remember placement only. Edits and tab closures in single-pane mode
@@ -223,7 +229,7 @@ export function preparingChatTabs(current: Layout, next: Layout, compact: boolea
   return next.tabs.filter((t) => required.has(t.key) && !shown.has(t.key));
 }
 
-export type DocumentRequest = { id: string; replaces?: string };
+export type DocumentRequest = { id: string; replaces?: string; citation?: Citation };
 
 // Only membership comes from the editor. Renames, edits and status updates
 // must never reset where the user put a tab or reselect an old request.
@@ -309,8 +315,35 @@ export function needsInstance(t: ChatTab) {
     t.keep ||
     !!t.request ||
     !!t.problemChat ||
+    !!t.quote ||
     (t.files && !t.workspace)
   );
+}
+
+// A handout can be rendered in a document tab separate from its workspace.
+// Send the excerpt to the companion chat, never the hidden workspace composer.
+export function quoteFromHandout(s: Layout, origin: number, key: number, quote: ChatQuote): Layout {
+  const source = s.tabs.find((t) => t.key === origin);
+  if (!source?.courseId || s[source.side] !== origin) return s;
+  const side = s.right === null || source.side === 'right' ? 'left' : 'right';
+  const chats = s.tabs.filter(
+    (t) =>
+      t.key !== origin &&
+      t.courseId === source.courseId &&
+      !t.files &&
+      !t.workspace &&
+      !t.choosing &&
+      !t.busy &&
+      !t.problemChat &&
+      !t.quote &&
+      !t.page,
+  );
+  const target =
+    chats.find((t) => t.key === s[side]) ??
+    (s.right === null && chats.length === 1 ? chats[0] : undefined);
+  const chat = { ...(target ?? tab(key, side, source.courseId)), quote };
+  const tabs = target ? s.tabs.map((t) => (t === target ? chat : t)) : [...s.tabs, chat];
+  return select({ ...s, tabs }, chat);
 }
 
 // Keep the question open. Reuse an empty companion chat, but never replace

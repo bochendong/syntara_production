@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { resolveNativeCourseAvatar } from '../assets';
 import folderIcon from '../assets/course-files/folder.png?url';
 import { ChatFlight } from './ChatFlight';
+import { useChatDeleted } from '../lib/chat-deletion';
 import { getLocalRepository } from '../data/repository';
 import type { LocalConversation, LocalCourseSummary } from '../domain/models';
 import type { ChatTab } from './ChatDesk';
@@ -39,6 +40,9 @@ export function ChatNewTab({
   const [pickingCourse, setPickingCourse] = useState(false);
   const [chats, setChats] = useState<LocalConversation[]>([]);
   const [failed, setFailed] = useState(false);
+  useChatDeleted(({ courseId, id }) => {
+    if (scopeId === courseId) setChats((rows) => rows.filter((chat) => chat.id !== id));
+  });
   useEffect(() => {
     // Never use the global recent-chat feed inside a course tab.
     if (!scopeId) return;

@@ -78,6 +78,7 @@ export async function GET(request: NextRequest) {
         contentVersion: meta?.contentVersion,
         hasUpdate: meta?.hasUpdate ?? false,
         updateSummary: meta?.updateSummary ?? '',
+        createdAt: course.createdAt.toISOString(),
         updatedAt: course.updatedAt.toISOString(),
       };
     }),
@@ -123,6 +124,7 @@ export async function POST(request: NextRequest) {
         courseCode: course.courseCode,
         language: course.language,
         avatarUrl: course.avatarUrl ?? pickStableCourseAvatarUrl(course.id),
+        createdAt: course.createdAt.toISOString(),
         updatedAt: course.updatedAt.toISOString(),
         accessRole: 'owner',
         isOwner: true,

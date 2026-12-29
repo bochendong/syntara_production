@@ -16,6 +16,7 @@ export type WorkspaceResult = {
 // Keep navigation targets on the device. Only the numbered text goes to the model.
 export type WorkspaceMatch = WorkspaceResult & {
   target?: {
+    paragraph?: string;
     kind:
       | 'notebook'
       | 'file'

@@ -1,5 +1,7 @@
-import { savePractice, saveSubmittedFiles, forgetChatFiles } from '../data/chat-temporary-files';
+import { useChatDeleted } from '../lib/chat-deletion';
+import { savePractice, saveSubmittedFiles } from '../data/chat-temporary-files';
 import { useInteractionLog, type InteractionTurn } from './chat-rich/chat-interaction';
+import { untilStopped } from '../lib/chat-cancellation';
 import { clipboardFiles } from '../lib/clipboard-files';
 import { useChatAttachments } from './useChatAttachments';
 import { subscribeVisibleRefresh } from '../lib/visible-refresh';
@@ -63,10 +65,12 @@ export function useGeneralChat({
   }
   const [draft, setDraft] = useState(initialDraft);
   const [streaming, setStreaming] = useState('');
+  const [stopReply, setStopReply] = useState<() => void>();
   const [busy, markBusy] = useState(false);
   const sending = useRef(false);
   function setBusy(value: boolean) {
     sending.current = value;
+    if (value) setStreaming('');
     markBusy(value);
   }
   const [loading, setLoading] = useState(true);
@@ -94,6 +98,7 @@ export function useGeneralChat({
           if (!cancelled && startupRequest === request.current) {
             setSelected(initialConversationId);
             setMessages(history);
+            setStreaming('');
           }
         }
       })
@@ -125,13 +130,16 @@ export function useGeneralChat({
       if (!rows.some((row) => row.id === selected)) {
         setSelected(null);
         setMessages([]);
+        setStreaming('');
         return;
       }
       const history = await client.load(selected);
-      if (!cancelled && !sending.current && generation === request.current)
+      if (!cancelled && !sending.current && generation === request.current) {
+        if (history.at(-1)?.id !== failedInput.current?.messageId) setStreaming('');
         setMessages((current) =>
           JSON.stringify(current) === JSON.stringify(history) ? current : history,
         );
+      }
     });
     return () => {
       cancelled = true;
@@ -182,25 +190,20 @@ export function useGeneralChat({
       if (mounted.current && generation === request.current) setLoading(false);
     }
   };
-  const deleteChat = async (conversation: GeneralConversation) => {
-    if (sending.current || pendingSave) return;
-
-    const generation = request.current;
-    try {
-      await client.remove(conversation.id);
-      if (fileScope) await forgetChatFiles(fileScope, conversation.id).catch(fileFailure);
-      setConversations((current) => current.filter((item) => item.id !== conversation.id));
-
-      if (generation === request.current && selected === conversation.id) newChat();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '删除失败，请重试');
-    }
-  };
+  useChatDeleted(({ courseId, id }) => {
+    if (courseId !== null) return;
+    setConversations((current) => current.filter((item) => item.id !== id));
+    if (selected !== id && !(loading && initialConversationId === id)) return;
+    invalidateRequests();
+    setLoading(false);
+    setSelected(null);
+    setMessages([]);
+    setStreaming('');
+    failedInput.current = null;
+    setError(null);
+  });
   const respond = async (id: string, history: GeneralMessage[], turn?: InteractionTurn) => {
     if (!mounted.current) return;
-    const abort = new AbortController();
-    controller.current = abort;
-    setStreaming('');
     const messageId = history.at(-1)!.id;
     const previous = failedInput.current;
     const pending =
@@ -211,22 +214,40 @@ export function useGeneralChat({
     const image = pending.turn?.image;
     const stored =
       lastAttachments.current?.id === messageId ? lastAttachments.current.data : undefined;
-    const text = await client.reply(
-      history,
-      detectChatSurface(phone),
-      responseStrength,
-      (delta) => {
-        if (mounted.current && !abort.signal.aborted) setStreaming((current) => current + delta);
-      },
-      abort.signal,
-      {
-        interaction: pending.interaction,
-        images: image
-          ? [{ name: image.name, mimeType: image.mimeType, dataBase64: image.dataBase64 }]
-          : stored?.images,
-        files: stored?.files,
-      },
-    );
+    const abort = new AbortController();
+    controller.current = abort;
+    setStopReply(() => () => abort.abort());
+    let text: string;
+    try {
+      text = await untilStopped(
+        abort.signal,
+        client.reply(
+          history,
+          detectChatSurface(phone),
+          responseStrength,
+          (delta) => {
+            if (mounted.current && controller.current === abort && !abort.signal.aborted)
+              setStreaming((current) => current + delta);
+          },
+          abort.signal,
+          {
+            interaction: pending.interaction,
+            images: image
+              ? [{ name: image.name, mimeType: image.mimeType, dataBase64: image.dataBase64 }]
+              : stored?.images,
+            files: stored?.files,
+          },
+        ),
+      );
+    } catch (cause) {
+      if (abort.signal.aborted) return;
+      throw cause;
+    } finally {
+      controller.current = null;
+      if (mounted.current) setStopReply(undefined);
+    }
+    // Partial text stays in the view. Retry uses the original question and attachments.
+    if (abort.signal.aborted || !mounted.current) return;
     failedInput.current = null;
     if (interactionLog.read() === pending.interaction) interactionLog.clear();
     const message: GeneralMessage = {
@@ -296,7 +317,7 @@ export function useGeneralChat({
       }
       await respond(id, history, turn);
     } catch (cause) {
-      if (mounted.current && !controller.current?.signal.aborted)
+      if (mounted.current)
         setError(cause instanceof Error ? cause.message : '暂时无法回复，请重试');
     } finally {
       if (mounted.current) setBusy(false);
@@ -347,8 +368,8 @@ export function useGeneralChat({
     fileError,
     newChat,
     selectChat,
-    deleteChat,
     send,
+    stopReply,
     retry,
     retryError,
   };

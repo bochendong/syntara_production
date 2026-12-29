@@ -20,6 +20,7 @@ import {
   useMemo,
   type ReactNode,
 } from 'react';
+import type { Citation } from '../lib/chat-citation';
 import type { DocumentRequest } from '../lib/chat-desk-layout';
 import {
   BookOpen,
@@ -158,12 +159,12 @@ export function useCoursePreview(
     );
   }, [sync, origin, tabs, request]);
   const show = useCallback(
-    (source: Source) => {
+    (source: Source, citation?: Citation) => {
       if (beside && courseId && origin !== undefined) {
-        beside(origin, courseId, { source });
+        beside(origin, courseId, { source, citation });
         return;
       }
-      requestTab({ id: source.id });
+      requestTab({ id: source.id, citation });
       setPractice(false);
       setTabs((items) =>
         items.some((item) => item.id === source.id) ? items : [...items, source],
@@ -195,8 +196,8 @@ export function useCoursePreview(
     };
   }, [show, origin]);
   const openNote = useCallback(
-    ({ id, name, kind }: LocalNotebook) =>
-      show({ id, name, kind: 'note', markdown: kind === 'markdown' }),
+    ({ id, name, kind }: LocalNotebook, citation?: Citation) =>
+      show({ id, name, kind: 'note', markdown: kind === 'markdown' }, citation),
     [show],
   );
   const openQuestion = useCallback(
@@ -292,6 +293,7 @@ export function useCoursePreview(
         source.kind === 'problem' && source.launch
           ? (findPracticeTab(tabs, source.problemId, source.launch) ?? source)
           : source,
+        destination.citation,
       );
     } else if (destination) {
       if ('folder' in destination) navigate(destination.folder);
@@ -317,6 +319,7 @@ export function useCoursePreview(
     fileBusy,
     setFileBusy,
     recentWord: pane?.recentWord,
+    citationRequest: request?.citation ? request : undefined,
     practice,
     // Switching back to a practice tab keeps the current split or expanded view.
     showPractice: () => {

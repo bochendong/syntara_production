@@ -1,3 +1,4 @@
+import { passageKey } from '../lib/chat-citation';
 import type { WorkspaceRequest } from '../../../../lib/workspace-read';
 import { readDirectory, loadWorkspaceFile } from '../data/workspace-files';
 import { listChatFiles } from '../data/chat-temporary-files';
@@ -19,6 +20,23 @@ import type { ReadContext } from './workspace';
 import type { WorkspaceMatch, WorkspaceResponse } from './types';
 
 type Page = { text: string; pages?: number; image?: string; needsImage?: boolean };
+
+function citationTarget(
+  entry: Entry,
+  range: { text: string; offset: number; nextOffset?: number },
+  query?: string,
+) {
+  const target = { kind: entry.kind, id: entry.row.id };
+  const markdown = entry.kind === 'notebook' && entry.row.kind === 'markdown';
+  if (!markdown && !(entry.kind === 'file' && entry.row.kind === 'doc')) return target;
+  // Index windows can cut a paragraph in half. Don't match a detached
+  // fragment elsewhere, or the section title prepended by notebookAttachments.
+  const lines = range.text.split('\n');
+  if (range.offset || (markdown && lines[0].startsWith('## '))) lines.shift();
+  if (range.nextOffset) lines.pop();
+  const paragraph = passageKey(lines.join('\n'), query);
+  return paragraph ? { ...target, paragraph } : target;
+}
 
 function editable(entry: Entry) {
   if (
@@ -217,7 +235,7 @@ async function searchText(
       ]
         .filter(Boolean)
         .join('\n'),
-      target: { kind: entry.kind, id: entry.row.id },
+      target: citationTarget(entry, passage, query),
       location: {
         id,
         path: entry.path.slice(0, 600),
@@ -274,7 +292,7 @@ async function readEntry(
     return {
       folder,
       title: content.pages ? title + ' · 第' + page + '/' + content.pages + '页' : title,
-      target: { kind: entry.kind, id: entry.row.id },
+      target: citationTarget(entry, { ...range, offset }),
       text: [range.text, note].filter(Boolean).join('\n'),
       location: {
         ...location,

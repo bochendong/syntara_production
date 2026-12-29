@@ -20,11 +20,13 @@ import {
   Images,
   LogOut,
   Mail,
+  MessageCircle,
   Pencil,
   Play,
   Plus,
   RotateCcw,
   Search,
+  Upload,
   UserRound,
   X,
 } from 'lucide-react';
@@ -67,7 +69,7 @@ import {
   localDayKey,
 } from './LearningCalendarGrid';
 import { MemoryGalaxyFlat } from './GlassMarbles';
-import { LearningEmptyState } from './LearningEmptyState';
+import { EmptyBook, LearningEmptyState } from './LearningEmptyState';
 import {
   GlassLoadMore,
   GlassSkeletonRows,
@@ -344,7 +346,7 @@ function PhoneWeeklyUsage() {
 
   if (loading) {
     return (
-      <div className="phone-usage">
+      <div className="phone-usage" role="status" aria-label="正在读取用量">
         <GlassSpinner size={18} />
       </div>
     );
@@ -352,7 +354,7 @@ function PhoneWeeklyUsage() {
   if (failed || !usage) {
     return (
       <button type="button" className="phone-usage phone-usage-retry" onClick={load}>
-        <img src={marbleImages.blue} alt="" aria-hidden />
+        <RotateCcw size={16} aria-hidden />
         用量暂时读不到，点一下重试
       </button>
     );
@@ -1036,7 +1038,7 @@ export function PhoneProgressPage({
             onUpload
               ? {
                   label: '上传笔记',
-                  icon: <img src={marbleImages.blue} alt="" />,
+                  icon: <Upload aria-hidden />,
                   onClick: onUpload,
                 }
               : undefined
@@ -1307,11 +1309,11 @@ export function PhoneMemoryPage({
         </div>
       ) : (
         <LearningEmptyState
-          title={hasChapters ? '还没有记忆珠' : '星图还是空的'}
+          title={hasChapters ? '还没有学习记忆' : '星图还是空的'}
           hint="聊天时点「记住」"
           action={
             onChat
-              ? { label: '去聊天', icon: <img src={marbleImages.purple} alt="" />, onClick: onChat }
+              ? { label: '去聊天', icon: <MessageCircle aria-hidden />, onClick: onChat }
               : undefined
           }
         />
@@ -1327,7 +1329,7 @@ function addDays(key: string, days: number): string {
   return localDayKey(new Date(year, month - 1, day + days));
 }
 
-/** 空的一天：不只写「没有安排」，而是把接下来一周摆成一排弹珠，有安排的那天是彩色的，点一下跳过去。 */
+/** 空闲日可直接跳到接下来一周中的任意一天。 */
 function CalendarFreeDay({
   dateKey,
   todayKey,
@@ -1353,13 +1355,12 @@ function CalendarFreeDay({
   });
   const next = week.find((entry) => entry.events.length);
   const busy = week.filter((entry) => entry.events.length).length;
-  // 整个日历一件事都没有：一排空弹珠没意义，只留旋转的玻璃珠和一个按钮。
   const blank = eventsByDay.size === 0;
 
   return (
     <div className={`calendar-free${blank ? ' is-blank' : ''}`}>
       <div className="calendar-free-hero">
-        <span className="calendar-free-orb" aria-hidden="true" />
+        <EmptyBook />
         <div>
           <strong>{blank ? '日历还是空的' : dateKey === todayKey ? '今天空闲' : '这天空闲'}</strong>
           <small>
@@ -1928,7 +1929,7 @@ export function PhoneClassroomPage({
           hint="在聊天里说「做成课堂」"
           action={
             onChat
-              ? { label: '去聊天', icon: <img src={marbleImages.pink} alt="" />, onClick: onChat }
+              ? { label: '去聊天', icon: <MessageCircle aria-hidden />, onClick: onChat }
               : undefined
           }
         />

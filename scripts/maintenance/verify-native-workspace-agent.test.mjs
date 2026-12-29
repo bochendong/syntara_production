@@ -19,6 +19,12 @@ const { WorkspaceHandles, directoryEntries, listDirectory } = await jiti.import(
   '../../apps/native/src/ai/workspace-directory.ts',
 );
 const { textRange } = await jiti.import('../../apps/native/src/ai/workspace-reader.ts');
+const { paragraphKey, workspaceCitation } = await jiti.import(
+  '../../apps/native/src/lib/chat-citation.ts',
+);
+const { notebookLocation } = await jiti.import(
+  '../../apps/native/src/components/course-workspace/citation-highlight.ts',
+);
 
 const problem = {
   courseId: 'a',
@@ -402,7 +408,12 @@ test('practice uses only the chosen source, cites it locally and fails closed if
     assert.deepEqual(requests, [{ folder: '讲义', query: '' }]);
     return {
       results: [
-        { folder: '讲义', title: '目标', text: 'chapter', target: { kind: 'notebook', id: 'n' } },
+        {
+          folder: '讲义',
+          title: '目标',
+          text: 'chapter',
+          target: { kind: 'notebook', id: 'n', paragraph: paragraphKey('chapter') },
+        },
         { folder: '讲义', title: '其他', text: 'unrelated', target: { kind: 'notebook', id: 'm' } },
         { folder: '笔记', title: '其他', text: 'unrelated', target: { kind: 'file', id: 'n' } },
         {
@@ -425,6 +436,10 @@ test('practice uses only the chosen source, cites it locally and fails closed if
   assert.deepEqual(turns[0].images, []);
   assert.equal(answer.metadata.evidence[0].sourceId, 'n');
   assert.equal(answer.metadata.evidence[0].metadata.workspaceNumber, 1);
+  assert.deepEqual(workspaceCitation(answer.metadata.evidence[0].metadata), {
+    paragraph: paragraphKey('chapter'),
+  });
+  assert.doesNotMatch(JSON.stringify(answer.metadata.evidence), /chapter/);
   await assert.rejects(request({ ...source, id: 'missing' }), /没有读到当前资料/);
   assert.equal(turns.length, 1);
 });
@@ -625,6 +640,46 @@ test('full text ranking returns evidence for expanded concepts, refreshes only c
   assert.equal(reads, 85);
 });
 
+test('citation jumps resolve a current section, exact indexed paragraph or image page only', async () => {
+  const ctx = { ...fixture(), handles: new WorkspaceHandles() };
+  const notebook = { ...handout, kind: 'markdown', updatedAt: 3 };
+  const body = 'The cost of binary search is logarithmic.';
+  const section = { notebookId: 'n', courseId: 'a', title: 'Intro' };
+  const doc = {
+    notebook,
+    pages: [],
+    assets: [],
+    markdownSections: [
+      { ...section, id: 'first', order: 1, markdown: 'First section' },
+      {
+        ...section,
+        id: 'second',
+        order: 2,
+        markdown:
+          'example '.repeat(315) + '\n\n## Core ideas\n\n' + body + '\n\n' + 'text '.repeat(90),
+      },
+    ],
+  };
+  ctx.workspace.notebooks[0] = notebook;
+  ctx.repository.loadNotebookDocument = async () => doc;
+  const search = await readWorkspace(ctx, [{ folder: '讲义', query: 'binary search' }]);
+  const { paragraph } = search.results[0].target;
+  assert.equal(paragraph, paragraphKey(body));
+  assert.deepEqual(notebookLocation(doc, { paragraph }), { index: 1, paragraph });
+  assert.deepEqual(notebookLocation(doc, { chunkId: 'second#2' }), {
+    index: 1,
+    paragraph: paragraphKey('Core ideas'),
+  });
+  assert.equal(notebookLocation(doc, { chunkId: 'second#3' }), undefined);
+  assert.equal(notebookLocation(doc, { chunkId: 'other#1' }), undefined);
+  doc.markdownSections[0].markdown = body;
+  assert.equal(notebookLocation(doc, { paragraph }), undefined);
+  const image = { notebook: { ...notebook, kind: 'image' }, pages: [{}, {}] };
+  assert.deepEqual(notebookLocation(image, workspaceCitation({ workspacePage: 2 })), { index: 1 });
+  assert.equal(notebookLocation(image, { page: 3 }), undefined);
+  assert.equal(workspaceCitation({ workspacePage: -1, workspaceParagraph: body }), undefined);
+});
+
 test('topic search can resolve an English passage from a Chinese concept, continue and respect later hiding', async () => {
   const ctx = { ...fixture(), handles: new WorkspaceHandles() };
   const notebook = { ...handout, kind: 'markdown', updatedAt: 3 };
@@ -650,7 +705,9 @@ test('topic search can resolve an English passage from a Chinese concept, contin
   assert.equal(row.location.movable, undefined);
   const exact = (query) => readWorkspace(ctx, [{ ...request, query, related: [] }]);
   assert.ok((await exact('binary tree')).results[0].unavailable);
-  assert.match((await exact('binary search')).results[0].text, /binary search/);
+  const indexed = (await exact('binary search')).results[0];
+  assert.match(indexed.text, /binary search/);
+  assert.equal(indexed.target.paragraph, undefined, 'no anchor on a cut-off line');
   const next = (
     await readWorkspace(ctx, [
       { folder: '讲义', query: '', id: row.location.id, offset: row.location.nextOffset },
@@ -1124,4 +1181,43 @@ test('Word grading skips the embedded question but preserves legacy answers and 
   const answer = control('student', text('学生解答'));
   assert.deepEqual(read(question, answer), { text: '学生解答', ids: [] });
   assert.deepEqual(read(question, answer), read(answer));
+});
+
+test('stopping a chat suppresses late text and later workspace rounds', async () => {
+  const { streamNativeChat } = isolated('apps/native/src/ai/chat.ts', {
+    '../data/platform-api-client': {},
+  });
+  for (const phase of ['stream', 'reading']) {
+    const controller = new AbortController();
+    const events = [];
+    const reply = streamNativeChat(
+      { requestId: 'first', context: { workspace: { readsLeft: 2 } } },
+      {
+        signal: controller.signal,
+        readWorkspace: async () => {
+          events.push('read');
+          controller.abort();
+          return { results: [{ text: 'sample' }], images: [] };
+        },
+      },
+      (text) => events.push(text),
+      async (input, emit, signal) => {
+        assert.equal(signal, controller.signal);
+        events.push('request');
+        if (phase === 'stream') controller.abort();
+        emit({ event: 'text_delta', data: { delta: 'text' } });
+        return {
+          finalEvent: {
+            assistantMessage: {
+              metadata: {
+                workspaceReads: [{ folder: '讲义', query: 'example' }],
+              },
+            },
+          },
+        };
+      },
+    );
+    await assert.rejects(reply, { name: 'AbortError' });
+    assert.deepEqual(events, phase === 'stream' ? ['request'] : ['request', 'text', 'read']);
+  }
 });

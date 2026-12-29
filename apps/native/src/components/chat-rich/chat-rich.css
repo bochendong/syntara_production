@@ -9,47 +9,57 @@
   margin-bottom: 0;
 }
 
-/* 引用胶囊 */
-.chat-cite {
+/* 资料与学习记忆引用 */
+.chat-rich .chat-cite {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: 11em;
+  max-width: min(16em, 95%);
   margin: 0 2px;
-  padding: 1px 7px 1px 5px;
-  border: 1px solid rgb(255 255 255 / 70%);
-  border-radius: 999px;
-  color: #475569;
-  background: linear-gradient(180deg, rgb(255 255 255 / 75%), rgb(226 232 240 / 70%));
-  box-shadow:
-    0 1px 2px rgb(30 41 59 / 8%),
-    inset 0 1px 0 rgb(255 255 255 / 90%);
-  backdrop-filter: blur(var(--glass-blur-sm));
-  -webkit-backdrop-filter: blur(var(--glass-blur-sm));
+  padding: 1px 6px;
+  border: 1px solid #d8e5fa;
+  border-radius: 7px;
+  color: #245ca6;
+  background: #eff5ff;
+  box-shadow: none;
   font: inherit;
   font-size: 0.78em;
+  font-weight: 500;
   line-height: 1.5;
-  vertical-align: 0.08em;
+  vertical-align: middle;
   cursor: pointer;
-  transition: transform 0.15s ease;
 }
 
-.chat-cite:active {
-  transform: scale(0.94);
+.chat-rich .chat-cite:hover {
+  background: #dfeaff;
+  border-color: #b6d1fa;
 }
 
-.chat-cite-dot {
+@media (prefers-reduced-motion: no-preference) {
+  .chat-cite {
+    transition:
+      transform 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .chat-cite:active {
+    transform: scale(0.96);
+  }
+}
+
+.chat-cite[data-cite]::after,
+.chat-workspace-cite::after {
+  content: '↗';
+  font-size: 0.94em;
+}
+
+.chat-cite-memory::before {
+  content: '';
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 32% 30%,
-    #fff 0 18%,
-    var(--marble-blue-mid) 45%,
-    var(--marble-blue-deep) 100%
-  );
-  box-shadow: 0 0 0 0.5px rgb(40 60 100 / 35%);
+  width: 0.72em;
+  height: 0.96em;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
 }
 
 .chat-cite-text {
@@ -190,36 +200,6 @@
 
 .chat-message-markdown.chat-rich th {
   background: transparent;
-}
-
-/* 学习记忆胶囊：一颗按类型上色的玻璃珠 */
-.chat-cite-marble {
-  flex: none;
-  width: 13px;
-  height: 13px;
-  margin: 0 !important;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 1px rgb(30 41 59 / 20%));
-}
-
-.chat-cite-memory.chat-cite-pink {
-  color: #b0406a;
-}
-
-.chat-cite-memory.chat-cite-amber {
-  color: #9a6512;
-}
-
-.chat-cite-memory.chat-cite-blue {
-  color: #3f6aa8;
-}
-
-.chat-cite-memory.chat-cite-green {
-  color: #2f7a4a;
-}
-
-.chat-cite-memory.chat-cite-purple {
-  color: #7151a8;
 }
 
 /* 代码块：VS Code Dark Modern 编辑器，外面一圈玻璃描边 */
@@ -936,25 +916,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-.chat-rich .chat-workspace-cite {
-  color: #245ca6;
-  border: 1px solid #d8e5fa;
-  background: #eff5ff;
-  border-radius: 7px;
-  padding: 1px 6px;
-  max-width: min(16em, 95%);
-  box-shadow: none;
-  vertical-align: middle;
-  font-weight: 500;
-}
-.chat-rich .chat-workspace-cite::after {
-  content: '↗';
-  font-size: 0.94em;
-}
-.chat-rich .chat-workspace-cite:hover {
-  background: #dfeaff;
-  border-color: #b6d1fa;
 }
 
 .chat-message-markdown.chat-rich .chat-snippet {

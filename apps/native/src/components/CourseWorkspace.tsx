@@ -39,7 +39,9 @@ import {
   Plus,
   Presentation,
   Search,
-  SendHorizontal,
+  Camera,
+  Compass,
+  Trash2,
   SquarePen,
   Target,
   X,
@@ -61,6 +63,8 @@ import {
 import { CourseToolsMenu } from './CourseToolsMenu';
 import { ChatAurora } from './ChatAurora';
 import { ChatFlight } from './ChatFlight';
+import { ChatRichText } from './chat-rich/ChatRichText';
+import { ChatSendButton } from './ChatSendButton';
 import './empty-chat-layout.css';
 import { CourseMaterialsPage, type CourseMaterialKind } from './CourseMaterialsPage';
 import { VoiceInputButton } from './VoiceInputButton';
@@ -96,21 +100,18 @@ import {
   workspaceFolders,
   bankFolders,
 } from '../lib/course-files';
+import { workspaceCitation } from '../lib/chat-citation';
 import { type StudentRecords, openSavedFile, openTemporaryFile } from './CourseFiles';
 import { ArchivedPractice } from './chat-rich/ArchivedPractice';
-import { type PracticeCopy, forgetChatFiles, listChatFiles } from '../data/chat-temporary-files';
+import { type PracticeCopy, listChatFiles } from '../data/chat-temporary-files';
 import { listWorkspaceFiles, listWorkspaceFolders } from '../data/workspace-files';
 import { supportedAiModels, type SupportedAiModel } from '../data/ai-client';
 import { CHAT_ATTACH_ACCEPT, type ChatFileSource } from '../data/chat-files';
 import { miniLectureManifestToRuntime } from '../data/mini-lecture-persistence';
 import type { NativeSyncedMiniLecture } from '../data/platform-api-contracts';
-import { deleteRemoteConversation, isPlatformCourse, pushConversation } from '../data/chat-sync';
-import {
-  deleteConversationMemories,
-  deleteCourseMemory,
-  loadNotebookForReading,
-  syncAppMemories,
-} from '../data/course-sync';
+import { deleteChat, useChatDeleted } from '../lib/chat-deletion';
+import { isPlatformCourse, pushConversation } from '../data/chat-sync';
+import { deleteCourseMemory, loadNotebookForReading, syncAppMemories } from '../data/course-sync';
 import { getLocalRepository } from '../data/repository';
 import { usePlatformCourseMeta } from '../lib/use-platform-course-meta';
 import { type PersistedMiniLectureDeck } from '../domain/learning-experiences';
@@ -134,7 +135,7 @@ import {
 } from '../data/problem-practice-scope';
 import { LearningEmptyState } from './LearningEmptyState';
 import { RecallThinking } from './RecallThinking';
-import { GlassLoadMore, useListWindow, GlassSpinner } from './GlassLoadMore';
+import { GlassLoadMore, GlassSkeletonRows, useListWindow, GlassSpinner } from './GlassLoadMore';
 import {
   STALE_FRESHNESS,
   markMemoryReviewed,
@@ -211,6 +212,8 @@ import {
 } from '../ai/learning-proposals';
 import { useCourseConversation } from './course-workspace/useCourseConversation';
 import { useCourseRefresh } from './course-workspace/useCourseRefresh';
+import { COURSE_DRAFT_LIMIT, quotePrefix } from '../lib/chat-quote';
+import { selectedQuote, useQuotedDraft } from './course-workspace/ComposerQuotes';
 import { useCourseChatSend } from './course-workspace/useCourseChatSend';
 import { useMessageWindow } from './course-workspace/useMessageWindow';
 
@@ -382,7 +385,12 @@ export function CourseWorkspace({
     setBusy,
   } = conversation;
   const interactionLog = useInteractionLog(selectedConversationId);
-  const [draft, setDraft] = useState(initialDraft);
+  const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const { draft, setDraft, input, setInput, maxLength, cards, addQuote } = useQuotedDraft(
+    initialDraft,
+    composerTextareaRef,
+    setError,
+  );
   const attachments = useChatAttachments();
   const {
     pending: pendingAttachments,
@@ -404,8 +412,6 @@ export function CourseWorkspace({
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>(null);
   const workspaceRef = useRef<HTMLElement | null>(null);
 
-  const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   // 从侧边栏进的二级页面，返回时回到打开的侧边栏；从聊天里进的直接回聊天。
   const phonePageFromDrawerRef = useRef(false);
@@ -426,12 +432,12 @@ export function CourseWorkspace({
     const prefill = (event: Event) => {
       const text = (event as CustomEvent<{ text?: string }>).detail?.text;
       if (!text) return;
-      setDraft((current) => (current.trim() ? current : text));
+      setInput((current) => (current.trim() ? current : text.slice(0, maxLength)));
       composerTextareaRef.current?.focus();
     };
     window.addEventListener(ONBOARDING_PREFILL_EVENT, prefill);
     return () => window.removeEventListener(ONBOARDING_PREFILL_EVENT, prefill);
-  }, [focused]);
+  }, [focused, maxLength, setInput]);
 
   const [resourceBusy, setResourceBusy] = useState(false);
   const [resource, setResource] = useState<LocalResourceDocument | null>(null);
@@ -874,6 +880,7 @@ export function CourseWorkspace({
   }, [
     busyRef,
     changeConversation,
+    setDraft,
     setPhonePage,
     resetAttachments,
     compactLayout,
@@ -928,40 +935,31 @@ export function CourseWorkspace({
     workspace.course.id,
   ]);
 
+  useChatDeleted(({ courseId, id }) => {
+    if (courseId !== workspace.course.id) return;
+    if (selection.current.id === id) changeConversation(null);
+    if (conversationToDelete?.id === id) setConversationToDelete(null);
+    if (workspace.conversations.some((chat) => chat.id === id)) {
+      void onWorkspaceChanged().catch((cause) => setError(errorMessage(cause)));
+    }
+  });
+
   const deleteConversation = useCallback(async () => {
     if (!conversationToDelete || busy) return;
-    const deleting = conversationToDelete;
     setBusy(true);
     setError(null);
     try {
-      const repository = await getLocalRepository();
-      // 删除先写入持久队列；离线也能删除，重连后传播到账号和其他设备。
-      await deleteRemoteConversation(repository, deleting);
-      await repository.deleteConversation(deleting.id);
-      await forgetChatFiles(wordScope, deleting.id).catch(() =>
-        setError('聊天已删除，文件关联更新失败。'),
-      );
-      // 这条对话里记下的记忆一起删掉（网页同步下来的不动）。
-      await deleteConversationMemories(repository, deleting.id);
-      if (activeScope.current !== wordScope) return;
-      if (selection.current.id === deleting.id) changeConversation(null);
-      setConversationToDelete(null);
-      await onWorkspaceChanged();
-      setNotice(null);
+      const warning = await deleteChat(conversationToDelete, accountId, null);
+      if (activeScope.current === wordScope) {
+        setError(warning);
+        setNotice(null);
+      }
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
       setBusy(false);
     }
-  }, [
-    busy,
-    conversationToDelete,
-    onWorkspaceChanged,
-    selection,
-    changeConversation,
-    setBusy,
-    wordScope,
-  ]);
+  }, [accountId, busy, conversationToDelete, setBusy, wordScope]);
 
   const openNotebook = useCallback(async (notebook: LocalNotebook) => {
     const requestId = ++notebookLoadRequestRef.current;
@@ -982,9 +980,9 @@ export function CourseWorkspace({
   }, []);
 
   const openNotebookById = useCallback(
-    (notebookId: string) => {
+    (notebookId: string, chunkId?: string) => {
       const notebook = workspace.notebooks.find(({ id }) => id === notebookId);
-      if (notebook) openNote(notebook);
+      if (notebook) openNote(notebook, chunkId ? { chunkId } : undefined);
     },
     [openNote, workspace.notebooks],
   );
@@ -1061,6 +1059,7 @@ export function CourseWorkspace({
 
   async function openWorkspaceSource(item: NativeTeachingEvidence) {
     const { workspaceKind: kind, workspaceFolder: folder, courseId } = item.metadata ?? {};
+    const citation = workspaceCitation(item.metadata);
     const id = item.sourceId;
     setError(null);
     try {
@@ -1104,14 +1103,14 @@ export function CourseWorkspace({
           const opened = preview.tabs.find(
             (tab) => tab.id === id && (tab.kind === 'doc' || tab.kind === 'ink'),
           );
-          if (opened) return preview.show(opened);
+          if (opened) return preview.show(opened, citation);
           const file = (await listWorkspaceFiles(wordScope)).find((f) => f.id === id);
           if (!file || activeScope.current !== wordScope) throw Error();
-          return await openSavedFile(preview, wordScope, file);
+          return await openSavedFile(preview, wordScope, file, citation);
         }
         if (kind === 'notebook') {
           const note = current.notebooks.find((n) => n.id === id);
-          if (note) return openNote(note);
+          if (note) return openNote(note, citation);
         }
         if (kind === 'problem' && !phoneLayout) {
           const problem = current.problems.find((p) => p.id === id);
@@ -1481,6 +1480,7 @@ export function CourseWorkspace({
     },
     [
       setMessages,
+      setDraft,
       busyLearningActionId,
       agentAccess,
       wordScope,
@@ -1518,34 +1518,35 @@ export function CourseWorkspace({
     return Array.from(questions.values());
   }, [attachedProblem, messages, workspace.course.id]);
   const handledProblemChatRequestRef = useRef<ProblemChatRequest | null>(null);
-  const { send, sendButtonRef, problemMoveRef, thinkingRecall, recentFiles } = useCourseChatSend({
-    context: {
-      workspace,
-      wordScope,
-      activeScope,
-      currentSource,
-      dirty: preview.dirty,
-      studentRecords,
-      courseLearningState,
-      scheduleItems,
-      courseStrength,
-      phoneLayout,
-      aiModel,
-      agentAccess,
-      canAskStudents,
-    },
-    conversation,
-    attachments,
-    draft,
-    setDraft,
-    chatAvailable,
-    unavailableMessage: platformAiAccess.message,
-    attachedProblem,
-    interactionLog,
-    setNotice,
-    setError,
-    onWorkspaceChanged,
-  });
+  const { send, stopReply, stoppedReply, problemMoveRef, thinkingRecall, recentFiles } =
+    useCourseChatSend({
+      context: {
+        workspace,
+        wordScope,
+        activeScope,
+        currentSource,
+        dirty: preview.dirty,
+        studentRecords,
+        courseLearningState,
+        scheduleItems,
+        courseStrength,
+        phoneLayout,
+        aiModel,
+        agentAccess,
+        canAskStudents,
+      },
+      conversation,
+      attachments,
+      draft,
+      setDraft,
+      chatAvailable,
+      unavailableMessage: platformAiAccess.message,
+      attachedProblem,
+      interactionLog,
+      setNotice,
+      setError,
+      onWorkspaceChanged,
+    });
 
   useEffect(() => {
     if (!problemChatRequest || handledProblemChatRequestRef.current === problemChatRequest || busy)
@@ -1573,6 +1574,7 @@ export function CourseWorkspace({
     setAutoSendTick((tick) => tick + 1);
   }, [
     problemMoveRef,
+    setDraft,
     attachedProblem,
     busy,
     createConversation,
@@ -1780,6 +1782,8 @@ export function CourseWorkspace({
     [setPhonePage],
   );
 
+  const visibleMessages = messages.slice(messageWindowStart);
+  if (stoppedReply) visibleMessages.push(stoppedReply);
   const emptyChat = scopeReady && !historyError && !busy && !hasMessages;
 
   // 安卓返回键：依次关掉最上层的确认框、阅读器、课堂、二级页面和抽屉。
@@ -2167,7 +2171,8 @@ export function CourseWorkspace({
       paging={conversationPaging}
       onRemoteSearch={searchRemoteConversations}
       selectedConversationId={selectedConversationId}
-      onDeleteConversation={setConversationToDelete}
+      accountId={accountId}
+      busyChatIds={pane?.busyChatIds}
       onCreateCourseChat={pane ? pane.openCourse : onCreateCourseChat}
       onOpenCourseTool={(id, page) => {
         if (pane) pane.openTool(id, page);
@@ -2181,14 +2186,20 @@ export function CourseWorkspace({
   const emptyChatSuggestions = (
     <div className="suggestion-row">
       {(workspace.course.id === PLATFORM_TUTORIAL_COURSE_ID
-        ? [PLATFORM_TUTORIAL_QUESTION, '课程从哪里来？', '怎么删掉一门课？']
-        : [
-            '我现在学到哪里了？',
-            '帮我安排今天复习',
-            phoneLayout ? '拍一道题问 Agent' : '给我开一个小测',
-            '我最近哪里最薄弱？',
+        ? [
+            { text: PLATFORM_TUTORIAL_QUESTION, Icon: MessageCircle },
+            { text: '课程从哪里来？', Icon: BookOpen },
+            { text: '怎么删掉一门课？', Icon: Trash2 },
           ]
-      ).map((suggestion) => (
+        : [
+            { text: '我现在学到哪里了？', Icon: Compass },
+            { text: '帮我安排今天复习', Icon: CalendarDays },
+            phoneLayout
+              ? { text: '拍一道题问 Agent', Icon: Camera }
+              : { text: '给我开一个小测', Icon: FileQuestion },
+            { text: '我最近哪里最薄弱？', Icon: Target },
+          ]
+      ).map(({ text: suggestion, Icon }) => (
         <button
           type="button"
           key={suggestion}
@@ -2198,12 +2209,18 @@ export function CourseWorkspace({
               imageInputRef.current?.click();
               return;
             }
+            if (cards) {
+              setInput(suggestion.slice(0, maxLength));
+              composerTextareaRef.current?.focus();
+              return;
+            }
             setDraft(suggestion);
             // 教程里的默认问题点一下就直接问。
             if (workspace.course.id === PLATFORM_TUTORIAL_COURSE_ID)
               setAutoSendTick((tick) => tick + 1);
           }}
         >
+          <Icon size={18} strokeWidth={1.7} aria-hidden />
           {suggestion}
         </button>
       ))}
@@ -2409,12 +2426,12 @@ export function CourseWorkspace({
               </button>
             </div>
           ) : !scopeReady ? (
-            <div role="status" className="chat-history-status">
-              正在读取对话…
+            <div className="chat-history-status">
+              <GlassSkeletonRows rows={3} height={13} label="正在读取对话…" />
             </div>
           ) : !hasMessages ? (
             <div className="conversation-empty-state">
-              {!phoneLayout && !phonePage && <ChatFlight />}
+              {!phonePage && <ChatFlight />}
               <h2>今天想从哪里开始？</h2>
               {compactLayout ? emptyChatSuggestions : null}
             </div>
@@ -2433,7 +2450,7 @@ export function CourseWorkspace({
                     watchKey={`${messages.length}:${visibleMessageCount}`}
                   />
                 ) : null}
-                {messages.slice(messageWindowStart).map((message, offset) => {
+                {visibleMessages.map((message, offset) => {
                   const index = messageWindowStart + offset;
                   let askedBy = '';
                   for (let back = index - 1; back >= 0 && message.role === 'assistant'; back -= 1) {
@@ -2469,15 +2486,20 @@ export function CourseWorkspace({
                         />
                       ) : null}
                       <div>
-                        {message.id.startsWith('stream-') ? (
+                        {message === stoppedReply ? (
+                          <>
+                            {message.text && <ChatRichText text={message.text} />}
+                            <small className="chat-stopped" role="status">
+                              已停止生成
+                            </small>
+                          </>
+                        ) : message.id.startsWith('stream-') && !message.text ? (
                           <RecallThinking
                             recall={
                               thinkingRecall?.messageId === message.id ? thinkingRecall : null
                             }
-                            done={Boolean(message.text)}
                           />
-                        ) : null}
-                        {message.id.startsWith('stream-') && !message.text ? null : (
+                        ) : (
                           <ChatInteraction.Provider
                             value={{
                               messageId:
@@ -2609,6 +2631,7 @@ export function CourseWorkspace({
             onPreview={openAttachment}
             onRemove={removeAttachment}
           />
+          {cards}
           <form
             className="conversation-composer"
             ref={composerFormRef}
@@ -2666,9 +2689,9 @@ export function CourseWorkspace({
                 void addChatAttachments(files).catch((cause) => setError(errorMessage(cause)));
               }}
               rows={1}
-              maxLength={4000}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              maxLength={maxLength}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
               placeholder={
                 chatAvailable
                   ? `问 ${workspace.course.courseCode || workspace.course.name} 一个问题`
@@ -2698,11 +2721,16 @@ export function CourseWorkspace({
               </span>
               <ChevronRight size={13} />
             </button>
-            <VoiceInputButton disabled={!chatAvailable} value={draft} onChange={setDraft} />
-            <button
-              ref={sendButtonRef}
-              type="submit"
-              className="composer-send-button"
+            <VoiceInputButton
+              disabled={!chatAvailable}
+              value={input}
+              onChange={(value) => {
+                if (value.length <= maxLength) setInput(value);
+                else setError('语音和引用超过 4000 字，请缩短草稿。');
+              }}
+            />
+            <ChatSendButton
+              onStop={stopReply}
               disabled={
                 !scopeReady ||
                 !!historyError ||
@@ -2711,11 +2739,9 @@ export function CourseWorkspace({
                 busy ||
                 !chatAvailable
               }
-              aria-label={chatAvailable ? '发送' : platformAiAccess.message}
+              label={chatAvailable ? '发送' : platformAiAccess.message}
               title={chatAvailable ? undefined : platformAiAccess.message}
-            >
-              <SendHorizontal size={17} />
-            </button>
+            />
           </form>
           {!compactLayout && emptyChat ? (
             <div className="conversation-empty-state empty-chat-suggestions">
@@ -2743,25 +2769,16 @@ export function CourseWorkspace({
           courseVisibility={courseMeta[workspace.course.id]?.visibility}
           wordScope={wordScope}
           agentAccess={agentAccess}
-          onQuote={(name, text) => {
-            const quote = [
-              draft.trimEnd(),
-              '《' +
-                name +
-                '》\n' +
-                text
-                  .split('\n')
-                  .map((line) => '> ' + line)
-                  .join('\n') +
-                '\n\n',
-            ]
-              .filter(Boolean)
-              .join('\n\n');
-            if (quote.length > 4000) return false;
-            setDraft(quote);
-            if (compactLayout) preview.hide();
+          onQuote={(name, text, origin) => {
+            const quote = selectedQuote(name, text);
+            if (pane?.startFiles) {
+              if (quotePrefix([quote]).length > COURSE_DRAFT_LIMIT) return false;
+              pane.quoteHandout(quote, origin);
+              return true;
+            }
+            if (!addQuote(quote)) return false;
+            if (compactLayout || managed) preview.hide();
             else preview.setExpanded(false);
-            window.setTimeout(() => composerTextareaRef.current?.focus({ preventScroll: true }), 0);
             return true;
           }}
           courseSettings={

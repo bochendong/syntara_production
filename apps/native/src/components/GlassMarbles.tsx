@@ -140,14 +140,3 @@ export function MemoryGalaxyFlat({
     </div>
   );
 }
-
-/** 三颗小弹珠轮流弹起来，代替转圈。 */
-export function MarbleThinking() {
-  return (
-    <span className="marble-thinking" aria-hidden>
-      <img src={marbleImages.blue} alt="" />
-      <img src={marbleImages.purple} alt="" />
-      <img src={marbleImages.pink} alt="" />
-    </span>
-  );
-}

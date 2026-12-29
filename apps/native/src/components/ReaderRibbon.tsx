@@ -10,7 +10,15 @@ import {
   Minus,
   Plus,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { Popover } from 'radix-ui';
 import { practiceFold } from './problem-bank/PracticeRibbon';
 import { SheetCell, progressStatus } from './problem-bank/answer-sheet';
@@ -152,7 +160,7 @@ export type BankNavigation = {
   passed: number;
   disabled: boolean;
   move: (delta: -1 | 1) => void;
-  renderSheet: (done: () => void) => ReactNode;
+  renderSheet: () => ReactNode;
   tools?: ReactNode;
 };
 function QuestionPicker({
@@ -161,9 +169,7 @@ function QuestionPicker({
   part,
   practice,
   jump,
-  bank,
 }: {
-  bank?: BankNavigation;
   problems: LocalProblem[];
   index: number;
   part?: string;
@@ -171,96 +177,71 @@ function QuestionPicker({
   jump: (n: number) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const count = bank?.total ?? problems.length;
+  const count = problems.length;
   const label =
     '第 ' + (index + 1) + ' 题' + (part ? '（' + part + '）' : '') + '，共 ' + count + ' 题';
   // Read the latest results on open, including submissions made without changing tabs.
-  const sheet =
-    open && !bank
-      ? problems.map((problem) => {
-          try {
-            return progressStatus(
-              practice?.store.attempts(problem.id).find((a) => a.kind === 'submit')?.status,
-            );
-          } catch {
-            return null;
-          }
-        })
-      : [];
+  const sheet = open
+    ? problems.map((problem) => {
+        try {
+          return progressStatus(
+            practice?.store.attempts(problem.id).find((a) => a.kind === 'submit')?.status,
+          );
+        } catch {
+          return null;
+        }
+      })
+    : [];
   return (
-    <div className="wr-commands rr-nav" role="group" aria-label="题目导航">
-      <button
-        title="上一题"
-        aria-label="上一题"
-        disabled={!index || bank?.disabled}
-        onClick={() => (bank ? bank.move(-1) : jump(index - 1))}
-      >
-        <ChevronLeft />
-        上一题
-      </button>
-      <Popover.Root open={open} onOpenChange={setOpen}>
-        <Popover.Trigger className="rr-number" aria-label={'答题卡，' + label} title="答题卡">
-          <LayoutGrid />
-          <span>
-            {index + 1}
-            {part && '(' + part + ')'} / {count}
-            <ChevronDown />
-          </span>
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content
-            className="rr-sheet"
-            sideOffset={8}
-            collisionPadding={10}
-            aria-label="答题卡"
-            onOpenAutoFocus={(event) => {
-              const selected = (event.target as HTMLElement).querySelector<HTMLElement>(
-                '[aria-current="true"]',
-              );
-              if (selected) {
-                event.preventDefault();
-                selected.focus();
-              }
-            }}
-          >
-            <header>
-              答题卡
-              <small>
-                {bank?.passed ?? sheet.filter((s) => s === 'passed').length} / {count} 通过
-              </small>
-            </header>
-            {bank ? (
-              bank.renderSheet(() => setOpen(false))
-            ) : (
-              <div className="rr-sheet-grid">
-                {sheet.map((status, i) => (
-                  <SheetCell
-                    key={i}
-                    size="sm"
-                    number={i + 1}
-                    status={status}
-                    current={index === i}
-                    onClick={() => {
-                      setOpen(false);
-                      jump(i);
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
-      <button
-        title="下一题"
-        aria-label="下一题"
-        disabled={index === count - 1 || bank?.disabled}
-        onClick={() => (bank ? bank.move(1) : jump(index + 1))}
-      >
-        <ChevronRight />
-        下一题
-      </button>
-    </div>
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger className="rr-number" aria-label={'答题卡，' + label} title="答题卡">
+        <LayoutGrid />
+        <span>
+          {index + 1}
+          {part && '(' + part + ')'} / {count}
+          <ChevronDown />
+        </span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          className="rr-sheet"
+          sideOffset={8}
+          collisionPadding={10}
+          aria-label="答题卡"
+          onOpenAutoFocus={(event) => {
+            const selected = (event.target as HTMLElement).querySelector<HTMLElement>(
+              '[aria-current="true"]',
+            );
+            if (selected) {
+              event.preventDefault();
+              selected.focus();
+            }
+          }}
+        >
+          <header>
+            答题卡
+            <small>
+              {sheet.filter((s) => s === 'passed').length} / {count} 通过
+            </small>
+          </header>
+          <div className="rr-sheet-grid">
+            {sheet.map((status, i) => (
+              <SheetCell
+                key={i}
+                size="sm"
+                number={i + 1}
+                status={status}
+                current={index === i}
+                onClick={() => {
+                  setOpen(false);
+                  jump(i);
+                }}
+              />
+            ))}
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
@@ -397,7 +378,7 @@ export default function ReaderRibbon(props: Props) {
   const tabs = [
     ...(count ? ['试题'] : []),
     ...(inkReady ? ['绘图'] : []),
-    '视图',
+    ...(!navigation ? ['视图'] : []),
     ...(contextual ? [contextual] : []),
   ];
   const active = writing
@@ -436,6 +417,32 @@ export default function ReaderRibbon(props: Props) {
     pen(name === '绘图' ? 'pen' : undefined);
     if (name !== '绘图' && name !== '示例代码') selectTab(name);
   }
+  const questionIndex = navigation?.index ?? index;
+  const questionCount = navigation?.total ?? count;
+  const showQuestions = active === '试题' && !!problems?.length;
+  const questionNav = showQuestions && (
+    <div className="wr-commands rr-nav" role="group" aria-label="题目导航">
+      <button
+        title="上一题"
+        aria-label="上一题"
+        disabled={!questionIndex || navigation?.disabled}
+        onClick={() => (navigation ? navigation.move(-1) : jump(index - 1))}
+      >
+        <ChevronLeft />
+        上一题
+      </button>
+      {!navigation && <QuestionPicker {...{ problems, part, practice, jump, index }} />}
+      <button
+        title="下一题"
+        aria-label="下一题"
+        disabled={questionIndex === questionCount - 1 || navigation?.disabled}
+        onClick={() => (navigation ? navigation.move(1) : jump(index + 1))}
+      >
+        <ChevronRight />
+        下一题
+      </button>
+    </div>
+  );
   const display = (
     <ExamPageTools
       canvas={scroll}
@@ -496,16 +503,8 @@ export default function ReaderRibbon(props: Props) {
             <PythonTools book={notebook} />
           ) : (
             <>
-              {active === '试题' && !!problems?.length && (
-                <>
-                  <QuestionPicker
-                    {...{ problems, part, practice, jump }}
-                    bank={navigation}
-                    index={navigation?.index ?? index}
-                  />
-                  {navigation?.tools}
-                </>
-              )}
+              {!navigation && questionNav}
+              {showQuestions && navigation?.tools}
               {contextual && (
                 <div
                   ref={host}
@@ -554,6 +553,27 @@ export default function ReaderRibbon(props: Props) {
                 </div>
               )}
               {ask}
+              {navigation && showQuestions && (
+                <div
+                  className="rr-bank-sheet"
+                  style={
+                    {
+                      '--rr-columns':
+                        questionCount <= 10 ? questionCount : Math.ceil(questionCount / 2),
+                    } as CSSProperties
+                  }
+                  title={`第 ${questionIndex + 1} 题，共 ${questionCount} 题，${navigation.passed} 题通过`}
+                >
+                  <div className="rr-bank-summary">
+                    答题卡
+                    <small>
+                      {navigation.passed} / {questionCount} 通过
+                    </small>
+                  </div>
+                  {navigation.renderSheet()}
+                </div>
+              )}
+              {navigation && questionNav}
             </>
           )}
         </WordRibbonStrip>

@@ -122,9 +122,8 @@
   cursor: pointer;
 }
 
-.car-empty img {
-  width: 36px;
-  height: 36px;
+.car-empty .empty-book {
+  width: 76px;
 }
 
 .car-empty span {

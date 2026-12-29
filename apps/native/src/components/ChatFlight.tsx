@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import './chat-flight.css';
 
-/** A folded paper plane and a looping trail for an empty desktop conversation. */
+/** A folded paper plane and a looping trail for an empty conversation. */
 export function ChatFlight() {
   const id = useId();
   const paint = (part: string) => 'url(#' + id + part + ')';

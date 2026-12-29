@@ -62,7 +62,8 @@ test('listing an empty account creates no course and hides only the earlier QA f
     let courses = [];
     export const created = [];
     export const createOwnedCourse = async (_, owner, data) => {
-      created.push({owner,data});return {id:'created-course',...data,courseCode:null,updatedAt:new Date('2026-01-01')};
+      created.push({owner,data});
+      return {id:'created-course',...data,courseCode:null,createdAt:new Date('2025-12-01'),updatedAt:new Date('2026-01-01')};
     };
     export const setCourses = rows => { courses = rows; };
     export const listAccessibleCoursesForUser = async () => courses;
@@ -127,12 +128,13 @@ test('listing an empty account creates no course and hides only the earlier QA f
     );
     assert.equal(invalid.status, 400);
     assert.equal(created.length, 0);
-    await POST(
+    const result = await POST(
       new Request('https://fixture.invalid/api/native/v1/courses', {
         method: 'POST',
         body: JSON.stringify({ name: 'My New Course', ownerId: 'other-user' }),
       }),
     );
+    assert.equal((await result.json()).data.course.createdAt, '2025-12-01T00:00:00.000Z');
     assert.equal(created.length, 1);
     assert.equal(created[0].owner, 'new-user');
     assert.equal(created[0].data.ownerId, undefined);
@@ -141,14 +143,15 @@ test('listing an empty account creates no course and hides only the earlier QA f
       name: 'My Course',
       courseCode: 'USER101',
       language: 'zh-CN',
+      createdAt: new Date('2025-01-01'),
       updatedAt: new Date('2026-01-01'),
       accessRole: 'owner',
     };
     setCourses([{ ...course, id: 'native-staging-new-user' }, course]);
     const existing = await GET(new Request('https://fixture.invalid/api/native/v1/courses'));
     assert.deepEqual(
-      (await existing.json()).data.courses.map(({ id }) => id),
-      ['real-course'],
+      (await existing.json()).data.courses.map(({ id, createdAt }) => ({ id, createdAt })),
+      [{ id: 'real-course', createdAt: '2025-01-01T00:00:00.000Z' }],
     );
   } finally {
     for (const [key, value] of Object.entries(originalEnv)) {

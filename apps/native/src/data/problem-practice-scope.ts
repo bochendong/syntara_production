@@ -8,7 +8,14 @@ type Question = Pick<LocalProblem, 'id' | 'title'>;
 export function practiceTabLabel(problem: Question, launch: ProblemBankLaunch) {
   const number = launch.numbers?.[problem.id] ?? launch.problemIds.indexOf(problem.id) + 1;
   const { series, name } = problemChatTitle(problem.title);
-  return { problemId: problem.id, title: problem.title, series, name: `Q${number} · ${name}` };
+  // A chapter can combine papers that each restart at Q1. Keep the original
+  // title for lookup, but use the answer sheet's position in the visible tab.
+  return {
+    problemId: problem.id,
+    title: problem.title,
+    series,
+    name: `Q${number} · ${name.replace(/^Q\d+ · /, '')}`,
+  };
 }
 
 // A second click resumes the live answer. Different filters, ordering and

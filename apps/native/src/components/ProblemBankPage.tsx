@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { ArrowLeft, Check, ChevronLeft, LayoutGrid, List, Play, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, LayoutGrid, List, Play, Upload } from 'lucide-react';
 
 import { ProblemDraftFolder, ProblemDraftButton } from './problem-bank/ProblemDraftFolder';
 import { resetBankProblems } from '../data/problem-sync';
@@ -313,17 +313,12 @@ function BankFolder({
   paperDetail,
   freshCount,
   onOpen,
-  onPractice,
 }: {
   group: Chapter;
   paperDetail?: string;
   freshCount: number;
   onOpen: () => void;
-  onPractice: () => void;
 }) {
-  const done = group.passed === group.problems.length;
-  const started = group.passed + group.partial + group.failed > 0;
-  const action = done ? '再做一遍' : started ? '继续练习' : '开始练习';
   const number = group.key.startsWith(PAPER_SET_PREFIX) ? null : group.number;
   return (
     <div className="cf-bank-group">
@@ -343,15 +338,6 @@ function BankFolder({
         accessory={<ChapterTube chapter={group} />}
         onOpen={onOpen}
       />
-      <button
-        type="button"
-        className="cf-bank-practice"
-        title={action + ' · ' + group.title}
-        aria-label={action + ' · ' + group.title}
-        onClick={onPractice}
-      >
-        {done ? <RotateCcw size={13} /> : <Play size={12} fill="currentColor" />}
-      </button>
     </div>
   );
 }
@@ -831,12 +817,15 @@ export function ProblemBankPage({
       ? seriesSelection.tag
       : '';
   const workspaceMistakes = workspaceNavigation?.bankPage === '错题本';
-  // 只有一章时不需要章节墙，直接进这一章。
+  // 工作空间保留章节文件夹，只有独立题库在单章节时自动展开题单。
   const openChapter = workspaceMistakes
     ? null
     : openKey === ALL_CHAPTERS
       ? allChapter
-      : chapters.length === 1 && bankTabs.length === 1 && !isPaperSetKey(openKey)
+      : !workspaceNavigation &&
+          chapters.length === 1 &&
+          bankTabs.length === 1 &&
+          !isPaperSetKey(openKey)
         ? chapters[0]
         : openKey
           ? (chapterByKey.get(openKey) ?? null)
@@ -860,9 +849,7 @@ export function ProblemBankPage({
       title: string,
       freshRound = false,
     ) => {
-      if (!problems.length) return;
-      const start = initial ?? problems[0];
-      const launch = practiceLaunchForResults(problems, start.id, title);
+      const launch = practiceLaunchForResults(problems, initial?.id, title);
       if (launch) onPractice(freshRound ? { ...launch, freshRound } : launch);
     },
     [onPractice],
@@ -1339,7 +1326,7 @@ export function ProblemBankPage({
                 onUpload
                   ? {
                       label: '上传题目',
-                      icon: <img src={marbleImages.pink} alt="" />,
+                      icon: <Upload aria-hidden />,
                       onClick: onUpload,
                     }
                   : undefined
@@ -1584,9 +1571,6 @@ export function ProblemBankPage({
               .filter(Boolean)
               .join(' · ') || undefined
           : undefined;
-        const next = firstUnpassed(group.problems);
-        const open = () => openChapterKey(group.key);
-        const practice = () => startPractice(group.problems, next, group.title);
         const freshCount =
           layered && !isPaper
             ? group.problems.filter((problem) => isProblemNew(layers, problem.id)).length
@@ -1598,11 +1582,13 @@ export function ProblemBankPage({
               group={group}
               paperDetail={paperDetail}
               freshCount={freshCount}
-              onOpen={open}
-              onPractice={practice}
+              onOpen={() => startPractice(group.problems, undefined, group.title)}
             />
           );
         }
+        const next = firstUnpassed(group.problems);
+        const open = () => openChapterKey(group.key);
+        const practice = () => startPractice(group.problems, next, group.title);
         return (
           <div
             key={group.key}

@@ -63,6 +63,13 @@
   }
 }
 
+@media (max-width: 600px) {
+  .conversation-workspace.is-empty-chat .chat-flight {
+    width: min(92%, 220px, 32dvh);
+    margin-bottom: 4px;
+  }
+}
+
 @media (max-height: 660px) {
   .chat-flight {
     width: min(90%, 34vh);

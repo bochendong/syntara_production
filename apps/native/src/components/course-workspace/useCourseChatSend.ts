@@ -3,6 +3,7 @@ import type { useChatAttachments } from '../useChatAttachments';
 import { useRef, useState, type FormEvent } from 'react';
 import type { ProblemChatAttachment } from '../../lib/problem-chat';
 import type { ProblemCoachMove } from '../../../../../lib/problem-bank/problem-coach';
+import { untilStopped } from '../../lib/chat-cancellation';
 import { compactHistory } from '../../ai/chat-history';
 import { savePractice, saveSubmittedFiles } from '../../data/chat-temporary-files';
 import type { PendingChatImage } from '../../data/chat-images';
@@ -16,13 +17,6 @@ import { errorMessage } from '../../lib/error-message';
 import { requestCourseReply, type CourseReplyContext } from './request-course-reply';
 import type { CourseConversation } from './useCourseConversation';
 import { finishReply } from './conversation-messages';
-
-function replayClass(element: HTMLElement | null, className: string) {
-  if (!element) return;
-  element.classList.remove(className);
-  void element.offsetWidth;
-  element.classList.add(className);
-}
 
 export function useCourseChatSend({
   context,
@@ -68,10 +62,23 @@ export function useCourseChatSend({
     reset: resetAttachments,
     preparing: preparingAttachments,
   } = attachments;
-  // 正在回答的那条消息用到的记忆和笔记，思考动画里画成真实颜色的珠子。
-  const [thinkingRecall, setThinkingRecall] = useState<
-    (ThinkingRecall & { messageId: string }) | null
-  >(null);
+  const [generation, setGeneration] = useState<{
+    controller: AbortController;
+    id: string;
+    questionId: string;
+  }>();
+  const [stopped, setStopped] = useState<{ questionId: string; message: LocalMessage }>();
+  const last = messages.at(-1);
+  // Keep a partial answer visible only under its own question, outside saved/model history.
+  const stoppedReply = stopped && last?.id === stopped.questionId ? stopped.message : undefined;
+  const stopReply =
+    generation && last?.id === generation.id
+      ? () => {
+          generation.controller.abort();
+          setStopped({ questionId: generation.questionId, message: last });
+        }
+      : undefined;
+  const [thinkingRecall, setThinkingRecall] = useState<ThinkingRecall | null>(null);
   /**
    * 每段对话最近一次发过的图片和文件（只在内存里，不落盘）。服务端每轮只看得到这一轮的附件，
    * 学生接着问“第 5 题呢”时 PDF 已经不在了；这里在之后几轮自动再带上。
@@ -82,7 +89,6 @@ export function useCourseChatSend({
   const recentFiles = selectedConversationId
     ? recentAttachmentsRef.current.get(selectedConversationId)
     : undefined;
-  const sendButtonRef = useRef<HTMLButtonElement | null>(null);
   // 下一次发送用的提问方式（快捷提问）；手动打字发送就是 ask。
   const problemMoveRef = useRef<ProblemCoachMove>('ask');
 
@@ -122,6 +128,7 @@ export function useCourseChatSend({
     const problemMove = problemMoveRef.current;
     problemMoveRef.current = 'ask';
     setBusy(true);
+    setStopped(undefined);
     setError(null);
     if (!turn) {
       setDraft('');
@@ -130,7 +137,8 @@ export function useCourseChatSend({
     if (workspace.course.id === PLATFORM_TUTORIAL_COURSE_ID) {
       completeOnboardingStep('ask');
     }
-    replayClass(sendButtonRef.current, 'is-rolling');
+    const controller = new AbortController();
+    const { signal } = controller;
     let userMessage: LocalMessage | null = null;
     let optimisticAssistantId: string | null = null;
     try {
@@ -235,35 +243,44 @@ export function useCourseChatSend({
         createdAt: Date.now(),
       };
 
-      if (current()) setMessages((previous) => [...previous, userMessage!, optimisticAssistant]);
-      await onWorkspaceChanged();
-      const result = await requestCourseReply({
-        context,
-        repository,
-        conversationId,
-        history,
-        compact,
-        problem,
-        problemMove,
-        turn,
-        interaction,
-        requestImages,
-        requestFiles,
-        optimisticAssistantId,
-        setThinkingRecall: (recall) => {
-          if (current()) setThinkingRecall(recall);
-        },
-        onText: (text, append) => {
-          if (!current()) return;
-          setMessages((previous) =>
-            previous.map((message) =>
-              message.id === optimisticAssistant.id
-                ? { ...message, text: append ? message.text + text : text }
-                : message,
-            ),
-          );
-        },
-      });
+      if (current()) {
+        setMessages((previous) => [...previous, userMessage!, optimisticAssistant]);
+        setGeneration({ controller, id: optimisticAssistantId, questionId: userMessage.id });
+      }
+      await untilStopped(signal, onWorkspaceChanged());
+      const result = await untilStopped(
+        signal,
+        requestCourseReply({
+          signal,
+          context,
+          repository,
+          conversationId,
+          history,
+          compact,
+          problem,
+          problemMove,
+          turn,
+          interaction,
+          requestImages,
+          requestFiles,
+          optimisticAssistantId,
+          setThinkingRecall: (recall) => {
+            if (current() && !signal.aborted) setThinkingRecall(recall);
+          },
+          onText: (text, append) => {
+            if (!current() || signal.aborted) return;
+            setMessages((previous) =>
+              previous.map((message) =>
+                message.id === optimisticAssistant.id
+                  ? { ...message, text: append ? message.text + text : text }
+                  : message,
+              ),
+            );
+          },
+        }),
+      );
+      setGeneration(undefined);
+      signal.throwIfAborted();
       if (interactionLog.read() === interaction) interactionLog.clear();
       const assistantMessage = await repository.appendMessage({
         conversationId,
@@ -286,6 +303,7 @@ export function useCourseChatSend({
       void push(Date.now());
       await onWorkspaceChanged();
     } catch (cause) {
+      setGeneration(undefined);
       if (!current()) return;
       if (!userMessage && !turn) {
         setDraft(draft);
@@ -294,10 +312,10 @@ export function useCourseChatSend({
       if (optimisticAssistantId) {
         setMessages((current) => current.filter((message) => message.id !== optimisticAssistantId));
       }
-      setError(errorMessage(cause));
+      if (!signal.aborted) setError(errorMessage(cause));
     } finally {
       setBusy(false);
     }
   }
-  return { send, sendButtonRef, problemMoveRef, thinkingRecall, recentFiles };
+  return { send, stopReply, stoppedReply, problemMoveRef, thinkingRecall, recentFiles };
 }

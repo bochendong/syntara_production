@@ -131,6 +131,10 @@
   position: relative;
 }
 
+.phone-drawer-courses .phone-drawer-empty:not(:only-child) {
+  display: none;
+}
+
 .phone-drawer-courses .phone-drawer-section-toggle {
   justify-content: flex-start;
   gap: 6px;
@@ -204,6 +208,7 @@
 }
 
 .phone-drawer-course-heading {
+  position: relative;
   display: flex;
   align-items: center;
   width: 100%;
@@ -245,30 +250,37 @@
   }
 }
 
+.phone-drawer {
+  --sidebar-action-size: 38px;
+  --sidebar-action-inset: 4px;
+}
+
 .phone-drawer-course-actions {
   display: flex;
   flex: none;
-  gap: 2px;
-  padding-right: 4px;
+  align-items: center;
+  padding-right: var(--sidebar-action-inset);
 }
-@media (hover: hover) and (pointer: fine) {
-  .phone-drawer-row .phone-drawer-delete {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 140ms ease;
-  }
-  .phone-drawer-row:hover .phone-drawer-delete,
-  .phone-drawer-row:has(:focus-visible) .phone-drawer-delete {
-    opacity: 1;
-    pointer-events: auto;
-  }
+
+.phone-drawer .phone-drawer-pins {
+  padding-bottom: 4px;
+}
+
+.phone-drawer-pins .phone-drawer-section-toggle {
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.phone-drawer-pin-kind {
+  flex: none;
+  color: currentColor;
 }
 
 .phone-drawer-nav .phone-drawer-course-actions button {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 36px;
+  width: var(--sidebar-action-size);
+  height: var(--sidebar-action-size);
   min-height: 0;
   padding: 0;
   border: 0;
@@ -276,17 +288,12 @@
   background: transparent;
   color: #64748b;
 }
-.phone-drawer-nav .phone-drawer-course-actions button:hover {
-  background: rgb(15 23 42 / 7%);
+.phone-drawer-nav .phone-drawer-course-actions button:not(:disabled):hover {
   color: #0f172a;
 }
-.phone-drawer-course-actions button[aria-expanded='true'] svg {
-  transform: rotate(90deg);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .phone-drawer-course-actions button svg {
-    transition: transform 150ms ease;
-  }
+.phone-drawer-course-actions .phone-drawer-course-new-chat:disabled {
+  color: #a3adbc;
+  cursor: default;
 }
 .phone-drawer-course-chats {
   margin: 2px 0 8px 22px;
@@ -369,10 +376,6 @@
 
 .phone-drawer-nav .phone-drawer-more-chats:hover {
   color: #475569;
-}
-.phone-drawer-course-chats .phone-drawer-delete {
-  width: 32px;
-  height: 38px;
 }
 
 .phone-drawer-course img {
@@ -510,6 +513,7 @@
 }
 
 .phone-drawer-row {
+  position: relative;
   display: flex;
   align-items: center;
   border-radius: var(--radius-sm);
@@ -519,7 +523,7 @@
   flex: 1;
   min-width: 0;
   height: 44px;
-  padding: 0 12px;
+  padding: 0 calc(2 * var(--sidebar-action-size) + var(--sidebar-action-inset) + 4px) 0 12px;
   overflow: hidden;
   border: 0;
   border-radius: var(--radius-sm);
@@ -535,21 +539,194 @@
   background: #ececec;
 }
 
-.phone-drawer-delete {
+/* Grips occupy the leading gutter, leaving pin and menu targets in place. */
+.phone-drawer .phone-drawer-grip {
+  position: absolute;
+  z-index: 1;
+  left: -8px;
   display: grid;
-  flex: none;
-  width: 44px;
-  height: 44px;
   place-items: center;
-  border: 0;
+  width: 32px;
+  height: 100%;
+  padding: 0;
+  border: none;
   background: transparent;
-  color: #94a3b8;
+  color: #8792a2;
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
-.phone-drawer-empty img {
-  width: 14px;
-  height: 14px;
-  opacity: 0.85;
+.phone-drawer .phone-drawer-grip:is(:hover, :focus-visible) {
+  color: #334155;
+}
+
+.phone-drawer .phone-drawer-grip:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .phone-drawer [data-drawer-move='title'] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .phone-drawer .phone-drawer-grip {
+    width: 20px;
+    opacity: 0;
+  }
+
+  .phone-drawer
+    :is(.phone-drawer-row, .phone-drawer-course-heading):is(:hover, :focus-within)
+    > .phone-drawer-grip {
+    opacity: 1;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .phone-drawer .phone-drawer-row > [data-drawer-move='title'],
+  .phone-drawer .phone-drawer-course-heading > [data-drawer-move='title'] {
+    padding-left: 26px;
+  }
+}
+
+.phone-drawer-scroll[data-reordering] {
+  overflow-anchor: none;
+  user-select: none;
+}
+
+.phone-drawer-scroll[data-reordering] [data-drawer-sort] {
+  transform: translateY(var(--drawer-shift, 0));
+}
+
+.phone-drawer .phone-drawer-scroll [data-lifted] {
+  position: relative;
+  z-index: 2;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow:
+    0 4px 14px rgb(15 23 42 / 12%),
+    0 0 0 1px rgb(15 23 42 / 8%);
+}
+
+.phone-drawer-scroll[data-reordering],
+.phone-drawer-scroll[data-reordering] button {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .phone-drawer-scroll[data-reordering] [data-drawer-sort]:not([data-lifted]) {
+    transition: transform 140ms cubic-bezier(0.2, 0.75, 0.35, 1);
+  }
+
+  .phone-drawer .phone-drawer-grip {
+    transition: opacity 120ms ease;
+  }
+}
+
+/* Pins align one column to the left of delete and new chat. */
+.phone-drawer .phone-drawer-row > :is(.phone-drawer-pin, .phone-drawer-delete) {
+  position: absolute;
+  right: var(--sidebar-action-inset);
+  display: grid;
+  place-items: center;
+  width: var(--sidebar-action-size);
+  height: var(--sidebar-action-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.phone-drawer .phone-drawer-row > .phone-drawer-pin {
+  right: calc(var(--sidebar-action-inset) + var(--sidebar-action-size));
+}
+
+.phone-drawer :is(.phone-drawer-pin, .phone-drawer-course-new-chat) {
+  position: relative;
+}
+
+.phone-drawer .phone-drawer-pin svg {
+  transform: rotate(40deg);
+}
+
+.phone-drawer :is(.phone-drawer-pin, .phone-drawer-delete, .phone-drawer-course-new-chat)::before {
+  content: '';
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.phone-drawer
+  :is(.phone-drawer-pin, .phone-drawer-delete, .phone-drawer-course-new-chat):not(:disabled):is(
+    :hover,
+    :active,
+    :focus-visible
+  )::before {
+  background: rgb(15 23 42 / 8%);
+}
+
+.phone-drawer
+  :is(.phone-drawer-pin, .phone-drawer-delete):is(:hover, :focus-visible, [aria-pressed='true'])
+  svg {
+  color: #334155;
+}
+
+.phone-drawer .phone-drawer-row .phone-drawer-delete:not(:disabled):is(:hover, :focus-visible) svg {
+  color: #c03636;
+}
+
+.phone-drawer
+  .phone-drawer-row
+  .phone-drawer-delete:not(:disabled):is(:hover, :focus-visible)::before {
+  background: rgb(200 47 47 / 9%);
+}
+
+.phone-drawer .phone-drawer-row .phone-drawer-delete:disabled {
+  color: #a3adbc;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .phone-drawer {
+    --sidebar-action-size: 28px;
+  }
+
+  .phone-drawer :is(.phone-drawer-pin, .phone-drawer-delete, .phone-drawer-course-new-chat) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .phone-drawer-row:is(:hover, :focus-within) > :is(.phone-drawer-pin, .phone-drawer-delete),
+  .phone-drawer-course-heading:is(:hover, :has(:focus-visible)) .phone-drawer-course-actions button,
+  body:has(.guided-coach-start-chat) .phone-drawer-course-new-chat {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .phone-drawer-row:not(:hover, :focus-within) > button:first-child {
+    padding-right: 12px;
+  }
+
+  body:not(:has(.guided-coach-start-chat))
+    .phone-drawer-course-heading:not(:hover, :has(:focus-visible))
+    .phone-drawer-course-actions {
+    position: absolute;
+    right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .phone-drawer :is(.phone-drawer-pin, .phone-drawer-delete, .phone-drawer-course-new-chat) {
+    transition: opacity 120ms ease;
+  }
 }
 
 .phone-drawer-empty {

@@ -86,7 +86,7 @@ function PdfPage({ pdf, number }: { pdf: PDFDocumentProxy; number: number }) {
   return error ? (
     <p role="alert">第 {number} 页加载失败</p>
   ) : (
-    <div className="cp-sheet" ref={host} aria-label={'第 ' + number + ' 页'} />
+    <div className="cp-sheet" data-page={number} ref={host} aria-label={'第 ' + number + ' 页'} />
   );
 }
 

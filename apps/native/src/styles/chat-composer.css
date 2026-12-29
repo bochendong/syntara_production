@@ -76,16 +76,6 @@
   font-size: 10px;
 }
 
-.assistant-thinking {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 120px;
-  color: #64748b;
-  font-size: 11px;
-}
-
-.assistant-thinking svg,
 .spin-icon {
   animation: spin 1s linear infinite;
 }

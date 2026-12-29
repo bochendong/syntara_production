@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Upload } from 'lucide-react';
 
 import { getLocalRepository } from '../data/repository';
 import { loadNotebookForReading } from '../data/course-sync';
@@ -332,7 +332,7 @@ export function PhoneNotesPage({
             !workspace.notebooks.length && onUpload
               ? {
                   label: '上传笔记',
-                  icon: <img src={marbleImages.blue} alt="" />,
+                  icon: <Upload aria-hidden />,
                   onClick: onUpload,
                 }
               : undefined

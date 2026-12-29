@@ -129,6 +129,40 @@ test('rich content round trip preserves images, files, references and cards, exc
   assert.equal(restored.metadata.model, undefined);
 });
 
+test('course sync restores original dates and keeps a stable fallback for older servers', async () => {
+  const updatedAt = '2026-03-01T00:00:00Z';
+  const createdAt = '2025-10-01T00:00:00Z';
+  const remote = [
+    { id: 'known', createdAt, updatedAt },
+    { id: 'missing', updatedAt },
+    { id: 'legacy', createdAt: 'invalid', updatedAt },
+  ];
+  const cached = new Map([
+    ['known', { id: 'known', createdAt: 1, updatedAt: 2 }],
+    ['legacy', { id: 'legacy', createdAt: 3, updatedAt: 2 }],
+  ]);
+  const repo = {
+    listCourses: async () => [...cached.values()],
+    upsertPlatformCourses: async (rows) => rows.forEach((course) => cached.set(course.id, course)),
+    setPlatformCourseIds: async () => {},
+  };
+  globalThis.__syncApi = { listNativePlatformCourses: async () => remote };
+  assert.deepEqual(await chat.syncPlatformCourses(repo), ['known', 'missing', 'legacy']);
+  assert.equal(cached.get('known').createdAt, Date.parse(createdAt));
+  assert.equal(cached.get('known').updatedAt, Date.parse(updatedAt));
+  assert.equal(cached.get('missing').createdAt, 0);
+  assert.equal(cached.get('legacy').createdAt, 0);
+
+  delete remote[0].createdAt;
+  remote[0].updatedAt = '2026-05-01T00:00:00Z';
+  remote[1].createdAt = '2024-04-15T00:00:00Z';
+  await chat.syncPlatformCourses(repo);
+  assert.equal(cached.get('known').createdAt, Date.parse(createdAt));
+  assert.equal(cached.get('known').updatedAt, Date.parse(remote[0].updatedAt));
+  assert.equal(cached.get('missing').createdAt, Date.parse(remote[1].createdAt));
+  assert.equal(cached.get('legacy').createdAt, 0);
+});
+
 test('server message tombstones are consumed without discarding unsent unknown sessions', async () => {
   const repo = repository();
   repo.messages.set('gone', { id: 'gone', conversationId: 'chat' });
@@ -213,6 +247,63 @@ test('offline conversation deletion is durable and removes stale upload entries 
   await chat.flushConversationOutbox(repo, 'course');
   assert.equal(removed, 1);
   assert.equal(repo.entries.size, 0);
+});
+
+test('offline deletion blocks paged titles, search and older messages before any local merge', async () => {
+  const repo = repository();
+  const available = { ...conversation, id: 'chat-more' };
+  const page = {
+    sessions: [conversation, available],
+    hasMore: true,
+    nextCursor: 'next',
+    totalCount: 2,
+  };
+  repo.entries.set('sync.v2:account-a:chat-delete:course:chat', JSON.stringify(conversation));
+  let loads = 0;
+  globalThis.__syncApi = {
+    listSyncedConversations: async () => page,
+    loadSyncedConversation: async () => {
+      loads++;
+      return { session: conversation, currentRevision: 4, messages: [] };
+    },
+  };
+  const more = await chat.pullMoreCourseConversations(repo, 'course', 'previous', []);
+  assert.equal(more.nextCursor, 'next');
+  assert.deepEqual([...repo.conversations.keys()], ['chat-more']);
+  assert.equal(await chat.searchCourseConversations(repo, 'course', 'chat', [available]), false);
+  assert.equal(await chat.loadOlderConversationMessages(repo, 'course', 'chat', 'previous'), null);
+  assert.equal(await chat.refreshConversationMessages(repo, 'course', 'chat'), null);
+  assert.equal(loads, 0);
+  assert.equal(repo.conversations.has('chat'), false);
+});
+
+test('a delayed message read cannot recreate a conversation after a confirmed deletion', async () => {
+  const repo = repository();
+  const { promise: reading, resolve: started } = Promise.withResolvers();
+  const { promise: waiting, resolve: release } = Promise.withResolvers();
+  globalThis.__syncApi = {
+    loadSyncedConversation: async (_course, _id, options) => {
+      if (options) {
+        started();
+        await waiting;
+      }
+      return {
+        session: conversation,
+        currentRevision: 4,
+        messages: [{ id: 'stale', role: 'user', text: 'old', createdAt: 1 }],
+      };
+    },
+    deleteSyncedConversation: async () => ({ accepted: true }),
+  };
+  const read = chat.refreshConversationMessages(repo, 'course', 'chat');
+  await reading;
+  await chat.deleteRemoteConversation(repo, conversation);
+  await chat.flushConversationOutbox(repo, 'course');
+  assert.equal(repo.entries.size, 0);
+  release();
+  assert.equal(await read, null);
+  assert.equal(repo.conversations.size, 0);
+  assert.equal(repo.messages.size, 0);
 });
 
 test('calendar retries offline creation and consumes explicit deletion across devices', async () => {

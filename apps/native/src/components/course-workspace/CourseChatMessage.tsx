@@ -22,7 +22,7 @@ export function ChatMessageContent({
   attachments?: PendingChatFile[];
   onPreview?: (file: PendingChatFile) => void;
   onOpenWorkspace: (item: NativeTeachingEvidence) => void;
-  onOpenNotebookId?: (notebookId: string) => void;
+  onOpenNotebookId?: (notebookId: string, chunkId?: string) => void;
   onOpenMemoryId?: (memoryId: string) => void;
   activeQuestionId: string | null;
   onToggleQuestion: (card: ProblemChatCard) => void;
@@ -118,7 +118,7 @@ function AssistantMessageContent({
 }: {
   message: LocalMessage;
   onOpenWorkspace: (item: NativeTeachingEvidence) => void;
-  onOpenNotebookId?: (notebookId: string) => void;
+  onOpenNotebookId?: (notebookId: string, chunkId?: string) => void;
   onOpenMemoryId?: (memoryId: string) => void;
 }) {
   const evidence = message.metadata?.evidence;
@@ -131,12 +131,13 @@ function AssistantMessageContent({
           const notebookId = item.metadata?.notebookId;
           return {
             title: item.title ?? '课程笔记',
+            chunkId: typeof item.sourceId === 'string' ? item.sourceId : undefined,
             notebookId: typeof notebookId === 'string' ? notebookId : undefined,
           };
         }),
     [evidence],
   );
-  // [^mn] 指向第 n 颗学习记忆珠子。
+  // [^mn] 指向第 n 条学习记忆。
   const memories = useMemo<ChatRichMemory[]>(
     () =>
       (evidence ?? [])
@@ -163,7 +164,7 @@ function AssistantMessageContent({
       memories={memories}
       onOpenMemory={(memory) => onOpenMemoryId?.(memory.id)}
       onOpenSource={(source) => {
-        if (source.notebookId) onOpenNotebookId?.(source.notebookId);
+        if (source.notebookId) onOpenNotebookId?.(source.notebookId, source.chunkId);
       }}
     />
   );

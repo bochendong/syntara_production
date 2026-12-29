@@ -8,6 +8,7 @@ import {
 } from '../data/platform-api-client';
 import { marbleImages } from '../lib/learning-action-marbles';
 import { GlassSkeletonRows } from './GlassLoadMore';
+import { EmptyBook } from './LearningEmptyState';
 import './course-agent-rules.css';
 
 type Draft = { key: string; id?: string; content: string };
@@ -142,7 +143,7 @@ export function CourseAgentRulesView({
       ) : null}
       {pack && !drafts.length ? (
         <button type="button" className="car-empty" onClick={add}>
-          <img src={marbleImages.purple} alt="" />
+          <EmptyBook />
           <strong>还没有规则</strong>
           <span>加一条，比如作答格式或者能用的语法</span>
         </button>

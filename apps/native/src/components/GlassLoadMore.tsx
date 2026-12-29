@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { marbleImages } from '../lib/learning-action-marbles';
+import { RotateCcw } from 'lucide-react';
 import './glass-load-more.css';
 
 /** 每次在本机多显示的行数；和网页分页一样是 30。 */
@@ -37,7 +37,7 @@ export type LoadMoreState = 'idle' | 'loading' | 'error';
 
 /**
  * 列表末尾（或聊天顶部）的哨兵：离可见区还有一屏左右就触发 onLoadMore。
- * 加载时是一颗转动的小玻璃弹珠，失败时弹珠变成磨砂灰，点一下重试。没有文字。
+ * 只在异步加载期间显示骨架，失败后保留手动重试入口。
  */
 export function GlassLoadMore({
   onLoadMore,
@@ -86,36 +86,50 @@ export function GlassLoadMore({
       aria-live="polite"
     >
       {state === 'loading' ? (
-        <img src={marbleImages.blue} alt="" aria-label="正在加载" />
+        <GlassSkeletonRows rows={1} height={12} />
       ) : state === 'error' ? (
-        <button type="button" onClick={() => void onLoadMore()} aria-label="重新加载">
-          <img src={marbleImages.blue} alt="" />
+        <button type="button" onClick={() => void onLoadMore()}>
+          <RotateCcw size={14} aria-hidden />
+          重新加载
         </button>
       ) : null}
     </div>
   );
 }
 
-/** 原地转动的一颗小玻璃弹珠：所有「正在处理」的地方都用它，不再用转圈图标。 */
 export function GlassSpinner({ size = 16, className }: { size?: number; className?: string }) {
   return (
-    <img
+    <svg
       className={`glass-spinner${className ? ` ${className}` : ''}`}
-      src={marbleImages.blue}
       width={size}
       height={size}
-      alt=""
-      aria-hidden
-    />
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="12" cy="12" r="9" opacity=".18" />
+      <path d="M12 3a9 9 0 0 1 8 13" strokeLinecap="round" />
+    </svg>
   );
 }
 
-/** 首屏还没有数据时的玻璃骨架条，和真实行一样高。 */
-export function GlassSkeletonRows({ rows = 4, height = 40 }: { rows?: number; height?: number }) {
+/** 首屏和分页共用的骨架行，按实际列表留出高度。 */
+export function GlassSkeletonRows({
+  rows = 4,
+  height = 40,
+  label = '正在加载',
+}: {
+  rows?: number;
+  height?: number;
+  label?: string;
+}) {
   return (
-    <div className="glass-skeleton" aria-hidden>
+    <div className="glass-skeleton" role="status" aria-label={label}>
       {Array.from({ length: rows }, (_, index) => (
-        <span key={index} style={{ height, animationDelay: `${index * 120}ms` }} />
+        <span key={index} style={{ height }} />
       ))}
     </div>
   );

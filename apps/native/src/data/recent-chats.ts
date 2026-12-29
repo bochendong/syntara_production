@@ -3,10 +3,33 @@ import type { LocalConversation } from '../domain/models';
 import type { LocalRepository } from './repository';
 import { platformAvailable } from './browser-runtime';
 import { listSyncedConversations } from './platform-api-client';
+import { syncPrefix } from './sync-outbox';
 
 export interface RecentChat extends GeneralConversation {
   courseId: string | null;
   notebookId?: string | null;
+}
+
+// Keep the exact account/course/session keys for this repository's lifetime. A response
+// already in flight may arrive after the durable delete has been acknowledged and dequeued.
+const deletedChats = new WeakMap<LocalRepository, Set<string>>();
+
+export function rememberChatDelete(repository: LocalRepository, key: string) {
+  let keys = deletedChats.get(repository);
+  if (!keys) deletedChats.set(repository, (keys = new Set()));
+  keys.add(key);
+}
+
+export async function chatDeletionFilter(repository: LocalRepository, courseId?: string) {
+  const prefix = syncPrefix('chat-delete', courseId ?? '');
+  // For a multi-course page, drop the empty course segment's trailing separator.
+  const entries = await repository.listSyncEntries(
+    courseId === undefined ? prefix.slice(0, -1) : prefix,
+  );
+  for (const entry of entries) rememberChatDelete(repository, entry.key);
+  return (course: string, id: string) =>
+    deletedChats.get(repository)?.has(syncPrefix('chat-delete', course) + encodeURIComponent(id)) ??
+    false;
 }
 
 /** Scope the course list to the signed-in account before merging ordinary chats. */
@@ -39,7 +62,11 @@ export async function syncRecentChatPage(
   const ids = courseIds.filter(
     (id) => platformIds.has(id) && (!options.cursors || options.cursors[id] !== null),
   );
-  const local = await repository.listConversations(ids);
+  if (!ids.length) return { cursors: { ...options.cursors }, failed: false };
+  const [local, deleted] = await Promise.all([
+    repository.listConversations(ids),
+    chatDeletionFilter(repository),
+  ]);
   const byId = new Map(local.map((chat) => [chat.id, chat]));
   const cursors: Record<string, string | null> = { ...options.cursors };
   const results = await Promise.allSettled(
@@ -50,6 +77,7 @@ export async function syncRecentChatPage(
         q: options.query,
       });
       for (const session of page.sessions) {
+        if (deleted(courseId, session.id)) continue;
         const previous = byId.get(session.id);
         const updatedAt = new Date(session.updatedAt).getTime();
         if (previous && previous.updatedAt >= updatedAt) continue;

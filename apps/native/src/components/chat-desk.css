@@ -126,6 +126,21 @@
     min-height: 1lh;
   }
 }
+.chat-history-status > .glass-skeleton {
+  width: min(75%, 560px);
+  gap: 13px;
+}
+
+.chat-history-status > .glass-skeleton > span:first-child {
+  justify-self: end;
+  width: 38%;
+  margin-bottom: 12px;
+}
+
+.chat-history-status > .glass-skeleton > span:last-child {
+  width: 56%;
+}
+
 .chat-history-status {
   display: flex;
   align-items: center;
@@ -169,7 +184,7 @@
   .chat-desk-group .chat-desk-tab[data-pending]::before {
     animation: chat-wait 640ms ease-in-out 200ms infinite alternate;
   }
-  .chat-history-status[role='status'] {
+  .chat-history-status > .glass-skeleton {
     animation: chat-fade 140ms ease 200ms backwards;
   }
   /* Animate only the incoming content. The composer, sidebar and divider stay stationary. */

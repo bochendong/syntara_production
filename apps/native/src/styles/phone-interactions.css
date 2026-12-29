@@ -347,17 +347,6 @@
   min-width: 0;
 }
 
-.native-learning-actions.is-compact .native-learning-action-icon.has-learning-mark {
-  background: transparent;
-}
-
-.learning-confirmation-mark {
-  display: block;
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-}
-
 .native-learning-actions.is-compact strong {
   display: block;
   overflow: hidden;
@@ -466,4 +455,62 @@
 .native-learning-actions.is-compact .memory-action button:enabled:hover {
   background: #e5efff;
   color: #184eaa;
+}
+
+/* The memory card settles into its folder only after the write succeeds. */
+.memory-archive {
+  display: grid;
+  position: relative;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  isolation: isolate;
+}
+
+.memory-archive::before,
+.memory-archive::after {
+  content: '';
+  position: absolute;
+  inset: auto 1px 2px;
+  height: 15px;
+  border-radius: 3px 3px 5px 5px;
+  background: #a5c8ff;
+  opacity: 0;
+  transform: translateY(4px) scaleY(0.5);
+  transform-origin: bottom;
+}
+
+.memory-archive::before {
+  z-index: -1;
+  height: 21px;
+}
+
+.memory-archive::after {
+  background:
+    linear-gradient(white, white) center 5px / 9px 2px no-repeat,
+    #467be1;
+}
+
+.memory-archive[data-saved]::before,
+.memory-archive[data-saved]::after {
+  opacity: 1;
+  transform: none;
+}
+
+.memory-archive[data-saved] .file-visual {
+  transform: translateY(1px) scale(0.82);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .memory-archive::before,
+  .memory-archive::after {
+    transition:
+      opacity 155ms,
+      transform 240ms ease-out;
+  }
+
+  .memory-archive[data-saved] .file-visual {
+    transition: transform 430ms cubic-bezier(0.42, -1.2, 0.48, 1.28);
+  }
 }

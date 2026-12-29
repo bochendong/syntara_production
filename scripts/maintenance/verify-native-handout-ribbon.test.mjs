@@ -90,13 +90,40 @@ test('even a single editable memory question waits for canvas interaction', () =
   assert.doesNotMatch(printed, /rr-palette/);
 });
 
-test('reader shares the editor tab row and moves the counter between question buttons', () => {
+test('the handout reader keeps the counter between question buttons', () => {
   const html = render();
   const row = html.split('class="wr-strip"')[0];
   assert.match(row, /class="wr-header"><div class="wr-tabs"/);
   assert.match(row, /试题<.*绘图<.*视图<.*aria-label="查找"/);
   assert.doesNotMatch(row, /pr-bank|pr-title|pr-position|列表与函数|第 1 题/);
   assert.match(html, /上一题".*答题卡，第 1 题，共 3 题.*下一题"/);
+});
+
+test('bank navigation places previous and next after the inline answer sheet', () => {
+  const { SheetCell } = load('../../apps/native/src/components/problem-bank/answer-sheet.tsx');
+  const html = render({
+    notebook: undefined,
+    navigation: {
+      index: 1,
+      total: 21,
+      passed: 2,
+      disabled: false,
+      renderSheet: () =>
+        createElement(SheetCell, {
+          size: 'inline',
+          number: 2,
+          current: true,
+          status: 'passed',
+          previouslyIncorrect: true,
+        }),
+    },
+  });
+  const row = html.split('class="wr-strip"')[0];
+  assert.match(row, /试题<.*绘图<.*aria-label="查找"/);
+  assert.doesNotMatch(row, /视图/);
+  assert.match(html, /页面显示.*专注阅读.*rr-bank-sheet.*答题卡.*2 \/ 21 通过.*上一题".*下一题"/);
+  assert.match(html, /第 2 题，曾经做错过，现已通过.*aria-current="true">2<\/button>/);
+  assert.doesNotMatch(html, /rr-number|sheet-cell-orb/);
 });
 
 test('loading a question or a subquestion never selects its answer field', () => {

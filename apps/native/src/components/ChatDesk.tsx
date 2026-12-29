@@ -11,10 +11,12 @@ import {
   type DragEvent,
   type ReactNode,
 } from 'react';
-import { Square, Columns2, MessageSquare, Plus, X, FolderOpen } from 'lucide-react';
+import { Maximize2, Minimize2, Columns2, MessageSquare, Plus, X, FolderOpen } from 'lucide-react';
+import { useChatDeleted } from '../lib/chat-deletion';
 import { getLocalRepository } from '../data/repository';
 import type { LocalCourseSummary, LocalCourseWorkspace } from '../domain/models';
 import type { CourseLearningPage } from '../lib/native-launch';
+import type { ChatQuote } from '../lib/chat-quote';
 import type { ProblemChatRequest } from '../lib/problem-chat';
 import { useCompactLayout } from '../lib/use-phone-layout';
 import { ChatNewTab } from './ChatNewTab';
@@ -35,6 +37,7 @@ import {
   select,
   activateDeskTab,
   askFromPractice,
+  quoteFromHandout,
   move,
   mergePanes,
   splitPanes,
@@ -65,6 +68,7 @@ type DeskDocument = {
 type Pane = {
   courseId: string | null;
   pendingConversationId?: string;
+  busyChatIds: ReadonlySet<string>;
   leaving: boolean;
   reveal?: 'course' | 'chat';
   prepared?: (key: number) => void;
@@ -79,6 +83,7 @@ type Pane = {
   activate: (key?: number) => void;
   singleTabs: ReactNode;
   split: boolean;
+  canRestoreSplit: boolean;
   focused: boolean;
   visible: boolean;
   side: Side;
@@ -86,6 +91,9 @@ type Pane = {
   recentWord: boolean;
   history?: Status['history'];
   request?: WorkspaceRequest;
+  quote?: ChatQuote;
+  quoteHandout: (quote: ChatQuote, origin?: number) => void;
+  clearQuote: (quote: ChatQuote) => void;
   problemChat?: ProblemChatRequest;
   askProblem: (request: Omit<ProblemChatRequest, 'id'>, origin?: number) => void;
   clearProblemChat: (id: number) => void;
@@ -145,18 +153,25 @@ export function useChatTabStatus(
     previewTab,
   ]);
 }
+function splitControl(split: boolean, canRestore: boolean) {
+  if (split) return { title: '展开右栏', Icon: Maximize2 };
+  if (canRestore) return { title: '恢复分栏', Icon: Minimize2 };
+  return { title: '双栏聊天', Icon: Columns2 };
+}
+
 export function ChatSplitButton() {
   const pane = useChatPane();
   if (!pane || pane.split) return null;
+  const { title, Icon } = splitControl(false, pane.canRestoreSplit);
   return (
     <button
       className={pane.courseId ? 'phone-glass-button cp-trigger' : 'phone-glass-button'}
       type="button"
-      aria-label="双栏聊天"
-      title="双栏聊天"
+      aria-label={title}
+      title={title}
       onClick={pane.startSplit}
     >
-      <Columns2 size={19} strokeWidth={1.8} />
+      <Icon size={19} strokeWidth={1.8} aria-hidden />
     </button>
   );
 }
@@ -232,7 +247,12 @@ function Secondary({
   refresh,
   readCourse,
 }: Omit<PanelProps, 'pane' | 'children'>) {
-  const [initial] = useState(() => ({ ...item, request: undefined }));
+  const [initial, setInitial] = useState(() => ({ ...item, request: undefined }));
+  useChatDeleted(({ courseId, id }) => {
+    // An open tab must stop requiring the removed session when reloading its course.
+    if (initial.courseId === courseId && initial.conversationId === id)
+      setInitial((tab) => ({ ...tab, conversationId: null }));
+  });
   const [workspace, setWorkspace] = useState<LocalCourseWorkspace | null>(null);
   const [error, setError] = useState(false);
   const pane = useChatPane();
@@ -355,6 +375,26 @@ export function ChatDesk({
   const [desk, setDesk] = useState<Desk>(() => [single(tab(0, 'left', courseId))]);
   const switching = useChatSwitch(desk, setDesk, compact);
   const cancelSwitch = switching.cancel;
+  const busyChatIds = new Set(
+    switching.tabs.flatMap((tab) => (tab.busy && tab.conversationId ? [tab.conversationId] : [])),
+  );
+  useChatDeleted(({ courseId, id }) => {
+    // Retained layouts can also contain unmounted conversation tabs.
+    setDesk((layouts) =>
+      layouts.map((layout) => {
+        const matches = (item: ChatTab) => item.courseId === courseId && item.conversationId === id;
+        if (!layout.tabs.some(matches)) return layout;
+        return {
+          ...layout,
+          tabs: layout.tabs.map((item) =>
+            matches(item)
+              ? { ...item, conversationId: null, title: item.files ? item.title : '新聊天' }
+              : item,
+          ),
+        };
+      }),
+    );
+  });
   const state = desk[0];
   const [hosts, register] = usePreviewSlots();
   const [bodies, registerBody] = usePreviewSlots();
@@ -498,7 +538,15 @@ export function ChatDesk({
         const layout = placeholder && found.side === side ? remove(s, placeholder.key) : s;
         return [activateDeskTab(layout, found.key, files), ...all.slice(1)];
       }
-      const next = tab(key, side, id, conversationId, files, draft);
+      // An expanded picker owns a slot in the remembered split.
+      const next = tab(
+        placeholder && s.previousSplit ? placeholder.key : key,
+        side,
+        id,
+        conversationId,
+        files,
+        draft,
+      );
       const tabs = placeholder
         ? s.tabs.map((t) => (t === placeholder ? next : t))
         : [...s.tabs, next];
@@ -512,7 +560,9 @@ export function ChatDesk({
     if (page && (compact || !folder)) return open('navigation', id, null, '', false, page);
     const chatKey = ++counter.current;
     const filesKey = ++counter.current;
-    setDesk((all) => enterCourse(all, id, chatKey, filesKey, { folder, split: !compact }));
+    // The drawer's compose button starts a fresh tab even in an already open course.
+    const chat = page ? undefined : tab(chatKey, 'left', id);
+    setDesk((all) => enterCourse(all, id, chatKey, filesKey, { chat, folder, split: !compact }));
   }
   function changeScope(item: ChatTab, id: string | null, draft: string) {
     if (!allowed(id) || id === item.courseId || item.workspace) return;
@@ -582,6 +632,7 @@ export function ChatDesk({
   function group(side: Side) {
     const current = state.tabs.find((t) => t.key === state[side])!;
     const label = side === 'left' ? '左栏' : '右栏';
+    const { title: splitTitle, Icon: SplitIcon } = splitControl(split, !!state.previousSplit);
     return (
       <div
         className="chat-desk-group"
@@ -689,11 +740,11 @@ export function ChatDesk({
           <button
             type="button"
             className="chat-desk-split"
-            aria-label={split ? '切回单栏' : '双栏聊天'}
-            title={split ? '切回单栏' : '双栏聊天'}
-            onClick={split ? () => navigate(mergePanes) : startSplit}
+            aria-label={splitTitle}
+            title={splitTitle}
+            onClick={split ? () => navigate((s) => mergePanes(s, 'right')) : startSplit}
           >
-            {split ? <Square size={17} /> : <Columns2 size={17} />}
+            <SplitIcon size={17} aria-hidden />
           </button>
         )}
       </div>
@@ -763,6 +814,7 @@ export function ChatDesk({
             return null;
           const pane: Pane = {
             courseId: t.courseId,
+            busyChatIds,
             prepared: preparing ? switching.request?.prepared : undefined,
             reveal:
               visible && switching.reveal?.keys.includes(t.key) ? switching.reveal.kind : undefined,
@@ -808,10 +860,22 @@ export function ChatDesk({
                 <div className="chat-desk-bar chat-desk-inline">{group('left')}</div>
               ) : null,
             split,
+            canRestoreSplit: !!state.previousSplit,
             startFiles: t.workspace,
             recentWord: t.key === recentWord,
             history: t.history,
             request: t.request,
+            quote: t.quote,
+            quoteHandout: (quote, origin = t.key) => {
+              const key = ++counter.current;
+              navigate((s) => quoteFromHandout(s, origin, key, quote));
+            },
+            clearQuote: (quote) =>
+              setDesk((all) =>
+                updateTab(all, t.key, (item) =>
+                  item.quote === quote ? { ...item, quote: undefined } : item,
+                ),
+              ),
             problemChat: t.problemChat,
             askProblem: (input, origin = t.key) => {
               const request = { ...input, id: ++counter.current };

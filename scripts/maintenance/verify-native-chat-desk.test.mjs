@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { quotePrefix } from '../../apps/native/src/lib/chat-quote.ts';
 import {
   tab,
   enterCourse,
   activateDeskTab,
   askFromPractice,
+  quoteFromHandout,
   courseToolFolders,
   remove,
   move,
@@ -28,6 +30,45 @@ function fixture() {
 function active(s, side) {
   return s.tabs.find((t) => t.key === s[side]);
 }
+
+test('a handout quote reaches the visible course chat and keeps its unsent draft', () => {
+  const s = fixture();
+  const chat = active(s, 'left');
+  chat.unsaved = true;
+  const quote = {
+    id: 'q1',
+    name: '第一讲',
+    text: '二分查找\n时间复杂度',
+    origin: { x: 10, y: 20 },
+  };
+  const next = quoteFromHandout(s, 2, 7, quote);
+  check([next]);
+  assert.deepEqual(active(next, 'left'), { ...chat, quote });
+  assert.equal(active(next, 'right'), active(s, 'right'));
+  assert.equal(next.focus, 'left');
+  assert.equal(needsInstance(active(next, 'left')), true);
+  assert.equal(
+    quotePrefix([quote, { id: 'q2', name: '笔记', text: '定义' }]),
+    '《第一讲》\n> 二分查找\n> 时间复杂度\n\n《笔记》\n> 定义\n\n',
+  );
+  assert.equal(quoteFromHandout(s, 6, 7, quote), s);
+  const singlePane = mergePanes(s);
+  assert.equal(active(quoteFromHandout(singlePane, 2, 7, quote), 'left').conversationId, 'logic');
+});
+
+test('quoting never replaces a busy chat or delivers from a hidden document', () => {
+  const s = fixture();
+  const quote = { id: 'q', name: '讲义', text: '这段话' };
+  const chat = active(s, 'left');
+  chat.busy = true;
+  const next = quoteFromHandout(s, 2, 7, quote);
+  check([next]);
+  assert.equal(next.tabs[0], chat);
+  assert.equal(active(next, 'left').key, 7);
+  assert.equal(active(next, 'left').courseId, 'MAT102');
+  assert.equal(active(next, 'left').quote, quote);
+  assert.equal(quoteFromHandout(next, 0, 8, quote), next);
+});
 
 test('preparing another conversation leaves its current sibling alone', () => {
   const source = fixture();
@@ -181,6 +222,30 @@ test('recent chats select a matching tab by course even with identical conversat
   assert.equal(back[1].tabs.length, 3);
 });
 
+test('new course chats keep existing drafts and the companion workspace on return', () => {
+  const s = fixture();
+  const original = active(s, 'left');
+  Object.assign(original, { draft: 'unfinished', unsaved: true });
+  const start = (desk, id, key) =>
+    enterCourse(desk, id, key, key + 1, { chat: tab(key, 'left', id), split: true });
+  const current = start([s], 'MAT102', 3);
+  const another = start(current, 'MAT136', 5);
+  const back = start(another, 'MAT102', 7);
+  for (const [desk, id, key] of [
+    [current, 'MAT102', 3],
+    [another, 'MAT136', 5],
+    [back, 'MAT102', 7],
+  ]) {
+    check(desk);
+    assert.equal(desk[0].focus, 'left');
+    assert.deepEqual(active(desk[0], 'left'), tab(key, 'left', id));
+    assert.equal(active(desk[0], 'right').workspace, true);
+  }
+  assert.equal(active(back[0], 'right'), active(s, 'right'));
+  assert.equal(back[0].tabs.find((item) => item.key === original.key).draft, 'unfinished');
+  assert.ok(back[0].tabs.some((item) => item.key === 3));
+});
+
 test('course menu opens the requested folder in the target course only', () => {
   for (const [page, folder] of Object.entries({
     notes: '笔记',
@@ -293,6 +358,30 @@ test('identical document names do not let stale file or workspace clicks change 
   assert.deepEqual(active(folder[0], 'right').request, { browse: true });
   assert.equal(active(folder[1], 'right').request, undefined);
   check(folder);
+});
+
+test('expanding the right pane keeps the right document even with the chat focused', () => {
+  const [s] = syncDocuments([fixture()], 2, ['notes', 'slides'], 3, { id: 'slides' });
+  s.focus = 'left';
+  const expanded = mergePanes(s, 'right');
+  check([expanded]);
+  assert.equal(expanded.left, s.right);
+  assert.equal(expanded.right, null);
+  assert.equal(active(expanded, 'left').document.id, 'slides');
+  assert.deepEqual(splitPanes(expanded, 8), s);
+});
+
+test('an expanded right picker can open a chat in its original slot before restoring', () => {
+  const s = splitPanes(single(tab(0, 'left', 'MAT102', 'logic')), 2);
+  const expanded = mergePanes(s, 'right');
+  check([expanded]);
+  assert.equal(active(expanded, 'left').choosing, true);
+  assert.deepEqual(splitPanes(expanded, 3), s);
+  const [chosen] = updateTab([expanded], 2, (t) => tab(t.key, t.side, t.courseId, 'sets'));
+  const restored = splitPanes(chosen, 4);
+  check([restored]);
+  assert.equal(active(restored, 'right').conversationId, 'sets');
+  assert.equal(active(restored, 'left').conversationId, 'logic');
 });
 
 test('merge both tab strips without closing documents or busy conversations', () => {

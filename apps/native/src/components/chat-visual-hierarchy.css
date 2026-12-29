@@ -73,10 +73,6 @@
   background: transparent;
 }
 
-.phone-drawer .phone-drawer-course-heading.is-current .phone-drawer-course {
-  font-weight: 600;
-}
-
 .phone-drawer .phone-drawer-course-heading:hover,
 .phone-drawer .phone-drawer-course-heading:has(:focus-visible) {
   background: rgb(15 23 42 / 4%);
@@ -121,64 +117,13 @@
   margin-top: 12px;
 }
 
-/* Course tools and chat menus share the first of the two action columns. */
-.phone-drawer {
-  --sidebar-action-size: 32px;
-  --sidebar-action-gap: 2px;
-  --sidebar-action-inset: 4px;
-  --sidebar-chat-action-size: 44px;
-}
-
-.phone-drawer .phone-drawer-course-actions {
-  gap: var(--sidebar-action-gap);
-}
-
-.phone-drawer .phone-drawer-course-actions button {
-  width: var(--sidebar-action-size);
-}
-
-.phone-drawer .phone-drawer-row {
-  position: relative;
-}
-
-.phone-drawer .phone-drawer-row > button:first-child {
-  padding-right: calc(2 * var(--sidebar-action-size) + var(--sidebar-action-gap) + 12px);
-}
-
-.phone-drawer .phone-drawer-delete {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  right: calc(
-    var(--sidebar-action-inset) + var(--sidebar-action-size) + var(--sidebar-action-gap) +
-      (var(--sidebar-action-size) - var(--sidebar-chat-action-size)) / 2
-  );
-  width: var(--sidebar-chat-action-size);
-  padding: 0;
-  color: #64748b;
-}
-
-.phone-drawer .phone-drawer-delete svg {
-  stroke-width: 1.7;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .phone-drawer .phone-drawer-row > button:first-child {
-    padding-right: 12px;
-  }
-
-  .phone-drawer .phone-drawer-row:is(:hover, :focus-within) > button:first-child {
-    padding-right: calc(2 * var(--sidebar-action-size) + var(--sidebar-action-gap) + 12px);
-  }
-}
-
 @media (min-width: 601px) {
   .course-workspace.is-split.is-split {
     --workspace-toolbar-height: 56px;
   }
 
   .course-workspace.is-split.is-split:not(.has-persistent-sidebar) {
-    --phone-drawer-width: clamp(248px, 20vw, 320px);
+    --phone-drawer-width: clamp(248px, 20vw - var(--app-navigation-width, 0px), 320px);
   }
 
   .course-workspace.is-split.is-split .phone-drawer {
@@ -239,30 +184,85 @@
 }
 
 @media (min-width: 601px) and (pointer: fine) {
-  .course-workspace.is-split .phone-drawer-section-toggle {
-    min-height: 28px;
-    padding-block: 4px;
+  .course-workspace.is-split.is-split:not(.has-persistent-sidebar) {
+    --phone-drawer-width: clamp(232px, 18.5vw - var(--app-navigation-width, 0px), 296px);
   }
 
-  .course-workspace.is-split .phone-drawer-courses .phone-drawer-create {
-    height: 28px;
-  }
+  .course-workspace.is-split.is-split .phone-drawer {
+    --sidebar-brand-size: 16px;
+    --sidebar-label-size: 13px;
+    --sidebar-section-size: 11px;
 
-  .course-workspace.is-split.is-split .phone-drawer-course-heading,
-  .course-workspace.is-split.is-split .phone-drawer-nav .phone-drawer-course,
-  .course-workspace.is-split.is-split .phone-drawer .phone-drawer-tool {
-    min-height: 32px;
-    height: 32px;
-  }
+    .phone-drawer-top {
+      gap: 6px;
+      padding-inline: 20px 14px;
+    }
 
-  .course-workspace.is-split.is-split .phone-drawer-row > button:first-child,
-  .course-workspace.is-split.is-split .phone-drawer-row .phone-drawer-delete {
-    height: 32px;
-  }
+    .phone-drawer-top .phone-glass-button {
+      width: 32px;
+      height: 32px;
+    }
 
-  .course-workspace.is-split.is-split .phone-drawer-course img {
-    width: 20px;
-    height: 20px;
+    .phone-drawer-top svg,
+    .phone-drawer-course > img:first-child,
+    .phone-drawer-more-marbles img {
+      width: 18px;
+      height: 18px;
+    }
+
+    .phone-drawer-primary,
+    .phone-drawer-scroll {
+      padding-inline: 8px;
+    }
+
+    .phone-drawer-nav button {
+      gap: 10px;
+    }
+
+    .phone-drawer-tool svg {
+      width: 16px;
+      height: 16px;
+      margin-inline: 1px;
+    }
+
+    .phone-drawer-section-toggle {
+      min-height: 26px;
+      margin-top: 6px;
+      padding-block: 4px;
+    }
+
+    .phone-drawer-courses .phone-drawer-create {
+      top: 6px;
+      height: 26px;
+      gap: 5px;
+    }
+
+    .phone-drawer-course-heading,
+    .phone-drawer-course,
+    .phone-drawer-tool,
+    .phone-drawer-row > button:first-child {
+      min-height: 30px;
+      height: 30px;
+    }
+
+    .phone-drawer-course-chats {
+      margin-left: 20px;
+    }
+
+    .phone-drawer-course-heading:is(:hover, :has(:focus-visible)) .phone-drawer-course-private {
+      margin-inline: 0 4px;
+    }
+
+    .phone-drawer-more-courses {
+      min-height: 34px;
+      height: 34px;
+    }
+
+    .phone-drawer-search {
+      height: 36px;
+      margin-inline: 12px;
+      padding-inline: 12px;
+    }
   }
 }
 
@@ -282,10 +282,6 @@
 }
 
 @media (min-width: 1100px) {
-  .course-workspace.is-split.is-split:not(.has-persistent-sidebar) {
-    --phone-drawer-width: clamp(248px, calc(20vw - var(--app-navigation-width)), 320px);
-  }
-
   .course-workspace.is-split.is-split {
     --learning-rail-width: clamp(240px, 21.25vw, 352px);
     --chat-reading-width: min(49vw, 800px);
@@ -350,6 +346,15 @@
     padding: 4px 6px;
     font-size: 14px;
   }
+}
+
+.phone-drawer .phone-drawer-pins .phone-drawer-course-heading {
+  --course-hover-tint: rgb(15 23 42 / 4%);
+}
+
+.phone-drawer-pins .phone-drawer-course-heading::before,
+.phone-drawer-pins .phone-drawer-course-heading::after {
+  display: none;
 }
 
 /* Generated glass caustics sit over the artwork matched to this row's avatar. */

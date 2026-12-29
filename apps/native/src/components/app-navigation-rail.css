@@ -153,3 +153,36 @@
   height: 100%;
   object-fit: cover;
 }
+
+@media (min-width: 601px) and (pointer: fine) {
+  .syntara-native-shell.has-global-navigation {
+    --app-navigation-width: 48px;
+  }
+
+  .app-navigation-rail {
+    gap: 8px;
+    padding-inline: 5px;
+  }
+
+  .app-navigation-rail button {
+    width: 34px;
+    height: 48px;
+    gap: 3px;
+    border-radius: 10px;
+  }
+
+  .app-navigation-rail svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .app-navigation-label {
+    font-size: 11px;
+    line-height: 15px;
+  }
+
+  .app-navigation-avatar {
+    width: 28px;
+    height: 28px;
+  }
+}

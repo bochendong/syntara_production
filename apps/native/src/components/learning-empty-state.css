@@ -45,35 +45,52 @@
   justify-content: center;
 }
 
-.learning-empty-marbles {
-  display: flex;
-  padding: 8px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+.empty-book {
+  display: block;
+  width: min(132px, 100%);
+  height: auto;
+  flex: none;
 }
 
-.learning-empty-marbles[data-hop] img {
-  animation:
-    learning-empty-hop 620ms cubic-bezier(0.3, 1.6, 0.5, 1) both,
-    learning-empty-bob 2.4s ease-in-out 620ms infinite;
+.empty-book-page {
+  opacity: 0;
+  transform-origin: 66px 50px;
 }
 
-.learning-empty-marbles[data-hop] img:nth-child(2) {
-  animation-delay: 70ms, 690ms;
-}
-
-.learning-empty-marbles[data-hop] img:nth-child(3) {
-  animation-delay: 140ms, 760ms;
-}
-
-@keyframes learning-empty-hop {
-  40% {
-    transform: translateY(-22px) rotate(-18deg);
+@media (prefers-reduced-motion: no-preference) {
+  .empty-book-page {
+    animation: empty-page-turn 4.6s ease-in-out infinite;
   }
-  70% {
-    transform: translateY(2px) scale(1.06, 0.94);
+
+  .learning-empty-state.is-compact .empty-book-page {
+    animation-iteration-count: 1;
+  }
+
+  [inert] .empty-book-page {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes empty-page-turn {
+  0% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+    transform: scaleX(1) skewY(0deg);
+  }
+  16% {
+    opacity: 1;
+    transform: scaleX(0.18) skewY(-24deg);
+  }
+  27% {
+    opacity: 1;
+    transform: scaleX(-1) skewY(0deg);
+  }
+  32%,
+  100% {
+    opacity: 0;
+    transform: scaleX(-1);
   }
 }
 
@@ -98,7 +115,6 @@
   transition: transform 160ms ease;
 }
 
-.learning-empty-action img,
 .learning-empty-action svg {
   width: 20px;
   height: 20px;
@@ -108,34 +124,13 @@
   transform: scale(0.96);
 }
 
-.learning-empty-marbles img {
-  width: 40px;
-  height: 40px;
-  margin: 0 -4px;
-  animation: learning-empty-bob 2.4s ease-in-out infinite;
-}
-
-.learning-empty-marbles img:nth-child(2) {
-  animation-delay: 200ms;
-}
-
-.learning-empty-marbles img:nth-child(3) {
-  animation-delay: 400ms;
-}
-
-@keyframes learning-empty-bob {
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
 .learning-empty-state strong {
   font-size: 15px;
   font-weight: 500;
 }
 
 .learning-empty-state small {
-  color: #94a3b8;
+  color: #64748b;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -145,14 +140,12 @@
   padding: 24px 12px;
 }
 
-.learning-empty-state.is-compact .learning-empty-marbles img {
-  width: 32px;
-  height: 32px;
+.learning-empty-state.is-compact .empty-book {
+  width: min(78px, 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .learning-empty-marbles img,
-  .learning-empty-marbles[data-hop] img {
-    animation: none;
+  .learning-empty-action {
+    transition: none;
   }
 }

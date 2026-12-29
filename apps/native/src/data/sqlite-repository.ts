@@ -2425,7 +2425,8 @@ export class SqliteLocalRepository implements LocalRepository {
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name, description = excluded.description, language = excluded.language,
-           course_code = excluded.course_code, updated_at = excluded.updated_at`,
+           course_code = excluded.course_code, created_at = excluded.created_at,
+           updated_at = excluded.updated_at`,
         [
           course.id,
           course.name,

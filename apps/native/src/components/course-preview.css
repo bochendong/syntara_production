@@ -474,6 +474,11 @@
   width: 34px;
   padding: 0;
 }
+.cp-tools .cp-quote {
+  color: #225fc2;
+  background: #edf4ff;
+  border-color: transparent;
+}
 .cp-tools .cp-path {
   flex: 1;
   min-width: 0;
@@ -1392,9 +1397,7 @@
   color: #797c82;
   font-size: 12px;
 }
-/* Keep folder selection and the direct practice action separate. */
 .cf-bank-group {
-  position: relative;
   min-width: 0;
   align-self: stretch;
 }
@@ -1433,27 +1436,7 @@
   line-height: 16px;
   padding-inline: 5px;
 }
-.cf-bank-practice {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 25px;
-  height: 25px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  color: #2267b8;
-  background: white;
-  box-shadow:
-    0 1px 5px #1d3a6126,
-    0 0 0 1px #1d3a610c;
-  cursor: pointer;
-}
-.cf-bank-practice:is(:hover, :focus-visible) {
-  color: white;
-  background: #216bd5;
-}
-.cf-bank :is(.cf-item, .cf-bank-practice, .pb-row):focus-visible {
+.cf-bank :is(.cf-item, .pb-row):focus-visible {
   outline: 2px solid #5073ac;
   outline-offset: -2px;
 }
@@ -1489,13 +1472,6 @@
 [data-view='grid'] .cf-bank-group .pb-tube-meter-track {
   width: 38px;
 }
-[data-view='grid'] .cf-bank-practice {
-  top: 42px;
-  left: calc(50% + 11px);
-}
-[data-view='list'] .cf-bank-folders .cf-item {
-  padding-right: 46px;
-}
 [data-view='list'] .cf-bank-group .pb-tube-meter small {
   min-width: 5ch;
   text-align: right;
@@ -1508,20 +1484,6 @@
   top: -5px;
   line-height: 12px;
   padding-inline: 2px;
-}
-[data-view='list'] .cf-bank-practice {
-  top: 50%;
-  right: 9px;
-  transform: translateY(-50%);
-  background: transparent;
-  box-shadow: none;
-}
-[data-view='list'] .cf-bank-practice:is(:hover, :focus-visible) {
-  background: #216bd5;
-}
-[data-view='list'] .cf-bank-group:focus-within .cf-bank-practice {
-  background: white;
-  color: #216bd5;
 }
 .cf-bank .pb-set-group .pb-wall-title {
   font-size: 12px;
@@ -1704,38 +1666,30 @@
   }
 }
 @container preview (max-width: 579px) {
-  .cf-bank .cf-bar:has(.cf-bank-actions) {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    padding: 9px 10px;
-    gap: 7px;
-  }
-  .cf-bank .cf-bar .cf-pill {
-    justify-self: end;
-  }
-  .cf-bank .cf-bar .cf-navigation {
-    justify-self: start;
-  }
-  .cf-bank .cf-bar strong {
-    grid-area: 1 / 2 / 2 / 4;
-  }
-  .cf-bank .cf-bar:has(.cf-pill[role='group']) strong {
-    padding-right: 80px;
-  }
-  .cf-bank .cf-bar .cf-pill[role='group'] {
-    grid-area: 1 / 3;
-  }
-  .cf-bank .cf-bar .cf-bank-actions {
-    grid-area: 2 / 3;
-  }
-  .cf-bank .cf-bar .cp-search {
-    grid-area: 2 / 1 / 3 / 3;
-    width: 100%;
-    background: #f4f5f7;
-    box-shadow: none;
-  }
   .cf-bank .cf-path button:not(:first-child) img {
     display: none;
+  }
+}
+@container preview (max-width: 469px) {
+  /* Keep 题目 readable alongside all seven controls at the 320px split limit. */
+  .cf-bank .cf-bar:has(.cf-bank-actions) {
+    flex-wrap: nowrap;
+    padding: 9px 6px;
+    gap: 4px;
+  }
+  .cf-bank .cf-bar strong {
+    min-width: 2em;
+  }
+  .cf-bank .cf-bar .cf-pill {
+    padding: 2px;
+  }
+  .cf-bank .cf-bar .cf-pill button {
+    width: clamp(26px, 7.5cqi, 32px);
+  }
+  .cf-bank .cf-bar .cp-search {
+    flex: 0 1 100px;
+    padding-inline: 6px;
+    gap: 4px;
   }
 }
 @container preview (max-width: 420px) {

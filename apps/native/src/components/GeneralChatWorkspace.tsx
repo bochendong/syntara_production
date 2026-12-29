@@ -6,7 +6,7 @@ import { AttachmentStrip } from './FileVisual';
 import type { CourseLearningPage } from '../lib/native-launch';
 import { useEffect, useRef, useState } from 'react';
 import { useChatScroll } from './useChatScroll';
-import { ArrowUp, MessageCircle, PanelLeft, SquarePen, X } from 'lucide-react';
+import { PanelLeft, SquarePen, X } from 'lucide-react';
 import { ChatScopePicker } from './ChatScopePicker';
 import { VoiceInputButton } from './VoiceInputButton';
 import {
@@ -16,6 +16,9 @@ import {
 } from './ChatWorkspaceShell';
 import { ChatAurora } from './ChatAurora';
 import { ChatFlight } from './ChatFlight';
+import { ChatSendButton } from './ChatSendButton';
+import { GlassSkeletonRows } from './GlassLoadMore';
+import { RecallThinking } from './RecallThinking';
 import { PhoneChatDrawer } from './PhoneChatDrawer';
 import { ChatRichText } from './chat-rich/ChatRichText';
 import { generalChatClient, type GeneralChatClient } from '../data/general-chat';
@@ -92,8 +95,8 @@ export function GeneralChatWorkspace({
     fileError,
     newChat,
     selectChat,
-    deleteChat,
     send,
+    stopReply,
     retry,
     retryError,
   } = useGeneralChat({
@@ -177,7 +180,8 @@ export function GeneralChatWorkspace({
       }
       newChatDisabled={busy || Boolean(pendingSave)}
       onSelectConversation={pane ? (id) => pane.open(null, id) : (id) => void selectChat(id)}
-      onDeleteConversation={(conversation) => void deleteChat(conversation)}
+      accountId={accountId}
+      busyChatIds={pane?.busyChatIds}
     />
   );
   usePublishChatSidebar(drawer, pane?.focused);
@@ -186,7 +190,7 @@ export function GeneralChatWorkspace({
     {
       conversationId: loading ? (initialConversationId ?? null) : selected,
       title,
-      busy: busy || preparing,
+      busy: busy || preparing || !!pendingSave,
       unsaved: !!draft || !!pending.length || !!pendingSave,
       keep: !!error,
       files: false,
@@ -253,18 +257,12 @@ export function GeneralChatWorkspace({
           aria-busy={busy || loading}
         >
           {readingHistory ? (
-            <div role="status" className="chat-history-status">
-              正在读取对话…
+            <div className="chat-history-status">
+              <GlassSkeletonRows rows={3} height={13} label="正在读取对话…" />
             </div>
           ) : emptyChat ? (
             <div className="general-chat-welcome">
-              {phone ? (
-                <span className="general-chat-orb">
-                  <MessageCircle size={26} strokeWidth={1.5} />
-                </span>
-              ) : (
-                <ChatFlight />
-              )}
+              <ChatFlight />
               <h1>今天想聊些什么？</h1>
               <p>直接开始聊天，或在侧边栏新建课程。</p>
               <span>这里的聊天不会归档到任何课程。</span>
@@ -306,16 +304,21 @@ export function GeneralChatWorkspace({
                   ) : null}
                 </article>
               ))}
-              {busy || streaming ? (
+              {(busy && !pendingSave) || streaming ? (
                 <article
                   className="general-message general-message-assistant"
-                  aria-label="Syntara 正在回复"
+                  aria-label={busy ? 'Syntara 正在回复' : 'Syntara'}
                 >
                   <span className="general-message-author">Syntara</span>
                   {streaming ? (
-                    <ChatRichText text={streaming} streaming />
+                    <ChatRichText text={streaming} streaming={busy} />
                   ) : (
-                    <span role="status">正在思考…</span>
+                    <RecallThinking />
+                  )}
+                  {!busy && !error && streaming && (
+                    <small className="chat-stopped" role="status">
+                      已停止生成
+                    </small>
                   )}
                 </article>
               ) : null}
@@ -400,10 +403,9 @@ export function GeneralChatWorkspace({
               value={draft}
               onChange={setDraft}
             />
-            <button
-              type="submit"
-              className="composer-send-button"
-              aria-label="发送消息"
+            <ChatSendButton
+              onStop={stopReply}
+              label="发送消息"
               disabled={
                 preparing ||
                 busy ||
@@ -411,9 +413,7 @@ export function GeneralChatWorkspace({
                 (!draft.trim() && !pending.length) ||
                 Boolean(pendingSave)
               }
-            >
-              <ArrowUp size={20} />
-            </button>
+            />
           </form>
         </footer>
       </main>

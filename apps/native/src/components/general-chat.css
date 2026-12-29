@@ -26,19 +26,6 @@
   text-align: center;
   color: #0f172a;
 }
-.general-chat-orb {
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  margin-bottom: 10px;
-  border-radius: 50%;
-  color: #5268a8;
-  background: radial-gradient(circle at 30% 25%, #fff, #e5eaff 65%, #b9c5ed);
-  box-shadow:
-    inset 0 -3px 8px #a9b7df50,
-    0 12px 32px #64748b15;
-}
 .general-chat-welcome h1 {
   margin: 0;
   font-size: clamp(24px, 3vw, 32px);
@@ -48,11 +35,33 @@
 .general-chat-welcome p {
   margin: 0;
   font-size: 15px;
+  text-wrap: balance;
   color: #64748b;
 }
 .general-chat-welcome > span:last-child {
   color: #94a3b8;
   font-size: 12px;
+}
+@media (max-width: 380px) {
+  .course-workspace.is-split.general-chat-workspace > .conversation-workspace > .phone-chat-header {
+    grid-template-columns: 72px minmax(0, 1fr) 72px;
+  }
+  .general-chat-welcome p {
+    font-size: 14px;
+  }
+}
+@media (max-height: 440px) {
+  .course-workspace.general-chat-workspace .conversation-workspace.is-empty-chat {
+    padding-top: var(--phone-header-height);
+  }
+  .course-workspace.general-chat-workspace
+    .conversation-workspace.is-empty-chat
+    > .conversation-content {
+    padding-bottom: 12px;
+  }
+  .general-chat-welcome {
+    gap: 4px;
+  }
 }
 .general-message-stream {
   display: flex;

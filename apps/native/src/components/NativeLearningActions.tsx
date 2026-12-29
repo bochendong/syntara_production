@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 
 import type { NativeLearningAction, NativeLearningActionKind } from '../domain/teaching';
-import { learningActionMarbles } from '../lib/learning-action-marbles';
 import { GlassSpinner } from './GlassLoadMore';
 import { FileVisual } from './FileVisual';
 import { organizationPreview } from '../ai/workspace-organize';
@@ -150,7 +149,9 @@ export function NativeLearningActions({
                 data-learning-action-id={action.id}
                 className="memory-action"
               >
-                <FileVisual kind="memory" name={action.label} />
+                <span className="memory-archive" data-saved={saved || undefined} aria-hidden>
+                  <FileVisual kind="memory" name={action.label} />
+                </span>
                 <span>
                   <strong title={action.label}>{action.label}</strong>
                 </span>
@@ -177,16 +178,8 @@ export function NativeLearningActions({
           }
           return (
             <article key={action.id} data-learning-action-id={action.id}>
-              <span className={`native-learning-action-icon${compact ? ' has-learning-mark' : ''}`}>
-                {compact ? (
-                  <img
-                    src={learningActionMarbles[action.kind]}
-                    alt=""
-                    className="learning-confirmation-mark"
-                  />
-                ) : (
-                  <PresentationIcon size={15} />
-                )}
+              <span className="native-learning-action-icon">
+                <PresentationIcon size={compact ? 18 : 15} aria-hidden />
               </span>
               <span>
                 <strong>{action.label}</strong>
@@ -225,9 +218,7 @@ export function NativeLearningActions({
                 disabled={disabled}
                 onClick={() => (canUndo ? onUndo?.(action) : onExecute(action))}
               >
-                {compact && !busy ? null : (
-                  <state.Icon size={12} className={busy ? 'spin-icon' : undefined} />
-                )}
+                {compact && !busy ? null : <state.Icon size={12} />}
                 {action.result?.output?.undone ? '已撤销' : state.label}
               </button>
             </article>

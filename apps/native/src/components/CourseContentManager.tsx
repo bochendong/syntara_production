@@ -34,6 +34,7 @@ import {
 } from './CourseContentEditor';
 import { CourseModal } from './CourseModal';
 import { GlassSkeletonRows } from './GlassLoadMore';
+import { EmptyBook } from './LearningEmptyState';
 import './course-content-manager.css';
 
 type Item = ManagedContentPage['items'][number];
@@ -540,7 +541,7 @@ export function CourseContentManager({
             </>
           ) : empty ? (
             <div className="ccm-empty-hero">
-              <img src={kind === 'notes' ? marbleImages.blue : marbleImages.purple} alt="" />
+              <EmptyBook />
               <strong>{query ? `没有匹配的${noun}` : `还没有${noun}`}</strong>
               <span>用右上角的「上传」导入文件，或者新增一条。</span>
               <button type="button" className="ccm-primary" onClick={() => setAdding(true)}>

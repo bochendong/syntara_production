@@ -56,6 +56,20 @@ const rows = [
 ].map((row) => ({ title: row.id, publicContent: {}, ...row }));
 const base = { query: '', chapter: 'all', difficulty: 'all', type: 'all', series: '' };
 
+test('opening a folder starts at Q1 and keeps one question number on each tab', () => {
+  const first = { id: 'first', title: 'Q1 · Choose a data definition' };
+  const second = { id: 'second', title: 'Q2 · The Purpose of the Reference Rule' };
+  const launch = practiceLaunchForResults([first, second], undefined, 'Practice Examlet 3');
+  assert.equal(launch.initialProblemId, first.id);
+  assert.equal(adjacentPracticeProblem(launch.problemIds, first.id, 1), second.id);
+  assert.equal(practiceTabLabel(first, launch).name, first.title);
+  assert.equal(practiceTabLabel(second, launch).name, second.title);
+  const nextPaper = { ...second, title: 'Q1 · Complete the HtDD' };
+  const tab = practiceTabLabel(nextPaper, launch);
+  assert.equal(tab.title, nextPaper.title);
+  assert.equal(tab.name, 'Q2 · Complete the HtDD');
+});
+
 test('a bank tab resumes the current question without conflating a read-only card or another round', () => {
   const launch = practiceLaunchForResults(rows, rows[0].id, 'Sets');
   const card = { kind: 'problem', id: 'problem:' + rows[0].id, problemId: rows[0].id };

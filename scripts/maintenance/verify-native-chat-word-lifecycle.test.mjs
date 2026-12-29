@@ -4,6 +4,7 @@ import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import * as cancellation from '../../apps/native/src/lib/chat-cancellation.ts';
 import * as history from '../../apps/native/src/ai/chat-history.ts';
 import * as messages from '../../apps/native/src/components/course-workspace/conversation-messages.ts';
 import {
@@ -164,6 +165,7 @@ function chatFixture({ initial = 'a', reply, create, append } = {}) {
   };
   const { useCourseChatSend } = load('course-workspace/useCourseChatSend', {
     '../../ai/chat-history': history,
+    '../../lib/chat-cancellation': cancellation,
     '../../data/chat-temporary-files': {
       saveSubmittedFiles: async () => {},
       savePractice: async () => {},
@@ -440,4 +442,20 @@ test('edits during the database write stay dirty and do not replace the suspende
   assert.equal(state.dirty, true);
   assert.equal(state.session.saved, undefined);
   assert.match(state.notices.at(-1), /仍有新的修改/);
+});
+
+test('stop releases the composer without waiting for a non-cancellable device command', async () => {
+  const pending = Promise.withResolvers();
+  const controller = new AbortController();
+  const result = cancellation.untilStopped(controller.signal, pending.promise);
+  controller.abort();
+  await assert.rejects(result, { name: 'AbortError' });
+  pending.reject(new Error('late device failure'));
+  await assert.rejects(cancellation.untilStopped(controller.signal, Promise.resolve('stale')), {
+    name: 'AbortError',
+  });
+  assert.equal(
+    await cancellation.untilStopped(new AbortController().signal, Promise.resolve('new reply')),
+    'new reply',
+  );
 });

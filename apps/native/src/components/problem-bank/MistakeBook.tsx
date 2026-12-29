@@ -16,6 +16,8 @@ import {
 } from '../../data/mistake-book';
 import { marbleImages, type MarbleColor } from '../../lib/learning-action-marbles';
 import { ProblemTitleText } from './problem-rich-text';
+import { EmptyBook } from '../LearningEmptyState';
+import { GlassSkeletonRows } from '../GlassLoadMore';
 import './mistake-book.css';
 
 export type MistakeGroup = {
@@ -263,12 +265,10 @@ export function MistakeBookView({
       ) : null}
 
       {loading && !entries.length ? (
-        <p className="mb-empty" role="status">
-          正在读取错题记录…
-        </p>
+        <GlassSkeletonRows rows={3} height={54} label="正在读取错题记录…" />
       ) : !sections.length ? (
         <div className="mb-empty">
-          <img src={marbleImages[viewing === 'book' ? 'green' : 'blue']} alt="" />
+          <EmptyBook />
           <strong>{viewing === 'book' ? '还没有错题' : '没有移出的题'}</strong>
           <small>
             {viewing === 'book' ? '做错的题会自动收进来' : '移出的题会放在这里，随时能找回'}

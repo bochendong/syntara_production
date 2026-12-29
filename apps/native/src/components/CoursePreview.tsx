@@ -1,4 +1,10 @@
 import { WordSurface } from './WordOpening';
+import type { Citation } from '../lib/chat-citation';
+import {
+  notebookLocation,
+  showCitation,
+  useFileCitation,
+} from './course-workspace/citation-highlight';
 import { createPortal } from 'react-dom';
 import { useChatPane } from './ChatDesk';
 import { useFileSyncLabels, useFileSyncState } from './useFileSyncLabels';
@@ -9,6 +15,7 @@ import {
   Activity,
   lazy,
   Suspense,
+  useLayoutEffect,
   useEffect,
   useMemo,
   useRef,
@@ -25,6 +32,7 @@ import {
   Copy,
   Download,
   List,
+  MessageSquareQuote,
 } from 'lucide-react';
 import type { WorkspaceAgentAccess } from '../ai/types';
 import { getLocalRepository } from '../data/repository';
@@ -76,7 +84,7 @@ export function CoursePreview({
   agentAccess: WorkspaceAgentAccess;
   onRead: (note: LocalNotebook) => void;
   compact: boolean;
-  onQuote: (name: string, text: string) => boolean;
+  onQuote: (name: string, text: string, origin?: number) => boolean;
 }) {
   const {
     preview,
@@ -87,6 +95,8 @@ export function CoursePreview({
   const { tabs, active, browse } = preview;
   const pane = useChatPane();
   const pages = pane?.documents;
+  const citation = preview.citationRequest?.citation;
+  const showFileCitation = useFileCitation(citation);
   // Reordering the strip must never move mounted editors or re-run draft
   // restoration in a background practice page. CSS determines each pane.
   const surfaces = [...tabs].sort((a, b) => a.id.localeCompare(b.id));
@@ -160,6 +170,7 @@ export function CoursePreview({
         const side = pair?.left === tab.id ? 'left' : pair?.right === tab.id ? 'right' : undefined;
         const visible = page ? page.visible : preview.shown && (!!side || active === tab.id);
         const selected = page ? page.visible : preview.shown && active === tab.id;
+        const cited = selected && preview.citationRequest?.id === tab.id;
         const activate = () => {
           if (page?.visible && !page.focused) pane?.activate(page.key);
           if (side && active !== tab.id) preview.show(tab);
@@ -170,6 +181,7 @@ export function CoursePreview({
           <div
             className="cp-document"
             key={tab.id}
+            ref={cited && (tab.kind === 'doc' || tab.kind === 'pdf') ? showFileCitation : undefined}
             hidden={page ? !page.visible : !side && tab.id !== active}
             data-side={side}
             data-current={page ? page.visible : active === tab.id}
@@ -254,13 +266,15 @@ export function CoursePreview({
                   dirty={preview.dirty.has(tab.id)}
                   onDirty={preview.markDirty}
                   onRename={preview.rename}
-                  onQuote={onQuote}
+                  onQuote={(name, text) => onQuote(name, text, page?.key)}
                 />
               </Boundary>
             ) : (
               <DocumentView
                 active={selected}
                 source={tab}
+                onQuote={(name, text) => onQuote(name, text, page?.key)}
+                citation={cited && tab.kind === 'note' ? citation : undefined}
                 library={library}
                 memory={
                   tab.kind === 'memory'
@@ -287,9 +301,19 @@ export function CoursePreview({
   );
 }
 
+// Each open document owns its selection, including when two are visible.
+function selectedPassage(toolbar: HTMLElement | null) {
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed || !selection.rangeCount) return;
+  const root = toolbar?.closest('.cp-document')?.querySelector('.cp-scroll, .cp-pdf');
+  if (root?.contains(selection.getRangeAt(0).commonAncestorContainer)) return selection;
+}
+
 function DocumentView({
   active,
+  onQuote,
   source,
+  citation,
   memory,
   library,
   problem,
@@ -299,6 +323,8 @@ function DocumentView({
 }: {
   active: boolean;
   source: Source;
+  onQuote: (name: string, text: string) => boolean;
+  citation?: Citation;
   memory?: LocalStudyMemory;
   library: MemoryLibrary;
   problem?: LocalProblem;
@@ -314,7 +340,31 @@ function DocumentView({
   const [raw, setRaw] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [copyStatus, setCopyStatus] = useState('');
+  const toolbar = useRef<HTMLDivElement>(null);
+  const [hasExcerpt, setHasExcerpt] = useState(false);
+  useEffect(() => {
+    if (!active || !['note', 'text', 'slides', 'pdf'].includes(source.kind)) return;
+    const update = () => setHasExcerpt(!!selectedPassage(toolbar.current));
+    update();
+    document.addEventListener('selectionchange', update);
+    return () => document.removeEventListener('selectionchange', update);
+  }, [active, source.kind]);
   const scroll = useRef<HTMLDivElement>(null);
+  const lastJump = useRef<Citation | null>(null);
+  useLayoutEffect(() => {
+    if (!note || !citation || citation === lastJump.current || !scroll.current) return;
+    const location = notebookLocation(note, citation);
+    if (!location) return;
+    setPage(location.index);
+    setRaw(false);
+    if (!location.paragraph || page !== location.index || raw) scroll.current.scrollTop = 0;
+    if (location.paragraph) {
+      return showCitation(scroll.current, { paragraph: location.paragraph }, () => {
+        lastJump.current = citation;
+      });
+    }
+    lastJump.current = citation;
+  }, [note, citation, page, raw]);
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -369,7 +419,7 @@ function DocumentView({
   };
   return (
     <>
-      <div className="cp-tools">
+      <div className="cp-tools" ref={toolbar}>
         <button
           type="button"
           className="cp-path"
@@ -402,6 +452,27 @@ function DocumentView({
               </button>
             ))}
           </div>
+        )}
+        {active && hasExcerpt && source.kind !== 'problem' && (
+          <button
+            type="button"
+            className="cp-quote"
+            title="引用所选文字到聊天"
+            aria-label="引用到聊天"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              const selection = selectedPassage(toolbar.current);
+              const text = selection?.toString().trim();
+              if (!text) return;
+              if (onQuote(source.name, text)) {
+                setCopyStatus('');
+                selection?.removeAllRanges();
+              } else setCopyStatus('引用超过 4000 字，请缩短草稿。');
+            }}
+          >
+            <MessageSquareQuote />
+            <span>问 AI</span>
+          </button>
         )}
         {content !== undefined && markdown && (
           <button

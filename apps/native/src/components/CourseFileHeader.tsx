@@ -46,6 +46,7 @@ export function CourseFileHeader({
       </div>
       <strong title={title}>{title}</strong>
       {badge}
+      {children}
       {showView && (
         <div className="cf-pill" role="group" aria-label="显示方式">
           <button
@@ -68,7 +69,6 @@ export function CourseFileHeader({
           </button>
         </div>
       )}
-      {children}
       {search && (
         <div className="cp-search">
           <Search size={16} />

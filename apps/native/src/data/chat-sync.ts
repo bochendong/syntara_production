@@ -1,5 +1,6 @@
 import { syncedChatContent } from './synced-chat-content';
 import { queueSync, syncPrefix } from './sync-outbox';
+import { chatDeletionFilter, rememberChatDelete } from './recent-chats';
 import { platformAvailable } from './browser-runtime';
 import type { LocalConversation, LocalCourse, LocalMessage } from '../domain/models';
 import { chatFileChips } from './chat-files';
@@ -40,6 +41,15 @@ export async function syncPlatformCourses(repository: LocalRepository): Promise<
   try {
     const courses = await listNativePlatformCourses();
     const now = Date.now();
+    // Old clients used the sync time for createdAt, often later than updatedAt.
+    // Keep plausible cached dates for older servers. Zero means unknown.
+    const cachedCreatedAt = new Map<string, number>();
+    if (courses.some((course) => !timestampOf(course.createdAt, 0))) {
+      for (const course of await repository.listCourses()) {
+        if (course.createdAt > 0 && course.createdAt <= course.updatedAt)
+          cachedCreatedAt.set(course.id, course.createdAt);
+      }
+    }
     const localCourses: LocalCourse[] = courses.map((course) => ({
       id: course.id,
       name: course.name,
@@ -49,7 +59,7 @@ export async function syncPlatformCourses(repository: LocalRepository): Promise<
       purpose: 'university',
       university: null,
       courseCode: course.courseCode,
-      createdAt: now,
+      createdAt: timestampOf(course.createdAt, cachedCreatedAt.get(course.id) ?? 0),
       updatedAt: timestampOf(course.updatedAt, now),
     }));
     await repository.upsertPlatformCourses(localCourses);
@@ -132,14 +142,8 @@ export async function pushConversation(
   conversation: LocalConversation,
 ): Promise<void> {
   if (!(await isPlatformCourse(repository, conversation.courseId))) return;
-  if (
-    (
-      await repository.listSyncEntries(
-        syncPrefix('chat-delete', conversation.courseId) + encodeURIComponent(conversation.id),
-      )
-    ).length
-  )
-    return;
+  const deleted = await chatDeletionFilter(repository, conversation.courseId);
+  if (deleted(conversation.courseId, conversation.id)) return;
   await queueSync(repository, 'chat', conversation.courseId, conversation.id, {
     conversation,
     generation: crypto.randomUUID(),
@@ -160,6 +164,7 @@ export async function flushConversationOutbox(
   if (running.has(courseId)) return running.get(courseId);
   const operation = (async () => {
     for (const entry of await repository.listSyncEntries(syncPrefix('chat-delete', courseId))) {
+      rememberChatDelete(repository, entry.key);
       const conversation = JSON.parse(entry.value) as LocalConversation;
       const snapshot = await loadSyncedConversation(courseId, conversation.id);
       if (snapshot.session || snapshot.currentRevision === 0) {
@@ -250,10 +255,12 @@ async function mergeConversationPage(
   sessions: NativeSyncedConversationList['sessions'],
   localConversations: LocalConversation[],
 ) {
+  const deleted = await chatDeletionFilter(repository, courseId);
   const localById = new Map(localConversations.map((item) => [item.id, item]));
   const stale: string[] = [];
   let changed = false;
   for (const session of sessions) {
+    if (deleted(courseId, session.id)) continue;
     const updatedAt = timestampOf(session.updatedAt, Date.now());
     const local = localById.get(session.id);
     if (local && local.updatedAt >= updatedAt && local.title === session.title) continue;
@@ -272,7 +279,7 @@ async function mergeConversationPage(
     if (!local || local.updatedAt < updatedAt) stale.push(session.id);
     changed = true;
   }
-  return { changed, stale };
+  return { changed, stale, deleted };
 }
 
 /**
@@ -299,8 +306,8 @@ export async function pullCourseConversations(
     localConversations,
   );
   for (const sessionId of merged.stale.slice(0, PREFETCH_CONVERSATION_COUNT)) {
-    await refreshConversationMessages(repository, courseId, sessionId).catch((cause) =>
-      console.warn('[chat-sync] prefetch failed', sessionId, cause),
+    await refreshConversationMessages(repository, courseId, sessionId, merged.deleted).catch(
+      (cause) => console.warn('[chat-sync] prefetch failed', sessionId, cause),
     );
   }
   return {
@@ -373,8 +380,11 @@ async function mergeMessagePage(
   courseId: string,
   sessionId: string,
   before: string | null,
+  deleted: (course: string, id: string) => boolean,
 ) {
+  if (deleted(courseId, sessionId)) return null;
   const snapshot = await loadSyncedConversation(courseId, sessionId, { before });
+  if (deleted(courseId, sessionId)) return null;
   if (!snapshot.session) {
     // A positive revision with no session is an explicit server tombstone.
     // An unknown / never-uploaded local conversation must be preserved.
@@ -414,10 +424,12 @@ export async function refreshConversationMessages(
   repository: LocalRepository,
   courseId: string,
   sessionId: string,
+  deletionFilter?: (course: string, id: string) => boolean,
 ): Promise<ConversationMessagePage | null> {
   if (!(await isPlatformCourse(repository, courseId))) return null;
+  const deleted = deletionFilter ?? (await chatDeletionFilter(repository, courseId));
   const hadLocalMessages = (await repository.listMessages(sessionId)).length > 0;
-  let page = await mergeMessagePage(repository, courseId, sessionId, null);
+  let page = await mergeMessagePage(repository, courseId, sessionId, null, deleted);
   if (!page) return null;
   let inserted = page.inserted;
   for (
@@ -429,7 +441,13 @@ export async function refreshConversationMessages(
     filled < MAX_GAP_FILL_PAGES;
     filled += 1
   ) {
-    const older = await mergeMessagePage(repository, courseId, sessionId, page.olderCursor);
+    const older = await mergeMessagePage(
+      repository,
+      courseId,
+      sessionId,
+      page.olderCursor,
+      deleted,
+    );
     if (!older) break;
     page = older;
     inserted += older.inserted;
@@ -444,7 +462,8 @@ export async function loadOlderConversationMessages(
   sessionId: string,
   before: string,
 ): Promise<ConversationMessagePage | null> {
-  const page = await mergeMessagePage(repository, courseId, sessionId, before);
+  const deleted = await chatDeletionFilter(repository, courseId);
+  const page = await mergeMessagePage(repository, courseId, sessionId, before, deleted);
   return page ? { inserted: page.inserted, olderCursor: page.olderCursor } : null;
 }
 
@@ -454,7 +473,14 @@ export async function deleteRemoteConversation(
   conversation: LocalConversation,
 ): Promise<void> {
   if (!(await isPlatformCourse(repository, conversation.courseId))) return;
-  await queueSync(repository, 'chat-delete', conversation.courseId, conversation.id, conversation);
+  const entry = await queueSync(
+    repository,
+    'chat-delete',
+    conversation.courseId,
+    conversation.id,
+    conversation,
+  );
+  rememberChatDelete(repository, entry.key);
   // The durable deletion survives app restarts. Keep local deletion usable offline.
   void flushConversationOutbox(repository, conversation.courseId).catch((cause) =>
     console.warn('[chat-sync] deletion queued', cause),

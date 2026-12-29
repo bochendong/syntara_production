@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { prepareChatImage } from '../../data/chat-images';
 import { readPractice, readChatFile, type TemporaryFile } from '../../data/chat-temporary-files';
 import { loadWorkspaceFile, type WorkspaceRecord } from '../../data/workspace-files';
+import type { Citation } from '../../lib/chat-citation';
 import type { Preview } from '../CoursePreview';
 import type { Source } from '../WorkspaceFrame';
 import { problemStatement } from '../../ai/problem-focus';
@@ -14,22 +15,30 @@ import {
 import type { CourseFilesProps } from './types';
 import type { CourseDirectory } from './useCourseDirectory';
 
-export async function openSavedFile(preview: Preview, wordScope: string, item: WorkspaceRecord) {
+export async function openSavedFile(
+  preview: Preview,
+  wordScope: string,
+  item: WorkspaceRecord,
+  citation?: Citation,
+) {
   const existing = preview.tabs.find((tab) => tab.id === item.id);
-  if (existing) return preview.show(existing);
+  if (existing) return preview.show(existing, citation);
   const file = await loadWorkspaceFile(wordScope, item.id);
   if (item.kind === 'image') {
     const image = await prepareChatImage(file);
     preview.openAttachment({ ...image, id: item.id }, item.teacherHandout);
     return;
   }
-  preview.show({
-    kind: item.kind,
-    id: item.id,
-    name: item.name,
-    file,
-    teacherHandout: item.teacherHandout,
-  });
+  preview.show(
+    {
+      kind: item.kind,
+      id: item.id,
+      name: item.name,
+      file,
+      teacherHandout: item.teacherHandout,
+    },
+    citation,
+  );
 }
 
 export async function openTemporaryFile(

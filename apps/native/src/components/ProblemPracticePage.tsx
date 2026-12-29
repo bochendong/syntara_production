@@ -55,11 +55,13 @@ import {
 import type { PhotoAnswerImage } from '../data/local-problem-grading';
 import {
   lazy,
+  memo,
   Suspense,
   useCallback,
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -377,7 +379,41 @@ function useStackedPanes() {
     observer.observe(element);
     return () => observer.disconnect();
   }, [element]);
-  return [stacked, setElement] as const;
+  return [stacked, setElement, element] as const;
+}
+
+// Keep the previous, inert sheet in place during a short local read. A slow
+// read still gets the usual loading UI. Never mount two answer editors at once.
+const QuestionContent = memo(
+  function QuestionContent({ children }: { children: ReactNode; hold: boolean }) {
+    return <>{children}</>;
+  },
+  (_, next) => next.hold,
+);
+
+function useQuestionTurn(root: HTMLElement | null, index: number, loading: boolean) {
+  const lastIndex = useRef(index);
+  useLayoutEffect(() => {
+    const direction = Math.sign(index - lastIndex.current);
+    if (!loading) lastIndex.current = index;
+    if (!root || !direction || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
+    const sheet = root.querySelector('.bank-surface .wl-scroll, .native-problem-practice-panes');
+    if (!sheet?.animate) return;
+    // Let the old sheet move out while reading, without delaying a fast load.
+    const rest = { transform: 'translateX(0)', opacity: 1 };
+    const animation = loading
+      ? sheet.animate([rest, { transform: `translateX(${direction * -10}px)`, opacity: 0.45 }], {
+          duration: 115,
+          easing: 'ease-out',
+          fill: 'forwards',
+        })
+      : sheet.animate([{ transform: `translateX(${direction * 20}px)`, opacity: 0.35 }, rest], {
+          duration: 210,
+          easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)',
+        });
+    return () => animation.cancel();
+  }, [root, index, loading]);
 }
 
 function latestPartState(attempts: LocalProblemDocument['attempts']): {
@@ -532,10 +568,12 @@ export function ProblemPracticePage({
   const [currentId, selectId] = useState(
     orderedIds.includes(launch.initialProblemId) ? launch.initialProblemId : orderedIds[0],
   );
+  const [holdQuestion, setHoldQuestion] = useState(false);
   const showProblem = useCallback(
     (id: string) => {
       const problem = problemMap.get(id);
       if (!problem || currentId === id) return;
+      setHoldQuestion(true);
       setLoading(true);
       selectId(id);
       onProblemChange?.(problem);
@@ -576,6 +614,11 @@ export function ProblemPracticePage({
     return () => window.removeEventListener('pagehide', saveDraft);
   }, [saveDraft]);
   const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!loading || !holdQuestion) return;
+    const timer = window.setTimeout(() => setHoldQuestion(false), 250);
+    return () => window.clearTimeout(timer);
+  }, [loading, holdQuestion, currentId]);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [handwritingReset, setHandwritingReset] = useState(0);
   const [drawingId, setDrawingId] = useState<string>();
@@ -637,10 +680,33 @@ export function ProblemPracticePage({
   const [sheetOpen, setSheetOpen] = useState(false);
   const sheetId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
+  // BankReader remounts for each question. Keep the visible rows in place and
+  // reveal the new number without moving the paper, ribbon or keyboard focus.
+  const sheetScrollTop = useRef(0);
+  const bindInlineSheet = useCallback((grid: HTMLDivElement | null) => {
+    if (!grid) return;
+    const reveal = () => {
+      const cell = grid.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!cell || !grid.clientHeight) return;
+      const top = cell.offsetTop;
+      const bottom = top + cell.offsetHeight;
+      if (top < grid.scrollTop) grid.scrollTop = top;
+      else if (bottom > grid.scrollTop + grid.clientHeight)
+        grid.scrollTop = bottom - grid.clientHeight;
+    };
+    grid.scrollTop = sheetScrollTop.current;
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(grid);
+    return () => {
+      sheetScrollTop.current = grid.scrollTop;
+      observer.disconnect();
+    };
+  }, []);
   const sheetAnchorRef = useRef<HTMLDivElement>(null);
   const sheetTriggerRef = useRef<HTMLButtonElement>(null);
   const [submissionNotice, setSubmissionNotice] = useState<SubmissionFeedback | null>(null);
-  const [stackedPanes, practiceRef] = useStackedPanes();
+  const [stackedPanes, practiceRef, practiceRoot] = useStackedPanes();
   const [partDrafts, setPartDrafts] = useState<Record<string, LocalPartAnswer>>({});
   const restoredAnswer = useRef<LocalProblemAnswer | null>(null);
   const [stemCollapsed, setStemCollapsed] = useState(true);
@@ -675,6 +741,7 @@ export function ProblemPracticePage({
   );
 
   const currentIndex = Math.max(0, orderedIds.indexOf(currentId));
+  useQuestionTurn(practiceRoot, currentIndex, loading);
   const currentProblem = problemMap.get(currentId) || null;
   const [splitStudy, setSplitStudy] = useState(false);
   const paper = !splitStudy;
@@ -1357,6 +1424,7 @@ export function ProblemPracticePage({
         const originalAnswer = restoreAnswer(
           classroomProblemDocument(localDocument, launch.classSessionId),
         );
+        setHoldQuestion(false);
         setLoading(false);
         if (previewStore) return;
         try {
@@ -1387,6 +1455,7 @@ export function ProblemPracticePage({
         }
       } catch (cause) {
         if (!alive) return;
+        setHoldQuestion(false);
         setError(cause instanceof Error ? cause.message : String(cause));
         setDocument(null);
         restoreAnswer(null);
@@ -2539,17 +2608,17 @@ export function ProblemPracticePage({
   );
 
   const passed = orderedIds.filter((id) => statuses.get(id) === 'passed').length;
-  const renderSheet = (done: () => void) => (
+  const renderSheet = (done?: () => void) => (
     <div
-      className={embedded ? 'pr-sheet-grid' : 'pp-sheet-grid'}
-      ref={sheetRef}
+      className={wordView ? 'rr-bank-grid' : embedded ? 'pr-sheet-grid' : 'pp-sheet-grid'}
+      ref={wordView ? bindInlineSheet : sheetRef}
       role="list"
       aria-label="答题卡"
     >
       {orderedIds.map((id, index) => (
         <span key={id} role="listitem">
           <SheetCell
-            size="sm"
+            size={wordView ? 'inline' : 'sm'}
             disabled={snapshotBusy || submitting || photoBusy}
             number={launch.numbers?.[id] ?? index + 1}
             status={statuses.get(id)}
@@ -2566,7 +2635,7 @@ export function ProblemPracticePage({
             }
             onClick={() => {
               setCurrentId(id);
-              done();
+              done?.();
             }}
           />
         </span>
@@ -3634,18 +3703,7 @@ export function ProblemPracticePage({
     />
   );
   const practice = (
-    <section
-      ref={practiceRef}
-      className={cn('native-problem-practice', paper && 'is-ut-paper', embedded && 'pp-document')}
-      aria-label="本地做题器"
-      onKeyDownCapture={(event) => {
-        if (readingPaper && event.key === 'Escape') {
-          event.stopPropagation();
-          closeReview();
-        }
-      }}
-      inert={celebration !== null}
-    >
+    <>
       {submissionNotice ? (
         <NativeToast
           {...submissionNotice}
@@ -3784,6 +3842,7 @@ export function ProblemPracticePage({
         </div>
       ) : wordView ? null : (
         <PracticePanes
+          key={currentId}
           edition={paper ? sheetEdition : null}
           questionNumber={sheetNumber}
           language={language}
@@ -4397,9 +4456,25 @@ export function ProblemPracticePage({
           onConfirm={(remember) => void revealHiddenTests(hiddenConfirm, remember)}
         />
       ) : null}
-    </section>
+    </>
   );
   return (
-    <TemporaryInkContext.Provider value={temporaryInk}>{practice}</TemporaryInkContext.Provider>
+    <TemporaryInkContext.Provider value={temporaryInk}>
+      <section
+        ref={practiceRef}
+        className={cn('native-problem-practice', paper && 'is-ut-paper', embedded && 'pp-document')}
+        aria-label="本地做题器"
+        aria-busy={loading}
+        onKeyDownCapture={(event) => {
+          if (readingPaper && event.key === 'Escape') {
+            event.stopPropagation();
+            closeReview();
+          }
+        }}
+        inert={celebration !== null || holdQuestion}
+      >
+        <QuestionContent hold={holdQuestion}>{practice}</QuestionContent>
+      </section>
+    </TemporaryInkContext.Provider>
   );
 }

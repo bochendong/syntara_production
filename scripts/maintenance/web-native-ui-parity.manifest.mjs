@@ -6,6 +6,7 @@ const pendingReview = {
   ChatAurora: ['ChatAurora'],
   ChatDesk: ['ChatSplitButton', 'ChatDesk'],
   ChatFlight: ['ChatFlight'],
+  ChatSendButton: ['ChatSendButton'],
   ChatNewTab: ['ChatNewTab'],
   ChatVideo: ['ChatVideo'],
   ClassroomPage: ['ClassroomPage'],
@@ -216,7 +217,7 @@ export const nativeUiParityManifest = [
   {
     native: 'apps/native/src/components/LearningEmptyState.tsx',
     web: [],
-    components: ['LearningEmptyState'],
+    components: ['LearningEmptyState', 'EmptyBook'],
     parity: 'intentional-native',
     reason: 'Shared empty-list animation for notes and problems in the current App builds.',
   },
@@ -289,6 +290,7 @@ export const nativeUiParityManifest = [
     CourseWorkspace: ['CourseWorkspace'],
     PhoneChatDrawer: ['PhoneChatDrawer', 'LearningToolsCard'],
     ConversationList: ['SessionsPanel', 'ConversationListEnd'],
+    'course-workspace/ComposerQuotes': ['QuoteCard'],
     'course-workspace/CourseChatMessage': [
       'ChatMessageContent',
       'ProblemChatCardChip',
@@ -419,7 +421,7 @@ export const nativeUiParityManifest = [
   {
     native: 'apps/native/src/components/GlassMarbles.tsx',
     web: [],
-    components: ['MemoryGalaxyFlat', 'MarbleThinking'],
+    components: ['MemoryGalaxyFlat'],
     parity: 'native-only',
   },
   {

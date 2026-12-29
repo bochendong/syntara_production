@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import type { NativeTeachingEvidence } from '../../domain/teaching';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { marbleImages, memoryMarble } from '../../lib/learning-action-marbles';
+import { memoryMarble } from '../../lib/learning-action-marbles';
 import { renderProblemRichTextHtml } from '../problem-bank/problem-rich-text';
 import { ChatCodeBlock } from './ChatCodeBlock';
 import { ChatTrace } from './ChatTrace';
@@ -34,9 +34,10 @@ import './chat-rich.css';
 export interface ChatRichSource {
   title: string;
   notebookId?: string;
+  chunkId?: string;
 }
 
-/** 回答里 [^mn] 指向的学习记忆（第 n 颗珠子），胶囊按记忆类型上色。 */
+/** 回答里 [^mn] 指向第 n 条学习记忆。 */
 export interface ChatRichMemory {
   id: string;
   title: string;
@@ -124,20 +125,77 @@ function renderMarkdown(text: string, refs: RichRefs): string {
       if (kind === 'm') {
         const memory = refs.memories[number - 1];
         if (!memory) return literal;
-        const marble = memoryMarble(memory.kind);
-        const title = escapeAttr(`${marble.label} · ${memory.title}`);
-        return `<button type="button" class="chat-cite chat-cite-memory chat-cite-${marble.color}" data-memory="${number}" title="${title}"><img class="chat-cite-marble" src="${marbleImages[marble.color]}" alt="" /><span class="chat-cite-text">${escapeAttr(memory.title || marble.label)}</span></button>`;
+        const { label } = memoryMarble(memory.kind);
+        const title = escapeAttr(`${label} · ${memory.title}`);
+        return `<button type="button" class="chat-cite chat-cite-memory" data-memory="${number}" title="${title}"><span class="chat-cite-text">${escapeAttr(memory.title || label)}</span></button>`;
       }
       const source = refs.sources[number - 1];
       if (!source) return literal;
-      return `<button type="button" class="chat-cite" data-cite="${number}" title="${escapeAttr(source.title)}"><span class="chat-cite-dot"></span><span class="chat-cite-text">${escapeAttr(shortSourceTitle(source))}</span></button>`;
+      return `<button type="button" class="chat-cite" data-cite="${number}" title="${escapeAttr(source.title)}"><span class="chat-cite-text">${escapeAttr(shortSourceTitle(source))}</span></button>`;
     },
   );
 }
 
-function Markdown({ text, refs }: { text: string; refs: RichRefs }) {
+// Markdown replaces its inner HTML on every delta. Observe the stable outer
+// block so only newly laid-out lines fade in, without splitting the text.
+function revealStreamLines(block: HTMLDivElement | null) {
+  if (!block || !block.animate || typeof ResizeObserver === 'undefined') return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let previous: DOMRectReadOnly | undefined;
+  let fade: Animation | undefined;
+  const cancel = () => fade?.cancel();
+  const observer = new ResizeObserver(([entry]) => {
+    const before = previous;
+    previous = entry.contentRect;
+    const added = previous.height - (before?.height ?? 0);
+    cancel();
+    if (
+      reduced.matches ||
+      added <= 0 ||
+      (before && before.width !== previous.width) ||
+      block.closest('[inert]')
+    )
+      return;
+
+    // The upper half stays fully opaque. Move its edge down by the new height.
+    const mask = {
+      maskImage: 'linear-gradient(#000 50%, rgb(0 0 0 / 50%) calc(50% + 1em))',
+      maskSize: '100% 200%',
+    };
+    fade = block.animate(
+      [
+        { ...mask, maskPosition: `0 -${added}px` },
+        { ...mask, maskPosition: '0 0' },
+      ],
+      { duration: 200, easing: 'ease-out' },
+    );
+  });
+  observer.observe(block);
+  reduced.addEventListener('change', cancel);
+  return () => {
+    observer.disconnect();
+    reduced.removeEventListener('change', cancel);
+    cancel();
+  };
+}
+
+function Markdown({
+  text,
+  refs,
+  streaming,
+}: {
+  text: string;
+  refs: RichRefs;
+  streaming?: boolean;
+}) {
   const html = useMemo(() => renderMarkdown(text, refs), [text, refs]);
-  return html ? <div className="chat-rich-md" dangerouslySetInnerHTML={{ __html: html }} /> : null;
+  return html ? (
+    <div
+      ref={streaming ? revealStreamLines : undefined}
+      className="chat-rich-md"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  ) : null;
 }
 
 /** 每行：`图标 | 标题 | 说明`，图标可省（就用序号珠子）。 */
@@ -264,7 +322,12 @@ export const ChatRichText = memo(function ChatRichText({
       {segments.map((segment, index) => {
         const content =
           segment.kind === 'markdown' ? (
-            <Markdown key={index} text={segment.text} refs={refs} />
+            <Markdown
+              key={index}
+              text={segment.text}
+              refs={refs}
+              streaming={streaming && index === segments.length - 1}
+            />
           ) : segment.kind === 'activity' ? (
             <ChatActivity key={index} body={segment.body} streaming={streaming} />
           ) : segment.kind === 'quiz' ? (

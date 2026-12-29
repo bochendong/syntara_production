@@ -4,9 +4,9 @@ import {
   BookOpen,
   CalendarDays,
   ChevronDown,
-  ChevronRight,
   LockKeyhole,
   FileQuestion,
+  GripVertical,
   FolderUp,
   MessageCircle,
   Plus,
@@ -19,7 +19,6 @@ import {
   Trash2,
   Pin,
   PinOff,
-  Ellipsis,
   Store,
   UserRound,
   X,
@@ -28,6 +27,7 @@ import { bundledMarbleAvatar, nativeAccountAvatarUrl, resolveNativeCourseAvatar 
 import { ChatSidebarToggle, useChatWorkspaceShell } from './ChatWorkspaceShell';
 import { CourseToolsMenu, GlassMenu } from './CourseToolsMenu';
 import type { CourseLearningPage } from '../lib/native-launch';
+import { deleteChat, useChatDeleted } from '../lib/chat-deletion';
 import { useRecentChats } from '../lib/use-recent-chats';
 import type { RecentChat } from '../data/recent-chats';
 import {
@@ -48,7 +48,8 @@ import { marbleImages } from '../lib/learning-action-marbles';
 import { LearningToolIcon } from './LearningToolIcon';
 import { useListWindow } from './GlassLoadMore';
 import type { LocalConversation, LocalCourseSummary } from '../domain/models';
-import { readPinnedChatIds, writePinnedChatIds } from '../lib/phone-pinned-chats';
+import { drawerCourseOrder, orderDrawerItems, useDrawerPins } from '../lib/phone-pinned-chats';
+import { useDrawerReorder } from '../lib/use-drawer-reorder';
 import { PLATFORM_TUTORIAL_COURSE_ID } from '../lib/onboarding';
 import { useCompactLayout } from '../lib/use-phone-layout';
 import { useAppNavigation } from './app-navigation-context';
@@ -100,9 +101,76 @@ export function LearningToolsCard({ actions }: { actions: DrawerLearningAction[]
   );
 }
 
+const courseKey = (course: LocalCourseSummary) => 'course:' + course.id;
+const chatKey = (chat: RecentChat) => 'chat:' + chat.id;
+
+function DrawerGrip({ label }: { label: string }) {
+  return (
+    <button
+      type="button"
+      data-drawer-move="grip"
+      className="phone-drawer-grip"
+      aria-label={`调整顺序：${label}`}
+      aria-keyshortcuts="ArrowUp ArrowDown"
+      title="拖动排序，也可用上下方向键移动"
+      onTouchStart={(event) => event.stopPropagation()}
+      onTouchEnd={(event) => event.stopPropagation()}
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      <GripVertical size={14} strokeWidth={2} aria-hidden />
+    </button>
+  );
+}
+
+function DrawerPinButton({
+  label,
+  pinned,
+  onToggle,
+}: {
+  label: string;
+  pinned: boolean;
+  onToggle: () => void;
+}) {
+  const action = pinned ? '取消置顶' : '置顶';
+  return (
+    <button
+      type="button"
+      className="phone-drawer-pin"
+      title={action}
+      aria-label={`${action}${label}`}
+      aria-pressed={pinned}
+      onClick={onToggle}
+    >
+      <Pin size={16} strokeWidth={1.7} fill={pinned ? 'currentColor' : 'none'} aria-hidden />
+    </button>
+  );
+}
+
 /** Shared course navigation and recent conversations. */
 const DRAWER_COURSE_PEEK = 5;
 const DRAWER_CHAT_PEEK = 5;
+
+// The mobile drawer remounts between chats. Only user toggles should change the course list.
+function useDrawerDisclosure(key: string, initial: boolean) {
+  const [open, setOpen] = useState(() => {
+    try {
+      const stored = sessionStorage.getItem(key);
+      return stored === null ? initial : stored === 'true';
+    } catch {
+      return initial;
+    }
+  });
+  function update(next: boolean) {
+    if (next === open) return;
+    setOpen(next);
+    try {
+      sessionStorage.setItem(key, String(next));
+    } catch {
+      // The toggle still works while this drawer is mounted.
+    }
+  }
+  return [open, update] as const;
+}
 
 export function PhoneChatDrawer<
   T extends Pick<LocalConversation, 'id' | 'title' | 'createdAt' | 'updatedAt'>,
@@ -119,7 +187,8 @@ export function PhoneChatDrawer<
   pendingConversationId,
   onCreateCourse,
   onNewChat,
-  onDeleteConversation,
+  accountId,
+  busyChatIds,
   onCreateCourseChat,
   onOpenCourseTool,
   newChatDisabled = false,
@@ -141,7 +210,8 @@ export function PhoneChatDrawer<
   pendingConversationId?: string;
   onCreateCourse?: () => void;
   onNewChat: () => void;
-  onDeleteConversation: (conversation: T) => void;
+  accountId?: string | null;
+  busyChatIds?: ReadonlySet<string>;
   onCreateCourseChat: (courseId: string) => void;
   onOpenCourseTool: (courseId: string, page: CourseLearningPage) => void;
   newChatDisabled?: boolean;
@@ -177,7 +247,16 @@ export function PhoneChatDrawer<
   const accountAvatar = navigation?.avatarUrl || nativeAccountAvatarUrl(null, null);
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
-  const [coursesOpen, setCoursesOpen] = useState(true);
+  const [coursesOpen, setCoursesOpen] = useDrawerDisclosure('syntara.drawer-courses-open', true);
+  const [allCoursesShown, setAllCoursesShown] = useDrawerDisclosure(
+    'syntara.drawer-all-courses',
+    false,
+  );
+  const [pinsOpen, setPinsOpen] = useState(true);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { pinnedChatIds, pinnedCourseIds, toggleChatPin, toggleCoursePin, orders, saveOrder } =
+    useDrawerPins();
+  const reorder = useDrawerReorder(saveOrder);
   const [chatSelection, setChatSelection] = useState<{
     conversationId: string;
     inCourse: boolean;
@@ -233,22 +312,21 @@ export function PhoneChatDrawer<
       // Disclosure state remains available until this drawer unmounts.
     }
   }, [expandedCourses]);
-  // 课程很多时只露出前几门（当前课程总在里面），其余收进「还有 N 门」。
-  const [allCoursesShown, setAllCoursesShown] = useState(false);
   // 一门课聊天很多时，展开也只先露出几条，其余点「还有 N 个」再显示。
   const [allChatsCourseIds, setAllChatsCourseIds] = useState<string[]>([]);
-  const shownCourses = useMemo(() => {
-    if (allCoursesShown || courses.length <= DRAWER_COURSE_PEEK + 1) return courses;
-    const head = courses.slice(0, DRAWER_COURSE_PEEK);
-    const current = courses.find((course) => course.id === selectedCourseId);
-    return current && !head.includes(current)
-      ? [current, ...head.slice(0, DRAWER_COURSE_PEEK - 1)]
-      : head;
-  }, [allCoursesShown, courses, selectedCourseId]);
-  const hiddenCourses =
-    shownCourses.length < courses.length
-      ? courses.filter((course) => !shownCourses.includes(course))
-      : [];
+  const pinnedCourses = pinnedCourseIds
+    .map((id) => courses.find((course) => course.id === id))
+    .filter((course): course is LocalCourseSummary => Boolean(course));
+  const otherCourses = useMemo(() => {
+    const unpinned = courses.filter((course) => !pinnedCourseIds.includes(course.id));
+    unpinned.sort(drawerCourseOrder);
+    return orderDrawerItems(unpinned, orders.courses, courseKey);
+  }, [courses, pinnedCourseIds, orders.courses]);
+  const shownCourses =
+    allCoursesShown || otherCourses.length <= DRAWER_COURSE_PEEK + 1
+      ? otherCourses
+      : otherCourses.slice(0, DRAWER_COURSE_PEEK);
+  const hiddenCourses = otherCourses.slice(shownCourses.length);
   const keyword = query.trim().toLowerCase();
   const history = useRecentChats(
     courses.map((course) => course.id),
@@ -260,11 +338,16 @@ export function PhoneChatDrawer<
   const allConversations: RecentChat[] = onOpenRecentChat
     ? history.conversations
     : conversations.map((row) => ({ ...row, courseId: selectedCourseId || null }));
-  const visibleConversations = keyword
-    ? allConversations.filter((conversation) => conversation.title.toLowerCase().includes(keyword))
-    : allConversations;
-  // 置顶和删除：长按一条聊天（或点当前聊天右边的 ⋯）弹出菜单。置顶只记在本机。
-  const [pinnedIds, setPinnedIds] = useState(readPinnedChatIds);
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deletionError, setDeletionError] = useState<string | null>(null);
+  useChatDeleted(({ id }) => {
+    // A cached page or another mounted workspace may still supply the old summary.
+    setRemoved((ids) => new Set(ids).add(id));
+  });
+  const visibleConversations = allConversations.filter(
+    (chat) => !removed.has(chat.id) && (!keyword || chat.title.toLowerCase().includes(keyword)),
+  );
   // 菜单贴着被长按的那一行弹出（iOS 上下文菜单），而不是从屏幕底部升起。
   const [menu, setMenu] = useState<{
     conversation: RecentChat;
@@ -289,22 +372,59 @@ export function PhoneChatDrawer<
   const closeMenu = () => setMenu(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressFiredRef = useRef(false);
-  const pinnedConversations = pinnedIds
+  const pinnedConversations = pinnedChatIds
     .map((id) => visibleConversations.find((conversation) => conversation.id === id))
     .filter((conversation): conversation is RecentChat => Boolean(conversation));
-  const recentConversations = visibleConversations.filter(
-    (conversation) => !pinnedIds.includes(conversation.id),
+  const pinnedItems = orderDrawerItems(
+    [
+      ...pinnedConversations.map((chat) => ({ key: chatKey(chat), chat })),
+      ...(searching ? [] : pinnedCourses.map((course) => ({ key: courseKey(course), course }))),
+    ],
+    orders.pinned,
+    (item) => item.key,
   );
+  const unpinnedChats = visibleConversations.filter(
+    (conversation) => !pinnedChatIds.includes(conversation.id),
+  );
+  const recentConversations = orderDrawerItems(unpinnedChats, orders.recent, chatKey);
   const recentWindow = useListWindow(recentConversations.length, keyword);
   useRemoteConversationSearch(query, onOpenRecentChat ? history.search : onRemoteSearch);
 
-  const togglePinned = (conversation: RecentChat) => {
-    const next = pinnedIds.includes(conversation.id)
-      ? pinnedIds.filter((id) => id !== conversation.id)
-      : [conversation.id, ...pinnedIds];
-    setPinnedIds(next);
-    writePinnedChatIds(next);
+  const deletionBlocked = (chat: RecentChat) =>
+    !!deleting ||
+    chat.id === pendingConversationId ||
+    busyChatIds?.has(chat.id) ||
+    (newChatDisabled && chat.id === selectedConversationId) ||
+    (!chat.courseId && !generalChatClient);
+
+  const removeConversation = async (chat: RecentChat) => {
+    if (deletionBlocked(chat)) return;
     closeMenu();
+    longPressFiredRef.current = false;
+    setDeleting(chat.id);
+    setDeletionError(null);
+    try {
+      const warning = await deleteChat(chat, accountId, generalChatClient);
+      setDeletionError(warning);
+    } catch {
+      setDeletionError('删除聊天失败，请重试。');
+    } finally {
+      setDeleting(null);
+    }
+  };
+
+  const togglePinned = (kind: 'chat' | 'course', id: string) => {
+    const isChat = kind === 'chat';
+    const wasPinned = (isChat ? pinnedChatIds : pinnedCourseIds).includes(id);
+    longPressFiredRef.current = false;
+    closeMenu();
+    setCourseActions(null);
+    if (isChat) toggleChatPin(id);
+    else toggleCoursePin(id);
+    if (!wasPinned) {
+      setPinsOpen(true);
+      scrollRef.current?.scrollTo({ top: 0 });
+    }
   };
 
   const cancelLongPress = () => {
@@ -322,23 +442,28 @@ export function PhoneChatDrawer<
     }, 450);
   };
 
-  const shownChatsForCourse = (courseId: string) => {
-    const chats = allConversations.filter((conversation) => conversation.courseId === courseId);
-    return allChatsCourseIds.includes(courseId) || chats.length <= DRAWER_CHAT_PEEK + 1
-      ? chats
-      : chats.slice(0, DRAWER_CHAT_PEEK);
+  const chatsForCourse = (courseId: string) => {
+    const chats = unpinnedChats.filter((chat) => chat.courseId === courseId);
+    if (allChatsCourseIds.includes(courseId) || chats.length <= DRAWER_CHAT_PEEK + 1) {
+      return { shown: chats, remaining: 0 };
+    }
+    return { shown: chats.slice(0, DRAWER_CHAT_PEEK), remaining: chats.length - DRAWER_CHAT_PEEK };
   };
 
   const activeCourseChatVisible =
     !searching &&
-    coursesOpen &&
     expandedCourses.includes(selectedCourseId) &&
-    shownCourses.some((course) => course.id === selectedCourseId) &&
-    shownChatsForCourse(selectedCourseId).some(
+    (pinnedCourseIds.includes(selectedCourseId)
+      ? pinsOpen
+      : coursesOpen && shownCourses.some((course) => course.id === selectedCourseId)) &&
+    chatsForCourse(selectedCourseId).shown.some(
       (conversation) => conversation.id === selectedConversationId,
     );
 
   const renderRow = (conversation: RecentChat, inCourse: boolean) => {
+    const pinned = pinnedChatIds.includes(conversation.id);
+    const sortable =
+      !inCourse && !searching && (pinned ? pinnedItems : recentConversations).length > 1;
     const active = conversation.id === selectedConversationId;
     const preferCourse =
       activeCourseChatVisible &&
@@ -346,17 +471,20 @@ export function PhoneChatDrawer<
     const primary = active && inCourse === preferCourse;
     const pending =
       conversation.id === pendingConversationId &&
-      (chatSelection?.conversationId === conversation.id
+      (!pinned && chatSelection?.conversationId === conversation.id
         ? chatSelection.inCourse === inCourse
         : !inCourse);
     return (
       <div
-        key={conversation.id}
+        key={chatKey(conversation)}
+        data-drawer-sort={sortable ? (pinned ? 'pinned' : 'recent') : undefined}
+        data-drawer-key={sortable ? chatKey(conversation) : undefined}
         data-pending={pending || undefined}
         className={`phone-drawer-row${primary ? ' phone-drawer-row-active' : active ? ' phone-drawer-row-current' : ''}`}
       >
         <button
           type="button"
+          data-drawer-move={sortable ? 'title' : undefined}
           aria-current={primary ? 'page' : undefined}
           aria-busy={pending || undefined}
           onClick={() => {
@@ -392,18 +520,179 @@ export function PhoneChatDrawer<
             openMenuFor(conversation, event.currentTarget.closest('.phone-drawer-row'));
           }}
         >
+          {pinned ? (
+            <MessageCircle
+              className="phone-drawer-pin-kind"
+              size={16}
+              strokeWidth={1.7}
+              aria-hidden
+            />
+          ) : null}
           <span className="phone-drawer-row-title">{conversation.title}</span>
         </button>
+        {sortable ? <DrawerGrip label={conversation.title} /> : null}
+        <DrawerPinButton
+          label={`聊天：${conversation.title}`}
+          pinned={pinned}
+          onToggle={() => togglePinned('chat', conversation.id)}
+        />
         <button
           type="button"
           className="phone-drawer-delete"
-          onClick={(event) =>
-            openMenuFor(conversation, event.currentTarget.closest('.phone-drawer-row'))
-          }
-          aria-label={`更多操作：${conversation.title}`}
+          onClick={() => void removeConversation(conversation)}
+          aria-label={`删除聊天：${conversation.title}`}
+          title={deletionBlocked(conversation) ? '正在处理，请稍后删除' : '删除聊天'}
+          disabled={deletionBlocked(conversation)}
         >
-          <Ellipsis size={18} />
+          <Trash2 size={16} strokeWidth={1.7} aria-hidden />
         </button>
+      </div>
+    );
+  };
+
+  const renderCourse = (course: LocalCourseSummary) => {
+    const current = course.id === selectedCourseId;
+    const pinned = pinnedCourseIds.includes(course.id);
+    const sortable = (pinned ? pinnedItems : shownCourses).length > 1;
+    const visibility = courseMeta[course.id]?.visibility;
+    const visibilityLabel = visibility === 'private' ? '私有版' : '公有版';
+    const avatarUrl = current
+      ? selectedCourseAvatarUrl
+      : resolveNativeCourseAvatar(course.id, course.courseCode);
+    const avatarTheme = bundledMarbleAvatar(avatarUrl);
+    const hoverStyle = {
+      '--course-hover-art': `url(${JSON.stringify(avatarTheme?.sceneUrl ?? avatarUrl)})`,
+      '--course-hover-tint': `hsl(${avatarTheme?.hue ?? 220} 55% 94%)`,
+    } as CSSProperties;
+    const expanded = expandedCourses.includes(course.id);
+    const label = sidebarCourseLabel(course.courseCode || course.name);
+    const showOptions = (anchor: HTMLButtonElement, touch = false) => {
+      setCourseActions({ course, anchor, deleteOnly: !touch });
+    };
+    const chats = expanded ? chatsForCourse(course.id) : null;
+    return (
+      <div
+        className="phone-drawer-course-group"
+        key={courseKey(course)}
+        data-drawer-sort={sortable ? (pinned ? 'pinned' : 'courses') : undefined}
+        data-drawer-key={sortable ? courseKey(course) : undefined}
+      >
+        <div
+          className={`phone-drawer-course-heading${current ? ' is-current' : ''}`}
+          data-guide-course-id={course.id}
+          style={pinned ? undefined : hoverStyle}
+        >
+          <button
+            type="button"
+            className="phone-drawer-course"
+            data-drawer-move={sortable ? 'title' : undefined}
+            aria-label={`${course.courseCode || course.name}${visibility ? `，${visibilityLabel}` : ''}`}
+            title={`${course.name}${visibility ? ` · ${visibilityLabel}` : ''} · 点击${expanded ? '收起' : '展开'}聊天，右键或长按打开课程菜单`}
+            aria-expanded={expanded}
+            aria-controls={expanded ? 'course-chats-' + course.id : undefined}
+            aria-keyshortcuts="Shift+F10"
+            onClick={(event) => {
+              if (longPressFiredRef.current && event.detail !== 0) {
+                longPressFiredRef.current = false;
+                return;
+              }
+              setCourseActions(null);
+              setCourseMenu(null);
+              setExpandedCourses((ids) =>
+                ids.includes(course.id)
+                  ? ids.filter((id) => id !== course.id)
+                  : [...ids, course.id],
+              );
+            }}
+            onTouchStart={(event) => {
+              const anchor = event.currentTarget;
+              startLongPress(() => showOptions(anchor, true));
+            }}
+            onTouchMove={cancelLongPress}
+            onTouchEnd={cancelLongPress}
+            onTouchCancel={cancelLongPress}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              cancelLongPress();
+              showOptions(event.currentTarget, event.button !== 2 && longPressFiredRef.current);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+                event.preventDefault();
+                showOptions(event.currentTarget);
+              }
+            }}
+          >
+            <img src={avatarUrl} alt="" aria-hidden draggable={false} />
+            <span className="phone-drawer-course-label">{label}</span>
+            {courseMeta[course.id]?.hasUpdate ? (
+              <img
+                className="phone-drawer-course-update"
+                draggable={false}
+                src={marbleImages.amber}
+                alt="有更新"
+                title={courseMeta[course.id]?.updateSummary || '机构发布了新版'}
+              />
+            ) : null}
+          </button>
+          {sortable ? <DrawerGrip label={label} /> : null}
+          {visibility === 'private' ? (
+            <span className="phone-drawer-course-private" title="Private · 私有版" aria-hidden>
+              <LockKeyhole size={13} strokeWidth={1.8} />
+            </span>
+          ) : null}
+          <div className="phone-drawer-course-actions">
+            <DrawerPinButton
+              label={`课程：${label}`}
+              pinned={pinned}
+              onToggle={() => togglePinned('course', course.id)}
+            />
+            <button
+              type="button"
+              className="phone-drawer-course-new-chat"
+              data-onboarding={
+                course.id === PLATFORM_TUTORIAL_COURSE_ID ? 'tutorial-course' : undefined
+              }
+              aria-label={`新聊天：${label}`}
+              title="新聊天"
+              disabled={newChatDisabled}
+              onClick={() => {
+                setCourseActions(null);
+                setCourseMenu(null);
+                onCreateCourseChat(course.id);
+              }}
+            >
+              <SquarePen size={16} strokeWidth={1.7} aria-hidden />
+            </button>
+          </div>
+        </div>
+        {chats ? (
+          <div
+            className="phone-drawer-course-chats"
+            id={'course-chats-' + course.id}
+            role="group"
+            aria-label={`${course.courseCode || course.name}的聊天`}
+          >
+            {chats.shown.length ? (
+              chats.shown.map((conversation) => renderRow(conversation, true))
+            ) : (
+              <p className="phone-drawer-course-empty">
+                {pinnedConversations.some((chat) => chat.courseId === course.id)
+                  ? '聊天均已置顶'
+                  : '暂无聊天'}
+              </p>
+            )}
+            {chats.remaining ? (
+              <button
+                type="button"
+                className="phone-drawer-more-chats"
+                onClick={() => setAllChatsCourseIds((ids) => [...ids, course.id])}
+              >
+                还有 {chats.remaining} 个
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     );
   };
@@ -440,6 +729,7 @@ export function PhoneChatDrawer<
           onClick={() => {
             setSearching((current) => !current);
             setQuery('');
+            scrollRef.current?.scrollTo({ top: 0 });
           }}
           aria-label={searching ? '取消搜索' : '搜索聊天'}
         >
@@ -522,7 +812,32 @@ export function PhoneChatDrawer<
         />
       ) : null}
 
-      <div className="phone-drawer-scroll">
+      <span className="sr-only" role="status">
+        {reorder.announcement}
+      </span>
+      <div className="phone-drawer-scroll" ref={scrollRef} {...reorder.events}>
+        {pinnedItems.length ? (
+          <nav className="phone-drawer-nav phone-drawer-pins" aria-label="置顶">
+            <details
+              className="phone-drawer-group"
+              key={searching ? 'search' : 'pins'}
+              open={searching || pinsOpen}
+              onToggle={(event) => {
+                if (!searching) setPinsOpen(event.currentTarget.open);
+              }}
+            >
+              <summary className="phone-drawer-section-toggle">
+                <h3>置顶</h3>
+                <ChevronDown size={14} strokeWidth={1.8} aria-hidden />
+              </summary>
+              <div className="phone-drawer-group-items">
+                {pinnedItems.map((item) =>
+                  'chat' in item ? renderRow(item.chat, false) : renderCourse(item.course),
+                )}
+              </div>
+            </details>
+          </nav>
+        ) : null}
         {!searching ? (
           <>
             <nav className="phone-drawer-nav phone-drawer-courses" aria-label="全部课程">
@@ -536,153 +851,19 @@ export function PhoneChatDrawer<
                   <ChevronDown size={14} strokeWidth={1.8} aria-hidden="true" />
                 </summary>
                 <div className="phone-drawer-group-items">
-                  {!courses.length ? <p className="phone-drawer-empty">还没有课程</p> : null}
-                  {shownCourses.map((course) => {
-                    const current = course.id === selectedCourseId;
-                    const visibility = courseMeta[course.id]?.visibility;
-                    const visibilityLabel = visibility === 'private' ? '私有版' : '公有版';
-                    const avatarUrl = current
-                      ? selectedCourseAvatarUrl
-                      : resolveNativeCourseAvatar(course.id, course.courseCode);
-                    const avatarTheme = bundledMarbleAvatar(avatarUrl);
-                    const hoverStyle = {
-                      '--course-hover-art': `url(${JSON.stringify(avatarTheme?.sceneUrl ?? avatarUrl)})`,
-                      '--course-hover-tint': `hsl(${avatarTheme?.hue ?? 220} 55% 94%)`,
-                    } as CSSProperties;
-                    const expanded = expandedCourses.includes(course.id);
-                    const label = sidebarCourseLabel(course.courseCode || course.name);
-                    const showOptions = (anchor: HTMLButtonElement, touch = false) => {
-                      setCourseActions({ course, anchor, deleteOnly: !touch });
-                    };
-                    const chats = allConversations.filter((chat) => chat.courseId === course.id);
-                    return (
-                      <div className="phone-drawer-course-group" key={course.id}>
-                        <div
-                          className={`phone-drawer-course-heading${current ? ' is-current' : ''}`}
-                          data-guide-course-id={course.id}
-                          style={hoverStyle}
-                        >
-                          <button
-                            type="button"
-                            className="phone-drawer-course"
-                            data-onboarding={
-                              course.id === PLATFORM_TUTORIAL_COURSE_ID
-                                ? 'tutorial-course'
-                                : undefined
-                            }
-                            aria-label={`${course.courseCode || course.name}${visibility ? `，${visibilityLabel}` : ''}`}
-                            title={`${course.name}${visibility ? ` · ${visibilityLabel}` : ''} · 点击进入课程，右键或长按打开课程菜单`}
-                            disabled={newChatDisabled}
-                            aria-keyshortcuts="Shift+F10"
-                            onClick={(event) => {
-                              if (longPressFiredRef.current && event.detail !== 0) {
-                                longPressFiredRef.current = false;
-                                return;
-                              }
-                              setCourseActions(null);
-                              setCourseMenu(null);
-                              onCreateCourseChat(course.id);
-                            }}
-                            onTouchStart={(event) => {
-                              const anchor = event.currentTarget;
-                              startLongPress(() => showOptions(anchor, true));
-                            }}
-                            onTouchMove={cancelLongPress}
-                            onTouchEnd={cancelLongPress}
-                            onTouchCancel={cancelLongPress}
-                            onContextMenu={(event) => {
-                              event.preventDefault();
-                              cancelLongPress();
-                              showOptions(
-                                event.currentTarget,
-                                event.button !== 2 && longPressFiredRef.current,
-                              );
-                            }}
-                            onKeyDown={(event) => {
-                              if (
-                                event.key === 'ContextMenu' ||
-                                (event.shiftKey && event.key === 'F10')
-                              ) {
-                                event.preventDefault();
-                                showOptions(event.currentTarget);
-                              }
-                            }}
-                          >
-                            <img src={avatarUrl} alt="" aria-hidden />
-                            <span className="phone-drawer-course-label">{label}</span>
-                            {courseMeta[course.id]?.hasUpdate ? (
-                              <img
-                                className="phone-drawer-course-update"
-                                src={marbleImages.amber}
-                                alt="有更新"
-                                title={courseMeta[course.id]?.updateSummary || '机构发布了新版'}
-                              />
-                            ) : null}
-                          </button>
-                          {visibility === 'private' ? (
-                            <span
-                              className="phone-drawer-course-private"
-                              title="Private · 私有版"
-                              aria-hidden
-                            >
-                              <LockKeyhole size={13} strokeWidth={1.8} />
-                            </span>
-                          ) : null}
-                          <div className="phone-drawer-course-actions">
-                            <button
-                              type="button"
-                              aria-label={`${expanded ? '收起' : '展开'}${label}的聊天`}
-                              title={expanded ? '收起聊天' : '展开聊天'}
-                              aria-expanded={expanded}
-                              aria-controls={expanded ? 'course-chats-' + course.id : undefined}
-                              onClick={() =>
-                                setExpandedCourses((ids) =>
-                                  ids.includes(course.id)
-                                    ? ids.filter((id) => id !== course.id)
-                                    : [...ids, course.id],
-                                )
-                              }
-                            >
-                              <ChevronRight size={16} strokeWidth={1.8} aria-hidden />
-                            </button>
-                          </div>
-                        </div>
-                        {expanded ? (
-                          <div
-                            className="phone-drawer-course-chats"
-                            id={'course-chats-' + course.id}
-                            role="group"
-                            aria-label={`${course.courseCode || course.name}的聊天`}
-                          >
-                            {chats.length ? (
-                              shownChatsForCourse(course.id).map((conversation) =>
-                                renderRow(conversation, true),
-                              )
-                            ) : (
-                              <p className="phone-drawer-course-empty">暂无聊天</p>
-                            )}
-                            {chats.length > DRAWER_CHAT_PEEK + 1 &&
-                            !allChatsCourseIds.includes(course.id) ? (
-                              <button
-                                type="button"
-                                className="phone-drawer-more-chats"
-                                onClick={() => setAllChatsCourseIds((ids) => [...ids, course.id])}
-                              >
-                                还有 {chats.length - DRAWER_CHAT_PEEK} 个
-                              </button>
-                            ) : null}
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
+                  {!otherCourses.length ? (
+                    <p className="phone-drawer-empty">
+                      {courses.length ? '课程均已置顶' : '还没有课程'}
+                    </p>
+                  ) : null}
+                  {shownCourses.map(renderCourse)}
                   <PendingCourseApplications />
-                  {hiddenCourses.length || allCoursesShown ? (
+                  {otherCourses.length > DRAWER_COURSE_PEEK + 1 ? (
                     <button
                       type="button"
                       className="phone-drawer-more-courses"
                       aria-expanded={allCoursesShown}
-                      onClick={() => setAllCoursesShown((shown) => !shown)}
+                      onClick={() => setAllCoursesShown(!allCoursesShown)}
                     >
                       <span className="phone-drawer-more-marbles" aria-hidden>
                         {(allCoursesShown ? [] : hiddenCourses.slice(0, 3)).map((course) => (
@@ -717,13 +898,11 @@ export function PhoneChatDrawer<
             ) : null}
           </>
         ) : null}
-        {pinnedConversations.length ? (
-          <>
-            <p className="phone-drawer-section">置顶</p>
-            {pinnedConversations.map((conversation) => renderRow(conversation, false))}
-          </>
-        ) : null}
-        <details className="phone-drawer-group phone-drawer-recent" open>
+        <details
+          key={searching ? 'search' : 'recent'}
+          className="phone-drawer-group phone-drawer-recent"
+          open
+        >
           <summary className="phone-drawer-section-toggle">
             <h3>最近</h3>
             <ChevronDown size={14} strokeWidth={1.8} aria-hidden />
@@ -736,11 +915,11 @@ export function PhoneChatDrawer<
             </>
           ) : (
             <p className="phone-drawer-empty">
-              <img src={marbleImages.blue} alt="" aria-hidden />
-              {keyword
-                ? '没有找到相关聊天'
-                : pinnedConversations.length
-                  ? '没有其他聊天'
+              <MessageCircle size={14} aria-hidden />
+              {pinnedConversations.length
+                ? '没有其他聊天'
+                : keyword
+                  ? '没有找到相关聊天'
                   : '还没有聊天'}
             </p>
           )}
@@ -769,6 +948,11 @@ export function PhoneChatDrawer<
           <span>我的</span>
         </button>
       ) : null}
+      {deletionError ? (
+        <p className="phone-drawer-empty" role="alert">
+          {deletionError}
+        </p>
+      ) : null}
       {onOpenRecentChat && history.error ? (
         <p className="phone-drawer-empty" role="status">
           {history.error}
@@ -781,6 +965,16 @@ export function PhoneChatDrawer<
           label={courseActions.course.courseCode || courseActions.course.name}
           onClose={() => setCourseActions(null)}
           items={[
+            {
+              key: 'pin',
+              label: pinnedCourseIds.includes(courseActions.course.id) ? '取消置顶' : '置顶',
+              icon: pinnedCourseIds.includes(courseActions.course.id) ? (
+                <PinOff size={17} aria-hidden />
+              ) : (
+                <Pin size={17} aria-hidden />
+              ),
+              onSelect: () => togglePinned('course', courseActions.course.id),
+            },
             ...(courseActions.deleteOnly
               ? []
               : [
@@ -875,8 +1069,12 @@ export function PhoneChatDrawer<
                 : { top: menu.top + menu.height + 8 }
             }
           >
-            <button type="button" role="menuitem" onClick={() => togglePinned(menu.conversation)}>
-              {pinnedIds.includes(menu.conversation.id) ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => togglePinned('chat', menu.conversation.id)}
+            >
+              {pinnedChatIds.includes(menu.conversation.id) ? (
                 <>
                   <span>取消置顶</span>
                   <PinOff size={18} />
@@ -891,34 +1089,12 @@ export function PhoneChatDrawer<
             <button
               type="button"
               role="menuitem"
-              className={
-                menu.conversation.courseId === (selectedCourseId || null)
-                  ? 'phone-chat-actions-danger'
-                  : undefined
-              }
-              onClick={() => {
-                const conversation = menu.conversation;
-                closeMenu();
-                const original =
-                  conversation.courseId === (selectedCourseId || null)
-                    ? conversations.find((row) => row.id === conversation.id)
-                    : undefined;
-                if (original) onDeleteConversation(original);
-                else onOpenRecentChat?.(conversation.courseId, conversation.id);
-              }}
+              className="phone-chat-actions-danger"
+              disabled={deletionBlocked(menu.conversation)}
+              onClick={() => void removeConversation(menu.conversation)}
             >
-              {menu.conversation.courseId === (selectedCourseId || null) &&
-              conversations.some((row) => row.id === menu.conversation.id) ? (
-                <>
-                  <span>删除</span>
-                  <Trash2 size={18} />
-                </>
-              ) : (
-                <>
-                  <span>打开聊天</span>
-                  <MessageCircle size={18} />
-                </>
-              )}
+              <span>删除</span>
+              <Trash2 size={18} aria-hidden />
             </button>
           </div>
         </div>

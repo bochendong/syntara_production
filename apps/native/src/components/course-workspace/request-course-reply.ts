@@ -75,6 +75,7 @@ function visibleTab(tab: Source | undefined, available: LocalCourseWorkspace): S
 }
 
 export async function requestCourseReply({
+  signal,
   context: {
     workspace,
     wordScope,
@@ -104,6 +105,7 @@ export async function requestCourseReply({
   onText,
   setThinkingRecall,
 }: {
+  signal?: AbortSignal;
   context: CourseReplyContext;
   repository: LocalRepository;
   conversationId: string;
@@ -117,9 +119,10 @@ export async function requestCourseReply({
   requestFiles: PendingChatFile[];
   optimisticAssistantId: string;
   onText: (text: string, append?: boolean) => void;
-  setThinkingRecall: (recall: ThinkingRecall & { messageId: string }) => void;
+  setThinkingRecall: (recall: ThinkingRecall) => void;
 }) {
   const requireCurrentScope = () => {
+    signal?.throwIfAborted();
     if (activeScope.current !== wordScope) throw new Error('工作空间已切换，请重新提问。');
   };
   requireCurrentScope();
@@ -246,11 +249,12 @@ export async function requestCourseReply({
     : '';
   // Folder lookup and a carried problem can both await device storage.
   requireCurrentScope();
-  setThinkingRecall({
+  const recall = {
     messageId: optimisticAssistantId,
-    memoryKinds: context.memories.map((memory) => memory.kind),
-    noteCount: context.notes.length,
-  });
+    hasMemories: context.memories.length > 0,
+    hasHandouts: context.notes.length > 0,
+  };
+  setThinkingRecall(recall);
   const result = await streamNativeChat(
     {
       requestId: optimisticAssistantId,
@@ -301,6 +305,7 @@ export async function requestCourseReply({
           : context,
     },
     {
+      signal,
       responseStrength: courseStrength,
       model: aiModel,
       practiceSource:
@@ -313,7 +318,10 @@ export async function requestCourseReply({
             : activeNote
           : undefined,
 
-      onReading: () => onText('正在查阅工作空间…'),
+      onReading: () => {
+        onText('');
+        setThinkingRecall({ ...recall, readingWorkspace: true });
+      },
       readWorkspace: async (requests, budget) => {
         requireCurrentScope();
         const fresh = await repository.loadCourseWorkspace(workspace.course.id);
@@ -380,14 +388,14 @@ export async function requestCourseReply({
             });
         }
         requireCurrentScope();
-
-        onText('');
+        setThinkingRecall(recall);
         return matches;
       },
     },
 
     (delta) => onText(delta, true),
   );
+  signal?.throwIfAborted();
   if (result.metadata?.workspaceMoves || result.metadata?.workspaceChange) {
     const { workspaceMoves } = result.metadata;
     const { workspaceChange } = result.metadata;

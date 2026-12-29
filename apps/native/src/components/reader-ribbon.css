@@ -101,6 +101,10 @@
 .reader-ribbon .rr-palette:empty {
   display: none;
 }
+.reader-ribbon .bank-language .content-language-switch button {
+  font: var(--wr-caption);
+  padding-inline: clamp(3px, 1cqi, 8px);
+}
 .reader-ribbon .rr-number span {
   display: inline-flex;
   align-items: center;

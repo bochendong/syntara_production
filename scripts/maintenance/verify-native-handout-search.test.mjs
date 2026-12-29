@@ -838,6 +838,9 @@ function replyFixture({
   source,
   question = '你好',
   practice = false,
+  onText = () => {},
+  setThinkingRecall = () => {},
+  stream,
 } = {}) {
   const { ctx } = fixture(docs, { hidden });
   ctx.repository.listProblemProgress = async () => [];
@@ -861,8 +864,9 @@ function replyFixture({
     '../../ai/workspace-edit': {},
     '../../ai/chat': {
       detectChatSurface: () => 'desktop',
-      streamNativeChat: async (payload, options) => {
+      streamNativeChat: async (payload, options, onDelta) => {
         sent.push({ payload, practiceSource: options.practiceSource });
+        if (stream) await stream(options, onDelta);
         return { text: 'ok' };
       },
     },
@@ -902,11 +906,36 @@ function replyFixture({
       requestFiles: [],
       optimisticAssistantId: 'mock',
       turn: practice ? { practice: true } : undefined,
-      onText: () => {},
-      setThinkingRecall: () => {},
+      onText,
+      setThinkingRecall,
     });
   return { send, sent };
 }
+
+test('workspace reads restore the handout indicator without streaming status text into the answer', async () => {
+  const states = [];
+  const text = [];
+  const { send } = replyFixture({
+    docs: [composition],
+    question: '函数组合怎么理解？',
+    setThinkingRecall: (state) => states.push(state),
+    onText: (value) => {
+      if (value) text.push(value);
+    },
+    async stream({ onReading, readWorkspace }, onDelta) {
+      onReading();
+      await readWorkspace([{ folder: '讲义', query: '函数组合' }], {
+        imageSlots: 0,
+        resultSlots: 1,
+      });
+      onDelta('ok');
+    },
+  });
+  await send();
+  const recall = { messageId: 'mock', hasHandouts: true, hasMemories: false };
+  assert.deepEqual(states, [recall, { ...recall, readingWorkspace: true }, recall]);
+  assert.deepEqual(text, ['ok']);
+});
 
 test('course sends resolve the active notebook against the visible catalog, including practice', async () => {
   const source = { kind: 'note', id: 'course-doc', name: 'STALE_TAB_TITLE' };
