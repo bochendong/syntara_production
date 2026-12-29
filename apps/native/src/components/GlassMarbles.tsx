@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { marbleImages, type MarbleColor } from '../lib/learning-action-marbles';
+import { marbleImages } from '../lib/learning-action-marbles';
 import { marbleArtFor } from '../lib/marble-art';
 import {
   GALAXY_RADIUS,
@@ -10,13 +10,6 @@ import {
   type MemoryGalaxy,
 } from '../lib/memory-galaxy';
 import './glass-marbles.css';
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-  );
-}
 
 /** 设备不支持 3D 时的平面星图：同样的排布，玻璃丝是 SVG 线，珠子是图片。 */
 export function MemoryGalaxyFlat({
@@ -157,109 +150,4 @@ export function MarbleThinking() {
       <img src={marbleImages.pink} alt="" />
     </span>
   );
-}
-
-function pickTarget(): HTMLElement | null {
-  let best: HTMLElement | null = null;
-  let bestPriority = -Infinity;
-  document.querySelectorAll<HTMLElement>('[data-marble-target]').forEach((element) => {
-    const rect = element.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    if (rect.bottom < 0 || rect.top > window.innerHeight) return;
-    if (rect.right < 0 || rect.left > window.innerWidth) return;
-    const priority = Number(element.dataset.marbleTarget) || 0;
-    if (priority > bestPriority) {
-      best = element;
-      bestPriority = priority;
-    }
-  });
-  return best;
-}
-
-function plusOne(x: number, y: number) {
-  // 落点上方飘起一个小小的 +1。
-  const plus = document.createElement('span');
-  plus.className = 'marble-plus-one';
-  plus.textContent = '+1';
-  plus.style.left = `${x}px`;
-  plus.style.top = `${y}px`;
-  document.body.appendChild(plus);
-  window.setTimeout(() => plus.remove(), 900);
-}
-
-function land(target: HTMLElement) {
-  target.classList.remove('marble-landed');
-  void target.offsetWidth;
-  target.classList.add('marble-landed');
-  window.setTimeout(() => target.classList.remove('marble-landed'), 700);
-  const rect = target.getBoundingClientRect();
-  plusOne(rect.left + rect.width / 2, rect.top);
-}
-
-/**
- * 把一颗弹珠从 from 抛出去：给了 to 就飞到那个点（比如 3D 罐子的瓶口），
- * 否则飞进页面上标了 data-marble-target 的地方（学习记忆入口或课程头像），落地时目标轻轻一弹。
- */
-export function launchMarble(
-  from: Element | null,
-  color: MarbleColor,
-  options: { to?: { x: number; y: number }; onLand?: () => void } = {},
-) {
-  if (typeof document === 'undefined') return;
-  const target = options.to ? null : pickTarget();
-  const finishLanding = () => {
-    if (target) land(target);
-    else if (options.to) plusOne(options.to.x, options.to.y - 18);
-    options.onLand?.();
-  };
-  if (!target && !options.to) {
-    options.onLand?.();
-    return;
-  }
-  if (!from || prefersReducedMotion()) {
-    finishLanding();
-    return;
-  }
-  const start = from.getBoundingClientRect();
-  const end = target?.getBoundingClientRect();
-  const size = Math.max(24, Math.min(44, start.width || 34));
-  const sx = start.left + start.width / 2;
-  const sy = start.top + start.height / 2;
-  const ex = end ? end.left + end.width / 2 : (options.to?.x ?? sx);
-  const ey = end ? end.top + end.height / 2 : (options.to?.y ?? sy);
-  const cx = (sx + ex) / 2 + (ex > sx ? -40 : 40);
-  // 抛物线最高点别飞出屏幕。
-  const cy = Math.max(size, Math.min(sy, ey) - 120);
-
-  const marble = document.createElement('img');
-  marble.src = marbleImages[color];
-  marble.alt = '';
-  marble.className = 'marble-flight';
-  marble.style.width = `${size}px`;
-  marble.style.height = `${size}px`;
-  document.body.appendChild(marble);
-
-  const frames: Keyframe[] = [];
-  const steps = 16;
-  for (let step = 0; step <= steps; step += 1) {
-    const t = step / steps;
-    const x = (1 - t) ** 2 * sx + 2 * (1 - t) * t * cx + t ** 2 * ex;
-    const y = (1 - t) ** 2 * sy + 2 * (1 - t) * t * cy + t ** 2 * ey;
-    const scale = 1 + Math.sin(t * Math.PI) * 0.25 - t * 0.55;
-    frames.push({
-      offset: t,
-      transform: `translate(${x - size / 2}px, ${y - size / 2}px) scale(${scale}) rotate(${t * 420}deg)`,
-      opacity: t > 0.92 ? 0.4 : 1,
-    });
-  }
-  const animation = marble.animate(frames, {
-    duration: 760,
-    easing: 'cubic-bezier(0.45, 0, 0.55, 1)',
-    fill: 'forwards',
-  });
-  animation.onfinish = () => {
-    marble.remove();
-    finishLanding();
-  };
-  animation.oncancel = () => marble.remove();
 }

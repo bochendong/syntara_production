@@ -942,6 +942,7 @@ test('course replies respect hint, direct calculation and saved preference bound
   assert.doesNotMatch(build('举个例子', pref), /memory\.citation/);
   assert.match(build('只给我一个提示，别揭晓答案'), /起步动作/);
   assert.doesNotMatch(build('不要只给提示，要完整解答'), /起步动作/);
+  assert.match(build('给我一个提示，不要给出解法'), /影响目标的关键判断.*遍历输入/);
   assert.doesNotMatch(build('帮我写一个提示词'), /起步动作/);
   assert.match(build('直接算出 9 / 2'), /第二句用最短/);
   for (const request of [
@@ -1123,4 +1124,94 @@ test('a teaching example is independent unless the relevant original tests were 
   assert.match(directions, /逐项核对.{0,30}测试/);
   assert.match(directions, /预期.{0,20}实际/);
   assert.doesNotMatch(directions, /search start 6/);
+});
+
+test('teaching reminders follow the requested pace, subject and evidence', () => {
+  const explain = (problemText, subject = 'python') =>
+    explainMethodSection(subject, { problemText });
+  assert.equal(detectExplainSubject({ courseCode: 'CSC A67' }), 'math');
+  assert.match(explain('这个符号为什么成立？', 'math'), /定义和已知前提/);
+  assert.doesNotMatch(
+    explain('普通变量'),
+    /学生想分轮学|同一组运算数|计数时先|说明边界测试|讲列表扩展/,
+  );
+  for (const question of ['一次只讲一步', '这题一步一步来', 'one step at a time']) {
+    assert.match(explain(question), /分轮学/);
+    assert.doesNotMatch(explain(question), /\x60\x60\x60trace/);
+  }
+  for (const question of ['不要一步一步来', '一步一步来，给我所有步骤', '一步步列出完整解答']) {
+    assert.doesNotMatch(explain(question), /分轮学/);
+    assert.match(explain(question), /\x60\x60\x60trace/);
+  }
+  assert.match(explain('各部分分别是什么意思？'), /引用学生提供的那一行/);
+  assert.match(explain('a.count(2)'), /匹配次数和总长度/);
+  assert.match(explain('nums.extend([9])'), /extend 逐项加入和 append/);
+  assert.doesNotMatch(explain('Could you extend my deadline?'), /讲列表扩展/);
+  assert.match(explain('为何要测 50 这个边界'), /预期返回值和实际返回值/);
+  assert.match(explain('check-expect 怎么核对？', 'racket'), /预期返回值和实际返回值/);
+  assert.match(explain('为什么 place-image 没保留上一张？', 'racket'), /原画布尺寸.*放置坐标/);
+  assert.doesNotMatch(explain('place-image 是什么？'), /原画布尺寸/);
+  for (const question of ['** 是什么意思', '2**0.5 的作用', 'a ** b 和 a * b 有什么区别']) {
+    assert.match(explain(question), /小数指数/);
+  }
+  for (const question of ['**加粗** 是什么意思', 'def f(**kwargs) 的作用', 'a * b 的作用'])
+    assert.doesNotMatch(explain(question), /小数指数/);
+  assert.match(explain('最后一行换行，为什么有空行？'), /文件内容.*打印效果/);
+  assert.doesNotMatch(explain('文件第3行 name 有误'), /解释换行时/);
+  assert.match(explain('固定一个座位后有几种选法？', 'math'), /互斥且覆盖全部.*数量不等/);
+  for (const question of ['固定电话号码怎样更新', 'multiply 3 by 2', '数字相乘'])
+    assert.doesNotMatch(explain(question, 'math'), /计数时先/);
+  assert.match(explain('not (v >= 2)'), /核对等号/);
+});
+
+test('native follow-ups use only the last learner expression and an available continuation', () => {
+  const follow = (first, second, role = 'user') =>
+    prompt.buildNativeChatSystemPrompt(
+      fixture({
+        messages: [
+          { role, text: first },
+          { role: 'assistant', text: '我们看同一个例子' },
+          { role: 'user', text: second },
+        ],
+      }),
+    );
+  const question = '那什么时候输出整个结果？';
+  const followUp = follow('for c in special_file.read(): print(c)', question);
+  assert.match(followUp, /整个字符串.*按字符遍历.*按行遍历/);
+  assert.doesNotMatch(followUp, /special_file/);
+  assert.doesNotMatch(
+    follow('for c in file.read(): print(c)', question, 'assistant'),
+    /文件输出题/,
+  );
+  assert.doesNotMatch(follow('for c in file.read(): print(c)', '请讲一下数组'), /文件输出题/);
+  const build = (location, readsLeft = 1, folder = '讲义', unavailable = false) =>
+    prompt.buildNativeChatSystemPrompt(
+      fixture({
+        context: {
+          workspace: {
+            access: 'read',
+            readsLeft,
+            results: [
+              {
+                title: 'Lecture',
+                text: 'A fragment',
+                folder,
+                unavailable,
+                location: { path: 'A', id: 'f1', nextOffset: 4000, ...location },
+              },
+            ],
+          },
+        },
+      }),
+    );
+  assert.match(build({}), /续读同一处/);
+  for (const sample of [
+    build({ list: true }),
+    build({ overview: true }),
+    build({ nextOffset: undefined }),
+    build({}, 0),
+    build({}, 2, '笔记'),
+    build({}, 1, '讲义', true),
+  ])
+    assert.doesNotMatch(sample, /续读同一处/);
 });

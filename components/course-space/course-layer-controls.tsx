@@ -1,17 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, RotateCcw, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { toast } from '@/lib/notifications/client-toast';
 import { cn } from '@/lib/utils';
 import { backendJson } from '@/lib/utils/backend-api';
 
 /**
  * 加入的机构课程分两层：发布者的公有层、自己的私有层。
- * 网页题库 / 笔记用的小部件：「新」弹珠、「题目已更新」、已隐藏列表、有更新提示、发布新版本。
+ * 网页题库显示内容归属和更新提示。
  */
 
 export type CourseContentTarget = { targetType: 'notebook' | 'problem'; targetId: string };
@@ -77,11 +74,10 @@ export function useCourseLayers(courseId: string, enabled: boolean) {
 }
 
 /** 一颗小玻璃珠（网页没有弹珠图，用渐变画）。 */
-function GlassDot({ tone, className }: { tone: 'blue' | 'amber' | 'purple'; className?: string }) {
+function GlassDot({ tone, className }: { tone: 'blue' | 'amber'; className?: string }) {
   const tones = {
     blue: 'from-sky-200 via-sky-400 to-blue-600',
     amber: 'from-amber-100 via-amber-400 to-orange-600',
-    purple: 'from-violet-200 via-violet-400 to-purple-600',
   } as const;
   return (
     <span
@@ -125,73 +121,6 @@ export function LayerBadges({
         </span>
       ) : null}
     </span>
-  );
-}
-
-/** 「已隐藏 N」：自己删掉的公有内容，点开可以恢复。 */
-export function HiddenContentButton({
-  items,
-  onRestore,
-}: {
-  items: HiddenItem[];
-  onRestore: (item: HiddenItem) => Promise<void>;
-}) {
-  const [busyId, setBusyId] = useState<string | null>(null);
-  if (!items.length) return null;
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5 rounded-full">
-          <span className="flex -space-x-1">
-            {items.slice(0, 3).map((item) => (
-              <GlassDot key={item.targetId} tone="purple" className="opacity-60" />
-            ))}
-          </span>
-          已隐藏 {items.length}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 rounded-2xl p-2">
-        <ul className="grid max-h-80 gap-1 overflow-y-auto">
-          {items.map((item) => (
-            <li
-              key={`${item.targetType}:${item.targetId}`}
-              className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-white/5"
-            >
-              <GlassDot tone="purple" className="size-4 opacity-60" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-slate-900 dark:text-white">
-                  {item.title}
-                </span>
-                <span className="block text-[11px] text-slate-400">
-                  {item.targetType === 'notebook' ? '笔记' : '题目'}
-                </span>
-              </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 gap-1 rounded-full px-2.5 text-blue-700 dark:text-sky-300"
-                disabled={busyId !== null}
-                onClick={() => {
-                  setBusyId(item.targetId);
-                  void onRestore(item)
-                    .catch((error) =>
-                      toast.error(error instanceof Error ? error.message : '没能恢复'),
-                    )
-                    .finally(() => setBusyId(null));
-                }}
-              >
-                {busyId === item.targetId ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <RotateCcw className="size-3.5" />
-                )}
-                恢复
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </PopoverContent>
-    </Popover>
   );
 }
 

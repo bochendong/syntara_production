@@ -94,4 +94,6 @@ test('the storyboard requests physical coordinates rather than per-track fractio
   assert.equal(dot.properties.from, undefined);
   assert.equal(dot.additionalProperties, false);
   assert.match(sent.instructions, /实际起止横坐标/);
+  assert.match(sent.instructions, /单步变化和累计变化分开/);
+  assert.match(sent.instructions, /交点的坐标/);
 });

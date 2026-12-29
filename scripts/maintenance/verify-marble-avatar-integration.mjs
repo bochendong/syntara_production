@@ -41,7 +41,15 @@ assert.deepEqual(users.USER_AVATAR_PRESET_URLS, courses.COURSE_AVATAR_PRESET_URL
 assert.deepEqual(users.USER_AVATAR_PRESET_URLS, notebooks.NOTEBOOK_AGENT_AVATAR_PRESET_URLS);
 assert.deepEqual(users.USER_AVATAR_PRESET_URLS, agents.AGENT_DEFAULT_AVATARS);
 assert.equal(users.DEFAULT_USER_PRESET_AVATAR, catalog[0].url);
-assert.equal(nextConfig.rewrites, undefined);
+// The web App negotiates precompressed scripts. Avatar URLs still resolve directly.
+const rewrites = (await nextConfig.rewrites?.()) ?? [];
+const rules = Array.isArray(rewrites)
+  ? rewrites
+  : [...rewrites.beforeFiles, ...rewrites.afterFiles, ...rewrites.fallback];
+for (const rule of rules) {
+  assert.ok(rule.source.startsWith('/native-web/assets/'), rule.source);
+  assert.equal(rule.destination, rule.source + '.br');
+}
 await Promise.all(catalog.map((a) => access(new URL('../../public' + a.url, import.meta.url))));
 for (const value of [
   'data:image/png;base64,test',

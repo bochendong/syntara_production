@@ -6,6 +6,21 @@ const load = createJiti(import.meta.url, {
   alias: { '@': fileURLToPath(new URL('../../', import.meta.url)) },
 });
 
+const { compactHistory } = await load.import('../../apps/native/src/ai/chat-history.ts');
+const { skipsWorkspace } = await load.import('../../lib/chat/context-opt-out.ts');
+
+export function learnerConversation({ id, history = [], question, scope = 'course' }) {
+  const conversationId = 'thread-' + id;
+  const messages = [...history, { role: 'user', text: question }].map((m, i) => ({
+    ...m,
+    id: 'msg-' + i,
+    conversationId,
+  }));
+  const compact = compactHistory(messages.slice(0, -1), messages.at(-1));
+  if (scope !== 'course' || skipsWorkspace(question)) delete compact.earlier;
+  return { conversationId, messages, compact };
+}
+
 // The app and server share this in-memory fixture. No student accounts or writes.
 function fixtureWorkspace(
   { name, code, description = '', language = 'zh-CN', notes = [], memories = [] },
@@ -18,7 +33,7 @@ function fixtureWorkspace(
   const handoutTopics = new Map();
   const layers = { problems: {}, privateNotebookIds: [], hidden: [] };
   const notebooks = notes.map(
-    ({ name, markdown, hidden, personal, sharedContentVersion }, index) => {
+    ({ name, markdown, hidden, personal, sharedContentVersion, tags = [] }, index) => {
       const notebookId = 'doc-' + index;
       const notebook = {
         id: notebookId,
@@ -27,7 +42,7 @@ function fixtureWorkspace(
         kind: 'markdown',
         description: '',
         updatedAt: index + 1,
-        tags: [],
+        tags,
       };
       // Simulate metadata from an authorized shared import only when the
       // dataset supplies a content version. Old catalogues stay unindexed.
@@ -71,19 +86,33 @@ function fixtureWorkspace(
       ...m,
     })),
   };
-  const loads = [];
+  const loads = [],
+    localReads = [];
   const syncedNotebook = async (key) => {
     loads.push(key);
     return documents.get(key) ?? null;
   };
   const repository = {
     loadCourseWorkspace: async () => workspace,
-    loadNotebookDocument: async (key) => (cold ? null : (documents.get(key) ?? null)),
+    loadNotebookDocument: async (key) => {
+      if (cold || !documents.has(key)) return null;
+      localReads.push(key);
+      return documents.get(key);
+    },
     listProblemProgress: async () => [],
     loadProblemDocument: async () => null,
     listMessages: async () => [],
   };
-  return { course, layers, workspace, loads, syncedNotebook, repository, handoutTopics };
+  return {
+    course,
+    layers,
+    workspace,
+    loads,
+    localReads,
+    syncedNotebook,
+    repository,
+    handoutTopics,
+  };
 }
 
 export async function createReplay() {
@@ -91,8 +120,6 @@ export async function createReplay() {
     '../../apps/native/src/lib/notebook-translations.ts',
   );
   const { buildNativeChatContext } = await load.import('../../apps/native/src/ai/context.ts');
-  const { compactHistory } = await load.import('../../apps/native/src/ai/chat-history.ts');
-  const { skipsWorkspace } = await load.import('../../lib/chat/context-opt-out.ts');
   const { skipsMemory } = await load.import('../../apps/native/src/ai/memory-recall.ts');
   const { skipsHandouts } = await load.import('../../apps/native/src/ai/handout-search.ts');
   const { WorkspaceHandles } = await load.import('../../apps/native/src/ai/workspace-directory.ts');
@@ -107,28 +134,23 @@ export async function createReplay() {
     '../../features/native-ai/server/schema.ts',
   );
 
-  return async function replay(test, fixture, run) {
-    const {
-      id,
-      question,
-      surface = 'desktop',
-      history = [],
-      cold = false,
-      scope = 'course',
-    } = test;
+  return async function replay(test, fixture, run, { storage, asOf } = {}) {
+    const { id, question, surface = 'desktop', cold = false, scope = 'course' } = test;
     const courseId = 'audit-' + id;
     const topicTools = fixture.notes?.some((n) => n.sharedContentVersion)
       ? await load.import('../../lib/handout-topics.ts')
       : undefined;
-    const { course, layers, workspace, loads, syncedNotebook, repository, handoutTopics } =
-      fixtureWorkspace(fixture, courseId, cold, topicTools);
-    const conversationId = 'thread-' + id;
-    const messages = [...history, { role: 'user', text: question }].map((m, i) => ({
-      ...m,
-      id: 'msg-' + i,
-      conversationId,
-    }));
-    const compact = compactHistory(messages.slice(0, -1), messages.at(-1));
+    const {
+      course,
+      layers,
+      workspace,
+      loads,
+      localReads,
+      syncedNotebook,
+      repository,
+      handoutTopics,
+    } = fixtureWorkspace(fixture, courseId, cold, topicTools);
+    const { conversationId, messages, compact } = learnerConversation(test);
     const available = visibleWorkspace(workspace, layers);
     const visibleIds = new Set(available.notebooks.map((n) => n.id));
     const learningState =
@@ -154,6 +176,7 @@ export async function createReplay() {
             scheduleItems: [],
             history: messages,
           });
+    if (scope === 'course' && asOf !== undefined) context.today = asOf;
     if (scope === 'course')
       context.workspace = skipsWorkspace(question)
         ? { access: 'read', readsLeft: 0 }
@@ -177,7 +200,8 @@ export async function createReplay() {
       context,
     };
     const handles = new WorkspaceHandles();
-    const reads = [];
+    const reads = [],
+      files = [];
     async function read(requests, budget) {
       reads.push(requests);
       return readWorkspace(
@@ -195,8 +219,13 @@ export async function createReplay() {
           syncedNotebook,
           currentConversation: conversationId,
           storage: {
-            readDirectory: async () => ({ folders: [], documents: [] }),
-            loadWorkspaceFile: async () => null,
+            readDirectory: storage?.readDirectory ?? (async () => ({ folders: [], documents: [] })),
+            loadWorkspaceFile: async (...args) => {
+              files.push(args[1]);
+              if (!storage?.loadWorkspaceFile) throw Error('Not a fixture file.');
+              return storage.loadWorkspaceFile(...args);
+            },
+            listChatFiles: async () => [],
           },
           ...budget,
         },
@@ -210,6 +239,8 @@ export async function createReplay() {
       results: [],
       reads,
       loads,
+      localReads,
+      files,
       proposals: [],
     };
     let phase = 'prepare';

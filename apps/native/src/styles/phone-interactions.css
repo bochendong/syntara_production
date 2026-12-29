@@ -312,7 +312,6 @@
 }
 
 /* 手机聊天里的卡片：一行标题 + 一个胶囊按钮，iOS 玻璃质感。 */
-.mini-lecture-invite.is-compact,
 .native-learning-actions.is-compact article {
   display: flex;
   align-items: center;
@@ -331,11 +330,6 @@
   -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(1.8);
 }
 
-.mini-lecture-invite.is-compact {
-  margin-top: 12px;
-}
-
-.mini-lecture-invite.is-compact .mini-lecture-invite-icon,
 .native-learning-actions.is-compact .native-learning-action-icon {
   display: grid;
   flex: none;
@@ -347,14 +341,12 @@
   background: rgb(37 99 235 / 10%);
 }
 
-.mini-lecture-invite.is-compact .mini-lecture-invite-copy,
 .native-learning-actions.is-compact article > span:nth-child(2) {
   display: block;
   flex: 1;
   min-width: 0;
 }
 
-.mini-lecture-invite.is-compact .mini-lecture-invite-icon.has-learning-mark,
 .native-learning-actions.is-compact .native-learning-action-icon.has-learning-mark {
   background: transparent;
 }
@@ -366,7 +358,6 @@
   object-fit: contain;
 }
 
-.mini-lecture-invite.is-compact strong,
 .native-learning-actions.is-compact strong {
   display: block;
   overflow: hidden;
@@ -377,7 +368,6 @@
   white-space: nowrap;
 }
 
-.mini-lecture-invite.is-compact > button,
 .native-learning-actions.is-compact button {
   display: inline-flex;
   flex: none;
@@ -399,38 +389,15 @@
   font-weight: 600;
 }
 
-.mini-lecture-invite.is-compact > button:active,
 .native-learning-actions.is-compact button:active {
   transform: scale(0.96);
 }
 
-.mini-lecture-invite.is-compact > button:disabled,
 .native-learning-actions.is-compact button:disabled {
   opacity: 1;
   background: rgb(15 23 42 / 6%);
   box-shadow: none;
   color: #64748b;
-}
-
-.mini-lecture-invite.is-compact.is-failed .mini-lecture-invite-icon {
-  color: #ef3b33;
-  background: rgb(239 59 51 / 10%);
-}
-
-/* 生成中：卡片底部一条细进度。 */
-.mini-lecture-invite.is-compact.is-running::after {
-  position: absolute;
-  right: 18px;
-  bottom: 5px;
-  left: 18px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(
-    90deg,
-    #3b82f6 var(--lecture-progress, 8%),
-    rgb(15 23 42 / 8%) var(--lecture-progress, 8%)
-  );
-  content: '';
 }
 
 .native-learning-actions.is-compact {

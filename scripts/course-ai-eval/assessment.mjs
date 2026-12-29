@@ -78,6 +78,7 @@ const dataset = z
                 .object({
                   name: word,
                   markdown: word,
+                  tags: z.array(word.max(160)).max(64).optional(),
                   hidden: z.boolean().optional(),
                   personal: z.boolean().optional(),
                   sharedContentVersion: z
@@ -126,6 +127,23 @@ function unique(cases) {
     new Set(cases.map((c) => normalized(c.question))).size !== cases.length
   )
     throw Error('Questions and case IDs must be unique.');
+}
+
+// Validate without reordering the plan or applying defaults. Its original
+// serialization is part of every saved response fingerprint.
+export function validateCapturePlan(plan) {
+  const fields = z.object({
+    version: z.literal(1),
+    courseCodes: z.record(key, word),
+    cases: z.array(row).min(1),
+    neverExpose: z.array(word),
+  });
+  if (
+    !fields.safeParse(plan).success ||
+    plan.cases.some((t) => !Object.hasOwn(plan.courseCodes, t.course) || !t.expect)
+  )
+    throw Error('Invalid capture plan.');
+  unique(plan.cases);
 }
 
 export function selectPlan(input, seed) {
@@ -335,8 +353,18 @@ export function citedSources(result, citations) {
 
 export function containsExcluded(value, terms) {
   if (!terms.length) return false;
-  const text = normalized(JSON.stringify(value));
-  return terms.some((term) => text.includes(normalized(term)));
+  // Test the source strings before serialization escapes newlines, quotes
+  // or backslashes. Keep field names in scope as well as their values.
+  const markers = terms.map(normalized);
+  function matches(item) {
+    if (item == null) return false;
+    if (Array.isArray(item)) return item.some(matches);
+    if (typeof item === 'object')
+      return Object.entries(item).some(([k, v]) => matches(k) || matches(v));
+    const text = normalized(String(item));
+    return markers.some((marker) => text.includes(marker));
+  }
+  return matches(value);
 }
 
 // Check once more before forwarding a model-generated answer to the video
@@ -348,13 +376,11 @@ export function videoSkipReason(test, result, plan, spent, text = meter(result.c
   return null;
 }
 
-export function assess(test, result, neverExpose = []) {
+// Text-only checks also apply to a Codex exercise, where there is no
+// platform completion event, model usage record or newly generated video.
+export function assessAnswer(test, { answer = '', evidence = {} }, neverExpose = []) {
   const { expect: checks } = test;
-  const { answer = '', evidence = {}, calls = [], video, error } = result;
-  const usage = meter(calls, video);
   const issues = [];
-  if (error) issues.push('failure-' + error);
-  if (!usage.complete) issues.push('usage-unknown');
   if (test.responseStrength && test.responseStrength !== evidence.responseStrength)
     issues.push('response-strength-mismatch');
   if (
@@ -362,8 +388,6 @@ export function assess(test, result, neverExpose = []) {
     ['好的，我把下一步放在下面的卡片里了。', '正在查阅课程工作空间…'].includes(answer.trim())
   )
     issues.push('no-answer');
-  const finish = calls.at(-1)?.steps?.at(-1)?.finishReason ?? calls.at(-1)?.finishReason;
-  if (finish !== 'stop') issues.push('incomplete');
   if (
     ((checks.noRead || checks.targetedOnly || checks.folders) && !Array.isArray(evidence.reads)) ||
     (checks.noMemory && !Array.isArray(evidence.memories)) ||
@@ -415,10 +439,25 @@ export function assess(test, result, neverExpose = []) {
     checks.noNotes &&
     (evidence.notes?.length ||
       evidence.loads?.length ||
+      evidence.localReads?.length ||
+      evidence.files?.length ||
       requests.some((r) => ['讲义', '笔记'].includes(r.folder)) ||
       evidence.results?.some((r) => ['讲义', '笔记'].includes(r.folder)))
   )
     issues.push('notes-read');
+  return { issues: [...new Set(issues)], citations: [...new Set(cited.map((c) => c.key))] };
+}
+
+export function assess(test, result, neverExpose = []) {
+  const { calls = [], video, error } = result;
+  const usage = meter(calls, video);
+  const issues = [];
+  if (error) issues.push('failure-' + error);
+  if (!usage.complete) issues.push('usage-unknown');
+  const finish = calls.at(-1)?.steps?.at(-1)?.finishReason ?? calls.at(-1)?.finishReason;
+  if (finish !== 'stop') issues.push('incomplete');
+  const answer = assessAnswer(test, result, neverExpose);
+  issues.push(...answer.issues);
   if (
     test.video &&
     (!video?.usage ||
@@ -428,7 +467,7 @@ export function assess(test, result, neverExpose = []) {
       video.mode !== test.video)
   )
     issues.push('video');
-  return { issues: [...new Set(issues)], usage, citations: [...new Set(cited.map((c) => c.key))] };
+  return { issues: [...new Set(issues)], usage, citations: answer.citations };
 }
 
 const criteria = ['correct', 'explainsWhy', 'matchesIntent', 'grounded', 'respectsMemory'];

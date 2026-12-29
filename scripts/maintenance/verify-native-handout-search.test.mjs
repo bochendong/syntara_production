@@ -1170,6 +1170,76 @@ test('an exact function name takes priority over longer variants before the four
   }
 });
 
+test('a function heading wins over incidental calls in later examples of that lesson', async () => {
+  const lesson = book(
+    'drawing',
+    'Lecture 4 · World Program',
+    [
+      '## stamp-sprite\n\n(stamp-sprite icon canvas)\n' + 'A'.repeat(2450),
+      '**Example: movement**\n\n(define (draw x) (stamp-sprite x canvas))\n' + 'B'.repeat(2450),
+      '### Event handlers\n\n(check-expect (redraw y) (stamp-sprite y canvas))',
+    ].join('\n\n'),
+  );
+  for (const cold of [true, false]) {
+    const { ask } = fixture([lesson], { cold });
+    for (const name of ['stamp-sprite', '`stamp-sprite`']) {
+      const { notes } = await ask('第 4 讲的 ' + name + ' 如何使用 canvas？');
+      assert.equal(notes.length, 1);
+      assert.match(notes[0].content, /stamp-sprite icon/);
+    }
+    const comparison = await ask('第 4 讲的 stamp-sprite 和 redraw 有什么关系？');
+    assert.match(JSON.stringify(comparison.notes), /stamp-sprite icon/);
+    assert.match(JSON.stringify(comparison.notes), /redraw y/);
+    const movement = await ask('第 4 讲的 stamp-sprite 在 “movement” 示例中怎么用？');
+    assert.match(JSON.stringify(movement.notes), /Example: movement/);
+  }
+});
+
+test('a named procedure keeps its own steps and tests without other exercises on the same topic', async () => {
+  for (const signature of ['(define (weave xs) xs)', 'def weave(xs): return xs']) {
+    const lesson = book(
+      'loops',
+      'Lecture 5 · Accumulator',
+      [
+        '## Accumulator\n\n' + signature + '\n' + 'A'.repeat(2450),
+        'Try a different accumulator.\n(define (flatten ns) ns)\n' + 'B'.repeat(2450),
+        '## Accumulator exercises\n(define (weave-extra ns) ns)\n' + 'C'.repeat(2450),
+        '## Accumulator tests\n(check-expect (weave empty) empty)',
+      ].join('\n\n'),
+    );
+    for (const cold of [true, false]) {
+      const { ask } = fixture([lesson], { cold });
+      const { notes } = await ask('第 5 讲 weave 的 accumulator 有什么用？');
+      assert.equal(notes.length, 2);
+      assert.ok(notes.some((n) => n.content.includes(signature)));
+      assert.ok(notes.some((n) => n.content.includes('check-expect')));
+      const comparison = await ask('第 5 讲 weave 和 flatten 的 accumulator 有什么区别？');
+      assert.match(JSON.stringify(comparison.notes), /flatten ns/);
+      assert.ok(comparison.notes.some((n) => n.content.includes(signature)));
+    }
+  }
+});
+
+test('a focused example preserves separate declarations and tests outside its heading', async () => {
+  const lesson = book(
+    'maps',
+    'Lecture 9 · Accumulator',
+    [
+      '## Accumulator\n(define (flatten xs) xs)\n' + 'A'.repeat(2450),
+      '## Types\n(define-struct route (id name))\n(define (route-label r) (route-name r))\nAccumulator setup.\n' +
+        'B'.repeat(2450),
+      '## trace-route\n(trace-route r)\n' + 'C'.repeat(2450),
+      '## Tests\n(check-expect (trace-route r) empty)',
+    ].join('\n\n'),
+  );
+  const { ask } = fixture([lesson]);
+  const setup = await ask('第 9 讲 flatten 的 accumulator 怎么处理 Route？');
+  assert.match(setup.notes[0].content, /define \(flatten/);
+  assert.match(JSON.stringify(setup.notes), /define-struct route/);
+  const tests = await ask('第 9 讲 trace-route 的示例是什么？');
+  assert.match(JSON.stringify(tests.notes), /check-expect/);
+});
+
 test('a named type anchors a recipe question to its definition, skipping other guides and link lists', async () => {
   const { ask } = fixture([
     book('links', 'Module 3', 'HtDD Playlist\n\nHow to design data'),
@@ -1269,5 +1339,65 @@ test('code search keeps predicate punctuation literal and ignores bare syntax ex
   assert.deepEqual(
     plain.map((h) => h.target?.id),
     ['prefix'],
+  );
+});
+
+test('short ordinary requests avoid even a local scan without suppressing named lookups', async () => {
+  const docs = [
+    book('p', 'Module 3', '## .count\nOur definition of count.'),
+    book('h', 'Examples', '## 递归\n复习时先看递归的基本情形。'),
+  ];
+  for (const question of [
+    '.count 是啥意思？',
+    'What does .strip() mean?',
+    'list.extend 怎么用？',
+    '请一步一步讲解这道题',
+    '我还是没看懂啊',
+    '给我写一个简单的代码',
+    '这次先复习所有内容，保留练习题以后做。',
+    '这个题怎么回事不是 8 行吗？n 结尾',
+    'if not (x < 3 or y >= 5) 和 x >= 3 and y < 5 等价吗？',
+  ]) {
+    // No prior request may prime the local cache.
+    const { ask, local, remote } = fixture(docs);
+    assert.deepEqual((await ask(question)).notes, [], question);
+    assert.deepEqual([local, remote], [[], []], question);
+  }
+  const { ask, read } = fixture(docs);
+  assert.match((await ask('按讲义解释 .count')).notes[0]?.content, /count/);
+  assert.match((await ask('递归是什么？')).notes[0]?.content, /基本情形/);
+  assert.match((await ask('Module 3')).notes[0]?.content, /count/);
+  assert.match((await read({ query: 'count', related: [] }))[0].text, /definition/);
+});
+
+test('changing the local cache does not authorize a fresh lookup for a vague request or ordinary print syntax', async () => {
+  const docs = [
+    book('print', 'Lecture 9', '## 字符串\nprint() 如何显示引号，讲义中的示例。'),
+    book('rec', 'Recursion', '## Tail recursion\n尾递归中的累加器。'),
+  ];
+  for (const cold of [true, false]) {
+    for (const text of [
+      '请从头来讲讲这个问题',
+      '从零开始一步步讲解一下这道题',
+      '还是不懂这是什么意思啊',
+      '请问那是什么意思？',
+      'print() 为什么不显示引号？',
+      '为什么 print() 打印字符串时会换行？',
+      '遇到 17.isnumeric() 为什么报错？',
+    ]) {
+      const { ask, local, remote } = fixture(docs, { cold });
+      assert.deepEqual((await ask(text)).notes, [], text);
+      assert.deepEqual([local, remote], [[], []], text);
+    }
+  }
+  for (const question of ['按讲义解释 print() 如何显示引号', '第 9 讲的 print() 如何显示引号？']) {
+    const { ask } = fixture(docs);
+    assert.match((await ask(question)).notes[0]?.content, /引号/);
+  }
+  const { ask } = fixture(docs);
+  assert.match((await ask('从头来讲讲尾递归')).notes[0]?.content, /累加器/);
+  assert.match(
+    (await ask('用 print() 打印字符串怎么跟踪尾递归？')).notes.map((t) => t.content).join(''),
+    /累加器/,
   );
 });

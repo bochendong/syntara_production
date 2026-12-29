@@ -1,54 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
-  BookOpenCheck,
   ChevronLeft,
   ChevronRight,
   Eraser,
   ListOrdered,
   Pause,
   Play,
-  RefreshCw,
-  Sparkles,
   X,
 } from 'lucide-react';
 
 import type {
   MiniLectureRegion,
-  PersistedMiniLectureDeck,
   RuntimeMiniLectureDeck,
   RuntimeMiniLecturePage,
   RuntimeMiniLectureSpeechAction,
 } from '../domain/learning-experiences';
 import { classroomMarble } from '../lib/learning-action-marbles';
 import './course-pages.css';
-import { GlassSpinner } from './GlassLoadMore';
-
-export type MiniLectureGenerationState = {
-  status: 'idle' | 'queued' | 'running' | 'failed';
-  step?: string;
-  progress?: number;
-  error?: string;
-};
-
-const GENERATION_STEP_LABELS: Record<string, string> = {
-  planning: '正在规划 1–2 页课堂结构',
-  image_generation: 'Image2 正在绘制讲解图片',
-  marker_recovery: '正在恢复讲解区域与遮罩',
-  narration: '正在生成逐段课堂讲稿',
-  tts: 'OpenAI 正在生成课堂语音',
-  packaging: '正在保存到本机',
-};
-
-/** 手机上的进度只说一个短词。 */
-const COMPACT_STEP_LABELS: Record<string, string> = {
-  planning: '正在规划',
-  image_generation: '正在绘图',
-  marker_recovery: '正在标注',
-  narration: '正在写讲稿',
-  tts: '正在配音',
-  packaging: '正在保存',
-};
 
 const MINI_LECTURE_PLAYBACK_RATE_STORAGE_KEY = 'syntara.native.mini-lecture.playback-rate';
 const MINI_LECTURE_PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2] as const;
@@ -61,193 +30,6 @@ function readStoredPlaybackRate(): number {
   )
     ? stored
     : 1;
-}
-
-export function MiniLectureGenerateCard({
-  state,
-  disabled = false,
-  unavailableReason,
-  compact = false,
-  onGenerate,
-}: {
-  state: MiniLectureGenerationState;
-  disabled?: boolean;
-  unavailableReason?: string;
-  /** 手机：一行标题加一个按钮，不放说明文字。 */
-  compact?: boolean;
-  onGenerate: () => void;
-}) {
-  if (compact)
-    return <CompactGenerateCard state={state} disabled={disabled} onGenerate={onGenerate} />;
-  const running = state.status === 'queued' || state.status === 'running';
-  const unavailable = disabled && !running;
-  const label = unavailable
-    ? '登录后生成'
-    : state.status === 'failed'
-      ? '重新生成'
-      : running
-        ? '生成中…'
-        : '生成课堂讲解';
-  return (
-    <section
-      className={`mini-lecture-invite mini-lecture-generate ${state.status === 'failed' ? 'is-failed' : ''}`}
-      aria-label="生成课堂讲解"
-    >
-      <span className="mini-lecture-invite-icon">
-        {state.status === 'failed' ? (
-          <AlertCircle size={18} />
-        ) : (
-          <Sparkles size={18} strokeWidth={1.8} />
-        )}
-      </span>
-      <span className="mini-lecture-invite-copy">
-        <strong>
-          {running
-            ? (GENERATION_STEP_LABELS[state.step ?? ''] ?? '正在生成课堂讲解')
-            : unavailable
-              ? '课堂讲解等待平台授权'
-              : state.status === 'failed'
-                ? '课堂讲解生成失败'
-                : '把这段回答变成课堂讲解'}
-        </strong>
-        <small>
-          {state.error ??
-            (unavailable
-              ? unavailableReason || '完成 App 登录后即可生成'
-              : '用 GPT Image 2 生成图片，恢复遮罩区域，再配 OpenAI 课堂语音')}
-        </small>
-        {running && typeof state.progress === 'number' ? (
-          <span
-            className="mini-lecture-generation-progress"
-            style={
-              {
-                '--lecture-progress': `${Math.max(4, state.progress ?? 8)}%`,
-              } as React.CSSProperties
-            }
-          />
-        ) : null}
-      </span>
-      <span className="mini-lecture-page-count">
-        {running
-          ? typeof state.progress === 'number'
-            ? `${state.progress}%`
-            : '处理中'
-          : '1–2 页'}
-      </span>
-      <button type="button" onClick={onGenerate} disabled={running || unavailable}>
-        {running ? (
-          <GlassSpinner size={13} />
-        ) : state.status === 'failed' ? (
-          <RefreshCw size={13} />
-        ) : (
-          <Play size={13} fill="currentColor" />
-        )}
-        {label}
-      </button>
-    </section>
-  );
-}
-
-export function MiniLectureInviteCard({
-  deck,
-  busy = false,
-  compact = false,
-  onOpen,
-}: {
-  deck: PersistedMiniLectureDeck;
-  busy?: boolean;
-  compact?: boolean;
-  onOpen: () => void;
-}) {
-  if (compact) {
-    return (
-      <section className="mini-lecture-invite is-compact" aria-label="已生成的课堂讲解">
-        <span className="mini-lecture-invite-icon has-learning-mark">
-          <img src={classroomMarble} alt="" className="learning-confirmation-mark" />
-        </span>
-        <span className="mini-lecture-invite-copy">
-          <strong>{deck.title}</strong>
-        </span>
-        <button type="button" onClick={onOpen} disabled={busy} aria-label="播放课堂讲解">
-          {busy ? <GlassSpinner size={14} /> : <Play size={13} fill="currentColor" />}
-          播放
-        </button>
-      </section>
-    );
-  }
-  return (
-    <section className="mini-lecture-invite" aria-label="已生成的课堂讲解">
-      <span className="mini-lecture-invite-icon">
-        <BookOpenCheck size={18} strokeWidth={1.8} />
-      </span>
-      <span className="mini-lecture-invite-copy">
-        <strong>{deck.title}</strong>
-        <small>课堂讲解已生成 · GPT Image 2 图片、OpenAI 语音与动态聚焦</small>
-      </span>
-      <span className="mini-lecture-page-count">已就绪</span>
-      <button type="button" onClick={onOpen} disabled={busy}>
-        {busy ? <GlassSpinner size={13} /> : <Play size={13} fill="currentColor" />}
-        {busy ? '正在打开…' : '查看讲解'}
-      </button>
-    </section>
-  );
-}
-
-function CompactGenerateCard({
-  state,
-  disabled,
-  onGenerate,
-}: {
-  state: MiniLectureGenerationState;
-  disabled: boolean;
-  onGenerate: () => void;
-}) {
-  const running = state.status === 'queued' || state.status === 'running';
-  const failed = state.status === 'failed';
-  const unavailable = disabled && !running;
-  const title = running
-    ? (COMPACT_STEP_LABELS[state.step ?? ''] ?? '正在生成')
-    : failed
-      ? '课堂讲解生成失败'
-      : unavailable
-        ? '登录后可生成课堂讲解'
-        : '生成课堂讲解';
-  return (
-    <section
-      className={`mini-lecture-invite mini-lecture-generate is-compact${failed ? ' is-failed' : ''}${running ? ' is-running' : ''}`}
-      aria-label="生成课堂讲解"
-      style={
-        running
-          ? ({
-              '--lecture-progress': `${Math.max(4, state.progress ?? 8)}%`,
-            } as React.CSSProperties)
-          : undefined
-      }
-    >
-      <span className={`mini-lecture-invite-icon${failed ? '' : ' has-learning-mark'}`}>
-        {failed ? (
-          <AlertCircle size={17} />
-        ) : (
-          <img src={classroomMarble} alt="" className="learning-confirmation-mark" />
-        )}
-      </span>
-      <span className="mini-lecture-invite-copy">
-        <strong>{title}</strong>
-      </span>
-      <button type="button" onClick={onGenerate} disabled={running || unavailable}>
-        {running ? (
-          <>
-            <GlassSpinner size={14} />
-            {typeof state.progress === 'number' ? `${state.progress}%` : null}
-          </>
-        ) : failed ? (
-          '重试'
-        ) : (
-          '生成'
-        )}
-      </button>
-    </section>
-  );
 }
 
 function regionStyle(region: MiniLectureRegion, page: RuntimeMiniLecturePage) {

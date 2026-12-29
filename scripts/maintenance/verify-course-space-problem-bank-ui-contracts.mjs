@@ -25,8 +25,10 @@ const checks = [
       !header.includes("const showProblemBank = typeof problemCount === 'number'"),
   },
   {
-    name: 'teacher course header exposes student management',
-    pass: header.includes("label: '学生管理'"),
+    name: 'teacher course header links to member management',
+    pass:
+      header.includes("label: '成员管理'") &&
+      header.includes('/teacher/courses/${encodedCourseId}/students'),
   },
   {
     name: 'empty problem bank keeps a full workspace placeholder',
@@ -127,9 +129,12 @@ const checks = [
   {
     name: 'fill-blank problems have inline inputs, symbol entry, submission, and grading support',
     pass:
-      problemBank.includes('InlineFillBlankPrompt') &&
+      problemBank.includes('<InteractiveFillBlank') &&
+      problemBank.includes('onChangeBlank={updateSelectedFillBlankAnswer}') &&
       problemBank.includes('fill-blank-${selectedProblem.id}-${selectedActiveBlank.id}') &&
-      problemBank.includes('CommonMathSymbols') &&
+      problemBank.includes('<MathSymbolPanel') &&
+      problemBank.includes('onInsert={insertMathIntoAnswer}') &&
+      problemBank.includes('insertSymbolIntoActiveBlank(text)') &&
       problemBank.includes('setBlankAnswers') &&
       problemBankController.includes('blanks: selectedBlankAnswers') &&
       problemDraftForm.includes("currentType === 'fill_blank'") &&
