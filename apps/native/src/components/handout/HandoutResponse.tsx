@@ -1,3 +1,5 @@
+import { handoutGrid } from './handout-grid';
+import { readAnswerSize } from '../../../../../lib/word-answer-size';
 import { MemoryAnswer } from './MemoryAnswer';
 import { AnswerHeading, hasWordReference } from './AnswerHeading';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -33,10 +35,11 @@ import { ProblemChoices } from '../problem-bank/problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from '../problem-bank/problem-rich-text';
 import { editWordBlank, wordFieldsFor } from '../problem-bank/word-fields';
 import { wordSolutionContent, wordSolutionProblem } from '../problem-bank/word-solution-data';
-import { WordAnswerCode } from '../problem-bank/WordAnswerCode';
+import { CodeBlock } from '../../../../../lib/code';
 import { WordInlineBlanks } from '../problem-bank/WordInlineBlanks';
 import { questionImages, wordChoiceInstruction } from '../problem-bank/word-exam-prompt';
-import { AnswerReview, nextChoice, wordReviewPanels } from '../problem-bank/WordReviewPanels';
+import { nextChoice } from '../problem-bank/WordReviewPanels';
+import { ReviewViews } from './ReviewViews';
 import WrittenAnswer, { type WrittenHandle } from './WrittenAnswer';
 import './handout-response.css';
 
@@ -49,15 +52,18 @@ type Props = {
 };
 
 export function HandoutResponse({ problem: parent, part, handout, pageBreak, targetTools }: Props) {
-  const problem = useMemo(
+  const original = useMemo(
     () => (part ? wordSolutionProblem(parent, part) : parent),
     [parent, part],
   );
+  const grid = useMemo(() => (part ? undefined : handoutGrid(original)), [original, part]);
+  const problem = grid?.view ?? original;
   const { id, publicContent } = problem;
   const { store } = handout;
   function readAnswer() {
     const draft = store.readDraft(id);
-    return part ? handoutPartDraft(draft, part) : (draft ?? emptyAnswerForProblem(problem));
+    if (part) return handoutPartDraft(draft, part);
+    return draft && grid ? grid.display(draft) : (draft ?? emptyAnswerForProblem(problem));
   }
   // A graded choice can receive its answer key only after submission.
   function choiceKey(attempts: ReturnType<typeof store.attempts>) {
@@ -67,11 +73,21 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
     })?.result?.correctOptionIds;
     return Array.isArray(ids) ? ids : undefined;
   }
+  function submissions(items: ReturnType<typeof store.attempts>) {
+    const attempts = items.filter((a) => a.kind === 'submit');
+    return part
+      ? handoutPartRecords(attempts, part.label, multipartParts(parent)[0]?.label === part.label)
+      : grid
+        ? attempts.map(grid.replay)
+        : attempts;
+  }
   const [initial] = useState(() => {
     try {
+      const attempts = store.attempts(id);
       return {
+        records: submissions(attempts),
         answer: readAnswer(),
-        correctOptionIds: problem.type === 'choice' ? choiceKey(store.attempts(id)) : undefined,
+        correctOptionIds: problem.type === 'choice' ? choiceKey(attempts) : undefined,
         error: store.hasUnsavedDraft(id) ? '作答未保存，请检查本机存储空间。' : undefined,
       };
     } catch {
@@ -108,7 +124,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   useLayoutEffect(() => {
     if (resetting) dialog.current?.showModal();
   }, [resetting]);
-  const [records, setRecords] = useState<ReturnType<typeof store.attempts>>([]);
+  const [records, setRecords] = useState<ReturnType<typeof store.attempts>>(initial.records ?? []);
   const [version, setVersion] = useState(0);
   const [blank, setBlank] = useState<HTMLElement>();
   const [error, setError] = useState(initial.error);
@@ -117,7 +133,14 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   const [busy, setBusy] = useState(false);
   const fields = useMemo(() => wordFieldsFor(publicContent), [publicContent]);
   const memory = useMemo(() => readProblemMemoryDiagram(publicContent), [publicContent]);
-  const grading = correctOptionIds ? { ...problem.grading, correctOptionIds } : problem.grading;
+  const reviewProblem = useMemo(
+    () =>
+      correctOptionIds
+        ? { ...problem, grading: { ...problem.grading, correctOptionIds } }
+        : problem,
+    [problem, correctOptionIds],
+  );
+  const { grading } = reviewProblem;
   // Only offer review when the same renderers used below have a reference.
   // Empty grading metadata and an explanation alone are not an answer.
   const reference = useMemo(() => wordSolutionContent(problem, 'zh-CN'), [problem]);
@@ -125,34 +148,21 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
     () => hasWordReference(problem, fields, reference, correctOptionIds),
     [problem, fields, reference, correctOptionIds],
   );
-  const completion =
-    mode === 'solution' && answer.kind === 'code' ? reference.code || undefined : undefined;
   const replay = history ? (records.find((item) => item.id === selected) ?? records[0]) : undefined;
-  const review =
-    replay || (mode === 'solution' && !completion)
-      ? wordReviewPanels({
-          problem: { ...problem, grading },
-          fields: memory?.editable ? undefined : fields,
-          replay,
-          partLabel: replay?.answer.kind === 'parts' ? part?.label : undefined,
-          locale: 'zh-CN',
-          selectedIds: answer.kind === 'choice' ? answer.selectedOptionIds : undefined,
-        })
-      : undefined;
   const hint = wordChoiceInstruction(publicContent, 'zh-CN');
   const options = publicContent.options;
   const shortOptions =
     Array.isArray(options) &&
     options.length >= 6 &&
     options.every((option) => typeof option?.label === 'string' && option.label.length <= 12);
-  const instruction = !part && fields?.inline?.question;
+  const instruction = !part && (grid?.instruction ?? fields?.inline?.question);
   const aboveBox = !!(fields?.inline?.reasonOption || fields?.inline?.requireReason);
   function write(next: LocalProblemAnswer) {
     setFeedback('');
     setAnswer(next);
     try {
       if (part) writeHandoutPart(store, id, part.label, next);
-      else store.writeDraft(id, next);
+      else store.writeDraft(id, grid ? grid.store(next) : next);
       setError(undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : '作答未保存。');
@@ -162,16 +172,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
     if (busy || (written.current && !(await written.current.flush()))) return;
     if (view === 'history') {
       try {
-        const attempts = store.attempts(id).filter((a) => a.kind === 'submit');
-        setRecords(
-          part
-            ? handoutPartRecords(
-                attempts,
-                part.label,
-                multipartParts(parent)[0]?.label === part.label,
-              )
-            : attempts,
-        );
+        setRecords(submissions(store.attempts(id)));
         select(undefined);
       } catch {
         setError('无法读取作答记录。');
@@ -188,10 +189,15 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
     setError(undefined);
     try {
       const latest = written.current ? await written.current.flush() : answer;
-      if (!latest || (latest.kind === 'text' && !answerHasContent(latest))) return;
+      if (
+        !latest ||
+        ((latest.kind === 'text' || latest.kind === 'table') && !answerHasContent(latest))
+      )
+        return;
       const saved = part
         ? await submitHandoutParts(store, parent, { [part.label]: partValue(latest) })
-        : await submitHandout(handout, id, latest);
+        : await submitHandout(handout, id, grid ? grid.store(latest) : latest);
+      setRecords(submissions(saved.document.attempts));
       if (answer.kind === 'choice') setCorrectOptionIds(choiceKey(saved.document.attempts));
       setVerdict(saved.attempt.status);
       setFeedback(
@@ -242,7 +248,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   const blanks =
     targetTools?.tab === '填空' && answer.kind === 'blanks'
       ? Array.from(
-          response.current?.querySelectorAll<HTMLElement>('.hl-entry [data-blank-id]') ?? [],
+          response.current?.querySelectorAll<HTMLElement>('.hl-draft [data-blank-id]') ?? [],
         )
       : [];
   const current = blank ? blanks.indexOf(blank) : -1;
@@ -250,8 +256,25 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   const images = questionImages(publicContent)?.filter(
     (im) =>
       im.role === 'option' ||
-      (fields?.inline && !publicContent.handoutPrintedPrompt && im.role === 'question'),
+      ((fields?.inline || grid) && !publicContent.handoutPrintedPrompt && im.role === 'question'),
   );
+  const program = (previewCode?: string) =>
+    answer.kind === 'code' ? (
+      <HandoutProgram
+        tools={
+          !busy && !show && !previewCode && targetTools?.tab === '代码'
+            ? targetTools.host
+            : undefined
+        }
+        content={publicContent}
+        setup={typeof grading.pythonSetup === 'string' ? grading.pythonSetup : undefined}
+        template={template}
+        value={answer.code}
+        previewCode={previewCode}
+        covered={show && !previewCode}
+        write={(code) => write({ kind: 'code', code })}
+      />
+    ) : null;
   return (
     <section
       ref={response}
@@ -333,6 +356,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
         className="hl-unit"
         data-unit=""
         data-kind={answer.kind}
+        data-answer-size={readAnswerSize(publicContent.handoutAnswerSize)}
         data-memory={memory?.editable || undefined}
         data-review={show || undefined}
         data-empty={(!show && !canSubmit) || undefined}
@@ -359,7 +383,12 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
         )}
         {memory?.editable && typeof publicContent.starterCode === 'string' && (
           <div className="hl-instruction">
-            <WordAnswerCode code={publicContent.starterCode} language="python" />
+            <CodeBlock
+              className="word-answer-code"
+              lineNumbers
+              code={publicContent.starterCode}
+              language="python"
+            />
           </div>
         )}
         <div className="hl-box">
@@ -395,13 +424,15 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
                 ? undefined
                 : memory?.editable
                   ? '内存图'
-                  : answer.kind === 'code'
-                    ? '代码'
-                    : answer.kind === 'text'
-                      ? '简答'
-                      : answer.kind === 'blanks' && fields?.inline
-                        ? '填空'
-                        : undefined
+                  : answer.kind === 'table'
+                    ? '表格填空'
+                    : answer.kind === 'code'
+                      ? '代码'
+                      : answer.kind === 'text'
+                        ? '简答'
+                        : answer.kind === 'blanks' && fields?.inline
+                          ? '填空'
+                          : undefined
             }
             onFocusCapture={(event) => {
               if (answer.kind === 'blanks' && !memory)
@@ -410,70 +441,103 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
             data-short-options={shortOptions || undefined}
             inert={busy}
           >
-            {answer.kind === 'code' && !history && !review ? (
-              <HandoutProgram
-                tools={!busy && !show && targetTools?.tab === '代码' ? targetTools.host : undefined}
-                content={publicContent}
-                setup={typeof grading.pythonSetup === 'string' ? grading.pythonSetup : undefined}
-                template={template}
-                value={answer.code}
-                previewCode={completion}
-                write={(code) => write({ kind: 'code', code })}
-              />
-            ) : show ? (
-              <AnswerReview {...review} />
-            ) : answer.kind === 'choice' ? (
-              <div
-                className="word-response"
-                data-multiple={publicContent.selectionMode === 'multiple' || undefined}
-              >
-                <ProblemChoices
-                  word
-                  problem={problem}
-                  selectedIds={answer.selectedOptionIds}
-                  onSelect={(value) =>
+            <div className="hl-draft" inert={show}>
+              {answer.kind === 'code' ? (
+                program()
+              ) : answer.kind === 'choice' ? (
+                <div
+                  className="word-response"
+                  data-multiple={publicContent.selectionMode === 'multiple' || undefined}
+                >
+                  <ProblemChoices
+                    word
+                    problem={problem}
+                    selectedIds={answer.selectedOptionIds}
+                    onSelect={(value) =>
+                      write({
+                        kind: 'choice',
+                        selectedOptionIds:
+                          answer.selectedOptionIds.length === 1 &&
+                          answer.selectedOptionIds[0] === value
+                            ? []
+                            : nextChoice(problem, answer.selectedOptionIds, value),
+                      })
+                    }
+                  />
+                </div>
+              ) : memory?.editable && answer.kind === 'blanks' ? (
+                <MemoryAnswer
+                  key={version}
+                  diagram={memory.diagram}
+                  {...{ answer, busy, toggleDrawing, write }}
+                  targetTools={show ? undefined : targetTools}
+                  initialLayout={() => store.readMemoryLayout?.(id)}
+                  onLayout={(layout) => store.writeMemoryLayout?.(id, layout)}
+                />
+              ) : fields?.inline && answer.kind === 'blanks' ? (
+                <WordInlineBlanks
+                  multiline
+                  content={fields.inline}
+                  values={answer.blanks}
+                  locale="zh-CN"
+                  onChange={(key, value) =>
                     write({
-                      kind: 'choice',
-                      selectedOptionIds:
-                        answer.selectedOptionIds.length === 1 &&
-                        answer.selectedOptionIds[0] === value
-                          ? []
-                          : nextChoice(problem, answer.selectedOptionIds, value),
+                      kind: 'blanks',
+                      blanks: editWordBlank(fields.inline, answer.blanks, key, value),
                     })
                   }
                 />
-              </div>
-            ) : memory?.editable && answer.kind === 'blanks' ? (
-              <MemoryAnswer
-                key={version}
-                diagram={memory.diagram}
-                {...{ answer, targetTools, busy, toggleDrawing, write }}
-                initialLayout={() => store.readMemoryLayout?.(id)}
-                onLayout={(layout) => store.writeMemoryLayout?.(id, layout)}
-              />
-            ) : fields?.inline && answer.kind === 'blanks' ? (
-              <WordInlineBlanks
-                multiline
-                content={fields.inline}
-                values={answer.blanks}
-                locale="zh-CN"
-                onChange={(key, value) =>
-                  write({
-                    kind: 'blanks',
-                    blanks: editWordBlank(fields.inline, answer.blanks, key, value),
-                  })
-                }
-              />
-            ) : answer.kind === 'text' ? (
-              <WrittenAnswer
-                key={version}
-                answer={answer}
-                write={write}
-                ref={written}
-                tools={targetTools?.tab === '简答' ? targetTools : undefined}
-                onPending={setPendingWord}
-              />
-            ) : null}
+              ) : answer.kind === 'text' ||
+                (answer.kind === 'table' && fields?.kind === 'table') ? (
+                <WrittenAnswer
+                  key={version}
+                  answer={answer}
+                  grid={
+                    answer.kind === 'table' && fields
+                      ? { content: fields.table, cells: fields.toCells(answer.cells) }
+                      : undefined
+                  }
+                  write={write}
+                  ref={written}
+                  tools={
+                    !show && (targetTools?.tab === '简答' || targetTools?.tab === '表格填空')
+                      ? targetTools
+                      : undefined
+                  }
+                  onPending={setPendingWord}
+                />
+              ) : null}
+            </div>
+            <ReviewViews
+              options={{
+                problem: reviewProblem,
+                fields: memory?.editable ? undefined : fields,
+                locale: 'zh-CN',
+                partLabel: part?.label,
+                selectedIds: answer.kind === 'choice' ? answer.selectedOptionIds : undefined,
+              }}
+              reference={hasKey}
+              records={records}
+              mode={mode}
+              selected={replay?.id}
+              program={
+                reference.code ? (
+                  <>
+                    {program(reference.code)}
+                    {typeof grading.analysis === 'string' &&
+                      grading.analysis.trim() &&
+                      grading.analysis.trim() !== reference.code.trim() && (
+                        <div className="hl-review-detail">
+                          <div className="word-solution-explanation">
+                            <h4>解析</h4>
+                            <ProblemRichText content={grading.analysis} wordSolution />
+                          </div>
+                        </div>
+                      )}
+                  </>
+                ) : undefined
+              }
+            />
           </div>
         </div>
       </div>

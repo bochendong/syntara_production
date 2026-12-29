@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import type { LocalProblemAttempt } from '../../domain/models';
 import { marbleImages } from '../../lib/learning-action-marbles';
 import { STATUS_MARBLES } from './answer-sheet';
-import { highlightCode } from './code-answer-editor';
+import { CodeBlock, Console } from '../../../../../lib/code';
 import { ProblemRichText } from './problem-rich-text';
 import './attempt-history.css';
 
@@ -111,11 +111,7 @@ function imagesOf(answer: Rec) {
 }
 
 function CodeView({ code, language }: { code: string; language?: string }) {
-  return (
-    <pre className="ah-code">
-      <code>{highlightCode(code, language)}</code>
-    </pre>
-  );
+  return <CodeBlock className="ah-code" code={code} language={language} />;
 }
 
 function TestSummaries({ pub, secret }: { pub?: Summary; secret?: Summary }) {
@@ -146,9 +142,13 @@ function FailedCases({ cases }: { cases: CaseResult[] }) {
         {failed.map((item, index) => (
           <li key={`${item.id}-${index}`}>
             <code>{item.description || item.id}</code>
-            {item.actual ? <pre>实际：{item.actual}</pre> : null}
-            {item.error ? <pre className="ah-error">{item.error}</pre> : null}
-            {item.stdout ? <pre>{item.stdout}</pre> : null}
+            {item.actual ? <Console>实际：{item.actual}</Console> : null}
+            {item.error ? (
+              <Console error className="ah-error">
+                {item.error}
+              </Console>
+            ) : null}
+            {item.stdout ? <Console>{item.stdout}</Console> : null}
           </li>
         ))}
       </ul>

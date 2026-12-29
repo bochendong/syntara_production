@@ -1,3 +1,8 @@
+import {
+  CSC108_TEST_DESIGN_KEYS,
+  isCsc108TestDesign,
+  testDesignTitles,
+} from '../../../../../lib/problem-bank/csc108-test-design';
 import { MemoryCanvas } from '../MemoryCanvas';
 import { needsWidePaper } from '../memory-graph';
 import { combineSketch, drawingBase } from '../memory-sketch';
@@ -6,6 +11,7 @@ import { lazy, Suspense, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import { tableCellKey } from '../../../../../lib/problem-bank/table-problem';
+import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
 import {
   handwritingPages,
   INK_HEIGHT,
@@ -26,7 +32,7 @@ import type { WordAttemptData } from './word-attempt-data';
 import type { WordFields } from './word-fields';
 import { racketBooleanTable } from './word-racket-choices';
 import { wordSolutionGrid } from './word-solution-data';
-import { WordAnswerCode } from './WordAnswerCode';
+import { CodeBlock, Console, InlineCode } from '../../../../../lib/code';
 import { WordInlineBlanks } from './WordInlineBlanks';
 import {
   answerColumnOffset,
@@ -65,24 +71,84 @@ function fieldValue(value: string) {
   );
 }
 
+// Word repaints table fragments when the reader zooms or repaginates.
+// Decorate only graded cells, without replacing the saved runs or pictures.
+function RecordedGrid({ fields, data, locale }: Props & { fields: WordFields }) {
+  const table = fields.table;
+  const decorate = useCallback(
+    (root: HTMLDivElement | null) => {
+      if (!root) return;
+      const offset = answerColumnOffset(table);
+      const paint = () => {
+        for (const el of root.querySelectorAll<HTMLElement>('.ts-tchrome-cell[data-sd-cell-id]')) {
+          const match = /\.r(\d+)\.c(\d+)$/.exec(el.dataset.sdCellId ?? '');
+          if (!match) continue;
+          const i = Number(match[1]) - 1,
+            j = Number(match[2]) - offset;
+          if (!editableAnswerCell(table, i, j)) continue;
+          const correct = data.marks[tableCellKey(table.rows[i].id, table.columns[j].id)];
+          if (typeof correct === 'boolean') el.dataset.mark = String(correct);
+          else delete el.dataset.mark;
+        }
+      };
+      paint();
+      const observer = new MutationObserver(paint);
+      observer.observe(root, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-sd-cell-id'],
+      });
+      return () => observer.disconnect();
+    },
+    [data.marks, table],
+  );
+  const docx = data.answer.wordDocx;
+  return (
+    <div ref={decorate}>
+      <Suspense fallback={locale === 'zh-CN' ? '正在打开表格…' : 'Opening table…'}>
+        <WrittenPreview
+          key={docx}
+          answer={{ kind: 'table', cells: data.answer.cells ?? {}, wordDocx: docx }}
+          preview
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+function TableReplay({
+  content,
+  data,
+  locale,
+  values,
+}: Pick<Props, 'data' | 'locale'> & {
+  content: NotebookProblemPublicTable;
+  values: Record<string, string>;
+}) {
+  // The table iterates its declared rows and columns. Never print raw storage
+  // keys, substitute accepted answers, or expose cells from a different part.
+  return (
+    <NativeTableAnswer
+      content={content}
+      values={values}
+      results={Object.entries(data.marks).flatMap(([key, correct]) =>
+        correct === undefined ? [] : [{ key, correct }],
+      )}
+      disabled
+      reference
+      locale={locale}
+      onChange={() => {}}
+    />
+  );
+}
+
 function GridAttempt({ fields, data, locale }: Props & { fields: WordFields }) {
   const { cells, continued, inline } = useWordReviewGrid();
   const content = fields.table;
-  if (inline)
-    return (
-      <NativeTableAnswer
-        content={content}
-        values={fields.toCells(data.answer.cells)}
-        results={Object.entries(data.marks).flatMap(([key, correct]) =>
-          correct === undefined ? [] : [{ key, correct }],
-        )}
-        disabled
-        reference
-        locale={locale}
-        onChange={() => {}}
-      />
-    );
-  const grid = wordSolutionGrid({ content, cells: fields.toCells(data.answer.cells) });
+  const values = fields.toCells(data.answer.cells);
+  if (inline) return <TableReplay content={content} data={data} locale={locale} values={values} />;
+  const grid = wordSolutionGrid({ content, cells: values });
   const zh = locale === 'zh-CN';
   function markAt(key: string, row: number) {
     const column = Number(key.split('.c')[1]);
@@ -277,7 +343,7 @@ function WrittenAttempt({ problem, data, locale, matrix, paperAttemptId }: Props
           return (
             <div key={id}>
               <span>{cells.statement}</span>
-              <code>{answer.cells?.[key] || '—'}</code>
+              <InlineCode code={answer.cells?.[key] || '—'} language="racket" />
               {markIcon(marks[key], zh)}
             </div>
           );
@@ -287,6 +353,36 @@ function WrittenAttempt({ problem, data, locale, matrix, paperAttemptId }: Props
   }
   if (!answer.text && !code && !fields.length && !memory?.editable)
     return <p>{data.missing ? '—' : zh ? '没有保存作答内容。' : 'No saved answer.'}</p>;
+  if (answer.cells && isCsc108TestDesign(problem))
+    return (
+      <div>
+        {CSC108_TEST_DESIGN_KEYS.map((key, index) => (
+          <section key={key}>
+            <h4>
+              {testDesignTitles[locale][index]} {markIcon(marks[key], zh)}
+            </h4>
+            <CodeBlock className="word-answer-code" lineNumbers code={answer.cells?.[key] || '—'} />
+          </section>
+        ))}
+      </div>
+    );
+  // Tables with dedicated controls (choices, shell traces) have no Word
+  // grid. Their saved values still belong in the original cells.
+  if (
+    problem.type === 'table' &&
+    answer.cells &&
+    !racketAnswer &&
+    Array.isArray(problem.publicContent.columns) &&
+    Array.isArray(problem.publicContent.rows)
+  )
+    return (
+      <TableReplay
+        content={problem.publicContent as NotebookProblemPublicTable}
+        data={data}
+        locale={locale}
+        values={answer.cells}
+      />
+    );
   const grid = matrix ?? writtenGrid(problem.publicContent);
   if (grid && answer.text) {
     const { table } = grid;
@@ -330,7 +426,9 @@ function WrittenAttempt({ problem, data, locale, matrix, paperAttemptId }: Props
     <>
       {answer.text && !racketAnswer && <ProblemRichText content={answer.text} />}
       {code && (
-        <WordAnswerCode
+        <CodeBlock
+          className="word-answer-code"
+          lineNumbers
           code={code}
           language={racketAnswer ? 'racket' : typeof language === 'string' ? language : undefined}
         />
@@ -372,8 +470,11 @@ function WordAttempt(props: Props) {
       data-multiple={problem.publicContent.selectionMode === 'multiple' || undefined}
       aria-label={locale === 'zh-CN' ? '历史作答' : 'Submitted answer'}
     >
-      {problem.publicContent.handoutConverted &&
-      (data.answer.text || data.answer.handwriting || data.answer.images?.length) ? (
+      {fields?.kind === 'table' && data.answer.wordDocx ? (
+        <RecordedGrid {...props} fields={fields} />
+      ) : data.answer.wordDocx ||
+        (problem.publicContent.handoutConverted &&
+          (data.answer.text || data.answer.handwriting || data.answer.images?.length)) ? (
         <WrittenAttempt {...props} />
       ) : fields?.kind === 'table' ? (
         <GridAttempt {...props} fields={fields} />
@@ -477,13 +578,13 @@ function AttemptFeedback({ data, locale }: Props) {
               {text(test.description) ?? text(test.id) ?? (zh ? '测试 ' : 'Test ') + (i + 1)}
             </code>
             {text(test.actual) && (
-              <pre>
+              <Console>
                 {zh ? '实际输出：' : 'Output: '}
                 {text(test.actual)}
-              </pre>
+              </Console>
             )}
-            {text(test.stdout) && <pre>{text(test.stdout)}</pre>}
-            {text(test.error) && <pre>{text(test.error)}</pre>}
+            {text(test.stdout) && <Console>{text(test.stdout)}</Console>}
+            {text(test.error) && <Console error>{text(test.error)}</Console>}
           </div>
         </div>
       ))}
@@ -498,7 +599,7 @@ function AttemptFeedback({ data, locale }: Props) {
           {markIcon(check.passed as boolean, zh)}
           <div>
             <code>{[text(check.target), text(check.id)].filter(Boolean).join(' · ')}</code>
-            {text(check.detail) && <pre>{text(check.detail)}</pre>}
+            {text(check.detail) && <Console>{text(check.detail)}</Console>}
           </div>
         </div>
       ))}

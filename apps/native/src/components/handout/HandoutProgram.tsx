@@ -8,8 +8,8 @@ import {
 import { visibleCodeTests } from '../../../../../lib/problem-bank/visible-code-tests';
 import type { NotebookCodeFile } from '../../../../../lib/problem-bank/schema';
 import { runPythonDebug } from '../../data/python-debug-runner';
-import { CodeAnswerEditor } from '../problem-bank/code-answer-editor';
-import { NativeCodeSlots } from '../problem-bank/native-code-slots';
+import { CodeBlock } from '../../../../../lib/code';
+import { CodeSlots } from '../../../../../lib/code/slots';
 import { NativeCodePlayground } from '../problem-bank/native-code-playground';
 import { PythonRunOutput, type PythonDebugResult } from '../problem-bank/PythonRunOutput';
 import {
@@ -22,7 +22,7 @@ import '../course-pages/practice-workspace.css';
 // Give the controls and their content separate paper units. A test suite can
 // move onto the next sheet without moving or collapsing the code editor.
 // Retain custom test inputs when switching between the two tools.
-function useToolPanel(editor: RefObject<HTMLDivElement | null>, open: boolean) {
+function useToolPanel(editor: RefObject<HTMLDivElement | null>, open: boolean, covered = false) {
   const [mount] = useState(() => {
     const unit = document.createElement('div');
     unit.className = 'hl-unit hl-code-panel';
@@ -36,6 +36,11 @@ function useToolPanel(editor: RefObject<HTMLDivElement | null>, open: boolean) {
     response.append(mount);
     return () => mount.remove();
   }, [open, editor, mount]);
+  // Preserve the footprint of an already open test suite without exposing
+  // the draft's controls while the reference or a saved attempt is shown.
+  useLayoutEffect(() => {
+    mount.toggleAttribute('inert', covered);
+  }, [covered, mount]);
   return mount;
 }
 
@@ -92,6 +97,7 @@ export function HandoutProgram({
   value,
   write,
   previewCode,
+  covered,
   setup,
   template,
   content,
@@ -100,13 +106,14 @@ export function HandoutProgram({
   value: string;
   write: (code: string) => void;
   previewCode?: string;
+  covered?: boolean;
   setup?: string;
   template: CodeSlotTemplate | null;
   content: Record<string, unknown>;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [panel, setPanel] = useState<WordCodeActions['panel']>('code');
-  const panelHost = useToolPanel(box, panel !== 'code');
+  const panelHost = useToolPanel(box, !previewCode && panel !== 'code', covered);
   const [input, setInput] = useState('');
   const [runId, setRunId] = useState(0);
   const [ran, setRan] = useState('');
@@ -173,10 +180,10 @@ export function HandoutProgram({
   const editor = (
     <WordCodeAnswer
       {...actions}
-      panelHost={panelHost}
+      panelHost={previewCode ? undefined : panelHost}
       editor={
         slots ? (
-          <NativeCodeSlots
+          <CodeSlots
             template={slots}
             locale="zh-CN"
             value={value}
@@ -184,7 +191,7 @@ export function HandoutProgram({
             onChange={write}
           />
         ) : (
-          <CodeAnswerEditor
+          <CodeBlock
             plain
             indentGuides
             locale="zh-CN"

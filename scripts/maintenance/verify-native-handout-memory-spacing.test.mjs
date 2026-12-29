@@ -52,6 +52,13 @@ test('the reader keeps other questions, authored content and paragraphs past the
   for (const kind of ['true_false', 'fill']) {
     const other = { ...exercise, q: { ...exercise.q, kind } };
     assert.equal(authoredAnswerSpace(rows, [other]).size, 0);
+    // An explicitly sized live frame replaces its own blank boundary.
+    // Otherwise Auto would put that empty paragraph on an extra sheet.
+    for (const answerSize of ['small', 'medium', 'large', 'auto']) {
+      const sized = { ...other, q: { ...other.q, answerSize } };
+      assert.deepEqual([...authoredAnswerSpace(rows, [sized])], [1]);
+      assert.equal(authoredAnswerSpace([rows[0], { ...rows[1], text: '正文' }], [sized]).size, 0);
+    }
   }
   assert.equal(authoredAnswerSpace(rows, [exercise, { start: 1 }]).size, 0);
   assert.deepEqual([...authoredAnswerSpace([...rows, { id: 'next', text: '' }], exercises)], [1]);

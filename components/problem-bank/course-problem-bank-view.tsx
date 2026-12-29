@@ -67,7 +67,7 @@ import { ProblemChapterManagerDialog } from '@/components/problem-bank/problem-c
 import { MultipartCheckupDialog } from '@/components/problem-bank/multipart-checkup-dialog';
 import { ProblemForumPublishDialog } from '@/components/problem-bank/problem-forum-publish-dialog';
 import { RecentProblemSubmissionsDialog } from '@/components/problem-bank/recent-problem-submissions-dialog';
-import { CodeAnswerEditor, highlightPython } from '@/components/problem-bank/code-answer-editor';
+import { CodeBlock, Console } from '../../lib/code';
 import { CodeProblemStatement } from '@/components/problem-bank/code-problem-statement';
 import { MathSymbolPanel } from '@/components/problem-bank/math-symbol-panel';
 import {
@@ -688,44 +688,16 @@ function buildCodeTestFiles(
 }
 
 function CodeTestcasePanel({ file, locale }: { file?: CodeTestFile; locale: 'zh-CN' | 'en-US' }) {
-  const lineNumbers = file
-    ? Array.from({ length: Math.max(1, file.code.split('\n').length) }, (_, index) => index + 1)
-    : [];
-
   return (
     <div className="min-h-0 flex-1 overflow-hidden bg-white dark:bg-slate-950">
       {file ? (
-        <div className="flex h-full min-h-0 flex-col">
-          <div className="grid min-h-0 flex-1 grid-cols-[3.25rem_minmax(0,1fr)] overflow-auto bg-white font-mono text-[13px] leading-6 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-            <pre className="select-none border-r border-slate-200 bg-slate-50 px-3 py-4 text-right text-slate-400 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-500">
-              {lineNumbers.join('\n')}
-            </pre>
-            <pre className="min-w-max whitespace-pre px-4 py-4">
-              <code>{highlightPython(file.code)}</code>
-            </pre>
-          </div>
-        </div>
+        <CodeBlock code={file.code} lineNumbers className="h-full overflow-auto" />
       ) : (
         <div className="flex min-h-[220px] items-center justify-center px-4 text-center text-sm text-slate-400">
           {locale === 'zh-CN' ? '暂无测试用例。' : 'No test cases yet.'}
         </div>
       )}
     </div>
-  );
-}
-
-function SolutionCodeBlock({ code, language }: { code: string; language?: string }) {
-  const isPython = !language || language.toLowerCase() === 'python';
-
-  return (
-    <pre
-      className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-[13px] leading-6 text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-100"
-      style={{ tabSize: 4 }}
-    >
-      <code className="block min-w-max whitespace-pre">
-        {isPython ? highlightPython(code) : code}
-      </code>
-    </pre>
   );
 }
 
@@ -813,7 +785,7 @@ function SolutionChoiceOptions({
                     {parsedCode.language}
                   </span>
                 ) : null}
-                <SolutionCodeBlock code={parsedCode.code} language={parsedCode.language} />
+                <CodeBlock code={parsedCode.code} language={parsedCode.language} />
               </div>
             ) : (
               <ProblemRichText
@@ -860,7 +832,8 @@ function CodeAnswerWorkspace({
             className="h-full min-h-0 rounded-none border-0 shadow-none"
           />
         ) : (
-          <CodeAnswerEditor
+          <CodeBlock
+            autoPair
             value={value}
             onChange={onChange}
             disabled={disabled}
@@ -1007,9 +980,7 @@ function CodeRunOutputPanel({
                 <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                   {locale === 'zh-CN' ? '标准输出' : 'stdout'}
                 </p>
-                <pre className="overflow-auto rounded-md border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs leading-5 text-slate-800 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-100">
-                  {scriptStdout}
-                </pre>
+                <Console>{scriptStdout}</Console>
               </div>
             ) : null}
             {scriptError ? (
@@ -1017,9 +988,7 @@ function CodeRunOutputPanel({
                 <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-rose-400">
                   {locale === 'zh-CN' ? '错误' : 'error'}
                 </p>
-                <pre className="overflow-auto rounded-md border border-rose-100 bg-rose-50 px-3 py-2 font-mono text-xs leading-5 text-rose-800 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-100">
-                  {scriptError}
-                </pre>
+                <Console error>{scriptError}</Console>
               </div>
             ) : null}
           </div>
@@ -1058,9 +1027,7 @@ function CodeRunOutputPanel({
                           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                             {locale === 'zh-CN' ? '标准输出' : 'stdout'}
                           </p>
-                          <pre className="overflow-auto rounded-md border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs leading-5 text-slate-800 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-100">
-                            {testCase.stdout}
-                          </pre>
+                          <Console>{testCase.stdout}</Console>
                         </div>
                       ) : null}
                       {testCase.error ? (
@@ -1068,9 +1035,7 @@ function CodeRunOutputPanel({
                           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-rose-400">
                             {locale === 'zh-CN' ? '错误' : 'error'}
                           </p>
-                          <pre className="overflow-auto rounded-md border border-rose-100 bg-rose-50 px-3 py-2 font-mono text-xs leading-5 text-rose-800 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-100">
-                            {testCase.error}
-                          </pre>
+                          <Console error>{testCase.error}</Console>
                         </div>
                       ) : null}
                       {testCase.actual ? (
@@ -1078,9 +1043,7 @@ function CodeRunOutputPanel({
                           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                             {locale === 'zh-CN' ? '实际输出' : 'actual'}
                           </p>
-                          <pre className="overflow-auto rounded-md border border-slate-200 bg-white px-3 py-2 font-mono text-xs leading-5 text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100">
-                            {testCase.actual}
-                          </pre>
+                          <Console>{testCase.actual}</Console>
                         </div>
                       ) : null}
                     </div>
@@ -2805,11 +2768,15 @@ export function CourseProblemBankView({
                 locale={locale}
               />
             ) : selectedProblem.type === 'code' && selectedProblem.publicContent.type === 'code' ? (
-              <pre className="min-h-[180px] overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-4 text-xs leading-6 text-slate-50 dark:border-slate-700">
-                {codeAnswers[selectedProblem.id] ??
+              <CodeBlock
+                className="min-h-[180px]"
+                language={selectedProblem.publicContent.language}
+                code={
+                  codeAnswers[selectedProblem.id] ??
                   (defaultCodeAnswerFor(selectedProblem.publicContent) || undefined) ??
-                  (locale === 'zh-CN' ? '还没有代码。' : 'No code yet.')}
-              </pre>
+                  (locale === 'zh-CN' ? '还没有代码。' : 'No code yet.')
+                }
+              />
             ) : supportsPhotoAnswer(selectedProblem) && selectedAnswerMode === 'photo' ? (
               (photoAnswers[selectedProblem.id] ?? []).length > 0 ? (
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -2870,7 +2837,7 @@ export function CourseProblemBankView({
                 {section.contentKind === 'choice-options' && section.options?.length ? (
                   <SolutionChoiceOptions options={section.options} locale={locale} />
                 ) : section.contentKind === 'code' ? (
-                  <SolutionCodeBlock code={section.content} language={section.language} />
+                  <CodeBlock code={section.content} language={section.language} />
                 ) : (
                   <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-sm leading-6 text-slate-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200">
                     <ProblemRichText content={section.content} />
@@ -3764,9 +3731,11 @@ export function CourseProblemBankView({
                       showPoints={false}
                     />
                   ) : (
-                    <pre className="whitespace-pre-wrap break-words text-xs">
-                      {JSON.stringify(selectedProblem.publicContent, null, 2)}
-                    </pre>
+                    <CodeBlock
+                      code={JSON.stringify(selectedProblem.publicContent, null, 2)}
+                      language="json"
+                      wrap
+                    />
                   )}
                 </div>
                 <div className="min-h-0 space-y-5 overflow-y-auto p-5">
@@ -3781,9 +3750,7 @@ export function CourseProblemBankView({
                           {section.title}
                         </h4>
                         {section.contentKind === 'code' ? (
-                          <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-slate-950 p-3 text-xs text-white">
-                            {section.content}
-                          </pre>
+                          <CodeBlock code={section.content} language={section.language} />
                         ) : (
                           <ProblemRichText content={section.content} className="text-sm" />
                         )}
@@ -3797,9 +3764,11 @@ export function CourseProblemBankView({
                       <summary className="cursor-pointer text-sm font-semibold">
                         隐藏测试配置
                       </summary>
-                      <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words text-xs">
-                        {JSON.stringify(selectedProblem.secretJudge, null, 2)}
-                      </pre>
+                      <CodeBlock
+                        code={JSON.stringify(selectedProblem.secretJudge, null, 2)}
+                        language="json"
+                        wrap
+                      />
                     </details>
                   ) : null}
                 </div>

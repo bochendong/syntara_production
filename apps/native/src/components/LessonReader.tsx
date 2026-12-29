@@ -139,7 +139,12 @@ async function renderPaper(lesson: Lesson, course = '') {
   const codes = new Set(cellsById.keys());
   const ranges = choiceRanges(
     nodes,
-    [...(lesson.book.choices ?? []), ...(lesson.book.fills ?? [])],
+    // Older Word questions have no preset. Their live Auto frame also
+    // replaces the empty paragraph originally used as an end marker.
+    [...(lesson.book.choices ?? []), ...(lesson.book.fills ?? [])].map((q) => ({
+      ...q,
+      answerSize: q.answerSize ?? 'auto',
+    })),
     false,
     codes,
   );
@@ -155,8 +160,9 @@ async function renderPaper(lesson: Lesson, course = '') {
     const p = nodes[i],
       pr = child(p, 'pPr');
     const style = child(pr, 'pStyle')?.getAttributeNS(w, 'val') ?? '';
+    const pageBreak = child(pr, 'pageBreakBefore');
     const page =
-      !!child(pr, 'pageBreakBefore') ||
+      (!!pageBreak && !['0', 'false', 'off'].includes(pageBreak.getAttributeNS(w, 'val') ?? '')) ||
       (!!nodes[i - 1] &&
         Array.from(nodes[i - 1].getElementsByTagNameNS(w, 'br')).some(
           (el) => el.getAttributeNS(w, 'type') === 'page',
@@ -366,6 +372,7 @@ async function renderPaper(lesson: Lesson, course = '') {
     runnable,
     blocks,
     source,
+    exerciseCourse: map?.course ?? course,
     exercises,
     forRow,
     layout,
@@ -439,6 +446,7 @@ function Pages({
                 targetTools={targetTools?.index === number ? targetTools : undefined}
                 handout={practice}
                 printed={printed}
+                blocks={p.blocks}
                 row={index}
                 image={row.querySelector('img') ?? undefined}
                 first={first}
@@ -624,14 +632,18 @@ export default function LessonReader({
   const scope = controls.answers?.storage;
   const session = useMemo(() => {
     if (!paper?.exercises.length || !scope) return;
-    const { problems, questions } = handoutProblems(paper.source, paper.exercises, controls.course);
+    const { problems, questions } = handoutProblems(
+      paper.source,
+      paper.exercises,
+      paper.exerciseCourse,
+    );
     for (const problem of problems) problem.updatedAt = lesson.file.lastModified;
     return {
       problems,
       questions,
       store: createHandoutStore(scope, problems, questions),
     };
-  }, [paper, scope, controls.course, lesson.file]);
+  }, [paper, scope, lesson.file]);
   const grade = controls.answers?.grade;
   const handout = useMemo(
     () =>

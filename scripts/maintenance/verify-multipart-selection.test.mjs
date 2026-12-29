@@ -36,11 +36,11 @@ const mocks = {
   './native-table-answer': {
     NativeTableAnswer: () => React.createElement('table', { 'data-answer': 'table' }),
   },
-  './native-code-slots': {
-    NativeCodeSlots: () => React.createElement('div', { 'data-answer': 'code' }),
+  '../../../../../lib/code/slots': {
+    CodeSlots: () => React.createElement('div', { 'data-answer': 'code' }),
   },
   './native-code-playground': { NativeCodePlayground: stub },
-  './code-answer-editor': { CodeAnswerEditor: stub },
+  '../../../../../lib/code': { CodeBlock: stub },
   '../../../../../lib/problem-bank/code-slots': codeSlots,
   '../../../../../lib/problem-bank/use-part-formula-editor': {
     usePartFormulaEditor: ({ visiblePartLabel }) => {

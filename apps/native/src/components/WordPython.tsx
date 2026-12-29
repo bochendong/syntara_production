@@ -13,43 +13,19 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { WordCell } from '../../../../lib/teaching-activity';
-import { CodeAnswerEditor } from './problem-bank/code-answer-editor';
-import { examplePaper, wordExampleLines } from './word-code-example';
+import { CodeBlock, Console } from '../../../../lib/code';
 import { block, codeFontSize, height, sourceHeight, type Notebook } from './useWordPython';
 import './word-python.css';
 export function QuestionCode({ cell }: { cell: WordCell }) {
-  const lines = wordExampleLines(cell.code.split('\n'));
   return (
-    <pre
+    <CodeBlock
       className="wp-example code-answer-highlight"
-      data-wrap={!!cell.wrap}
-      data-lines={!!cell.lines}
-      aria-label="Python 代码"
-      style={
-        {
-          '--wp-font': codeFontSize(cell) + 'px',
-          fontFamily: examplePaper.font + ', monospace',
-          backgroundColor: '#' + examplePaper.fill,
-          borderColor: '#' + examplePaper.border,
-        } as CSSProperties
-      }
-    >
-      <code>
-        {lines.map((runs, i) => (
-          <span key={i}>
-            {runs.map(({ text, color, italic }, j) => (
-              <span
-                key={j}
-                style={{ color: '#' + color, fontStyle: italic ? 'italic' : undefined }}
-              >
-                {text}
-              </span>
-            ))}
-            {i < lines.length - 1 ? '\n' : null}
-          </span>
-        ))}
-      </code>
-    </pre>
+      wrap={!!cell.wrap}
+      lineNumbers={!!cell.lines}
+      ariaLabel="Python 代码"
+      code={cell.code}
+      style={{ '--wp-font': codeFontSize(cell) + 'px' } as CSSProperties}
+    />
   );
 }
 
@@ -160,11 +136,8 @@ export function PythonCell({ book: b, cell: c }: { book: Notebook; cell: WordCel
   useEffect(() => {
     const root = ref.current!;
     const input = root.querySelector('textarea')!;
-    input.wrap = c.wrap ? 'soft' : 'off';
-    input.maxLength = 32000;
-    input.setAttribute('aria-label', 'Python 代码');
     if (active && b.instance && !input.value) input.focus({ preventScroll: true });
-  }, [active, b.instance, c.wrap]);
+  }, [active, b.instance]);
   return (
     <div
       ref={ref}
@@ -216,8 +189,12 @@ export function PythonCell({ book: b, cell: c }: { book: Notebook; cell: WordCel
           </div>
         )}
         <span className="wp-language">Python</span>
-        <CodeAnswerEditor
+        <CodeBlock
           plain
+          maxLength={32000}
+          ariaLabel="Python 代码"
+          wrap={!!c.wrap}
+          lineNumbers={!!c.lines}
           indentGuides
           language="python"
           locale="zh-CN"
@@ -235,9 +212,9 @@ export function PythonCell({ book: b, cell: c }: { book: Notebook; cell: WordCel
             展开输出 …
           </button>
         ) : (
-          <pre className="wp-out" data-error={c.error} aria-live="polite">
+          <Console className="wp-out" error={c.error} aria-live="polite">
             {c.output}
-          </pre>
+          </Console>
         ))}
     </div>
   );

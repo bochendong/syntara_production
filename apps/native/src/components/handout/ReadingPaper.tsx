@@ -58,29 +58,25 @@ function responseOpening(unit: HTMLElement, height: number) {
   if (kind === 'code') return Math.max(290, 163 + Number(starterLines || 0) * 20);
   return 180;
 }
-// Measure the unpadded answer, not the spare space given to it by
-// practicePages. Review can grow past this floor without changing the
-// opening used to keep the question and its answer on the same sheet.
-const answerSizes = new WeakMap<HTMLElement, { height: number; reserve?: number }>();
+// All views share one auto-sized row. Measure that row without the spare
+// space the sheet gives an editor. Keep the original opening when reviewing.
 function responseSize(unit: HTMLElement, height: number) {
   if (!unit.dataset.kind) return { height };
-  if (unit.dataset.review) {
-    const answer = answerSizes.get(unit);
-    if (answer)
-      return {
-        height: Math.max(height, answer.height),
-        reserve: Math.min(answer.height, answer.reserve ?? answer.height),
-      };
-  }
-  const size = {
+  return {
     height,
     reserve: unit.dataset.panel === 'memory' ? undefined : responseOpening(unit, height),
   };
-  answerSizes.set(unit, size);
-  return size;
 }
 
 function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
+  // Capture the actual screen position before temporarily removing the
+  // page heights. Measuring an unpadded sheet as the anchor drifts on every
+  // keystroke, even when the answer did not grow.
+  const active = document.activeElement
+    ?.closest<HTMLElement>('.hl-entry')
+    ?.closest<HTMLElement>('.hl-unit:not([data-review])');
+  const pane = el.parentElement!;
+  const anchor = active && el.contains(active) ? active.getBoundingClientRect().top : undefined;
   const units = Array.from(el.querySelectorAll<HTMLElement>('[data-unit]'));
   alignDerivations(units);
   const space = p.height - p.top - p.bottom;
@@ -114,13 +110,6 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
   });
   el.removeAttribute('data-measuring');
   const { starts, heights, continuations } = practicePages(metrics, space, step);
-  // An expanding answer or explanation may move to another sheet.
-  // Keep the active field in view while the surrounding text reflows.
-  const active = document.activeElement
-    ?.closest<HTMLElement>('.hl-entry')
-    ?.closest<HTMLElement>('.hl-unit:not([data-review])');
-  const pane = el.parentElement!;
-  const anchor = active && el.contains(active) ? active.getBoundingClientRect().top : undefined;
   const extra = new Map<number, number>();
   for (const note of notes) extra.set(note.source, (extra.get(note.source) ?? 0) + 1);
   let used = 0,
@@ -240,7 +229,9 @@ export function ReadingPaper({
     function observe() {
       resize.disconnect();
       resize.observe(scroller);
-      for (const u of el.querySelectorAll('[data-unit]')) resize.observe(u);
+      // A full-page frame masks the natural size of a reference while its
+      // diagram or image loads. Repack once that inner height settles.
+      for (const u of el.querySelectorAll('[data-unit], .hl-entry > .hl-review')) resize.observe(u);
       layout();
     }
     // A full-height frame can mask a shrinking field from ResizeObserver.

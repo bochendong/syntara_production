@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createJiti } from 'jiti';
 
-const { repairCsc } = createJiti(import.meta.url)(
+const { handoutOutputLines, repairCsc } = createJiti(import.meta.url)(
   '../../apps/native/src/data/handout-csc-repairs.ts',
 );
 const { gradeHandout, handoutProblems, lessonExercises } = createJiti(import.meta.url)(
@@ -11,6 +11,50 @@ const { gradeHandout, handoutProblems, lessonExercises } = createJiti(import.met
 const { wordFieldsFor } = createJiti(import.meta.url)(
   '../../apps/native/src/components/problem-bank/word-fields.ts',
 );
+
+test('legacy output rows display line breaks without interpreting escapes inside Python values', () => {
+  const content = Object.freeze({
+    handoutInlinePython: true,
+    stemTemplate: [
+      '| Code | Plaintext | Output or Cause of Error |',
+      '| --- | --- | --- |',
+      '| f.readline() ↵ print(f.readline().strip()) | Mei ↵ You ↵ Wu ↵ De | {{1}} |',
+      '| f.readline() ↵ print(f.readlines()) | Da ↵ Yi ↵ Le | {{2}} |',
+      '| for line in f.readlines(): ↵     print(line) ↵     f.readline() | Mei ↵ You ↵ Shan ↵ Kai | {{3}} |',
+    ].join('\n'),
+  });
+  const lines = 'B\\nD';
+  const list = "['B\\n', 'C']";
+  assert.equal(handoutOutputLines(content, '1', lines), 'B\nD');
+  assert.equal(handoutOutputLines(content, '3', 'A\\nB\\nC\\nD'), 'A\nB\nC\nD');
+  assert.equal(handoutOutputLines(content, '2', list), list);
+  assert.equal(handoutOutputLines(content, '1', list), list);
+  assert.equal(handoutOutputLines(content, '2', lines), lines);
+  assert.equal(handoutOutputLines({ ...content, handoutInlinePython: false }, '1', lines), lines);
+  assert.equal(
+    handoutOutputLines({ ...content, stemTemplate: '| Code | {{1}} |' }, '1', lines),
+    lines,
+  );
+});
+
+test('projected output preserves trailing and repeated lines, and leaves real newlines alone', () => {
+  const content = {
+    handoutInlinePython: true,
+    stemTemplate: [
+      '| Code | Output or Cause of Error |',
+      '| --- | --- |',
+      '| print(lst1==lst2) ↵  ↵ d1 = {} ↵ print(d1 == d2) | {{1}} |',
+      '| for line in f.readlines(): ↵     print(line) | {{2}} |',
+      "| f.writelines('a\\nb\\nc\\n') | {{3}} |",
+    ].join('\n'),
+  };
+  assert.equal(handoutOutputLines(content, '1', 'True\\nFalse'), 'True\nFalse');
+  const written = 'Line 1\n\nLine 2\n\nLine 3\n\n';
+  assert.equal(handoutOutputLines(content, '2', written.replaceAll('\n', '\\n')), written);
+  assert.equal(handoutOutputLines(content, '2', written), written);
+  assert.equal(handoutOutputLines(content, '3', 'a\\nb\\nc\\n'), 'a\nb\nc\n');
+  assert.ok(content.stemTemplate.includes("f.writelines('a\\nb\\nc\\n')"));
+});
 
 test('converted multiple choices use the full set of confirmed option IDs', async () => {
   const problem = {

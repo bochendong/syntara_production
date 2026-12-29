@@ -1,0 +1,125 @@
+/* The input, painted text and line numbers must use identical text metrics. */
+.code-answer-editor .code-answer-input,
+.code-answer-editor .code-answer-highlight,
+.code-answer-editor .code-answer-match,
+.code-answer-editor .code-answer-gutter {
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  font-family: Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 24px;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+  font-kerning: none;
+  tab-size: 4;
+  text-indent: 0;
+  text-transform: none;
+  padding-block: 12px;
+}
+
+.code-answer-editor .code-answer-input,
+.code-answer-editor .code-answer-highlight,
+.code-answer-editor .code-answer-match {
+  padding-inline: 16px;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.code-answer-editor .code-answer-input {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: #0284c7;
+}
+
+:is(.word-response-body, .native-problem-practice .native-problem-practice-pane-body)
+  .code-answer-editor
+  .code-answer-input {
+  display: block;
+  overflow: auto hidden;
+}
+
+.code-answer-editor .code-answer-highlight > code {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: inherit;
+}
+
+.code-answer-editor .code-answer-gutter {
+  padding-inline: 8px;
+}
+
+.code-answer-editor .code-answer-empty-hint {
+  position: absolute;
+  color: #94a3b8;
+  font: inherit;
+  line-height: inherit;
+  pointer-events: none;
+  user-select: none;
+}
+
+.code-answer-editor[data-wrap='true']
+  :is(.code-answer-input, .code-answer-highlight, .code-answer-match) {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:is(
+    .code-answer-editor[data-wrap='true']:not([data-lines='false']),
+    .word-response-body .code-answer-editor,
+    .wq-preview .code-answer-editor
+  )
+  .code-answer-highlight {
+  counter-reset: wp-line;
+}
+:is(
+    .code-answer-editor[data-wrap='true']:not([data-lines='false']),
+    .word-response-body .code-answer-editor,
+    .wq-preview .code-answer-editor
+  )
+  .code-answer-highlight
+  > code
+  > span::before {
+  counter-increment: wp-line;
+  content: counter(wp-line);
+  position: absolute;
+  left: 4px;
+  width: var(--code-line-width, 34px);
+  text-align: right;
+  color: #94a3b8;
+  font-size: var(--code-number-size, 13px);
+}
+:is(
+    .code-answer-editor[data-wrap='true']:not([data-lines='false']),
+    .word-response-body .code-answer-editor,
+    .wq-preview .code-answer-editor
+  )
+  .code-answer-line-column {
+  display: none;
+}
+:is(
+    .code-answer-editor[data-wrap='true']:not([data-lines='false']),
+    .word-response-body .code-answer-editor,
+    .wq-preview .code-answer-editor
+  )
+  > .grid {
+  grid-template-columns: 1fr;
+}
+:is(
+    .code-answer-editor[data-wrap='true']:not([data-lines='false']),
+    .word-response-body .code-answer-editor,
+    .wq-preview .code-answer-editor
+  )
+  :is(.code-answer-input, .code-answer-highlight, .code-answer-match) {
+  padding-left: var(--code-text-start, 64px);
+  padding-right: var(--code-text-end, 16px);
+}

@@ -2,7 +2,7 @@
 
 import { AlertCircle, CheckCircle2, ChevronDown, Copy } from 'lucide-react';
 import { useState } from 'react';
-import { highlightCode } from '@/components/problem-bank/code-answer-editor';
+import { CodeBlock, Console } from '../../lib/code';
 import { ProblemRichText } from '@/components/problem-bank/problem-rich-text';
 import { toast } from '@/lib/notifications/client-toast';
 import type {
@@ -63,20 +63,7 @@ export function AttemptCodeView({
           {zh(locale, '复制', 'Copy')}
         </button>
       </div>
-      <div
-        className="grid grid-cols-[3rem_minmax(0,1fr)] overflow-auto font-mono text-[13px] leading-6"
-        style={{ tabSize: 4, maxHeight }}
-      >
-        <pre
-          aria-hidden="true"
-          className="sticky left-0 select-none border-r border-slate-200 bg-slate-50 px-2 py-3 text-right text-slate-400"
-        >
-          {lines.map((_, i) => i + 1).join('\n')}
-        </pre>
-        <pre className="min-w-max whitespace-pre px-4 py-3">
-          <code>{highlightCode(code, language)}</code>
-        </pre>
-      </div>
+      <CodeBlock code={code} language={language} style={{ maxHeight }} lineNumbers />
     </div>
   );
 }
@@ -109,20 +96,20 @@ export function AttemptCaseList({
                 {item.description || item.id}
               </p>
               {item.actual ? (
-                <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                <Console className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-700 dark:bg-slate-900 dark:text-slate-200">
                   {zh(locale, '实际：', 'Actual: ')}
                   {item.actual}
-                </pre>
+                </Console>
               ) : null}
               {item.error ? (
-                <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-rose-50 px-2 py-1 font-mono text-[11px] text-rose-800 dark:bg-rose-500/10 dark:text-rose-200">
+                <Console className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-rose-50 px-2 py-1 font-mono text-[11px] text-rose-800 dark:bg-rose-500/10 dark:text-rose-200">
                   {item.error}
-                </pre>
+                </Console>
               ) : null}
               {item.stdout ? (
-                <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-500 dark:bg-slate-900">
+                <Console className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-500 dark:bg-slate-900">
                   {item.stdout}
-                </pre>
+                </Console>
               ) : null}
             </div>
           </li>

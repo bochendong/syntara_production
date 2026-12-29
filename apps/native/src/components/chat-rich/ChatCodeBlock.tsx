@@ -1,12 +1,12 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Check, CodeXml, Copy, WrapText } from 'lucide-react';
 import { ChatPython, type PythonControls } from './ChatPython';
 import {
   chatCodeLanguage,
   codeLanguageColor,
   codeLanguageLabel,
-  highlightCodeLines,
-} from './code-highlight';
+} from '../../../../../lib/code/syntax';
+import { CodeBlock, InlineCode } from '../../../../../lib/code';
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -73,10 +73,8 @@ function CodeFrame({
 }) {
   const python = displayLanguage === 'python';
   const [wrap, setWrap] = useState(false);
-  const lines = useMemo(
-    () => highlightCodeLines(code.replace(/\n+$/, ''), displayLanguage),
-    [code, displayLanguage],
-  );
+  const source = code.replace(/\n+$/, '');
+  const lines = source.split('\n');
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -116,7 +114,7 @@ function CodeFrame({
     return (
       <div className="chat-snippet">
         <pre>
-          <code>{code}</code>
+          <InlineCode code={code} language={displayLanguage} />
         </pre>
         {copyButton}
       </div>
@@ -138,72 +136,30 @@ function CodeFrame({
           {codeLanguageLabel(displayLanguage)}
         </span>
         {lab?.tools}
-        {python && (
-          <button
-            type="button"
-            className="chat-code-wrap"
-            aria-label="自动换行"
-            title={wrap ? '关闭自动换行' : '自动换行'}
-            aria-pressed={wrap}
-            onClick={() => setWrap((v) => !v)}
-          >
-            <WrapText size={16} aria-hidden />
-          </button>
-        )}
+        <button
+          type="button"
+          className="chat-code-wrap"
+          aria-label="自动换行"
+          title={wrap ? '关闭自动换行' : '自动换行'}
+          aria-pressed={wrap}
+          onClick={() => setWrap((v) => !v)}
+        >
+          <WrapText size={16} aria-hidden />
+        </button>
         {copyButton}
       </header>
       {lab?.editor ? (
         lab.editor(wrap)
       ) : (
-        <div className="chat-code-body">
-          {!python && (
-            <div className="chat-code-gutter" aria-hidden>
-              {lines.map((_, index) => (
-                <span key={index}>{index + 1}</span>
-              ))}
-            </div>
-          )}
-          <pre className="chat-code-pre" data-wrap={python && wrap ? 'true' : undefined}>
-            <code>
-              {lines.map((tokens, index) => (
-                <span
-                  key={index}
-                  className={
-                    activeLine === index + 1 ? 'chat-code-line is-active' : 'chat-code-line'
-                  }
-                  aria-current={activeLine === index + 1 ? 'step' : undefined}
-                >
-                  {lab ? (
-                    <button
-                      type="button"
-                      className="chat-code-number cpy-line"
-                      aria-label={'选择第 ' + (index + 1) + ' 行'}
-                      title="选择此行向 Agent 提问"
-                      data-line={index + 1}
-                      onClick={() => lab.selectLine(index + 1)}
-                    />
-                  ) : (
-                    python && (
-                      <span className="chat-code-number" aria-hidden data-line={index + 1} />
-                    )
-                  )}
-                  <span className="chat-code-source">
-                    {tokens.map((token, tokenIndex) =>
-                      token.kind === 'plain' ? (
-                        token.text
-                      ) : (
-                        <span key={tokenIndex} className={`tk-${token.kind}`}>
-                          {token.text}
-                        </span>
-                      ),
-                    )}
-                    {'\n'}
-                  </span>
-                </span>
-              ))}
-            </code>
-          </pre>
-        </div>
+        <CodeBlock
+          className="chat-code-pre"
+          code={source}
+          language={displayLanguage}
+          lineNumbers
+          wrap={wrap}
+          activeLine={activeLine}
+          onSelectLine={lab?.selectLine}
+        />
       )}
       {lab?.panel}
     </figure>

@@ -55,7 +55,10 @@ export function useExamWord(
   onText: Publish,
   table?: NotebookProblemPublicTable,
   drafts?: ReturnType<typeof createExamDrafts>,
-  readDocument?: (word: Blob) => Promise<{ text: string; wordDocx: string }>,
+  readDocument?: (
+    word: Blob,
+    grid?: NotebookProblemPublicTable,
+  ) => Promise<{ text: string; wordDocx: string; cells?: Record<string, string> }>,
 ) {
   // A handout stays open while its practice pane closes. Share only the drafts,
   // never a pending Word export or a mounted editor.
@@ -111,8 +114,9 @@ export function useExamWord(
           if (!word?.size) throw new Error('无法保存作答，请保留当前页面并重试。');
           const { readBankWordAnswer, readBankWordTable } =
             await import('../chat-rich/word-answer');
-          const cells = request.table && (await readBankWordTable(word, request.table));
-          const snapshot = await readDocument?.(word);
+          const snapshot = await readDocument?.(word, request.table);
+          const cells =
+            snapshot?.cells ?? (request.table && (await readBankWordTable(word, request.table)));
           const text =
             snapshot?.text ??
             (request.table && cells

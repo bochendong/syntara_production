@@ -7,12 +7,53 @@ const load = createJiti(import.meta.url);
 const { practiceDocument, isWordQuestion } = load(
   '../../apps/native/src/components/chat-rich/word-question.ts',
 );
-const { readBankWordTable } = load('../../apps/native/src/components/chat-rich/word-answer.ts');
+const { insertAnswerTable } = load(
+  '../../apps/native/src/components/chat-rich/word-table-answer.ts',
+);
+const { readBankWordTable, readTableCells } = load(
+  '../../apps/native/src/components/chat-rich/word-answer.ts',
+);
 const { writtenGrid, writtenGridCells, writtenGridText, writtenNotes } = load(
   '../../apps/native/src/components/problem-bank/written-grid.ts',
 );
 const { wordDocument } = load('../../apps/native/src/ai/workspace-word.ts');
 const { equation } = load('../../apps/native/src/components/word-insert.ts');
+const { paintCodeLines } = load('../../apps/native/src/components/handout/answer-code.ts');
+const { examplePaper, pythonColors } = load('../../lib/code/format.ts');
+
+test('live Word code colors survive split runs, wrapped comments and multiline strings', () => {
+  const doc = new DOMParser().parseFromString('<p/>', 'application/xml');
+  const chunks = [
+    ['ret', 'urn pr', 'int("Hi 🐍", 4', '2) # 中', '文'],
+    ['s = """abc'],
+    ['def"""'],
+    ['plain = ', '1'],
+  ];
+  const lines = chunks.map((line) => line.map((text) => doc.createTextNode(text)));
+  const painted = [];
+  paintCodeLines(lines, (node, start, end, color) => {
+    assert.ok(start >= 0 && start < end && end <= node.length);
+    painted.push([node.data.slice(start, end), color]);
+  });
+  assert.deepEqual(painted, [
+    ['ret', pythonColors.keyword],
+    ['urn', pythonColors.keyword],
+    ['pr', pythonColors.builtin],
+    ['int', pythonColors.builtin],
+    ['"Hi 🐍"', pythonColors.string],
+    ['4', pythonColors.number],
+    ['2', pythonColors.number],
+    ['# 中', pythonColors.comment],
+    ['文', pythonColors.comment],
+    ['"""abc', pythonColors.string],
+    ['def"""', pythonColors.string],
+    ['1', pythonColors.number],
+  ]);
+  assert.deepEqual(
+    lines.map((line) => line.map((node) => node.data)),
+    chunks,
+  );
+});
 
 test('a bilingual matrix restores its draft only for the protected row and column labels', () => {
   const en = 'Complete the table.\n| A | Yes | No |\n|---|---|---|\n| B | Fill in | Fill in |';
@@ -169,6 +210,7 @@ test('translation examples remain locked while logic is typeset and Python answe
     '| $\\neg p$ | |',
   ].join('\n');
   const { table, prompt: question } = writtenGrid({ type: 'short_answer', stem });
+  assert.equal(table.columns[1].cellKind, 'code');
   const cells = { '2:c1': 'not p', [writtenNotes]: 'First part.' };
   const { source } = await practiceDocument(
     { text: '' },
@@ -176,7 +218,14 @@ test('translation examples remain locked while logic is typeset and Python answe
   );
   const { body } = await wordDocument(source);
   const rows = byName(body.children[1], 'tr');
-  assert.equal(byName(rows[1], 'tc')[2].textContent, 'p or q (given example)');
+  const example = byName(rows[1], 'tc')[2];
+  assert.equal(example.textContent, 'p or q (given example)');
+  const colors = byName(example, 'r').map((run) => [run.textContent, val(byName(run, 'color')[0])]);
+  assert.deepEqual(
+    colors.find(([text]) => text === 'or'),
+    ['or', pythonColors.keyword],
+  );
+  assert.deepEqual(colors.at(-1), [' (given example)', '161D28']);
   assert.equal(rows[2].getElementsByTagNameNS('*', 'oMath').length, 1);
   assert.deepEqual(
     rows.map((row) => byName(row, 'lock').length),
@@ -218,6 +267,7 @@ test('the answer is one Word table with locked row labels, headers and given exp
         assert.equal(val(byName(padding, 'right')[0], 'w'), '135');
       }
       if (i && j === 2) {
+        assert.equal(val(byName(cell, 'rFonts')[0], 'ascii'), examplePaper.font);
         assert.equal(byName(cell, 'sdt').length, 0);
         assert.equal(byName(cell, 'p').length, 1);
       } else {
@@ -288,6 +338,55 @@ test('real OMML values and multiple paragraphs survive a save, reopen and page r
   assert.doesNotMatch(body.textContent, /tampered prompt/);
 });
 
+test('embedded Word grids keep rich answers, but never submit fixed text, formulas or images', async () => {
+  const grid = {
+    ...content,
+    assets: { images: [{ id: 'graph', role: 'question', src: 'mock' }] },
+    columns: [{ ...content.columns[0], cellKind: 'text' }, content.columns[1]],
+    rows: [
+      { id: 'a', cells: { expression: 'Let $x^2$ be `y`' } },
+      { id: 'b', cells: { expression: '![Plot](graph)' } },
+    ],
+  };
+  const { source } = await practiceDocument({ text: '' }, prompt);
+  const sheet = await wordDocument(source);
+  sheet.body.children[0].remove();
+  function image(id) {
+    const node = sheet.element('drawing');
+    const blip = sheet.doc.createElementNS(
+      'http://schemas.openxmlformats.org/drawingml/2006/main',
+      'a:blip',
+    );
+    blip.setAttributeNS(
+      'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+      'r:embed',
+      id,
+    );
+    node.append(blip);
+    return node;
+  }
+  const picture = async (asset, printed, width) => {
+    assert.equal(asset.alt, 'Plot');
+    assert.ok(width > 0 && width < 8640);
+    return image('promptRel');
+  };
+  const cells = { 'a:value': '    print(x)\n  ', 'b:value': '\\frac{1}{2}' };
+  await insertAnswerTable(sheet, { content: grid, cells }, 8640, false, picture);
+  const rows = byName(sheet.body, 'tr');
+  assert.equal(sheet.body.getElementsByTagNameNS('*', 'oMath').length, 2);
+  assert.equal(byName(rows[2], 'drawing').length, 1);
+  const first = byName(rows[1], 'tc').at(-1);
+  byName(first, 'p').at(-1).append(image('answerRel'));
+  for (const restore of [false, true]) {
+    if (restore) await insertAnswerTable(sheet, { content: grid, cells: {} }, 8640, true, picture);
+    const ids = [];
+    const saved = readTableCells(sheet.body, grid, ids);
+    assert.deepEqual(saved, { ...cells, 'a:value': '    print(x)\n  【图1】' });
+    assert.deepEqual(ids, ['answerRel']);
+    assert.equal(byName(sheet.body, 'tbl').length, 1);
+  }
+});
+
 test('malformed tables cannot silently shift answers or submit the question', async () => {
   const { source } = await practiceDocument({ text: '' }, prompt);
   for (const tag of ['sdt', 'tbl', 'tr', 'tc']) {
@@ -347,4 +446,32 @@ test('long locked Python lines fit without borrowing the whole output column', a
     assert.ok(output >= (code + output) * 0.24);
     assert.deepEqual(await readBankWordTable(source, contentWithCode), cells);
   }
+});
+
+test('a wide numeric grid keeps full-width unit labels together and preserves each answer key', async () => {
+  const measurement = {
+    ...content,
+    columns: [
+      { id: 'label', header: '距离 $s$（公里）', cellKind: 'text', role: 'given' },
+      ...Array.from({ length: 7 }, (_, i) => ({
+        id: 'c' + i,
+        role: 'answer',
+        cellKind: 'text',
+        header: String(i),
+      })),
+    ],
+    rows: [{ id: 'a', cells: { label: '时间 $d^{-1}(s)$（分钟）' } }],
+  };
+  const cells = Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['a:c' + i, String(i * 5)]));
+  const { source } = await practiceDocument(
+    { text: '' },
+    { ...prompt, table: { content: measurement, cells } },
+  );
+  const { body } = await wordDocument(source);
+  const table = byName(body, 'tbl')[0];
+  const [, label, ...answers] = byName(table, 'gridCol').map((n) => Number(val(n, 'w')));
+  assert.ok(label >= 4 * 240 + 270);
+  assert.equal(answers.length, 7);
+  assert.ok(answers.every((w) => w >= label / 2));
+  assert.deepEqual(await readBankWordTable(source, measurement), cells);
 });

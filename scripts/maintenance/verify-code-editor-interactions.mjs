@@ -2,37 +2,42 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
+import { createJiti } from 'jiti';
+const load = createJiti(new URL('../../lib/code/CodeEditor.tsx', import.meta.url).pathname, {
+  jsx: { runtime: 'automatic' },
+});
+let layout;
 const require = createRequire(import.meta.url);
-const output = ts.transpileModule(
-  readFileSync('components/problem-bank/code-answer-editor.tsx', 'utf8'),
-  {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      jsx: ts.JsxEmit.ReactJSX,
-      esModuleInterop: true,
-    },
+const output = ts.transpileModule(readFileSync('lib/code/CodeEditor.tsx', 'utf8'), {
+  compilerOptions: {
+    module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2022,
+    jsx: ts.JsxEmit.ReactJSX,
+    esModuleInterop: true,
   },
-).outputText;
+}).outputText;
 const loaded = { exports: {} };
 new Function('require', 'module', 'exports', output)(
   (name) => {
     if (name === 'react')
       return {
         ...require('react'),
-        useRef: () => ({ current: null }),
+        useRef: (current) => ({ current }),
+        useCallback: (fn) => fn,
+        useLayoutEffect: (fn) => {
+          layout = fn;
+        },
         useMemo: (compute) => compute(),
         useState: (initial) => [initial, () => {}],
       };
-    if (name === '@/lib/problem-bank/racket-editor')
-      return require('../../lib/problem-bank/racket-editor.ts');
-    if (name === '@/lib/utils') return { cn: (...values) => values.filter(Boolean).join(' ') };
+    if (name.startsWith('.')) return load(name);
     return require(name);
   },
   loaded,
   loaded.exports,
 );
-globalThis.requestAnimationFrame = (callback) => callback();
+// Scrolling is covered by the browser. Commit the pending selection as React would.
+globalThis.requestAnimationFrame = () => {};
 const findTextarea = (node) => {
   if (node?.type === 'textarea') return node;
   for (const child of [node?.props?.children].flat(Infinity)) {
@@ -44,16 +49,27 @@ const findTextarea = (node) => {
 };
 function key(value, start, end, key, flags = {}) {
   let nextValue = value;
-  const element = loaded.exports.CodeAnswerEditor({
+  const element = loaded.exports.CodeEditor({
+    autoPair: true,
     value,
     onChange: (next) => {
       nextValue = next;
     },
     locale: 'zh-CN',
   });
-  const target = { selectionStart: start, selectionEnd: end };
+  const target = {
+    selectionStart: start,
+    selectionEnd: end,
+    setSelectionRange(a, b) {
+      this.selectionStart = a;
+      this.selectionEnd = b;
+    },
+  };
+  const field = findTextarea(element);
+  field.props.ref.current = target;
   let prevented = false;
-  findTextarea(element).props.onKeyDown({
+  field.props.onKeyDown({
+    stopPropagation() {},
     key,
     currentTarget: target,
     nativeEvent: {},
@@ -62,6 +78,7 @@ function key(value, start, end, key, flags = {}) {
     },
     ...flags,
   });
+  layout();
   return { value: nextValue, start: target.selectionStart, end: target.selectionEnd, prevented };
 }
 for (const [open, close] of Object.entries({ '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" })) {

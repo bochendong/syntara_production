@@ -9,7 +9,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { ProblemTitleText } from '../problem-bank/problem-rich-text';
-import { highlightCodeLines } from './code-highlight';
+import { CodeBlock, Console } from '../../../../../lib/code';
 import {
   accepts,
   columnStats,
@@ -139,45 +139,28 @@ function Blanks({ item, report }: Props<'blanks'>) {
 function CodeTask({ item, report }: Props<'predict' | 'debug'>) {
   const [guess, setGuess] = useState('');
   const [checked, setChecked] = useState(false);
-  const tokens = useMemo(() => highlightCodeLines(item.code, 'python'), [item.code]);
   const debug = item.kind === 'debug';
   const expected = debug ? String(item.line) : item.answer;
   const correct = debug ? guess === expected : guess.trim() === expected.trim();
   return (
     <>
       <div>{debug ? '点击出错的那一行。' : '这段代码会输出什么？'}</div>
-      <div className="cx-code cx-mono">
-        {tokens.map((line, i) => {
-          const content = (
-            <>
-              <span className="cx-index">{i + 1}</span>
-              <span>
-                {line.map((t, j) => (
-                  <span className={'tk-' + t.kind} key={j}>
-                    {t.text}
-                  </span>
-                ))}
-              </span>
-            </>
-          );
-          return debug ? (
-            <button
-              type="button"
-              key={i}
-              disabled={!line.length}
-              aria-pressed={guess === String(i + 1)}
-              onClick={() => {
-                setGuess(String(i + 1));
+      <CodeBlock
+        className="cx-code"
+        code={item.code}
+        lineNumbers
+        wrap
+        selectRow={debug}
+        activeLine={debug ? Number(guess) : undefined}
+        onSelectLine={
+          debug
+            ? (line) => {
+                setGuess(String(line));
                 setChecked(false);
-              }}
-            >
-              {content}
-            </button>
-          ) : (
-            <div key={i}>{content}</div>
-          );
-        })}
-      </div>
+              }
+            : undefined
+        }
+      />
       {!debug && (
         <textarea
           value={guess}
@@ -198,7 +181,7 @@ function CodeTask({ item, report }: Props<'predict' | 'debug'>) {
           <strong>{correct ? '回答正确' : '和参考答案不同'}</strong>
           <div>
             {debug ? '错误位于第 ' + expected + ' 行' : '参考输出'}
-            {!debug && <pre>{expected}</pre>}
+            {!debug && <Console>{expected}</Console>}
           </div>
           {rich(item.why)}
         </Feedback>

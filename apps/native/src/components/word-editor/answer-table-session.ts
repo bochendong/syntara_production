@@ -46,7 +46,6 @@ function empty(range: SelectionTarget) {
 export async function editAnswerCell(
   session: AnswerTableSession,
   { rowIndex, columnIndex }: { rowIndex: number; columnIndex: number },
-  value?: string,
 ) {
   const { instance, root, table } = session;
   const doc = instance.activeEditor?.doc;
@@ -63,14 +62,7 @@ export async function editAnswerCell(
     );
   };
   if (!doc || !ready() || column?.role !== 'answer') throw Error();
-  const copy = value === undefined;
-  if (
-    copy
-      ? rowIndex < 2
-      : column.cellKind !== 'output' ||
-        !(table.quickAnswers ?? ['ERROR', 'NOTHING']).includes(value)
-  )
-    throw Error();
+  if (rowIndex < 2) throw Error();
 
   // Refresh offsets before editing, even if the last keystroke hasn't autosaved yet.
   const guard = new AnswerTableBlocks();
@@ -78,15 +70,14 @@ export async function editAnswerCell(
   type Plan = Awaited<ReturnType<typeof doc.clipboard.serializeSelection>>['plan'];
   const edits: Array<{ target: SelectionTarget; plan?: Plan }> = [];
   for (const [index, col] of table.columns.entries()) {
-    if (col.role !== 'answer' || (!copy && index + offset !== columnIndex)) continue;
+    if (col.role !== 'answer') continue;
     const target = guard.cellRange(rowIndex, index + offset);
     if (!target) throw Error();
-    const source = copy && guard.cellRange(rowIndex - 1, index + offset);
-    if (copy && !source) throw Error();
-    const plan =
-      source && !empty(source)
-        ? (await doc.clipboard.serializeSelection({ target: source, includeHtml: false })).plan
-        : undefined;
+    const source = guard.cellRange(rowIndex - 1, index + offset);
+    if (!source) throw Error();
+    const plan = !empty(source)
+      ? (await doc.clipboard.serializeSelection({ target: source, includeHtml: false })).plan
+      : undefined;
     if (
       plan &&
       (!plan.fragment.blocks.length || plan.fragment.blocks.some((block) => block.kind === 'table'))
@@ -99,23 +90,10 @@ export async function editAnswerCell(
     if (!ready()) throw Error();
     for (const { target, plan } of edits) {
       if (!root.isConnected || root.closest('[inert]')) throw Error();
-      if (copy && !plan && empty(target)) continue;
-      const result =
-        value !== undefined
-          ? await doc.clipboard.insert(
-              {
-                target,
-                payload: { items: [{ kind: 'string', type: 'text/plain', data: value }] },
-                formattingMode: 'match-destination',
-              },
-              direct,
-            )
-          : plan
-            ? await doc.clipboard.insert(
-                { target, plan, formattingMode: 'preserve-source' },
-                direct,
-              )
-            : await doc.delete({ target, behavior: 'exact' }, direct);
+      if (!plan && empty(target)) continue;
+      const result = plan
+        ? await doc.clipboard.insert({ target, plan, formattingMode: 'preserve-source' }, direct)
+        : await doc.delete({ target, behavior: 'exact' }, direct);
       if (!result.success && result.failure.code !== 'NO_OP') throw Error();
     }
   });

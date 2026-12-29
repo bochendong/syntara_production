@@ -54,11 +54,14 @@ function embeddedFigures(content: Record<string, unknown>) {
 export function wordMemoryView(
   content: Record<string, unknown>,
   language: ProblemContentLanguage,
+  layout: 'text' | 'paper' = 'text',
 ): Record<string, unknown> {
   const model = readProblemMemoryDiagram(content);
   if (!model) return embeddedFigures(content);
   const { content: shown } = memoryDiagramQuestionView(content, language);
-  if (model.editable) return embeddedFigures(shown);
+  // The reader can paint a given diagram above any response. Flattening it
+  // into a blank template loses frame scopes and repeats it inside each review.
+  if (model.editable || layout === 'paper') return embeddedFigures(shown);
   const key = shown.type === 'fill_blank' ? 'stemTemplate' : 'stem';
   const stem = shown[key];
   if (typeof stem !== 'string' || !stem.trim()) return content;

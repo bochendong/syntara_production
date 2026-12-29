@@ -229,3 +229,36 @@ test('an inferred Python body placeholder is not a submission', () => {
     false,
   );
 });
+
+test('per-question sizes survive save and student projection without exposing answer keys', () => {
+  const sizes = ['small', 'medium', 'large'];
+  const copy = readBook(
+    JSON.stringify({
+      ...book,
+      fills: book.fills.map((q, i) => ({ ...q, answerSize: sizes[i] })),
+      choices: [
+        {
+          stem: 'choice',
+          options: ['a', 'b'],
+          answers: ['a'],
+          points: 1,
+          multiple: false,
+          answerSize: 'auto',
+        },
+      ],
+    }),
+  );
+  const student = readBook(JSON.stringify(publicBook(copy)));
+  assert.equal(student.choices[0].answerSize, 'auto');
+  assert.equal(student.choices[0].answers, undefined);
+  for (const view of [copy, student]) {
+    assert.deepEqual(
+      read(view).problems.map((q) => q.publicContent.handoutAnswerSize),
+      sizes,
+    );
+  }
+  assert.equal(student.fills[0].fields[0].answer, undefined);
+  assert.equal(read(book).problems[0].publicContent.handoutAnswerSize, 'auto');
+  copy.fills[0].answerSize = 'full';
+  assert.throws(() => readBook(JSON.stringify(copy)));
+});

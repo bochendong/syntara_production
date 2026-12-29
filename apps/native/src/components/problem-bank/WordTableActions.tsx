@@ -1,3 +1,4 @@
+import { Console } from '../../../../../lib/code';
 import { useCallback, useContext, useState, useSyncExternalStore } from 'react';
 import { Check, Copy, Play, X } from 'lucide-react';
 import { runPythonRowsInBrowser } from '../../../../../lib/client/browser-python';
@@ -43,11 +44,8 @@ export function WordTableActions({
   const [error, setError] = useState('');
   const columns = tableAnswerColumns(table);
   const copy = columns.length > 1 && table.rows.length > 1;
-  const quick = columns.some((col) => col.cellKind === 'output')
-    ? [...new Set(table.quickAnswers ?? ['ERROR', 'NOTHING'])]
-    : [];
   const runnable = results && table.runnable;
-  if (!copy && !quick.length && !runnable && !results?.length) return null;
+  if (!copy && !runnable && !results?.length) return null;
 
   const row = cell && table.rows[cell.rowIndex - 1];
   const offset = answerColumnOffset(table);
@@ -64,12 +62,12 @@ export function WordTableActions({
     row && column && results?.find((item) => item.key === tableCellKey(row.id, column.id));
   const code = row && runnable && tableRowCode(table, row.id);
   const locked = disabled || busy || !row || !column;
-  async function edit(value?: string) {
+  async function edit() {
     if (locked || !session || !cell) return;
     setBusy(true);
     setError('');
     try {
-      await editAnswerCell(session, cell, value);
+      await editAnswerCell(session, cell);
     } catch {
       setError(
         zh
@@ -129,17 +127,6 @@ export function WordTableActions({
         ) : (
           <X size={15} color="#b42318" aria-label={zh ? '答错' : 'Incorrect'} />
         ))}
-      {quick.map((answer) => (
-        <button
-          type="button"
-          key={answer}
-          title={answer}
-          disabled={locked || column?.cellKind !== 'output'}
-          onClick={() => void edit(answer)}
-        >
-          {zh && answer === 'ERROR' ? '报错' : zh && answer === 'NOTHING' ? '无输出' : answer}
-        </button>
-      ))}
       {copy && (
         <button
           type="button"
@@ -162,9 +149,9 @@ export function WordTableActions({
         runnable &&
         row &&
         Object.hasOwn(runs, row.id) && (
-          <pre role="status" title={runs[row.id]}>
+          <Console role="status" title={runs[row.id]}>
             {runs[row.id].replace(/\r?\n/g, ' ↵ ')}
-          </pre>
+          </Console>
         )
       )}
     </div>

@@ -493,7 +493,8 @@ export async function practiceDocument(
     for (const node of Array.from(body.children))
       if (node !== control && node.localName === 'p') node.remove();
   }
-  if (prompt.table) insertAnswerTable(document, prompt.table, examBodyWidth, !!draft.word);
+  if (prompt.table)
+    await insertAnswerTable(document, prompt.table, examBodyWidth, !!draft.word, picture);
 
   zip.file('word/document.xml', new XMLSerializer().serializeToString(doc));
   return {

@@ -35,6 +35,7 @@ export function HandoutParts({
   image,
   first,
   pageBreak,
+  blocks,
 }: {
   index: number;
   targetTools?: ReaderTarget;
@@ -45,6 +46,7 @@ export function HandoutParts({
   image?: HTMLImageElement;
   first: boolean;
   pageBreak: boolean;
+  blocks: readonly { page: boolean }[];
 }) {
   const parts = useMemo(() => multipartParts(problem), [problem]);
   const shared = printed.firstPartRow === undefined && !!printed.stem;
@@ -67,6 +69,10 @@ export function HandoutParts({
       {parts.map((part, i) => {
         const group = i ? problem.order + ':' + part.label : String(problem.order);
         const sourceRow = printed.parts[i].row;
+        // Parts transcribed from one scan share its single break. A separate
+        // Word paragraph may also have a break explicitly set by the teacher.
+        const newPage =
+          i === 0 ? !shared && pageBreak : sourceRow !== undefined && blocks[sourceRow]?.page;
         const anchor =
           sourceRow !== undefined || (!shared && !i)
             ? 'p:' + (sourceRow ?? row)
@@ -81,7 +87,7 @@ export function HandoutParts({
               data-unit=""
               data-question={group}
               data-part={part.label}
-              data-page={i > 0 || (!shared && pageBreak) || undefined}
+              data-page={newPage || undefined}
               data-keep="true"
               data-exercise={!i && first && !shared ? index : undefined}
               style={shared && !i ? { paddingTop: 14 } : undefined}

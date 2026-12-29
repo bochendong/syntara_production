@@ -10,6 +10,7 @@ import {
   type WordQuestion,
   type WordFill,
 } from '../../../../lib/word-question';
+import { answerFrameHeight } from '../data/handout-layout';
 import { AuthoredPreview } from './WordAuthored';
 import { paragraphContent } from './word-equation-edit';
 import { questionBounds, questionEdges, questionFragments } from '../data/question-frames';
@@ -115,6 +116,7 @@ function measure(root: HTMLElement, caret?: string) {
       first,
       number: numbers.get(id)!,
       lastFragment: fragments.every((other) => other.id !== id || other.first <= first),
+      capacity: bounds.height / scale - 192,
       answerTop: Math.max(...parts.map((p) => p.rect.bottom)) + 18 * scale - origin.top,
       answerBottom: Math.min(bounds.bottom - 96 * scale, below - 18 * scale) - origin.top,
       letters: letters.map(({ el, rect, indent }) => ({
@@ -251,6 +253,7 @@ export function WordQuestionFrames({
           tight,
           letters,
           lastFragment,
+          capacity,
           answerTop,
           answerBottom,
         }) => {
@@ -259,7 +262,15 @@ export function WordQuestionFrames({
           const authored = isFill(row) && isAuthored(row) ? row : undefined;
           if (authored && !lastFragment) return null;
           const reference = !!authored && solution === id && selected === id;
-          const height = authored ? Math.max(0, answerBottom - answerTop) : style.height;
+          const available = Math.max(0, answerBottom - answerTop);
+          const preset = answerFrameHeight(row.answerSize ?? 'auto', capacity);
+          const scale = style.fontSize / 15;
+          const minimum = authored?.kind === 'memory' ? 600 : authored?.kind === 'code' ? 200 : 0;
+          const height = !authored
+            ? style.height
+            : preset
+              ? Math.min(available, Math.max(preset, minimum) * scale)
+              : available;
           const statements = authored?.kind === 'true_false';
           const multiple = !isFill(row) && row.multiple;
           const hint =
@@ -315,7 +326,8 @@ export function WordQuestionFrames({
                       ...style,
                       top: answerTop,
                       height: statements ? 'auto' : height,
-                      maxHeight: height,
+                      minHeight: statements && preset ? height : undefined,
+                      maxHeight: statements ? available : height,
                     }
                   : style
               }
@@ -334,7 +346,7 @@ export function WordQuestionFrames({
               </button>
               {authored && (
                 <AuthoredPreview
-                  maxHeight={height}
+                  maxHeight={statements ? available : height}
                   q={authored}
                   reference={reference}
                   change={change}

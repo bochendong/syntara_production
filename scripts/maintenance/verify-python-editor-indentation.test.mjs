@@ -4,7 +4,7 @@ import {
   bindCodeBackspace,
   pythonNewlineEdit,
   pythonBackspaceStart,
-} from '../../apps/native/src/components/problem-bank/python-editor-indentation.ts';
+} from '../../lib/code/python-editor-indentation.ts';
 
 test('new Python blocks add one indent level, including trailing comments', () => {
   for (const line of ['def solve():', 'if ready: # start here', '    else:']) {

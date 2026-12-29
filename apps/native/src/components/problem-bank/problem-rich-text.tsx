@@ -1,3 +1,4 @@
+import { pythonNamedValue } from '../../../../../lib/code/python-tokens';
 import { memo, useMemo } from 'react';
 import { parser as pythonParser } from '@lezer/python';
 import { ZoomableProblemImage } from '../../../../../lib/problem-bank/zoomable-problem-image';
@@ -8,10 +9,8 @@ import {
 import { renderMathToHtml, renderTextWithMathToHtml } from '../../lib/math-engine';
 import type { NotebookProblemImageAsset, NotebookProblemPublicContent } from './types';
 import { cn } from '../../lib/cn';
-import { examplePaper, wordExampleLines } from '../word-code-example';
+import { inlineCodeHtml, renderCodeBlock, wordChoiceCode } from '../../../../../lib/code/html';
 import { wordSolutionMath } from './word-solution-math';
-import { isRacketLanguage, racketLineTokens } from '../../../../../lib/problem-bank/racket-editor';
-import './racket-code.css';
 import { proofIndentation } from '../../../../../lib/problem-bank/markdown-structure';
 import {
   protectProblemMath,
@@ -45,216 +44,6 @@ function isCodeFenceEnd(line: string, marker: string): boolean {
   const trimmed = line.trim();
   const match = fenceChar === '`' ? trimmed.match(/^(`{3,})\s*$/) : trimmed.match(/^(~{3,})\s*$/);
   return Boolean(match && match[1].length >= marker.length);
-}
-
-function sanitizeCodeLanguage(language: string): string {
-  return language
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, '-');
-}
-
-const PYTHON_KEYWORDS = new Set([
-  'and',
-  'as',
-  'assert',
-  'async',
-  'await',
-  'break',
-  'class',
-  'continue',
-  'def',
-  'del',
-  'elif',
-  'else',
-  'except',
-  'finally',
-  'for',
-  'from',
-  'global',
-  'if',
-  'import',
-  'in',
-  'is',
-  'lambda',
-  'nonlocal',
-  'not',
-  'or',
-  'pass',
-  'raise',
-  'return',
-  'try',
-  'while',
-  'with',
-  'yield',
-]);
-
-const PYTHON_BUILTINS = new Set([
-  'bool',
-  'dict',
-  'float',
-  'id',
-  'int',
-  'len',
-  'list',
-  'print',
-  'range',
-  'set',
-  'str',
-  'tuple',
-  'type',
-]);
-
-const PYTHON_LITERALS = new Set(['False', 'None', 'True']);
-
-function renderCodeToken(kind: string, text: string): string {
-  return `<span class="problem-rich-code-token-${kind}">${escapeHtml(text)}</span>`;
-}
-
-function renderHighlightedPythonCode(code: string): string {
-  let html = '';
-  let cursor = 0;
-
-  while (cursor < code.length) {
-    const char = code[cursor];
-    const nextTwo = code.slice(cursor, cursor + 2);
-    const nextThree = code.slice(cursor, cursor + 3);
-
-    if (char === '#') {
-      const end = code.indexOf('\n', cursor);
-      const comment = end === -1 ? code.slice(cursor) : code.slice(cursor, end);
-      html += renderCodeToken('comment', comment);
-      cursor += comment.length;
-      continue;
-    }
-
-    if (char === '"' || char === "'") {
-      const quote = nextThree === char.repeat(3) ? char.repeat(3) : char;
-      let index = cursor + quote.length;
-      while (index < code.length) {
-        if (code[index] === '\\') {
-          index += 2;
-          continue;
-        }
-        if (code.slice(index, index + quote.length) === quote) {
-          index += quote.length;
-          break;
-        }
-        index += 1;
-      }
-      html += renderCodeToken('string', code.slice(cursor, index));
-      cursor = index;
-      continue;
-    }
-
-    if (/\d/.test(char) || nextTwo === '-0' || /^-\d$/.test(nextTwo)) {
-      const match = code.slice(cursor).match(/^-?\d+(?:\.\d+)?/);
-      if (match) {
-        html += renderCodeToken('number', match[0]);
-        cursor += match[0].length;
-        continue;
-      }
-    }
-
-    if (/[A-Za-z_]/.test(char)) {
-      const match = code.slice(cursor).match(/^[A-Za-z_][A-Za-z0-9_]*/);
-      if (match) {
-        const word = match[0];
-        if (PYTHON_KEYWORDS.has(word)) {
-          html += renderCodeToken('keyword', word);
-        } else if (PYTHON_LITERALS.has(word)) {
-          html += renderCodeToken('literal', word);
-        } else if (PYTHON_BUILTINS.has(word)) {
-          html += renderCodeToken('builtin', word);
-        } else {
-          html += escapeHtml(word);
-        }
-        cursor += word.length;
-        continue;
-      }
-    }
-
-    html += escapeHtml(char);
-    cursor += 1;
-  }
-
-  return html;
-}
-
-function renderHighlightedRacketCode(lines: string[]): string {
-  let state = { blockComment: false, string: false };
-  return lines
-    .map((line) => {
-      const result = racketLineTokens(line, state);
-      state = result.state;
-      return result.tokens
-        .map((token) => `<span class="racket-token-${token.kind}">${escapeHtml(token.text)}</span>`)
-        .join('');
-    })
-    .join('\n');
-}
-
-function renderHighlightedPythonTraceback(lines: string[]): string {
-  return lines
-    .map((line) => {
-      const frame = line.match(/^(\s*File )("[^"]+")(, line )(\d+)(.*)$/);
-      if (frame) {
-        const [, label, file, separator, lineNumber, context] = frame;
-        return (
-          escapeHtml(label) +
-          renderCodeToken('string', file) +
-          escapeHtml(separator) +
-          renderCodeToken('number', lineNumber) +
-          escapeHtml(context)
-        );
-      }
-
-      const error = line.match(/^([\w.]*(?:Error|Exception))(:.*)?$/);
-      if (error) return renderCodeToken('error', error[1]) + escapeHtml(error[2] ?? '');
-      if (/^\s*[~^]+\s*$/.test(line)) return renderCodeToken('error', line);
-
-      const check = line.match(/^(while checking [^:]+:)(.*)$/);
-      if (check) {
-        return renderCodeToken('error', check[1]) + renderHighlightedPythonCode(check[2]);
-      }
-
-      return /^[ \t]+\S/.test(line) ? renderHighlightedPythonCode(line) : escapeHtml(line);
-    })
-    .join('\n');
-}
-
-function renderCodeBlock(lines: string[], language: string): string {
-  const normalizedLanguage = sanitizeCodeLanguage(language);
-  if (normalizedLanguage === 'python-traceback') {
-    return `<pre class="not-prose problem-rich-code-block problem-rich-code-block--traceback"><code class="language-python-traceback">${renderHighlightedPythonTraceback(lines)}</code></pre>`;
-  }
-  const className = normalizedLanguage ? ` class="language-${normalizedLanguage}"` : '';
-  const code = lines.join('\n');
-  const renderedCode =
-    normalizedLanguage === 'python' || normalizedLanguage === 'py'
-      ? renderHighlightedPythonCode(code)
-      : isRacketLanguage(normalizedLanguage)
-        ? renderHighlightedRacketCode(lines)
-        : escapeHtml(code);
-  return `<pre class="not-prose problem-rich-code-block"><code${className}>${renderedCode}</code></pre>`;
-}
-
-// Interactive options stay inside their button. Use the same runs as the
-// locked DOCX prompt so strings and indentation survive across line breaks.
-function wordChoiceCode(lines: string[], language: string, inline = false) {
-  const kind = inline ? 'inline' : lines.length > 1 ? 'block' : 'line';
-  const style = `font-family:${examplePaper.font},monospace;--paper-fill:#${examplePaper.fill};--paper-border:#${examplePaper.border}`;
-  const code = wordExampleLines(lines, language)
-    .map((runs) =>
-      runs
-        .map(
-          ({ text, color, italic }) =>
-            `<span style="color:#${color}${italic ? ';font-style:italic' : ''}">${escapeHtml(text)}</span>`,
-        )
-        .join(''),
-    )
-    .join('\n');
-  return `<code class="not-prose word-choice-code is-${kind}" style="${style}">${code}</code>`;
 }
 
 function renderInlineFormatting(text: string): string {
@@ -306,11 +95,7 @@ function renderInlineMarkdown(text: string, wordChoice = false): string {
       continue;
     }
     const code = text.slice(tickStart + 1, tickEnd);
-    held += hold(
-      wordChoice
-        ? wordChoiceCode([code], 'python', true)
-        : `<code class="problem-rich-inline-code">${renderHighlightedPythonCode(code)}</code>`,
-    );
+    held += hold(wordChoice ? wordChoiceCode([code], 'python', true) : inlineCodeHtml(code));
     cursor = tickEnd + 1;
   }
 
@@ -997,8 +782,7 @@ function isPythonChoice(label: string, prompt: string, wordChoice: boolean) {
   }
   if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(label))
     return (
-      PYTHON_LITERALS.has(label) ||
-      PYTHON_BUILTINS.has(label) ||
+      pythonNamedValue(label) ||
       /^[A-Z]\w+Error$/.test(label) ||
       prompt.includes(`'${label}'`) ||
       prompt.includes(`"${label}"`)
@@ -1032,7 +816,7 @@ export function renderProblemRichTextHtml(
     if (code !== undefined) {
       if (wordChoice) return wordChoiceCode(code.split(/\r?\n/), 'python');
       if (code.includes('\n')) return renderCodeBlock(code.split(/\r?\n/), 'python');
-      return `<code class="problem-rich-inline-code whitespace-pre-wrap">${renderHighlightedPythonCode(code)}</code>`;
+      return inlineCodeHtml(code, true);
     }
   }
   return textToHtml(content, wordChoice && choicePrompt !== undefined);
@@ -1075,10 +859,7 @@ export const ProblemRichText = memo(function ProblemRichText({
         '[&_.problem-rich-cases-lhs]:whitespace-nowrap [&_.problem-rich-cases-brace]:text-5xl [&_.problem-rich-cases-brace]:font-light [&_.problem-rich-cases-brace]:leading-none',
         '[&_.problem-rich-cases-rows]:grid [&_.problem-rich-cases-rows]:gap-1 [&_.problem-rich-cases-row]:grid [&_.problem-rich-cases-row]:grid-cols-[auto_auto] [&_.problem-rich-cases-row]:gap-3 [&_.problem-rich-cases-row]:whitespace-nowrap',
         '[&_.problem-rich-table-wrap]:my-3 [&_.problem-rich-table-wrap]:overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_td]:border [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:font-semibold [&_th]:text-slate-900',
-        '[&_.problem-rich-code-block]:my-3 [&_.problem-rich-code-block]:overflow-x-auto [&_.problem-rich-code-block]:rounded-lg [&_.problem-rich-code-block]:border [&_.problem-rich-code-block]:border-slate-200 [&_.problem-rich-code-block]:bg-white [&_.problem-rich-code-block]:p-4 [&_.problem-rich-code-block]:font-mono [&_.problem-rich-code-block]:text-[13px] [&_.problem-rich-code-block]:leading-6 [&_.problem-rich-code-block]:text-slate-900 [&_.problem-rich-code-block]:shadow-sm dark:[&_.problem-rich-code-block]:border-slate-700 dark:[&_.problem-rich-code-block]:bg-white dark:[&_.problem-rich-code-block]:text-slate-900',
-        '[&_.problem-rich-code-token-builtin]:text-sky-700 [&_.problem-rich-code-token-comment]:text-slate-500 [&_.problem-rich-code-token-keyword]:font-semibold [&_.problem-rich-code-token-keyword]:text-violet-700 [&_.problem-rich-code-token-literal]:font-semibold [&_.problem-rich-code-token-literal]:text-rose-700 [&_.problem-rich-code-token-number]:text-amber-700 [&_.problem-rich-code-token-string]:text-emerald-700',
-        '[&_.problem-rich-code-block.problem-rich-code-block--traceback]:border-rose-200 [&_.problem-rich-code-block.problem-rich-code-block--traceback]:bg-rose-50 [&_.problem-rich-code-token-error]:font-semibold [&_.problem-rich-code-token-error]:text-red-700',
-        '[&_.problem-rich-inline-code]:rounded [&_.problem-rich-inline-code]:border [&_.problem-rich-inline-code]:border-slate-200 [&_.problem-rich-inline-code]:bg-slate-100 [&_.problem-rich-inline-code]:px-1.5 [&_.problem-rich-inline-code]:py-0.5 [&_.problem-rich-inline-code]:font-mono [&_.problem-rich-inline-code]:text-[0.9em] [&_.problem-rich-inline-code]:font-medium [&_.problem-rich-inline-code]:text-slate-950 dark:[&_.problem-rich-inline-code]:border-slate-700 dark:[&_.problem-rich-inline-code]:bg-slate-800 dark:[&_.problem-rich-inline-code]:text-slate-100',
+        '[&_.problem-rich-code-block]:my-3',
         '[&_ul]:my-2 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5 [&_li]:my-1 [&_li]:pl-1',
         className,
       )}

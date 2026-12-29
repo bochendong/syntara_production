@@ -10,6 +10,38 @@
   min-width: 0;
   position: relative;
 }
+.hl-grid-loading {
+  font: 14px/2 system-ui;
+  color: #52627a;
+}
+.hl-word[data-grid] {
+  flex-basis: auto;
+  min-height: var(--written-height, 188px);
+}
+.hl-word:is([data-grid], [data-preview]) .superdoc-structured-content__label {
+  display: none;
+}
+.hl-word[data-grid]:focus-within .ts-tchrome-cell[data-writing-cell] {
+  box-shadow: inset 0 0 0 1.5px #396dbd;
+  background-color: #f5f9ff;
+}
+/* The standalone bank mounts the shared ribbon outside .course-preview. */
+:where(.wl-bank .rr-word-strip, .wl-bank .hl-word .we-surface) :where(button, label) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+:where(.wl-bank .rr-word-strip, .wl-bank .hl-word .we-surface) button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 .hl-word > textarea {
   border: 0;
   resize: none;
@@ -72,7 +104,7 @@
 }
 /* Word already renders the entire equation strip, including its own gallery
    breakpoints. Remove the reader's outer card while that strip is mounted. */
-.word-ribbon.reader-ribbon > .wr-strip[data-tab='简答']:has(.we-mode) {
+.word-ribbon.reader-ribbon > .wr-strip:is([data-tab='简答'], [data-tab='表格填空']):has(.we-mode) {
   display: contents;
 }
 .rr-word-strip > .word-ribbon {
@@ -93,6 +125,31 @@
   display: flex;
   justify-content: flex-start;
   gap: 0;
+}
+.rr-word-strip .wr-commands.wr-grid-nav {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 0 8px;
+  gap: 2px;
+  font: 500 13px/1 system-ui;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rr-word-strip .wr-commands.wr-grid-nav button {
+  width: 28px;
+  min-width: 28px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.rr-word-strip .wr-grid-nav button svg {
+  width: 16px;
+  height: 16px;
+}
+.rr-word-strip .wr-grid-nav span {
+  min-width: 40px;
+  text-align: center;
 }
 .rr-word-strip .wr-stack {
   padding-inline: 10px;

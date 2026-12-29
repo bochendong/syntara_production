@@ -74,7 +74,7 @@ export function promptPictures({ doc, zip }: Sheet) {
   let relationships: Document | undefined;
   let serial = 0;
   let bytes = 0;
-  return async (image: NotebookProblemImageAsset, tablePrinted = false) => {
+  return async (image: NotebookProblemImageAsset, tablePrinted = false, maxTwips?: number) => {
     const { width, height, data } = await raster(image.src, tablePrinted);
     bytes += (data.length * 3) / 4;
     if (!data || bytes > 8_000_000) throw Error('题图过大。');
@@ -111,7 +111,10 @@ export function promptPictures({ doc, zip }: Sheet) {
     zip.file('word/' + target, data, { base64: true });
     // Let tall, detailed figures use the available page height rather than
     // shrinking a full page of labelled diagrams into a thumbnail.
-    const scale = printedFigureScale(width, height);
+    const scale = Math.min(
+      printedFigureScale(width, height),
+      maxTwips ? (maxTwips * 635) / width : Infinity,
+    );
     const size = `cx="${Math.round(width * scale)}" cy="${Math.round(height * scale)}"`;
     const num = 73129418 + serial;
     // All interpolated values are package constants or generated ids and dimensions.

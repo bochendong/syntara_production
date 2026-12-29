@@ -28,7 +28,7 @@ export function writtenCode(stem: string, answer: string) {
   if (answer && assembled(restoreSlotDraft(spec, code)) !== code) return;
   return {
     prompt,
-    printedPrompt: stem.replace(/\{\{[\w-]+\}\}/g, '____'),
+    printedTemplate: block[0].replace(/\{\{[\w-]+\}\}/g, '____'),
     spec,
     code,
     save(next: string) {

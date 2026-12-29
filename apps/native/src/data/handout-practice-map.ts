@@ -1,3 +1,4 @@
+import { wordAnswerSizes } from '../../../../lib/word-answer-size';
 import { z } from 'zod';
 import { paragraphKey } from './choice-rows';
 import type { openWord } from './handout-template';
@@ -8,6 +9,7 @@ const entry = z.object({
   start: index,
   end: index,
   label: z.string().min(1).max(100),
+  answerSize: z.enum(wordAnswerSizes).optional().catch(undefined),
   options: z.array(index).min(2).max(26).optional(),
   answer: z.tuple([index, index]).optional(),
   code: text.optional(),

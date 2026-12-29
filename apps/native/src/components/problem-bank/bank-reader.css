@@ -60,6 +60,21 @@
   line-height: 1.5;
   max-height: none;
 }
+.wl-bank .bank-stem .prose pre.problem-rich-code-block {
+  padding: 8px 12px;
+  margin-block: 6px;
+  line-height: 1.45;
+}
+.wl-bank .bank-stem > .prose {
+  line-height: 1.6;
+}
+.wl-bank .bank-prompt:has(+ .wl-response-unit [data-memory]) .bank-stem + .bank-stem {
+  margin-top: 0.2em;
+}
+.wl-bank .hl-unit[data-memory] .hl-review .memory-model[data-graph] {
+  max-width: 550px;
+  margin-inline: auto;
+}
 .bank-stem + .bank-stem {
   margin-top: 0.5em;
 }
@@ -69,7 +84,7 @@
   margin-left: 12px;
   font-size: 14px;
 }
-.wl-bank .hl-entry > .word-response-body {
+.wl-bank .hl-draft > .word-response-body {
   min-width: 0;
   padding: 3px 0 13px;
 }
@@ -125,14 +140,6 @@
 }
 .wl-bank .hl-response .word-response-body .native-table-scroll {
   max-height: none;
-}
-.wl-bank .bank-grid-notes {
-  width: 100%;
-  font: inherit;
-  min-height: 4em;
-  border: 1px solid #d4dbe5;
-  padding: 8px;
-  margin-top: 8px;
 }
 .rr-bank-sheet {
   container: answer-sheet / inline-size;
@@ -300,7 +307,7 @@
 .wl-bank .hl-entry .native-table-answer textarea {
   border: 1px solid transparent;
   border-radius: 1px;
-  background: #f4f7fc;
+  background: transparent;
   font:
     15px/1.45 Consolas,
     monospace;

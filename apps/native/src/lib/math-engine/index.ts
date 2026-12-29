@@ -1,3 +1,4 @@
+import { inlineCodeHtml } from '../../../../../lib/code/html';
 import katex from 'katex';
 import {
   DELIMITED_MATH_PATTERN,
@@ -184,8 +185,6 @@ function escapeHtml(text: string): string {
     .replaceAll('"', '&quot;');
 }
 
-const INLINE_CODE_CLASS =
-  'rounded-md border border-slate-300/80 bg-slate-100 px-1.5 py-0.5 font-mono text-[0.88em] font-semibold text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 const CODE_QUOTE_PATTERN = /['"`′’]/;
 
 function normalizeInlineCodeText(text: string): string {
@@ -201,7 +200,7 @@ function normalizeInlineCodeText(text: string): string {
 }
 
 function renderInlineCodeHtml(text: string): string {
-  return `<code class="${INLINE_CODE_CLASS}">${escapeHtml(normalizeInlineCodeText(text))}</code>`;
+  return inlineCodeHtml(normalizeInlineCodeText(text));
 }
 
 function looksLikeMathCodeLiteral(text: string): boolean {

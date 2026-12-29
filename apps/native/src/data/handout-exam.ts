@@ -3,6 +3,7 @@ import {
   type MemorySubmission,
 } from '../../../../lib/problem-bank/memory-grading';
 import { combineSketch, drawingBase, hasDrawing } from '../components/memory-sketch';
+import { mappedAnswerSize } from './response-size';
 import type { PracticeEntry } from './handout-practice-map';
 import type { PrintedParts } from './handout-printed-parts';
 import { multipartHandoutProblem } from './handout-multipart';
@@ -234,6 +235,8 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
         options,
         q,
         label,
+        mapped,
+        answerSize,
         answer,
         answerText,
         analysis,
@@ -353,6 +356,7 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
                 ? 'proof'
                 : 'short_answer';
       const publicContent: Record<string, unknown> = { type, stem, assets: { images: assets } };
+      if (q) publicContent.handoutAnswerSize = q.answerSize ?? 'auto';
       if (converted) publicContent.handoutConverted = true;
       if (keepPrompt && (grid || fill?.kind === 'true_false' || fill?.kind === 'memory'))
         publicContent.handoutPrintedPrompt = true;
@@ -503,6 +507,11 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
         createdAt: 0,
         updatedAt: 0,
       };
+      if (mapped && !q) {
+        if (answerSize) publicContent.handoutAnswerSize = answerSize;
+        else if (!multipart)
+          publicContent.handoutAnswerSize = mappedAnswerSize(problem, speedUpCourse(course));
+      }
       return multipart
         ? multipartHandoutProblem(
             problem,

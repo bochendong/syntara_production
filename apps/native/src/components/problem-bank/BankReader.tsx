@@ -8,36 +8,37 @@ import type { NotePage, Pen } from '../../data/paper-ink';
 import { PaperInk, usePaperInk } from '../PaperInk';
 import ReaderRibbon, { type BankNavigation, type ReaderTarget } from '../ReaderRibbon';
 import { ReadingPaper } from '../handout/ReadingPaper';
-import WrittenAnswer from '../handout/WrittenAnswer';
+import WrittenAnswer, { type Written } from '../handout/WrittenAnswer';
+import type { WordAnswerTable } from '../chat-rich/word-table-answer';
 import { AnswerHeading } from '../handout/AnswerHeading';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import type { WordQuestion } from '../chat-rich/word-question';
 import type { useExamWord } from './use-exam-word';
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import type { WordAnswerSize } from '../../../../../lib/word-answer-size';
+import { bankPromptSections } from './word-exam-prompt';
 import { MemoryCanvas } from '../MemoryCanvas';
 import { MemoryAnswer } from '../handout/MemoryAnswer';
 import { emptySketch } from '../memory-sketch';
-import { AnswerReview } from './WordReviewPanels';
 import './bank-reader.css';
 
 type Session = ReturnType<typeof useExamWord>;
 type Blanks = Extract<LocalProblemAnswer, { kind: 'blanks' }>;
 export type BankPage = {
   draftKey: string;
-  answerSize?: WordAnswerSize;
+  answerSize: WordAnswerSize;
   revision?: number;
   prompt: WordQuestion & { sourceQuestion?: string };
   kind: string;
-  written?: Extract<LocalProblemAnswer, { kind: 'text' }>;
+  written?: Written;
+  grid?: WordAnswerTable;
   changed: Session['changed'];
   memory?: ReturnType<typeof readProblemMemoryDiagram>;
   blanks?: Blanks;
   editBlanks?: (next: Blanks) => void;
   response?: ReactNode;
   attachment?: ReactNode;
-  solution?: ReactNode;
-  explanation?: ReactNode;
+  reviews: ReactNode;
   hasKey: boolean;
   canSubmit: boolean;
   feedback?: string;
@@ -78,6 +79,7 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
   const { prompt } = item;
   const { part, continuation, question, images, points, totalMarks, language } = prompt;
   const number = prompt.sourceQuestion ?? prompt.number;
+  const sections = part ? [question] : bankPromptSections(question);
   // A long common stem, its figures and the first subquestion can exceed a
   // page together. Make each a real pagination unit so the reader can move
   // the complete figure without covering part of it with the page seam.
@@ -114,13 +116,22 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
     >
       {!continuation && (
         <>
-          <div className="wl-static wl-exercise" {...unit} data-exercise={0}>
-            {badge(part ? totalMarks : (points ?? totalMarks))}
-            <div className="bank-stem">
-              <span>{number}.</span>
-              <ProblemRichText content={question} />
+          {sections.map((section, index) => (
+            <div
+              key={index}
+              className="wl-static wl-exercise"
+              {...unit}
+              data-exercise={index ? undefined : 0}
+            >
+              {!index && badge(part ? totalMarks : (points ?? totalMarks))}
+              <div className="bank-stem">
+                <span aria-hidden={index > 0} style={index ? { visibility: 'hidden' } : undefined}>
+                  {number}.
+                </span>
+                <ProblemRichText content={section} />
+              </div>
             </div>
-          </div>
+          ))}
           {figures(images)}
         </>
       )}
@@ -158,7 +169,7 @@ function BlankTools({ entry }: { entry: HTMLDivElement | null }) {
   }, [entry]);
   const fields = Array.from(
     entry?.querySelectorAll<HTMLElement>(
-      'textarea:enabled,input:enabled,select:enabled,[data-blank-id]:not(:disabled)',
+      '.hl-draft :is(textarea:enabled,input:enabled,select:enabled,[data-blank-id]:not(:disabled))',
     ) ?? [],
   );
   const index = current ? fields.indexOf(current) : -1;
@@ -199,13 +210,15 @@ function Response({
     ? undefined
     : diagram
       ? '内存图'
-      : written
-        ? '简答'
-        : program && reader.codeTools
-          ? '代码'
-          : kind === 'blanks' || kind === 'table'
-            ? '填空'
-            : undefined;
+      : item.grid
+        ? '表格填空'
+        : written
+          ? '简答'
+          : program && reader.codeTools
+            ? '代码'
+            : kind === 'blanks' || kind === 'table'
+              ? '填空'
+              : undefined;
   const selected = reader.active === part;
   useEffect(() => {
     if (show) tools?.onReview();
@@ -231,7 +244,9 @@ function Response({
           data-empty={(!show && !item.canSubmit) || undefined}
           data-memory={!!diagram || undefined}
           data-review={show || undefined}
-          data-panel={diagram ? 'memory' : written ? 'written' : program ? 'program' : 'control'}
+          data-panel={
+            diagram ? 'memory' : written && !item.grid ? 'written' : program ? 'program' : 'control'
+          }
         >
           <div className="hl-box" {...partActivation(item, reader)}>
             <AnswerHeading
@@ -255,45 +270,43 @@ function Response({
             <div className="hl-entry" ref={bindEntry} data-answer-tab={tab}>
               {tools && tab === '代码' && createPortal(reader.codeTools, tools.host)}
               {tools && tab === '填空' && createPortal(<BlankTools entry={entry} />, tools.host)}
-              {show ? (
-                <AnswerReview solution={item.solution} explanation={item.explanation} />
-              ) : (
-                <>
-                  {written ? (
-                    <WrittenAnswer
-                      answer={written}
-                      tools={tools}
-                      session={{ changed: item.changed, flush: reader.session.flush }}
-                    />
-                  ) : diagram && memory && blanks ? (
-                    <MemoryAnswer
-                      diagram={memory.diagram}
-                      targetTools={tools}
-                      busy={reader.busy}
-                      answer={blanks}
-                      write={editBlanks}
-                      toggleDrawing={() => {
-                        const previous = alternate.current;
-                        alternate.current = blanks;
-                        editBlanks(
-                          previous ?? {
-                            kind: 'blanks',
-                            blanks: {},
-                            drawing: {
-                              free: !blanks.drawing?.free,
-                              sketch: emptySketch(),
-                              layout: {},
-                            },
+              <div className="hl-draft" inert={!!show}>
+                {written ? (
+                  <WrittenAnswer
+                    answer={written}
+                    grid={item.grid}
+                    tools={!show && tools?.tab === tab ? tools : undefined}
+                    session={{ changed: item.changed, flush: reader.session.flush }}
+                  />
+                ) : diagram && memory && blanks ? (
+                  <MemoryAnswer
+                    diagram={memory.diagram}
+                    targetTools={show ? undefined : tools}
+                    busy={reader.busy}
+                    answer={blanks}
+                    write={editBlanks}
+                    toggleDrawing={() => {
+                      const previous = alternate.current;
+                      alternate.current = blanks;
+                      editBlanks(
+                        previous ?? {
+                          kind: 'blanks',
+                          blanks: {},
+                          drawing: {
+                            free: !blanks.drawing?.free,
+                            sketch: emptySketch(),
+                            layout: {},
                           },
-                        );
-                      }}
-                    />
-                  ) : (
-                    <div className="word-response-body">{item.response}</div>
-                  )}
-                  {item.attachment}
-                </>
-              )}
+                        },
+                      );
+                    }}
+                  />
+                ) : (
+                  <div className="word-response-body">{item.response}</div>
+                )}
+                {item.attachment}
+              </div>
+              {item.reviews}
             </div>
           </div>
         </div>
@@ -370,7 +383,12 @@ export default function BankReader(props: Props) {
                     <Prompt item={item} reader={props} />
                     {item.memory && !item.memory.editable && (
                       <div className="wl-static" data-unit="" data-keep="true" data-question="1">
-                        <MemoryCanvas diagram={item.memory.diagram} values={{}} readOnly />
+                        <MemoryCanvas
+                          diagram={item.memory.diagram}
+                          values={{}}
+                          readOnly
+                          paperPreview
+                        />
                       </div>
                     )}
                     <Response

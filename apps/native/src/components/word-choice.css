@@ -5,6 +5,17 @@
 .word-ribbon .wc-tools .wr-commands > button {
   padding-inline: 6px;
 }
+.word-ribbon .wr-strip[data-tab='题目'] .wc-sizes {
+  gap: 3px;
+}
+.word-ribbon .wr-strip[data-tab='题目'] .wc-tools .wc-sizes > button {
+  min-width: 42px;
+  padding-inline: 4px;
+}
+.word-ribbon .wr-strip[data-tab='题目'] .wc-sizes button[aria-pressed='true'] {
+  background: #e6efff;
+  color: #1754a9;
+}
 .wr-stack.wc-properties {
   padding-inline: 0 5px;
   font-size: 13px;

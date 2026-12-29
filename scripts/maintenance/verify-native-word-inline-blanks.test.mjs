@@ -94,7 +94,7 @@ test('legacy file preview and R call stay formatted and keep all four answer fie
   });
   const html = render(fields, {}, edit);
   assert.match(fields.inline.question, /~~~text\nSample\n1 2 3\n~~~/);
-  assert.equal(html.match(/<pre>/g)?.length, 1);
+  assert.equal(html.match(/<pre data-code="block" data-mode="slots"[^>]*>/g)?.length, 1);
   assert.equal(html.match(/<input /g)?.length, 4);
   assert.equal(
     fields.inline.template.includes('read_{{a}}("sample.tsv", {{b}}, {{c}} = {{d}})'),
@@ -164,7 +164,10 @@ test('code tokens and blanks in a program retain literal Python operators and es
   const values = { op: 'x^2', pattern: '\\alpha' };
   const draft = render(fields, values, edit);
   assert.match(draft, /<input [^>]*value="x\^2"/);
-  assert.match(draft, /<pre>[^]*?<input [^>]*value="\\alpha"/);
+  assert.match(
+    draft,
+    /<pre data-code="block" data-mode="slots"[^>]*>[^]*?<input [^>]*value="\\alpha"/,
+  );
   const solution = render(fields, values);
   assert.match(solution, />x\^2</);
   assert.match(solution, />\\alpha</);
@@ -272,7 +275,10 @@ test('code blanks retain whitespace, shared values and declaration order for unp
   const html = render(fields, { rate: 'x', price: '  2' }, edit);
   assert.match(fields.inline.question, /\{\{literal\}\}/);
   assert.doesNotMatch(html, /\{\{literal\}\}/);
-  assert.match(html, /<pre>[^]*?    [^]*?value="x".*?value="  2".*?value="x"[^]*?<\/pre>/);
+  assert.match(
+    html,
+    /<pre data-code="block" data-mode="slots"[^>]*>[^]*?    [^]*?value="x".*?value="  2".*?value="x"[^]*?<\/pre>/,
+  );
   assert.match(html, /<label>Extra<input[^>]+value=""/);
   assert.equal(html.match(/<input /g).length, 4);
   assert.equal(wordFieldsFor(fixture('table').publicContent).inline, undefined);

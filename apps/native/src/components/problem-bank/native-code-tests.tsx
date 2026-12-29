@@ -8,7 +8,7 @@ import {
   publicSuiteRows,
   visibleCodeTests,
 } from '../../../../../lib/problem-bank/visible-code-tests';
-import { highlightCode } from './code-answer-editor';
+import { CodeBlock, Console, InlineCode } from '../../../../../lib/code';
 import './native-code-tests.css';
 import { allPublicTestsPassed } from '../../data/public-test-gate';
 
@@ -192,7 +192,8 @@ export function NativeCodeTests({
           <summary>题目示例</summary>
           {unmatchedExamples.map((example) => (
             <div key={example.id} className="py-1">
-              <code>{example.expression}</code> → <code>{example.expected}</code>
+              <InlineCode code={example.expression} language={language} /> →{' '}
+              <InlineCode code={example.expected} language={language} />
             </div>
           ))}
         </details>
@@ -214,7 +215,7 @@ export function NativeCodeTests({
                 ) : test.expression === 'course_check()' && test.description ? (
                   <span style={{ flex: 1, fontSize: 14 }}>{test.description}</span>
                 ) : (
-                  <pre>{highlightCode(test.expression, language)}</pre>
+                  <CodeBlock code={test.expression} language={language} />
                 )}
                 <button
                   type="button"
@@ -234,7 +235,7 @@ export function NativeCodeTests({
               {!assessExamples && (test.stdin ?? keyboardInput) !== undefined ? (
                 <div className="native-code-test-values">
                   <span>键盘输入</span>
-                  <pre>{test.stdin ?? keyboardInput}</pre>
+                  <Console>{test.stdin ?? keyboardInput}</Console>
                 </div>
               ) : null}
               <div className="native-code-test-values">
@@ -249,7 +250,7 @@ export function NativeCodeTests({
                     )
                   ) : (
                     <>
-                      预期 <code>{test.expected}</code>
+                      预期 <InlineCode code={test.expected} language={language} />
                     </>
                   )}
                 </span>
@@ -264,7 +265,8 @@ export function NativeCodeTests({
                     )}
                     {!assessExamples && result.actual ? (
                       <>
-                        {result.passed ? '实际' : '失败原因'} <code>{result.actual}</code>
+                        {result.passed ? '实际' : '失败原因'}{' '}
+                        <InlineCode code={result.actual} language="text" />
                       </>
                     ) : result.passed ? (
                       '通过'

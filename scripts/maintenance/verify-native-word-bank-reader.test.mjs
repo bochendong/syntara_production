@@ -7,22 +7,29 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { extensions } = createRequire(import.meta.url);
-const { AnswerHeading, hasWordReference, WordAttemptPicker, AnswerReview, wordReviewPanels } =
-  (() => {
-    const saved = { ...extensions };
-    try {
-      for (const key of ['.css', '.webp']) extensions[key] = () => {};
-      return {
-        ...load('../../apps/native/src/components/handout/AnswerHeading.tsx'),
-        ...load('../../apps/native/src/components/problem-bank/WordAttemptPicker.tsx'),
-        ...load('../../apps/native/src/components/problem-bank/WordReviewPanels.tsx'),
-      };
-    } finally {
-      for (const key of ['.css', '.webp'])
-        if (saved[key]) extensions[key] = saved[key];
-        else delete extensions[key];
-    }
-  })();
+const {
+  AnswerHeading,
+  hasWordReference,
+  WordAttemptPicker,
+  AnswerReview,
+  wordReviewPanels,
+  ReviewViews,
+} = (() => {
+  const saved = { ...extensions };
+  try {
+    for (const key of ['.css', '.webp']) extensions[key] = () => {};
+    return {
+      ...load('../../apps/native/src/components/handout/AnswerHeading.tsx'),
+      ...load('../../apps/native/src/components/handout/ReviewViews.tsx'),
+      ...load('../../apps/native/src/components/problem-bank/WordAttemptPicker.tsx'),
+      ...load('../../apps/native/src/components/problem-bank/WordReviewPanels.tsx'),
+    };
+  } finally {
+    for (const key of ['.css', '.webp'])
+      if (saved[key]) extensions[key] = saved[key];
+      else delete extensions[key];
+  }
+})();
 const { gradeLocalProblem, restoreProblemAnswer, answerHasContent } = load(
   '../../apps/native/src/data/local-problem-grading.ts',
 );
@@ -172,7 +179,82 @@ test('the answer and its analysis share a single inline body, with no empty seco
   assert.doesNotMatch(display(''), /hl-review-detail|暂无解析/);
 });
 
-test('history uses an in-frame selector and return action, even with no records or reference', () => {
+test('the reference, analysis and every loaded attempt contribute to layout before opening', () => {
+  const problem = {
+    type: 'short_answer',
+    publicContent: { type: 'short_answer' },
+    grading: { referenceAnswer: 'solution-text', analysis: 'analysis-text' },
+  };
+  const records = ['recent', 'older'].map((id) => ({
+    id,
+    answer: { kind: 'text', text: id + '-text' },
+    kind: 'submit',
+    status: 'passed',
+    score: 1,
+    result: { feedback: id + '-feedback' },
+  }));
+  const render = (mode, selected, reference = true) =>
+    renderToStaticMarkup(
+      createElement(ReviewViews, {
+        options: { problem, locale: 'zh-CN' },
+        records,
+        reference,
+        mode,
+        selected,
+      }),
+    )
+      .split('<div class="hl-review"')
+      .slice(1);
+  const initial = render('answer');
+  assert.equal(initial.length, 3);
+  assert.match(initial[0], /solution-text.*analysis-text/s);
+  assert.match(initial[1], /recent-text.*recent-feedback/s);
+  assert.match(initial[2], /older-text.*older-feedback/s);
+  for (const [mode, selected, active] of [
+    ['answer', undefined, -1],
+    ['solution', undefined, 0],
+    ['history', 'recent', 1],
+    ['history', 'older', 2],
+  ]) {
+    const views = render(mode, selected);
+    assert.equal(views.length, initial.length);
+    views.forEach((view, index) => {
+      assert.equal(view.startsWith(' inert=""'), index !== active);
+      assert.equal(view.replace(/^ inert=""/, ''), initial[index].replace(/^ inert=""/, ''));
+    });
+  }
+  assert.deepEqual(render('answer', undefined, false), initial.slice(1));
+});
+
+test('the same answer and history controls stay in place and indicate the active view', () => {
+  for (const mode of ['draft', 'solution', 'history']) {
+    const html = renderToStaticMarkup(
+      createElement(AnswerHeading, {
+        show: mode !== 'draft',
+        hasKey: true,
+        canSubmit: true,
+        history: mode === 'history' && createElement('span', null, '暂无作答记录'),
+      }),
+    );
+    const controls = Array.from(
+      html.matchAll(/<button([^>]*)>(.*?)<\/button>/gs),
+      ([, attrs, body]) => [
+        body.replace(/<[^>]*>/g, '').trim(),
+        attrs.includes('disabled'),
+        attrs.match(/aria-pressed="(true|false)"/)?.[1],
+      ],
+    );
+    assert.deepEqual(controls, [
+      ['提交', mode !== 'draft', undefined],
+      ['答案', false, String(mode === 'solution')],
+      ['记录', false, String(mode === 'history')],
+      ['重置', mode !== 'draft', undefined],
+    ]);
+    assert.doesNotMatch(html, /返回作答|hl-return/);
+  }
+});
+
+test('history uses an in-frame selector and stays toggleable without records or a reference', () => {
   const records = ['newer', 'older'].map((id, i) => ({
     id,
     createdAt: 2000 - i,
@@ -195,11 +277,11 @@ test('history uses an in-frame selector and return action, even with no records 
   const html = display(records, true);
   assert.match(
     html,
-    /作答记录.*较新记录.*<select.*value="older" selected.*较早记录.*查看参考答案.*返回作答/s,
+    /作答记录.*较新记录.*<select.*value="older" selected.*较早记录.*查看参考答案.*收起记录/s,
   );
-  assert.doesNotMatch(html, /wa-entries|<dialog|退出记录|重置|>提交</);
+  assert.doesNotMatch(html, /wa-entries|<dialog|退出记录|返回作答/);
   const empty = display([], false);
-  assert.match(empty, /暂无作答记录.*返回作答/s);
+  assert.match(empty, /暂无作答记录.*收起记录.*aria-pressed="true".*记录<\/button>/s);
   assert.doesNotMatch(empty, /<select|查看参考答案|>答案</);
 });
 
@@ -259,4 +341,155 @@ test('the reference and previous memory answers use the same read-only stack and
   assert.match(attempt, /data-mark="false"[^>]*>id7</);
   assert.match(attempt, /try again/);
   assert.doesNotMatch(attempt, /one integer/);
+});
+
+test('the in-frame table review typesets math, preserves code and scores only the saved cells', () => {
+  const content = {
+    type: 'table',
+    stem: 'Fill in the last column.',
+    columns: [
+      { id: 'op', header: 'Code', role: 'given', cellKind: 'code' },
+      { id: 'arg', header: '$x^2$', role: 'given', cellKind: 'text' },
+      { id: 'value', header: 'Result', role: 'answer', cellKind: 'text' },
+      { id: 'output', header: 'Output', role: 'answer', cellKind: 'output' },
+    ],
+    rows: [
+      { id: 'a', cells: { op: 'if True:\n    print(2)', arg: '$\\frac{1}{2}$' } },
+      { id: 'b', cells: { op: 'print(3)', arg: '![plot](figure)' } },
+    ],
+    assets: { images: [{ id: 'figure', role: 'question', src: 'data:image/png;base64,AA==' }] },
+  };
+  const problem = {
+    type: 'table',
+    publicContent: content,
+    grading: { cells: [{ rowId: 'a', colId: 'value', acceptedAnswers: ['\\sqrt{8}'] }] },
+  };
+  const display = (replay, table = content) =>
+    renderToStaticMarkup(
+      createElement(
+        AnswerReview,
+        wordReviewPanels({
+          problem: { ...problem, publicContent: table },
+          fields: wordFieldsFor(table),
+          locale: 'en-US',
+          replay,
+        }),
+      ),
+    );
+  const attempt = {
+    id: 'attempt',
+    status: 'partial',
+    score: 0.5,
+    answer: {
+      kind: 'table',
+      cells: {
+        'a:value': '\\sqrt{3}',
+        'a:output': '$x^2$',
+        'z:value': 'obsolete-cell',
+        'b:value': '![ignore](https://invalid.test/stored.png)',
+      },
+    },
+    result: {
+      cells: [
+        { key: 'a:value', correct: false },
+        { key: 'a:output', correct: true },
+        { key: 'a:op', correct: false },
+        { key: 'z:value', correct: true },
+      ],
+    },
+  };
+  const reference = display();
+  assert.match(reference, /sqrt.*>8</s);
+  assert.doesNotMatch(reference, /data-mark=/);
+  for (const table of [content, { ...content, answerOptions: { 'a:value': ['A', 'B'] } }]) {
+    const html = display(attempt, table);
+    assert.match(html, /native-table-answer/);
+    assert.match(html, /color:#0000DC[^>]*>if/);
+    assert.match(html, /\n[\s\S]*color:#0369A1[^>]*>print/);
+    assert.match(html, /katex.*mfrac.*sqrt.*>3</s);
+    assert.match(html, /data:image\/png;base64,AA==.*alt="plot"/);
+    assert.match(html, /<pre data-code="console"[^>]*>\$x\^2\$<\/pre>/);
+    assert.equal(html.match(/data-mark="true"/g)?.length, 1);
+    assert.equal(html.match(/data-mark="false"/g)?.length, 1);
+    assert.doesNotMatch(
+      html,
+      />8<|a:value|obsolete-cell|<img[^>]*invalid\.test|<(textarea|button|select|input)/,
+    );
+  }
+});
+
+test('shell examples stay in the prompt and use ordinary Word cells, including runtime', () => {
+  for (const rows of [
+    ['true', 'false'],
+    ['list', 'call'],
+    ['first', 'second'],
+    ['expression', 'result'],
+  ]) {
+    const ids = [...rows, 'runtime'];
+    const keys = ids.map((id) => id + ':ans');
+    const values = Object.fromEntries(keys.map((key, i) => [key, ['3', '1', 'quadratic'][i]]));
+    const stem =
+      '```python\ndef f(xs):\n    return xs[-1]\n```\n\n```python\n>>> f([1, ____])\n____\n```\n\nconstant, linear, quadratic, other';
+    const table = {
+      type: 'table',
+      stem,
+      quickAnswers: ['constant', 'linear', 'quadratic', 'other'],
+      columns: [
+        { id: 'task', role: 'given', header: 'Prompt', cellKind: 'text' },
+        { id: 'ans', role: 'answer', header: 'Answer', cellKind: 'text' },
+      ],
+      rows: ids.map((id) => ({ id, cells: { task: id } })),
+    };
+    for (const locale of ['zh-CN', 'en-US']) {
+      const fields = wordFieldsFor(table, locale);
+      assert.equal(fields.kind, 'table');
+      assert.equal(fields.prompt, stem);
+      assert.deepEqual(fields.toCells(values), values);
+      assert.deepEqual(fields.fromCells(values), values);
+    }
+  }
+});
+
+test('test-design records replay both assertions and saved tuples without raw storage keys', () => {
+  const problem = {
+    id: 'cmx6sxmnf00lqph01oqn557e3',
+    type: 'table',
+    publicContent: { type: 'table', tablePracticeMode: 'python_test_design' },
+    grading: {
+      type: 'table',
+      cells: ['given', 'pass', 'fail'].map((rowId) => ({
+        rowId,
+        colId: 'ans',
+        matcher: 'run_check',
+      })),
+    },
+  };
+  const cells = {
+    'given:ans': '[2]',
+    'pass:ans': '([3],1,4,[3],[3])',
+    'fail:ans': 'assert get_in_betweens([1],1,4)==[1]',
+    'unknown:ans': 'obsolete',
+  };
+  const replay = {
+    id: 'history',
+    status: 'partial',
+    score: 2 / 3,
+    answer: { kind: 'table', cells },
+    result: { cells: Object.keys(cells).map((key) => ({ key, correct: key !== 'fail:ans' })) },
+  };
+  for (const locale of ['en-US', 'zh-CN']) {
+    const html = renderToStaticMarkup(
+      createElement(AnswerReview, wordReviewPanels({ problem, locale, replay })),
+    );
+    assert.match(
+      html,
+      locale === 'en-US' ? /Actual result of the given call/ : /给定用例的实际返回值/,
+    );
+    assert.equal(html.match(/class="word-answer-code"/g)?.length, 3);
+    assert.match(html, /color:#0000DC[^>]*>assert/);
+    assert.match(html.replace(/<[^>]*>/g, ''), /\(\[3\],1,4,\[3\],\[3\]\)/);
+    assert.equal(html.match(/data-mark="true"/g)?.length, 2);
+    assert.equal(html.match(/data-mark="false"/g)?.length, 1);
+    assert.doesNotMatch(html, /:ans|obsolete|<textarea/);
+  }
 });

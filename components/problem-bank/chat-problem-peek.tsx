@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ReadonlyCodeTemplate } from '@/lib/problem-bank/readonly-code-template';
-import { highlightCode } from './code-answer-editor';
+import { highlightCode } from '../../lib/code';
 import { Loader2 } from 'lucide-react';
 import { CodeProblemStatement } from '@/components/problem-bank/code-problem-statement';
 import { renderProblemContentStem } from '@/components/problem-bank/course-problem-bank-helpers';

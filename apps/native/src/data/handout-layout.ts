@@ -432,9 +432,10 @@ export function authoredAnswerSpace(rows: LessonRow[], exercises: LessonExercise
   const skip = new Set<number>();
   for (const { q, end } of exercises) {
     if (
-      !q ||
-      !('fields' in q) ||
-      (q.kind !== 'memory' && q.kind !== 'short_answer' && q.kind !== 'code')
+      !q?.after ||
+      (!q.answerSize &&
+        (!('fields' in q) ||
+          (q.kind !== 'memory' && q.kind !== 'short_answer' && q.kind !== 'code')))
     )
       continue;
     const row = rows[end];

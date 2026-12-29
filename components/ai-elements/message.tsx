@@ -1,44 +1,75 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { code } from '@streamdown/code';
+import { CodeBlock, InlineCode } from '../../lib/code';
+import { chatCodeLanguage, codeLanguageLabel } from '../../lib/code/syntax';
 import { createMathPlugin } from '@streamdown/math';
-import { memo, type ComponentProps } from 'react';
-import { Streamdown } from 'streamdown';
+import { memo, useMemo, type ComponentProps } from 'react';
+import { Streamdown, CodeBlockCopyButton, CodeBlockDownloadButton } from 'streamdown';
 
 const math = createMathPlugin({ singleDollarTextMath: true });
 
-const compactCodeBlockClassName = cn(
-  '[&_[data-streamdown=code-block]]:my-3 [&_[data-streamdown=code-block]]:gap-0 [&_[data-streamdown=code-block]]:overflow-hidden',
-  '[&_[data-streamdown=code-block]]:rounded-xl [&_[data-streamdown=code-block]]:border-border [&_[data-streamdown=code-block]]:bg-muted/35 [&_[data-streamdown=code-block]]:p-0',
-  '[&_[data-streamdown=code-block-header]]:h-8 [&_[data-streamdown=code-block-header]]:border-b [&_[data-streamdown=code-block-header]]:border-border/70',
-  '[&_[data-streamdown=code-block-header]]:px-3 [&_[data-streamdown=code-block-header]]:text-[11px] [&_[data-streamdown=code-block-header]_span]:ml-0',
-  '[&_[data-streamdown=code-block-header]+div]:top-0 [&_[data-streamdown=code-block-header]+div]:-mt-8 [&_[data-streamdown=code-block-header]+div]:h-8 [&_[data-streamdown=code-block-header]+div]:pr-2',
-  '[&_[data-streamdown=code-block-actions]]:gap-0.5 [&_[data-streamdown=code-block-actions]]:rounded-md [&_[data-streamdown=code-block-actions]]:border-0',
-  '[&_[data-streamdown=code-block-actions]]:bg-transparent [&_[data-streamdown=code-block-actions]]:px-0 [&_[data-streamdown=code-block-actions]]:py-0 [&_[data-streamdown=code-block-actions]]:shadow-none',
-  '[&_[data-streamdown=code-block-body]]:rounded-none [&_[data-streamdown=code-block-body]]:border-0 [&_[data-streamdown=code-block-body]]:bg-transparent',
-  '[&_[data-streamdown=code-block-body]]:px-3 [&_[data-streamdown=code-block-body]]:py-2.5 [&_[data-streamdown=code-block-body]]:text-[13px] [&_[data-streamdown=code-block-body]]:leading-5',
-  '[&_[data-streamdown=code-block-body]_pre]:m-0 [&_[data-streamdown=code-block-body]_pre]:overflow-x-auto [&_[data-streamdown=code-block-body]_pre]:bg-transparent [&_[data-streamdown=code-block-body]_pre]:p-0',
-  '[&_[data-streamdown=code-block-body]_code]:rounded-none [&_[data-streamdown=code-block-body]_code]:bg-transparent [&_[data-streamdown=code-block-body]_code]:p-0',
-  '[&_[data-streamdown=code-block-copy-button]]:rounded-md [&_[data-streamdown=code-block-download-button]]:rounded-md',
-);
-
 export type MessageResponseProps = ComponentProps<typeof Streamdown>;
 
+// Streamdown handles incremental Markdown and math. The source itself uses
+// the document renderer, including untagged fences and code inside tables.
+type CodeElementProps = { children?: unknown; className?: unknown; node?: unknown };
+function messageCode(
+  controls: MessageResponseProps['controls'],
+): NonNullable<MessageResponseProps['components']> {
+  const buttons = typeof controls === 'object' ? controls.code : controls;
+  const copy = typeof buttons === 'object' ? buttons.copy !== false : buttons !== false;
+  const download = typeof buttons === 'object' ? buttons.download !== false : buttons !== false;
+  return {
+    inlineCode: ({ children }: CodeElementProps) => (
+      <InlineCode code={String(children ?? '')} className="problem-rich-inline-code" />
+    ),
+    code: ({ children, className }: CodeElementProps) => {
+      const source = String(children ?? '').replace(/\n$/, '');
+      const language = chatCodeLanguage(
+        source,
+        /(?:^|\s)language-([^\s]+)/.exec(String(className ?? ''))?.[1] ?? '',
+      );
+      return (
+        <div
+          data-streamdown="code-block"
+          className="my-3 overflow-hidden rounded-lg border bg-white text-slate-900"
+        >
+          <div
+            data-streamdown="code-block-header"
+            className="flex h-8 items-center gap-2 border-b bg-slate-50 px-3 text-xs"
+          >
+            <span className="mr-auto">{codeLanguageLabel(language)}</span>
+            {download && <CodeBlockDownloadButton code={source} language={language} />}
+            {copy && <CodeBlockCopyButton code={source} />}
+          </div>
+          <CodeBlock code={source} language={language} lineNumbers />
+        </div>
+      );
+    },
+  };
+}
+
 export const MessageResponse = memo(
-  ({ className, plugins, ...props }: MessageResponseProps) => (
-    <Streamdown
-      className={cn(
-        'size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
-        '[&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1',
-        className,
-        compactCodeBlockClassName,
-      )}
-      plugins={{ code, math, ...plugins }}
-      {...props}
-    />
-  ),
-  (prevProps, nextProps) => prevProps.children === nextProps.children,
+  ({ className, plugins, components, controls, ...props }: MessageResponseProps) => {
+    const renderers = useMemo(
+      () => ({ ...messageCode(controls), ...components }),
+      [controls, components],
+    );
+    return (
+      <Streamdown
+        className={cn(
+          'size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
+          '[&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1',
+          className,
+        )}
+        plugins={{ math, ...plugins }}
+        controls={controls}
+        components={renderers}
+        {...props}
+      />
+    );
+  },
 );
 
 MessageResponse.displayName = 'MessageResponse';

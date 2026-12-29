@@ -1,3 +1,4 @@
+import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import type {
   NotebookProblemImageAsset,
   NotebookProblemPublicFillBlank,
@@ -282,7 +283,10 @@ export function wordFieldsFor(
   content: Record<string, unknown> | undefined,
   language: 'zh-CN' | 'en-US' = 'zh-CN',
 ): WordFields | undefined {
-  if (!content || content.racketAnswer || content.memoryDiagram) return;
+  if (!content || content.racketAnswer) return;
+  // A fixed target diagram is part of the question. Its code blanks are
+  // separate controls, unlike editable object IDs in a diagram.
+  if (content.memoryDiagram && readProblemMemoryDiagram(content)?.editable !== false) return;
   if (content.type === 'fill_blank') {
     const result: WordFields | undefined = blankFields(
       content as NotebookProblemPublicFillBlank,

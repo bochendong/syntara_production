@@ -1,5 +1,7 @@
 'use client';
 
+import { CodeBlock } from '../../lib/code';
+
 import { MAX_PHOTO_SOURCE_BYTES, preparePhotoAnswer } from '@/lib/problem-bank/photo-answer';
 import { toast } from '@/lib/notifications/client-toast';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
@@ -1949,9 +1951,7 @@ function ProblemDraftPreviewPanel({
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {locale === 'zh-CN' ? '初始代码' : 'Starter code'}
           </p>
-          <pre className="max-h-72 overflow-auto rounded-lg border border-slate-200 bg-slate-950 p-4 text-xs leading-6 text-slate-50 dark:border-slate-700">
-            {content.starterCode}
-          </pre>
+          <CodeBlock code={content.starterCode} language={content.language} lineNumbers />
         </section>
       ) : null}
     </div>

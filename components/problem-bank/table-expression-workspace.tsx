@@ -1,5 +1,7 @@
 'use client';
 
+import { Console } from '../../lib/code';
+
 import { useState } from 'react';
 import { Play } from 'lucide-react';
 import { runPythonRowsInBrowser } from '../../lib/client/browser-python';
@@ -73,9 +75,9 @@ export function TableExpressionWorkspace({ content }: { content: NotebookProblem
         </button>
       </form>
       {result ? (
-        <pre className="rounded-md bg-white px-2 py-1.5 font-mono text-sm" role="status">
+        <Console className="rounded-md bg-white px-2 py-1.5 font-mono text-sm" role="status">
           {result}
-        </pre>
+        </Console>
       ) : null}
     </section>
   );

@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Code2, ListChecks, Loader2, Play, Square, Terminal } from 'lucide-react';
 import { isRacketLanguage } from '../../../../../lib/problem-bank/racket-editor';
-import { codeLanguageLabel } from './code-answer-editor';
+import { codeLanguageLabel } from '../../../../../lib/code';
 import './word-code-answer.css';
 
 type CodePanel = 'code' | 'debug' | 'tests';

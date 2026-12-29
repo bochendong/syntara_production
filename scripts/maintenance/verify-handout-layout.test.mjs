@@ -563,3 +563,43 @@ test('an oversized locked Python starter begins under its prompt and uses contin
   assert.deepEqual(continuations, [1, 0]);
   assert.ok(heights[1] >= 1500);
 });
+
+test('small, medium and large reserve fractions of the text area and auto uses the balance', () => {
+  const unit = { lift: 0, keep: false, page: false };
+  const frames = ['small', 'medium', 'large', 'auto'].flatMap((answerSize, i) => [
+    { ...unit, choice: String(i), height: 60, keep: true },
+    { ...unit, choice: String(i), height: 86, panel: 'written', outside: 16, answerSize },
+  ]);
+  const { heights, starts, continuations } = practicePages(frames, 856, 1076);
+  assert.deepEqual([...starts], [0, 4]);
+  assert.deepEqual(heights, [60, 123, 60, 230, 60, 444, 60, 291]);
+  assert.deepEqual(continuations, [0, 0]);
+  assert.equal(frames[1].height, 86);
+  const medium = frames.slice(2, 4);
+  assert.deepEqual(practicePages(medium, 1000).heights, [60, 266]);
+  assert.deepEqual(practicePages(medium, 800).heights, [60, 216]);
+});
+
+test('actual review content can exceed a preset, and an automatic response ends its sheet', () => {
+  const stem = { lift: 0, page: false, keep: true, height: 60 };
+  const preset = {
+    ...stem,
+    keep: false,
+    height: 295,
+    reserve: 80,
+    panel: 'written',
+    answerSize: 'small',
+  };
+  const automatic = { ...preset, answerSize: 'auto', panel: 'control', height: 140 };
+  const rows = [stem, preset, stem, automatic, stem, preset].map((item, i) => ({
+    ...item,
+    choice: String(Math.floor(i / 2)),
+  }));
+  const layout = practicePages(rows, 800);
+  assert.deepEqual([...layout.starts], [0, 4]);
+  assert.deepEqual(layout.heights, [60, 295, 60, 384, 60, 295]);
+  rows[2].page = true;
+  assert.deepEqual([...practicePages(rows, 800).starts], [0, 2, 4]);
+  rows[1].height = 1010;
+  assert.deepEqual(practicePages(rows, 800, 1000).continuations, [1, 0, 0]);
+});

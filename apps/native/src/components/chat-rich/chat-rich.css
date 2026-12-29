@@ -202,52 +202,7 @@
   background: transparent;
 }
 
-/* 代码块：VS Code Dark Modern 编辑器，外面一圈玻璃描边 */
-.chat-rich .chat-code {
-  --code-bg: #1f1f1f;
-  --code-bar: #181818;
-  --code-line: rgb(255 255 255 / 6%);
-  --code-font:
-    ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Code', Consolas, 'PingFang SC',
-    monospace;
-  margin: 6px 0 14px;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 14px;
-  background: var(--code-bg);
-  box-shadow:
-    0 0 0 1px rgb(15 23 42 / 10%),
-    0 10px 28px -12px rgb(15 23 42 / 45%),
-    inset 0 1px 0 rgb(255 255 255 / 8%);
-  color: #cccccc;
-  font-size: 13px;
-}
-
-.chat-code-bar {
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  height: 34px;
-  padding-right: 6px;
-  border-bottom: 1px solid #2b2b2b;
-  background: var(--code-bar);
-}
-
-/* 像 VS Code 的当前标签页：比顶栏亮一点，顶上一条蓝线 */
-.chat-code-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 14px 0 12px;
-  border-top: 1.5px solid #0078d4;
-  border-right: 1px solid #2b2b2b;
-  color: #ffffff;
-  background: var(--code-bg);
-  font-family: var(--code-font);
-  font-size: 12px;
-  line-height: 1;
-}
-
+/* The conversation supplies actions. Source and output share document styles. */
 .chat-code-dot {
   width: 8px;
   height: 8px;
@@ -287,125 +242,6 @@
 
 .chat-code-copy.is-copied {
   color: #89d185;
-}
-
-.chat-code-body {
-  display: flex;
-  min-width: 0;
-  padding: 10px 0 12px;
-  font-family: var(--code-font);
-  font-size: 1em;
-  line-height: 1.6;
-}
-
-.chat-code-gutter {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  min-width: 2.6em;
-  padding: 0 10px 0 8px;
-  color: #6e7681;
-  text-align: right;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.chat-message-markdown.chat-rich .chat-code-pre {
-  flex: 1;
-  min-width: 0;
-  max-width: none;
-  margin: 0;
-  padding: 0 16px 0 6px;
-  overflow-x: auto;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  white-space: pre;
-  overflow-wrap: normal;
-  word-break: normal;
-  tab-size: 4;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 18%) transparent;
-}
-
-.chat-code-pre code {
-  display: block;
-  width: max-content;
-  min-width: 100%;
-  padding: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-.chat-code-line {
-  display: block;
-}
-
-/* Dark Modern / Dark+ 的 token 配色 */
-.chat-code .tk-comment {
-  color: #6a9955;
-}
-.chat-code .tk-string {
-  color: #ce9178;
-}
-.chat-code .tk-number {
-  color: #b5cea8;
-}
-.chat-code .tk-keyword,
-.chat-code .tk-constant,
-.chat-code .tk-tag {
-  color: #569cd6;
-}
-.chat-code .tk-control {
-  color: #c586c0;
-}
-.chat-code .tk-type {
-  color: #4ec9b0;
-}
-.chat-code .tk-function,
-.chat-code .tk-decorator {
-  color: #dcdcaa;
-}
-.chat-code .tk-variable,
-.chat-code .tk-property,
-.chat-code .tk-attr {
-  color: #9cdcfe;
-}
-.chat-code .tk-punct {
-  color: #cccccc;
-}
-
-@media (max-width: 600px) {
-  .chat-rich .chat-code {
-    margin-inline: -2px;
-    border-radius: 12px;
-    font-size: 12.5px;
-  }
-
-  .chat-code-gutter {
-    min-width: 2.2em;
-    padding: 0 8px 0 4px;
-  }
-}
-
-.chat-code .tk-inserted {
-  color: #89d185;
-}
-.chat-code .tk-deleted {
-  color: #f48771;
-}
-.chat-code .tk-meta {
-  color: #569cd6;
-}
-.chat-code-line:has(.tk-inserted) {
-  background: rgb(72 160 80 / 14%);
-}
-.chat-code-line:has(.tk-deleted) {
-  background: rgb(240 80 70 / 14%);
 }
 
 /* 回答里的链接：蓝色细下划线，长链接可以折行 */
@@ -544,66 +380,16 @@
   }
 }
 
-.chat-message-markdown.chat-rich .chat-trace-code {
+.chat-message-markdown.chat-rich .chat-trace-code[data-code] {
   margin: 0;
-  padding: 9px 12px;
-  overflow-x: auto;
-  border: 0;
-  border-radius: 10px;
-  background: #1f1f1f;
-  color: #cccccc;
-  font-family: var(--code-font);
-  font-size: 13px;
-  line-height: 1.55;
-  white-space: pre;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 18%) transparent;
+  padding: 8px 12px;
 }
-
-.chat-trace-code code {
-  display: block;
-  width: max-content;
-  min-width: 100%;
-  padding: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-.chat-trace .tk-comment {
-  color: #6a9955;
-}
-.chat-trace .tk-string {
-  color: #ce9178;
-}
-.chat-trace .tk-number {
-  color: #b5cea8;
-}
-.chat-trace .tk-keyword,
-.chat-trace .tk-constant,
-.chat-trace .tk-tag {
-  color: #569cd6;
-}
-.chat-trace .tk-control {
-  color: #c586c0;
-}
-.chat-trace .tk-type {
-  color: #4ec9b0;
-}
-.chat-trace .tk-function,
-.chat-trace .tk-decorator {
-  color: #dcdcaa;
-}
-.chat-trace .tk-variable,
-.chat-trace .tk-property,
-.chat-trace .tk-attr {
-  color: #9cdcfe;
-}
-
-/* Python in chat, including the inline stepper. */
-.chat-rich .chat-code[data-language='python'] {
+.chat-rich .chat-code {
   --code-bg: #fbfcfe;
-  margin-block: 12px 16px;
+  --code-font: Menlo, Consolas, monospace;
+  overflow: hidden;
+  min-width: 0;
+  margin: 12px 0 16px;
   color: #202f46;
   background: var(--code-bg);
   border: 1px solid #dfe5ed;
@@ -611,7 +397,8 @@
   box-shadow: 0 2px 4px rgb(26 44 74 / 3%);
   color-scheme: light;
 }
-.chat-code[data-language='python'] .chat-code-bar {
+.chat-code .chat-code-bar {
+  display: flex;
   height: 40px;
   padding: 0 8px 0 14px;
   align-items: center;
@@ -619,7 +406,10 @@
   background: #f2f5f9;
   border-bottom: 1px solid #e2e8f0;
 }
-.chat-code[data-language='python'] .chat-code-tab {
+.chat-code .chat-code-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   margin-right: auto;
   padding: 0;
   border: none;
@@ -629,10 +419,10 @@
   font-size: 13px;
   font-weight: 600;
 }
-.chat-code[data-language='python'] .chat-code-tab svg {
+.chat-code .chat-code-tab svg {
   color: #3263ba;
 }
-.chat-code[data-language='python'] button {
+.chat-code :is(.chat-code-bar, .cpy-panel) button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -644,122 +434,64 @@
   background: transparent;
   cursor: pointer;
 }
-.chat-code[data-language='python'] button:hover {
+.chat-code :is(.chat-code-bar, .cpy-panel) button:hover {
   background: #e4eaf2;
 }
-.chat-code[data-language='python'] button:focus-visible {
+.chat-code :is(.chat-code-bar, .cpy-panel) button:focus-visible {
   outline: 2px solid #4776d9;
 }
-.chat-code[data-language='python'] button[aria-pressed='true'] {
+.chat-code :is(.chat-code-bar, .cpy-panel) button[aria-pressed='true'] {
   background: #dfeaff;
   color: #164eac;
 }
-.chat-code[data-language='python'] button.is-copied {
+.chat-code :is(.chat-code-bar, .cpy-panel) button.is-copied {
   color: #0d704c;
 }
-.chat-code[data-language='python'] .chat-code-body {
-  padding-block: 12px;
-  font-size: 13.5px;
-  line-height: 1.75;
-}
-.chat-rich .chat-code[data-language='python'] .chat-code-pre {
-  padding: 0;
-  scrollbar-color: #c6cfdd transparent;
-}
-.chat-code[data-language='python'] .chat-code-pre[data-wrap] code {
-  width: 100%;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.chat-code[data-language='python'] .chat-code-line {
-  display: flex;
+.chat-rich .chat-code pre.chat-code-pre[data-code] {
+  border: 0;
+  border-radius: 0;
+  padding: 10px 0;
+  margin: 0;
   background: var(--code-bg);
+  color: #111;
+  font: 14px/22px var(--code-font);
 }
-.chat-code-number {
-  position: sticky;
-  left: 0;
-  flex: none;
-  min-width: 3.2em;
-  padding: 0 0.85em;
-  color: #68778c;
-  background: inherit;
+.chat-rich .chat-code pre.chat-code-pre[data-code='console'] {
+  padding-inline: 12px;
+}
+.chat-rich .chat-code .code-source {
+  padding-inline: 12px;
+}
+.chat-rich .chat-code .code-number {
+  width: 40px;
   border-right: 1px solid #e3e8ef;
-  text-align: right;
-  user-select: none;
-  -webkit-user-select: none;
 }
-.chat-code-number::before {
-  content: attr(data-line);
+.chat-rich .chat-code .cpy-editor {
+  --code-text-start: 52px;
+  --code-text-end: 12px;
+  --code-line-width: 24px;
+  height: var(--code-content-height, 108px);
+  min-height: 0;
+  border: none;
+  box-shadow: inset 0 0 0 1px #85adf2;
+  border-radius: 0;
 }
-.chat-code[data-language='python'] .chat-code-source {
-  min-width: 0;
-  padding-inline: 1em;
+.cpy-editor.code-answer-editor[data-wrap='false'] > .grid {
+  grid-template-columns: 40px minmax(0, 1fr);
 }
-.chat-code[data-language='python'] .chat-code-line.is-active {
-  background: #e6f0ff;
+.cpy-editor.code-answer-editor
+  :is(.code-answer-gutter, .code-answer-input, .code-answer-highlight, .code-answer-match) {
+  padding-block: 10px;
+  font: 14px/22px var(--code-font);
 }
-.chat-code-line.is-active .chat-code-number {
-  color: #154ca1;
-  box-shadow: inset 3px 0 #3779e2;
-  border-color: #c5dafa;
-  font-weight: 600;
+.cpy-editor.code-answer-editor[data-wrap='false']
+  :is(.code-answer-input, .code-answer-highlight, .code-answer-match) {
+  padding-inline: 12px;
 }
-.chat-rich .chat-trace[data-kind='python'] .chat-trace-code {
-  color: #202f46;
-  background: #f8faff;
-  border: 1px solid #e0e7ef;
-  scrollbar-color: #c6cfdd transparent;
+.cpy-editor.code-answer-editor .code-answer-input {
+  overflow: auto hidden;
+  resize: none;
 }
-.chat-trace[data-kind='python'] .chat-trace-prev {
-  opacity: 0.78;
-}
-:is(.chat-code[data-language='python'], .chat-trace[data-kind='python'])
-  :is(.tk-keyword, .tk-control) {
-  color: #7435a5;
-  font-weight: 600;
-}
-:is(.chat-code[data-language='python'], .chat-trace[data-kind='python'])
-  :is(.tk-type, .tk-constant) {
-  color: #005f83;
-}
-:is(.chat-code[data-language='python'], .chat-trace[data-kind='python'])
-  :is(.tk-function, .tk-decorator) {
-  color: #1656b3;
-}
-:is(.chat-code[data-language='python'], .chat-trace[data-kind='python']) .tk-string {
-  color: #0d704c;
-}
-:is(.chat-code[data-language='python'], .chat-trace[data-kind='python']) .tk-number {
-  color: #a04412;
-}
-:is(.chat-code[data-language='python'], .chat-trace[data-kind='python']) .tk-comment {
-  color: #596a7e;
-  font-style: italic;
-}
-:is(.chat-code[data-language='python'], .chat-trace[data-kind='python'])
-  :is(.tk-variable, .tk-attr, .tk-property) {
-  color: #204674;
-}
-:is(.chat-code[data-language='python'], .chat-trace[data-kind='python']) .tk-punct {
-  color: #45566e;
-}
-:is(.chat-code[data-language='python'], .chat-trace[data-kind='python']) ::selection {
-  background: #cadeff;
-  color: #12264b;
-}
-@media (max-width: 600px) {
-  .chat-code[data-language='python'] .chat-code-body {
-    font-size: 12.5px;
-  }
-  .chat-code-number {
-    min-width: 2.5em;
-    padding-inline: 0.55em;
-  }
-  .chat-code[data-language='python'] .chat-code-source {
-    padding-inline: 0.7em;
-  }
-}
-
 .chat-trace-math {
   padding: 8px 12px;
   border: 1px solid rgb(148 163 184 / 22%);

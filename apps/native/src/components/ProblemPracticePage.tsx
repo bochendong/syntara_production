@@ -1,5 +1,4 @@
 import { courseSeries, courseQuestionNumber, paperLabels } from '../data/problem-bank-filters';
-import { readAnswerSize } from '../../../../lib/word-answer-size';
 import { createTeacherPracticeStore } from '../data/teacher-practice-store';
 import { canGradeDraftTable } from './problem-bank/draft-word-paper';
 import { bindPracticeFields } from './problem-bank/practice-fields';
@@ -25,12 +24,7 @@ import {
 import { prepareHandwritingAnswers, prepareProblemHandwriting } from '../data/handwriting-answer';
 import { answerDiagram } from '../data/answer-diagram';
 import { DrawingAttachment, ExamDrawing } from './problem-bank/ExamDrawing';
-import {
-  writtenGrid,
-  writtenGridCells,
-  writtenGridText,
-  writtenNotes,
-} from './problem-bank/written-grid';
+import { writtenGrid, writtenGridCells, writtenGridText } from './problem-bank/written-grid';
 import { problemAttemptHasMistake } from '../data/problem-attempt-history';
 import { HandwritingAnswerInput } from './problem-bank/handwriting-answer-input';
 import { TemporaryInkContext } from './problem-bank/handwriting-document-input';
@@ -154,19 +148,14 @@ import {
 import { runPythonDebug } from '../data/python-debug-runner';
 import type { LocalProblem, LocalProblemDocument } from '../domain/models';
 import { cn } from '../lib/cn';
-import { CodeAnswerEditor, codeLanguageLabel } from './problem-bank/code-answer-editor';
+import { CodeBlock, codeLanguageLabel } from '../../../../lib/code';
 import { isRacketLanguage } from '../../../../lib/problem-bank/racket-editor';
 import type { ServerCodeTestRun } from './problem-bank/native-code-tests';
 import type { BrowserScriptResult } from '../../../../lib/client/browser-python';
 import { writtenCode } from './problem-bank/written-code';
-import { NativeCodeSlots, NativeInlineCodeBlanks } from './problem-bank/native-code-slots';
+import { CodeSlots, InlineCodeBlanks } from '../../../../lib/code/slots';
 import { NativeCodePlayground } from './problem-bank/native-code-playground';
 import { WorksheetChecklist } from './problem-bank/worksheet-checklist';
-import {
-  PythonShellTrace,
-  isPythonShellTrace,
-  pythonShellTraceStem,
-} from './problem-bank/python-shell-trace';
 import { Csc108TestDesignAnswer, gradeCsc108TestDesign } from './problem-bank/csc108-test-design';
 import {
   csc108TestDesignStem,
@@ -224,6 +213,7 @@ import {
 import { PaperDownload, PaperTools, PracticePanes } from './problem-bank/ut/PaperTools';
 import './problem-bank/ut/paper.css';
 import type { BankPage } from './problem-bank/BankReader';
+import { bankAnswerSize } from '../data/response-size';
 import { hasWordReference } from './handout/AnswerHeading';
 import { wordAnswerSnapshot } from './handout/WrittenAnswer';
 import {
@@ -246,7 +236,8 @@ import {
 
 import { WordCodeAnswer, WordCodeTools, type WordCodeActions } from './problem-bank/WordCodeAnswer';
 import { WordInlineBlanks } from './problem-bank/WordInlineBlanks';
-import { nextChoice, wordReviewPanels } from './problem-bank/WordReviewPanels';
+import { nextChoice } from './problem-bank/WordReviewPanels';
+import { ReviewViews } from './handout/ReviewViews';
 import { WordSolutionTools } from './problem-bank/WordSolutionTools';
 import { wordSolutionContent, wordSolutionProblem } from './problem-bank/word-solution-data';
 import { PracticeRibbon } from './problem-bank/PracticeRibbon';
@@ -923,12 +914,7 @@ export function ProblemPracticePage({
     : null;
   const rawStem = displayedProblem ? problemStem(displayedProblem) : '';
   const isTestDesign = isCsc108TestDesign(currentProblem);
-  const isTrace = isPythonShellTrace(currentId, rawStem);
-  const TableInput = isTestDesign
-    ? Csc108TestDesignAnswer
-    : isTrace
-      ? PythonShellTrace
-      : NativeTableAnswer;
+  const TableInput = isTestDesign ? Csc108TestDesignAnswer : NativeTableAnswer;
   const inlineBlanks = useMemo(
     () =>
       publicContent.type === 'fill_blank'
@@ -964,9 +950,7 @@ export function ProblemPracticePage({
         )
       : isTestDesign
         ? csc108TestDesignStem(rawStem, language)
-        : isTrace
-          ? pythonShellTraceStem(currentId, rawStem, language)
-          : rawStem;
+        : rawStem;
   const isMultipart = currentProblem ? isMultipartProblem(currentProblem) : false;
   const parts = useMemo(
     () => (displayedProblem && isMultipart ? multipartParts(displayedProblem) : []),
@@ -993,7 +977,7 @@ export function ProblemPracticePage({
       : null;
   const sheetPart = isMultipart ? activePart : undefined;
   const wordContent = useMemo(
-    () => wordMemoryView(publicContent, language),
+    () => wordMemoryView(publicContent, language, 'paper'),
     [publicContent, language],
   );
   const wordParts = useMemo(
@@ -1006,10 +990,10 @@ export function ProblemPracticePage({
     () =>
       selectedPage
         ? selectedPage.fields
-        : !structuredRacket && TableInput === NativeTableAnswer
+        : !structuredRacket && !isTestDesign
           ? wordFieldsFor(fieldContent, language)
           : undefined,
-    [structuredRacket, selectedPage, TableInput, fieldContent, language],
+    [structuredRacket, selectedPage, isTestDesign, fieldContent, language],
   );
 
   const writtenResponse =
@@ -1099,15 +1083,25 @@ export function ProblemPracticePage({
   const wordKeyFor = (label?: string) =>
     handout && label === undefined ? currentId : JSON.stringify([draftId, label]);
   const wordKey = wordKeyFor();
+  const answerGrid = !isMultipart
+    ? (matrix?.table ?? (wordFields?.kind === 'table' ? wordFields.table : undefined))
+    : undefined;
   const word = useExamWord(
     wordKey,
-    (text, _, wordDocx) => {
+    (text, cells, wordDocx) => {
       setFeedback(null);
-      setAnswer((current) =>
-        current?.kind === 'text' ? { ...current, images: [], text, wordDocx } : current,
-      );
+      setAnswer((current) => {
+        if (current?.kind === 'table' && cells) return { ...current, cells, wordDocx };
+        if (current?.kind !== 'text') return current;
+        return {
+          ...current,
+          images: [],
+          text: matrix && cells ? writtenGridText(matrix.table, cells) : text,
+          wordDocx,
+        };
+      });
     },
-    undefined,
+    answerGrid,
     handout?.drafts,
     wordAnswerSnapshot,
   );
@@ -1139,17 +1133,35 @@ export function ProblemPracticePage({
   const wordView = canShowWord && (!handwritingMode || readingPaper);
   const historyOpen = wordView ? readingHistory : rightTab === 'history';
   const examples =
-    previewStore && historyOpen
+    previewStore && (historyOpen || wordView)
       ? (previewLocale?.history ?? previewHistory)?.get(currentId)
       : undefined;
   const attempts = document?.problem.id === currentId ? document.attempts : undefined;
-  const { records, exampleCount } = useMemo(() => {
-    if (!readingHistory) return { records: [], exampleCount: 0 };
-    const forPart = (rows: LocalProblemDocument['attempts'] = []) =>
-      reviewPart === undefined ? rows : handoutPartRecords(rows, reviewPart, false);
-    const samples = forPart(examples);
-    return { records: [...forPart(attempts), ...samples], exampleCount: samples.length };
-  }, [readingHistory, attempts, examples, reviewPart]);
+  // The picker and the paper must measure the same attempts for each part,
+  // even before a student first opens history.
+  const reviews = useMemo(() => {
+    const byPart = new Map<
+      string | undefined,
+      {
+        problem: LocalProblem;
+        records: LocalProblemDocument['attempts'];
+        exampleCount: number;
+      }
+    >();
+    if (!displayedProblem || !wordView) return byPart;
+    for (const part of parts.length ? parts : [undefined]) {
+      const filter = (rows: LocalProblemDocument['attempts'] = []) =>
+        part ? handoutPartRecords(rows, part.label, false) : rows;
+      const samples = filter(examples);
+      byPart.set(part?.label, {
+        problem: wordSolutionProblem(displayedProblem, part),
+        records: [...filter(attempts), ...samples],
+        exampleCount: samples.length,
+      });
+    }
+    return byPart;
+  }, [displayedProblem, wordView, parts, attempts, examples]);
+  const { records = [], exampleCount = 0 } = (readingHistory && reviews.get(reviewPart)) || {};
   const replay =
     (readingHistory ? records.find((item) => item.id === review.id) : undefined) ??
     records.find((item) => !item.result?.event) ??
@@ -1662,14 +1674,16 @@ export function ProblemPracticePage({
         let submittedAnswer = answerToSubmit;
         if (
           !handout &&
-          answerToSubmit.kind === 'text' &&
+          (answerToSubmit.kind === 'text' || answerToSubmit.kind === 'table') &&
           answerToSubmit.wordDocx &&
-          answerToSubmit.text.includes('【图')
+          (answerToSubmit.kind === 'text'
+            ? answerToSubmit.text.includes('【图')
+            : Object.values(answerToSubmit.cells).some((v) => v.includes('【图')))
         ) {
           const { bankWordImages } = await import('./chat-rich/word-answer');
           submittedAnswer = {
             ...answerToSubmit,
-            images: await bankWordImages(answerToSubmit.wordDocx),
+            images: await bankWordImages(answerToSubmit.wordDocx, undefined, answerGrid),
           };
         }
         if (answerToSubmit.kind === 'text' && answerToSubmit.handwriting) {
@@ -1743,19 +1757,16 @@ export function ProblemPracticePage({
             submittedAnswer = { ...submittedAnswer, cells: parsed.cells };
           }
           const tableResult = isTestDesign
-            ? await gradeCsc108TestDesign(submittedAnswer.cells, language)
+            ? await gradeCsc108TestDesign(
+                submittedAnswer.cells,
+                language,
+                currentProblem.grading as NotebookProblemGradingTable,
+              )
             : await gradeNativeTable(
                 currentProblem.publicContent as NotebookProblemPublicTable,
                 currentProblem.grading as NotebookProblemGradingTable,
                 submittedAnswer.cells,
               );
-          if (isTrace) {
-            const count = tableResult.cells.filter((cell) => cell.correct).length;
-            tableResult.feedback =
-              language === 'zh-CN'
-                ? `答对 ${count}/${tableResult.cells.length} 项。`
-                : `${count}/${tableResult.cells.length} parts correct.`;
-          }
           grade = tableResult;
           tableCells = tableResult.cells;
           if (
@@ -1863,7 +1874,7 @@ export function ProblemPracticePage({
                   ...(serverCodeId ? { serverCodeId, serverCodeResult } : {}),
                   gradingProvider: structuredRacket
                     ? 'racket-structured'
-                    : isTestDesign || isTrace || draftPreview
+                    : draftPreview || tableCells !== undefined
                       ? 'local'
                       : grade.autoGraded
                         ? 'syntara-platform-ai'
@@ -1927,6 +1938,7 @@ export function ProblemPracticePage({
       launch.freshRound,
       mistakeRoundId,
       activeAnswer,
+      answerGrid,
       drawing,
       hasAnswer,
       currentProblem,
@@ -1941,7 +1953,6 @@ export function ProblemPracticePage({
       stem,
       publicContent,
       isTestDesign,
-      isTrace,
       usesWorksheetChecklist,
       structuredRacket,
       launch.classSessionId,
@@ -2062,9 +2073,20 @@ export function ProblemPracticePage({
               photoDrafts?.[part.label] ?? activeDraft(part.label, partDrafts[part.label]);
             if (!draft || !labels.includes(part.label) || !partAnswerHasContent(draft))
               return carried;
-            if (draft.wordDocx && draft.text?.includes('【图')) {
+            if (
+              draft.wordDocx &&
+              (draft.text?.includes('【图') ||
+                Object.values(draft.cells ?? {}).some((v) => v.includes('【图')))
+            ) {
               const { bankWordImages } = await import('./chat-rich/word-answer');
-              draft = { ...draft, images: await bankWordImages(draft.wordDocx, 180 * 1024) };
+              draft = {
+                ...draft,
+                images: await bankWordImages(
+                  draft.wordDocx,
+                  180 * 1024,
+                  part.type === 'table' ? (part.content as NotebookProblemPublicTable) : undefined,
+                ),
+              };
             }
             if (draft.handwriting) {
               const images = await prepareHandwritingAnswers(draft.handwriting, 180 * 1024);
@@ -3032,11 +3054,11 @@ export function ProblemPracticePage({
       </div>
     </div>
   );
-  const codeEditor =
+  const codeEditorFor = (previewCode?: string) =>
     isCode && answer?.kind === 'code' ? (
       codeSlots &&
       (!handout || extractSlotValues(codeSlots.template, codeSlots.slots, answer.code)) ? (
-        <NativeCodeSlots
+        <CodeSlots
           template={codeSlots}
           locale={language}
           className="min-h-0 flex-1 rounded-none border-0 shadow-none"
@@ -3045,7 +3067,7 @@ export function ProblemPracticePage({
           onChange={changeCode}
         />
       ) : (
-        <CodeAnswerEditor
+        <CodeBlock
           plain={wordView}
           value={answer.code}
           previewCode={previewCode}
@@ -3057,6 +3079,7 @@ export function ProblemPracticePage({
         />
       )
     ) : null;
+  const codeEditor = codeEditorFor(previewCode);
   const codeTests =
     !draftPreview && isCode && answer?.kind === 'code' ? (
       <NativeCodePlayground
@@ -3197,7 +3220,6 @@ export function ProblemPracticePage({
         {!structuredRacket && currentProblem.type === 'table' && answer?.kind === 'table' ? (
           <TableInput
             allowRun={!draftPreview}
-            problemId={currentProblem.id}
             content={publicContent as NotebookProblemPublicTable}
             locale={language}
             values={answer.cells}
@@ -3235,7 +3257,7 @@ export function ProblemPracticePage({
             }}
           />
         ) : inlineBlanks && answer?.kind === 'blanks' ? (
-          <NativeInlineCodeBlanks
+          <InlineCodeBlanks
             template={inlineBlanks.template}
             values={answer.blanks}
             disabled={submitting}
@@ -3331,38 +3353,19 @@ export function ProblemPracticePage({
         />
       );
     }
-    if (!layout && matrix && answer?.kind === 'text') {
-      const cells = writtenGridCells(matrix.table, answer.text);
-      const edit = (values: Record<string, string>) => {
-        setFeedback(null);
-        setAnswer({ ...answer, text: writtenGridText(matrix.table, values), wordDocx: undefined });
-      };
-      return (
-        <div className="word-response">
-          <NativeTableAnswer
-            content={matrix.table}
-            values={cells}
-            onChange={edit}
-            disabled={submitting}
-            locale={language}
-          />
-          <textarea
-            className="bank-grid-notes"
-            aria-label="补充说明"
-            placeholder={language === 'zh-CN' ? '补充说明' : 'Notes'}
-            value={cells[writtenNotes] ?? ''}
-            onChange={(e) => edit({ ...cells, [writtenNotes]: e.target.value })}
-          />
-        </div>
-      );
-    }
+    if (fields?.kind === 'table' || (!layout && matrix)) return null;
     if (layout ? layout.written : writtenResponse) return null;
     const field = layout?.content ?? wordContent;
     const code = layout?.part.type === 'code';
     const selected = !layout || layout === selectedPage;
     const tests = selected && rightTab === 'tests';
     return isCode ? (
-      <WordCodeAnswer {...codeActions} editor={codeEditor} tests={codeTests} debug={debugConsole} />
+      <WordCodeAnswer
+        {...codeActions}
+        editor={previewCode ? codeEditorFor() : codeEditor}
+        tests={codeTests}
+        debug={debugConsole}
+      />
     ) : (
       <div
         data-multiple={field.selectionMode === 'multiple' || undefined}
@@ -3423,7 +3426,7 @@ export function ProblemPracticePage({
   ) : null;
   const wordStem = () => {
     const source = wordDisplayText(publicContent, wordContent, stem);
-    if (!sheetPart && wordFields?.kind === 'table') return String(wordContent.stem ?? source);
+    if (!sheetPart && wordFields?.kind === 'table') return wordFields.prompt;
     if (handout && publicContent.handoutPrintedPrompt && wordFields?.inline)
       return [publicContent.stem, wordFields.inline.question].filter(Boolean).join('\n\n');
     if (codeContent)
@@ -3434,25 +3437,53 @@ export function ProblemPracticePage({
       );
     return sheetPart ? source : (wordFields?.inline?.question ?? wordFields?.prompt ?? source);
   };
-  function solutionFor(layout?: WordPartLayout) {
-    if (!reviewing || !displayedProblem || reviewPart !== layout?.part.label) return null;
-    const problem = wordSolutionProblem(displayedProblem, layout?.part);
+  function reviewsFor(layout?: WordPartLayout, template?: ReactNode) {
+    if (!displayedProblem) return null;
+    const label = layout?.part.label;
+    const active = readingPaper && reviewPart === label;
+    const review = reviews.get(label);
+    if (!review) return null;
+    const { problem, records } = review;
+    const selected = active && replay ? records.findIndex((item) => item.id === replay.id) : -1;
+    const visible = records.slice(0, Math.max(historyVisibleCount, selected + 1));
     const fields = layout ? layout.fields : wordFields;
     const selectedIds = layout
       ? (partDrafts[layout.part.label] ?? savedParts.answers[layout.part.label])?.selectedOptionIds
       : answer?.kind === 'choice'
         ? answer.selectedOptionIds
         : undefined;
-    return wordReviewPanels({
-      problem,
-      fields,
-      matrix,
-      locale: language,
-      replay,
-      selectedIds,
-      partLabel: layout?.part.label,
-      overviewProblem: layout && layout === wordParts.at(-1) ? displayedProblem : undefined,
-    });
+    const code = !layout && isCode && answer?.kind === 'code' ? solution?.code : undefined;
+    return (
+      <ReviewViews
+        options={{
+          problem,
+          fields,
+          matrix,
+          locale: language,
+          selectedIds,
+          partLabel: label,
+          overviewProblem: layout && layout === wordParts.at(-1) ? displayedProblem : undefined,
+        }}
+        reference={!!keys.get(label)}
+        records={visible}
+        mode={!active ? 'answer' : readingHistory ? 'history' : 'solution'}
+        selected={replay?.id}
+        template={template}
+        program={
+          code ? (
+            <div className="word-response-body">
+              <WordCodeAnswer
+                {...codeActions}
+                panel={previewCode ? codeActions.panel : 'code'}
+                editor={codeEditorFor(code)}
+                tests={previewCode && codeTests}
+                debug={previewCode && debugConsole}
+              />
+            </div>
+          ) : undefined
+        }
+      />
+    );
   }
   const reviewTools = readingSolution ? (
     <WordSolutionTools sheet={word.root} exit={closeReview} code={isCode} parts={parts} />
@@ -3505,7 +3536,7 @@ export function ProblemPracticePage({
       ) : null}
     </>
   );
-  function examPages(): BankPage[] {
+  function examPages(problem: LocalProblem): BankPage[] {
     const prompt = {
       course: sheetEdition.course,
       title: sheetEdition.source,
@@ -3529,7 +3560,7 @@ export function ProblemPracticePage({
       const response = template ? (
         <div className="word-code-answer">
           <div className="word-code-editor">
-            <NativeCodeSlots
+            <CodeSlots
               key={wordKey}
               template={template.spec}
               value={template.code}
@@ -3550,10 +3581,21 @@ export function ProblemPracticePage({
       return [
         {
           draftKey: wordKey,
-          answerSize: readAnswerSize(publicContent.handoutAnswerSize),
+          answerSize: bankAnswerSize(problem),
           kind: structuredRacket || template ? 'code' : matrix ? 'table' : (answer?.kind ?? 'text'),
           written:
-            writtenResponse && !matrix && !template && answer?.kind === 'text' ? answer : undefined,
+            (writtenResponse && !template && answer?.kind === 'text') ||
+            (answerGrid && answer?.kind === 'table')
+              ? answer
+              : undefined,
+          grid:
+            answerGrid && answer
+              ? {
+                  content: answerGrid,
+                  cells:
+                    answer.kind === 'table' ? answer.cells : writtenGridCells(answerGrid, text),
+                }
+              : undefined,
           memory: readProblemMemoryDiagram(wordContent),
           blanks: answer?.kind === 'blanks' ? answer : undefined,
           editBlanks: (next) => {
@@ -3566,11 +3608,7 @@ export function ProblemPracticePage({
           show: readingPaper,
           prompt: {
             ...prompt,
-            question: template
-              ? reviewing && !replay
-                ? template.printedPrompt
-                : template.prompt
-              : (matrix?.prompt ?? prompt.question),
+            question: template?.prompt ?? matrix?.prompt ?? prompt.question,
             points: sheetEdition.marks ?? undefined,
             answerBox: writtenResponse && !editingMatrix && !template,
             answerHint: editingMatrix
@@ -3590,13 +3628,18 @@ export function ProblemPracticePage({
               english={language === 'en-US'}
             />
           ),
-          // The editor itself is the solution while previewing completed code.
-          ...(previewCode ? { solution: response } : solutionFor()),
+          reviews: reviewsFor(
+            undefined,
+            template && <ProblemRichText content={template.printedTemplate} />,
+          ),
 
           changed: word.changed,
         },
       ];
     }
+    // Use the original wording for sizing in both languages. Labels are
+    // stable across localized copies, even if their presentation order differs.
+    const originalParts = multipartParts(problem);
     const partTotal = parts.reduce((sum, part) => sum + part.points, 0);
     return wordParts.map((layout, index) => {
       const { part, fields } = layout;
@@ -3606,20 +3649,28 @@ export function ProblemPracticePage({
       const result = savedParts.results.find((r) => r.label === label);
       return {
         draftKey,
+        answerSize: bankAnswerSize(
+          problem,
+          originalParts.find((source) => source.label === label) ?? part,
+        ),
         revision: partRevisions[label],
-        answerSize:
-          readAnswerSize(part.content.handoutAnswerSize) ??
-          readAnswerSize(publicContent.handoutAnswerSize),
         kind: part.type === 'fill_blank' ? 'blanks' : layout.written ? 'text' : part.type,
-        written: layout.written
-          ? {
-              kind: 'text',
-              text: draft?.text ?? '',
-              wordDocx: draft?.wordDocx,
-              images: draft?.images,
-              handwriting: draft?.handwriting,
-            }
-          : undefined,
+        grid:
+          fields?.kind === 'table'
+            ? { content: fields.table, cells: fields.toCells(draft?.cells) }
+            : undefined,
+        written:
+          fields?.kind === 'table'
+            ? { kind: 'table', cells: draft?.cells ?? {}, wordDocx: draft?.wordDocx }
+            : layout.written
+              ? {
+                  kind: 'text',
+                  text: draft?.text ?? '',
+                  wordDocx: draft?.wordDocx,
+                  images: draft?.images,
+                  handwriting: draft?.handwriting,
+                }
+              : undefined,
         memory: readProblemMemoryDiagram(layout.content),
         blanks:
           part.type === 'fill_blank'
@@ -3656,25 +3707,28 @@ export function ProblemPracticePage({
                 prompt: fields.inline.question,
                 images: fields.inline.promptImages,
               }
-            : fields?.kind === 'table'
-              ? { ...layout.prompt, prompt: String(layout.content.stem ?? layout.prompt.prompt) }
-              : layout.prompt,
+            : layout.prompt,
           answerBox: layout.written,
           answerHint: wordChoiceInstruction(layout.content, language),
         },
         response: responseFor(layout),
 
-        ...solutionFor(layout),
+        reviews: reviewsFor(layout),
 
         changed: (instance) =>
-          word.changedPart(instance, draftKey, (text, cells, wordDocx) => {
-            setFeedback(null);
-            const update = wordPartAnswer(fields, text, cells);
-            setPartDrafts((current) => ({
-              ...current,
-              [label]: { ...current[label], ...update, wordDocx },
-            }));
-          }),
+          word.changedPart(
+            instance,
+            draftKey,
+            (text, cells, wordDocx) => {
+              setFeedback(null);
+              const update = wordPartAnswer(fields, text, cells);
+              setPartDrafts((current) => ({
+                ...current,
+                [label]: { ...current[label], ...update, wordDocx },
+              }));
+            },
+            fields?.kind === 'table' ? fields.table : undefined,
+          ),
       };
     });
   }
@@ -3693,7 +3747,7 @@ export function ProblemPracticePage({
           key={JSON.stringify([wordKey, language, handwritingReset])}
           session={word}
           problem={displayedProblem}
-          pages={examPages()}
+          pages={examPages(currentProblem)}
           active={sheetPart?.label}
           activate={(label) => {
             setPartSelection({ problemId: currentProblem.id, label });
@@ -4029,13 +4083,9 @@ export function ProblemPracticePage({
                     ? language === 'zh-CN'
                       ? '测试设计'
                       : 'Test design'
-                    : isTrace
-                      ? language === 'zh-CN'
-                        ? '代码填空与单选'
-                        : 'Code blanks + choice'
-                      : structuredRacket
-                        ? 'Racket 作答'
-                        : problemTypeLabel(currentProblem.type)}
+                    : structuredRacket
+                      ? 'Racket 作答'
+                      : problemTypeLabel(currentProblem.type)}
                 </span>
                 <small>{difficultyLabel(currentProblem.difficulty)}</small>
                 {isMultipart ? (

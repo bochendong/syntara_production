@@ -1,5 +1,7 @@
 'use client';
 
+import { CodeBlock } from '../../lib/code';
+
 import { useMemo, useState } from 'react';
 import { FileText, RotateCcw, Sheet } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -141,7 +143,6 @@ function CodeFileViewer({
     () => (format === 'csv' ? parseCsv(file.content) : []),
     [file.content, format],
   );
-  const lines = file.content.split('\n');
   return (
     <div className="flex max-h-[85vh] flex-col">
       <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
@@ -215,16 +216,13 @@ function CodeFileViewer({
             className="block h-[60vh] w-full resize-none bg-white p-4 font-mono text-xs leading-5 text-slate-800 outline-none"
           />
         ) : (
-          <div className="grid grid-cols-[3rem_minmax(0,1fr)] font-mono text-xs leading-5">
-            <div className="select-none border-r border-slate-100 bg-slate-50 py-3 pr-2 text-right text-slate-400">
-              {lines.map((_, index) => (
-                <div key={index}>{index + 1}</div>
-              ))}
-            </div>
-            <pre className="overflow-x-auto whitespace-pre px-4 py-3 text-slate-800">
-              {file.content}
-            </pre>
-          </div>
+          <CodeBlock
+            code={file.content}
+            language={format}
+            lineNumbers
+            wrap={false}
+            className="border-none bg-white text-xs leading-5"
+          />
         )}
       </div>
     </div>

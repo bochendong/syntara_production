@@ -1,3 +1,4 @@
+import { Console } from '../../../../../lib/code';
 export type PythonDebugResult = {
   phase: 'idle' | 'loading' | 'running' | 'success' | 'error' | 'stopped';
   output: string;
@@ -20,14 +21,14 @@ export function PythonRunOutput({ result, stale }: { result: PythonDebugResult; 
         {labels[result.phase]}
       </p>
       {result.output ? (
-        <pre className="pp-run-console" aria-label="程序输出">
+        <Console className="pp-run-console" aria-label="程序输出">
           {result.output}
-        </pre>
+        </Console>
       ) : null}
       {result.error ? (
-        <pre className="pp-run-console is-error" aria-label="运行错误">
+        <Console error className="pp-run-console is-error" aria-label="运行错误">
           {result.error}
-        </pre>
+        </Console>
       ) : null}
       {result.phase === 'success' && !result.output ? (
         <p className="pp-run-empty">程序没有输出。使用 print() 查看变量或结果。</p>

@@ -10,6 +10,8 @@ import {
   Text,
   BetweenHorizontalStart,
 } from 'lucide-react';
+import { answerFrameHeight } from '../data/handout-layout';
+import { wordAnswerSizes, type WordAnswerSize } from '../../../../lib/word-answer-size';
 import type { WordChoice } from '../../../../lib/word-choice';
 import {
   isAuthored,
@@ -21,7 +23,7 @@ import {
 import { authoredButtons, AuthoredTools, newAuthored } from './WordAuthored';
 import { FillTools, createFill } from './WordFill';
 import { paragraphContent } from './word-equation-edit';
-import { ensure, type WordDoc } from './word-page-tools';
+import { ensure, sectionAt, type WordDoc } from './word-page-tools';
 import { cellGroup, check, type TableTarget } from './word-table';
 import './word-choice.css';
 
@@ -31,16 +33,108 @@ const direct = { changeMode: 'direct' } as const;
 const choiceTemplate = ['请输入题干', '选项一', '选项二', '选项三', '选项四'];
 const extraOption = '选项';
 const statementSpace = (count: number) => Math.min(640, 94 + count * 52);
-async function reserveStatements(doc: WordDoc, next: WordFill, adjacent: string[]) {
-  ensure(
-    await doc.format.paragraph.setSpacing(
-      { target: block(next.after), before: statementSpace(next.fields.length) * 15 },
-      direct,
-    ),
+const sizeLabels = {
+  small: ['小', '约 1/8 页'],
+  medium: ['中', '约 1/4 页'],
+  large: ['大', '约半页'],
+  auto: ['自动', '铺满本页剩余空间'],
+} as const;
+
+export function AnswerSizeTools({
+  value = 'auto',
+  busy,
+  change,
+}: {
+  value?: WordAnswerSize;
+  busy?: boolean;
+  change: (value: WordAnswerSize) => void;
+}) {
+  return (
+    <div className="wr-commands wc-sizes" role="group" aria-label="作答区大小">
+      {wordAnswerSizes.map((size, i) => {
+        const [name, description] = sizeLabels[size];
+        return (
+          <button
+            type="button"
+            key={size}
+            title={'作答区 · ' + name + '（' + description + '）'}
+            aria-pressed={size === value}
+            disabled={busy}
+            onClick={() => change(size)}
+          >
+            <i>
+              <svg
+                className="wib-icon"
+                viewBox="0 0 26 30"
+                width="26"
+                height="30"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect
+                  x="2.5"
+                  y="1.5"
+                  width="21"
+                  height="27"
+                  rx="1.6"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                />
+                <path d="M6 5.5h14M6 8.5h9" stroke="currentColor" strokeWidth="1.2" />
+                <rect
+                  x="6"
+                  y="12"
+                  width="14"
+                  height={[3, 7, 11, 13][i]}
+                  fill="#2874d8"
+                  fillOpacity=".15"
+                  stroke="#2066bd"
+                />
+                {size === 'auto' && (
+                  <path d="M13 14v8m-3-3 3 3 3-3" stroke="#2066bd" strokeWidth="1.5" />
+                )}
+              </svg>
+            </i>
+            {name}
+          </button>
+        );
+      })}
+    </div>
   );
+}
+
+// Keep the editable DOCX boundary in step with the student frame. Only
+// adjacent generated prompts have a page break owned by the previous frame.
+async function reserveAnswer(doc: WordDoc, next: WordQuestion, adjacent: string[]) {
+  if (!next.after) return;
+  const size = next.answerSize ?? 'auto';
+  if (isFill(next) && isAuthored(next)) {
+    let height =
+      next.kind === 'memory'
+        ? 640
+        : next.kind === 'true_false'
+          ? statementSpace(next.fields.length)
+          : 240;
+    if (size !== 'auto') {
+      const section = await sectionAt(doc, { kind: 'text', blockId: next.stem, offset: 0 });
+      const capacity =
+        96 *
+        ((section.pageSetup?.height ?? 11) -
+          (section.margins?.top ?? 1) -
+          (section.margins?.bottom ?? 1));
+      height = Math.max(
+        next.kind === 'short_answer' ? 0 : height,
+        answerFrameHeight(size, capacity) + 24,
+      );
+    }
+    ensure(
+      await doc.format.paragraph.setSpacing(
+        { target: block(next.after), before: height * 15 },
+        direct,
+      ),
+    );
+  }
   if (!adjacent.length) return;
-  // Older drafts can place two exercises back to back on one sheet. Apply the
-  // same break as a new insertion only when no Word content intervenes.
   const { blocks } = await doc.blocks.list({ nodeIds: [next.after, ...adjacent] });
   const boundary = blocks.find((b) => b.nodeId === next.after);
   if (!boundary) return;
@@ -48,7 +142,7 @@ async function reserveStatements(doc: WordDoc, next: WordFill, adjacent: string[
   if (following && adjacent.includes(following.nodeId)) {
     ensure(
       await doc.format.paragraph.setFlowOptions(
-        { target: block(following.nodeId), pageBreakBefore: true },
+        { target: block(following.nodeId), pageBreakBefore: size === 'auto' },
         direct,
       ),
     );
@@ -80,6 +174,11 @@ export function useChoiceTools(
     configure(false);
     setSolution((id) => (id === stem ? id : undefined));
   }, [stem]);
+  function otherPrompts(stem: string) {
+    return (rows ?? [])
+      .filter((row) => row.stem !== stem && isFill(row) && isAuthored(row))
+      .map((row) => row.stem);
+  }
   function update(next: WordQuestion) {
     const doc = instance?.activeEditor?.doc;
     if (doc && isFill(next) && next.kind === 'true_false') {
@@ -88,17 +187,31 @@ export function useChoiceTools(
         // Only resize the reserved paragraph when adding or removing a row.
         // Normal typing stays in the field and does not create Word edits.
         const adjacent =
-          next.fields.length > old.fields.length
-            ? (rows ?? [])
-                .filter((row) => row.stem !== next.stem && isFill(row) && isAuthored(row))
-                .map((row) => row.stem)
+          next.fields.length > old.fields.length && (next.answerSize ?? 'auto') === 'auto'
+            ? otherPrompts(next.stem)
             : [];
-        void reserveStatements(doc, next, adjacent).catch(() =>
-          notice('未能调整判断题下方的间距。'),
-        );
+        void reserveAnswer(doc, next, adjacent).catch(() => notice('未能调整判断题下方的间距。'));
       }
     }
     editor?.set(editor.rows.map((row) => (row.stem === next.stem ? next : row)));
+  }
+  async function resizeAnswer(answerSize: WordAnswerSize) {
+    const doc = instance?.activeEditor?.doc;
+    if (!doc || !question || busy || (question.answerSize ?? 'auto') === answerSize) return;
+    const next = { ...question, answerSize };
+    working(true);
+    try {
+      if (next.after) {
+        const changeBreak = answerSize === 'auto' || (question.answerSize ?? 'auto') === 'auto';
+        const adjacent = changeBreak ? otherPrompts(next.stem) : [];
+        await cellGroup(doc, () => reserveAnswer(doc, next, adjacent));
+      }
+      update(next);
+    } catch {
+      notice('未能调整作答区，请检查题目下方的段落。');
+    } finally {
+      working(false);
+    }
   }
   function toggle(id: string) {
     if (!q) return;
@@ -405,15 +518,16 @@ export function useChoiceTools(
           ),
         );
         after = await boundary(stem);
-        // Keep the stem and the reserved writing space together. Adjacent exercises
-        // start on new sheets, but the first one stays with its Word introduction.
+        // Keep each stem with its writing space. A preset on the preceding
+        // exercise leaves the rest of the sheet open to the next prompt.
         ensure(
           await doc.format.paragraph.setKeepOptions(
             { target: block(stem), keepNext: true, keepLines: true },
             direct,
           ),
         );
-        if (question || editor.rows.some((row) => row.after === anchor && !!anchor)) {
+        const previous = question ?? editor.rows.find((row) => anchor && row.after === anchor);
+        if (previous && (previous.answerSize ?? 'auto') === 'auto') {
           ensure(
             await doc.format.paragraph.setFlowOptions(
               { target: block(stem), pageBreakBefore: true },
@@ -421,19 +535,7 @@ export function useChoiceTools(
             ),
           );
         }
-        // Leave room even when the teacher types another paragraph on this page.
-        const height =
-          draft.kind === 'memory'
-            ? 640
-            : draft.kind === 'true_false'
-              ? statementSpace(draft.fields.length)
-              : 240;
-        check(
-          await doc.format.paragraph.setSpacing(
-            { target: block(after), before: height * 15, after: 0 },
-            direct,
-          ),
-        );
+        await reserveAnswer(doc, { ...draft, stem, after }, []);
       });
       editor.set([...editor.rows, { ...draft, stem, after }]);
       const truth = draft.kind === 'true_false';
@@ -585,26 +687,33 @@ export function useChoiceTools(
     return q.options[q.options.indexOf(option) + 1] ?? (await ensureEnd(q));
   }
   const content = (inserts: ReactNode) => (
-    <div className="wr-commands" role="group" aria-label={option ? '选项内容' : '题干内容'}>
-      <button
-        type="button"
-        title={
-          option
-            ? '在当前选项末尾加一段。按 Tab 跳到下一项。'
-            : fill
-              ? '在本题末尾添加一段题干。'
-              : '在选项前添加一段题干。题干中按 Enter 换段，按 Tab 跳到选项。'
-        }
-        disabled={busy}
-        onClick={() => void appendParagraph()}
-      >
-        <i>
-          <BetweenHorizontalStart className="wib-icon" />
-        </i>
-        {option ? '续写选项' : '续写题干'}
-      </button>
-      {inserts}
-    </div>
+    <>
+      <AnswerSizeTools
+        value={question?.answerSize}
+        busy={busy}
+        change={(size) => void resizeAnswer(size)}
+      />
+      <div className="wr-commands" role="group" aria-label={option ? '选项内容' : '题干内容'}>
+        <button
+          type="button"
+          title={
+            option
+              ? '在当前选项末尾加一段。按 Tab 跳到下一项。'
+              : fill
+                ? '在本题末尾添加一段题干。'
+                : '在选项前添加一段题干。题干中按 Enter 换段，按 Tab 跳到选项。'
+          }
+          disabled={busy}
+          onClick={() => void appendParagraph()}
+        >
+          <i>
+            <BetweenHorizontalStart className="wib-icon" />
+          </i>
+          {option ? '续写选项' : '续写题干'}
+        </button>
+        {inserts}
+      </div>
+    </>
   );
   return {
     q: question,

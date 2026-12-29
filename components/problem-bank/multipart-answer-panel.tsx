@@ -14,7 +14,7 @@ import { InteractiveFillBlank } from './interactive-fill-blank';
 import { TableAnswerPanel } from './table-answer-panel';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import { CodeSlotEditor } from './code-slot-editor';
-import { CodeAnswerEditor } from './code-answer-editor';
+import { CodeBlock, Console } from '../../lib/code';
 import { CodePlayground } from './code-playground';
 import { CodeProblemStatement } from './code-problem-statement';
 import {
@@ -105,7 +105,8 @@ function PartCodeControl({
             className="min-h-0 flex-1"
           />
         ) : (
-          <CodeAnswerEditor
+          <CodeBlock
+            autoPair
             value={code}
             onChange={onChange}
             disabled={disabled}
@@ -175,16 +176,17 @@ function PartCodeControl({
                 .filter((item) => !item.passed && (item.error || item.actual))
                 .slice(0, 2)
                 .map((item) => (
-                  <pre
+                  <Console
+                    error
                     key={item.id}
-                    className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 font-mono text-[11px] text-rose-800"
+                    className="whitespace-pre-wrap rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 font-mono text-[11px] text-rose-800"
                   >
                     <span className="font-semibold">
                       {item.id.replace(/^.*\.test_/, '').replace(/_/g, ' ')}
                     </span>
                     {'  '}
                     {(item.error || item.actual || '').trim().split('\n').pop()}
-                  </pre>
+                  </Console>
                 ))}
             </div>
           ) : null}

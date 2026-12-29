@@ -91,6 +91,7 @@ export async function rowParts(
           {
             label: 'a',
             type: 'short_answer',
+            answerSize: 'small',
             stem: text(source.slice(first, second)),
             row: start + first,
             referenceAnswer: keys[1],
@@ -98,6 +99,7 @@ export async function rowParts(
           {
             label: 'b',
             type: 'fill_blank',
+            answerSize: 'medium',
             row: start + second,
             stem: text(source.slice(second, second + 2)).replace('\n', ' '),
             referenceAnswer: answerText.slice(keys[1].length).trim(),
@@ -115,8 +117,21 @@ export async function rowParts(
       const values = /^\(a\) (.+?)\(b\) (.+)$/.exec(answerText);
       if (!values || !analysis) return;
       return split([
-        { anchor: '3A94B6BF', label: 'a', type: 'proof', referenceAnswer: values[1] },
-        { anchor: '32964B88', label: 'b', type: 'proof', referenceAnswer: values[2], analysis },
+        {
+          anchor: '3A94B6BF',
+          label: 'a',
+          type: 'proof',
+          answerSize: 'medium',
+          referenceAnswer: values[1],
+        },
+        {
+          anchor: '32964B88',
+          label: 'b',
+          type: 'proof',
+          answerSize: 'large',
+          referenceAnswer: values[2],
+          analysis,
+        },
       ]);
     }
     case '2DB182F6':
@@ -138,11 +153,18 @@ export async function rowParts(
       const note = g ? undefined : /^\(c\) (.+)$/.exec(solution.at(-1)!.text.trim())?.[1];
       if (!a || !b || (!g && !note)) return;
       return split([
-        { anchor: g ? '61E9BD15' : '4F3FFB59', label: 'A', type: 'proof', referenceAnswer: a[1] },
+        {
+          anchor: g ? '61E9BD15' : '4F3FFB59',
+          label: 'A',
+          type: 'proof',
+          answerSize: 'medium',
+          referenceAnswer: a[1],
+        },
         {
           anchor: g ? '5F973C4B' : '12B1DC1B',
           label: 'B',
           type: 'proof',
+          answerSize: 'medium',
           referenceAnswer: b[1],
           analysis: note,
         },
@@ -157,6 +179,7 @@ export async function rowParts(
           anchor,
           label: 'ab'[i],
           type: 'short_answer' as const,
+          answerSize: 'large' as const,
           referenceAnswer: values[i + 1] + values[3].replace('均无', '无'),
           analysis: notes[1] + '用 gcd 为 ' + notes[i + 2] + ' 得通解。',
         })),
@@ -165,6 +188,7 @@ export async function rowParts(
           anchor: '781F71E9',
           label: 'c',
           type: 'short_answer',
+          answerSize: 'medium',
           referenceAnswer: values[4],
           analysis: notes[4],
         },
@@ -184,6 +208,7 @@ export async function rowParts(
           anchor: '5C29E375',
           label: 'a',
           type: 'proof',
+          answerSize: 'large',
           referenceAnswer: String.raw`First, expand the right-hand side:
 $$
 (x+1)^2+1=x^2+2x+2.
@@ -198,6 +223,7 @@ The discriminant of $2x^2-2x+1$ is $\Delta=(-2)^2-4\cdot2\cdot1=-4$. Since the d
           anchor: '4E07ED20',
           label: 'b',
           type: 'proof',
+          answerSize: 'large',
           dependsOn: ['a'],
           referenceAnswer: String.raw`Base case. $a_1=2=1^2+1$.
 
@@ -226,6 +252,7 @@ By part (a), $3k^2+3\ge(k+1)^2+1$. Thus $a_n\ge n^2+1$ for all $n\in\mathbb{N}$.
           anchor,
           label: 'abc'[i],
           type: 'short_answer',
+          answerSize: i === 0 ? 'small' : 'medium',
           referenceAnswer: values[i + 1],
         })),
       );
@@ -266,12 +293,14 @@ By part (a), $3k^2+3\ge(k+1)^2+1$. Thus $a_n\ge n^2+1$ for all $n\in\mathbb{N}$.
           {
             label: '1',
             type: 'short_answer',
+            answerSize: 'medium',
             stem: a.slice(3),
             referenceAnswer: String.raw`$D=\{0,1,2\},\quad F=\{(0,1),(1,2),(2,0)\}.$`,
           },
           {
             label: '2',
             type: 'short_answer',
+            answerSize: 'medium',
             stem: b.slice(3),
             referenceAnswer: String.raw`$D=G=\{0,1,2\},\quad R=\{(0,0),(1,1),(2,2)\}.$`,
           },
@@ -294,6 +323,7 @@ By part (a), $3k^2+3\ge(k+1)^2+1$. Thus $a_n\ge n^2+1$ for all $n\in\mathbb{N}$.
           anchor: '5B000045',
           label: 'a',
           type: 'short_answer',
+          answerSize: 'medium',
           referenceAnswer: String.raw`Use $u=3x-1$, with $du=3\,dx$. The bounds become $2$ and $5$.
 $$
 \frac13\int_2^5 f''(u)\,du=\frac13(f'(5)-f'(2))=\frac13(6.5-0.5)=2.
@@ -303,6 +333,7 @@ $$`,
           anchor: '5B000046',
           label: 'b',
           type: 'short_answer',
+          answerSize: 'large',
           referenceAnswer: String.raw`Use integration by parts with $u=x-1$ and $v'=f''(x)$. Then $u'=1$ and $v=f'(x)$.
 $$
 \begin{aligned}
@@ -317,6 +348,7 @@ $$`,
           anchor: '5B000047',
           label: 'c',
           type: 'short_answer',
+          answerSize: 'medium',
           referenceAnswer: String.raw`Use $u=f(2x+1)$, with $du=2f'(2x+1)\,dx$.
 $$
 \frac12\int_{f(1)}^{f(3)}\frac1{u^2}\,du

@@ -17,9 +17,9 @@ if (browserApp) setBrowserAccount('local-handout-editor-preview');
 // Use the course file manager and its own editor, storage and reader. No cloud sync.
 const params = new URLSearchParams(location.search);
 const exampleKind = (
-  ['interaction', 'snap', 'student', 'dense', 'memory', 'practice'] as const
+  ['sizes', 'interaction', 'snap', 'student', 'dense', 'memory', 'practice'] as const
 ).find((key) => params.has(key));
-const interaction = exampleKind === 'interaction';
+const interaction = exampleKind === 'interaction' || exampleKind === 'sizes';
 const practice = exampleKind === 'practice';
 const workspace: LocalCourseWorkspace = {
   course: {

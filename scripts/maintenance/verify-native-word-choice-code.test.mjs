@@ -15,9 +15,7 @@ const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { renderProblemRichTextHtml: render } = await load.import(
   '../../apps/native/src/components/problem-bank/problem-rich-text.tsx',
 );
-const { examplePaper, wordExampleLines } = await load.import(
-  '../../apps/native/src/components/word-code-example.ts',
-);
+const { examplePaper, wordExampleLines } = await load.import('../../lib/code/format.ts');
 const choice = (label, stem = '') => render(label, stem, undefined, true);
 
 test('quoted regex options use literal code and keep backslashes, prose stays plain', () => {

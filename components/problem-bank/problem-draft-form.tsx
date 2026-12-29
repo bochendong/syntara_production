@@ -1,5 +1,5 @@
 'use client';
-import { CodeAnswerEditor } from './code-answer-editor';
+import { CodeBlock } from '../../lib/code';
 import { buildCodeTestFile } from '@/lib/problem-bank/code-test-files';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
@@ -1365,7 +1365,8 @@ export function ProblemDraftForm({
               <p className="text-xs text-slate-500">
                 {codeLanguage === 'racket' ? 'submission.rkt' : 'submission.py'}
               </p>
-              <CodeAnswerEditor
+              <CodeBlock
+                autoPair
                 locale={locale}
                 language={codeLanguage}
                 className="h-[calc(100dvh-280px)] min-h-[320px]"
@@ -1383,7 +1384,8 @@ export function ProblemDraftForm({
               <p className="text-xs text-slate-500">
                 {codeLanguage === 'racket' ? 'solution.rkt' : 'submission.py'}
               </p>
-              <CodeAnswerEditor
+              <CodeBlock
+                autoPair
                 locale={locale}
                 language={codeLanguage}
                 className="h-[calc(100dvh-280px)] min-h-[320px]"
@@ -1405,7 +1407,8 @@ export function ProblemDraftForm({
               <p className="text-xs text-slate-500">
                 {codeLanguage === 'racket' ? 'public-tests.rkt' : 'public_tests.py'}
               </p>
-              <CodeAnswerEditor
+              <CodeBlock
+                autoPair
                 locale={locale}
                 language={codeLanguage}
                 className="h-[calc(100dvh-280px)] min-h-[320px]"
@@ -1440,7 +1443,8 @@ export function ProblemDraftForm({
               <p className="text-xs text-slate-500">
                 {codeLanguage === 'racket' ? 'secret-tests.rkt' : 'secret_tests.py'}
               </p>
-              <CodeAnswerEditor
+              <CodeBlock
+                autoPair
                 locale={locale}
                 language={codeLanguage}
                 className="h-[calc(100dvh-280px)] min-h-[320px]"

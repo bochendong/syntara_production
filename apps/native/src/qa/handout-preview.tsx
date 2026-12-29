@@ -1,5 +1,5 @@
 import { BookOpen, FolderOpen } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { bookSchema } from '../../../../lib/teaching-activity';
 import { gradeChoice } from '../../../../lib/word-choice';
@@ -8,6 +8,7 @@ import { wordDocument } from '../ai/workspace-word';
 import LessonReader from '../components/LessonReader';
 import { browserApp, setBrowserAccount } from '../data/browser-runtime';
 import { choiceRanges } from '../data/choice-rows';
+import { speedUpCourse } from '../data/handout-exam';
 import { openWord } from '../data/handout-template';
 import type { Pen } from '../data/paper-ink';
 import type { Lesson } from '../data/teaching-paper';
@@ -124,6 +125,10 @@ const example = await sample();
 const initial = { lesson: example, storage: 'local-handout-preview:sample-v1' };
 function Preview() {
   const [{ lesson, storage }, open] = useState(initial);
+  const course = speedUpCourse(lesson.file.name) ?? 'MAT102';
+  useEffect(() => {
+    document.title = course + ' · 本机讲义预览';
+  }, [course]);
   const picker = useRef<HTMLInputElement>(null);
   const [mode, pen] = useState<Pen>();
   const [page, onPage] = useState({ index: 1, count: 1, scale: 1 });
@@ -161,11 +166,11 @@ function Preview() {
       <section className="word-pane wl-workspace" data-mode="read">
         <header className="wl-bar wl-preview-bar">
           <BookOpen size={19} />
-          <strong>MAT102</strong>
+          <strong>{course}</strong>
           <span>
             {lesson.file.name
               .replace(/\.docx$/i, '')
-              .replace(/^MAT102\s*/i, '')
+              .replace(new RegExp('^' + course + '[ _-]*', 'i'), '')
               .replace(/^\d+_/, '')
               .replaceAll('_', ' ')}
           </span>
@@ -204,8 +209,8 @@ function Preview() {
         <LessonReader
           key={storage}
           lesson={lesson}
-          course="MAT102"
-          courseTitle="数学证明"
+          course={course}
+          courseTitle={course === 'MAT102' ? '数学证明' : undefined}
           control={{ mode, pen, syncInk: false }}
           storage={storage}
           answers={{

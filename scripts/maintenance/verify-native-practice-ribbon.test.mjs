@@ -285,9 +285,7 @@ test('input opens Home, read-only paper returns to Question, and off-paper click
 
 test('choices keep submission visible while editable keyboard fields open Home', (t) => {
   const { practiceClickTab } = load('../../apps/native/src/components/word-editor/answer-hit.ts');
-  const { codeAnswerRanges } = load(
-    '../../apps/native/src/components/problem-bank/response-controls.ts',
-  );
+  const { codeAnswerRanges } = load('../../lib/code/edit-ranges.ts');
   const oldElement = globalThis.Element;
   const oldTextarea = globalThis.HTMLTextAreaElement;
   globalThis.Element = class {

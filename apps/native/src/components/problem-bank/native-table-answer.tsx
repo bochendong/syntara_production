@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Check, Copy, Play, X } from 'lucide-react';
 import { AnswerSelect } from './answer-select';
-import { ProblemRichText } from './problem-rich-text';
-import { highlightPython } from './code-answer-editor';
+import { ProblemRichText, ProblemTitleText } from './problem-rich-text';
+import { InlineCode, CodeBlock, Console } from '../../../../../lib/code';
+import { isTableEquation } from './table-equation';
 import {
   tableAnswerColumns,
   tableCellKey,
@@ -26,6 +27,38 @@ const chineseOptions: Record<string, string> = {
   run: '正常运行',
   error: '报错',
 };
+
+function tableLabel(text: string) {
+  return /[$\\`]/.test(text) ? <ProblemTitleText content={text} forceInlineMath /> : text;
+}
+
+function tableValue(
+  content: NotebookProblemPublicTable,
+  column: NotebookProblemPublicTable['columns'][number],
+  value: string,
+) {
+  if (!value && column.role === 'answer') return '—';
+  if (column.cellKind === 'code' || column.cellKind === 'python_value')
+    return (
+      <pre>
+        <InlineCode code={value} language={content.racketAnswer ? 'racket' : 'python'} />
+      </pre>
+    );
+  // The output is a literal, even if Python printed a math delimiter.
+  if (column.cellKind === 'output') return <Console>{value}</Console>;
+  if (column.role === 'given') {
+    const image = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(value);
+    const asset =
+      image && content.assets?.images?.find((i) => i.id === image[2] && i.role !== 'explanation');
+    if (asset && /^data:image\/(?:png|webp|jpeg|gif|svg\+xml)[;,]/i.test(asset.src))
+      return (
+        <img className="native-table-figure" src={asset.src} alt={image[1] || asset.alt || ''} />
+      );
+    if (value.includes('`')) return <ProblemRichText content={value} />;
+  }
+  const math = !value.includes('$') && isTableEquation(value) ? '$' + value + '$' : value;
+  return <pre>{tableLabel(math)}</pre>;
+}
 
 export function NativeTableAnswer({
   content,
@@ -90,7 +123,7 @@ export function NativeTableAnswer({
         <TableExpressionWorkspace content={content} />
       ) : null}
       {!reference && tableSetupNeedsDisplay(content) && (
-        <pre className="native-table-setup">{highlightPython(content.setupCode ?? '')}</pre>
+        <CodeBlock className="native-table-setup" code={content.setupCode ?? ''} />
       )}
       <div className="native-table-scroll">
         <table>
@@ -101,7 +134,7 @@ export function NativeTableAnswer({
               </th>
               {content.columns.map((column) => (
                 <th key={column.id} scope="col" data-kind={column.cellKind} data-role={column.role}>
-                  {column.header}
+                  {tableLabel(column.header)}
                 </th>
               ))}
             </tr>
@@ -150,7 +183,19 @@ export function NativeTableAnswer({
                   // The paper can stack the same cells without duplicating controls or draft keys.
                   const caption = wide && (
                     <span className="native-table-caption" aria-hidden="true">
-                      {column.header}
+                      {tableLabel(column.header)}
+                    </span>
+                  );
+                  const result =
+                    column.role === 'answer' &&
+                    results?.find((item) => item.key === tableCellKey(row.id, column.id));
+                  const verdict = result && (
+                    <span className="native-table-verdict" data-mark={result.correct}>
+                      {result.correct ? (
+                        <Check size={14} aria-label={zh ? '答对' : 'Correct'} />
+                      ) : (
+                        <X size={14} aria-label={zh ? '答错' : 'Incorrect'} />
+                      )}
                     </span>
                   );
                   if (column.role === 'given' || reference) {
@@ -165,15 +210,8 @@ export function NativeTableAnswer({
                         data-kind={column.cellKind}
                       >
                         {caption}
-                        {column.cellKind === 'text' && value.includes('`') ? (
-                          <ProblemRichText content={value} />
-                        ) : (
-                          <pre>
-                            {column.cellKind === 'code' || column.cellKind === 'python_value'
-                              ? highlightPython(value)
-                              : value}
-                          </pre>
-                        )}
+                        {tableValue(content, column, value)}
+                        {verdict}
                       </td>
                     );
                   }
@@ -209,7 +247,6 @@ export function NativeTableAnswer({
                                 [tableCellKey(row.id, column.id)]: event.target.value,
                               })
                             }
-                            placeholder={zh ? '填写答案…' : 'Enter answer…'}
                             spellCheck={false}
                             autoCapitalize="off"
                             autoCorrect="off"
@@ -222,43 +259,8 @@ export function NativeTableAnswer({
                             )}
                           />
                         )}
-                        <div className="native-table-quick-answers">
-                          {(column.cellKind === 'output' &&
-                          !content.answerOptions?.[tableCellKey(row.id, column.id)]
-                            ? (content.quickAnswers ?? ['ERROR', 'NOTHING'])
-                            : []
-                          ).map((answer) => (
-                            <button
-                              type="button"
-                              key={answer}
-                              disabled={disabled}
-                              onClick={() =>
-                                onChange({ ...values, [tableCellKey(row.id, column.id)]: answer })
-                              }
-                            >
-                              {answer === 'ERROR'
-                                ? zh
-                                  ? '报错'
-                                  : 'ERROR'
-                                : answer === 'NOTHING'
-                                  ? zh
-                                    ? '无输出'
-                                    : 'NOTHING'
-                                  : answer}
-                            </button>
-                          ))}
-                        </div>
                       </div>
-                      {results?.find((item) => item.key === tableCellKey(row.id, column.id)) && (
-                        <span className="native-table-verdict">
-                          {results.find((item) => item.key === tableCellKey(row.id, column.id))
-                            ?.correct ? (
-                            <Check size={14} aria-label={zh ? '答对' : 'Correct'} />
-                          ) : (
-                            <X size={14} aria-label={zh ? '答错' : 'Incorrect'} />
-                          )}
-                        </span>
-                      )}
+                      {verdict}
                     </td>
                   );
                 })}
@@ -268,9 +270,9 @@ export function NativeTableAnswer({
         </table>
       </div>
       {Object.entries(runs).map(([rowId, output]) => (
-        <pre className="native-table-run-output" key={rowId}>
+        <Console className="native-table-run-output" key={rowId}>
           {rowId} · {output}
-        </pre>
+        </Console>
       ))}
       {error && <p role="alert">{error}</p>}
     </div>

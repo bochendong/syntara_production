@@ -1,0 +1,62 @@
+.code-preview {
+  height: 100dvh;
+  overflow-y: auto;
+  background: #edf0f4;
+  padding: 20px 12px 44px;
+  color: #182234;
+  font:
+    15px/1.65 system-ui,
+    sans-serif;
+}
+.code-preview article {
+  max-width: 850px;
+  margin: auto;
+  padding: 30px clamp(18px, 8vw, 88px) 60px;
+  border: 1px solid #dfe3e9;
+  background: white;
+  box-shadow: 0 2px 8px #0e25400d;
+}
+.code-preview article > header {
+  display: flex;
+  align-items: baseline;
+  gap: 13px;
+  border-bottom: 1px solid #2566b5;
+  padding-bottom: 6px;
+  margin-bottom: 28px;
+  color: #34486c;
+}
+.code-preview article > header strong {
+  font:
+    bold 17px Georgia,
+    serif;
+  color: #145bbb;
+}
+.code-preview article > header small {
+  margin-left: auto;
+  font-size: 14px;
+}
+.code-preview article > section + section {
+  margin-top: 24px;
+}
+.code-preview article > section > h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.55;
+}
+.code-preview article > section > p {
+  margin: 0 0 8px;
+}
+.code-preview .wp-cell {
+  padding: 0;
+}
+.code-preview .wp-source {
+  margin-left: 48px;
+}
+.code-preview .native-code-blanks {
+  max-height: none;
+  overflow: visible;
+}
+.code-preview .wp-out {
+  margin: 4px 0 0 48px;
+}

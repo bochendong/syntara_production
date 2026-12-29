@@ -32,6 +32,7 @@ export function useAnswerSelection({
   const isAnswer = !!answer && !readOnly;
   const promptParagraphs = isAnswer ? answer.promptParagraphs : undefined;
   const table = answer?.table;
+  const embeddedGrid = !!(table && answer?.handout);
   const promptBlocks = useRef<Set<string>>(table ? new AnswerTableBlocks() : new Set<string>());
   const firstAnswer = useRef<string | undefined>(undefined);
   const onCellTab = useRef<(() => void) | null>(null);
@@ -87,7 +88,7 @@ export function useAnswerSelection({
   // the caret through the question, including backwards selections.
   useLayoutEffect(() => {
     const root = canvas.current;
-    if (!root || !promptParagraphs) return;
+    if (!root || (!promptParagraphs && !table)) return;
     const abort = new AbortController();
     const protect = (event: Event) => {
       if (event.defaultPrevented || !wordDocumentTarget(event.target)) return;
@@ -105,6 +106,9 @@ export function useAnswerSelection({
         active &&
         event instanceof KeyboardEvent &&
         event.key === 'Tab' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
         !event.isComposing &&
         event.keyCode !== 229
       ) {
@@ -121,6 +125,12 @@ export function useAnswerSelection({
       const back =
         (event instanceof KeyboardEvent && event.key === 'Backspace') ||
         (event instanceof InputEvent && /^delete.*Backward$/.test(event.inputType));
+      if (grid && back && block && atAnswerStart(target, grid.firstBlock(block))) {
+        // Backspace at the start of a cell is a no-op, just like Word.
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
       if (
         !grid &&
         back &&
@@ -140,10 +150,7 @@ export function useAnswerSelection({
         active &&
         selection?.status === 'ready' &&
         !selectionLocked(target, guard, cells) &&
-        !(
-          back &&
-          atAnswerStart(target, grid && block ? grid.firstBlock(block) : firstAnswer.current)
-        ) &&
+        !(back && !grid && atAnswerStart(target, firstAnswer.current)) &&
         !(
           grid &&
           (event.type === 'drop' ||
@@ -189,28 +196,34 @@ export function useAnswerSelection({
   }, [active, canvas, instance, promptParagraphs, setNotice, table]);
   const answerEdited = useEffectEvent((doc: SuperDocInstance) => answer?.changed(doc));
   // Document changes include typing, IME commits and undo in the paginated editor.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isAnswer || !instance) return;
     const guard = promptBlocks.current;
     let revision = 0;
-    const stop = instance.ui.document.onChange(() => {
-      answerEdited(instance);
+    function refreshGrid(doc: SuperDocInstance) {
       if (!table || !(guard instanceof AnswerTableBlocks)) return;
       // Splitting paragraphs and undo can replace paragraph IDs inside a cell.
       const version = ++revision;
-      void Promise.resolve(instance.activeEditor?.doc?.extract({}))
+      void Promise.resolve(doc.activeEditor?.doc?.extract({}))
         .then((content) => {
           if (version === revision && content) guard.update(content.blocks, table);
         })
         .catch(() => {
           if (version === revision) setNotice('无法读取作答格，请重新打开本题。');
         });
+    }
+    // The reader owns the prompt and scroll position. Index the cells as soon
+    // as layout is ready without selecting the first one or focusing the sheet.
+    if (embeddedGrid) refreshGrid(instance);
+    const stop = instance.ui.document.onChange(() => {
+      answerEdited(instance);
+      refreshGrid(instance);
     });
     return () => {
       revision++;
       stop();
     };
-  }, [isAnswer, instance, table, setNotice]);
+  }, [isAnswer, instance, table, setNotice, embeddedGrid]);
   useEffect(() => {
     if (firstEditable === undefined || !active || !instance || !canvas.current) return;
     // Closing the solution unlocks every mounted part at once. As on initial

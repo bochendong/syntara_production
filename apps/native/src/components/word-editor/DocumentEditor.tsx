@@ -254,7 +254,8 @@ export function DocumentEditor(props: DocumentEditorProps) {
     if (
       active &&
       instance &&
-      promptParagraphs &&
+      promptParagraphs !== undefined &&
+      (promptParagraphs > 0 || answer?.table) &&
       canvas.current &&
       (event.metaKey || event.ctrlKey) &&
       !event.shiftKey &&
@@ -361,7 +362,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
           handout={embedded}
           guides={guides}
           onGuides={setGuides}
-          promptBlocks={answer && !embedded ? promptBlocks : undefined}
+          promptBlocks={answer && (!embedded || answer.table) ? promptBlocks : undefined}
           fixedGrid={!!answer?.table}
           onCellTab={answer?.table ? onCellTab : undefined}
           responseOnly={responseOnly}

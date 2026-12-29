@@ -1,7 +1,7 @@
 import { Fragment, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { renderMathToHtml } from '../../lib/math-engine';
 import { wordPromptBlocks, wordPromptInline } from '../chat-rich/word-prompt-blocks';
-import { wordExampleLines } from '../word-code-example';
+import { CodeBlock, InlineCode, highlightCode } from '../../../../../lib/code';
 import { BlankEquationContext, type BlankField } from '../word-editor/blank-equation';
 import { wordKeyLabel, wordShortcut } from '../word-shortcuts';
 import { isTableEquation } from './table-equation';
@@ -228,24 +228,8 @@ export function WordInlineBlanks({
       <Fragment key={index}>
         {fill(run.value, (text) => {
           if (!text) return null;
-          if (run.type === 'code') {
-            if (!content.inlinePython) return <code>{text}</code>;
-            return (
-              <code>
-                {wordExampleLines([text])[0].map((token, n) => (
-                  <span
-                    key={n}
-                    style={{
-                      color: '#' + token.color,
-                      fontStyle: token.italic ? 'italic' : undefined,
-                    }}
-                  >
-                    {token.text}
-                  </span>
-                ))}
-              </code>
-            );
-          }
+          if (run.type === 'code')
+            return <InlineCode code={text} language={content.inlinePython ? 'python' : 'text'} />;
           if (run.type === 'math')
             return (
               <span
@@ -334,23 +318,9 @@ export function WordInlineBlanks({
     if (block.kind === 'prose') return <p key={index}>{prose(block.value)}</p>;
     if (block.kind === 'code')
       return (
-        <pre key={index}>
-          {fill(
-            block.lines.join('\n'),
-            (text) =>
-              wordExampleLines(text.split('\n'), block.language).map((line, row) => (
-                <Fragment key={row}>
-                  {row > 0 && '\n'}
-                  {line.map((run, n) => (
-                    <span key={n} style={{ color: '#' + run.color }}>
-                      {run.text}
-                    </span>
-                  ))}
-                </Fragment>
-              )),
-            true,
-          )}
-        </pre>
+        <CodeBlock key={index}>
+          {fill(block.lines.join('\n'), (text) => highlightCode(text, block.language), true)}
+        </CodeBlock>
       );
     // With two sets of choices the statement needs a full line of its own.
     const paired =

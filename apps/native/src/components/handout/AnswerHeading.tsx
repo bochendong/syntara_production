@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { ArrowLeft, Eye, History, RotateCcw, SendHorizontal } from 'lucide-react';
+import { Eye, History, RotateCcw, SendHorizontal } from 'lucide-react';
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import type { LocalProblem } from '../../domain/models';
 import { problemOptions } from '../../data/local-problem-grading';
@@ -66,88 +66,75 @@ export function AnswerHeading({
   showHistory: () => void;
   reset: () => void;
 }) {
-  const back = useRef<HTMLButtonElement>(null);
+  const activeButton = useRef<HTMLButtonElement>(null);
   const inHistory = !!history;
+  const inSolution = show && !inHistory;
   useLayoutEffect(() => {
     // After an asynchronous save the button may have lost focus while
     // disabled. Keep Esc local without revealing a different paper region.
     if (show && document.activeElement === document.body)
-      back.current?.focus({ preventScroll: true });
+      activeButton.current?.focus({ preventScroll: true });
   }, [show, inHistory]);
   return (
     <div className="hl-heading">
-      <strong>{history ? '作答记录' : show ? '参考答案' : '作答'}</strong>
-      {history}
-      {hint && !show && !feedback && <small>{hint}</small>}
-      {feedback && !show && (
-        <span className="hl-feedback" data-status={verdict} role="status">
-          {feedback}
-        </span>
+      {show && (
+        <div className="hl-caption">
+          <strong>{history ? '作答记录' : '参考答案'}</strong>
+          {history}
+        </div>
       )}
-      <div className="hl-tools" role="group" aria-label={part ? '小问操作' : '本题操作'}>
-        {!show && (
-          <button
-            type="button"
-            className="hl-send"
-            disabled={busy || !canSubmit}
-            onClick={() => void submit()}
-          >
-            <SendHorizontal />
-            {busy ? '提交中' : '提交'}
-          </button>
+      <span className="hl-caption" inert={show}>
+        <strong>作答</strong>
+        {hint && !feedback && <small>{hint}</small>}
+        {feedback && (
+          <span className="hl-feedback" data-status={verdict} role="status">
+            {feedback}
+          </span>
         )}
-        {hasKey && (!show || inHistory) && (
+      </span>
+      <div className="hl-tools" role="group" aria-label={part ? '小问操作' : '本题操作'}>
+        <button
+          type="button"
+          className="hl-send"
+          disabled={show || busy || !canSubmit}
+          onClick={() => void submit()}
+        >
+          <SendHorizontal />
+          {busy && !show ? '提交中' : '提交'}
+        </button>
+        {hasKey && (
           <button
-            key="solution"
+            ref={inSolution ? activeButton : undefined}
             type="button"
-            title="查看参考答案"
+            title={inSolution ? '收起答案 (Esc)' : '查看参考答案'}
             disabled={busy}
-            aria-pressed={false}
-            onClick={toggleAnswer}
+            aria-pressed={inSolution}
+            onClick={inSolution ? returnToAnswer : toggleAnswer}
           >
             <Eye />
             答案
           </button>
         )}
-        {!history && (
-          <button
-            key="history"
-            type="button"
-            title="提交记录"
-            disabled={busy}
-            aria-pressed={false}
-            onClick={showHistory}
-          >
-            <History />
-            记录
-          </button>
-        )}
-        {show && (
-          <button
-            type="button"
-            key={inHistory ? 'history' : 'solution'}
-            ref={back}
-            aria-pressed={show}
-            className="hl-return"
-            title="返回作答 (Esc)"
-            disabled={busy}
-            onClick={returnToAnswer}
-          >
-            <ArrowLeft />
-            返回作答
-          </button>
-        )}
-        {!show && (
-          <button
-            type="button"
-            title={part ? '重置当前小问' : '重置本题作答'}
-            disabled={busy}
-            onClick={reset}
-          >
-            <RotateCcw />
-            重置
-          </button>
-        )}
+        <button
+          ref={inHistory ? activeButton : undefined}
+          type="button"
+          title={inHistory ? '收起记录 (Esc)' : '提交记录'}
+          disabled={busy}
+          aria-pressed={inHistory}
+          onClick={inHistory ? returnToAnswer : showHistory}
+        >
+          <History />
+          记录
+        </button>
+        <button
+          type="button"
+          title={part ? '重置当前小问' : '重置本题作答'}
+          disabled={show || busy}
+          onClick={reset}
+        >
+          <RotateCcw />
+          重置
+        </button>
       </div>
     </div>
   );

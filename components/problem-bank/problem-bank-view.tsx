@@ -1,5 +1,7 @@
 'use client';
 
+import { CodeBlock, InlineCode } from '../../lib/code';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -1408,7 +1410,10 @@ export function ProblemBankView({ notebookId }: { notebookId: string }) {
                           <Code2 className="h-4 w-4" />
                           {locale === 'zh-CN' ? '函数签名' : 'Function signature'}
                         </div>
-                        <code>{codeContent.functionSignature}</code>
+                        <InlineCode
+                          code={codeContent.functionSignature}
+                          language={codeContent.language}
+                        />
                       </div>
                     ) : null}
                     {codeContent.assessExamples ? null : codeContent.publicTestCode !==
@@ -1417,9 +1422,11 @@ export function ProblemBankView({ notebookId }: { notebookId: string }) {
                         <p className="text-sm font-medium">
                           {locale === 'zh-CN' ? '公开测试' : 'Public tests'}
                         </p>
-                        <pre className="overflow-auto rounded-lg border p-3 text-xs">
-                          <code>{codeContent.publicTestCode}</code>
-                        </pre>
+                        <CodeBlock
+                          code={codeContent.publicTestCode}
+                          language={codeContent.language}
+                          lineNumbers
+                        />
                       </div>
                     ) : codeContent.publicTests.length > 0 ? (
                       <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-950/40">

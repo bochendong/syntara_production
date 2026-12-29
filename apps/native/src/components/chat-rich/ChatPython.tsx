@@ -1,3 +1,4 @@
+import { CodeBlock, Console, InlineCode } from '../../../../../lib/code';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Check,
@@ -182,35 +183,19 @@ export function ChatPython({
   );
   const editor = editing
     ? (wrap: boolean) => (
-        <textarea
+        <CodeBlock
+          autoHeight
           autoFocus
+          plain
           className="cpy-editor"
-          aria-label="编辑 Python 代码"
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          rows={Math.min(20, Math.max(4, code.split('\n').length))}
+          ariaLabel="编辑 Python 代码"
+          locale="zh-CN"
+          language="python"
           value={code}
-          wrap={wrap ? 'soft' : 'off'}
-          onChange={(e) => {
-            setCode(e.target.value);
-            clear();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-              e.preventDefault();
-              run(false);
-              return;
-            }
-            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-            const field = e.currentTarget;
-            const current = code.slice(0, field.selectionStart).split('\n').pop() ?? '';
-            const indent =
-              (current.match(/^\s*/)?.[0] ?? '') + (current.trimEnd().endsWith(':') ? '    ' : '');
-            if (!indent) return;
-            e.preventDefault();
-            field.setRangeText('\n' + indent, field.selectionStart, field.selectionEnd, 'end');
-            setCode(field.value);
+          wrap={wrap}
+          onRun={() => run(false)}
+          onChange={(next) => {
+            setCode(next);
             clear();
           }}
         />
@@ -298,7 +283,7 @@ export function ChatPython({
             <>
               <div className="cpy-nav">
                 <strong>第 {frame.line} 行执行后</strong>{' '}
-                {frame.scope !== '<module>' && <code>{frame.scope}</code>}
+                {frame.scope !== '<module>' && <InlineCode code={frame.scope} />}
                 <button
                   type="button"
                   aria-label="上一步"
@@ -330,9 +315,9 @@ export function ChatPython({
               <div className="cpy-vars">
                 {frame.variables.map(([name, value], i) => (
                   <div key={i}>
-                    <code>{name}</code>
+                    <InlineCode code={name} />
                     <span>→</span>
-                    <code>{value}</code>
+                    <InlineCode code={value} />
                   </div>
                 ))}
                 {frame.variables.some(([name]) => name.includes(', ')) && (
@@ -347,10 +332,14 @@ export function ChatPython({
           {(output || (!frame && !error)) && (
             <>
               <strong>输出</strong>
-              <pre>{output || '运行完成，没有打印内容。'}</pre>
+              <Console>{output || '运行完成，没有打印内容。'}</Console>
             </>
           )}
-          {error && <pre className="cpy-error">{error}</pre>}
+          {error && (
+            <Console className="cpy-error" error>
+              {error}
+            </Console>
+          )}
         </div>
       )}
     </div>

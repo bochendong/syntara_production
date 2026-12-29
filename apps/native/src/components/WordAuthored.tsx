@@ -16,7 +16,7 @@ import {
   type WordField,
   type WordFill,
 } from '../../../../lib/word-question';
-import { CodeAnswerEditor } from './problem-bank/code-answer-editor';
+import { CodeBlock } from '../../../../lib/code';
 import { WordMemory, newMemoryQuestion } from './WordMemory';
 
 type AuthoredKind = Extract<WordFill['kind'], 'short_answer' | 'true_false' | 'code' | 'memory'>;
@@ -260,7 +260,7 @@ function InlineCode({ q, reference, change }: InlineProps) {
   const answer = q.fields[0].answer ?? (cleared ? '' : starter);
   return (
     <>
-      <CodeAnswerEditor
+      <CodeBlock
         locale="zh-CN"
         plain
         indentGuides
