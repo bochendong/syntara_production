@@ -111,7 +111,12 @@ test('a Word memory question uses the platform diagram and keeps the Python list
   assert.doesNotMatch(html, /mc-dot|mc-wires|marker-end|data-edge|拖动圆点/);
   assert.match(html, /<select[^>]*data-blank-id="4"/);
   assert.equal(html.match(/data-blank-id=/g).length, 5);
-  assert.match(html, /答案<\/button>/);
+  assert.match(
+    html,
+    /class="hl-heading".*?提交<\/button>.*?答案<\/button>.*?记录<\/button>.*?重置<\/button>/s,
+  );
+  assert.match(html, /<button[^>]*title="查看参考答案"[^>]*aria-pressed="false">/);
+  assert.doesNotMatch(html, /<button[^>]*title="查看参考答案"[^>]*disabled/);
   const solution = renderToStaticMarkup(wordReviewPanels({ problem, locale: 'zh-CN' }).solution);
   assert.match(solution, /class="memory-model"/);
   assert.equal(solution.match(/>id10<\/code>/g).length, 3);
@@ -128,7 +133,8 @@ test('a diagram can follow existing Word code, and partial keys stay hidden', ()
   assert.equal(problem.grading.blanks, undefined);
   const html = render(problem);
   assert.match(html, /class="memory-model"/);
-  assert.doesNotMatch(html, /word-answer-code|答案<\/button>/);
+  assert.doesNotMatch(html, /word-answer-code|查看参考答案/);
+  assert.doesNotMatch(html, /答案<\/button>/);
 });
 
 test('student drafts and per-cell grades survive reopening without exposing the private key', async (t) => {
@@ -161,6 +167,7 @@ test('student drafts and per-cell grades survive reopening without exposing the 
   const html = render(problem, open());
   assert.match(html, /data-blank-id="9"[^>]+value="id99"/);
   assert.match(html, /<option value="list" selected=""/);
+  assert.doesNotMatch(html, /查看参考答案/);
   assert.doesNotMatch(html, /答案<\/button>/);
   const grade = (id, answer) =>
     gradeHandout(

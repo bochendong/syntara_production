@@ -99,18 +99,19 @@
   border-color: #205bb8;
 }
 .hl-heading,
-.hl-tools,
-.hl-records {
+.hl-tools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  white-space: nowrap;
+}
+.hl-heading {
+  gap: 10px;
+  margin: -3px 0 6px;
   font:
     14px/1.5 'Microsoft YaHei',
     'PingFang SC',
     sans-serif;
-}
-.hl-heading {
-  margin-bottom: 9px;
+  user-select: none;
 }
 .hl-heading strong {
   font-weight: 600;
@@ -118,25 +119,22 @@
   color: #161d28;
 }
 .hl-heading small {
-  margin-left: auto;
   color: #54677a;
-  font-size: 14px;
+  font-size: 13px;
+  white-space: normal;
 }
 .hl-tools {
-  border-top: 1px solid #dee6ef;
-  min-height: 40px;
-  gap: 7px;
-  margin-top: 8px;
-  padding: 4px 0;
+  margin-left: auto;
+  gap: 3px;
+  font:
+    500 13px/20px -apple-system,
+    'PingFang SC',
+    sans-serif;
 }
 .hl-tools svg {
-  width: 16px;
-  height: 16px;
-}
-.hl-tools span {
-  margin-left: auto;
-  color: #296447;
-  font-size: 13px;
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.75;
 }
 /* The embedded Word editor owns its controls, including equation grips. */
 .wl-pages .hl-response button:not(:where(.hl-word *)) {
@@ -155,19 +153,29 @@
   color: var(--speed-blue);
   background: #edf5fc;
 }
+.wl-pages .hl-tools button:disabled {
+  color: #8a96a6;
+  opacity: 1;
+  cursor: default;
+}
 .wl-pages .hl-response button.hl-send {
   color: white;
-  background: var(--speed-blue);
-  padding-inline: 12px;
+  background: #205bb8;
+  padding-inline: 11px;
+  margin-right: 4px;
+  border-radius: 5px;
 }
 .wl-pages .hl-response button.hl-send:disabled {
-  color: #63768a;
-  background: #ebeff4;
-  opacity: 0.8;
+  color: #73859d;
+  background: #edf2f8;
 }
 .wl-pages .hl-response button.hl-send:enabled:hover {
   color: white;
-  background: #005c9c;
+  background: #174c9a;
+}
+.wl-pages .hl-tools button:focus-visible {
+  outline: 2px solid #205bb8;
+  outline-offset: 1px;
 }
 .hl-response [role='alert'] {
   font-size: 14px;
@@ -243,13 +251,6 @@
   max-height: 380px;
   object-fit: contain;
 }
-.hl-records {
-  margin-left: auto;
-}
-.hl-response .hl-tools > button:first-child {
-  margin-left: -6px;
-}
-
 .hl-entry .hl-program {
   position: relative;
   display: flex;
@@ -469,19 +470,16 @@
 
 /* Measure a stable minimum first. The paginator gives the remaining sheet
    height to this one flex child, independent of the number of objects. */
-.hl-unit[data-panel='memory'] .hl-box {
+.hl-unit[data-memory] .hl-box {
   border: 0;
   padding: 0;
 }
-.hl-unit[data-panel='memory'] .hl-instruction {
+.hl-unit[data-memory] .hl-instruction {
   margin-bottom: 12px;
 }
 .hl-unit[data-panel='memory'] .hl-entry {
   min-height: 280px;
   flex: 1 0 280px;
-}
-.wl-pages .hl-response .hl-tools {
-  display: none;
 }
 .hl-unit[data-panel='memory'] .hl-entry .memory-model[data-paper] {
   flex: 1;
@@ -537,6 +535,8 @@
 }
 
 .hl-response .hl-feedback {
+  white-space: normal;
+  min-width: 0;
   font:
     500 13px/22px system-ui,
     sans-serif;
@@ -568,9 +568,7 @@
 }
 
 .hl-unit[data-panel='memory'] .hl-feedback {
-  order: -1;
-  padding: 6px 10px;
-  margin-bottom: 8px;
+  padding: 2px 8px;
   background: #fff5e6;
   border-left: 3px solid #dc9035;
   color: #874811;

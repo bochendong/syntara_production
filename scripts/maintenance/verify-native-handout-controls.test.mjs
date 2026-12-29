@@ -20,11 +20,11 @@ const { HandoutResponse } = (() => {
   }
 })();
 
-function render({ draft, grading = {}, part, choice = false } = {}) {
+function render({ draft, grading = {}, part, choice = false, attempts = [] } = {}) {
   const store = {
     readDraft: () => draft,
     hasUnsavedDraft: () => false,
-    attempts: () => [{ result: { correctOptionIds: ['a'] } }],
+    attempts: () => attempts,
   };
   const problem = {
     id: 'local',
@@ -43,27 +43,60 @@ function render({ draft, grading = {}, part, choice = false } = {}) {
   const html = renderToStaticMarkup(
     createElement(HandoutResponse, { problem, handout: { store }, part }),
   );
-  assert.doesNotMatch(html, /记录|展开|查看图文作答/);
+  assert.doesNotMatch(html, /展开|查看图文作答|<dialog/);
   return html;
 }
 
 function controls(options) {
-  const toolbar = render(options).split('class="hl-tools"')[1].split('</div>')[0];
-  return Array.from(toolbar.matchAll(/<button[^>]*>(.*?)<\/button>/gs), (m) =>
-    m[1].replace(/<[^>]*>/g, '').trim(),
-  );
+  const html = render(options);
+  const heading = html.split('class="hl-heading"')[1].split('</div>')[0];
+  assert.equal(html.match(/class="hl-tools"/g)?.length, 1);
+  assert.match(heading, /<strong>作答<\/strong>.*class="hl-tools"/s);
+  return Array.from(heading.matchAll(/<button([^>]*)>(.*?)<\/button>/gs), (m) => ({
+    label: m[2].replace(/<[^>]*>/g, '').trim(),
+    disabled: m[1].includes('disabled'),
+  }));
 }
 
-test('handout actions keep the key and submission only, including after grading and in subparts', () => {
-  assert.deepEqual(controls(), ['提交']);
-  assert.deepEqual(controls({ grading: { referenceAnswer: 'answer' } }), ['答案', '提交']);
-  assert.deepEqual(controls({ choice: true }), ['答案', '提交']);
-  assert.deepEqual(
-    controls({
+test('an unpublished or empty reference has no review button, even with a draft', () => {
+  for (const item of [
+    {},
+    { draft: { kind: 'text', text: 'my proof' } },
+    { grading: { referenceAnswer: '   ', analysis: 'hint' } },
+    { choice: true, grading: { correctOptionIds: [] } },
+    { choice: true, attempts: [{ result: { correctOptionIds: [] } }] },
+    {
+      grading: { referenceAnswer: 'parent' },
+      part: { type: 'short_answer', label: 'a', content: {}, grading: {} },
+    },
+  ]) {
+    assert.deepEqual(
+      controls(item).map((b) => b.label),
+      ['提交', '记录', '重置'],
+    );
+    assert.doesNotMatch(render(item), /查看参考答案|暂无参考答案/);
+  }
+});
+
+test('a reference for this question, released choice or subpart enables review on its own row', () => {
+  for (const item of [
+    { grading: { referenceAnswer: 'answer' } },
+    { choice: true, attempts: [{ result: { correctOptionIds: ['a'] } }] },
+    {
       part: { type: 'short_answer', label: 'a', content: {}, grading: { referenceAnswer: 'key' } },
-    }),
-    ['答案', '提交'],
-  );
+    },
+  ]) {
+    const buttons = controls(item);
+    assert.deepEqual(
+      buttons.map((b) => b.label),
+      ['提交', '答案', '记录', '重置'],
+    );
+    assert.deepEqual(
+      buttons.map((b) => b.disabled),
+      [true, false, false, false],
+    );
+  }
+  assert.equal(controls({ draft: { kind: 'text', text: 'my proof' } })[0].disabled, false);
 });
 
 test('a previous illustrated handout draft remains visible inline', () => {

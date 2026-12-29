@@ -101,51 +101,18 @@
 .reader-ribbon .rr-palette:empty {
   display: none;
 }
-.reader-ribbon .rr-nav,
-.reader-ribbon .rr-pair {
-  font:
-    500 12px/1.25 -apple-system,
-    'PingFang SC',
-    sans-serif;
-}
-.reader-ribbon .rr-pair {
-  display: grid;
-  gap: 1px;
-  justify-items: stretch;
-  text-align: center;
-}
-.reader-ribbon .rr-pair button,
-.reader-ribbon .rr-nav button {
-  height: 26px;
-  padding: 0 6px;
-}
-.reader-ribbon .rr-pair button {
-  justify-content: flex-start;
-  gap: 6px;
-}
-.reader-ribbon :is(.rr-nav, .rr-pair) button svg {
-  width: 16px;
-  height: 16px;
-  stroke-width: 1.6;
-}
-.reader-ribbon .rr-locate {
-  width: 100%;
-}
-.reader-ribbon .rr-nav .rr-number {
-  border: 1px solid #cfd6e0;
+.reader-ribbon .rr-number span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-variant-numeric: tabular-nums;
 }
-.reader-ribbon .rr-nav .rr-number svg:last-child {
+.reader-ribbon .rr-number span svg {
   width: 12px;
+  height: 12px;
 }
-.reader-ribbon .wr-strip .rr-actions > .pp-submit:enabled svg {
-  fill: #e2efff;
-  stroke-width: 1.5;
-}
-.reader-ribbon .rr-nav .rr-locate svg,
-.reader-ribbon .rr-pair svg,
-.reader-ribbon .rr-number svg:first-child,
-.reader-ribbon .wr-strip .rr-actions > .rr-drawing svg,
+.reader-ribbon .wr-strip .rr-nav .rr-number > svg,
+.reader-ribbon .wr-strip .rr-palette > .rr-drawing svg,
 .reader-ribbon .wr-strip [aria-label='页面显示'] svg path:last-child,
 .reader-ribbon .wr-strip [data-running] svg {
   color: var(--word-blue);
@@ -194,9 +161,6 @@
 .reader-ribbon.word-ribbon .wr-strip[data-tab='代码'] .wr-commands > button {
   min-width: 50px;
 }
-.reader-ribbon .rr-nav .rr-number {
-  min-width: 76px;
-}
 @container practice (max-width: 1070px) {
   .reader-ribbon
     .wr-strip:is([data-tab='简答'], [data-tab='代码'], [data-tab='填空'])
@@ -207,43 +171,6 @@
 @container practice (max-width: 740px) {
   .reader-ribbon .wr-strip:not([data-tab='视图']) .rr-focus {
     display: none;
-  }
-  .reader-ribbon .wr-strip[data-tab='内存图'] .rr-actions .pp-reset-button {
-    display: none;
-  }
-  .reader-ribbon
-    .wr-strip[data-tab='内存图']
-    .rr-actions
-    .rr-pair:not(:has([aria-pressed='true']))
-    button {
-    font-size: 0;
-    gap: 0;
-    justify-content: center;
-  }
-  .reader-ribbon .rr-nav > div {
-    position: relative;
-  }
-  .reader-ribbon .rr-nav .rr-stepper {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    height: auto;
-  }
-  .reader-ribbon .rr-nav .rr-number {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-  .reader-ribbon .rr-nav .rr-stepper button:last-child {
-    grid-column: 3;
-  }
-  .reader-ribbon .rr-nav .rr-locate {
-    position: absolute;
-    bottom: 0;
-    left: 33.33%;
-    width: 33.33%;
-    padding: 0;
-    min-width: 0;
-    font-size: 0;
-    gap: 0;
   }
 }
 @container practice (max-width: 555px) {
@@ -335,6 +262,8 @@
 }
 .rr-dialog {
   width: min(460px, 90vw);
+  margin: auto;
+  background: white;
   max-height: 75vh;
   padding: 22px;
   border: 1px solid #dce3ed;
@@ -359,16 +288,33 @@
   gap: 12px;
   margin-top: 20px;
 }
-.reader-ribbon .rr-dialog footer button {
+.rr-dialog :is(footer button, .rr-close) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rr-dialog footer button {
   padding: 0 12px;
   background: #eef2f7;
 }
-.reader-ribbon .rr-dialog footer button:last-child {
+.rr-dialog footer button:last-child {
   background: #205bb8;
   color: white;
 }
 .rr-dialog .rr-close {
   float: right;
+  width: 32px;
+  background: transparent;
+}
+.rr-dialog .rr-close:hover {
+  background: #eef2f7;
+}
+.rr-dialog footer button:hover {
+  filter: brightness(0.95);
 }
 .rr-stepper {
   display: flex;

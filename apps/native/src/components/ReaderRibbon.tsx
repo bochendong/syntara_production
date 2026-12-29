@@ -9,7 +9,6 @@ import {
   MessageSquareQuote,
   Minus,
   Plus,
-  SquarePen,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Popover } from 'radix-ui';
@@ -39,7 +38,6 @@ export type ReaderTarget = {
   index: number;
   part?: string;
   host: HTMLElement;
-  actions: HTMLElement;
   wordTabs?: HTMLDivElement | null;
   finishWord?: RefObject<(() => Promise<boolean>) | null>;
   onReview: () => void;
@@ -157,7 +155,7 @@ function QuestionPicker({
   index: number;
   part?: string;
   practice?: HandoutPractice;
-  jump: (n: number, answer?: boolean) => void;
+  jump: (n: number) => void;
 }) {
   const [open, setOpen] = useState(false);
   const count = problems.length;
@@ -177,88 +175,74 @@ function QuestionPicker({
     : [];
   return (
     <div className="wr-commands rr-nav" role="group" aria-label="题目导航">
-      <div>
-        <div className="rr-stepper">
-          <button
-            title="上一题"
-            aria-label="上一题"
-            disabled={!index}
-            onClick={() => jump(index - 1)}
+      <button title="上一题" aria-label="上一题" disabled={!index} onClick={() => jump(index - 1)}>
+        <ChevronLeft />
+        上一题
+      </button>
+      <Popover.Root open={open} onOpenChange={setOpen}>
+        <Popover.Trigger className="rr-number" aria-label={'答题卡，' + label} title="答题卡">
+          <LayoutGrid />
+          <span>
+            {index + 1}
+            {part && '(' + part + ')'} / {count}
+            <ChevronDown />
+          </span>
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            className="rr-sheet"
+            sideOffset={8}
+            collisionPadding={10}
+            aria-label="答题卡"
+            onOpenAutoFocus={(event) => {
+              const selected = (event.target as HTMLElement).querySelector<HTMLElement>(
+                '[aria-current="true"]',
+              );
+              if (selected) {
+                event.preventDefault();
+                selected.focus();
+              }
+            }}
           >
-            <ChevronLeft />
-          </button>
-          <Popover.Root open={open} onOpenChange={setOpen}>
-            <Popover.Trigger className="rr-number" aria-label={'答题卡，' + label} title="答题卡">
-              <LayoutGrid />
-              {index + 1}
-              {part && '(' + part + ')'} / {count}
-              <ChevronDown />
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content
-                className="rr-sheet"
-                sideOffset={8}
-                collisionPadding={10}
-                aria-label="答题卡"
-                onOpenAutoFocus={(event) => {
-                  const selected = (event.target as HTMLElement).querySelector<HTMLElement>(
-                    '[aria-current="true"]',
-                  );
-                  if (selected) {
-                    event.preventDefault();
-                    selected.focus();
-                  }
-                }}
-              >
-                <header>
-                  答题卡
-                  <small>
-                    {sheet.filter((s) => s === 'passed').length} / {count} 通过
-                  </small>
-                </header>
-                <div className="rr-sheet-grid">
-                  {sheet.map((status, i) => (
-                    <SheetCell
-                      key={i}
-                      size="sm"
-                      number={i + 1}
-                      status={status}
-                      current={index === i}
-                      onClick={() => {
-                        setOpen(false);
-                        jump(i);
-                      }}
-                    />
-                  ))}
-                </div>
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
-          <button
-            title="下一题"
-            aria-label="下一题"
-            disabled={index === count - 1}
-            onClick={() => jump(index + 1)}
-          >
-            <ChevronRight />
-          </button>
-        </div>
-        <button
-          className="rr-locate"
-          aria-label="定位作答"
-          title="定位到当前题的作答区"
-          onClick={() => jump(index, true)}
-        >
-          <SquarePen />
-          定位作答
-        </button>
-      </div>
+            <header>
+              答题卡
+              <small>
+                {sheet.filter((s) => s === 'passed').length} / {count} 通过
+              </small>
+            </header>
+            <div className="rr-sheet-grid">
+              {sheet.map((status, i) => (
+                <SheetCell
+                  key={i}
+                  size="sm"
+                  number={i + 1}
+                  status={status}
+                  current={index === i}
+                  onClick={() => {
+                    setOpen(false);
+                    jump(i);
+                  }}
+                />
+              ))}
+            </div>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+      <button
+        title="下一题"
+        aria-label="下一题"
+        disabled={index === count - 1}
+        onClick={() => jump(index + 1)}
+      >
+        <ChevronRight />
+        下一题
+      </button>
     </div>
   );
 }
 
-// Follow the printed prompts, including several prompts sharing a page. Clicking
-// an answer or picking a number takes priority until the next manual scroll.
+// Only explicit interaction changes the selected question or its tools.
+// Scrolling through a lesson must not detach the active answer editor.
 function useExercise(
   scroll: Props['scroll'],
   problems: Props['problems'],
@@ -269,48 +253,15 @@ function useExercise(
     index: 0,
     tab: count ? '试题' : '视图',
   }));
-  const destination = useRef<number | undefined>(undefined);
-  const locating = useRef(false);
   const finishWord = useRef<(() => Promise<boolean>) | null>(null);
   useEffect(() => {
     const pane = scroll.current;
     if (!pane || !count) return;
-    const prompts = Array.from(
-      pane.querySelectorAll<HTMLElement>('[data-exercise], [data-response][data-part]'),
-    );
-    function follow() {
-      if (
-        !pane ||
-        !pane.clientHeight ||
-        finishWord.current ||
-        destination.current === pane.scrollTop
-      )
-        return;
-      destination.current = undefined;
-      const line = pane.getBoundingClientRect().top + pane.clientHeight * 0.36;
-      let index = 0,
-        part: string | undefined;
-      for (const prompt of prompts) {
-        if (prompt.getBoundingClientRect().top > line) break;
-        index = Number(prompt.dataset.exercise ?? prompt.dataset.response);
-        part = prompt.dataset.part;
-      }
-      setCurrent((old) =>
-        old.index === index && old.part === part
-          ? old
-          : {
-              index,
-              part,
-              tab: old.tab === '视图' ? old.tab : '试题',
-            },
-      );
-    }
     async function choose(event: Event) {
       const target = event.target;
       if (
-        locating.current ||
         !(target instanceof Element) ||
-        target.closest('dialog, .ink-panel, .word-ink-sheet, .wp-cell')
+        target.closest('dialog, .hl-tools, .ink-panel, .word-ink-sheet, .wp-cell')
       )
         return;
       // Word owns clicks within the formula surface. Commit before another
@@ -341,24 +292,18 @@ function useExercise(
         old.index === index && old.part === part && old.tab === tab ? old : { index, part, tab },
       );
     }
-    follow();
     const events = new AbortController();
-    pane.addEventListener('scroll', follow, { signal: events.signal });
     // Capture before a draggable canvas item takes pointer capture.
     for (const type of ['focusin', 'pointerdown', 'click', 'input'])
       pane.addEventListener(type, choose, { capture: true, signal: events.signal });
     return () => events.abort();
   }, [scroll, count]);
 
-  function jump(n: number, answer = false) {
+  function jump(n: number) {
     const pane = scroll.current;
     if (!pane) return;
-    const responses = Array.from(pane.querySelectorAll<HTMLElement>('[data-response="' + n + '"]'));
-    const part = answer && n === current.index ? current.part : undefined;
-    const response = (part && responses.find((r) => r.dataset.part === part)) || responses[0];
-    const prompt =
-      (part ? response : pane.querySelector<HTMLElement>('[data-exercise="' + n + '"]')) ??
-      response;
+    const response = pane.querySelector<HTMLElement>('[data-response="' + n + '"]');
+    const prompt = pane.querySelector<HTMLElement>('[data-exercise="' + n + '"]') ?? response;
     if (!prompt) return;
     const unit = prompt.matches('[data-unit]')
       ? prompt
@@ -371,13 +316,6 @@ function useExercise(
     const start = prompt.getBoundingClientRect().top;
     const top = sheet?.getBoundingClientRect().top ?? start;
     const target = start - top > pane.clientHeight * 0.58 ? start - 36 : top - 22;
-    const field =
-      answer &&
-      response?.querySelector<HTMLElement>(
-        '.hl-entry:not([inert]) :is(textarea, input, select, [contenteditable="true"], button[data-blank-id], .word-response button):not(:disabled, [readonly])',
-      );
-    const box = (field || response)?.getBoundingClientRect();
-    const reveal = answer && box && box.bottom > target + pane.clientHeight - 24;
     // At fit-width the question often fits even when the running header
     // and footer don't. Keep the last editable field on screen with the stem.
     const end = response?.getBoundingClientRect().bottom;
@@ -385,24 +323,10 @@ function useExercise(
       response?.querySelector('[data-panel="memory"]') &&
       end &&
       end - start + 36 <= pane.clientHeight;
-    const position = fitQuestion
-      ? Math.max(target, end - pane.clientHeight + 18)
-      : reveal
-        ? Math.max(target, box.top - pane.clientHeight * 0.32)
-        : target;
+    const position = fitQuestion ? Math.max(target, end - pane.clientHeight + 18) : target;
     pane.scrollBy(0, position - pane.getBoundingClientRect().top);
-    destination.current = pane.scrollTop;
     onNavigate();
-    setCurrent({ index: n, part, tab: '试题' });
-    // Locating a field moves the caret but doesn't start editing by itself.
-    if (answer) {
-      locating.current = true;
-      try {
-        (field || response)?.focus({ preventScroll: true });
-      } finally {
-        locating.current = false;
-      }
-    }
+    setCurrent({ index: n, tab: '试题' });
   }
 
   const selectTab = useCallback((tab: string) => setCurrent((old) => ({ ...old, tab })), []);
@@ -461,18 +385,15 @@ export default function ReaderRibbon(props: Props) {
           : '视图';
   const collapsed = focus && !writing && !notebook?.active;
   const wordTabs = useRef<HTMLDivElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
   const host = useCallback(
     (el: HTMLDivElement | null) => {
-      const actions = actionsRef.current;
       setTarget(
-        el && actions
+        el
           ? {
               index,
               part,
               tab: active,
               host: el,
-              actions,
               wordTabs: wordTabs.current,
               finishWord,
               onReview: () => selectTab('试题'),
@@ -549,34 +470,32 @@ export default function ReaderRibbon(props: Props) {
             <PythonTools book={notebook} />
           ) : (
             <>
-              {active !== '视图' && problems && (
+              {active === '试题' && !!problems?.length && (
+                <QuestionPicker {...{ problems, index, part, practice, jump }} />
+              )}
+              {contextual && (
+                <div
+                  ref={host}
+                  className={
+                    active === '内存图'
+                      ? 'wr-commands rr-palette'
+                      : active === '简答'
+                        ? 'rr-word-strip'
+                        : 'wr-commands rr-context'
+                  }
+                  role="group"
+                  aria-label="作答工具"
+                />
+              )}
+              {active !== '简答' && (
                 <>
-                  <QuestionPicker {...{ problems, index, part, practice, jump }} />
-                  <div
-                    className="wr-commands rr-actions"
-                    ref={actionsRef}
-                    role="group"
-                    aria-label="题目操作"
-                  />
-                  <div
-                    ref={host}
-                    className={
-                      active === '内存图'
-                        ? 'wr-commands rr-palette'
-                        : active === '简答'
-                          ? 'rr-word-strip'
-                          : 'wr-commands rr-context'
-                    }
-                    role="group"
-                    aria-label="作答操作"
-                  />
+                  {display}
+                  <div className="wr-commands rr-display" role="group" aria-label="缩放和显示设置">
+                    <Zoom {...{ page, zoom, setZoom }} />
+                    <PagePicker {...{ page, scroll, onNavigate }} />
+                  </div>
                 </>
               )}
-              {display}
-              <div className="wr-commands rr-display" role="group" aria-label="缩放和显示设置">
-                <Zoom {...{ page, zoom, setZoom }} />
-                <PagePicker {...{ page, scroll, onNavigate }} />
-              </div>
               {active === '视图' && (
                 <div className="wr-commands rr-scale">
                   <button title="实际大小" aria-pressed={zoom === 1} onClick={() => setZoom(1)}>
@@ -593,12 +512,14 @@ export default function ReaderRibbon(props: Props) {
                   />
                 </div>
               )}
-              <div className="wr-commands rr-focus">
-                <button aria-label="专注阅读" title="收起工具栏" onClick={() => setFocus(true)}>
-                  <Maximize />
-                  专注
-                </button>
-              </div>
+              {active !== '简答' && (
+                <div className="wr-commands rr-focus">
+                  <button aria-label="专注阅读" title="收起工具栏" onClick={() => setFocus(true)}>
+                    <Maximize />
+                    专注
+                  </button>
+                </div>
+              )}
               {ask}
             </>
           )}

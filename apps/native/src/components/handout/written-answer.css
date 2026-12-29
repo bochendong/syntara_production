@@ -113,27 +113,13 @@
 .rr-word-strip .wr-shortcuts {
   padding-left: 10px;
 }
-.reader-ribbon .wr-strip[data-tab='简答'] > :is(.rr-display, .rr-focus, [aria-label='页面显示']) {
-  display: none;
-}
-.word-ribbon.reader-ribbon > .wr-strip[data-tab='简答'] {
-  overflow: visible;
-}
-.reader-ribbon
-  .wr-strip:has(.rr-word-strip :is(.we-mode, [data-tab^='表格'], [data-tab='图片格式']))
-  > :is(.rr-nav, .rr-actions) {
-  display: none;
-}
-@container practice (max-width:1130px) {
+@container practice (max-width: 880px) {
   .rr-word-strip .wr-paragraph {
     display: none;
   }
 }
-@container practice (max-width:920px) {
+@container practice (max-width: 700px) {
   .rr-word-strip .wr-history {
-    display: none;
-  }
-  .reader-ribbon .wr-strip[data-tab='简答'] .pp-reset-button {
     display: none;
   }
   .rr-word-strip .wr-type {
@@ -142,10 +128,7 @@
     padding-inline: 5px;
   }
 }
-@container practice (max-width:800px) {
-  .reader-ribbon .wr-strip[data-tab='简答'] .rr-nav {
-    display: none;
-  }
+@container practice (max-width: 650px) {
   .rr-word-strip .wr-shortcuts {
     display: flex;
   }

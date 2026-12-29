@@ -30,6 +30,7 @@ import {
 import {
   answerHasContent,
   emptyAnswerForProblem,
+  problemOptions,
   type LocalProblemAnswer,
 } from '../../data/local-problem-grading';
 import type { LocalProblem } from '../../domain/models';
@@ -40,10 +41,14 @@ import { HandoutProgram } from './HandoutProgram';
 import { emptySketch, hasDrawing, drawingBase, combineSketch } from '../memory-sketch';
 import { MemoryCanvas } from '../MemoryCanvas';
 import { needsWidePaper } from '../memory-graph';
-import { ProblemChoices } from '../problem-bank/problem-presentation';
+import { memoryModelReference, ProblemChoices } from '../problem-bank/problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from '../problem-bank/problem-rich-text';
 import { editWordBlank, wordFieldsFor } from '../problem-bank/word-fields';
-import { wordSolutionContent, wordSolutionProblem } from '../problem-bank/word-solution-data';
+import {
+  wordSolutionContent,
+  wordSolutionProblem,
+  wordSolutionTable,
+} from '../problem-bank/word-solution-data';
 import { WordAnswerCode } from '../problem-bank/WordAnswerCode';
 import { WordInlineBlanks } from '../problem-bank/WordInlineBlanks';
 import { questionImages, wordChoiceInstruction } from '../problem-bank/word-exam-prompt';
@@ -60,7 +65,10 @@ type Props = {
 };
 
 export function HandoutResponse({ problem: parent, part, handout, pageBreak, targetTools }: Props) {
-  const problem = part ? wordSolutionProblem(parent, part) : parent;
+  const problem = useMemo(
+    () => (part ? wordSolutionProblem(parent, part) : parent),
+    [parent, part],
+  );
   const { id, publicContent } = problem;
   const { store } = handout;
   function readAnswer() {
@@ -69,8 +77,10 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   }
   // A graded choice can receive its answer key only after submission.
   function choiceKey(attempts: ReturnType<typeof store.attempts>) {
-    const ids = attempts.find((item) => Array.isArray(item.result?.correctOptionIds))?.result
-      ?.correctOptionIds;
+    const ids = attempts.find((item) => {
+      const key = item.result?.correctOptionIds;
+      return Array.isArray(key) && key.length;
+    })?.result?.correctOptionIds;
     return Array.isArray(ids) ? ids : undefined;
   }
   const [initial] = useState(() => {
@@ -106,45 +116,14 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   const [correctOptionIds, setCorrectOptionIds] = useState(initial.correctOptionIds);
   const [show, setShow] = useState(false);
   const response = useRef<HTMLElement>(null);
-  const history = useRef<HTMLDialogElement>(null);
-  const reset = useRef<HTMLDialogElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [panel, setPanel] = useState<'history' | 'reset'>();
+  useLayoutEffect(() => {
+    if (panel) dialog.current?.showModal();
+  }, [panel]);
   const [records, setRecords] = useState<ReturnType<typeof store.attempts>>([]);
   const [version, setVersion] = useState(0);
   const [blank, setBlank] = useState<HTMLElement>();
-  const previousShow = useRef(show);
-  const draftPosition = useRef<number | null>(null);
-  // Replacing a multi-sheet answer with a short key can otherwise leave
-  // the reader looking at a different exercise. Only move on a panel change,
-  // never while selecting text, scrolling or typing.
-  useLayoutEffect(() => {
-    if (previousShow.current === show) return;
-    previousShow.current = show;
-    function restorePosition() {
-      const box = response.current?.querySelector<HTMLElement>('.hl-box');
-      const pane = box?.closest<HTMLElement>('.wl-scroll');
-      if (!box || !pane) return;
-      const rect = box.getBoundingClientRect();
-      const bounds = pane.getBoundingClientRect();
-      if (!show && draftPosition.current !== null) {
-        // The toolbar was at the end of a long draft. Return to the same
-        // part of the answer even if the key occupied fewer sheets.
-        pane.scrollTop += rect.bottom - bounds.top - draftPosition.current;
-        draftPosition.current = null;
-      } else if (
-        rect.bottom < bounds.top + 48 ||
-        rect.top > bounds.bottom - 48 ||
-        (show && draftPosition.current !== null && rect.top < bounds.top)
-      ) {
-        pane.scrollTop += rect.top - bounds.top - 64;
-      }
-    }
-    // In-place code previews keep the same unit. The reader measures its
-    // new height on the next frame, after the mutation observer runs.
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(restorePosition);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [show]);
   const [error, setError] = useState(initial.error);
   const [verdict, setVerdict] = useState<string>();
   const [feedback, setFeedback] = useState('');
@@ -152,21 +131,26 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   const fields = useMemo(() => wordFieldsFor(publicContent), [publicContent]);
   const memory = useMemo(() => readProblemMemoryDiagram(publicContent), [publicContent]);
   const grading = correctOptionIds ? { ...problem.grading, correctOptionIds } : problem.grading;
-  const hasExplanationImage = questionImages(publicContent)?.some(
-    (im) => im.role === 'explanation' && im.src,
-  );
-  const codeKey = answer.kind === 'code' ? wordSolutionContent(problem, 'zh-CN') : undefined;
-  const hasKey = codeKey
-    ? !!(codeKey.code || codeKey.answer)
-    : !!(
-        grading.correctOptionIds ||
-        grading.handoutChoice ||
-        grading.referenceAnswer ||
-        grading.analysis ||
-        grading.blanks ||
-        hasExplanationImage
+  // Only offer review when the same renderers used below have a reference.
+  // Empty grading metadata and an explanation alone are not an answer.
+  const reference = useMemo(() => wordSolutionContent(problem, 'zh-CN'), [problem]);
+  const hasKey = useMemo(() => {
+    if (reference.code || reference.answer) return true;
+    if (problem.type === 'code') return false;
+    if (memory?.editable) return !!memoryModelReference(problem);
+    if (problem.type === 'choice') {
+      const ids = correctOptionIds ?? problem.grading.correctOptionIds;
+      return problemOptions(problem).some(
+        ({ id }) =>
+          id === problem.grading.handoutChoice || (Array.isArray(ids) && ids.includes(id)),
       );
-  const completion = show ? codeKey?.code || undefined : undefined;
+    }
+    if (questionImages(publicContent)?.some((im) => im.role === 'explanation' && im.src?.trim()))
+      return true;
+    const table = wordSolutionTable(problem, fields);
+    return !!table && Object.values(table.cells).some((value) => value?.trim());
+  }, [problem, publicContent, reference, memory, fields, correctOptionIds]);
+  const completion = show && answer.kind === 'code' ? reference.code || undefined : undefined;
   const review =
     show && !completion
       ? wordReviewPanels({
@@ -197,13 +181,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   }
   async function toggleAnswer() {
     if (!show && written.current && !(await written.current.flush())) return;
-    if (!show) {
-      targetTools?.onReview();
-      const box = response.current?.querySelector('.hl-box')?.getBoundingClientRect();
-      const pane = response.current?.closest('.wl-scroll')?.getBoundingClientRect();
-      draftPosition.current =
-        box && pane && box.height > pane.height ? box.bottom - pane.top : null;
-    }
+    if (!show) targetTools?.onReview();
     setShow((current) => !current);
   }
   async function submit() {
@@ -242,7 +220,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
             )
           : attempts,
       );
-      history.current?.showModal();
+      setPanel('history');
     } catch {
       setError('无法读取作答记录。');
     }
@@ -278,7 +256,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
     setVersion((v) => v + 1);
     write(part ? handoutPartDraft(undefined, part) : emptyAnswerForProblem(problem));
     setPendingWord(false);
-    reset.current?.close();
+    dialog.current?.close();
   }
   const blanks =
     targetTools?.tab === '填空' && answer.kind === 'blanks'
@@ -304,136 +282,99 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
         '第 ' + problem.order + ' 题' + (part ? formatPartLabel(part.label) : '') + '作答'
       }
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && show) {
+        if (event.key === 'Escape' && show && !panel) {
           event.stopPropagation();
           setShow(false);
         }
       }}
     >
-      {targetTools &&
+      {panel &&
         createPortal(
-          <>
-            {!show && (
-              <button
-                type="button"
-                className="pp-submit pp-header-submit"
-                disabled={busy || !canSubmit}
-                onClick={() => void submit()}
-              >
-                <SendHorizontal />
-                {busy ? '提交中' : '提交'}
-              </button>
-            )}
-            <div className="rr-pair">
-              <button
-                type="button"
-                className="pp-solution-button"
-                aria-label={show ? '返回作答' : '答案'}
-                title={show ? '返回作答' : '查看参考答案'}
-                disabled={busy || !hasKey}
-                aria-pressed={show}
-                onClick={toggleAnswer}
-              >
-                <Eye />
-                {show ? '返回作答' : '答案'}
-              </button>
-              <button
-                type="button"
-                className="pp-history-button"
-                aria-label="记录"
-                title="提交记录"
-                onClick={showHistory}
-              >
-                <History />
-                记录
-              </button>
-            </div>
-            {!show && (
-              <button
-                type="button"
-                className="pp-reset-button"
-                title="重置本题作答"
-                disabled={busy}
-                onClick={() => reset.current?.showModal()}
-              >
-                <RotateCcw />
-                重置
-              </button>
-            )}
-            {memory?.editable && !show && targetTools.tab === '内存图' && (
-              <button
-                type="button"
-                disabled={busy}
-                className="rr-drawing"
-                title={
-                  free
-                    ? '返回题图并保留自由绘制内容'
-                    : '打开空白调用栈和对象区，切换时自动保存当前模式'
-                }
-                onClick={toggleDrawing}
-              >
-                {free ? <PanelsTopLeft /> : <FilePlus2 />}
-                {free ? '返回题图' : '空白绘制'}
-              </button>
-            )}
-            <dialog className="rr-dialog" aria-label="重置作答" ref={reset}>
-              <h3>重置{part ? '当前小问' : '本题'}的作答？</h3>
-              <p>将清除当前草稿{memory?.editable ? '和内存图布局' : ''}，保留提交记录。</p>
-              <footer>
-                <button type="button" onClick={() => reset.current?.close()}>
-                  取消
+          <dialog
+            ref={dialog}
+            className="rr-dialog"
+            aria-label={panel === 'reset' ? '重置作答' : '作答记录'}
+            onClose={() => setPanel(undefined)}
+          >
+            {panel === 'reset' ? (
+              <>
+                <h3>重置{part ? '当前小问' : '本题'}的作答？</h3>
+                <p>将清除当前草稿{memory?.editable ? '和内存图布局' : ''}，保留提交记录。</p>
+                <footer>
+                  <button type="button" onClick={() => dialog.current?.close()}>
+                    取消
+                  </button>
+                  <button type="button" onClick={resetAnswer}>
+                    确认重置
+                  </button>
+                </footer>
+              </>
+            ) : (
+              <>
+                <button
+                  className="rr-close"
+                  type="button"
+                  aria-label="关闭记录"
+                  onClick={() => dialog.current?.close()}
+                >
+                  <X size={16} />
                 </button>
-                <button type="button" onClick={resetAnswer}>
-                  确认重置
-                </button>
-              </footer>
-            </dialog>
-            <dialog className="rr-dialog" aria-label="作答记录" ref={history}>
-              <button
-                className="rr-close"
-                type="button"
-                aria-label="关闭记录"
-                onClick={() => history.current?.close()}
-              >
-                <X size={16} />
-              </button>
-              <h3>
-                第 {problem.order} 题{part && formatPartLabel(part.label)} · 作答记录
-              </h3>
-              {records.length && memory?.editable ? (
-                records.map((record, i) => {
-                  const entry = record.answer as LocalProblemAnswer;
-                  if (entry.kind !== 'blanks') return null;
-                  const data = entry.drawing;
-                  const diagram = combineSketch(
-                    drawingBase(memory.diagram, !!data?.free),
-                    data?.sketch ?? emptySketch(),
-                  );
-                  return (
-                    <details key={record.id} open={!i}>
-                      <summary>
-                        {new Date(record.createdAt).toLocaleString('zh-CN')} ·{' '}
-                        {String(record.result?.feedback ?? '已保存')}
-                      </summary>
-                      <MemoryCanvas
-                        diagram={diagram}
-                        values={{ ...entry.blanks, ...data?.sketch.values }}
-                        initialLayout={() => data?.layout}
-                        paperPreview
-                        widePaper={needsWidePaper(memory.diagram)}
-                        readOnly
-                      />
-                    </details>
-                  );
-                })
-              ) : records.length ? (
-                <AttemptHistory attempts={records} title="" />
-              ) : (
-                <p>暂无提交记录</p>
-              )}
-            </dialog>
-          </>,
-          targetTools.actions,
+                <h3>
+                  第 {problem.order} 题{part && formatPartLabel(part.label)} · 作答记录
+                </h3>
+                {records.length && memory?.editable ? (
+                  records.map((record, i) => {
+                    const entry = record.answer as LocalProblemAnswer;
+                    if (entry.kind !== 'blanks') return null;
+                    const data = entry.drawing;
+                    const diagram = combineSketch(
+                      drawingBase(memory.diagram, !!data?.free),
+                      data?.sketch ?? emptySketch(),
+                    );
+                    return (
+                      <details key={record.id} open={!i}>
+                        <summary>
+                          {new Date(record.createdAt).toLocaleString('zh-CN')} ·{' '}
+                          {String(record.result?.feedback ?? '已保存')}
+                        </summary>
+                        <MemoryCanvas
+                          diagram={diagram}
+                          values={{ ...entry.blanks, ...data?.sketch.values }}
+                          initialLayout={() => data?.layout}
+                          paperPreview
+                          widePaper={needsWidePaper(memory.diagram)}
+                          readOnly
+                        />
+                      </details>
+                    );
+                  })
+                ) : records.length ? (
+                  <AttemptHistory attempts={records} title="" />
+                ) : (
+                  <p>暂无提交记录</p>
+                )}
+              </>
+            )}
+          </dialog>,
+          document.body,
+        )}
+      {memory?.editable &&
+        !show &&
+        targetTools?.tab === '内存图' &&
+        createPortal(
+          <button
+            type="button"
+            disabled={busy}
+            className="rr-drawing"
+            title={
+              free ? '返回题图并保留自由绘制内容' : '打开空白调用栈和对象区，切换时自动保存当前模式'
+            }
+            onClick={toggleDrawing}
+          >
+            {free ? <PanelsTopLeft /> : <FilePlus2 />}
+            {free ? '返回题图' : '空白绘制'}
+          </button>,
+          targetTools.host,
         )}
       {targetTools?.tab === '填空' &&
         !show &&
@@ -481,6 +422,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
         className="hl-unit"
         data-unit=""
         data-kind={answer.kind}
+        data-memory={memory?.editable || undefined}
         data-empty={(!show && !canSubmit) || undefined}
         data-starter-lines={
           answer.kind === 'code' && typeof publicContent.starterCode === 'string'
@@ -509,12 +451,56 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
           </div>
         )}
         <div className="hl-box">
-          {(!memory?.editable || show) && (
-            <div className="hl-heading">
-              <strong>{show ? '参考答案' : '作答'}</strong>
-              {hint && !show && <small>{hint}</small>}
+          <div className="hl-heading">
+            <strong>{show ? '参考答案' : '作答'}</strong>
+            {hint && !show && !feedback && <small>{hint}</small>}
+            {feedback && !show && (
+              <span className="hl-feedback" data-status={verdict} role="status">
+                {feedback}
+              </span>
+            )}
+            <div className="hl-tools" role="group" aria-label={part ? '小问操作' : '本题操作'}>
+              {!show && (
+                <button
+                  type="button"
+                  className="hl-send"
+                  disabled={busy || !canSubmit}
+                  onClick={() => void submit()}
+                >
+                  <SendHorizontal />
+                  {busy ? '提交中' : '提交'}
+                </button>
+              )}
+              {hasKey && (
+                <button
+                  type="button"
+                  title={show ? '返回作答' : '查看参考答案'}
+                  disabled={busy}
+                  aria-pressed={show}
+                  onClick={toggleAnswer}
+                >
+                  <Eye />
+                  {show ? '返回作答' : '答案'}
+                </button>
+              )}
+              <button type="button" title="提交记录" onClick={showHistory}>
+                <History />
+                记录
+              </button>
+              {!show && (
+                <button
+                  type="button"
+                  title={part ? '重置当前小问' : '重置本题作答'}
+                  disabled={busy}
+                  onClick={() => setPanel('reset')}
+                >
+                  <RotateCcw />
+                  重置
+                </button>
+              )}
             </div>
-          )}
+          </div>
+          {error && <div role="alert">{error}</div>}
           {!aboveBox && instruction && <ProblemRichText content={instruction} />}
           {!!images?.length && <ProblemImageAssets images={images} />}
           <div
@@ -614,29 +600,6 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
               />
             ) : null}
           </div>
-          {feedback && !show && (
-            <span className="hl-feedback" data-status={verdict} role="status">
-              {feedback}
-            </span>
-          )}
-          <div className="hl-tools">
-            {hasKey && (
-              <button type="button" aria-pressed={show} onClick={toggleAnswer}>
-                <Eye />
-                答案
-              </button>
-            )}
-            <button
-              type="button"
-              className="hl-send"
-              disabled={busy || show || !canSubmit}
-              onClick={() => void submit()}
-            >
-              <SendHorizontal />
-              {busy ? '提交中' : '提交'}
-            </button>
-          </div>
-          {error && <div role="alert">{error}</div>}
         </div>
       </div>
       {secondary && (

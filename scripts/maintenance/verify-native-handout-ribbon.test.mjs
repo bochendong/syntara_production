@@ -40,18 +40,10 @@ function render(props = {}) {
 test('the reader starts on answering with question, page and zoom controls in one ribbon', () => {
   const html = render();
   assert.equal(html.match(/class="wr-strip"/g)?.length, 1);
-  for (const label of [
-    '试题工具',
-    '题目操作',
-    '题目导航',
-    '上一题',
-    '下一题',
-    '页面显示',
-    '缩放和显示设置',
-  ])
+  for (const label of ['试题工具', '题目导航', '上一题', '下一题', '页面显示', '缩放和显示设置'])
     assert.ok(html.includes('aria-label="' + label + '"'), label);
   assert.match(html, /practice-ribbon reader-ribbon/);
-  assert.match(html, /定位作答/);
+  assert.doesNotMatch(html, /定位作答|题目操作|rr-actions|提交|答案|记录|重置/);
   assert.match(html, /75%/);
   assert.match(html, /答题卡/);
   assert.doesNotMatch(html, /打印|导出|下载|编辑|学生视角/);
@@ -65,7 +57,7 @@ test('plain reading, choice questions and a collapsed header keep applicable con
   assert.doesNotMatch(plain, /定位作答|题目导航|答题卡/);
   const choice = render({ problems: [{ type: 'choice', publicContent: {} }] });
   assert.doesNotMatch(choice, /开始<\/button>/);
-  assert.match(choice, /定位作答/);
+  assert.doesNotMatch(choice, /定位作答|题目操作|rr-actions/);
   assert.match(render({ focus: true }), /展开功能区/);
   assert.doesNotMatch(render({ focus: true }), /题目操作/);
 });
@@ -90,7 +82,7 @@ test('even a single editable memory question waits for canvas interaction', () =
   const html = render({ problems: [{ type: 'fill_blank', publicContent }] });
   assert.match(html, /aria-label="试题工具"/);
   assert.doesNotMatch(html, /rr-palette|内存图工具|data-contextual/);
-  assert.match(html, /题目操作/);
+  assert.doesNotMatch(html, /题目操作|rr-actions/);
   assert.match(html, /题目导航/);
   const printed = render({
     problems: [{ type: 'fill_blank', publicContent: { ...publicContent, blanks: [] } }],
