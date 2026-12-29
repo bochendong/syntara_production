@@ -57,6 +57,28 @@ function responseOpening(unit: HTMLElement, height: number) {
   if (kind === 'code') return Math.max(290, 163 + Number(starterLines || 0) * 20);
   return 180;
 }
+// Measure the unpadded answer, not the spare space given to it by
+// practicePages. Review can grow past this floor without changing the
+// opening used to keep the question and its answer on the same sheet.
+const answerSizes = new WeakMap<HTMLElement, { height: number; reserve?: number }>();
+function responseSize(unit: HTMLElement, height: number) {
+  if (!unit.dataset.kind) return { height };
+  if (unit.dataset.review) {
+    const answer = answerSizes.get(unit);
+    if (answer)
+      return {
+        height: Math.max(height, answer.height),
+        reserve: Math.min(answer.height, answer.reserve ?? answer.height),
+      };
+  }
+  const size = {
+    height,
+    reserve: unit.dataset.panel === 'memory' ? undefined : responseOpening(unit, height),
+  };
+  answerSizes.set(unit, size);
+  return size;
+}
+
 function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
   const units = Array.from(el.querySelectorAll<HTMLElement>('[data-unit]'));
   alignDerivations(units);
@@ -68,8 +90,7 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
     const height = u.getBoundingClientRect().height / ratio;
     return {
       panel: u.dataset.panel as 'written' | 'program' | 'control' | 'review' | 'memory' | undefined,
-      reserve: u.dataset.panel === 'memory' ? undefined : responseOpening(u, height),
-      height,
+      ...responseSize(u, height),
       choice: u.closest<HTMLElement>('[data-question]')?.dataset.question,
       prose: u.dataset.prose,
       keep: !!u.dataset.keep,
@@ -87,7 +108,9 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
   const { starts, heights, continuations } = practicePages(metrics, space, step);
   // An expanding answer or explanation may move to another sheet.
   // Keep the active field in view while the surrounding text reflows.
-  const active = document.activeElement?.closest<HTMLElement>('.hl-unit');
+  const active = document.activeElement
+    ?.closest<HTMLElement>('.hl-entry')
+    ?.closest<HTMLElement>('.hl-unit:not([data-review])');
   const pane = el.parentElement!;
   const anchor = active && el.contains(active) ? active.getBoundingClientRect().top : undefined;
   const extra = new Map<number, number>();

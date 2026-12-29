@@ -285,7 +285,7 @@ import {
 } from '../lib/problem-language';
 
 import { submitHandout, type HandoutPractice } from '../data/handout-exam';
-import { submitHandoutParts } from '../data/handout-multipart';
+import { handoutPartRecords, submitHandoutParts } from '../data/handout-multipart';
 
 export type ProblemPracticePageProps = {
   handout?: HandoutPractice & {
@@ -1052,10 +1052,13 @@ export function ProblemPracticePage({
       ? (previewLocale?.history ?? previewHistory)?.get(currentId)
       : undefined;
   const attempts = document?.problem.id === currentId ? document.attempts : undefined;
-  const records = useMemo(
-    () => (readingHistory ? [...(attempts ?? []), ...(examples ?? [])] : []),
-    [readingHistory, attempts, examples],
-  );
+  const { records, exampleCount } = useMemo(() => {
+    if (!readingHistory) return { records: [], exampleCount: 0 };
+    const forPart = (rows: LocalProblemDocument['attempts'] = []) =>
+      reviewPart === undefined ? rows : handoutPartRecords(rows, reviewPart, false);
+    const samples = forPart(examples);
+    return { records: [...forPart(attempts), ...samples], exampleCount: samples.length };
+  }, [readingHistory, attempts, examples, reviewPart]);
   const replay =
     (readingHistory ? records.find((item) => item.id === review.id) : undefined) ??
     records.find((item) => !item.result?.event) ??
@@ -3316,16 +3319,16 @@ export function ProblemPracticePage({
   ) : (
     readingHistory && (
       <WordAttemptPicker
+        inline
         records={records}
         selected={replay?.id}
-        exampleCount={examples?.length ?? 0}
+        exampleCount={exampleCount}
         visibleCount={historyVisibleCount}
         syncing={historySyncing}
         error={historySyncError}
         hasMore={!!historyCursor || records.length > historyVisibleCount}
         loadMore={() => void loadMoreHistory()}
         select={(id) => setWordReview({ kind: 'history', problemId: currentId, id })}
-        exit={closeReview}
       />
     )
   );
@@ -3547,10 +3550,8 @@ export function ProblemPracticePage({
           }}
           busy={submitting || snapshotBusy || photoBusy || debugRunning}
           submit={submitWritten}
-          toggleAnswer={(label) => {
-            if (readingSolution && label === reviewPart) closeReview();
-            else solutionAfterSave(label);
-          }}
+          openAnswer={solutionAfterSave}
+          closeReview={closeReview}
           history={readingHistory && reviewTools}
           showHistory={(label) => {
             word.before(() => {

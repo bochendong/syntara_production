@@ -68,7 +68,7 @@
 .wl-pages:not([data-measuring]) .hl-unit {
   min-height: var(--hl-height);
 }
-.hl-unit > :is(.hl-box, .hl-secondary) {
+.hl-unit > .hl-box {
   flex: 1 0 auto;
   min-height: 0;
 }
@@ -81,8 +81,7 @@
   font: inherit;
   color: inherit;
 }
-.hl-box,
-.hl-secondary {
+.hl-box {
   border: 1px solid #758396;
   padding: 13px 14px 0;
   background: white;
@@ -105,6 +104,7 @@
   white-space: nowrap;
 }
 .hl-heading {
+  flex-wrap: wrap;
   gap: 10px;
   margin: -3px 0 6px;
   font:
@@ -241,10 +241,69 @@
   overflow: hidden;
   outline: none;
 }
-.hl-secondary {
-  padding-bottom: 10px;
+.hl-unit[data-review] .hl-entry {
+  flex: 1 0 auto;
+}
+.hl-unit[data-review] .hl-entry > .word-response-body {
+  min-width: 0;
+  padding: 3px 0 13px;
+}
+.hl-review-detail {
+  margin-top: 14px;
+  border-top: 1px solid #d7dfe9;
+  padding-top: 12px;
   line-height: 1.65;
-  color: #41596f;
+  color: #384a61;
+  user-select: text;
+}
+.hl-review-detail .word-solution-explanation > h4 {
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  color: #202b3b;
+}
+.hl-review-detail .word-solution-explanation > .prose > :first-child,
+.hl-unit[data-review] .word-solution > .prose > :first-child {
+  margin-top: 0;
+}
+.hl-review-detail .word-solution-explanation > .prose > :last-child,
+.hl-unit[data-review] .word-solution > .prose > :last-child {
+  margin-bottom: 0;
+}
+.wl-pages .hl-tools button.hl-return {
+  color: #205bb8;
+}
+.hl-attempts {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  color: #52627a;
+  font-size: 13px;
+}
+.hl-attempts select {
+  font: inherit;
+  color: #1c314a;
+  background-color: white;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid #c2cedc;
+  height: 27px;
+  max-width: 196px;
+  cursor: pointer;
+}
+.wl-pages .hl-response .hl-attempts button {
+  padding: 5px 4px;
+}
+.hl-attempts svg {
+  width: 16px;
+  height: 16px;
+}
+.wl-pages .hl-attempts button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.hl-attempts :is(select, button):focus-visible {
+  outline: 2px solid #205bb8;
+  outline-offset: 1px;
 }
 .hl-response .word-solution .problem-image-gallery img,
 .hl-response .word-attempt-page {
@@ -470,14 +529,25 @@
 
 /* Measure a stable minimum first. The paginator gives the remaining sheet
    height to this one flex child, independent of the number of objects. */
-.hl-unit[data-memory] .hl-box {
+.hl-unit[data-memory]:not([data-review]) .hl-box {
   border: 0;
   padding: 0;
 }
 .hl-unit[data-memory] .hl-instruction {
   margin-bottom: 12px;
 }
-.hl-unit[data-panel='memory'] .hl-entry {
+.hl-unit[data-review] .memory-model[data-graph] {
+  border-radius: 0;
+}
+.hl-unit[data-review] .memory-model[data-graph] .mc-viewport {
+  overflow: clip;
+}
+.hl-unit[data-review] .word-attempt .memory-model[data-graph] code[data-mark] {
+  color: var(--attempt-ink);
+  background: var(--attempt-tint);
+  box-shadow: inset 0 -2px var(--attempt-ink);
+}
+.hl-unit[data-panel='memory']:not([data-review]) .hl-entry {
   min-height: 280px;
   flex: 1 0 280px;
 }

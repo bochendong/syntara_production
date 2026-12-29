@@ -31,6 +31,7 @@ type Props = {
   selectedIds?: string[];
   table?: WordAnswerTable;
   overview?: string;
+  inline?: boolean;
   overviewContent?: LocalProblem['publicContent'];
 };
 
@@ -197,8 +198,7 @@ function explanationBlock({
   );
 }
 
-// The answer stays in the original control. The two kinds of explanation
-// share the lower box, including when the only explanation is an image.
+// Combine part and overall explanations, including image-only solutions.
 export function wordSolutionPanels(props: Props) {
   const { problem, locale, overview, overviewContent } = props;
   const handout = problem.id?.startsWith('word-handout:');
@@ -231,7 +231,7 @@ export function wordSolutionPanels(props: Props) {
           {part}
           {overall}
         </>
-      ) : handout ? null : (
+      ) : handout || props.inline ? null : (
         explanationBlock({
           title: zh ? '解析' : 'Explanation',
           text: zh ? '暂无解析。' : 'No explanation available.',
@@ -242,6 +242,7 @@ export function wordSolutionPanels(props: Props) {
 
 export function WordSolution({
   problem,
+  inline,
   locale,
   selectedIds,
   table,
@@ -294,8 +295,13 @@ export function WordSolution({
           selectedIds={selectedIds}
           correct={correct}
         />
-      ) : memory && problem.publicContent.handoutMemoryGraph ? (
-        <MemoryCanvas diagram={memory.diagram} values={memory.values} readOnly />
+      ) : memory && (inline || problem.publicContent.handoutMemoryGraph) ? (
+        <MemoryCanvas
+          diagram={memory.diagram}
+          values={memory.values}
+          paperPreview={inline}
+          readOnly
+        />
       ) : memory ? (
         <ProblemMemoryModel
           diagram={memory.diagram}

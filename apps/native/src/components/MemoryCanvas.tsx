@@ -71,6 +71,7 @@ type Props = {
   values: Record<string, string>;
   onChange?: (id: string, value: string) => void;
   readOnly?: boolean;
+  marks?: Record<string, boolean | undefined>;
   sketchable?: boolean;
   paperPreview?: boolean;
   widePaper?: boolean;
@@ -147,6 +148,7 @@ export function MemoryCanvas({
   values: answers,
   onChange,
   readOnly,
+  marks,
   author,
   initialLayout,
   initialSketch,
@@ -493,10 +495,19 @@ export function MemoryCanvas({
     e.stopPropagation();
     e.preventDefault();
   }
+  function reviewMark(c: Cell) {
+    const result = readOnly && typeof c !== 'string' ? marks?.[c.blankId] : undefined;
+    if (typeof result === 'boolean')
+      return { 'data-mark': result, title: textOf(c, values) + (result ? ' ✓' : ' ✗') };
+  }
   function cell(c: Cell, label: string, type = false) {
     const value = textOf(c, values);
     if (typeof c === 'string' || author || readOnly)
-      return <code title={value}>{value || '?'}</code>;
+      return (
+        <code title={value} {...reviewMark(c)}>
+          {value || '?'}
+        </code>
+      );
     const scratch = Object.hasOwn(sketch.values, c.blankId);
     const attrs = {
       className: 'mc-input',
@@ -533,7 +544,12 @@ export function MemoryCanvas({
     const value = textOf(c, values);
     if (typeof c === 'string' || readOnly)
       return (
-        <code className="mc-id" data-long={value.length > 3 || undefined} title={value}>
+        <code
+          className="mc-id"
+          data-long={value.length > 3 || undefined}
+          title={value}
+          {...reviewMark(c)}
+        >
           {value || 'id_'}
         </code>
       );

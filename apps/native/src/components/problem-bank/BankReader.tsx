@@ -17,7 +17,7 @@ import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory
 import { MemoryCanvas } from '../MemoryCanvas';
 import { MemoryAnswer } from '../handout/MemoryAnswer';
 import { emptySketch } from '../memory-sketch';
-import { InlineReviewTables } from '../word-editor/WordResponseLayer';
+import { AnswerReview } from './WordReviewPanels';
 import './bank-reader.css';
 
 type Session = ReturnType<typeof useExamWord>;
@@ -53,7 +53,8 @@ type Props = {
   activate: (label: string) => void;
   busy: boolean;
   submit: (part?: string) => void;
-  toggleAnswer: (part?: string) => void;
+  openAnswer: (part?: string) => void;
+  closeReview: () => void;
   history?: ReactNode;
   showHistory: (part?: string) => void;
   reset: (part?: string) => void;
@@ -193,36 +194,25 @@ function Response({
           data-kind={kind}
           data-empty={(!show && !item.canSubmit) || undefined}
           data-memory={!!diagram || undefined}
-          data-panel={
-            show
-              ? 'review'
-              : diagram
-                ? 'memory'
-                : written
-                  ? 'written'
-                  : program
-                    ? 'program'
-                    : 'control'
-          }
+          data-review={show || undefined}
+          data-panel={diagram ? 'memory' : written ? 'written' : program ? 'program' : 'control'}
         >
           <div className="hl-box">
-            {show && reader.history ? (
-              reader.history
-            ) : (
-              <AnswerHeading
-                show={!!show}
-                hint={prompt.answerHint}
-                feedback={item.feedback}
-                part={!!part}
-                busy={reader.busy}
-                canSubmit={item.canSubmit}
-                hasKey={item.hasKey}
-                submit={() => reader.submit(part)}
-                toggleAnswer={() => reader.toggleAnswer(part)}
-                showHistory={() => reader.showHistory(part)}
-                reset={() => reader.reset(part)}
-              />
-            )}
+            <AnswerHeading
+              show={!!show}
+              history={show && reader.history}
+              returnToAnswer={reader.closeReview}
+              hint={prompt.answerHint}
+              feedback={item.feedback}
+              part={!!part}
+              busy={reader.busy}
+              canSubmit={item.canSubmit}
+              hasKey={item.hasKey}
+              submit={() => reader.submit(part)}
+              toggleAnswer={() => reader.openAnswer(part)}
+              showHistory={() => reader.showHistory(part)}
+              reset={() => reader.reset(part)}
+            />
             {selected && (reader.error || reader.session.error) && (
               <div role="alert">{reader.session.error || reader.error}</div>
             )}
@@ -230,9 +220,7 @@ function Response({
               {tools && tab === '代码' && createPortal(reader.codeTools, tools.host)}
               {tools && tab === '填空' && createPortal(<BlankTools entry={entry} />, tools.host)}
               {show ? (
-                <InlineReviewTables.Provider value>
-                  <div className="word-response-body">{item.solution}</div>
-                </InlineReviewTables.Provider>
+                <AnswerReview solution={item.solution} explanation={item.explanation} />
               ) : (
                 <>
                   {written ? (
@@ -273,11 +261,6 @@ function Response({
             </div>
           </div>
         </div>
-        {show && item.explanation && (
-          <div className="hl-unit" data-panel="review" data-unit="">
-            <div className="hl-secondary">{item.explanation}</div>
-          </div>
-        )}
       </section>
     </div>
   );

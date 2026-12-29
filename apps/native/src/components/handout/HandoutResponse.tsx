@@ -3,8 +3,8 @@ import { AnswerHeading, hasWordReference } from './AnswerHeading';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReaderTarget } from '../ReaderRibbon';
-import { AttemptHistory } from '../problem-bank/attempt-history';
-import { ChevronLeft, ChevronRight, Eraser, X } from 'lucide-react';
+import { WordAttemptPicker } from '../problem-bank/WordAttemptPicker';
+import { ChevronLeft, ChevronRight, Eraser } from 'lucide-react';
 import { submitHandout, type HandoutPractice } from '../../data/handout-exam';
 import {
   handoutPartDraft,
@@ -28,9 +28,7 @@ import { codeSlotTemplateFor } from '../../../../../lib/problem-bank/code-slots'
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import { untouchedHandoutCode } from '../../data/code-slot-submission';
 import { HandoutProgram } from './HandoutProgram';
-import { emptySketch, hasDrawing, drawingBase, combineSketch } from '../memory-sketch';
-import { MemoryCanvas } from '../MemoryCanvas';
-import { needsWidePaper } from '../memory-graph';
+import { emptySketch, hasDrawing } from '../memory-sketch';
 import { ProblemChoices } from '../problem-bank/problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from '../problem-bank/problem-rich-text';
 import { editWordBlank, wordFieldsFor } from '../problem-bank/word-fields';
@@ -38,7 +36,7 @@ import { wordSolutionContent, wordSolutionProblem } from '../problem-bank/word-s
 import { WordAnswerCode } from '../problem-bank/WordAnswerCode';
 import { WordInlineBlanks } from '../problem-bank/WordInlineBlanks';
 import { questionImages, wordChoiceInstruction } from '../problem-bank/word-exam-prompt';
-import { nextChoice, wordReviewPanels } from '../problem-bank/WordReviewPanels';
+import { AnswerReview, nextChoice, wordReviewPanels } from '../problem-bank/WordReviewPanels';
 import WrittenAnswer, { type WrittenHandle } from './WrittenAnswer';
 import './handout-response.css';
 
@@ -100,13 +98,16 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
         untouchedHandoutCode(template, answer.code, publicContent.starterCode)
       ));
   const [correctOptionIds, setCorrectOptionIds] = useState(initial.correctOptionIds);
-  const [show, setShow] = useState(false);
+  const [mode, setMode] = useState<'answer' | 'solution' | 'history'>('answer');
+  const show = mode !== 'answer';
+  const history = mode === 'history';
+  const [selected, select] = useState<string>();
   const response = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [panel, setPanel] = useState<'history' | 'reset'>();
+  const [resetting, setResetting] = useState(false);
   useLayoutEffect(() => {
-    if (panel) dialog.current?.showModal();
-  }, [panel]);
+    if (resetting) dialog.current?.showModal();
+  }, [resetting]);
   const [records, setRecords] = useState<ReturnType<typeof store.attempts>>([]);
   const [version, setVersion] = useState(0);
   const [blank, setBlank] = useState<HTMLElement>();
@@ -124,12 +125,16 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
     () => hasWordReference(problem, fields, reference, correctOptionIds),
     [problem, fields, reference, correctOptionIds],
   );
-  const completion = show && answer.kind === 'code' ? reference.code || undefined : undefined;
+  const completion =
+    mode === 'solution' && answer.kind === 'code' ? reference.code || undefined : undefined;
+  const replay = history ? (records.find((item) => item.id === selected) ?? records[0]) : undefined;
   const review =
-    show && !completion
+    replay || (mode === 'solution' && !completion)
       ? wordReviewPanels({
           problem: { ...problem, grading },
-          fields,
+          fields: memory?.editable ? undefined : fields,
+          replay,
+          partLabel: replay?.answer.kind === 'parts' ? part?.label : undefined,
           locale: 'zh-CN',
           selectedIds: answer.kind === 'choice' ? answer.selectedOptionIds : undefined,
         })
@@ -153,11 +158,30 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
       setError(e instanceof Error ? e.message : '作答未保存。');
     }
   }
-  async function toggleAnswer() {
-    if (!show && written.current && !(await written.current.flush())) return;
-    if (!show) targetTools?.onReview();
-    setShow((current) => !current);
+  async function openReview(view: 'solution' | 'history') {
+    if (busy || (written.current && !(await written.current.flush()))) return;
+    if (view === 'history') {
+      try {
+        const attempts = store.attempts(id).filter((a) => a.kind === 'submit');
+        setRecords(
+          part
+            ? handoutPartRecords(
+                attempts,
+                part.label,
+                multipartParts(parent)[0]?.label === part.label,
+              )
+            : attempts,
+        );
+        select(undefined);
+      } catch {
+        setError('无法读取作答记录。');
+        return;
+      }
+    }
+    targetTools?.onReview();
+    setMode(view);
   }
+  const returnToAnswer = () => setMode('answer');
   async function submit() {
     if (busy || !canSubmit) return;
     setBusy(true);
@@ -180,23 +204,6 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
       setError(e instanceof Error ? e.message : '提交失败。');
     } finally {
       setBusy(false);
-    }
-  }
-  function showHistory() {
-    try {
-      const attempts = store.attempts(id).filter((a) => a.kind === 'submit');
-      setRecords(
-        part
-          ? handoutPartRecords(
-              attempts,
-              part.label,
-              multipartParts(parent)[0]?.label === part.label,
-            )
-          : attempts,
-      );
-      setPanel('history');
-    } catch {
-      setError('无法读取作答记录。');
     }
   }
   function toggleDrawing() {
@@ -245,9 +252,6 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
       im.role === 'option' ||
       (fields?.inline && !publicContent.handoutPrintedPrompt && im.role === 'question'),
   );
-  const secondary = review?.explanation ? (
-    <div className="hl-secondary">{review.explanation}</div>
-  ) : null;
   return (
     <section
       ref={response}
@@ -256,79 +260,30 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
         '第 ' + problem.order + ' 题' + (part ? formatPartLabel(part.label) : '') + '作答'
       }
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && show && !panel) {
+        if (event.key === 'Escape' && show && !resetting) {
           event.stopPropagation();
-          setShow(false);
+          returnToAnswer();
         }
       }}
     >
-      {panel &&
+      {resetting &&
         createPortal(
           <dialog
             ref={dialog}
             className="rr-dialog"
-            aria-label={panel === 'reset' ? '重置作答' : '作答记录'}
-            onClose={() => setPanel(undefined)}
+            aria-label="重置作答"
+            onClose={() => setResetting(false)}
           >
-            {panel === 'reset' ? (
-              <>
-                <h3>重置{part ? '当前小问' : '本题'}的作答？</h3>
-                <p>将清除当前草稿{memory?.editable ? '和内存图布局' : ''}，保留提交记录。</p>
-                <footer>
-                  <button type="button" onClick={() => dialog.current?.close()}>
-                    取消
-                  </button>
-                  <button type="button" onClick={resetAnswer}>
-                    确认重置
-                  </button>
-                </footer>
-              </>
-            ) : (
-              <>
-                <button
-                  className="rr-close"
-                  type="button"
-                  aria-label="关闭记录"
-                  onClick={() => dialog.current?.close()}
-                >
-                  <X size={16} />
-                </button>
-                <h3>
-                  第 {problem.order} 题{part && formatPartLabel(part.label)} · 作答记录
-                </h3>
-                {records.length && memory?.editable ? (
-                  records.map((record, i) => {
-                    const entry = record.answer as LocalProblemAnswer;
-                    if (entry.kind !== 'blanks') return null;
-                    const data = entry.drawing;
-                    const diagram = combineSketch(
-                      drawingBase(memory.diagram, !!data?.free),
-                      data?.sketch ?? emptySketch(),
-                    );
-                    return (
-                      <details key={record.id} open={!i}>
-                        <summary>
-                          {new Date(record.createdAt).toLocaleString('zh-CN')} ·{' '}
-                          {String(record.result?.feedback ?? '已保存')}
-                        </summary>
-                        <MemoryCanvas
-                          diagram={diagram}
-                          values={{ ...entry.blanks, ...data?.sketch.values }}
-                          initialLayout={() => data?.layout}
-                          paperPreview
-                          widePaper={needsWidePaper(memory.diagram)}
-                          readOnly
-                        />
-                      </details>
-                    );
-                  })
-                ) : records.length ? (
-                  <AttemptHistory attempts={records} title="" />
-                ) : (
-                  <p>暂无提交记录</p>
-                )}
-              </>
-            )}
+            <h3>重置{part ? '当前小问' : '本题'}的作答？</h3>
+            <p>将清除当前草稿{memory?.editable ? '和内存图布局' : ''}，保留提交记录。</p>
+            <footer>
+              <button type="button" onClick={() => dialog.current?.close()}>
+                取消
+              </button>
+              <button type="button" onClick={resetAnswer}>
+                确认重置
+              </button>
+            </footer>
           </dialog>,
           document.body,
         )}
@@ -379,6 +334,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
         data-unit=""
         data-kind={answer.kind}
         data-memory={memory?.editable || undefined}
+        data-review={show || undefined}
         data-empty={(!show && !canSubmit) || undefined}
         data-starter-lines={
           answer.kind === 'code' && typeof publicContent.starterCode === 'string'
@@ -386,11 +342,11 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
             : undefined
         }
         data-panel={
-          memory?.editable && !show
+          memory?.editable
             ? 'memory'
             : answer.kind === 'text'
               ? 'written'
-              : answer.kind === 'code' && !review
+              : answer.kind === 'code'
                 ? 'program'
                 : 'control'
         }
@@ -417,11 +373,17 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
               canSubmit,
               hasKey,
               submit,
-              toggleAnswer,
-              showHistory,
+              returnToAnswer,
             }}
             part={!!part}
-            reset={() => setPanel('reset')}
+            toggleAnswer={() => void openReview('solution')}
+            showHistory={() => void openReview('history')}
+            history={
+              history && (
+                <WordAttemptPicker inline records={records} selected={replay?.id} select={select} />
+              )
+            }
+            reset={() => setResetting(true)}
           />
           {error && <div role="alert">{error}</div>}
           {!aboveBox && instruction && <ProblemRichText content={instruction} />}
@@ -448,7 +410,7 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
             data-short-options={shortOptions || undefined}
             inert={busy}
           >
-            {answer.kind === 'code' && !review ? (
+            {answer.kind === 'code' && !history && !review ? (
               <HandoutProgram
                 tools={!busy && !show && targetTools?.tab === '代码' ? targetTools.host : undefined}
                 content={publicContent}
@@ -458,8 +420,8 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
                 previewCode={completion}
                 write={(code) => write({ kind: 'code', code })}
               />
-            ) : review ? (
-              review.solution
+            ) : show ? (
+              <AnswerReview {...review} />
             ) : answer.kind === 'choice' ? (
               <div
                 className="word-response"
@@ -515,11 +477,6 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
           </div>
         </div>
       </div>
-      {secondary && (
-        <div className="hl-unit" data-unit="" data-panel="review">
-          {secondary}
-        </div>
-      )}
     </section>
   );
 }

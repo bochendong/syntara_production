@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { InlineReviewTables } from '../word-editor/WordResponseLayer';
 import { problemSelectionMode } from '../../data/local-problem-grading';
 import type { LocalProblem, LocalProblemAttempt } from '../../domain/models';
 import type { ProblemContentLanguage } from '../../lib/problem-language';
@@ -57,6 +59,25 @@ export function nextChoice(problem: LocalProblem, selectedIds: string[], id: str
   return [...selected];
 }
 
+// Both readers keep the solution and its explanation (or a submission
+// and its grading feedback) in the same flow as the original answer.
+export function AnswerReview({
+  solution,
+  explanation,
+}: {
+  solution?: ReactNode;
+  explanation?: ReactNode;
+}) {
+  return (
+    <InlineReviewTables.Provider value>
+      <div className="word-response-body">
+        {solution}
+        {explanation && <div className="hl-review-detail">{explanation}</div>}
+      </div>
+    </InlineReviewTables.Provider>
+  );
+}
+
 export function wordReviewPanels({
   problem,
   fields,
@@ -78,6 +99,7 @@ export function wordReviewPanels({
 }) {
   if (replay) {
     return wordAttemptPanels({
+      paperAttemptId: replay.id,
       problem,
       fields,
       matrix,
@@ -87,6 +109,7 @@ export function wordReviewPanels({
   }
   const table = wordSolutionTable(problem, fields);
   const panels = wordSolutionPanels({
+    inline: true,
     problem,
     locale,
     selectedIds,

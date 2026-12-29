@@ -1,4 +1,5 @@
 import { MemoryCanvas } from '../MemoryCanvas';
+import { needsWidePaper } from '../memory-graph';
 import { combineSketch, drawingBase } from '../memory-sketch';
 import { NativeTableAnswer } from './native-table-answer';
 import { lazy, Suspense, useCallback, type ReactNode } from 'react';
@@ -43,6 +44,7 @@ type Props = {
   fields?: WordFields;
   matrix?: ReturnType<typeof writtenGrid>;
   data: WordAttemptData;
+  paperAttemptId?: string;
 };
 
 function markIcon(mark: boolean | undefined, zh: boolean) {
@@ -225,20 +227,30 @@ export function wordAnswerMedia(answer: WordAttemptData['answer'], locale: Probl
   return null;
 }
 
-function WrittenAttempt({ problem, data, locale, matrix }: Props) {
+function WrittenAttempt({ problem, data, locale, matrix, paperAttemptId }: Props) {
   const zh = locale === 'zh-CN';
   const { answer, marks } = data;
   const { language, racketAnswer } = problem.publicContent;
   const statements = racketBooleanTable(problem.publicContent);
   const code = answer.code ?? answer.sourceCode ?? (racketAnswer ? answer.text : undefined);
   const memory = readProblemMemoryDiagram(problem.publicContent);
-  if (memory?.editable && answer.drawing) {
-    const { free, sketch, layout } = answer.drawing;
+  if (
+    memory?.editable &&
+    (paperAttemptId || answer.drawing || problem.publicContent.handoutMemoryGraph)
+  ) {
+    const { free, sketch, layout } = answer.drawing ?? {};
+    const diagram = sketch
+      ? combineSketch(drawingBase(memory.diagram, !!free), sketch)
+      : memory.diagram;
     return (
       <MemoryCanvas
+        key={paperAttemptId}
         readOnly
-        diagram={combineSketch(drawingBase(memory.diagram, free), sketch)}
-        values={{ ...answer.blanks, ...sketch.values }}
+        marks={free ? undefined : marks}
+        diagram={diagram}
+        values={{ ...answer.blanks, ...sketch?.values }}
+        paperPreview
+        widePaper={needsWidePaper(memory.diagram)}
         initialLayout={() => layout}
       />
     );

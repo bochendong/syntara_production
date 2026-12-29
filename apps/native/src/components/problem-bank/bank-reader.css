@@ -56,9 +56,6 @@
 .wl-bank .hl-unit[data-kind='choice'] .hl-entry {
   flex: 0 0 auto;
 }
-.wl-bank .hl-response .hl-heading {
-  flex-wrap: wrap;
-}
 .wl-bank .hl-heading .hl-feedback {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -71,12 +68,6 @@
 .wl-bank .word-response-body .word-response {
   max-height: none;
   overflow: visible;
-}
-.wl-bank .hl-unit[data-panel='review'] .hl-box {
-  padding-bottom: 12px;
-}
-.wl-bank .hl-box .wa-picker {
-  margin-bottom: 10px;
 }
 .wl-bank .hl-unit[data-kind='code'] .word-code-answer {
   overflow: visible;

@@ -515,7 +515,10 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
     room += extra * step;
     // Editors and the memory board fill the remaining space after any open panels. Leave
     // one pixel for fractional zoom so the frame stays above the footer.
-    if (editor !== -1) heights[editor] += Math.max(0, Math.floor(room) - 1);
+    // Snap the final frame edge so switching to a different line height
+    // (answer, analysis or history) cannot move the bottom border a pixel.
+    if (editor !== -1)
+      heights[editor] = Math.max(heights[editor], Math.floor(heights[editor] + room) - 1);
   }
   return { starts, heights, continuations };
 }

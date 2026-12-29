@@ -7,17 +7,22 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { extensions } = createRequire(import.meta.url);
-const { AnswerHeading, hasWordReference } = (() => {
-  const saved = { ...extensions };
-  try {
-    for (const key of ['.css', '.webp']) extensions[key] = () => {};
-    return load('../../apps/native/src/components/handout/AnswerHeading.tsx');
-  } finally {
-    for (const key of ['.css', '.webp'])
-      if (saved[key]) extensions[key] = saved[key];
-      else delete extensions[key];
-  }
-})();
+const { AnswerHeading, hasWordReference, WordAttemptPicker, AnswerReview, wordReviewPanels } =
+  (() => {
+    const saved = { ...extensions };
+    try {
+      for (const key of ['.css', '.webp']) extensions[key] = () => {};
+      return {
+        ...load('../../apps/native/src/components/handout/AnswerHeading.tsx'),
+        ...load('../../apps/native/src/components/problem-bank/WordAttemptPicker.tsx'),
+        ...load('../../apps/native/src/components/problem-bank/WordReviewPanels.tsx'),
+      };
+    } finally {
+      for (const key of ['.css', '.webp'])
+        if (saved[key]) extensions[key] = saved[key];
+        else delete extensions[key];
+    }
+  })();
 const { gradeLocalProblem, restoreProblemAnswer, answerHasContent } = load(
   '../../apps/native/src/data/local-problem-grading.ts',
 );
@@ -148,4 +153,110 @@ test('a bank sketch uses bindings and aliasing for grading in both single and mu
   sketch.objects.push({ id: 'id91', pythonType: 'list', value: ['id40'] });
   assert.equal(gradeLocalProblem(problem, answer).score, 0);
   assert.equal(gradeLocalProblem(problem, { kind: 'blanks', blanks: { a: 'id1' } }).score, 0.5);
+});
+
+test('the answer and its analysis share a single inline body, with no empty second panel', () => {
+  const display = (analysis) => {
+    const problem = {
+      type: 'short_answer',
+      publicContent: { type: 'short_answer' },
+      grading: { referenceAnswer: 'reference', analysis },
+    };
+    const panels = wordReviewPanels({ problem, locale: 'zh-CN' });
+    return renderToStaticMarkup(createElement(AnswerReview, panels));
+  };
+  const html = display('why');
+  assert.equal(html.match(/class="word-response-body"/g)?.length, 1);
+  assert.match(html, /reference.*hl-review-detail.*解析.*why/s);
+  assert.doesNotMatch(html, /data-unit|hl-secondary|<dialog/);
+  assert.doesNotMatch(display(''), /hl-review-detail|暂无解析/);
+});
+
+test('history uses an in-frame selector and return action, even with no records or reference', () => {
+  const records = ['newer', 'older'].map((id, i) => ({
+    id,
+    createdAt: 2000 - i,
+    status: 'passed',
+    score: 1,
+  }));
+  const display = (rows, hasKey) =>
+    renderToStaticMarkup(
+      createElement(AnswerHeading, {
+        show: true,
+        hasKey,
+        history: createElement(WordAttemptPicker, {
+          inline: true,
+          records: rows,
+          selected: rows.at(-1)?.id,
+          select: () => {},
+        }),
+      }),
+    );
+  const html = display(records, true);
+  assert.match(
+    html,
+    /作答记录.*较新记录.*<select.*value="older" selected.*较早记录.*查看参考答案.*返回作答/s,
+  );
+  assert.doesNotMatch(html, /wa-entries|<dialog|退出记录|重置|>提交</);
+  const empty = display([], false);
+  assert.match(empty, /暂无作答记录.*返回作答/s);
+  assert.doesNotMatch(empty, /<select|查看参考答案|>答案</);
+});
+
+test('reviewing a written answer keeps the same frame edge and leaves the next sheet in place', () => {
+  const stem = { height: 83.25, keep: true, page: false, lift: 0, choice: '1' };
+  const layout = (height) =>
+    practicePages(
+      [
+        stem,
+        { ...stem, keep: false, panel: 'written', reserve: 156, height },
+        { ...stem, subquestion: true },
+        { ...stem, keep: false, panel: 'control', height: 205 },
+      ],
+      880,
+      1076,
+    );
+  const base = layout(156);
+  for (const h of [269.17, 332.9]) {
+    const review = layout(h);
+    assert.equal(review.heights[1], base.heights[1]);
+    assert.deepEqual([...review.starts], [0, 2]);
+    assert.deepEqual(review.continuations, [0, 0]);
+  }
+  assert.deepEqual(layout(1250).continuations, [1, 0]);
+});
+
+test('the reference and previous memory answers use the same read-only stack and objects on paper', () => {
+  const problem = {
+    type: 'fill_blank',
+    publicContent: {
+      type: 'fill_blank',
+      blanks: [{ id: 'ref' }],
+      memoryDiagram: {
+        variables: [{ name: 'a', reference: { blankId: 'ref' } }],
+        objects: [{ id: 'id1', pythonType: 'int', value: '7' }],
+      },
+    },
+    grading: { blanks: [{ id: 'ref', acceptedAnswers: ['id1'] }], analysis: 'one integer' },
+  };
+  const display = (replay) =>
+    renderToStaticMarkup(
+      createElement(AnswerReview, wordReviewPanels({ problem, locale: 'zh-CN', replay })),
+    );
+  const reference = display();
+  const attempt = display({
+    id: 'attempt',
+    status: 'failed',
+    score: 0,
+    answer: { kind: 'blanks', blanks: { ref: 'id7' } },
+    result: { cells: [{ key: 'ref', correct: false }], feedback: 'try again' },
+  });
+  for (const html of [reference, attempt]) {
+    assert.match(html, /data-static="true".*mc-stack.*mc-heap/s);
+    assert.doesNotMatch(html, /mc-palette|memory-model-value|<input|<button|<select/);
+  }
+  assert.match(reference, /one integer/);
+  assert.match(attempt, /data-mark="false"[^>]*>id7</);
+  assert.match(attempt, /try again/);
+  assert.doesNotMatch(attempt, /one integer/);
 });

@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Eye, History, RotateCcw, SendHorizontal } from 'lucide-react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { ArrowLeft, Eye, History, RotateCcw, SendHorizontal } from 'lucide-react';
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import type { LocalProblem } from '../../domain/models';
 import { problemOptions } from '../../data/local-problem-grading';
@@ -37,6 +37,8 @@ export function hasWordReference(
 }
 export function AnswerHeading({
   show,
+  history,
+  returnToAnswer,
   hint,
   feedback,
   verdict,
@@ -50,6 +52,8 @@ export function AnswerHeading({
   reset,
 }: {
   show: boolean;
+  history?: ReactNode;
+  returnToAnswer: () => void;
   hint?: ReactNode;
   feedback?: ReactNode;
   verdict?: string;
@@ -62,9 +66,18 @@ export function AnswerHeading({
   showHistory: () => void;
   reset: () => void;
 }) {
+  const back = useRef<HTMLButtonElement>(null);
+  const inHistory = !!history;
+  useLayoutEffect(() => {
+    // After an asynchronous save the button may have lost focus while
+    // disabled. Keep Esc local without revealing a different paper region.
+    if (show && document.activeElement === document.body)
+      back.current?.focus({ preventScroll: true });
+  }, [show, inHistory]);
   return (
     <div className="hl-heading">
-      <strong>{show ? '参考答案' : '作答'}</strong>
+      <strong>{history ? '作答记录' : show ? '参考答案' : '作答'}</strong>
+      {history}
       {hint && !show && !feedback && <small>{hint}</small>}
       {feedback && !show && (
         <span className="hl-feedback" data-status={verdict} role="status">
@@ -83,22 +96,47 @@ export function AnswerHeading({
             {busy ? '提交中' : '提交'}
           </button>
         )}
-        {hasKey && (
+        {hasKey && (!show || inHistory) && (
           <button
+            key="solution"
             type="button"
-            title={show ? '返回作答' : '查看参考答案'}
+            title="查看参考答案"
             disabled={busy}
-            aria-pressed={show}
+            aria-pressed={false}
             onClick={toggleAnswer}
           >
             <Eye />
-            {show ? '返回作答' : '答案'}
+            答案
           </button>
         )}
-        <button type="button" title="提交记录" onClick={showHistory}>
-          <History />
-          记录
-        </button>
+        {!history && (
+          <button
+            key="history"
+            type="button"
+            title="提交记录"
+            disabled={busy}
+            aria-pressed={false}
+            onClick={showHistory}
+          >
+            <History />
+            记录
+          </button>
+        )}
+        {show && (
+          <button
+            type="button"
+            key={inHistory ? 'history' : 'solution'}
+            ref={back}
+            aria-pressed={show}
+            className="hl-return"
+            title="返回作答 (Esc)"
+            disabled={busy}
+            onClick={returnToAnswer}
+          >
+            <ArrowLeft />
+            返回作答
+          </button>
+        )}
         {!show && (
           <button
             type="button"
