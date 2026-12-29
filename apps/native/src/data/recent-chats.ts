@@ -20,6 +20,11 @@ export function rememberChatDelete(repository: LocalRepository, key: string) {
   keys.add(key);
 }
 
+export function hasChatDelete(repository: LocalRepository, courseId: string, id: string) {
+  const keys = deletedChats.get(repository);
+  return keys?.has(syncPrefix('chat-delete', courseId) + encodeURIComponent(id)) ?? false;
+}
+
 export async function chatDeletionFilter(repository: LocalRepository, courseId?: string) {
   const prefix = syncPrefix('chat-delete', courseId ?? '');
   // For a multi-course page, drop the empty course segment's trailing separator.
@@ -27,9 +32,7 @@ export async function chatDeletionFilter(repository: LocalRepository, courseId?:
     courseId === undefined ? prefix.slice(0, -1) : prefix,
   );
   for (const entry of entries) rememberChatDelete(repository, entry.key);
-  return (course: string, id: string) =>
-    deletedChats.get(repository)?.has(syncPrefix('chat-delete', course) + encodeURIComponent(id)) ??
-    false;
+  return (course: string, id: string) => hasChatDelete(repository, course, id);
 }
 
 /** Scope the course list to the signed-in account before merging ordinary chats. */

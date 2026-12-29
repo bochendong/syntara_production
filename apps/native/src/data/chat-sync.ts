@@ -1,6 +1,6 @@
 import { syncedChatContent } from './synced-chat-content';
 import { queueSync, syncPrefix } from './sync-outbox';
-import { chatDeletionFilter, rememberChatDelete } from './recent-chats';
+import { chatDeletionFilter, hasChatDelete, rememberChatDelete } from './recent-chats';
 import { platformAvailable } from './browser-runtime';
 import type { LocalConversation, LocalCourse, LocalMessage } from '../domain/models';
 import { chatFileChips } from './chat-files';
@@ -191,12 +191,15 @@ export async function flushConversationOutbox(
       let batch: NativeSyncedChatMessage[] = [];
       const send = async () => {
         if (!batch.length) return;
+        if (hasChatDelete(repository, courseId, conversation.id)) return false;
         const result = await pushSyncedConversation({
           courseId,
           sessionId: conversation.id,
           title: conversation.title,
           messages: batch,
         });
+        // A queued delete takes precedence. Merging message tombstones also upserts the title.
+        if (hasChatDelete(repository, courseId, conversation.id)) return false;
         if (result.deleted) {
           await repository.deleteConversation(conversation.id);
           return false;

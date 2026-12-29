@@ -306,6 +306,47 @@ test('a delayed message read cannot recreate a conversation after a confirmed de
   assert.equal(repo.messages.size, 0);
 });
 
+test('deleting during an upload blocks stale message reconciliation and later batches', async () => {
+  const repo = repository();
+  repo.conversations.set(conversation.id, conversation);
+  for (let i = 0; i < 21; i++)
+    repo.messages.set('m' + i, {
+      id: 'm' + i,
+      conversationId: conversation.id,
+      role: 'user',
+      text: 'x',
+      createdAt: i,
+    });
+  const { promise: uploading, resolve: started } = Promise.withResolvers();
+  const { promise: waiting, resolve: release } = Promise.withResolvers();
+  let uploads = 0;
+  let deletions = 0;
+  globalThis.__syncApi = {
+    pushSyncedConversation: async () => {
+      uploads++;
+      started();
+      await waiting;
+      return { accepted: true, serverDeletedMessageIds: ['m0'] };
+    },
+    loadSyncedConversation: async () => ({ session: conversation, currentRevision: 4 }),
+    deleteSyncedConversation: async () => {
+      deletions++;
+      return { accepted: true };
+    },
+  };
+  const push = chat.pushConversation(repo, conversation);
+  await uploading;
+  await chat.deleteRemoteConversation(repo, conversation);
+  await repo.deleteConversation(conversation.id);
+  release();
+  await push;
+  assert.equal(repo.conversations.size, 0);
+  assert.equal(uploads, 1);
+  await chat.flushConversationOutbox(repo, 'course');
+  assert.equal(deletions, 1);
+  assert.equal(repo.entries.size, 0);
+});
+
 test('calendar retries offline creation and consumes explicit deletion across devices', async () => {
   const repo = repository();
   globalThis.__syncApi = {
