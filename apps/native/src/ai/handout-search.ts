@@ -155,6 +155,18 @@ export function skipsAutomaticSearch(question: string) {
     (term !== simple || term.includes('.') || term.endsWith('()'))
   )
     return true;
+  // Isolated calls in questions about Python's display or parsing rules
+  // can be explained directly. Preserve typed identifiers, numbered
+  // resources and named course concepts, even in an otherwise short turn.
+  if (
+    ((/\bprint\s*\(\s*\)/i.test(text) && /引号|换行|空行|打印字符串/.test(text)) ||
+      /\b\d+\.(?:isdigit|isnumeric|isalpha|bit_length)\s*\(\s*\)/i.test(text)) &&
+    !/[a-z_]/i.test(
+      text.replace(/\b(?:python|print|isdigit|isnumeric|isalpha|bit_length)\b/gi, ''),
+    ) &&
+    !handoutAliases(text).length
+  )
+    return true;
   // A self-contained comparison of simple predicates needs no handout.
   if (
     /\b(?:and|or)\b/i.test(text) &&
@@ -168,10 +180,10 @@ export function skipsAutomaticSearch(question: string) {
   // Remove only conversational filler. Even one remaining subject keeps
   // the lookup (e.g. “再讲一遍递归” versus “再讲一遍这道题”).
   const rest = simple.replace(
-    /(?:请问|能不能|能否|可以|能|请|麻烦|帮我|给我|我|还是|仍然|完全|真的|再|从头|从零|一步一步|一步步|慢慢|详细|简[单短]点|讲解|解释|讲讲|说说|讲|说|写|一下|一遍|些|这道题|这个题|这个问题|这题|这个|这里|这一步|怎么回事|什么意思|为什么|什么|没看懂|看不懂|没懂|不懂|不明白|没明白|不理解|没理解|吗|呢|啊|呀|(?:wtf|omg|ugh|lol)$)/gi,
+    /(?:请问|能不能|能否|可以|能|请|麻烦|帮我|给我|我|还是|仍然|完全|真的|再|从(?:头|零)(?:开始|来)?|一步一步|一步步|慢慢|详细|简[单短]点|讲解|解释|讲讲|说说|讲|说|写|一下|一遍|些|这道题|这个题|这个问题|这题|这个|这里|这一步|怎么回事|[这那]?是?什么意思|为什么|什么|没看懂|看不懂|没懂|不懂|不明白|没明白|不理解|没理解|吗|呢|啊|呀|(?:wtf|omg|ugh|lol)$)/gi,
     '',
   );
-  if (!rest || /^(?:一个)?(?:简单的?)?(?:示例)?代码$/.test(rest)) return true;
+  if (!rest || /^(?:一个|一段)?(?:简单的?)?(?:示例)?代码$/.test(rest)) return true;
   if (/^(?:不是)?\d+行(?:\\?n结尾|换行|空行)$/i.test(rest)) return true;
   // Organizing practice is distinct from asking what a topic means.
   return (

@@ -1369,3 +1369,35 @@ test('short ordinary requests avoid even a local scan without suppressing named 
   assert.match((await ask('Module 3')).notes[0]?.content, /count/);
   assert.match((await read({ query: 'count', related: [] }))[0].text, /definition/);
 });
+
+test('changing the local cache does not authorize a fresh lookup for a vague request or ordinary print syntax', async () => {
+  const docs = [
+    book('print', 'Lecture 9', '## 字符串\nprint() 如何显示引号，讲义中的示例。'),
+    book('rec', 'Recursion', '## Tail recursion\n尾递归中的累加器。'),
+  ];
+  for (const cold of [true, false]) {
+    for (const text of [
+      '请从头来讲讲这个问题',
+      '从零开始一步步讲解一下这道题',
+      '还是不懂这是什么意思啊',
+      '请问那是什么意思？',
+      'print() 为什么不显示引号？',
+      '为什么 print() 打印字符串时会换行？',
+      '遇到 17.isnumeric() 为什么报错？',
+    ]) {
+      const { ask, local, remote } = fixture(docs, { cold });
+      assert.deepEqual((await ask(text)).notes, [], text);
+      assert.deepEqual([local, remote], [[], []], text);
+    }
+  }
+  for (const question of ['按讲义解释 print() 如何显示引号', '第 9 讲的 print() 如何显示引号？']) {
+    const { ask } = fixture(docs);
+    assert.match((await ask(question)).notes[0]?.content, /引号/);
+  }
+  const { ask } = fixture(docs);
+  assert.match((await ask('从头来讲讲尾递归')).notes[0]?.content, /累加器/);
+  assert.match(
+    (await ask('用 print() 打印字符串怎么跟踪尾递归？')).notes.map((t) => t.content).join(''),
+    /累加器/,
+  );
+});
