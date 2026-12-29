@@ -3,6 +3,7 @@ import type { LocalProblemAnswer } from '../../data/local-problem-grading';
 import type { ReaderTarget } from '../ReaderRibbon';
 import { wordAnswerMedia } from '../problem-bank/WordAttempt';
 import { useExamWord } from '../problem-bank/use-exam-word';
+import { observeWrittenFlow } from './written-flow';
 import './written-answer.css';
 
 type Written = Extract<LocalProblemAnswer, { kind: 'text' }>;
@@ -88,6 +89,9 @@ export default function WrittenAnswer({
     snapshot,
   );
   useEffect(() => onPending?.(dirty), [dirty, onPending]);
+  useEffect(() => {
+    if (opened && root.current) return observeWrittenFlow(root.current);
+  }, [opened, root]);
   useImperativeHandle(
     ref,
     () => ({

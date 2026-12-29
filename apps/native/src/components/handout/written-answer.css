@@ -1,12 +1,14 @@
 .hl-word {
   display: flex;
   flex: 1 0 100px;
+  min-height: var(--written-height, 0px);
   min-width: 0;
   position: relative;
 }
 .hl-word > textarea {
   border: 0;
   resize: none;
+  overflow: clip;
   width: 100%;
   font: inherit;
 }
@@ -25,7 +27,9 @@
   outline: none;
   box-shadow: none;
 }
-.hl-word .superdoc__sub-document {
+/* Only the lesson scrolls. Even overflow:hidden lets focus move the inner page. */
+.hl-word .word-canvas .superdoc__sub-document {
+  overflow: clip;
   background: white;
   padding: 0;
 }
@@ -33,7 +37,7 @@
   visibility: hidden;
 }
 .hl-word[data-preview] {
-  height: min(65vh, 480px);
+  height: max(100px, var(--written-height, 0px));
 }
 .rr-word-tabs,
 .rr-word-tabs .wr-header,
@@ -44,12 +48,21 @@
   flex: 1;
   min-width: 0;
 }
+/* Word already renders the entire equation strip, including its own gallery
+   breakpoints. Remove the reader's outer card while that strip is mounted. */
+.word-ribbon.reader-ribbon > .wr-strip[data-tab='简答']:has(.we-mode) {
+  display: contents;
+}
 .rr-word-strip > .word-ribbon {
   --wr-inset: 0px;
+  --wr-command-height: var(--word-command-height);
+  --wr-strip-height: calc(var(--wr-command-height) + 10px);
+}
+.rr-word-strip > .word-ribbon:not(:has(> .we-mode)) {
   --wr-command-height: 56px;
   --wr-strip-height: 66px;
 }
-.rr-word-strip .wr-strip {
+.rr-word-strip .wr-strip:not(.we-tools) {
   box-shadow: none;
   background: transparent;
   border-radius: 0;

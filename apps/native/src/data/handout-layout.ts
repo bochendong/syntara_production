@@ -414,11 +414,16 @@ function keepReadingGroups(units: PracticeUnit[], capacity: number) {
 }
 
 // Word reserves the editor canvas in the spacing before its empty end
-// paragraph. In the live reader the diagram itself occupies that space.
-export function memoryAnswerSpace(rows: LessonRow[], exercises: LessonExercise[]) {
+// paragraph. In the live reader the answer itself occupies that space.
+export function authoredAnswerSpace(rows: LessonRow[], exercises: LessonExercise[]) {
   const skip = new Set<number>();
   for (const { q, end } of exercises) {
-    if (!q || !('fields' in q) || q.kind !== 'memory') continue;
+    if (
+      !q ||
+      !('fields' in q) ||
+      (q.kind !== 'memory' && q.kind !== 'short_answer' && q.kind !== 'code')
+    )
+      continue;
     const row = rows[end];
     if (
       row?.id === q.after &&

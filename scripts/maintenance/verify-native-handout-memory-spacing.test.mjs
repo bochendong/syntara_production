@@ -5,7 +5,7 @@ import { createJiti } from 'jiti';
 const load = createJiti(import.meta.url);
 const { choiceRanges } = load('../../apps/native/src/data/choice-rows.ts');
 const { lessonExercises, speedUpCourse } = load('../../apps/native/src/data/handout-exam.ts');
-const { handoutPage, memoryAnswerSpace, practicePages } = load(
+const { handoutPage, authoredAnswerSpace, practicePages } = load(
   '../../apps/native/src/data/handout-layout.ts',
 );
 const { practiceSpace } = load('../../apps/native/src/data/mat102-reading.ts');
@@ -22,7 +22,7 @@ const exercises = lessonExercises(rows, ranges, 'CSC148');
 test('the live CSC148 diagram replaces the reserved Word spacing instead of adding a blank sheet', () => {
   assert.equal(speedUpCourse('CSC148'), undefined);
   assert.equal(speedUpCourse('CSC108'), 'CSC108');
-  const replaced = memoryAnswerSpace(rows, exercises);
+  const replaced = authoredAnswerSpace(rows, exercises);
   assert.deepEqual([...replaced], [1]);
   assert.deepEqual(replaced, practiceSpace(rows, exercises));
   const capacity = (handoutPage.height - handoutPage.top - handoutPage.bottom) / 15;
@@ -47,12 +47,38 @@ test('the reader keeps other questions, authored content and paragraphs past the
     { code: { code: 'print(a)' } },
     { id: 'another' },
   ]) {
-    assert.equal(memoryAnswerSpace([rows[0], { ...rows[1], ...patch }], exercises).size, 0);
+    assert.equal(authoredAnswerSpace([rows[0], { ...rows[1], ...patch }], exercises).size, 0);
   }
-  for (const kind of ['true_false', 'code', 'short_answer', 'fill']) {
+  for (const kind of ['true_false', 'fill']) {
     const other = { ...exercise, q: { ...exercise.q, kind } };
-    assert.equal(memoryAnswerSpace(rows, [other]).size, 0);
+    assert.equal(authoredAnswerSpace(rows, [other]).size, 0);
   }
-  assert.equal(memoryAnswerSpace(rows, [exercise, { start: 1 }]).size, 0);
-  assert.deepEqual([...memoryAnswerSpace([...rows, { id: 'next', text: '' }], exercises)], [1]);
+  assert.equal(authoredAnswerSpace(rows, [exercise, { start: 1 }]).size, 0);
+  assert.deepEqual([...authoredAnswerSpace([...rows, { id: 'next', text: '' }], exercises)], [1]);
+});
+
+test('written answers replace only their own empty end paragraph and continue before the next prompt', () => {
+  for (const kind of ['short_answer', 'code']) {
+    const exercise = { ...exercises[0], q: { ...exercises[0].q, kind } };
+    assert.deepEqual([...authoredAnswerSpace(rows, [exercise])], [1]);
+    assert.equal(
+      authoredAnswerSpace([rows[0], { ...rows[1], text: '保留正文' }], [exercise]).size,
+      0,
+    );
+  }
+  const sheet = [1, 2, 3, 4].flatMap((n) => [
+    { height: 70, choice: String(n), lift: 0, page: true, keep: true },
+    { height: 180, choice: String(n), lift: 0, panel: 'written', reserve: 180 },
+  ]);
+  for (const [height, extra] of [
+    [180, 0],
+    [800, 1],
+    [1970, 2],
+    [300, 0],
+  ]) {
+    sheet[1].height = height;
+    const result = practicePages(sheet, 856, 1076);
+    assert.deepEqual(result.continuations, [extra, 0, 0, 0]);
+    assert.deepEqual([...result.starts], [0, 2, 4, 6]);
+  }
 });

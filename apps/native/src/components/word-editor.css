@@ -11,7 +11,8 @@
   background: var(--chat-workspace-bg, #f4f5f7);
   --word-blue: #205bb8;
   --wr-header-height: 32px;
-  --wr-command-height: 64px;
+  --word-command-height: 64px;
+  --wr-command-height: var(--word-command-height);
   --wr-strip-height: calc(var(--wr-command-height) + 10px);
 }
 .word-ribbon {

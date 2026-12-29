@@ -46,7 +46,7 @@ import { renderAsync } from 'docx-preview';
 import { bindWordZoom } from './word-zoom';
 import { useNotePages } from './NotePages';
 import { paperSheets, type NotePage, type Pen } from '../data/paper-ink';
-import { memoryAnswerSpace, practicePages, readingParagraphs } from '../data/handout-layout';
+import { authoredAnswerSpace, practicePages, readingParagraphs } from '../data/handout-layout';
 import { openWord, child } from '../data/handout-template';
 import { paragraphs, paragraphText, type Lesson } from '../data/teaching-paper';
 import { InkRegion } from './InkRegion';
@@ -289,7 +289,7 @@ async function renderPaper(lesson: Lesson, course = '') {
   const responses = new Map<number, number>();
   const replaced = speedUp
     ? practiceSpace(source, exercises)
-    : memoryAnswerSpace(source, exercises);
+    : authoredAnswerSpace(source, exercises);
   const forRow = new Map<number, number>();
   exercises.forEach(
     ({ start, end, options, q, mapped, answer, grid, program, omitRows, keepPrompt }, i) => {
