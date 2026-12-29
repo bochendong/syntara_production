@@ -44,6 +44,17 @@
   background: white;
   padding: 0;
 }
+/* The embedded page has only a 4px margin. Let end marks paint into the
+   answer padding without widening the line or adding a scroll container. */
+.hl-word .word-canvas:has(.superdoc-show-formatting-marks) {
+  :is(.superdoc__sub-document, .ts-zoom-box, .superdoc-page) {
+    /* Cover up to 200% zoom. Chromium requires a literal length here. */
+    overflow-clip-margin: 32px;
+  }
+  .superdoc__sub-document {
+    clip-path: inset(0 calc(-16px * var(--wl-scale, 1)));
+  }
+}
 .hl-word:not(:focus-within) [data-v2-local-selection-caret] {
   visibility: hidden;
 }

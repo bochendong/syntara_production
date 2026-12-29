@@ -402,19 +402,52 @@
   :is(.superdoc-tab, .superdoc-formatting-space-mark, .superdoc-marker-suffix-space)::after {
   display: none;
 }
-/* Use the editor's nonprinting positions. A mask replaces the font-dependent
-   pilcrow without inserting a character into the document or the clipboard. */
+/* Paint nonprinting marks without adding characters to the document. */
 @media screen {
   .word-pane .superdoc-layout.superdoc-show-formatting-marks {
     --return-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M10 3 2 11l8 8M2 11h20V1' fill='none' stroke='black' stroke-width='2.5'/%3E%3C/svg%3E");
+    --break-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1v21M4 14l8 8 8-8' fill='none' stroke='black' stroke-width='2.5'/%3E%3C/svg%3E");
     --cell-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M10 5 2 13l8 8M2 13h20V2h-7' fill='none' stroke='black' stroke-width='2.5'/%3E%3C/svg%3E");
   }
   .word-pane
     .superdoc-show-formatting-marks
     :is(.superdoc-formatting-paragraph-mark, .superdoc-formatting-line-break) {
     width: 0.64em;
+    /* The SDK's inline font resets line-height to normal. Center the mask
+       in the full text line, including extra leading for stacked fractions. */
+    height: 100%;
     background: var(--sd-formatting-mark-color);
     mask: var(--return-mark) center / contain no-repeat;
+  }
+  .word-pane .superdoc-show-formatting-marks .superdoc-formatting-line-break {
+    mask-image: var(--break-mark);
+  }
+  /* The SDK caches the original formula width. Follow the actual line end
+     when formatting changes the width of the rendered MathML. */
+  .word-pane
+    .superdoc-show-formatting-marks
+    .ts-line:not(.ts-line-box):dir(ltr)
+    > .sd-math[data-we-formatted]
+    ~ :is(.superdoc-formatting-paragraph-mark, .superdoc-formatting-line-break) {
+    left: auto !important;
+  }
+  /* Centered and right-aligned lines use flex, where auto would point to
+     the start of the line. Keep the SDK position on older webviews. */
+  @supports (anchor-scope: --word-end) {
+    .word-pane
+      .superdoc-show-formatting-marks
+      .ts-line-box:dir(ltr):has(> .sd-math[data-we-formatted]) {
+      anchor-scope: --word-end;
+      > .superdoc-text-run:has(
+          + :is(.superdoc-formatting-paragraph-mark, .superdoc-formatting-line-break)
+        ) {
+        anchor-name: --word-end;
+      }
+      > .superdoc-text-run
+        + :is(.superdoc-formatting-paragraph-mark, .superdoc-formatting-line-break) {
+        left: anchor(--word-end right) !important;
+      }
+    }
   }
   .word-pane
     .superdoc-show-formatting-marks
