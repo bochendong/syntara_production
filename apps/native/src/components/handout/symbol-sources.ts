@@ -17,6 +17,8 @@ export const symbolLessons: Record<string, string> = {
   '60EE4D4C': 'MAT135-m-01',
   '39B627F1': 'MAT135-m-02',
   '1467F1EF': 'MAT135-m-05',
+  '2D9BC6E4': 'MAT135-m-07',
+  '3DE13650': 'MAT135-m-08',
   '734E5923': 'MAT135-sg-01',
   '87635226': 'MAT135-sg-06',
   F293B79D: 'MAT135-sg-07',

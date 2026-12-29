@@ -42,6 +42,7 @@ export type WordFields = {
     choiceStatements?: string[];
     statementOptions?: string[];
     inlinePython?: boolean;
+    inlineLogic?: boolean;
     reasonOption?: string;
     requireReason?: boolean;
     fieldOptions?: (string[] | null)[];
@@ -292,6 +293,7 @@ export function wordFieldsFor(
       content as NotebookProblemPublicFillBlank,
       language === 'zh-CN',
     );
+    if (result?.inline && content.handoutInlineLogic === true) result.inline.inlineLogic = true;
     if (result?.inline && content.handoutInlinePython === true) result.inline.inlinePython = true;
     const choices = content.handoutFieldOptions;
     if (

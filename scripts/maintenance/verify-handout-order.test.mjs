@@ -61,6 +61,42 @@ test('campus lectures retain their numbering ahead of the independent general se
   assert.equal(handoutBadge('复习 2026', 2), '03');
 });
 
+test('student reviews stay between lectures and two sessions numbered 12 remain distinct', () => {
+  const names = [
+    'PHL245 02_符号化与真值表.docx',
+    'PHL245 03_期中一复习.docx',
+    'PHL245 04_命题逻辑推导.docx',
+    'PHL245 06_TT2 复习.docx',
+    'PHL245 09_TT3 复习.docx',
+    'PHL245 11_多元谓词推导与同一性.docx',
+    'PHL245 12a_TT4 复习.docx',
+    'PHL245 12b_期末复习.docx',
+    'PHL245 13_练习.docx',
+  ];
+  assert.deepEqual(
+    names
+      .map(file)
+      .reverse()
+      .sort(compareHandouts)
+      .map((f) => f.name),
+    names,
+  );
+  assert.deepEqual(names.map(handoutBadge), [
+    '02',
+    '03',
+    '04',
+    '06',
+    '09',
+    '11',
+    '12a',
+    '12b',
+    '13',
+  ]);
+  assert.equal(handoutBadge('Week ２Ｂ exercises.pdf', 0), '02b');
+  assert.equal(handoutBadge('2026 Fall', 1), '02');
+  assert.equal(handoutBadge('10min introduction', 1), '02');
+});
+
 test('all formats use the visible lecture number, with a deterministic order for ties', () => {
   const files = [
     'Week 10.pdf',

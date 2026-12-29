@@ -17,6 +17,13 @@ type Props = {
   onChange?: (id: string, value: string) => void;
 };
 
+// Format only the visible label. The raw tilde and formula strings are
+// still the choice IDs, saved drafts and accepted answers.
+function logicFormula(value: string) {
+  if (/^[A-Zpq() ~∼∧∨→↔]+$/.test(value) && /[~∼∧∨→↔]/.test(value))
+    return value.replace(/[~∼]/g, '{\\sim}');
+}
+
 function BlankAnswer({
   id,
   label,
@@ -25,6 +32,7 @@ function BlankAnswer({
   marker,
   multiline,
   canUseMath,
+  inlineLogic,
   mark,
   write,
 }: {
@@ -35,6 +43,7 @@ function BlankAnswer({
   marker?: string;
   multiline: boolean;
   canUseMath: boolean;
+  inlineLogic?: boolean;
   mark?: boolean;
   write?: (value: string) => void;
 }) {
@@ -42,7 +51,8 @@ function BlankAnswer({
   const field = useRef<BlankField['current']>(null);
   const [typing, setTyping] = useState(false);
   const math = canUseMath && isTableEquation(value);
-  if (!write)
+  if (!write) {
+    const equation = math ? value : inlineLogic && logicFormula(value);
     return (
       <span
         className="word-blank is-answer"
@@ -50,13 +60,14 @@ function BlankAnswer({
         aria-label={label}
         data-mark={mark}
       >
-        {math ? (
-          <span dangerouslySetInnerHTML={{ __html: renderMathToHtml(value) }} />
+        {equation ? (
+          <span dangerouslySetInnerHTML={{ __html: renderMathToHtml(equation) }} />
         ) : (
           value || '—'
         )}
       </span>
     );
+  }
   const connect = (element: HTMLElement | null) => {
     field.current = element ? { element, source: value, write, canUseMath } : null;
   };
@@ -157,17 +168,25 @@ export function WordInlineBlanks({
         {raw && !current && !either && <span>{raw}</span>}
         {options.map((option) => {
           const selected = current === option || either;
+          const symbol = content.inlineLogic && logicFormula(option);
           return (
             <button
               key={option}
               type="button"
               className="practice-answer-select"
+              aria-label={symbol ? option : undefined}
               aria-pressed={selected}
               disabled={!onChange}
               data-mark={selected && !onChange ? (mark ?? (marks ? undefined : true)) : undefined}
               onClick={() => onChange?.(id, selected ? '' : option)}
             >
-              {option === 'Not Well-Formed' ? <abbr title={option}>NWF</abbr> : option}
+              {symbol ? (
+                <span dangerouslySetInnerHTML={{ __html: renderMathToHtml(symbol) }} />
+              ) : option === 'Not Well-Formed' ? (
+                <abbr title={option}>NWF</abbr>
+              ) : (
+                option
+              )}
             </button>
           );
         })}
@@ -197,6 +216,7 @@ export function WordInlineBlanks({
         multiline={multiline && !placed}
         width={placed ? undefined : width}
         marker={placed ? `[${index + 1}]` : undefined}
+        inlineLogic={content.inlineLogic}
         canUseMath={!program && answerKind !== 'code_token'}
         write={onChange ? (next) => onChange(id, next) : undefined}
       />

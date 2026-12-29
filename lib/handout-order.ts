@@ -13,10 +13,13 @@ function lecture(name: string) {
     .replace(/^(?:UTSG|UTSC|UTM|UBC) /i, '');
   const section = sections.find((label) => title.startsWith(label));
   const heading = title.slice(section?.length ?? 0).trimStart();
-  const number = /^(?:(?:lecture|lec|week|lesson|chapter|第)\s*)?(\d{1,3})(?![a-z0-9])/i.exec(
-    heading,
-  );
-  return { section: section ?? '正课', number: number ? Number(number[1]) : undefined };
+  const number =
+    /^(?:(?:lecture|lec|week|lesson|chapter|第)\s*)?(\d{1,3})([a-z]?)(?![a-z0-9])/i.exec(heading);
+  return {
+    section: section ?? '正课',
+    number: number ? Number(number[1]) : undefined,
+    part: number?.[2].toLowerCase() ?? '',
+  };
 }
 
 type Handout = { name: string; id: string };
@@ -28,6 +31,7 @@ export function compareHandouts(a: Handout, b: Handout) {
   return (
     sections.indexOf(left.section) - sections.indexOf(right.section) ||
     (left.number ?? Number.MAX_SAFE_INTEGER) - (right.number ?? Number.MAX_SAFE_INTEGER) ||
+    natural.compare(left.part, right.part) ||
     natural.compare(a.name, b.name) ||
     a.id.localeCompare(b.id)
   );
@@ -35,7 +39,7 @@ export function compareHandouts(a: Handout, b: Handout) {
 
 // A public introduction or an unpublished lecture must not renumber later classes.
 export function handoutBadge(name: string, index: number) {
-  const { section, number } = lecture(name);
+  const { section, number, part } = lecture(name);
   if (section !== '正课') return section;
-  return String(number ?? index + 1).padStart(2, '0');
+  return String(number ?? index + 1).padStart(2, '0') + part;
 }

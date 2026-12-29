@@ -305,3 +305,26 @@ test('a justification follows either decision through changes and replays indepe
   assert.match(render(conditional, { 1: '无效' }), /反例.*<\/textarea/);
   assert.doesNotMatch(render(conditional, { 1: '有效' }), /textarea/);
 });
+
+test('logic blanks show typeset formulas without changing an answer or connector value', async () => {
+  const rows = [{ id: '7A5CF2E5', text: 'Main connectors', pictures: [] }];
+  const grid = { template: '1. {{1}}\n2. {{2}}', values: ['∨', '~'] };
+  const source = [{ start: 0, end: 1, label: '逻辑题', grid }];
+  const [p] = handoutProblems(rows, source, 'Renamed course', 'PHL245').problems;
+  assert.equal(p.courseId, 'Renamed course');
+  const answers = { 1: '∨', 2: '~' };
+  const choices = render(p, answers);
+  assert.equal(choices.match(/data-syntara-math="inline"/g)?.length, 10);
+  assert.equal(choices.match(/aria-pressed="true"/g)?.length, 2);
+  assert.match(choices, /∼/);
+  assert.equal((await grade(p, answers)).score, 1);
+
+  const value = '~(P→Q)∧(S→~T)';
+  const make = (subject) =>
+    exercise(subject, '2D1CF800', ['Example'], { grid: { template: '{{1}}', values: [value] } });
+  const example = make('PHL245');
+  assert.match(render(example, { 1: value }, true), /class="katex"/);
+  assert.match(render(example, { 1: value }), /value="~\(P→Q\)∧\(S→~T\)"/);
+  assert.doesNotMatch(render(make('CSC108'), { 1: value }, true), /class="katex"/);
+  assert.deepEqual(example.grading.blanks[0].acceptedAnswers, [value]);
+});

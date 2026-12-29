@@ -224,7 +224,13 @@ export function lessonExercises(
   return exercises;
 }
 
-export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], course: string) {
+// The mapped subject survives renames. Keep the workspace course ID for history.
+export function handoutProblems(
+  rows: LessonRow[],
+  exercises: LessonExercise[],
+  course: string,
+  subject = speedUpCourse(course),
+) {
   const questions = new Map<string, WordQuestion>();
   const seen = new Set<string>();
   const problems = exercises.map(
@@ -374,7 +380,7 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
         publicContent.language = 'python';
         publicContent.starterCode = code;
         if (program) Object.assign(publicContent, program.content);
-        if (source && (program || speedUpCourse(course) === 'CSC108')) {
+        if (source && (program || subject === 'CSC108')) {
           const key =
             answerText ||
             (answer &&
@@ -395,18 +401,15 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
         // The Word renderer must never print the {{id}} placeholders.
         publicContent.stem = keepPrompt ? printedStem : grid.template;
         publicContent.stemTemplate = grid.template;
-        if (speedUpCourse(course) === 'CSC108') publicContent.handoutInlinePython = true;
+        if (subject === 'CSC108') publicContent.handoutInlinePython = true;
+        if (subject === 'PHL245') publicContent.handoutInlineLogic = true;
         if (choiceStatements) publicContent.handoutChoiceStatements = choiceStatements;
         if (statementOptions) publicContent.handoutStatementOptions = statementOptions;
         if (requireReason) publicContent.handoutRequireReason = true;
         else if (reasonOption) publicContent.handoutReasonOption = reasonOption;
         const fieldOptions =
           !choiceStatements && !q
-            ? handoutFieldOptions(
-                speedUpCourse(course),
-                rows[originalStart].tableAnchor || anchor,
-                grid.values,
-              )
+            ? handoutFieldOptions(subject, rows[originalStart].tableAnchor || anchor, grid.values)
             : undefined;
         if (fieldOptions) publicContent.handoutFieldOptions = fieldOptions;
         publicContent.blanks = grid.values.map((_, i) => ({
@@ -414,7 +417,7 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
           answerKind:
             choiceStatements || fieldOptions?.[i]
               ? 'text'
-              : converted && speedUpCourse(course) !== 'CSC108'
+              : converted && subject !== 'CSC108'
                 ? 'math_expression'
                 : 'code_token',
         }));
@@ -510,7 +513,7 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
       if (mapped && !q) {
         if (answerSize) publicContent.handoutAnswerSize = answerSize;
         else if (!multipart)
-          publicContent.handoutAnswerSize = mappedAnswerSize(problem, speedUpCourse(course));
+          publicContent.handoutAnswerSize = mappedAnswerSize(problem, subject);
       }
       return multipart
         ? multipartHandoutProblem(
@@ -521,7 +524,7 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
         : problem;
     },
   );
-  if (speedUpCourse(course) === 'CSC108') handoutPythonContext(problems, rows);
+  if (subject === 'CSC108') handoutPythonContext(problems, rows);
   return { problems, questions };
 }
 

@@ -9,6 +9,8 @@ const featureRoots = new Map(
     'data/handout-prompt-map.ts': 'handout-sources',
     'components/handout/logic-figures.ts': 'handout-sources',
     'components/handout/logic-symbols.ts': 'handout-sources',
+    'components/handout/mat102-notation.ts': 'handout-sources',
+    'components/handout/phl-instructions.ts': 'handout-sources',
     'components/handout/mat135-symbols.ts': 'handout-sources',
     'components/handout/mat136-scan-text.ts': 'handout-sources',
     'components/handout/mat136-symbols.ts': 'handout-sources',

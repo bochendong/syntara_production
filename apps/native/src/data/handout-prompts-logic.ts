@@ -45,7 +45,7 @@ $$
 Thus $P(\textcolor{#bf2727}{\boxed{k+2}^{\times}})$ is true, showing that $10^n-1$ is divisible by 11 for all even naturals.`,
   },
   '1E369D3D': {
-    text: String.raw`(10 marks) Let $F_n$ be the Fibonacci sequence, given by $F_1=1$, $F_2=1$ and $F_{n+1}=F_n+F_{n-1}$ for any $n>1$. Prove that if n is divisible by 3, then $F_n$ is even. **Use mathematical induction (any other proof technique will NOT get any marks).**`,
+    text: String.raw`(10 marks) Let $F_n$ be the Fibonacci sequence, given by $F_1=1$, $F_2=1$ and $F_{n+1}=F_n+F_{n-1}$ for any $n>1$. Prove that if $n$ is divisible by 3, then $F_n$ is even. **Use mathematical induction (any other proof technique will NOT get any marks).**`,
   },
   '6AB29A33': {
     text: String.raw`(10 points) Consider the following game of *infinite hopscotch*, where all of the positive integers are laid out in a row of squares on the ground in ascending order. To play the game, each player tosses a coin onto this infinite row of numbers and has to hop through the squares, landing on the space containing their coin in order to retrieve it.
@@ -56,15 +56,15 @@ Show that if a player’s coin lands on the thirteenth square, or any square aft
     figure: [215, 329, 1063, 217],
   },
   '3B6A2B8F': {
-    text: String.raw`Imagine that your country’s postal system only issues 2 cent and 5 cent stamps. Prove that it is possible to pay for postage using only these stamps for any amount n cents, where n is at least 4.`,
+    text: String.raw`Imagine that your country’s postal system only issues 2 cent and 5 cent stamps. Prove that it is possible to pay for postage using only these stamps for any amount $n$ cents, where $n$ is at least 4.`,
   },
   '334D66B6': {
     text: String.raw`What can we assume for a weak induction proof of this problem?`,
     options: [
-      String.raw`It is possible to pay for postage using 2 cents and 5 cents stamps for any amount n cents. And then prove this is True for n - 1.`,
-      String.raw`It is possible to pay for postage using 2 cents and 5 cents stamps for any amount n+1 cents. And then prove this is True for n+1.`,
-      String.raw`It is possible to pay for postage using 2 cents and 5 cents stamps for any amount n-1 cents. And then prove this is True for n.`,
-      String.raw`It is possible to pay for postage using 2 cents and 5 cents stamps for any amount n=4 cents. And then prove this is True for n.`,
+      String.raw`It is possible to pay for postage using 2 cents and 5 cents stamps for any amount $n$ cents. And then prove this is True for $n-1$.`,
+      String.raw`It is possible to pay for postage using 2 cents and 5 cents stamps for any amount $n+1$ cents. And then prove this is True for $n+1$.`,
+      String.raw`It is possible to pay for postage using 2 cents and 5 cents stamps for any amount $n-1$ cents. And then prove this is True for $n$.`,
+      String.raw`It is possible to pay for postage using 2 cents and 5 cents stamps for any amount $n=4$ cents. And then prove this is True for $n$.`,
     ],
   },
   '4B05818C': {

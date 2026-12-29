@@ -18,6 +18,7 @@ import { HandoutResponse } from './handout/HandoutResponse';
 import { HandoutParts } from './handout/HandoutParts';
 import { pythonListings, pythonParagraph, renderPythonListing } from './handout/printed-python';
 import { preparePromptFigures } from './handout/prompt-figures';
+import { formatHandoutNotation } from './handout/handout-notation';
 import { correctHandoutSymbols } from './handout/handout-symbols';
 import { ProblemRichText } from './problem-bank/problem-rich-text';
 import { restoreSubtitleRuns, speedUpPages } from './handout/SpeedUpPages';
@@ -283,6 +284,7 @@ async function renderPaper(lesson: Lesson, course = '') {
   if (map) await correctHandoutSymbols(map, nodes, source, rows);
   const exercises = lessonExercises(source, ranges, map?.course ?? course, map?.exercises);
   await preparePromptFigures(exercises, source, rows);
+  if (map) formatHandoutNotation(map.course, source, exercises, rows);
   const layout = speedUp ? await speedUpPages(paper) : undefined;
   const reading = speedUp ? mat102Reading(source, exercises) : undefined;
   const responses = new Map<number, number>();
@@ -372,7 +374,7 @@ async function renderPaper(lesson: Lesson, course = '') {
     runnable,
     blocks,
     source,
-    exerciseCourse: map?.course ?? course,
+    subject: map?.course ?? speedUpCourse(course),
     exercises,
     forRow,
     layout,
@@ -635,7 +637,8 @@ export default function LessonReader({
     const { problems, questions } = handoutProblems(
       paper.source,
       paper.exercises,
-      paper.exerciseCourse,
+      controls.course,
+      paper.subject,
     );
     for (const problem of problems) problem.updatedAt = lesson.file.lastModified;
     return {
@@ -643,7 +646,7 @@ export default function LessonReader({
       questions,
       store: createHandoutStore(scope, problems, questions),
     };
-  }, [paper, scope, lesson.file]);
+  }, [paper, scope, lesson.file, controls.course]);
   const grade = controls.answers?.grade;
   const handout = useMemo(
     () =>

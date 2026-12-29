@@ -2,10 +2,89 @@
 // Other occurrences can be intentional distractors or statements to disprove.
 export const logicSymbols: Record<string, Record<string, [string, string][]>> = {
   'MAT102-01': {
+    '2D369C80': [
+      ['把P称为', '把$P$称为'],
+      ['把Q称为', '把$Q$称为'],
+    ],
+    '36DA8528': [
+      [
+        'P is Necessary for Q, 这到底是P ->Q还是Q ->P?',
+        '$P$ is Necessary for $Q$, 这到底是$P\\to Q$还是$Q\\to P$?',
+      ],
+    ],
+    '29FFCE55': [
+      [
+        'P is Sufficient for Q, 这到底是P ->Q还是Q ->P?',
+        '$P$ is Sufficient for $Q$, 这到底是$P\\to Q$还是$Q\\to P$?',
+      ],
+    ],
+    '17D4D413': [['（P->Q）', '（$P\\to Q$）']],
+    '5AD893AC': [['(Q ->P)', '($Q\\to P$)']],
+    '441B65AA': [['（P->Q）', '（$P\\to Q$）']],
+    '35B1BC0D': [['(Q ->P)', '($Q\\to P$)']],
+    '6710D2BB': [['If P then Q', 'If $P$ then $Q$']],
+    '0B713B16': [['Only if P then Q', 'Only if $P$ then $Q$']],
+    '2784C3FE': [['one of P or Q', 'one of $P$ or $Q$']],
+    '09CAB12E': [
+      [
+        'If 𝐴 and 𝐵 are two sets, we say 𝐴 is a subset of 𝐵 (or 𝐴 is contained in 𝐵), denote 𝑨 ⊆ 𝐵. This means every element in A is in B.',
+        'If $A$ and $B$ are two sets, we say $A$ is a subset of $B$ (or $A$ is contained in $B$), denote $A\\subseteq B$. This means every element in $A$ is in $B$.',
+      ],
+    ],
+    '3C6C216E': [['𝑨 ⊆ 𝐵表示', '$A\\subseteq B$ 表示']],
+    '69AB2590': [
+      ['A ⊆ 𝐵 and B ⊆ A => A = B', '$A\\subseteq B$ and $B\\subseteq A\\Rightarrow A=B$'],
+    ],
+    '65CCEB10': [
+      [
+        'ℕ ⊆ ℤ ⊆ ℚ ⊆ ℝ',
+        '$\\mathbb{N}\\subseteq\\mathbb{Z}\\subseteq\\mathbb{Q}\\subseteq\\mathbb{R}$',
+      ],
+    ],
+    '4344521C': [['Natural numbers: ℕ', 'Natural numbers: $\\mathbb{N}$']],
+    '2F0EDF9B': [['说N是', '说$\\mathbb{N}$是']],
+    '1CA48A73': [['Integers: ℤ', 'Integers: $\\mathbb{Z}$']],
+    '358E7544': [['Rational Numbers: ℚ', 'Rational Numbers: $\\mathbb{Q}$']],
+    '59CE23AB': [['Real Numbers: ℝ', 'Real Numbers: $\\mathbb{R}$']],
+    '0F9308FB': [['空集 ∅ 可以', '空集 $\\emptyset$ 可以']],
+    '3D82C813': [['𝐴 ∪ 𝐵 = {𝑥: 𝑥 ∈ 𝐴 𝑜r 𝑥 ∈ 𝐵}', '$A\\cup B=\\{x:x\\in A\\lor x\\in B\\}$']],
+    '5D424F80': [['属于集合 A 或集合 B 的元素', '属于集合 $A$ 或集合 $B$ 的元素']],
+    '53F0D018': [['in A, B or both.', 'in $A$, $B$ or both.']],
+    '2840C956': [['𝐴 ∩ 𝐵 = {𝑥: 𝑥 ∈ 𝐴 𝑎nd 𝑥 ∈ 𝐵}', '$A\\cap B=\\{x:x\\in A\\land x\\in B\\}$']],
+    '5878B139': [['同时属于 A 和 B 的元素', '同时属于 $A$ 和 $B$ 的元素']],
+    '2933AE67': [['in both A and B.', 'in both $A$ and $B$.']],
+    '7336BC3B': [
+      [
+        '𝐴\\ 𝐵 = A − B = {𝑥: 𝑥 ∈ 𝐴 and 𝑥 ∉ 𝐵}',
+        '$A\\setminus B=A-B=\\{x:x\\in A\\land x\\notin B\\}$',
+      ],
+    ],
+    '15E007C4': [
+      [
+        '集合 A和 B 的差集是仅包含属于 A 但不属于 B 的元素的集合',
+        '集合 $A$ 和 $B$ 的差集是仅包含属于 $A$ 但不属于 $B$ 的元素的集合',
+      ],
+    ],
+    '4E96A612': [['in A but not in B.', 'in $A$ but not in $B$.']],
+    '37DD11E4': [['𝐴 × 𝐵 = {(𝑎, 𝑏): 𝑎 ∈ 𝐴, 𝑏 ∈ 𝐵}', '$A\\times B=\\{(a,b):a\\in A,b\\in B\\}$']],
+    '385C6E80': [['来自 A，第二个元素来自 B.', '来自 $A$，第二个元素来自 $B$.']],
+    '4D07E95C': [
+      ['from A and the second element is from B.', 'from $A$ and the second element is from $B$.'],
+    ],
+    '0BC510AA': [
+      [
+        '集合 A 的补集是所有属于全集 U 但不属于 A 的元素的集合',
+        '集合 $A$ 的补集是所有属于全集 $U$ 但不属于 $A$ 的元素的集合',
+      ],
+    ],
+    '221D0268': [['universal set U that are not in A.', 'universal set $U$ that are not in $A$.']],
+    '3DFC0725': [
+      ['{𝑎, 𝑏, 𝑐} ∪ ∅ = {𝑎, 𝑏, 𝑐, ∅}', '$\\{a,b,c\\}\\cup\\emptyset=\\{a,b,c,\\emptyset\\}$'],
+    ],
     '77D0D779': [['语文作业和英语作业', '语文作业和数学作业']],
     '3C42A502': [['A, B为C为什么值的时候', 'A, B, C 分别为什么值的时候']],
     '30A72DB4': [['A, B为C为什么值的时候', 'A, B, C 分别为什么值的时候']],
-    '74C39E0B': [['Ø', '∅']],
+    '74C39E0B': [['对于任意集合A，都有Ø ⊆ A', '对于任意集合$A$，都有$\\emptyset\\subseteq A$']],
     '4C259C78': [['Ø', '∅']],
     '59F0773E': [['Ø', '∅']],
     '791B6295': [['Ø', '∅']],
@@ -76,8 +155,132 @@ export const logicSymbols: Record<string, Record<string, [string, string][]>> = 
     '66925F5D': [['if it is not total', 'if it is reflexive, anti-symmetric, and transitive']],
   },
   'MAT102-05': {
-    '15EF1339': [['g is not an injection.', 'f is not an injection.']],
-    '752A213E': [['g is not a surjection.', 'f is not a surjection.']],
+    '29FAA93A': [['the image of a under', 'the image of $a$ under']],
+    '3E29E54D': [['means that f is a function', 'means that $f$ is a function']],
+    '2B1FB0AF': [['of the function f. Note', 'of the function $f$. Note']],
+    '320D26F4': [['=\\space sin\\space x$', '=\\sin x$']],
+    '3A970240': [['每个值y，都至多有一个x', '每个值$y$，都至多有一个$x$']],
+    '044ED03D': [['每个值y，都至少有一个x', '每个值$y$，都至少有一个$x$']],
+    '6A099176': [['B 中的每个值 y，都至多有一个x', '$B$ 中的每个值 $y$，都至多有一个$x$']],
+    '53BD3D60': [['B 中的每个值 y，都至少有一个x', '$B$ 中的每个值 $y$，都至少有一个$x$']],
+    '59C32BA0': [['from a set A to another set B,', 'from a set $A$ to another set $B$,']],
+    '119C5D5F': [
+      [
+        'in A which are mapped to the same element in B',
+        'in $A$ which are mapped to the same element in $B$',
+      ],
+    ],
+    '00953901': [['every element in B is an image', 'every element in $B$ is an image']],
+    '410E3054': [['to the same element in B.', 'to the same element in $B$.']],
+    '0C760049': [
+      [
+        'in B is the image of exactly one element in A.',
+        'in $B$ is the image of exactly one element in $A$.',
+      ],
+    ],
+    '67534C8D': [['g is an injection.', '$g$ is an injection.']],
+    '6957096B': [['h is an injection.', '$h$ is an injection.']],
+    '40E6505F': [['$x1,\\space x2≠\\space -1$', '$x_1,x_2\\ne -1$']],
+    '13C1B2FA': [
+      ['h is a surjective.', '$h$ is a surjective.'],
+      ['对于任意的y（', '对于任意的$y$（'],
+    ],
+    '04FD8779': [
+      ['that h is surjective.', 'that $h$ is surjective.'],
+      ['for some x in the domain of h.', 'for some $x$ in the domain of $h$.'],
+    ],
+    '349AC208': [
+      [
+        '给我一个y值，我能告诉你，想要得到这个y，x是多少',
+        '给我一个$y$值，我能告诉你，想要得到这个$y$，$x$是多少',
+      ],
+    ],
+    '15AFEA67': [
+      ['that f is a strictly increasing', 'that $f$ is a strictly increasing'],
+      ['in A, we have', 'in $A$, we have'],
+    ],
+    '2045807E': [['A function f is strictly monotone', 'A function $f$ is strictly monotone']],
+    '62A6F551': [
+      [
+        '$g:Z×N\\to Z×N$',
+        '$g\\colon\\mathbb{Z}\\times\\mathbb{N}\\to\\mathbb{Z}\\times\\mathbb{N}$',
+      ],
+    ],
+    '7BC00331': [
+      [
+        'g(m₁, n₁) = g(m₂, n₂) for some n₁, n₂ ∈ N, m₁, m₂ ∈ Z.',
+        '$g(m_1,n_1)=g(m_2,n_2)$ for some $n_1,n_2\\in\\mathbb{N}$, $m_1,m_2\\in\\mathbb{Z}$.',
+      ],
+    ],
+    '10475CA6': [['(3 − m₁, n₁² + 1) = (3 − m₂, n₂² + 1),', '$(3-m_1,n_1^2+1)=(3-m_2,n_2^2+1)$,']],
+    '283A1A73': [
+      ['n₁² + 1 = n₂² + 1 and 3 − m₁ = 3 − m₂,', '$n_1^2+1=n_2^2+1$ and $3-m_1=3-m_2$,'],
+    ],
+    '4901381C': [['n₁² = n₂² and m₁ = m₂,', '$n_1^2=n_2^2$ and $m_1=m_2$,']],
+    '79A6C97F': [['|n₁| = |n₂| and m₁ = m₂.', '$|n_1|=|n_2|$ and $m_1=m_2$.']],
+    '0E8D1955': [
+      [
+        'As both n₁, n₂ ∈ N, we obtain n₁ = n₂ and m₁ = m₂. Therefore, (m₁, n₁) = (m₂, n₂). Hence, g is injective.',
+        'As both $n_1,n_2\\in\\mathbb{N}$, we obtain $n_1=n_2$ and $m_1=m_2$. Therefore, $(m_1,n_1)=(m_2,n_2)$. Hence, $g$ is injective.',
+      ],
+    ],
+    '785B4F8E': [
+      ['Let us show that g is not surjective.', 'Let us show that $g$ is not surjective.'],
+    ],
+    '620800A2': [
+      [
+        '(0, 1) ∈ Z × N but not in g(Z × N). By contradiction, if (0, 1) = g(m, n) for some (m, n) ∈ Z × N,',
+        '$(0,1)\\in\\mathbb{Z}\\times\\mathbb{N}$ but not in $g(\\mathbb{Z}\\times\\mathbb{N})$. By contradiction, if $(0,1)=g(m,n)$ for some $(m,n)\\in\\mathbb{Z}\\times\\mathbb{N}$,',
+      ],
+    ],
+    '680D1F0A': [['(0, 1) = (3 − m, n² + 1).', '$(0,1)=(3-m,n^2+1)$.']],
+    '5A6CBAD1': [
+      ['1 = n² + 1 and 0 = 3 − m.', '$1=n^2+1$ and $0=3-m$.'],
+      ['implies n² = 0,', 'implies $n^2=0$,'],
+    ],
+    '06C5DC30': [
+      [
+        '$h:Z×Z\\to Z×Z$',
+        '$h\\colon\\mathbb{Z}\\times\\mathbb{Z}\\to\\mathbb{Z}\\times\\mathbb{Z}$',
+      ],
+    ],
+    '55758278': [
+      ['(a) h is not an injective function since', '(a) $h$ is not an injective function since'],
+      ['h(−3, 0) = (0, −21) = h(0, 7)', '$h(-3,0)=(0,-21)=h(0,7)$'],
+      ['while (−3, 0) ≠ (0, 7).', 'while $(-3,0)\\ne(0,7)$.'],
+    ],
+    '6395EB30': [
+      ['(b) h is not a surjective function.', '(b) $h$ is not a surjective function.'],
+      [
+        'in Z × Z which is not in h(Z × Z). This would imply that Z × Z is not a subset of h(Z × Z).',
+        'in $\\mathbb{Z}\\times\\mathbb{Z}$ which is not in $h(\\mathbb{Z}\\times\\mathbb{Z})$. This would imply that $\\mathbb{Z}\\times\\mathbb{Z}$ is not a subset of $h(\\mathbb{Z}\\times\\mathbb{Z})$.',
+      ],
+    ],
+    '096C8C86': [
+      [
+        '(1, 0) = (2xy, 7x − 3y) where x, y ∈ Z.',
+        '$(1,0)=(2xy,7x-3y)$ where $x,y\\in\\mathbb{Z}$.',
+      ],
+      ['1 = 2xy. However, 2xy is an even integer', '$1=2xy$. However, $2xy$ is an even integer'],
+    ],
+    '501671A7': [['Since h is not injective', 'Since $h$ is not injective']],
+    '74149551': [
+      [
+        'f : {a, b, c, d} → {α, β, γ, δ, ϵ}',
+        '$f\\colon\\{a,b,c,d\\}\\to\\{\\alpha,\\beta,\\gamma,\\delta,\\epsilon\\}$',
+      ],
+    ],
+    '747B6F5D': [
+      [
+        'both c and d are assigned to the element γ.',
+        'both $c$ and $d$ are assigned to the element $\\gamma$.',
+      ],
+    ],
+    '473BA4B3': [['assigned to δ and ϵ.', 'assigned to $\\delta$ and $\\epsilon$.']],
+    '5916046E': [['surjective -> right-inverse', 'surjective $\\to$ right-inverse']],
+    '3C15BA40': [['injectvie -> left-inverse', 'injectvie $\\to$ left-inverse']],
+    '15EF1339': [['g is not an injection.', '$f$ is not an injection.']],
+    '752A213E': [['g is not a surjection.', '$f$ is not a surjection.']],
     '0FDF1CC4': [['g\\space o\\space f', 'g\\circ f']],
     '752296B2': [['g\\space o\\space f', 'g\\circ f']],
     '1B2D86E3': [['g\\space o\\space f', 'g\\circ f']],
@@ -166,6 +369,35 @@ export const logicSymbols: Record<string, Record<string, [string, string][]>> = 
     ],
   },
   'MAT102-09': {
+    '1119E156': [['predicate 𝑃(𝑛) where 𝑛 can', 'predicate $P(n)$ where $n$ can']],
+    '0CC79106': [['every 𝑛 ∈ ℕ,', 'every $n\\in\\mathbb{N}$,']],
+    '14CBBF6A': [['for 𝑛 ∈ ℕ.', 'for $n\\in\\mathbb{N}$.']],
+    '677AF098': [['for 𝑛 ∈ ℕ.', 'for $n\\in\\mathbb{N}$.']],
+    '285BEFDA': [['for all 𝑛 ∈ ℕ.', 'for all $n\\in\\mathbb{N}$.']],
+    '5C29E375': [['all real numbers x.', 'all real numbers $x$.']],
+    '43C6F3FB': [['Base Case: n = 2.', 'Base Case: $n=2$.']],
+    '3843D174': [['so P(k + 1) is true', 'so $P(k+1)$ is true']],
+    '409ED9EF': [['to prove P(n) is true', 'to prove $P(n)$ is true']],
+    '310AE207': [
+      ['Show that P(10) is true', 'Show that $P(10)$ is true'],
+      ['P(10k$).', 'P(10k)$.'],
+    ],
+    '7FE87DE0': [
+      ['Let P be a predicate,', 'Let $P$ be a predicate,'],
+      ['to prove that P(n) for all', 'to prove that $P(n)$ for all'],
+    ],
+    '3B6F1A08': [['N = 6', '$N=6$']],
+    '30466D4A': [['N = 3', '$N=3$']],
+    '18DB7532': [['N = 4', '$N=4$']],
+    '362BB351': [['N = 2', '$N=2$']],
+    '458AEE16': [['N = 1', '$N=1$']],
+    '74364AA3': [
+      ['Let P be a predicate and', 'Let $P$ be a predicate and'],
+      ['to prove that P(n) is true', 'to prove that $P(n)$ is true'],
+    ],
+    '79DD8ACA': [['first n positive integers', 'first $n$ positive integers']],
+    '12DF6FE8': [['When n = 2,', 'When $n=2$,']],
+    '05F12AE8': [['When n = 3', 'When $n=3$']],
     '201CEF9E': [['{r}_{m}', '{r}_{\\ell}']],
     '5878DD47': [['{r}_{m}', '{r}_{\\ell}']],
     '31FD314D': [['={R}_{k}+', '={R}_{m}+']],

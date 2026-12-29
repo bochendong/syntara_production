@@ -15,6 +15,7 @@ export type LocalizableProblemContent = {
   sampleIO?: Array<{ input: string; output: string; explanation?: string }>;
   assets?: { images?: Array<{ id: string; alt?: string; caption?: string }> };
   options?: Array<{ id: string; label: string }>;
+  blanks?: Array<{ id: string; placeholder?: string }>;
   columns?: Array<{ id: string; header: string; role: 'given' | 'answer'; cellKind: string }>;
   rows?: Array<{ id: string; cells: Record<string, string> }>;
   parts?: Array<{ label: string; content: LocalizableProblemContent }>;
@@ -51,6 +52,23 @@ function mayContainCode(value: string): boolean {
   return /[`()[\]{}=<>]|(?:^|\n)\s*(?:def|class|for|while|if|elif|else|return|import|from)\b/.test(
     value,
   );
+}
+
+// These are control labels on imported worksheets. Unknown hints may contain
+// Python or mathematical symbols and must remain verbatim.
+const blankLabels = new Map([
+  ['Line number', '行号'],
+  ['Corrected line of Python', '修改后的 Python 代码行'],
+  ['Corrected statement', '修改后的语句'],
+  ['Step letters in order', '按顺序填写步骤字母'],
+  ['Initial value', '初始值'],
+]);
+
+function chineseBlankLabel(label: string) {
+  const part = /^Part (\d+) — (.+)$/.exec(label);
+  const translated = blankLabels.get(part?.[2] ?? label);
+  if (translated) return part ? `第 ${part[1]} 部分 — ${translated}` : translated;
+  return label.replace(/^Stage (\d+)$/, '第 $1 阶段');
 }
 
 function readRecord(value: unknown): Record<string, unknown> | null {
@@ -98,6 +116,13 @@ export function getLocalizedProblemContent<T extends LocalizableProblemContent>(
   }
   if (next.type === 'fill_blank' && (translation.stemTemplate || translation.stem)) {
     next.stemTemplate = translation.stemTemplate || translation.stem;
+    if (language === 'zh-CN' && Array.isArray(next.blanks)) {
+      next.blanks = next.blanks.map((blank) =>
+        typeof blank?.placeholder === 'string'
+          ? { ...blank, placeholder: chineseBlankLabel(blank.placeholder) }
+          : blank,
+      );
+    }
   }
   if (translation.explanation) {
     next.explanation = translation.explanation;
@@ -179,6 +204,20 @@ export function getLocalizedProblemContent<T extends LocalizableProblemContent>(
       const cells = { ...row.cells };
       for (const colId of textColumns) {
         const key = JSON.stringify([row.id, colId]);
+        // Occupancy exercises mix two given tuples with a percentage label.
+        // Translate only that label locally, never the tuples or the target.
+        if (
+          language === 'zh-CN' &&
+          (translation.stem || translation.tableColumns?.length) &&
+          Object.hasOwn(cells, colId) &&
+          typeof cells[colId] === 'string' &&
+          !translations.has(key)
+        ) {
+          cells[colId] = cells[colId].replace(
+            /^(\(\d+, \d+\), \(\d+, n\) — )target (\d+(?:\.\d+)?%)$/,
+            '$1目标 $2',
+          );
+        }
         if (
           Object.hasOwn(cells, colId) &&
           (!mayContainCode(cells[colId]) ||

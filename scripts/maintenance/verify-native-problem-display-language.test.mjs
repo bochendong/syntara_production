@@ -123,6 +123,94 @@ test('templates and parts count as prose, unlike code samples, markup and equati
   );
 });
 
+test('translated Word blanks keep their IDs and localize only known control labels', () => {
+  const labels = [
+    'Line number',
+    'Corrected line of Python',
+    'Step letters in order',
+    'Stage 4',
+    'Initial value',
+    'Part 2 — Line number',
+    'Part 2 — Corrected statement',
+    'Part 2 — print("Line number")',
+    'Stage 1 + Stage 2',
+  ];
+  const blanks = labels.map((placeholder, i) => ({ id: 'b' + i, placeholder, answerKind: 'text' }));
+  const template = blanks.map(({ id }) => '{{' + id + '}}').join(' ');
+  const content = {
+    type: 'fill_blank',
+    stemTemplate: 'Complete: ' + template,
+    blanks,
+    translations: { 'zh-CN': { stemTemplate: '填写：' + template } },
+  };
+  const source = question({ type: 'multipart', stem: 'Task', parts: [{ label: 'a', content }] });
+  const before = structuredClone(source);
+  const zh = localizeProblem(source, 'zh-CN').publicContent.parts[0].content;
+  const expected = [
+    '行号',
+    '修改后的 Python 代码行',
+    '按顺序填写步骤字母',
+    '第 4 阶段',
+    '初始值',
+    '第 2 部分 — 行号',
+    '第 2 部分 — 修改后的语句',
+    labels[7],
+    labels[8],
+  ];
+  assert.equal(zh.stemTemplate, '填写：' + template);
+  assert.deepEqual(
+    zh.blanks,
+    blanks.map((b, i) => ({ ...b, placeholder: expected[i] })),
+  );
+  assert.deepEqual(localizeProblem(source, 'en-US').publicContent.parts[0].content, content);
+  assert.deepEqual(source, before);
+  const catalogOnly = question({ ...content, translations: { 'zh-CN': { chapterName: '编程' } } });
+  assert.deepEqual(localizeProblem(catalogOnly, 'zh-CN').publicContent.blanks, blanks);
+});
+
+test('Chinese occupancy labels leave given tuples, code, percentages and answers intact', () => {
+  const target = '(20, 5), (60, n) — target 62.5%';
+  const content = {
+    type: 'table',
+    stem: 'Compare visits.',
+    columns: [
+      { id: 'visits', role: 'given', header: 'Visits', cellKind: 'text' },
+      { id: 'code', role: 'given', header: 'Code', cellKind: 'code' },
+      { id: 'answer', role: 'answer', header: 'Flag', cellKind: 'text' },
+    ],
+    rows: [
+      { id: 'a', cells: { visits: target, code: target, answer: target } },
+      { id: 'b', cells: { visits: '(10, 9), (10, n) — target 50%' } },
+      { id: 'c', cells: { visits: 'print("target 50%")' } },
+      { id: 'd', cells: { visits: target } },
+    ],
+    translations: {
+      'zh-CN': {
+        stem: '比较各班次。',
+        tableColumns: [{ id: 'visits', header: '班次' }],
+        tableCells: [
+          { rowId: 'c', colId: 'visits', value: 'unsafe' },
+          { rowId: 'd', colId: 'visits', value: '(0, 0), (0, n) — 目标 0%' },
+          { rowId: 'a', colId: 'answer', value: 'unsafe' },
+        ],
+      },
+    },
+  };
+  const source = question(content);
+  const before = structuredClone(source);
+  const zh = localizeProblem(source, 'zh-CN').publicContent;
+  assert.equal(zh.columns[0].header, '班次');
+  assert.deepEqual(zh.rows[0].cells, {
+    visits: '(20, 5), (60, n) — 目标 62.5%',
+    code: target,
+    answer: target,
+  });
+  assert.equal(zh.rows[1].cells.visits, '(10, 9), (10, n) — 目标 50%');
+  assert.deepEqual(zh.rows.slice(2), content.rows.slice(2));
+  assert.deepEqual(localizeProblem(source, 'en-US').publicContent, content);
+  assert.deepEqual(source, before);
+});
+
 test('a language choice survives ambiguous, numeric and programming tasks', () => {
   for (const content of [
     { type: 'code', stem: 'Write the body of this function.' },
