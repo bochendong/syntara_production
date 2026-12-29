@@ -1,6 +1,8 @@
 import { requireCourseMaterialWriter } from './course-admissions';
 import {
   applyContentDrafts,
+  prepareProblemRelease,
+  requireProblemDraftTeacher,
   summarizeContentDrafts,
   type DraftSelection,
 } from './course-content-drafts';
@@ -236,14 +238,18 @@ export async function releaseCourseVersion(
   expectedProblemIds?: string[],
   selection?: DraftSelection,
 ): Promise<CourseRelease> {
+  const prepared = selection
+    ? await prepareProblemRelease(db, courseId, actorId, selection)
+    : undefined;
   return db.$transaction(
     async (tx) => {
       const [course] = await tx.$queryRaw<Array<{ ownerId: string; contentVersion: number }>>`
       SELECT "ownerId", "contentVersion" FROM "Course" WHERE "id" = ${courseId} FOR UPDATE
     `;
       if (!course) throw new CourseContentNotFoundError();
-      if (actorId) await requireCourseMaterialWriter(tx, actorId, courseId);
-      const changes = await applyContentDrafts(tx, courseId, expectedProblemIds, selection);
+      if (prepared) await requireProblemDraftTeacher(tx, actorId, courseId);
+      else if (actorId) await requireCourseMaterialWriter(tx, actorId, courseId);
+      const changes = await applyContentDrafts(tx, courseId, expectedProblemIds, prepared);
       const { draftCount: _draftCount, ...summary } = summarizeContentDrafts(changes);
       if (!changes.length) return { version: course.contentVersion, ...summary };
       const version = course.contentVersion + 1;

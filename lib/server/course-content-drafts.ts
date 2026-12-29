@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type { DbClient } from './repositories/types';
 import type { CourseUpdateSummary } from '@/lib/course-space/course-update-summary';
 import {
@@ -8,7 +9,10 @@ import {
   requireCourseManagement,
   requireCourseMaterialWriter,
 } from './course-admissions';
-import { notebookProblemImportDraftSchema } from '@/lib/problem-bank/schema';
+import {
+  notebookProblemImportDraftSchema,
+  notebookProblemPublicContentSchema,
+} from '@/lib/problem-bank/schema';
 import {
   normalizeDraftForPersistence,
   withCodeReferenceVerification,
@@ -101,6 +105,24 @@ export async function contentDrafts(db: DbClient, courseId: string) {
 async function put(db: DbClient, draft: Omit<ContentDraft, 'updatedAt'>) {
   await db.$executeRaw`INSERT INTO "CourseContentDraft" ("courseId", "kind", "targetId", "operation", "payload", "baseUpdatedAt") VALUES (${draft.courseId}, ${draft.kind}, ${draft.targetId}, ${draft.operation}, ${JSON.stringify(draft.payload)}::jsonb, ${draft.baseUpdatedAt?.toISOString() ?? null}::timestamp) ON CONFLICT ("courseId", "kind", "targetId") DO UPDATE SET "operation" = EXCLUDED."operation", "payload" = EXCLUDED."payload", "updatedAt" = timezone('UTC', CURRENT_TIMESTAMP)`;
 }
+// Build the allowed edit from the stored draft, not from the client's other
+// fields. Comparing the whole result also catches reordered parts, changes to
+// images, and attempts to drop a previously saved size.
+function resizedExamContent(original: Record<string, unknown>, input: unknown) {
+  const parsed = notebookProblemPublicContentSchema.safeParse(input);
+  if (!parsed.success) return;
+  const content = parsed.data;
+  const resized = { ...original };
+  if (content.handoutAnswerSize) resized.handoutAnswerSize = content.handoutAnswerSize;
+  if (content.type === 'multipart' && Array.isArray(original.parts)) {
+    resized.parts = original.parts.map((part, index) => {
+      const size = content.parts[index]?.content.handoutAnswerSize;
+      return size ? { ...part, content: { ...part.content, handoutAnswerSize: size } } : part;
+    });
+  }
+  if (isDeepStrictEqual(resized, input) && !isDeepStrictEqual(resized, original)) return resized;
+}
+
 export async function stageContent(
   db: DbClient,
   userId: string,
@@ -182,6 +204,34 @@ export async function stageContent(
       operation: 'save',
       baseUpdatedAt: null,
       payload: { ...previous.payload, importWarnings },
+    });
+    return;
+  }
+  // The size control posts public content alone. Keep the original grading,
+  // verification results and review warnings byte-for-byte until publication.
+  // A new draft can already be marked for the next release without going live.
+  if (
+    kind === 'problems' &&
+    !live &&
+    previous?.operation === 'save' &&
+    (previous.payload.source === 'pdf' || draftRevision !== undefined) &&
+    fields.publicContent !== undefined &&
+    fields.grading === undefined
+  ) {
+    const publicContentJson =
+      draftRevision !== undefined &&
+      (previous.payload.status === 'draft' || previous.payload.status === 'published') &&
+      Object.keys(fields).length === 1 &&
+      resizedExamContent(previous.payload.publicContentJson, fields.publicContent);
+    if (!publicContentJson)
+      throw new CourseAdmissionError(400, '请重新打开草稿，单独修改作答区大小。');
+    await put(db, {
+      courseId,
+      kind,
+      targetId,
+      operation: 'save',
+      baseUpdatedAt: null,
+      payload: { ...previous.payload, publicContentJson },
     });
     return;
   }
@@ -284,14 +334,7 @@ export async function stageContent(
 }
 export type DraftSelection = { id: string; updatedAt: number }[];
 
-export async function applyContentDrafts(
-  db: DbClient,
-  courseId: string,
-  expectedProblemIds?: string[],
-  selection?: DraftSelection,
-) {
-  const course = await db.course.findUniqueOrThrow({ where: { id: courseId } });
-  const allChanges = await contentDrafts(db, courseId);
+function changesForRelease(allChanges: ContentDraft[], selection?: DraftSelection) {
   // A folder release is limited to reviewed additions. Never include pending edits or deletions.
   const selected = new Map(selection?.map((item) => [item.id, item.updatedAt]));
   const changes = allChanges
@@ -306,6 +349,105 @@ export async function applyContentDrafts(
     .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'notes' ? -1 : 1));
   if (selection && (!selection.length || changes.length !== selection.length))
     throw new CourseAdmissionError(409, '选中的草稿已变化，请刷新并重新核对。');
+  return changes;
+}
+
+async function checkedProblem(draft: ContentDraft, selected: boolean) {
+  const p = draft.payload;
+  const candidate = notebookProblemImportDraftSchema.parse({
+    draftId: draft.targetId,
+    title: p.title,
+    type: p.type,
+    status: selected ? 'published' : p.status,
+    source: p.source ?? 'manual',
+    difficulty: p.difficulty,
+    tags: p.tags,
+    publicContent: p.publicContentJson,
+    grading: p.gradingJson,
+    secretJudge: p.secretJudge,
+    sourceMeta: p.sourceMeta ?? {},
+    validationErrors: p.importWarnings ?? [],
+  });
+  const verified = normalizeDraftForPersistence(
+    selected ? await withCodeReferenceVerification(candidate) : candidate,
+    p.order ?? 0,
+  );
+  if (selected && (!draftHasCompleteAnswer(verified) || verified.status !== 'published'))
+    throw new CourseAdmissionError(
+      409,
+      '「' + p.title + '」尚不能发布，请检查题面、参考答案和评分设置。',
+    );
+  if (verified.type !== verified.publicContent.type || verified.type !== verified.grading.type)
+    throw new CourseAdmissionError(409, '草稿的题型、题面和答案类型不一致。');
+  if (verified.status !== 'published')
+    throw new CourseAdmissionError(409, '题目尚未通过发布校验，请打开编辑并重新保存。');
+
+  return verified;
+}
+
+type PreparedProblemRelease = (allChanges: ContentDraft[]) => ContentDraft[];
+
+export async function requireProblemDraftTeacher(
+  db: DbClient,
+  actorId: string | undefined,
+  courseId: string,
+) {
+  const user = actorId
+    ? await db.user.findUnique({ where: { id: actorId }, select: { role: true } })
+    : null;
+  if (!actorId || (user?.role !== 'TEACHER' && user?.role !== 'ADMIN'))
+    throw new CourseAdmissionError(403, '只有课程老师和管理员可以管理题目草稿。');
+  await requireCourseMaterialWriter(db, actorId, courseId);
+}
+
+// Python reference tests can take longer than a transaction. Run them without
+// holding the course lock, then bind the results to the complete reviewed rows.
+export async function prepareProblemRelease(
+  db: DbClient,
+  courseId: string,
+  actorId: string | undefined,
+  selection: DraftSelection,
+): Promise<PreparedProblemRelease> {
+  await requireProblemDraftTeacher(db, actorId, courseId);
+  const ids = selection.map(({ id }) => id);
+  const rows = await db.$queryRaw<ContentDraft[]>`
+    SELECT * FROM "CourseContentDraft" WHERE "courseId" = ${courseId}
+      AND "kind" = 'problems' AND "targetId" = ANY(${ids}::text[])
+    ORDER BY "updatedAt", "targetId"`;
+  const snapshot = changesForRelease(rows, selection);
+  const prepared: ContentDraft[] = [];
+  for (const draft of snapshot) {
+    const verified = await checkedProblem(draft, true);
+    prepared.push({
+      ...draft,
+      payload: {
+        ...draft.payload,
+        status: verified.status,
+        publicContentJson: verified.publicContent,
+        gradingJson: verified.grading,
+        sourceMeta: verified.sourceMeta,
+        dedupeKey: courseProblemDedupeKey(verified),
+      },
+    });
+  }
+  return (allChanges) => {
+    // A same-millisecond edit can change the layout or the private judge
+    // without changing the revision returned by the client.
+    if (!isDeepStrictEqual(snapshot, changesForRelease(allChanges, selection)))
+      throw new CourseAdmissionError(409, '选中的草稿已变化，请刷新并重新核对。');
+    return prepared;
+  };
+}
+
+export async function applyContentDrafts(
+  db: DbClient,
+  courseId: string,
+  expectedProblemIds?: string[],
+  prepared?: PreparedProblemRelease,
+) {
+  const course = await db.course.findUniqueOrThrow({ where: { id: courseId } });
+  const allChanges = await contentDrafts(db, courseId);
+  const changes = prepared ? prepared(allChanges) : changesForRelease(allChanges);
   if (expectedProblemIds) {
     const expected = new Set(expectedProblemIds);
     if (
@@ -361,7 +503,7 @@ export async function applyContentDrafts(
     const p = draft.payload;
     if (draft.kind === 'problems' && draft.operation === 'save') {
       if (
-        selection &&
+        prepared &&
         p.notebookId &&
         allChanges.some(
           (change) =>
@@ -369,40 +511,7 @@ export async function applyContentDrafts(
         )
       )
         throw new CourseAdmissionError(409, '关联的笔记尚未发布，请先发布笔记或更换分组。');
-      const candidate = notebookProblemImportDraftSchema.parse({
-        draftId: draft.targetId,
-        title: p.title,
-        type: p.type,
-        status: selection ? 'published' : p.status,
-        source: p.source ?? 'manual',
-        difficulty: p.difficulty,
-        tags: p.tags,
-        publicContent: p.publicContentJson,
-        grading: p.gradingJson,
-        secretJudge: p.secretJudge,
-        sourceMeta: p.sourceMeta ?? {},
-        validationErrors: p.importWarnings ?? [],
-      });
-      const verified = normalizeDraftForPersistence(
-        selection ? await withCodeReferenceVerification(candidate) : candidate,
-        p.order ?? 0,
-      );
-      if (selection) {
-        if (!draftHasCompleteAnswer(verified) || verified.status !== 'published')
-          throw new CourseAdmissionError(
-            409,
-            '「' + p.title + '」尚不能发布，请检查题面、参考答案和评分设置。',
-          );
-        p.status = verified.status;
-        p.publicContentJson = verified.publicContent;
-        p.gradingJson = verified.grading;
-        p.sourceMeta = verified.sourceMeta;
-        p.dedupeKey = courseProblemDedupeKey(verified);
-      }
-      if (verified.type !== verified.publicContent.type || verified.type !== verified.grading.type)
-        throw new CourseAdmissionError(409, '草稿的题型、题面和答案类型不一致。');
-      if (verified.status !== 'published')
-        throw new CourseAdmissionError(409, '题目尚未通过发布校验，请打开编辑并重新保存。');
+      if (!prepared) await checkedProblem(draft, false);
     }
     if (draft.kind === 'problems') {
       if (live && 'notebookId' in live && live.notebookId) touchedNotebooks.add(live.notebookId);

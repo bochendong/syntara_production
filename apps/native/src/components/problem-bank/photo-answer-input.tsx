@@ -24,7 +24,9 @@ export function visiblePhotoPart(
   for (const item of pane.querySelectorAll<HTMLElement>(
     '.bank-part[data-part], .bank-figure[data-part], .wl-response-unit[data-part]',
   )) {
-    const bounds = item.getBoundingClientRect();
+    // Pagination adds margins inside the response wrapper. Only count
+    // the visible answer box, not the white space from the previous page.
+    const bounds = (item.querySelector('.hl-box') ?? item).getBoundingClientRect();
     if (bounds.bottom <= viewport.top || bounds.top >= viewport.bottom || bounds.height <= 0)
       continue;
     if (item.dataset.part) visible.add(item.dataset.part);

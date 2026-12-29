@@ -18,6 +18,7 @@ type Props = {
   file?: File;
   onFile: (file: File) => void;
   onSave: (content: Record<string, unknown>) => Promise<void>;
+  onSelectionChange?: (pending: boolean) => void;
   busy: boolean;
 };
 
@@ -157,7 +158,7 @@ function SourceFile(props: Props) {
   );
 }
 
-function Reader({ file, problem, busy, onSave }: Props & { file: File }) {
+function Reader({ file, problem, busy, onSave, onSelectionChange }: Props & { file: File }) {
   const first = Math.max(1, problem.pageStart || 1);
   const [page, setPage] = useState(first);
   const [pages, setPages] = useState(0);
@@ -230,7 +231,7 @@ function Reader({ file, problem, busy, onSave }: Props & { file: File }) {
       </div>
       <SourcePage
         key={page}
-        {...{ file, problem, busy, onSave, page, zoom, selecting, setPages }}
+        {...{ file, problem, busy, onSave, onSelectionChange, page, zoom, selecting, setPages }}
       />
     </>
   );
@@ -241,11 +242,12 @@ function SourcePage({
   problem,
   busy,
   onSave,
+  onSelectionChange,
   page,
   zoom,
   selecting,
   setPages,
-}: Pick<Props, 'problem' | 'busy' | 'onSave'> & {
+}: Pick<Props, 'problem' | 'busy' | 'onSave' | 'onSelectionChange'> & {
   file: File;
   page: number;
   zoom: number;
@@ -258,6 +260,12 @@ function SourcePage({
   const [preview, setPreview] = useState<Image>();
   const image = useRef<HTMLImageElement>(null);
   const drag = useRef<(Point & { id: number }) | null>(null);
+  const pending = !!box;
+  useEffect(() => {
+    if (!pending || !onSelectionChange) return;
+    onSelectionChange(true);
+    return () => onSelectionChange(false);
+  }, [pending, onSelectionChange]);
 
   useEffect(() => {
     let active = true;

@@ -14,8 +14,12 @@ function target(active, ...rows) {
   const pane = {
     getBoundingClientRect: () => ({ top: 140, bottom: 890 }),
     querySelectorAll: () =>
-      rows.map(([part, top, bottom]) => ({
+      rows.map(([part, top, bottom, boxTop]) => ({
         dataset: { part },
+        querySelector: () =>
+          boxTop === undefined
+            ? null
+            : { getBoundingClientRect: () => ({ top: boxTop, bottom, height: bottom - boxTop }) },
         getBoundingClientRect: () => ({ top, bottom, height: bottom - top }),
       })),
   };
@@ -26,6 +30,12 @@ test('scrolling past a whole answer follows the only visible written prompt or a
   assert.equal(target('a', ['a', -500, 140], ['b', 320, 475], ['b', 475, 1150]), 'b');
   assert.equal(target('b', ['b', -720, 117], ['c', 315, 481], ['c', 481, 1180]), 'c');
   assert.equal(target('c', ['a', -20, 810], ['b', 890, 1100]), 'a');
+});
+
+test('empty page-break margins never count as a visible destination for a photo', () => {
+  assert.equal(target('a', ['a', 200, 1160, 925]), undefined);
+  assert.equal(target('b', ['a', 200, 465], ['b', 465, 1300, 910]), 'a');
+  assert.equal(target('b', ['a', 200, 465], ['b', 465, 1300, 850]), 'b');
 });
 
 test('a still-visible manual choice wins and ambiguous or non-written sheets require a click', () => {

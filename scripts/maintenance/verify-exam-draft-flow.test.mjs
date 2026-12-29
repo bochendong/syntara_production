@@ -154,7 +154,7 @@ test(
     }
     const { db, load } = await isolatedDatabase(t);
     const { problemDraftCommand } = await load('problem-pdf-drafts');
-    const { stageContent } = await load('course-content-drafts');
+    const { contentDrafts, stageContent } = await load('course-content-drafts');
     const { readNativeProblems } = await load('native-problem-sync');
     const { normalizeCandidateDraft } = await load('notebook-problems/import.core.drafts');
     const { alignExamBatch, ensureImportedDraftAnswers, ensureImportedCodeDraftsJudgeReady } =
@@ -173,19 +173,28 @@ test(
         language: 'en-US',
       });
       assert.equal(checked.drafts[1].sourceMeta.codeVerification.passed, true);
+      // A layout edit must not replace verification metadata by running Python again.
+      checked.drafts[1].sourceMeta.codeVerification.runId = 'original-check';
       return checked.drafts;
     });
-    const run = (body, actor = 'teacher') =>
-      problemDraftCommand(db, actor, { courseId, ...body }, new AbortController().signal, readPdf);
+    const run = (body, actor = 'teacher', client = db) =>
+      problemDraftCommand(
+        client,
+        actor,
+        { courseId, ...body },
+        new AbortController().signal,
+        readPdf,
+      );
     const upload = { action: 'importProblemPdf', fileName, dataBase64: bytes.toString('base64') };
     const list = async () => (await run({ action: 'listProblemDrafts' })).items;
-    const publish = (rows, actor) =>
+    const publish = (rows, actor, client) =>
       run(
         {
           action: 'publishProblemDrafts',
           selection: rows.map(({ id, updatedAt }) => ({ id, updatedAt })),
         },
         actor,
+        client,
       );
     const student = () => readNativeProblems(db, 'student', courseId, null);
     const rejected = (promise, status) =>
@@ -212,6 +221,8 @@ test(
       ],
     );
     const [figure, code] = pending;
+    assert.equal(figure.publicContent.handoutAnswerSize, 'small');
+    assert.equal(code.publicContent.handoutAnswerSize, 'large');
     assert.equal(figure.pdfDigest, digest);
     assert.equal(figure.warnings.length, 1);
     assert.deepEqual(code.warnings, []);
@@ -243,17 +254,50 @@ test(
         }),
       );
     const confirmation = { confirmFigures: true };
-    const editor = { publicContent: figure.publicContent, grading: figure.grading };
-    await rejected(save('teacher', figure, { ...editor, ...confirmation }), 400);
-    await rejected(save('teacher', figure, { ...confirmation, draftRevision: undefined }), 400);
-    await rejected(save('student', figure, confirmation), 403);
+    const rawPayload = async (id) =>
+      (await contentDrafts(db, courseId)).find((row) => row.targetId === id).payload;
+    const beforeFigure = await rawPayload(figure.id);
+    const beforeCode = await rawPayload(code.id);
+    assert.equal(beforeCode.sourceMeta.codeVerification.runId, 'original-check');
+    const medium = { ...figure.publicContent, handoutAnswerSize: 'medium' };
+    const resize = { publicContent: medium };
+    await rejected(save('student', figure, resize), 403);
+    await rejected(save('teacher', figure, { ...resize, draftRevision: undefined }), 400);
+    await rejected(save('teacher', figure, { ...resize, ...confirmation }), 400);
+    await rejected(save('teacher', figure, { ...resize, title: 'Unexpected edit' }), 400);
+    for (const forged of [
+      { stem: 'Changed question' },
+      { assets: {} },
+      { handoutAnswerSize: 'oversized' },
+    ]) {
+      await rejected(save('teacher', figure, { publicContent: { ...medium, ...forged } }), 400);
+    }
+    assert.deepEqual(await list(), pending);
+    await save('teacher', figure, resize);
+    const auto = { ...code.publicContent, handoutAnswerSize: 'auto' };
+    await save('teacher', code, { publicContent: auto });
+    const [resized, resizedCode] = await list();
+    assert.deepEqual(await rawPayload(figure.id), { ...beforeFigure, publicContentJson: medium });
+    assert.deepEqual(await rawPayload(code.id), { ...beforeCode, publicContentJson: auto });
+    assert.equal(resized.reviewFigures, true);
+    assert.deepEqual(resized.warnings, figure.warnings);
+    assert.deepEqual(resized.grading, figure.grading);
+    assert.deepEqual(resizedCode.grading, code.grading);
+    await rejected(save('teacher', figure, confirmation), 409);
+    await rejected(save('teacher', code, { publicContent: code.publicContent }), 409);
+    await rejected(publish([resized]), 409);
+    assert.equal((await run(upload)).replayed, true);
+    const editor = { publicContent: resized.publicContent, grading: resized.grading };
+    await rejected(save('teacher', resized, { ...editor, ...confirmation }), 400);
+    await rejected(save('teacher', resized, { ...confirmation, draftRevision: undefined }), 400);
+    await rejected(save('student', resized, confirmation), 403);
     // A metadata edit cannot substitute for reviewing the figure and answer.
     const title = 'Identify the blue shape';
-    await save('teacher', figure, { title, ...editor });
+    await save('teacher', resized, { title, ...editor });
     const edited = await list();
     assert.equal(edited[0].reviewFigures, true);
     await rejected(publish([edited[0]]), 409);
-    await rejected(save('teacher', figure, confirmation), 409);
+    await rejected(save('teacher', resized, confirmation), 409);
     await save('teacher', edited[0], confirmation);
     await rejected(save('teacher', edited[0], confirmation), 409);
     await rejected(publish(edited), 409);
@@ -261,7 +305,93 @@ test(
     assert.equal(reviewed[0].reviewFigures, false);
     assert.deepEqual(reviewed[0].warnings, []);
     assert.deepEqual((await student()).problems, []);
-    const release = await publish([...reviewed].reverse());
+    // "Ready for release" is still a private draft. The teacher can change
+    // its layout without publishing it or losing the earlier figure review.
+    await save('teacher', reviewed[0], { status: 'published', ...editor });
+    const [ready] = await list();
+    assert.equal(ready.status, 'published');
+    await save('teacher', ready, { publicContent: { ...medium, handoutAnswerSize: 'large' } });
+    const [adjusted] = await list();
+    assert.equal(adjusted.status, 'published');
+    assert.equal(adjusted.publicContent.handoutAnswerSize, 'large');
+    assert.equal(adjusted.reviewFigures, false);
+    await save('teacher', adjusted, resize);
+    assert.deepEqual((await student()).problems, []);
+    // Interleave a second writer after verification but before the course
+    // lock. Keep the timestamp unchanged to exercise the full snapshot check.
+    const beforeTransaction = (hook) =>
+      new Proxy(db, {
+        get(target, key, receiver) {
+          if (key !== '$transaction') return Reflect.get(target, key, receiver);
+          return async (...args) => {
+            await hook();
+            return target.$transaction(...args);
+          };
+        },
+      });
+    const replacePayload = async (targetId, payload) => {
+      const { count } = await db.courseContentDraft.updateMany({
+        where: { courseId, kind: 'problems', targetId },
+        data: { payload },
+      });
+      assert.equal(count, 1);
+    };
+    const selection = await list();
+    const layout = await rawPayload(figure.id);
+    const executable = await rawPayload(code.id);
+    const invalid = {
+      ...executable,
+      secretJudge: {
+        ...executable.secretJudge,
+        secretTestCode: executable.secretJudge.secretTestCode.replace(
+          'double(-4), -8',
+          'double(-4), 7',
+        ),
+      },
+    };
+    assert.notDeepEqual(invalid, executable);
+    await t.test(
+      'losing the teacher role before the lock prevents a release by the owner',
+      async () => {
+        const setRole = (role) => db.user.update({ where: { id: 'teacher' }, data: { role } });
+        const race = beforeTransaction(() => setRole('USER'));
+        await rejected(publish([selection[0]], 'teacher', race), 403);
+        assert.deepEqual((await student()).problems, []);
+        await setRole('TEACHER');
+      },
+    );
+    await t.test('a same-revision edit to the answer area cancels publication', async () => {
+      const changed = {
+        ...layout,
+        publicContentJson: { ...layout.publicContentJson, handoutAnswerSize: 'small' },
+      };
+      const race = beforeTransaction(() => replacePayload(figure.id, changed));
+      await rejected(publish([selection[0]], 'teacher', race), 409);
+      assert.equal((await list())[0].updatedAt, selection[0].updatedAt);
+      assert.deepEqual(await rawPayload(figure.id), changed);
+      assert.deepEqual((await student()).problems, []);
+      await replacePayload(figure.id, layout);
+    });
+    await t.test(
+      'private tests cannot change after verification or reuse a stale pass',
+      async () => {
+        const race = beforeTransaction(() => replacePayload(code.id, invalid));
+        await assert.rejects(
+          publish(selection, 'teacher', race),
+          (error) => error.status === 409 && error.message.includes('选中的草稿已变化'),
+        );
+        assert.equal((await list())[1].updatedAt, selection[1].updatedAt);
+        assert.deepEqual(await rawPayload(code.id), invalid);
+        const noLock = beforeTransaction(() =>
+          assert.fail('Failed reference tests must not lock the course'),
+        );
+        await rejected(publish(selection, 'teacher', noLock), 409);
+        assert.equal(await db.notebookProblem.count({ where: { courseId } }), 0);
+        assert.deepEqual((await student()).problems, []);
+        await replacePayload(code.id, executable);
+      },
+    );
+    const release = await publish((await list()).reverse());
     assert.equal(release.addedProblems, 2);
     assert.deepEqual(await list(), []);
     const synced = await student();
@@ -273,6 +403,8 @@ test(
       ],
     );
     assert.equal(synced.problems[0].title, title);
+    assert.equal(synced.problems[0].publicContent.handoutAnswerSize, 'medium');
+    assert.equal(synced.problems[1].publicContent.handoutAnswerSize, 'auto');
     assert.deepEqual(synced.problems[0].publicContent.assets.images, [image]);
     assert.equal(synced.problems[1].publicContent.secretConfigPresent, true);
 

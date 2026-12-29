@@ -146,8 +146,26 @@ ${compactSource}`;
 }
 
 export function problemStemFormattingContract(language: 'zh-CN' | 'en-US'): string {
+  const sizes =
+    language === 'zh-CN'
+      ? '在单题 publicContent.handoutAnswerSize 或多问的每个 publicContent.parts[i].content.handoutAnswerSize 分别选档。只输出 small（1/8 页，选项、填空、单值、单句）、medium（1/4 页，简要解释或短计算）、large（半页，作图、证明、多步演算、编程）或 auto（独占本页余量的长答案）。优先按本问的答题框和横线相对版心高度就近选档。题干、题图和通用草稿页不计入作答空间。明确限一行的答案选 small，本问需要整页或专用续答页时选 auto。无明确留白时只估计学生需要写多少，不按题干长度分配。不要输出尺寸数值。'
+      : 'Set publicContent.handoutAnswerSize for a single task or publicContent.parts[i].content.handoutAnswerSize separately for each part. Use only small (1/8 page for choices, blanks, a value or a sentence), medium (1/4 for a short calculation or explanation), large (1/2 for diagrams, proofs, multi-step work or code) or auto (remaining page for extended work). Match the part’s answer box or ruled lines to the closest fraction of the printable area. Exclude prompts, diagrams and general scratch pages. Use small for a response explicitly limited to one line and auto for a full page or a dedicated continuation page. If no space is marked, estimate the student work independently of the prompt length. Never specify pixels.';
   const delivery = `DELIVERY CHECKS: Keep Markdown table rows and code fences intact, with original newlines and indentation. Put {{blank_id}} markers inside the appropriate table cell or fenced code; never split a code fence around a blank. Blanks inside a Python function are code problems with template slots, not fill_blank; code_token blanks are only for isolated code tokens outside a runnable function. Every code problem MUST include at least two sampleIO entries (normal and boundary): input is a self-contained executable Python expression against solutionCode, output is the expected Python repr, explanation describes behavior. Preserve source examples. Never expose hidden tests. Samples are executed and mismatches block publishing.\n`;
+  const boundaries =
+    language === 'zh-CN'
+      ? '先按题号划清每小问的范围。多问同页时，只量本问独有的空间。留有约半页的证明或作图选 large，排在页末本身不代表需用 auto。代码只补局部时，按需要补写的部分估计。'
+      : 'Separate each part by its printed boundaries. When several parts share a page, measure only the space belonging to this part. Use large for a half-page proof or drawing, even when it is last on the page. For partial code, estimate only the missing portion.';
+  const writtenReason =
+    language === 'zh-CN'
+      ? '选择、填空或填表后还要写理由并计分时，请把理由做成独立的 short_answer 小问，并给出相应的 rubricCriteria。若原题未拆分分值，也可以把结果与理由合成一道简答题，保留原总分。仅加大选择或填空区不能收集解释。'
+      : 'When credit is awarded for reasoning in addition to a choice, blank or table, include a separate short_answer part with rubricCriteria for the reasoning. If marks are not split, a single written response scored on both the result and the reasoning may retain the original total. Enlarging a closed control supplies no written input.';
   return (
+    sizes +
+    '\n' +
+    boundaries +
+    '\n' +
+    writtenReason +
+    '\n' +
     delivery +
     (language === 'zh-CN'
       ? String.raw`Syntara 题库交付协议 v1（科目无关）：

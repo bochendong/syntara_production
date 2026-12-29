@@ -1,4 +1,5 @@
 import { courseSeries, courseQuestionNumber, paperLabels } from '../data/problem-bank-filters';
+import { readAnswerSize } from '../../../../lib/word-answer-size';
 import { createTeacherPracticeStore } from '../data/teacher-practice-store';
 import { canGradeDraftTable } from './problem-bank/draft-word-paper';
 import { bindPracticeFields } from './problem-bank/practice-fields';
@@ -3371,7 +3372,7 @@ export function ProblemPracticePage({
           tests ? 'is-code-tests' : 'is-code-editor',
         )}
       >
-        {!draftPreview && (structuredRacket || code) && (
+        {(structuredRacket || code) && (
           <div
             className="pp-tabs"
             role="group"
@@ -3390,6 +3391,8 @@ export function ProblemPracticePage({
                 type="button"
                 className={cn('pp-tab', id === (tests ? 'tests' : 'answer') && 'is-active')}
                 aria-pressed={id === (tests ? 'tests' : 'answer')}
+                disabled={draftPreview}
+                title={draftPreview && id === 'tests' ? '草稿试做不运行测试' : undefined}
                 onClick={() => setRightTab(id)}
               >
                 {id === 'answer' ? (booleanTable ? '作答' : '代码') : '测试'}
@@ -3547,6 +3550,7 @@ export function ProblemPracticePage({
       return [
         {
           draftKey: wordKey,
+          answerSize: readAnswerSize(publicContent.handoutAnswerSize),
           kind: structuredRacket || template ? 'code' : matrix ? 'table' : (answer?.kind ?? 'text'),
           written:
             writtenResponse && !matrix && !template && answer?.kind === 'text' ? answer : undefined,
@@ -3603,6 +3607,9 @@ export function ProblemPracticePage({
       return {
         draftKey,
         revision: partRevisions[label],
+        answerSize:
+          readAnswerSize(part.content.handoutAnswerSize) ??
+          readAnswerSize(publicContent.handoutAnswerSize),
         kind: part.type === 'fill_blank' ? 'blanks' : layout.written ? 'text' : part.type,
         written: layout.written
           ? {
