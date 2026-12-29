@@ -177,17 +177,24 @@ test(
       checked.drafts[1].sourceMeta.codeVerification.runId = 'original-check';
       return checked.drafts;
     });
-    const run = (body, actor = 'teacher') =>
-      problemDraftCommand(db, actor, { courseId, ...body }, new AbortController().signal, readPdf);
+    const run = (body, actor = 'teacher', client = db) =>
+      problemDraftCommand(
+        client,
+        actor,
+        { courseId, ...body },
+        new AbortController().signal,
+        readPdf,
+      );
     const upload = { action: 'importProblemPdf', fileName, dataBase64: bytes.toString('base64') };
     const list = async () => (await run({ action: 'listProblemDrafts' })).items;
-    const publish = (rows, actor) =>
+    const publish = (rows, actor, client) =>
       run(
         {
           action: 'publishProblemDrafts',
           selection: rows.map(({ id, updatedAt }) => ({ id, updatedAt })),
         },
         actor,
+        client,
       );
     const student = () => readNativeProblems(db, 'student', courseId, null);
     const rejected = (promise, status) =>
@@ -310,6 +317,80 @@ test(
     assert.equal(adjusted.reviewFigures, false);
     await save('teacher', adjusted, resize);
     assert.deepEqual((await student()).problems, []);
+    // Interleave a second writer after verification but before the course
+    // lock. Keep the timestamp unchanged to exercise the full snapshot check.
+    const beforeTransaction = (hook) =>
+      new Proxy(db, {
+        get(target, key, receiver) {
+          if (key !== '$transaction') return Reflect.get(target, key, receiver);
+          return async (...args) => {
+            await hook();
+            return target.$transaction(...args);
+          };
+        },
+      });
+    const replacePayload = async (targetId, payload) => {
+      const { count } = await db.courseContentDraft.updateMany({
+        where: { courseId, kind: 'problems', targetId },
+        data: { payload },
+      });
+      assert.equal(count, 1);
+    };
+    const selection = await list();
+    const layout = await rawPayload(figure.id);
+    const executable = await rawPayload(code.id);
+    const invalid = {
+      ...executable,
+      secretJudge: {
+        ...executable.secretJudge,
+        secretTestCode: executable.secretJudge.secretTestCode.replace(
+          'double(-4), -8',
+          'double(-4), 7',
+        ),
+      },
+    };
+    assert.notDeepEqual(invalid, executable);
+    await t.test(
+      'losing the teacher role before the lock prevents a release by the owner',
+      async () => {
+        const setRole = (role) => db.user.update({ where: { id: 'teacher' }, data: { role } });
+        const race = beforeTransaction(() => setRole('USER'));
+        await rejected(publish([selection[0]], 'teacher', race), 403);
+        assert.deepEqual((await student()).problems, []);
+        await setRole('TEACHER');
+      },
+    );
+    await t.test('a same-revision edit to the answer area cancels publication', async () => {
+      const changed = {
+        ...layout,
+        publicContentJson: { ...layout.publicContentJson, handoutAnswerSize: 'small' },
+      };
+      const race = beforeTransaction(() => replacePayload(figure.id, changed));
+      await rejected(publish([selection[0]], 'teacher', race), 409);
+      assert.equal((await list())[0].updatedAt, selection[0].updatedAt);
+      assert.deepEqual(await rawPayload(figure.id), changed);
+      assert.deepEqual((await student()).problems, []);
+      await replacePayload(figure.id, layout);
+    });
+    await t.test(
+      'private tests cannot change after verification or reuse a stale pass',
+      async () => {
+        const race = beforeTransaction(() => replacePayload(code.id, invalid));
+        await assert.rejects(
+          publish(selection, 'teacher', race),
+          (error) => error.status === 409 && error.message.includes('选中的草稿已变化'),
+        );
+        assert.equal((await list())[1].updatedAt, selection[1].updatedAt);
+        assert.deepEqual(await rawPayload(code.id), invalid);
+        const noLock = beforeTransaction(() =>
+          assert.fail('Failed reference tests must not lock the course'),
+        );
+        await rejected(publish(selection, 'teacher', noLock), 409);
+        assert.equal(await db.notebookProblem.count({ where: { courseId } }), 0);
+        assert.deepEqual((await student()).problems, []);
+        await replacePayload(code.id, executable);
+      },
+    );
     const release = await publish((await list()).reverse());
     assert.equal(release.addedProblems, 2);
     assert.deepEqual(await list(), []);

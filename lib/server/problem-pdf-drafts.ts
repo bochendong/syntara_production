@@ -8,8 +8,12 @@ import {
   type NotebookProblemImportDraft,
 } from '@/lib/problem-bank/schema';
 import { attachExamFigures } from './notebook-problems/exam-figures';
-import { lockAdmissionCourse, requireCourseMaterialWriter } from './course-admissions';
-import { contentDrafts, examFigureReviewWarning } from './course-content-drafts';
+import { lockAdmissionCourse } from './course-admissions';
+import {
+  contentDrafts,
+  examFigureReviewWarning,
+  requireProblemDraftTeacher,
+} from './course-content-drafts';
 import { assertUserHasCredits } from './credits';
 import { WorkspaceApiError } from './native-workspace-files';
 import { pdfFileClient, uploadTemporaryPdf } from './native-handout';
@@ -57,13 +61,6 @@ const command = z.discriminatedUnion('action', [
     })
     .strict(),
 ]);
-
-async function requireTeacher(db: DbClient, userId: string, courseId: string) {
-  const user = await db.user.findUnique({ where: { id: userId }, select: { role: true } });
-  if (user?.role !== 'TEACHER' && user?.role !== 'ADMIN')
-    throw new WorkspaceApiError(403, '只有课程老师和管理员可以管理题目草稿。');
-  await requireCourseMaterialWriter(db, userId, courseId);
-}
 
 async function alreadyImported(db: DbClient, courseId: string, digest: string) {
   const staged = await db.courseContentDraft.findFirst({
@@ -145,7 +142,10 @@ export async function problemDraftCommand(
     throw new WorkspaceApiError(400, '请检查课程、选题或 PDF 文件（最多 10 MB）。');
   const input = parsed.data;
   const { courseId } = input;
-  await requireTeacher(db, userId, courseId);
+  if (input.action === 'publishProblemDrafts') {
+    return releaseCourseVersion(db, courseId, userId, undefined, input.selection);
+  }
+  await requireProblemDraftTeacher(db, userId, courseId);
   if (input.action === 'listProblemDrafts') {
     const drafts = (await contentDrafts(db, courseId)).filter(
       (row) => row.kind === 'problems' && row.operation === 'save' && !row.baseUpdatedAt,
@@ -192,9 +192,6 @@ export async function problemDraftCommand(
         })
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
     };
-  }
-  if (input.action === 'publishProblemDrafts') {
-    return releaseCourseVersion(db, courseId, userId, undefined, input.selection);
   }
   const bytes = Buffer.from(input.dataBase64, 'base64');
   if (
@@ -278,7 +275,7 @@ export async function problemDraftCommand(
   });
   return db.$transaction(async (tx) => {
     await lockAdmissionCourse(tx, courseId);
-    await requireTeacher(tx, userId, courseId);
+    await requireProblemDraftTeacher(tx, userId, courseId);
     if (await alreadyImported(tx, courseId, digest)) return replay;
     const pending = (await contentDrafts(tx, courseId)).filter((row) => row.kind === 'problems');
     const existing = await tx.notebookProblem.findMany({
