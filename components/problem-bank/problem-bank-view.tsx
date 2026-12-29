@@ -204,9 +204,11 @@ function latestAttemptTone(status?: string | null) {
 function AttemptSummary({
   attempt,
   locale,
+  assessExamples,
 }: {
   attempt: NotebookProblemAttemptRecord;
   locale: 'zh-CN' | 'en-US';
+  assessExamples?: true;
 }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-white/80 p-3 text-sm dark:border-slate-700 dark:bg-slate-900/50">
@@ -266,7 +268,7 @@ function AttemptSummary({
           ) : null}
         </div>
       ) : null}
-      {attempt.result?.publicCases?.length ? (
+      {!assessExamples && attempt.result?.publicCases?.length ? (
         <div className="mt-3 space-y-2">
           {attempt.result.publicCases.map((testCase) => (
             <div
@@ -1409,7 +1411,8 @@ export function ProblemBankView({ notebookId }: { notebookId: string }) {
                         <code>{codeContent.functionSignature}</code>
                       </div>
                     ) : null}
-                    {codeContent.publicTestCode !== undefined ? (
+                    {codeContent.assessExamples ? null : codeContent.publicTestCode !==
+                      undefined ? (
                       <div className="space-y-2">
                         <p className="text-sm font-medium">
                           {locale === 'zh-CN' ? '公开测试' : 'Public tests'}
@@ -1574,7 +1577,12 @@ export function ProblemBankView({ notebookId }: { notebookId: string }) {
                 ) : (
                   <div className="space-y-3">
                     {attempts.map((attempt) => (
-                      <AttemptSummary key={attempt.id} attempt={attempt} locale={locale} />
+                      <AttemptSummary
+                        key={attempt.id}
+                        attempt={attempt}
+                        locale={locale}
+                        assessExamples={codeContent?.assessExamples}
+                      />
                     ))}
                   </div>
                 )}

@@ -1,9 +1,14 @@
+import { paperMarks } from '@/lib/problem-bank/paper-marks';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { courseProblemDedupeKey } from '@/features/problems/domain/problem-dedupe';
-import type { NotebookProblemImportDraft } from '@/lib/problem-bank/schema';
+import {
+  notebookProblemImportDraftSchema,
+  type NotebookProblemImportDraft,
+} from '@/lib/problem-bank/schema';
+import { attachExamFigures } from './notebook-problems/exam-figures';
 import { lockAdmissionCourse, requireCourseMaterialWriter } from './course-admissions';
-import { contentDrafts } from './course-content-drafts';
+import { contentDrafts, examFigureReviewWarning } from './course-content-drafts';
 import { assertUserHasCredits } from './credits';
 import { WorkspaceApiError } from './native-workspace-files';
 import { pdfFileClient, uploadTemporaryPdf } from './native-handout';
@@ -108,6 +113,15 @@ async function extract(bytes: Buffer, userId: string, courseId: string, signal: 
           language: 'zh-CN',
         }),
     );
+    // Only attach pixels from this upload. A generated URL, including a
+    // guessed URL for a missing figure, is not evidence from the paper.
+    for (const draft of result.drafts) {
+      const content = draft.publicContent;
+      if (content.type === 'multipart') {
+        for (const part of content.parts) delete part.content.assets;
+      }
+      delete content.assets;
+    }
     return result.drafts;
   } finally {
     await client.files
@@ -139,7 +153,15 @@ export async function problemDraftCommand(
       items: drafts
         .map(({ targetId, updatedAt, payload: p }) => {
           const meta = p.sourceMeta as
-            | { sourceFileName?: string; pdfIndex?: number; pageStart?: number; pdfDigest?: string }
+            | {
+                sourceFileName?: string;
+                pdfIndex?: number;
+                pageStart?: number;
+                pageEnd?: number;
+                pdfDigest?: string;
+                topLevelLabel?: string;
+                marks?: number;
+              }
             | undefined;
           return {
             id: targetId,
@@ -160,6 +182,10 @@ export async function problemDraftCommand(
             pdfIndex: meta?.pdfIndex,
             pdfDigest: meta?.pdfDigest,
             pageStart: typeof meta?.pageStart === 'number' ? meta.pageStart : undefined,
+            pageEnd: typeof meta?.pageEnd === 'number' ? meta.pageEnd : undefined,
+            sourceLabel: typeof meta?.topLevelLabel === 'string' ? meta.topLevelLabel : undefined,
+            ...paperMarks(p.source, p.sourceMeta, p.publicContentJson),
+            reviewFigures: p.importWarnings?.includes(examFigureReviewWarning) ?? false,
             warnings: p.importWarnings ?? [],
           };
         })
@@ -178,10 +204,11 @@ export async function problemDraftCommand(
     throw new WorkspaceApiError(400, '文件不是有效的 PDF，请重新选择。');
   const digest = createHash('sha256').update(bytes).digest('hex');
   if (await alreadyImported(db, courseId, digest)) return replay;
+  let pages: number;
   try {
     const { getDocumentProxy } = await import('unpdf');
     const pdf = await getDocumentProxy(new Uint8Array(bytes));
-    const pages = pdf.numPages;
+    pages = pdf.numPages;
     await pdf.destroy();
     if (!pages || pages > 60)
       throw new WorkspaceApiError(400, '请按章节拆分，每份 PDF 最多 60 页。');
@@ -189,21 +216,62 @@ export async function problemDraftCommand(
     if (error instanceof WorkspaceApiError) throw error;
     throw new WorkspaceApiError(400, '无法读取 PDF，请检查文件是否损坏或加密。');
   }
-  const drafts = await readPdf(bytes, userId, courseId, signal);
-  if (!drafts.length)
+  const extracted = await readPdf(bytes, userId, courseId, signal);
+  if (!extracted.length)
     throw new WorkspaceApiError(400, '没有识别出题目，请检查 PDF 的清晰度和内容。');
-  if (drafts.length > 100) throw new WorkspaceApiError(400, '每份最多导入 100 题，请拆分 PDF。');
+  if (extracted.length > 100) throw new WorkspaceApiError(400, '每份最多导入 100 题，请拆分 PDF。');
+  const drafts = await attachExamFigures(
+    bytes,
+    extracted.map((draft) => notebookProblemImportDraftSchema.parse(draft)),
+    pages,
+    signal,
+  );
+  const normalized = drafts.map((draft, index) => {
+    const { pageStart, pageEnd } = draft.sourceMeta;
+    const validPage = (v: unknown): v is number =>
+      typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= pages;
+    const start = validPage(pageStart) ? pageStart : undefined;
+    const end = validPage(pageEnd) && (!start || pageEnd >= start) ? pageEnd : undefined;
+    const sourceMeta = { ...draft.sourceMeta, pageStart: start, pageEnd: end };
+    const content = draft.publicContent;
+    const controls = [
+      content,
+      ...(content.type === 'multipart' ? content.parts.map((p) => p.content) : []),
+    ];
+    const cropped = controls.some((control) =>
+      control.assets?.images.some((image) => image.sourceImageId?.startsWith('exam-crop-')),
+    );
+    // Missing-context diagnostics run before visual attachment. Recompute
+    // them now without discarding other extraction or execution findings.
+    const validationErrors = cropped
+      ? draft.validationErrors.filter(
+          (issue) => issue !== '缺少图表上下文' && issue !== '缺少被引用的表格上下文',
+        )
+      : [...draft.validationErrors];
+    if (cropped) validationErrors.push(examFigureReviewWarning);
+    if ((pageStart != null && !start) || (pageEnd != null && !end))
+      validationErrors.push('识别的页码与原卷不符，请核对题目范围。');
+    if (
+      Array.isArray(draft.sourceMeta.visualRefs) &&
+      draft.sourceMeta.visualRefs.length &&
+      !controls.some(
+        (control) =>
+          control.assets?.images.some((image) => image.role !== 'explanation') ||
+          control.memoryDiagram,
+      )
+    ) {
+      validationErrors.push('原题引用了图形，请对照原卷补充必要的题图。');
+    }
+    return normalizeDraftForPersistence(
+      { ...draft, sourceMeta, validationErrors, source: 'pdf', notebookId: null, status: 'draft' },
+      index,
+    );
+  });
   return db.$transaction(async (tx) => {
     await lockAdmissionCourse(tx, courseId);
     await requireTeacher(tx, userId, courseId);
     if (await alreadyImported(tx, courseId, digest)) return replay;
     const pending = (await contentDrafts(tx, courseId)).filter((row) => row.kind === 'problems');
-    const normalized = drafts.map((draft, index) =>
-      normalizeDraftForPersistence(
-        { ...draft, source: 'pdf', notebookId: null, status: 'draft' },
-        index,
-      ),
-    );
     const existing = await tx.notebookProblem.findMany({
       where: { courseId, dedupeKey: { in: normalized.map(courseProblemDedupeKey) } },
       select: { dedupeKey: true },

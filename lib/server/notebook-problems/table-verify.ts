@@ -6,6 +6,8 @@ import type {
 import {
   matchTableCellLocally,
   normalizeTableOutput,
+  tableAnswerKeys,
+  tableCellKey,
   tableRowCode,
   tableRunResultText,
 } from '@/lib/problem-bank';
@@ -84,31 +86,83 @@ export async function verifyTableAnswers(
   return { grading: { ...grading, cells }, corrections };
 }
 
+// Duplicate IDs collapse distinct answer fields into one stored key.
+function assertTableKeys(
+  content: NotebookProblemPublicTable,
+  grading: NotebookProblemGradingTable,
+) {
+  const keys = new Set(tableAnswerKeys(content));
+  if (
+    !keys.size ||
+    new Set(content.rows.map((row) => row.id)).size !== content.rows.length ||
+    new Set(content.columns.map((column) => column.id)).size !== content.columns.length ||
+    grading.cells.length !== keys.size ||
+    !grading.cells.every((cell) => keys.delete(tableCellKey(cell.rowId, cell.colId)))
+  ) {
+    throw new Error('表格作答格与评分项必须一一对应');
+  }
+}
+
+// A grid with literal answer cells has no Python program to run.
+function staticGrid(content: NotebookProblemPublicTable, grading: NotebookProblemGradingTable) {
+  return (
+    !content.runnable &&
+    !content.setupCode?.trim() &&
+    !content.tablePracticeMode &&
+    !content.columns.some((column) => column.cellKind === 'code') &&
+    grading.cells.every(
+      (cell) =>
+        cell.matcher === 'normalized_exact' &&
+        !cell.check?.trim() &&
+        cell.acceptedAnswers.some((answer) => answer.trim()),
+    )
+  );
+}
+
 export async function verifyImportedTableDrafts(
   drafts: NotebookProblemImportDraft[],
 ): Promise<NotebookProblemImportDraft[]> {
   return Promise.all(
     drafts.map(async (draft) => {
+      let ran = false;
+      const check = async (
+        content: NotebookProblemPublicTable,
+        grading: NotebookProblemGradingTable,
+      ) => {
+        assertTableKeys(content, grading);
+        if (staticGrid(content, grading)) return { grading, corrections: [] };
+        ran = true;
+        return verifyTableAnswers(content, grading);
+      };
       try {
-        if (draft.publicContent.type === 'table' && draft.grading.type === 'table') {
-          const { grading, corrections } = await verifyTableAnswers(
-            draft.publicContent,
-            draft.grading,
-          );
-          return withCorrections(draft, { ...draft, grading }, corrections);
+        if (draft.publicContent.type === 'table') {
+          if (draft.grading.type !== 'table') throw new Error('表格缺少评分数据');
+          const { grading, corrections } = await check(draft.publicContent, draft.grading);
+          return withCorrections(draft, { ...draft, grading }, corrections, ran);
         }
-        if (draft.publicContent.type === 'multipart' && draft.grading.type === 'multipart') {
-          if (!draft.publicContent.parts.some((part) => part.content.type === 'table'))
-            return draft;
+        if (draft.publicContent.type === 'multipart') {
+          const controls = draft.publicContent.parts;
+          const tables = controls.filter((part) => part.content.type === 'table');
+          if (!tables.length) return draft;
+          if (draft.grading.type !== 'multipart') throw new Error('大题缺少评分数据');
+          const byLabel = new Map(controls.map((part) => [part.label, part.content]));
+          const answers = draft.grading.parts;
+          if (
+            byLabel.size !== controls.length ||
+            new Set(answers.map((entry) => entry.label)).size !== answers.length ||
+            answers.filter((entry) => entry.grading.type === 'table').length !== tables.length ||
+            answers.some(
+              (entry) =>
+                entry.grading.type === 'table' && byLabel.get(entry.label)?.type !== 'table',
+            )
+          )
+            throw new Error('表格小问与评分项必须一一对应');
           const corrections: string[] = [];
           const parts = await Promise.all(
-            draft.grading.parts.map(async (entry) => {
-              const part =
-                draft.publicContent.type === 'multipart'
-                  ? draft.publicContent.parts.find((item) => item.label === entry.label)
-                  : undefined;
-              if (part?.content.type !== 'table' || entry.grading.type !== 'table') return entry;
-              const verified = await verifyTableAnswers(part.content, entry.grading);
+            answers.map(async (entry) => {
+              const content = byLabel.get(entry.label);
+              if (content?.type !== 'table' || entry.grading.type !== 'table') return entry;
+              const verified = await check(content, entry.grading);
               corrections.push(...verified.corrections.map((note) => `(${entry.label}) ${note}`));
               return { ...entry, grading: verified.grading };
             }),
@@ -117,6 +171,7 @@ export async function verifyImportedTableDrafts(
             draft,
             { ...draft, grading: { ...draft.grading, parts } },
             corrections,
+            ran,
           );
         }
       } catch {
@@ -141,6 +196,7 @@ function withCorrections(
   original: NotebookProblemImportDraft,
   next: NotebookProblemImportDraft,
   corrections: string[],
+  ran: boolean,
 ): NotebookProblemImportDraft {
   const validationErrors = original.validationErrors.filter(
     (error) => !error.startsWith(NOTE_PREFIX),
@@ -150,7 +206,10 @@ function withCorrections(
     status: corrections.length ? 'draft' : next.status,
     sourceMeta: {
       ...next.sourceMeta,
-      tableVerification: { checkedBy: 'python-runner', corrected: corrections.length },
+      tableVerification: {
+        checkedBy: ran ? 'python-runner' : 'literal-grid',
+        corrected: corrections.length,
+      },
     },
     validationErrors: corrections.length
       ? [

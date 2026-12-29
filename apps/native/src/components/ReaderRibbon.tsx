@@ -148,6 +148,7 @@ function PagePicker({
 
 export type BankNavigation = {
   index: number;
+  part?: string;
   total: number;
   passed: number;
   disabled: boolean;
@@ -171,6 +172,7 @@ function QuestionPicker({
   jump: (n: number) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const count = bank?.total ?? problems.length;
   const label =
     '第 ' + (index + 1) + ' 题' + (part ? '（' + part + '）' : '') + '，共 ' + count + ' 题';
@@ -199,7 +201,12 @@ function QuestionPicker({
         上一题
       </button>
       <Popover.Root open={open} onOpenChange={setOpen}>
-        <Popover.Trigger className="rr-number" aria-label={'答题卡，' + label} title="答题卡">
+        <Popover.Trigger
+          ref={setTrigger}
+          className="rr-number"
+          aria-label={'答题卡，' + label}
+          title="答题卡"
+        >
           <LayoutGrid />
           <span>
             {index + 1}
@@ -207,7 +214,7 @@ function QuestionPicker({
             <ChevronDown />
           </span>
         </Popover.Trigger>
-        <Popover.Portal>
+        <Popover.Portal container={trigger?.closest('dialog')}>
           <Popover.Content
             className="rr-sheet"
             sideOffset={8}
@@ -286,7 +293,7 @@ function useExercise(
       const target = event.target;
       if (
         !(target instanceof Element) ||
-        target.closest('dialog, .hl-tools, .ink-panel, .word-ink-sheet, .wp-cell')
+        target.closest('.wl-scroll dialog, .hl-tools, .ink-panel, .word-ink-sheet, .wp-cell')
       )
         return;
       // Word owns clicks within the formula surface. Commit before another
@@ -499,7 +506,8 @@ export default function ReaderRibbon(props: Props) {
               {active === '试题' && !!problems?.length && (
                 <>
                   <QuestionPicker
-                    {...{ problems, part, practice, jump }}
+                    {...{ problems, practice, jump }}
+                    part={navigation?.part ?? part}
                     bank={navigation}
                     index={navigation?.index ?? index}
                   />

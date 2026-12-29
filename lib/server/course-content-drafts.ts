@@ -18,6 +18,9 @@ import { courseProblemDedupeKey } from '@/features/problems/domain/problem-dedup
 import { toPrismaJson } from './prisma-json';
 import { refreshCourseSummaryFields } from './repositories/notebook-repository';
 
+export const examFigureReviewWarning =
+  '请核对自动截取的原卷题图，确认无缺边、批注、答案或个人信息后保存。';
+
 type Section = { id: string; title: string; order: number; markdown: string };
 type DraftPayload = {
   name: string;
@@ -154,7 +157,34 @@ export async function stageContent(
     await db.$executeRaw`DELETE FROM "CourseContentDraft" WHERE "courseId"=${courseId} AND "kind"=${kind} AND "targetId"=${targetId}`;
     return;
   }
-  const { draftRevision: _revision, ...fields } = patch;
+  const { draftRevision, confirmFigures, ...fields } = patch;
+  // Confirm only the exact revision that was displayed. The ordinary editor
+  // posts both content and grading even when the teacher only changed a title.
+  if (confirmFigures === true) {
+    if (
+      kind !== 'problems' ||
+      live ||
+      deleting ||
+      !previous ||
+      draftRevision === undefined ||
+      previous.payload.source !== 'pdf' ||
+      Object.keys(fields).length ||
+      !previous.payload.importWarnings?.includes(examFigureReviewWarning)
+    )
+      throw new CourseAdmissionError(400, '请重新打开原卷题图，单独确认当前版本。');
+    const importWarnings = previous.payload.importWarnings.filter(
+      (warning) => warning !== examFigureReviewWarning,
+    );
+    await put(db, {
+      courseId,
+      kind,
+      targetId,
+      operation: 'save',
+      baseUpdatedAt: null,
+      payload: { ...previous.payload, importWarnings },
+    });
+    return;
+  }
   let payload = { ...(previous?.payload ?? live ?? {}), ...fields } as unknown as DraftPayload;
   if (kind === 'notes') {
     payload.name = typeof patch.title === 'string' ? patch.title : payload.name;
@@ -200,10 +230,13 @@ export async function stageContent(
       payload.order ?? 0,
     );
     if (payload.source === 'pdf' && !live) {
-      if (patch.publicContent && patch.grading)
-        payload.importWarnings = draftHasCompleteAnswer(normalized)
-          ? normalized.validationErrors
-          : [...normalized.validationErrors, '请核对并补全参考答案。'];
+      if (patch.publicContent && patch.grading) {
+        const warnings = new Set(normalized.validationErrors);
+        if (!draftHasCompleteAnswer(normalized)) warnings.add('请核对并补全参考答案。');
+        if (previous?.payload.importWarnings?.includes(examFigureReviewWarning))
+          warnings.add(examFigureReviewWarning);
+        payload.importWarnings = [...warnings];
+      }
       if (
         parsed.status === 'published' &&
         (payload.importWarnings?.length || !draftHasCompleteAnswer(normalized))

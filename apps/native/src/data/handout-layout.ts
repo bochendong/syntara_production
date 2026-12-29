@@ -370,6 +370,7 @@ type PracticeUnit = Parameters<typeof readerBreaks>[0][number] & {
   panel?: 'written' | 'program' | 'control' | 'review' | 'memory';
   prose?: string;
   subquestion?: boolean;
+  bankProgram?: boolean;
   // Minimum space for the start of an editable response beside its stem.
   // The full measured height still determines how many sheets it uses.
   reserve?: number;
@@ -473,8 +474,17 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
   const fit = pages.map((unit) => {
     // A long starter is still a single editor. Keep its heading and opening
     // together and let the rest of the locked code continue with the draft.
+    // In the question bank a full starter can fit on its own sheet. Moving
+    // it intact avoids a page containing only the run controls. Long code
+    // still starts under its prompt and drafts can grow across the seam.
     const opening =
-      unit.panel === 'program' && unit.reserve ? Math.min(unit.reserve, 290) : unit.reserve;
+      unit.panel === 'program' && unit.reserve
+        ? unit.bankProgram
+          ? unit.reserve <= capacity
+            ? unit.reserve
+            : 210
+          : Math.min(unit.reserve, 290)
+        : unit.reserve;
     return opening && unit.height > opening ? { ...unit, height: opening } : unit;
   });
   const breaks = readerBreaks(fit, capacity);

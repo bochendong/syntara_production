@@ -32,7 +32,8 @@ export function protectMarkdownCodeSegments(text: string): ProtectedMarkdownCode
 
 export function restoreMarkdownCodeSegments(protectedCode: ProtectedMarkdownCode): string {
   return protectedCode.segments.reduce(
-    (current, segment, index) => current.replaceAll(`\uE000SYNTARA_CODE_${index}\uE001`, segment),
+    (current, segment, index) =>
+      current.replaceAll(`\uE000SYNTARA_CODE_${index}\uE001`, () => segment),
     protectedCode.text,
   );
 }
@@ -148,6 +149,13 @@ export function splitQuestionTextAfterInlineList(text: string): string {
     .join('\n');
 }
 
+function outsideDelimitedMath(text: string, transform: (value: string) => string): string {
+  return text
+    .split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g)
+    .map((part, i) => (i % 2 === 1 ? part : transform(part)))
+    .join('');
+}
+
 export function normalizeInlineStructuralMarkdown(text: string): string {
   const normalizeProse = (value: string) => {
     let normalized = value;
@@ -171,10 +179,7 @@ export function normalizeInlineStructuralMarkdown(text: string): string {
     return normalized;
   };
 
-  let normalized = text
-    .split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g)
-    .map((part) => (part.startsWith('$') ? part : normalizeProse(part)))
-    .join('');
+  let normalized = outsideDelimitedMath(text, normalizeProse);
 
   if (/\|\s*:?-{3,}:?\s*\|/.test(normalized)) {
     normalized = normalizeInlinePipeTables(normalized);
@@ -324,10 +329,7 @@ export function repairParenthesizedPlainMath(text: string): string {
 }
 
 export function repairParenthesizedPlainMathOutsideDelimitedMath(text: string): string {
-  return text
-    .split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g)
-    .map((part) => (part.startsWith('$') ? part : repairParenthesizedPlainMath(part)))
-    .join('');
+  return outsideDelimitedMath(text, repairParenthesizedPlainMath);
 }
 
 export function sanitizeChoiceOptionLabel(label: string): string {
@@ -414,7 +416,7 @@ export function spaceMathMarkdownBoundaries(text: string): string {
 }
 
 export function spaceInlineMathMarkdownBoundaries(text: string): string {
-  const mathPattern = /\$[^$\n]+?\$/g;
+  const mathPattern = /(?<!\$)\$[^$\n]+?\$(?!\$)/g;
   let result = '';
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -422,14 +424,14 @@ export function spaceInlineMathMarkdownBoundaries(text: string): string {
   while ((match = mathPattern.exec(text))) {
     result += text.slice(lastIndex, match.index);
     const previous = result.at(-1);
-    if (previous && !/[\s([{（【]/.test(previous)) {
+    if (previous && !/[\s([{（【“‘"']/.test(previous)) {
       result += ' ';
     }
 
     result += match[0].replace(/^\$\s+/, '$').replace(/\s+\$$/, '$');
 
     const next = text[mathPattern.lastIndex];
-    if (next && !/[\s$.,;:!?，。；：！？)\]}）】]/.test(next)) {
+    if (next && !/[\s$.,;:!?，。；：！？)\]}）】”’"']/.test(next)) {
       result += ' ';
     }
     lastIndex = mathPattern.lastIndex;
@@ -496,7 +498,7 @@ export function repairFragmentedCasesMath(text: string): string {
 export function repairOverEagerMathMarkdown(text: string): string {
   return repairFragmentedCasesMath(text)
     .replace(/(?<!\$)\$([^$\n]+?)\$\$(?!\$)/g, (_, expr: string) => `$${expr.trim()}$`)
-    .replace(/\$([^$\n]*\\begin\{cases\}[^$\n]*?)\$/g, (_, expr: string) => {
+    .replace(/(?<!\$)\$([^$\n]*\\begin\{cases\}[^$\n]*?)\$(?!\$)/g, (_, expr: string) => {
       return `$$${expr.trim()}$$`;
     })
     .replace(/\$line\s+y\s*=\s*3\.\$/g, 'line $y=3$.')
@@ -513,27 +515,26 @@ export function repairOverEagerMathMarkdown(text: string): string {
 
 export function normalizeMathMarkdown(text: string): string {
   const protectedCode = protectMarkdownCodeSegments(text);
-  const cleaned = normalizeInlineStructuralMarkdown(
-    repairParenthesizedPlainMathOutsideDelimitedMath(
-      repairCommonPdfMathText(
-        repairSetBuilderGlyphs(cleanExtractedTextArtifacts(protectedCode.text)),
-      ),
-    ),
+  const cleaned = replaceLatexDelimiters(
+    repairMalformedMathDollarRuns(cleanExtractedTextArtifacts(protectedCode.text)),
   );
-  const withLatexDelimiters = replaceLatexDelimiters(repairMalformedMathDollarRuns(cleaned));
-  const withDisplayLines = withLatexDelimiters
-    .split('\n')
-    .map((line) => {
-      if (line.trim().startsWith('$$') && line.trim().endsWith('$$')) return line.trim();
-      if (isLikelyStandaloneMathLine(line) || isLikelyMathOnlyFragment(line)) {
-        return `$$${line.trim()}$$`;
-      }
-      return line;
-    })
-    .join('\n');
-  const repaired = repairMalformedMathDollarRuns(withDisplayLines)
-    .replace(/\$\$\s+/g, '$$')
-    .replace(/\s+\$\$/g, '$$');
+  const withLatexDelimiters = outsideDelimitedMath(cleaned, (part) =>
+    repairCommonPdfMathText(repairSetBuilderGlyphs(part)),
+  );
+  const withDisplayLines = normalizeInlineStructuralMarkdown(
+    repairParenthesizedPlainMathOutsideDelimitedMath(withLatexDelimiters),
+  ).replace(/\$\$[\s\S]+?\$\$|^[^$\n]+$/gm, (line) => {
+    // Skip display blocks and any line with inline math, even a short label like "$x=y$.".
+    if (line.startsWith('$$')) return line;
+    if (isLikelyStandaloneMathLine(line) || isLikelyMathOnlyFragment(line)) {
+      return `$$${line.trim()}$$`;
+    }
+    return line;
+  });
+  const repaired = repairMalformedMathDollarRuns(withDisplayLines).replace(
+    /\$\$([\s\S]+?)\$\$/g,
+    (_, expression: string) => `$$${expression.trim()}$$`,
+  );
   return repairMalformedProblemMath(
     restoreMarkdownCodeSegments({
       ...protectedCode,

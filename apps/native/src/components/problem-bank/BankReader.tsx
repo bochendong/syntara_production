@@ -25,7 +25,7 @@ type Blanks = Extract<LocalProblemAnswer, { kind: 'blanks' }>;
 export type BankPage = {
   draftKey: string;
   revision?: number;
-  prompt: WordQuestion;
+  prompt: WordQuestion & { sourceQuestion?: string };
   kind: string;
   written?: Extract<LocalProblemAnswer, { kind: 'text' }>;
   changed: Session['changed'];
@@ -42,6 +42,7 @@ export type BankPage = {
   show?: boolean;
 };
 type Props = {
+  temporaryInk?: boolean;
   session: Session;
   problem: LocalProblem;
   pages: BankPage[];
@@ -62,42 +63,75 @@ type Props = {
 const paper = { width: 816, height: 1056, top: 90, bottom: 86, left: 96, right: 96 };
 const notes: NotePage[] = [];
 
-function Prompt({ prompt }: { prompt: WordQuestion }) {
-  const { part, continuation, question, images, number, points, totalMarks, language } = prompt;
-  const figures = (items: WordQuestion['images']) => (
-    <ProblemImageAssets images={items?.filter((i) => i.role !== 'explanation' && i.src?.trim())} />
-  );
-  const marks = points ?? (!continuation ? totalMarks : undefined);
+// The ribbon's photo button must target the same part whether its question,
+// figure or answer box was selected. Do not retarget a file being processed.
+function partActivation(item: BankPage, reader: Props) {
+  const label = item.prompt.part?.label;
+  if (!label || reader.active === label || item.show || reader.busy) return;
+  const activate = () => reader.activate(label);
+  return { onPointerDownCapture: activate, onFocusCapture: activate };
+}
+
+function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
+  const { prompt } = item;
+  const { part, continuation, question, images, points, totalMarks, language } = prompt;
+  const number = prompt.sourceQuestion ?? prompt.number;
+  // A long common stem, its figures and the first subquestion can exceed a
+  // page together. Make each a real pagination unit so the reader can move
+  // the complete figure without covering part of it with the page seam.
+  const unit = {
+    'data-unit': '',
+    'data-question': '1',
+    'data-part': part?.label,
+    'data-keep': 'true',
+  };
+  const figures = (items: WordQuestion['images']) =>
+    items
+      ?.filter((image) => image.role !== 'explanation' && image.src?.trim())
+      .map((image) => (
+        <div className="wl-static bank-figure" key={image.id} {...unit}>
+          <ProblemImageAssets images={[image]} />
+        </div>
+      ));
+  const badge = (marks?: number | null) =>
+    marks != null && (
+      <small className="bank-marks">
+        {marks}
+        {language === 'en-US' ? (marks === 1 ? ' pt' : ' pts') : ' 分'}
+      </small>
+    );
   return (
     <div
-      className="wl-static wl-exercise bank-prompt"
-      data-unit=""
-      data-question="1"
-      data-subquestion={continuation || undefined}
-      data-exercise={continuation ? undefined : 0}
+      className="bank-prompt"
+      lang={language}
       data-part={part?.label}
-      data-keep="true"
+      data-subquestion={continuation || undefined}
+      {...partActivation(item, reader)}
     >
-      {marks != null && (
-        <small className="bank-marks">
-          {marks}
-          {language === 'en-US' ? ' pts' : ' 分'}
-        </small>
-      )}
       {!continuation && (
         <>
-          <div className="bank-stem">
-            <span>{number}.</span>
-            <ProblemRichText content={question} />
+          <div className="wl-static wl-exercise" {...unit} data-exercise={0}>
+            {badge(part ? totalMarks : (points ?? totalMarks))}
+            <div className="bank-stem">
+              <span>{number}.</span>
+              <ProblemRichText content={question} />
+            </div>
           </div>
           {figures(images)}
         </>
       )}
       {part && (
         <>
-          <div className="bank-stem">
-            <span>{formatPartLabel(part.label)}</span>
-            <ProblemRichText content={part.prompt} />
+          <div
+            className="wl-static wl-exercise bank-part"
+            {...unit}
+            data-subquestion={continuation || undefined}
+          >
+            {badge(points)}
+            <div className="bank-stem">
+              <span>{formatPartLabel(part.label)}</span>
+              <ProblemRichText content={part.prompt} />
+            </div>
           </div>
           {figures(part.images)}
         </>
@@ -172,26 +206,29 @@ function Response({
   useEffect(() => {
     if (show) tools?.onReview();
   }, [show, tools]);
-  function activate() {
-    if (part && !selected && !show) reader.activate(part);
-  }
   return (
     <div
       data-question="1"
       data-response={0}
       data-part={part}
       className="wl-response-unit"
-      onPointerDownCapture={activate}
-      onFocusCapture={activate}
+      {...partActivation(item, reader)}
     >
       <section
         className="hl-response"
-        aria-label={'第 ' + prompt.number + ' 题' + (part ? formatPartLabel(part) : '') + '作答'}
+        aria-label={
+          '第 ' +
+          (prompt.sourceQuestion ?? prompt.number) +
+          ' 题' +
+          (part ? formatPartLabel(part) : '') +
+          '作答'
+        }
       >
         <div
           className="hl-unit"
           data-unit=""
           data-kind={kind}
+          data-bank-program={program || undefined}
           data-empty={(!show && !item.canSubmit) || undefined}
           data-memory={!!diagram || undefined}
           data-review={show || undefined}
@@ -281,13 +318,17 @@ export default function BankReader(props: Props) {
   const [focus, setFocus] = useState(false);
   const [mode, pen] = useState<Pen>();
   const [target, setTarget] = useState<ReaderTarget>();
-  const { course, title, number } = pages[0].prompt;
-  const ink = usePaperInk(problem.title, 'bank:' + pages[0].draftKey, {
-    mode,
-    pen,
-    ribbon: true,
-    syncInk: false,
-  });
+  const { course, title, number, sourceQuestion } = pages[0].prompt;
+  const ink = usePaperInk(
+    problem.title,
+    props.temporaryInk ? undefined : 'bank:' + pages[0].draftKey,
+    {
+      mode,
+      pen,
+      ribbon: true,
+      syncInk: false,
+    },
+  );
   return (
     <div className="word-surface bank-surface" ref={root}>
       <section className="word-pane wl-workspace wl-bank">
@@ -295,6 +336,7 @@ export default function BankReader(props: Props) {
           className="wl-reader"
           onKeyDown={(e) => {
             if (focus && e.key === 'Escape' && !e.defaultPrevented) {
+              e.preventDefault();
               e.stopPropagation();
               setFocus(false);
             }
@@ -322,11 +364,11 @@ export default function BankReader(props: Props) {
               <ReadingPaper
                 {...{ refreshPageRef, paper, notes, course, zoom, page, onPage, setZoom }}
                 filename={title}
-                runningTitle={title || '第 ' + number + ' 题'}
+                runningTitle={title || '第 ' + (sourceQuestion ?? number) + ' 题'}
               >
                 {pages.map((item) => (
                   <Fragment key={item.draftKey + ':' + (item.revision ?? 0)}>
-                    <Prompt prompt={item.prompt} />
+                    <Prompt item={item} reader={props} />
                     {item.memory && !item.memory.editable && (
                       <div className="wl-static" data-unit="" data-keep="true" data-question="1">
                         <MemoryCanvas diagram={item.memory.diagram} values={{}} readOnly />

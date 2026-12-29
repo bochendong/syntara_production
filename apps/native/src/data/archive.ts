@@ -1,3 +1,4 @@
+import { paperMarks } from '../../../../lib/problem-bank/paper-marks';
 import type {
   LocalAsset,
   LocalConversation,
@@ -101,6 +102,30 @@ function stringArray(value: unknown): string[] {
 
 function recordValue(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
+}
+
+// Local archives carry part marks in display order. Reuse the server's validation
+// without copying sourceMeta (which can include teacher-only notes).
+export function localPaperFields(value: unknown, publicContent: Record<string, unknown>) {
+  const { sourceQuestion, sourceMarks, sourcePartMarks } = recordValue(value);
+  if (sourceQuestion === undefined && sourceMarks === undefined) return {};
+  const parts = publicContent.parts;
+  const partMarks =
+    Array.isArray(parts) &&
+    Array.isArray(sourcePartMarks) &&
+    parts.length === sourcePartMarks.length
+      ? Object.fromEntries(
+          parts.map((part, index) => [
+            stringValue(recordValue(part).label),
+            sourcePartMarks[index],
+          ]),
+        )
+      : undefined;
+  return paperMarks(
+    'pdf',
+    { topLevelLabel: sourceQuestion, marks: sourceMarks, partMarks },
+    publicContent,
+  );
 }
 
 function unknownArray(value: unknown): unknown[] {
@@ -293,6 +318,7 @@ export function parseSyntaraArchive(input: string | unknown): SyntaraArchiveV1 {
       return [];
     }
     const notebookId = nullableString(row.notebookId);
+    const publicContent = recordValue(row.publicContent);
     return [
       {
         id,
@@ -308,7 +334,8 @@ export function parseSyntaraArchive(input: string | unknown): SyntaraArchiveV1 {
         difficulty:
           row.difficulty === 'easy' || row.difficulty === 'hard' ? row.difficulty : 'medium',
         tags: stringArray(row.tags),
-        publicContent: recordValue(row.publicContent),
+        ...localPaperFields(row, publicContent),
+        publicContent,
         grading: recordValue(row.grading),
         createdAt: timestampValue(row.createdAt),
         updatedAt: timestampValue(row.updatedAt),

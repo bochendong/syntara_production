@@ -169,24 +169,29 @@ function ManagedProblemStatement({ problem }: { problem: LocalProblem }) {
             <thead>
               <tr>
                 {columns.map((column) => (
-                  <th key={String(column.id)}>{text(column.label) || text(column.id)}</th>
+                  <th key={String(column.id)}>
+                    {text(column.header) || text(column.label) || text(column.id)}
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={String(row.id)}>
-                  {columns.map((column) => (
-                    <td key={String(column.id)}>
-                      <ProblemRichText
-                        content={
-                          text(
-                            (row.cells as Record<string, unknown> | undefined)?.[String(column.id)],
-                          ) || '—'
-                        }
-                      />
-                    </td>
-                  ))}
+                  {columns.map((column) => {
+                    const value = text(
+                      (row.cells as Record<string, unknown> | undefined)?.[String(column.id)],
+                    );
+                    return (
+                      <td key={String(column.id)}>
+                        {column.cellKind === 'code' && value ? (
+                          <pre>{value}</pre>
+                        ) : (
+                          <ProblemRichText content={value || '—'} />
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>

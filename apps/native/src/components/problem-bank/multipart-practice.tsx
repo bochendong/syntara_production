@@ -159,7 +159,8 @@ function PartCode({
                 setRunning(true);
                 try {
                   const result = await onRun(part.label, code);
-                  if (result) setRun({ ...result, code });
+                  if (result)
+                    setRun({ ...result, code, cases: content.assessExamples ? [] : result.cases });
                 } finally {
                   setRunning(false);
                 }
@@ -316,6 +317,7 @@ function PartPrompt({
   if (part.type === 'table')
     return (
       <NativeTableAnswer
+        allowRun={!!onRunCode}
         content={part.content as NotebookProblemPublicTable}
         locale={locale}
         values={answer.cells ?? {}}
@@ -393,7 +395,14 @@ function PartPrompt({
         {showPrompt ? (
           <ProblemRichText content={part.prompt} className="text-[15px] leading-7 text-slate-800" />
         ) : null}
-        <div className="native-problem-practice-choices">
+        <div
+          className="native-problem-practice-choices"
+          data-compact-options={
+            (options.length >= 6 &&
+              options.every((o) => o.label.length <= 26 && !/[\n`]/.test(o.label))) ||
+            undefined
+          }
+        >
           {options.map((option) => {
             const on = selected.includes(option.id);
             return (

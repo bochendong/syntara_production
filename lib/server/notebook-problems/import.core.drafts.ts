@@ -1,4 +1,5 @@
 import { problemContentReadinessErrors } from '@/lib/problem-bank/content-readiness';
+import { tableRowCode } from '@/lib/problem-bank/table-problem';
 import { assembleCodeFromSlots } from '@/lib/problem-bank/code-slots';
 import { cs103TestsFromReference, isCs103Problem } from '@/lib/problem-bank/cs103-tests';
 import type { NotebookCodeSlot } from '@/lib/problem-bank/schema';
@@ -117,7 +118,12 @@ function deliveryContractValidationErrors(draft: NotebookProblemImportDraft): st
     }
   }
 
-  if (content.taskKind === 'code_reading' && !fencedCodeLanguage(stem)) {
+  // The table renders its own read-only code cells. Requiring a second copy
+  // in the stem makes long, continued traces unusable on the answer sheet.
+  const hasTraceCode =
+    content.type === 'table' &&
+    (content.setupCode?.trim() || content.rows.every((row) => tableRowCode(content, row.id)));
+  if (content.taskKind === 'code_reading' && !hasTraceCode && !fencedCodeLanguage(stem)) {
     errors.push('代码阅读题必须使用带语言标记的 fenced code block');
   }
   if (content.type !== 'code' && content.taskKind === 'implementation') {
@@ -131,6 +137,10 @@ function deliveryContractValidationErrors(draft: NotebookProblemImportDraft): st
 
   if (content.type === 'choice' && grading.type === 'choice') {
     const optionIds = new Set(content.options.map((option) => option.id));
+    if (optionIds.size !== content.options.length) errors.push('选择题选项编号不能重复');
+    if (new Set(grading.correctOptionIds).size !== grading.correctOptionIds.length) {
+      errors.push('选择题正确答案编号不能重复');
+    }
     if (content.options.some((option) => option.label.trim() === option.id.trim())) {
       errors.push('选择题选项必须包含完整内容，不能只写选项编号');
     }
@@ -194,11 +204,25 @@ export function selfContainmentValidationErrors(draft: NotebookProblemImportDraf
   const stem = 'stem' in content ? content.stem : content.stemTemplate;
   const errors: string[] = [];
 
-  if (/\bTable\s+[IVX]+\b|\btruth table\b/i.test(stem) && !hasMarkdownTable(stem)) {
+  const hasQuestionFigure = content.assets?.images.some(
+    ({ role, src }) =>
+      (role === 'question' || role === 'context') &&
+      /^(?:data:image\/(?:png|jpeg|webp|gif);base64,[a-z0-9+/]{16}|https?:\/\/[^/\s]+\/\S|\/(?!\/)\S)/i.test(
+        src.trim(),
+      ),
+  );
+  if (
+    /\bTable\s+[IVX]+\b|\btruth table\b/i.test(stem) &&
+    !hasMarkdownTable(stem) &&
+    !hasQuestionFigure &&
+    content.type !== 'table'
+  ) {
     errors.push('缺少被引用的表格上下文');
   }
   if (
     /\bDiagram\s+[IVX]+\b|\bdiagram\b/i.test(stem) &&
+    !hasQuestionFigure &&
+    !content.memoryDiagram &&
     !/(?:\n\s*(?:[-*]|\d+[\.)])\s+|->|→|↦|\barrow\b|\bedge\b|\bloop\b|\bself-loop\b|\badjacency\b|\b关系对\b|\b箭头\b)/i.test(
       stem,
     )
@@ -692,6 +716,34 @@ export function looksLikeSingleProblemInput(text: string): boolean {
   return heuristicExtractProblemDrafts(trimmed, 'manual').length === 1;
 }
 
+// Some extracted answers arrive in explanation instead of grading.analysis.
+// Move them before the multipart return so both shared and individual prompts
+// are clean. Example explanations nested under sampleIO still belong in the prompt.
+function movePdfExplanations(content: Record<string, unknown>, grading: Record<string, unknown>) {
+  const explanation = pickFirstString(content.explanation);
+  if (explanation && !pickFirstString(grading.analysis)) grading.analysis = explanation;
+  delete content.explanation;
+
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    !!value && typeof value === 'object' && !Array.isArray(value);
+  if (!isRecord(content.translations)) return;
+  const translations = { ...content.translations };
+  const presentation = isRecord(grading.presentation) ? { ...grading.presentation } : {};
+  for (const locale of ['zh-CN', 'en-US']) {
+    const original = translations[locale];
+    if (!isRecord(original) || !('explanation' in original)) continue;
+    const { explanation, ...prompt } = original;
+    translations[locale] = prompt;
+    const analysis = pickFirstString(explanation);
+    const existing = presentation[locale];
+    if (analysis && !(isRecord(existing) && pickFirstString(existing.analysis))) {
+      presentation[locale] = { ...(isRecord(existing) ? existing : {}), analysis };
+      grading.presentation = presentation;
+    }
+  }
+  content.translations = translations;
+}
+
 export function normalizeRawCandidate(
   raw: unknown,
   source: NotebookProblemSource,
@@ -715,6 +767,7 @@ export function normalizeRawCandidate(
       ? ({ ...(base.grading as Record<string, unknown>) } as Record<string, unknown>)
       : {};
   grading.type = type;
+  if (source === 'pdf') movePdfExplanations(publicContent, grading);
   const validationErrors = Array.isArray(base.validationErrors)
     ? base.validationErrors.map((error) => String(error ?? '').trim()).filter(Boolean)
     : [];
@@ -1129,7 +1182,8 @@ export function normalizeRawCandidate(
     }
   }
 
-  if (type === 'short_answer' || type === 'proof') {
+  // PDF solutions belong to grading, never duplicate them in student prompts.
+  if (source !== 'pdf' && (type === 'short_answer' || type === 'proof')) {
     if (
       publicContent.explanation == null &&
       typeof grading.analysis === 'string' &&
@@ -1178,17 +1232,24 @@ export function normalizeCandidateDraft(
   raw: unknown,
   source: NotebookProblemSource,
 ): NotebookProblemImportDraft {
-  const parsed = notebookProblemImportDraftSchema.safeParse(normalizeRawCandidate(raw, source));
+  const candidate = normalizeRawCandidate(raw, source);
+  const parsed = notebookProblemImportDraftSchema.safeParse(candidate);
   if (parsed.success) {
     return normalizeDraftMathFields(parsed.data);
   }
 
+  // The extracted object can contain answers and hidden tests. Even a failed
+  // PDF import must never render it as the question or retain it as metadata.
+  const content = candidate.publicContent as Record<string, unknown>;
   const fallbackText =
-    typeof raw === 'string'
-      ? raw
-      : typeof raw === 'object' && raw && 'title' in raw
-        ? String((raw as { title?: unknown }).title || '')
-        : JSON.stringify(raw);
+    source === 'pdf'
+      ? (pickFirstString(content.stem, content.stemTemplate, candidate.title)?.slice(0, 12000) ??
+        'Imported problem')
+      : typeof raw === 'string'
+        ? raw
+        : typeof raw === 'object' && raw && 'title' in raw
+          ? String((raw as { title?: unknown }).title || '')
+          : JSON.stringify(raw);
 
   return normalizeDraftMathFields(
     notebookProblemImportDraftSchema.parse({
@@ -1209,7 +1270,7 @@ export function normalizeCandidateDraft(
       },
       sourceMeta: {
         importMode: 'fallback',
-        raw,
+        ...(source === 'pdf' ? {} : { raw }),
       },
       validationErrors: formatImportValidationIssues(parsed.error),
     }),

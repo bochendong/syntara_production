@@ -1,6 +1,7 @@
 'use client';
 
-import { MAX_PHOTO_SOURCE_BYTES } from '@/lib/problem-bank/photo-answer';
+import { MAX_PHOTO_SOURCE_BYTES, preparePhotoAnswer } from '@/lib/problem-bank/photo-answer';
+import { toast } from '@/lib/notifications/client-toast';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlertCircle,
@@ -1957,6 +1958,47 @@ function ProblemDraftPreviewPanel({
   );
 }
 
+/** Prepare files for either an entire question or a single written part. */
+async function prepareAnswerImages(
+  files: FileList | File[],
+  existingCount: number,
+  locale: 'zh-CN' | 'en-US',
+): Promise<PhotoAnswerDraft[]> {
+  const zh = locale === 'zh-CN';
+  const remaining = MAX_PHOTO_ANSWER_FILES - existingCount;
+  const images = Array.from(files).filter((file) => file.type.startsWith('image/'));
+  if (!images.length) {
+    toast.error(zh ? '请选择图片文件。' : 'Choose image files.');
+    return [];
+  }
+  const accepted = images.filter((file) => {
+    if (file.size <= MAX_PHOTO_ANSWER_BYTES) return true;
+    toast.error(
+      zh
+        ? `${file.name} 超过 12 MB，已跳过。`
+        : `${file.name} is larger than 12 MB and was skipped.`,
+    );
+    return false;
+  });
+  if (accepted.length > remaining) {
+    toast.error(
+      zh
+        ? `最多只能上传 ${MAX_PHOTO_ANSWER_FILES} 张照片。`
+        : `Only ${MAX_PHOTO_ANSWER_FILES} photos are allowed.`,
+    );
+  }
+  if (remaining <= 0) return [];
+  try {
+    // The optional second parameter is a byte limit, not Array.map's index.
+    return await Promise.all(accepted.slice(0, remaining).map((file) => preparePhotoAnswer(file)));
+  } catch (error) {
+    toast.error(
+      error instanceof Error ? error.message : zh ? '读取图片失败。' : 'Failed to read image',
+    );
+    return [];
+  }
+}
+
 function PhotoAnswerUploader({
   inputId,
   photos,
@@ -2100,6 +2142,7 @@ export {
   PROBLEM_BANK_PAGE_SIZE,
   PROBLEM_BANK_PRIMARY_BUTTON_CLASS,
   PhotoAnswerUploader,
+  prepareAnswerImages,
   ProblemDraftPreviewPanel,
   ProblemMetaChip,
   answerComposerPlaceholder,

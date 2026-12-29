@@ -13,11 +13,30 @@
   min-height: 0;
   background: #f4f4f4;
 }
+.wl-bank .bank-prompt {
+  display: flow-root;
+}
+.wl-bank .bank-prompt:lang(en) {
+  font-family: system-ui, sans-serif;
+}
+.wl-bank .word-response .native-problem-practice-choices[data-compact-options] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 12px;
+}
+.wl-bank .bank-figure .problem-image-gallery img {
+  max-height: 338px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
 .wl-bank .bank-stem {
   display: flex;
   align-items: baseline;
   gap: 0.45em;
   min-width: 0;
+  line-height: 1.65;
+  text-wrap: pretty;
 }
 .bank-stem > span {
   flex: none;
@@ -38,6 +57,7 @@
 .bank-stem .prose pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  line-height: 1.5;
   max-height: none;
 }
 .bank-stem + .bank-stem {
@@ -71,6 +91,18 @@
 }
 .wl-bank .hl-unit[data-kind='code'] .word-code-answer {
   overflow: visible;
+}
+/* Use the same code metrics as a Word handout. Size all layers together
+   so the caret, highlighting and gutter stay aligned after wrapping. */
+.wl-bank .hl-unit[data-kind='code'] .word-response-body {
+  --word-editor-height: 15rem;
+}
+.wl-bank
+  .hl-entry
+  .code-answer-editor
+  :is(.code-answer-input, .code-answer-highlight, .code-answer-match, .code-answer-gutter) {
+  font-size: 13px;
+  line-height: 20px;
 }
 .wl-bank .hl-response .word-response-body .native-table-scroll {
   max-height: none;
@@ -113,6 +145,9 @@
   height: 24px;
   stroke-width: 1.55;
 }
+.wl-bank .bank-stem .katex:not(.katex-display .katex) {
+  white-space: nowrap;
+}
 .wl-bank .bank-stem .prose pre {
   border-radius: 0;
   background: #f1f4f9;
@@ -121,6 +156,12 @@
 }
 .wl-bank .hl-entry .native-table-answer {
   font: 15px/1.5 system-ui;
+}
+.wl-bank .hl-entry .native-table-answer .native-table-given[data-kind='code'] pre {
+  line-height: 1.35;
+}
+.wl-bank .hl-entry .native-table-answer:has(.native-table-given[data-kind='code']) :is(th, td) {
+  padding-block: 2px;
 }
 .wl-bank .hl-entry .native-table-answer :is(th, td) {
   font-size: 14px;
@@ -146,11 +187,11 @@
   border-color: #3677ce;
   background: white;
 }
-.wl-bank .bank-prompt[data-subquestion] {
+.wl-bank .bank-part[data-subquestion] {
   padding-top: 14px;
 }
-.wl-bank .bank-prompt .bank-stem + .bank-stem {
-  margin-top: 6px;
+.wl-bank .bank-prompt .bank-part:not([data-subquestion]) {
+  padding-top: 6px;
 }
 .wl-bank .hl-unit[data-panel='control'] .mp-card {
   margin: 0;

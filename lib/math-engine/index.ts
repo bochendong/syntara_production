@@ -5,6 +5,7 @@ import {
   replaceCommonRawLatexText,
   wrapBareLatexEnvironments,
 } from '@/lib/latex-utils';
+import { normalizeBrokenFunctionSignature } from './function-signature';
 
 export type MathFragment =
   | {
@@ -109,26 +110,6 @@ function normalizeInlineDollarWhitespace(text: string): string {
   }
 
   return result;
-}
-
-function normalizeBrokenFunctionSignature(latex: string): string {
-  return latex.replace(
-    /([A-Za-z][A-Za-z0-9_'’]*)\s*:\s*(?:\\\{([A-Z])\\\}|\{([A-Z])\}|([A-Z]))\s*(?:\\to|→)?\s*(?:\\\{([A-Z])\\\}|\{([A-Z])\}|([A-Z]))/g,
-    (
-      _match,
-      name: string,
-      escapedDomain: string,
-      plainDomain: string,
-      bareDomain: string,
-      escapedCodomain: string,
-      plainCodomain: string,
-      bareCodomain: string,
-    ) => {
-      const domain = escapedDomain || plainDomain || bareDomain;
-      const codomain = escapedCodomain || plainCodomain || bareCodomain;
-      return `${name}: \\mathbb{${domain}} \\to \\mathbb{${codomain}}`;
-    },
-  );
 }
 
 function normalizeMathProseConnectors(latex: string): string {

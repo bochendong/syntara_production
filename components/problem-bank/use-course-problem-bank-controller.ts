@@ -4,7 +4,6 @@ import { backendJson } from '@/lib/utils/backend-api';
 import { defaultCodeAnswerFor } from '@/lib/problem-bank/code-slots';
 import { notebookProblemImportDraftSchema } from '@/lib/problem-bank/schema';
 import { createTeacherPreviewAttempt } from '@/lib/problem-bank/teacher-preview-attempt';
-import { preparePhotoAnswer } from '@/lib/problem-bank/photo-answer';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/lib/notifications/client-toast';
 import { useRouter } from 'next/navigation';
@@ -48,7 +47,6 @@ import {
   resolveLocalDemoProblemBankCourse,
 } from '@/lib/teacher/local-demo-problem-bank';
 import {
-  MAX_PHOTO_ANSWER_BYTES,
   MAX_PHOTO_ANSWER_FILES,
   PROBLEM_BANK_PAGE_SIZE,
   buildChoiceAnswerFeedback,
@@ -58,6 +56,7 @@ import {
   latestAttemptFromRecord,
   matchesPracticeFilter,
   practiceFilterLabel,
+  prepareAnswerImages,
   problemPracticeState,
   problemSolutionSections,
   renderProblemContentStem,
@@ -1219,53 +1218,12 @@ export function useCourseProblemBankController({
       if (!selectedProblem) return;
       const problemId = selectedProblem.id;
       const existingCount = photoAnswers[problemId]?.length ?? 0;
-      const remainingSlots = MAX_PHOTO_ANSWER_FILES - existingCount;
-      if (remainingSlots <= 0) {
-        toast.error(
-          locale === 'zh-CN'
-            ? `最多只能上传 ${MAX_PHOTO_ANSWER_FILES} 张照片。`
-            : `You can upload up to ${MAX_PHOTO_ANSWER_FILES} photos.`,
-        );
-        return;
-      }
-
-      const incoming = Array.from(files);
-      const imageFiles = incoming.filter((file) => file.type.startsWith('image/'));
-      if (imageFiles.length === 0) {
-        toast.error(locale === 'zh-CN' ? '请选择图片文件。' : 'Choose image files.');
-        return;
-      }
-
-      const accepted = imageFiles
-        .filter((file) => {
-          if (file.size <= MAX_PHOTO_ANSWER_BYTES) return true;
-          toast.error(
-            locale === 'zh-CN'
-              ? `${file.name} 超过 12 MB，已跳过。`
-              : `${file.name} is larger than 12 MB and was skipped.`,
-          );
-          return false;
-        })
-        .slice(0, remainingSlots);
-
-      if (imageFiles.length > accepted.length) {
-        toast.error(
-          locale === 'zh-CN'
-            ? `已达到最多 ${MAX_PHOTO_ANSWER_FILES} 张照片的限制。`
-            : `Only ${MAX_PHOTO_ANSWER_FILES} photos are allowed.`,
-        );
-      }
-      if (accepted.length === 0) return;
-
-      try {
-        const nextPhotos = await Promise.all(accepted.map(preparePhotoAnswer));
-        setPhotoAnswers((prev) => ({
-          ...prev,
-          [problemId]: [...(prev[problemId] ?? []), ...nextPhotos].slice(0, MAX_PHOTO_ANSWER_FILES),
-        }));
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Failed to read image');
-      }
+      const nextPhotos = await prepareAnswerImages(files, existingCount, locale);
+      if (!nextPhotos.length) return;
+      setPhotoAnswers((prev) => ({
+        ...prev,
+        [problemId]: [...(prev[problemId] ?? []), ...nextPhotos].slice(0, MAX_PHOTO_ANSWER_FILES),
+      }));
     },
     [locale, photoAnswers, selectedProblem],
   );

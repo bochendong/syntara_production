@@ -747,6 +747,13 @@ function enrichFileDraftSourceMeta(
       ...draft.sourceMeta,
       scaffoldIndex: structureItem.index,
       topLevelLabel: structureItem.topLevelLabel,
+      marks: structurePoints,
+      partMarks: Object.fromEntries(
+        structureItem.subparts
+          .filter((part) => typeof part.points === 'number')
+          .map((part) => [part.label.replace(/^\((.*)\)$/, '$1'), part.points]),
+      ),
+      visualRefs: structureItem.visualRefs,
       pageStart: structureItem.pageStart,
       pageEnd: structureItem.pageEnd,
       sourceAnchors: structureItem.sourceAnchors,
@@ -1012,6 +1019,53 @@ ${args.text}`.slice(0, 24000);
   };
 }
 
+/** Match before normalizing. A repeated question can mask a missing one
+ * even when the array length is correct. Positional guessing also pairs
+ * the wrong page, mark value or figure with a reordered answer. */
+export function alignExamBatch(raw: unknown[], outline: ProblemStructureItem[]) {
+  if (raw.length !== outline.length)
+    throw new Error('Expected ' + outline.length + ' drafts, received ' + raw.length);
+  const expected = new Set(outline.map((item) => item.index));
+  const byIndex = new Map<number, unknown>();
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new Error('Expected an exam draft object.');
+    }
+    let id = (item as { sourceMeta?: { scaffoldIndex?: unknown } }).sourceMeta?.scaffoldIndex;
+    if (id == null && outline.length === 1) {
+      if (!Object.keys(item).some((key) => key !== 'sourceMeta')) {
+        throw new Error('Expected a nonempty exam draft.');
+      }
+      id = outline[0].index;
+    }
+    if (typeof id !== 'number' || !expected.has(id) || byIndex.has(id))
+      throw new Error('Each outline index must occur exactly once in sourceMeta.scaffoldIndex.');
+    byIndex.set(id, item);
+  }
+  return outline.map((item) => {
+    const draft = byIndex.get(item.index);
+    if (item.subparts.length > 1) {
+      const parts = (draft as { publicContent?: { parts?: unknown } } | undefined)?.publicContent
+        ?.parts;
+      const label = (s: unknown) =>
+        String(s ?? '')
+          .trim()
+          .replace(/^\((.*)\)$/, '$1')
+          .trim();
+      if (
+        !Array.isArray(parts) ||
+        parts.length !== item.subparts.length ||
+        item.subparts.some((sub, i) => label(sub.label) !== label(parts[i]?.label))
+      ) {
+        throw new Error(
+          'Check the number, order and labels of all subparts at index ' + item.index,
+        );
+      }
+    }
+    return draft;
+  });
+}
+
 export async function llmExtractProblemDraftsFromOpenAIFile(args: {
   fileId: string;
   fileName: string;
@@ -1023,7 +1077,11 @@ export async function llmExtractProblemDraftsFromOpenAIFile(args: {
   drafts: NotebookProblemImportDraft[];
   usage: ImportUsageSummary | null;
 }> {
-  const system = buildProblemImportSystemPrompt(args.language);
+  const examVisuals =
+    args.language === 'zh-CN'
+      ? '按 PDF 的物理页从 1 计数，不用页脚页码。同题的续页、代码、表格续行和图例要合并。分组总分写在对应的题干中，只在原题明确标注小问分值时填写 subparts 的 points，不要把评分权重当作原卷分值。圈选、手写、批注或参考解答不得进入学生题面。选择题以题内单选或多选标记为准，与总说明冲突就在 validationErrors 提醒老师。作图、证明和反思题保留原作答要求。改变对象的代码要测试调用后的对象状态。原题考查学生自行设计 doctest 或输入输出示例时，在该代码题的 publicContent 设置 assessExamples 为 true。保留验证器需要的样例，但题干和初始代码中不得增加可直接照抄的示例或结果。对于必须看到的原图，在目录 visualRefs 中注明，在对应草稿 sourceMeta.figureCrops 填 [{"page":2,"box":[100,200,800,550],"part":"b"}]。box 为相对于整张有向页面从左上起算的左、上、右、下整数千分比。共享图省略 part，独用图须与小问 label 精确一致。只在原卷明确列分时记录小问的 points，评分权重不能替代卷面分数。保留坐标、图例和全部选项，排除答案、邻题、个人信息。不要输出图片或网址，不能安全定位时留空并提醒老师。无原图依赖时两个数组都留空。'
+      : 'Count physical PDF pages from 1, ignoring printed footers. Merge continuations, including table rows, code and legends. Keep grouped marks in the corresponding prompt. Only populate subpart points for explicitly printed marks. Never infer printed marks from grading weights. Keep markings, answer keys and personal data out of student prompts. Follow item-level choice instructions and flag conflicts with general instructions in validationErrors. Preserve drawing, derivation and reflection tasks. Test post-call object state when mutation is required. When students must devise their own doctest or examples, set publicContent.assessExamples to true on that code item. Keep the validation samples but do not add worked examples to its prompt or starter. For necessary original figures, list visualRefs in the outline and give sourceMeta.figureCrops on the corresponding draft, e.g. [{"page":2,"box":[100,200,800,550],"part":"b"}]. Use integer left, top, right, bottom coordinates in thousandths of the displayed page from the upper left. Omit part for shared figures or give the exact part label. Only set outline subpart points when the paper prints them. Do not substitute rubric weights. Include axes, legends and all options. Exclude answers, neighbouring tasks and personal information. Never invent image URLs or output image data. Leave the crops empty and flag uncertainty if a safe crop is impossible. Leave both arrays empty for questions without required figures.';
+  const system = buildProblemImportSystemPrompt(args.language) + '\n' + examVisuals;
   const structureInstruction =
     args.language === 'zh-CN'
       ? `请通读附件的每一页，但本轮只生成题目结构目录，不要解题。返回严格 JSON 对象，不要 markdown。
@@ -1053,7 +1111,7 @@ Record the printed total points for every problem as points. Return: {"sourceSum
         {
           role: 'user',
           content: [
-            { type: 'text', text: structureInstruction },
+            { type: 'text', text: structureInstruction + '\n' + examVisuals },
             {
               type: 'file',
               data: args.fileId,
@@ -1067,6 +1125,12 @@ Record the printed total points for every problem as points. Return: {"sourceSum
     },
     'problem-bank-import-openai-file-structure',
   );
+  // JSON repair can close a partial array and silently drop the rest of the paper.
+  const truncatedMessage =
+    args.language === 'zh-CN'
+      ? 'PDF 题目识别结果因长度限制被截断，请拆分文件后重试。'
+      : 'The PDF extraction was truncated at the output limit. Please split the file and retry.';
+  if (structureResult.finishReason === 'length') throw new Error(truncatedMessage);
   let usage = usageFromLLMResult(args.model, structureResult);
   const structurePlan = parseOpenAIFileStructurePlan(structureResult.text);
 
@@ -1099,6 +1163,7 @@ Record the printed total points for every problem as points. Return: {"sourceSum
       },
       'problem-bank-import-openai-file-fallback',
     );
+    if (fallbackResult.finishReason === 'length') throw new Error(truncatedMessage);
     usage = mergeImportUsage(usage, usageFromLLMResult(args.model, fallbackResult));
     const fallbackDrafts = parseProblemDraftArrayFromLLMText(fallbackResult.text).map((item) => ({
       ...normalizeCandidateDraft(item, args.source),
@@ -1123,6 +1188,11 @@ Record the printed total points for every problem as points. Return: {"sourceSum
     };
   }
 
+  const outline = structurePlan.topLevelProblems;
+  if (new Set(outline.map((item) => item.index)).size !== outline.length)
+    throw new Error(
+      args.language === 'zh-CN' ? '原卷目录题号重复，请重试。' : 'Repeated exam outline indices.',
+    );
   const batches: ProblemStructureItem[][] = [];
   for (
     let index = 0;
@@ -1199,9 +1269,17 @@ Every problem must have a gradable answer. Preserve the original response demand
             : 'problem-bank-import-openai-file-batch-retry',
         );
         batchUsage = mergeImportUsage(batchUsage, usageFromLLMResult(args.model, result));
+        if (result.finishReason === 'length') {
+          if (attempt > 0) throw new Error(truncatedMessage);
+          retryReason =
+            args.language === 'zh-CN'
+              ? '输出达到长度上限，请精简解析，保留全部题目和小问'
+              : 'Output limit reached. Shorten explanations and keep every problem and subpart';
+          continue;
+        }
         let rawDrafts: unknown[];
         try {
-          rawDrafts = parseProblemDraftArrayFromLLMText(result.text).slice(0, batch.length);
+          rawDrafts = alignExamBatch(parseProblemDraftArrayFromLLMText(result.text), batch);
         } catch (error) {
           retryReason =
             error instanceof Error ? `JSON 解析失败：${error.message}` : 'JSON 解析失败';
@@ -1213,18 +1291,7 @@ Every problem must have a gradable answer. Preserve the original response demand
           );
         }
         const normalized = rawDrafts.map((item, index) =>
-          enrichFileDraftSourceMeta(
-            normalizeCandidateDraft(item, args.source),
-            batch.find(
-              (structureItem) =>
-                typeof item === 'object' &&
-                item !== null &&
-                typeof (item as { sourceMeta?: { scaffoldIndex?: unknown } }).sourceMeta
-                  ?.scaffoldIndex === 'number' &&
-                (item as { sourceMeta: { scaffoldIndex: number } }).sourceMeta.scaffoldIndex ===
-                  structureItem.index,
-            ) ?? batch[index],
-          ),
+          enrichFileDraftSourceMeta(normalizeCandidateDraft(item, args.source), batch[index]),
         );
         if (
           normalized.length > bestDrafts.length ||

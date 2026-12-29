@@ -68,6 +68,9 @@ export default function WrittenAnswer({
   ref?: Ref<WrittenHandle>;
 }) {
   const [initial] = useState(answer);
+  // The bank can submit a new photo while the same Word editor stays mounted.
+  // Keep its editable document stable, but show the current attachment.
+  const media = session ? answer : initial;
   const [opened, setOpened] = useState<Awaited<ReturnType<typeof openWord>>>();
   const [failed, setFailed] = useState(false);
   const latest = useRef(initial);
@@ -132,8 +135,8 @@ export default function WrittenAnswer({
   return (
     <>
       {!preview &&
-        !initial.wordDocx &&
-        wordAnswerMedia({ images: initial.images, handwriting: initial.handwriting }, 'zh-CN')}
+        !media.wordDocx &&
+        wordAnswerMedia({ images: media.images, handwriting: media.handwriting }, 'zh-CN')}
       <div
         className="hl-word"
         data-preview={preview || undefined}

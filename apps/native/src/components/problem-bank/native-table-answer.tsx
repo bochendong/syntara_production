@@ -35,6 +35,7 @@ export function NativeTableAnswer({
   disabled,
   locale,
   reference = false,
+  allowRun = true,
 }: {
   content: NotebookProblemPublicTable;
   values: Record<string, string>;
@@ -43,14 +44,23 @@ export function NativeTableAnswer({
   disabled?: boolean;
   locale: 'zh-CN' | 'en-US';
   reference?: boolean;
+  allowRun?: boolean;
 }) {
   const zh = locale === 'zh-CN';
   const [runs, setRuns] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const answerColumns = tableAnswerColumns(content);
-  const wide = !reference && content.columns.length > 2;
+  // Keep the row/column relationship of a compact value matrix visible
+  // on the paper. Long code cells still need the stacked layout.
+  const matrix =
+    content.columns.length === 3 &&
+    !content.answerOptions &&
+    content.columns.every((column) => column.cellKind === 'text' && column.header.length <= 16) &&
+    content.rows.every((row) => Object.values(row.cells).every((cell) => cell.length <= 16));
+  const wide = !reference && content.columns.length > 2 && !matrix;
   const romanRows = content.rows.every(({ id }) => /^[ivx]{1,4}$/i.test(id));
   async function run(rowId: string) {
+    if (!allowRun) return;
     const code = tableRowCode(content, rowId);
     if (!code) return;
     try {
@@ -76,7 +86,7 @@ export function NativeTableAnswer({
       data-compact={answerColumns.length > 2 || undefined}
       data-wide={wide || undefined}
     >
-      {content.expressionWorkspace && !reference ? (
+      {allowRun && content.expressionWorkspace && !reference ? (
         <TableExpressionWorkspace content={content} />
       ) : null}
       {!reference && tableSetupNeedsDisplay(content) && (
@@ -103,7 +113,7 @@ export function NativeTableAnswer({
                   <span className="native-table-row-label">
                     {romanRows || /^(?:\d{1,2}|[a-z])$/i.test(row.id) ? row.id : index + 1}
                   </span>
-                  {!reference && results && content.runnable && (
+                  {allowRun && !reference && results && content.runnable && (
                     <button
                       type="button"
                       onClick={() => void run(row.id)}

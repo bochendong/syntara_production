@@ -1,3 +1,4 @@
+import { paperMarks } from '@/lib/problem-bank/paper-marks';
 import {
   notebookProblemAttemptImageSchema,
   notebookProblemProgressSnapshotSchema,
@@ -129,6 +130,8 @@ export async function readNativeProblems(
             difficulty: true,
             tags: true,
             order: true,
+            source: true,
+            sourceMeta: true,
             publicContentJson: true,
             gradingJson: true,
             ownerId: true,
@@ -182,6 +185,7 @@ export async function readNativeProblems(
       difficulty: problem.difficulty,
       tags: problem.tags,
       order: problem.order,
+      ...paperMarks(problem.source, problem.sourceMeta, problem.publicContentJson),
       publicContent: jsonRecord(problem.publicContentJson),
       grading: jsonRecord(problem.gradingJson),
       layer: problem.ownerId ? ('private' as const) : ('public' as const),

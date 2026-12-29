@@ -40,6 +40,7 @@ export function asCodeContent(
     constraints: Array.isArray(content.constraints)
       ? content.constraints.filter((item): item is string => typeof item === 'string')
       : [],
+    assessExamples: content.assessExamples === true ? true : undefined,
     publicTests: Array.isArray(content.publicTests)
       ? (content.publicTests as Extract<
           NotebookProblemPublicContent,

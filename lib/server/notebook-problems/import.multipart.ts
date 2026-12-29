@@ -194,15 +194,23 @@ export function mergeSplitPartDrafts(drafts: NotebookProblemImportDraft[]): {
     const startLabel = splitLabelOf(start);
     if (canBePart(start)) {
       while (end < drafts.length && end - index < MAX_PARTS && canBePart(drafts[end])) {
+        const aMeta = record(start.sourceMeta),
+          bMeta = record(drafts[end].sourceMeta);
+        // A file outline has already assigned one slot to each question.
+        // Separate slots may share a passage, even with the same printed
+        // number on a continuation. Merging would drop the second source.
+        if (
+          (typeof aMeta.scaffoldIndex === 'number' || typeof bMeta.scaffoldIndex === 'number') &&
+          aMeta.scaffoldIndex !== bMeta.scaffoldIndex
+        )
+          break;
         const label = splitLabelOf(drafts[end]);
         const sameNumber = Boolean(startLabel && label && label.base === startLabel.base);
         const sameStem =
           sharedPrefix([stemOf(drafts[end - 1]), stemOf(drafts[end])]).length >=
           SHARED_STEM_MIN_CHARS;
-        const aMeta = record(start.sourceMeta),
-          bMeta = record(drafts[end].sourceMeta);
-        const aTop = record(aMeta.structure).topLevelLabel,
-          bTop = record(bMeta.structure).topLevelLabel;
+        const aTop = aMeta.topLevelLabel ?? record(aMeta.structure).topLevelLabel,
+          bTop = bMeta.topLevelLabel ?? record(bMeta.structure).topLevelLabel;
         const differentSource = ['mockPaper', 'sourceFile', 'fileName', 'sourceDocumentId'].some(
           (k) => aMeta[k] && bMeta[k] && aMeta[k] !== bMeta[k],
         );
@@ -241,6 +249,15 @@ export function splitCrammedPartDraft(
   if (draft.type !== 'short_answer' && draft.type !== 'proof' && draft.type !== 'calculation') {
     return null;
   }
+  // A complete, single written response may enumerate several rubric criteria
+  // (e.g. a reflection). A heuristic split would erase its answer and rubric.
+  const { grading } = draft;
+  if (
+    (grading.type === 'short_answer' || grading.type === 'proof') &&
+    grading.rubricCriteria?.length &&
+    (grading.type === 'proof' ? grading.referenceProof : grading.referenceAnswer)?.trim()
+  )
+    return null;
   const stem = stemOf(draft);
   const sections = extractSubpartSections(stem);
   if (sections.length < 2 || sections.length > MAX_PARTS) return null;

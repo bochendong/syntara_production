@@ -40,7 +40,7 @@ import {
 } from './course-learning-state';
 import { courseSearchTerms } from './course-search';
 import type { ArchiveImportSummary, SyntaraArchiveV1 } from './archive';
-import { summarizeArchive } from './archive';
+import { localPaperFields, summarizeArchive } from './archive';
 import {
   deleteLocalAssetFiles,
   persistArchiveAssets,
@@ -166,7 +166,20 @@ function mapNotebook(row: SqlRow): LocalNotebook {
   };
 }
 
+// Keep the original grading keys readable by older clients. This column is not
+// indexed by full-text search, and the paper fields follow row updates/deletes.
+function storedProblemGrading(problem: LocalProblem) {
+  const paper = localPaperFields(problem, problem.publicContent);
+  return JSON.stringify({
+    ...problem.grading,
+    __syntaraPaperV1: Object.keys(paper).length ? paper : undefined,
+  });
+}
+
 function mapProblem(row: SqlRow): LocalProblem {
+  const publicContent = jsonValue<Record<string, unknown>>(row.public_content_json, {}) ?? {};
+  const { __syntaraPaperV1, ...grading } =
+    jsonValue<Record<string, unknown>>(row.grading_json, {}) ?? {};
   return {
     id: stringValue(row.id),
     courseId: stringValue(row.course_id),
@@ -179,8 +192,9 @@ function mapProblem(row: SqlRow): LocalProblem {
     status: stringValue(row.status) as LocalProblem['status'],
     difficulty: stringValue(row.difficulty) as LocalProblem['difficulty'],
     tags: jsonValue<string[]>(row.tags_json, []),
-    publicContent: jsonValue<Record<string, unknown>>(row.public_content_json, {}),
-    grading: jsonValue<Record<string, unknown>>(row.grading_json, {}),
+    ...localPaperFields(__syntaraPaperV1, publicContent),
+    publicContent,
+    grading,
     createdAt: numberValue(row.created_at),
     updatedAt: numberValue(row.updated_at),
   };
@@ -505,7 +519,7 @@ export class SqliteLocalRepository implements LocalRepository {
             problem.difficulty,
             JSON.stringify(problem.tags),
             JSON.stringify(problem.publicContent),
-            JSON.stringify(problem.grading),
+            storedProblemGrading(problem),
             problem.createdAt,
             problem.updatedAt,
           );
@@ -2058,7 +2072,7 @@ export class SqliteLocalRepository implements LocalRepository {
         problem.difficulty,
         JSON.stringify(problem.tags),
         JSON.stringify(problem.publicContent),
-        JSON.stringify(problem.grading),
+        storedProblemGrading(problem),
         problem.createdAt,
         problem.updatedAt,
       ],
@@ -2280,7 +2294,7 @@ export class SqliteLocalRepository implements LocalRepository {
           problem.difficulty,
           JSON.stringify(problem.tags),
           JSON.stringify(problem.publicContent),
-          JSON.stringify(problem.grading),
+          storedProblemGrading(problem),
           problem.createdAt,
           problem.updatedAt,
           problem.order ?? null,
