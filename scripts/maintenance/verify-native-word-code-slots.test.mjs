@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import test from 'node:test';
 import { DOMParser } from '@xmldom/xmldom';
 import { createJiti } from 'jiti';
@@ -10,23 +9,13 @@ const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' }, fsCach
 const { codeSlotTemplateFor, assembleCodeFromSlots } = load('../../lib/problem-bank/code-slots.ts');
 const { problemPreviewFixtures } = load('../../apps/native/src/qa/problem-preview-fixtures.ts');
 const sample = problemPreviewFixtures.find((f) => f.id === 'code-slots').publicContent;
-function loadSlots() {
-  const { extensions } = createRequire(import.meta.url);
-  const css = extensions['.css'];
-  try {
-    extensions['.css'] = () => {};
-    return load('../../apps/native/src/components/problem-bank/native-code-slots.tsx');
-  } finally {
-    if (css) extensions['.css'] = css;
-    else delete extensions['.css'];
-  }
-}
-const { NativeCodeSlots } = loadSlots();
+const { CodeSlots } = load('../../lib/code/slots.tsx');
+
 function render(content, answers = {}) {
   const template = codeSlotTemplateFor(content);
   const value = assembleCodeFromSlots(template.template, template.slots, answers);
   const html = renderToStaticMarkup(
-    createElement(NativeCodeSlots, { template, value, locale: 'zh-CN', onChange() {} }),
+    createElement(CodeSlots, { template, value, locale: 'zh-CN', onChange() {} }),
   );
   const root = new DOMParser().parseFromString(html, 'text/html');
   const elements = (name) => [...root.getElementsByTagName(name)];
@@ -58,7 +47,7 @@ test('a completed block replaces only the displayed text, keeping the draft out 
   const value = 'def f(x):\n    return 42';
   const renderBlock = (previewCode) =>
     renderToStaticMarkup(
-      createElement(NativeCodeSlots, {
+      createElement(CodeSlots, {
         template,
         value,
         previewCode,
@@ -80,8 +69,8 @@ test('multiline docstrings stay highlighted across numbered rows', () => {
     template: 'def f():\n    """Example:\n    return 42\n    """\n    return {{expr}}',
     slots: [{ id: 'expr', kind: 'expr' }],
   });
-  assert.ok(texts('text-emerald-700').includes('    return 42'));
-  assert.deepEqual(texts('text-fuchsia-700'), ['def', 'return']);
+  assert.ok(texts('code-token-string').includes('    return 42'));
+  assert.deepEqual(texts('code-token-keyword'), ['def', 'return']);
 });
 
 test('restored answers display the actual runnable source without labels', () => {

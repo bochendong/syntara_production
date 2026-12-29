@@ -7,7 +7,7 @@ const load = createJiti(import.meta.url);
 const { pythonListings, pythonParagraph } = load(
   '../../apps/native/src/components/handout/printed-python.ts',
 );
-const { wordExampleLines } = load('../../apps/native/src/components/word-code-example.ts');
+const { wordExampleLines } = load('../../lib/code/format.ts');
 
 const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const paragraph = (contents) =>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
-import { CodeAnswerEditor } from './code-answer-editor';
+import { CodeBlock } from '../../../../../lib/code';
 import { RacketChoices, racketBooleanDraft } from './word-racket-choices';
 import { gradeNativeTable } from '../../data/table-grading';
 import { readProblemCodeDraftRecord, saveProblemCodeDraft } from '../../data/problem-code-draft';
@@ -163,7 +163,7 @@ export function NativeRacketAnswer({
         </>
       )}
       {activePanel === 'code' && (!booleanTable || !choices || showSource) ? (
-        <CodeAnswerEditor
+        <CodeBlock
           value={code}
           onChange={update}
           language="racket"

@@ -48,21 +48,34 @@ const PYTHON_KEYWORDS = new Set([
   'yield',
 ]);
 const PYTHON_BUILTINS = new Set([
+  'abs',
+  'all',
+  'any',
   'bool',
   'dict',
   'enumerate',
+  'filter',
   'float',
+  'input',
   'int',
+  'isinstance',
   'len',
   'list',
+  'map',
   'max',
   'min',
+  'open',
   'print',
   'range',
+  'reversed',
+  'round',
   'set',
+  'sorted',
   'str',
   'sum',
+  'super',
   'tuple',
+  'zip',
 ]);
 
 function readSingleLineString(line: string, start: number) {
@@ -92,7 +105,9 @@ function readTripleString(line: string, start: number, marker: string, continuat
 export function pythonLineTokens(line: string, tripleStringMarker: string | null = null) {
   const tokens: { kind: PythonTokenKind; text: string }[] = [];
   function push(kind: PythonTokenKind, text: string) {
-    tokens.push({ kind, text });
+    const last = tokens.at(-1);
+    if (kind === 'text' && last?.kind === 'text') last.text += text;
+    else tokens.push({ kind, text });
   }
   let index = 0;
   let marker = tripleStringMarker;
@@ -174,4 +189,8 @@ export function pythonLineTokens(line: string, tripleStringMarker: string | null
   }
 
   return { tokens, tripleStringMarker: marker };
+}
+
+export function pythonNamedValue(name: string) {
+  return /^(False|None|True)$/.test(name) || PYTHON_BUILTINS.has(name);
 }

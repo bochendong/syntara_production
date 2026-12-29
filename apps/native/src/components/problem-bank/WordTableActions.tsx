@@ -1,3 +1,4 @@
+import { Console } from '../../../../../lib/code';
 import { useCallback, useContext, useState, useSyncExternalStore } from 'react';
 import { Check, Copy, Play, X } from 'lucide-react';
 import { runPythonRowsInBrowser } from '../../../../../lib/client/browser-python';
@@ -148,9 +149,9 @@ export function WordTableActions({
         runnable &&
         row &&
         Object.hasOwn(runs, row.id) && (
-          <pre role="status" title={runs[row.id]}>
+          <Console role="status" title={runs[row.id]}>
             {runs[row.id].replace(/\r?\n/g, ' ↵ ')}
-          </pre>
+          </Console>
         )
       )}
     </div>

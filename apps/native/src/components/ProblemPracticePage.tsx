@@ -144,19 +144,14 @@ import {
 import { runPythonDebug } from '../data/python-debug-runner';
 import type { LocalProblem, LocalProblemDocument } from '../domain/models';
 import { cn } from '../lib/cn';
-import { CodeAnswerEditor, codeLanguageLabel } from './problem-bank/code-answer-editor';
+import { CodeBlock, codeLanguageLabel } from '../../../../lib/code';
 import { isRacketLanguage } from '../../../../lib/problem-bank/racket-editor';
 import type { ServerCodeTestRun } from './problem-bank/native-code-tests';
 import type { BrowserScriptResult } from '../../../../lib/client/browser-python';
 import { writtenCode } from './problem-bank/written-code';
-import { NativeCodeSlots, NativeInlineCodeBlanks } from './problem-bank/native-code-slots';
+import { CodeSlots, InlineCodeBlanks } from '../../../../lib/code/slots';
 import { NativeCodePlayground } from './problem-bank/native-code-playground';
 import { WorksheetChecklist } from './problem-bank/worksheet-checklist';
-import {
-  PythonShellTrace,
-  isPythonShellTrace,
-  pythonShellTraceStem,
-} from './problem-bank/python-shell-trace';
 import { Csc108TestDesignAnswer, gradeCsc108TestDesign } from './problem-bank/csc108-test-design';
 import {
   csc108TestDesignStem,
@@ -829,12 +824,7 @@ export function ProblemPracticePage({
     : null;
   const rawStem = displayedProblem ? problemStem(displayedProblem) : '';
   const isTestDesign = isCsc108TestDesign(currentProblem);
-  const isTrace = isPythonShellTrace(currentId, rawStem);
-  const TableInput = isTestDesign
-    ? Csc108TestDesignAnswer
-    : isTrace
-      ? PythonShellTrace
-      : NativeTableAnswer;
+  const TableInput = isTestDesign ? Csc108TestDesignAnswer : NativeTableAnswer;
   const inlineBlanks = useMemo(
     () =>
       publicContent.type === 'fill_blank'
@@ -870,9 +860,7 @@ export function ProblemPracticePage({
         )
       : isTestDesign
         ? csc108TestDesignStem(rawStem, language)
-        : isTrace
-          ? pythonShellTraceStem(currentId, rawStem, language)
-          : rawStem;
+        : rawStem;
   const isMultipart = currentProblem ? isMultipartProblem(currentProblem) : false;
   const parts = useMemo(
     () => (displayedProblem && isMultipart ? multipartParts(displayedProblem) : []),
@@ -912,10 +900,10 @@ export function ProblemPracticePage({
     () =>
       selectedPage
         ? selectedPage.fields
-        : !structuredRacket && TableInput === NativeTableAnswer
+        : !structuredRacket && !isTestDesign
           ? wordFieldsFor(fieldContent, language)
           : undefined,
-    [structuredRacket, selectedPage, TableInput, fieldContent, language],
+    [structuredRacket, selectedPage, isTestDesign, fieldContent, language],
   );
 
   const writtenResponse =
@@ -1678,13 +1666,6 @@ export function ProblemPracticePage({
                 currentProblem.grading as NotebookProblemGradingTable,
                 submittedAnswer.cells,
               );
-          if (isTrace) {
-            const count = tableResult.cells.filter((cell) => cell.correct).length;
-            tableResult.feedback =
-              language === 'zh-CN'
-                ? `答对 ${count}/${tableResult.cells.length} 项。`
-                : `${count}/${tableResult.cells.length} parts correct.`;
-          }
           grade = tableResult;
           tableCells = tableResult.cells;
           if (
@@ -1790,7 +1771,7 @@ export function ProblemPracticePage({
                   ...(serverCodeId ? { serverCodeId, serverCodeResult } : {}),
                   gradingProvider: structuredRacket
                     ? 'racket-structured'
-                    : isTestDesign || isTrace
+                    : tableCells !== undefined
                       ? 'local'
                       : grade.autoGraded
                         ? 'syntara-platform-ai'
@@ -1865,7 +1846,6 @@ export function ProblemPracticePage({
       stem,
       publicContent,
       isTestDesign,
-      isTrace,
       usesWorksheetChecklist,
       structuredRacket,
       launch.classSessionId,
@@ -2942,7 +2922,7 @@ export function ProblemPracticePage({
     isCode && answer?.kind === 'code' ? (
       codeSlots &&
       (!handout || extractSlotValues(codeSlots.template, codeSlots.slots, answer.code)) ? (
-        <NativeCodeSlots
+        <CodeSlots
           template={codeSlots}
           locale={language}
           className="min-h-0 flex-1 rounded-none border-0 shadow-none"
@@ -2951,7 +2931,7 @@ export function ProblemPracticePage({
           onChange={changeCode}
         />
       ) : (
-        <CodeAnswerEditor
+        <CodeBlock
           plain={wordView}
           value={answer.code}
           previewCode={previewCode}
@@ -3103,7 +3083,6 @@ export function ProblemPracticePage({
         ) : null}
         {!structuredRacket && currentProblem.type === 'table' && answer?.kind === 'table' ? (
           <TableInput
-            problemId={currentProblem.id}
             content={publicContent as NotebookProblemPublicTable}
             locale={language}
             values={answer.cells}
@@ -3141,7 +3120,7 @@ export function ProblemPracticePage({
             }}
           />
         ) : inlineBlanks && answer?.kind === 'blanks' ? (
-          <NativeInlineCodeBlanks
+          <InlineCodeBlanks
             template={inlineBlanks.template}
             values={answer.blanks}
             disabled={submitting}
@@ -3441,7 +3420,7 @@ export function ProblemPracticePage({
       const response = template ? (
         <div className="word-code-answer">
           <div className="word-code-editor">
-            <NativeCodeSlots
+            <CodeSlots
               key={wordKey}
               template={template.spec}
               value={template.code}
@@ -3967,13 +3946,9 @@ export function ProblemPracticePage({
                     ? language === 'zh-CN'
                       ? '测试设计'
                       : 'Test design'
-                    : isTrace
-                      ? language === 'zh-CN'
-                        ? '代码填空与单选'
-                        : 'Code blanks + choice'
-                      : structuredRacket
-                        ? 'Racket 作答'
-                        : problemTypeLabel(currentProblem.type)}
+                    : structuredRacket
+                      ? 'Racket 作答'
+                      : problemTypeLabel(currentProblem.type)}
                 </span>
                 <small>{difficultyLabel(currentProblem.difficulty)}</small>
                 {isMultipart ? (

@@ -1,5 +1,7 @@
 'use client';
 
+import { Console } from '../../lib/code';
+
 import { useState } from 'react';
 import { Loader2, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -156,13 +158,17 @@ export function CodePlayground({
         />
       ) : null}
       {error ? (
-        <pre className="whitespace-pre-wrap rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 font-mono text-xs text-rose-700">
+        <Console
+          error
+          className="whitespace-pre-wrap rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 font-mono text-xs text-rose-700"
+        >
           {error}
-        </pre>
+        </Console>
       ) : shown ? (
-        <pre
+        <Console
+          error={!!shown.error}
           className={cn(
-            'max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border px-3 py-2 font-mono text-xs',
+            'whitespace-pre-wrap rounded-lg border px-3 py-2 font-mono text-xs',
             shown.error
               ? 'border-rose-200 bg-rose-50 text-rose-700'
               : 'border-emerald-200 bg-white text-slate-800',
@@ -171,7 +177,7 @@ export function CodePlayground({
           {shown.stdout}
           {shown.error ? `${shown.stdout ? '\n' : ''}${shown.error}` : ''}
           {!shown.stdout && !shown.error ? '∅' : ''}
-        </pre>
+        </Console>
       ) : null}
     </div>
   );

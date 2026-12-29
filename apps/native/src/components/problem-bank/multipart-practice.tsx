@@ -22,11 +22,11 @@ import { ProblemRichText } from './problem-rich-text';
 import { ProblemMemoryModel } from './problem-memory-diagram';
 import { ProblemStatement, selectingChoiceText } from './problem-presentation';
 import { NativeTableAnswer } from './native-table-answer';
-import { NativeCodeSlots } from './native-code-slots';
+import { CodeSlots } from '../../../../../lib/code/slots';
 import { NativeCodePlayground } from './native-code-playground';
 import type { ServerCodeTestRun } from './native-code-tests';
 import type { RevealedHiddenTests } from '../../data/platform-api-client';
-import { CodeAnswerEditor } from './code-answer-editor';
+import { CodeBlock, Console } from '../../../../../lib/code';
 import {
   codeSlotTemplateFor,
   defaultCodeAnswerFor,
@@ -105,7 +105,7 @@ function PartCode({
     <div className="pp-code-workspace mp-code-workspace">
       <div className="pp-code-edit-region">
         {slots ? (
-          <NativeCodeSlots
+          <CodeSlots
             template={slots}
             savedValues={answer[draftSlots]}
             locale={locale}
@@ -118,7 +118,7 @@ function PartCode({
             }}
           />
         ) : (
-          <CodeAnswerEditor
+          <CodeBlock
             value={code}
             onChange={(next) => onChange({ ...answer, code: next })}
             disabled={disabled}
@@ -205,12 +205,13 @@ function PartCode({
                   .filter((item) => !item.passed && item.detail)
                   .slice(0, 2)
                   .map((item) => (
-                    <pre
+                    <Console
+                      error
                       key={item.id}
                       className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 font-mono text-[11px] text-rose-800"
                     >
                       <b>{caseName(item.id)}</b> {item.detail}
-                    </pre>
+                    </Console>
                   ))}
               </div>
             ) : null}

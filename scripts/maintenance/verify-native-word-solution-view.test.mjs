@@ -204,7 +204,10 @@ test('structured Racket answers preserve statements and code across all local qu
     assert.doesNotMatch(answer, /<(button|input|textarea)|No reference answer|\?\?\?/);
     assert.match(explanation, /<h4>Explanation<\/h4>/);
     if (answer.includes('word-racket-choices')) {
-      assert.match(answer, /<code>(true|false)<\/code>/);
+      assert.match(
+        answer,
+        /<code data-code="inline">(?:<span[^>]*>)+(true|false)(?:<\/span>)+<\/code>/,
+      );
       seen.add('boolean');
     } else {
       assert.match(answer, /word-answer-code/);

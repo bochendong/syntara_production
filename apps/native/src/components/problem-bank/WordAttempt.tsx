@@ -32,7 +32,7 @@ import type { WordAttemptData } from './word-attempt-data';
 import type { WordFields } from './word-fields';
 import { racketBooleanTable } from './word-racket-choices';
 import { wordSolutionGrid } from './word-solution-data';
-import { WordAnswerCode } from './WordAnswerCode';
+import { CodeBlock, Console, InlineCode } from '../../../../../lib/code';
 import { WordInlineBlanks } from './WordInlineBlanks';
 import {
   answerColumnOffset,
@@ -343,7 +343,7 @@ function WrittenAttempt({ problem, data, locale, matrix, paperAttemptId }: Props
           return (
             <div key={id}>
               <span>{cells.statement}</span>
-              <code>{answer.cells?.[key] || '—'}</code>
+              <InlineCode code={answer.cells?.[key] || '—'} language="racket" />
               {markIcon(marks[key], zh)}
             </div>
           );
@@ -361,7 +361,7 @@ function WrittenAttempt({ problem, data, locale, matrix, paperAttemptId }: Props
             <h4>
               {testDesignTitles[locale][index]} {markIcon(marks[key], zh)}
             </h4>
-            <WordAnswerCode code={answer.cells?.[key] || '—'} />
+            <CodeBlock className="word-answer-code" lineNumbers code={answer.cells?.[key] || '—'} />
           </section>
         ))}
       </div>
@@ -426,7 +426,9 @@ function WrittenAttempt({ problem, data, locale, matrix, paperAttemptId }: Props
     <>
       {answer.text && !racketAnswer && <ProblemRichText content={answer.text} />}
       {code && (
-        <WordAnswerCode
+        <CodeBlock
+          className="word-answer-code"
+          lineNumbers
           code={code}
           language={racketAnswer ? 'racket' : typeof language === 'string' ? language : undefined}
         />
@@ -576,13 +578,13 @@ function AttemptFeedback({ data, locale }: Props) {
               {text(test.description) ?? text(test.id) ?? (zh ? '测试 ' : 'Test ') + (i + 1)}
             </code>
             {text(test.actual) && (
-              <pre>
+              <Console>
                 {zh ? '实际输出：' : 'Output: '}
                 {text(test.actual)}
-              </pre>
+              </Console>
             )}
-            {text(test.stdout) && <pre>{text(test.stdout)}</pre>}
-            {text(test.error) && <pre>{text(test.error)}</pre>}
+            {text(test.stdout) && <Console>{text(test.stdout)}</Console>}
+            {text(test.error) && <Console error>{text(test.error)}</Console>}
           </div>
         </div>
       ))}
@@ -597,7 +599,7 @@ function AttemptFeedback({ data, locale }: Props) {
           {markIcon(check.passed as boolean, zh)}
           <div>
             <code>{[text(check.target), text(check.id)].filter(Boolean).join(' · ')}</code>
-            {text(check.detail) && <pre>{text(check.detail)}</pre>}
+            {text(check.detail) && <Console>{text(check.detail)}</Console>}
           </div>
         </div>
       ))}

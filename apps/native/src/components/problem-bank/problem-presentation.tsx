@@ -20,7 +20,7 @@ import { CodeProblemStatement } from './code-problem-statement';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import { ProblemMemoryIllustration, ProblemMemoryModel } from './problem-memory-diagram';
 import { NativeTableAnswer } from './native-table-answer';
-import { CodeReferenceEditor } from './native-code-slots';
+import { CodeReferenceEditor } from '../../../../../lib/code/slots';
 import { wordSolutionContent } from './word-solution-data';
 import { tableReferenceValues } from '../../../../../lib/problem-bank/table-problem';
 import type { ProblemContentLanguage } from '../../lib/problem-language';

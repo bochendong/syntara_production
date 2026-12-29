@@ -12,7 +12,7 @@ import type { ProblemContentLanguage } from '../../lib/problem-language';
 import type { WordAnswerTable } from '../chat-rich/word-table-answer';
 import { useWordReviewGrid } from '../word-editor/WordResponseLayer';
 import { NativeTableAnswer } from './native-table-answer';
-import { CodeReferenceEditor } from './native-code-slots';
+import { CodeReferenceEditor } from '../../../../../lib/code/slots';
 import { ProblemMemoryModel } from './problem-memory-diagram';
 import { MemoryCanvas } from '../MemoryCanvas';
 import { asCodeContent, displayedOptions, memoryModelReference } from './problem-presentation';
@@ -22,7 +22,7 @@ import { optionLetter } from './ut/edition';
 import { questionImages } from './word-exam-prompt';
 import { racketBooleanTable } from './word-racket-choices';
 import { wordControlTable, wordSolutionContent, wordSolutionGrid } from './word-solution-data';
-import { WordAnswerCode } from './WordAnswerCode';
+import { CodeBlock, InlineCode } from '../../../../../lib/code';
 import './word-solution.css';
 
 type Props = {
@@ -154,14 +154,19 @@ function ControlSolution({
           {statements.rows.map((row) => (
             <div key={row.id}>
               <span>{row.cells.statement}</span>
-              <code>{cells[tableCellKey(row.id, column.id)] || '—'}</code>
+              <InlineCode code={cells[tableCellKey(row.id, column.id)] || '—'} language="racket" />
             </div>
           ))}
         </div>
       );
     if (tableAnswerKeys(content).every((key) => cells[key]?.trim())) {
       return (
-        <WordAnswerCode language="racket" code={racketTableAnswerSource(content, spec, cells)} />
+        <CodeBlock
+          className="word-answer-code"
+          lineNumbers
+          language="racket"
+          code={racketTableAnswerSource(content, spec, cells)}
+        />
       );
     }
   }
@@ -313,7 +318,9 @@ export function WordSolution({
           <ProblemRichText content={answer} wordSolution />
           {handoutImages?.length ? <ProblemImageAssets images={handoutImages} /> : null}
           {code && (
-            <WordAnswerCode
+            <CodeBlock
+              className="word-answer-code"
+              lineNumbers
               code={code}
               language={
                 problem.publicContent.racketAnswer

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import type { NotebookProblemPublicContent } from './types';
 import { cn } from '../../lib/cn';
-import { highlightPython, highlightRacket } from './code-answer-editor';
+import { CodeBlock, Console, highlightCode } from '../../../../../lib/code';
 import { isRacketLanguage } from '../../../../../lib/problem-bank/racket-editor';
 import { ProblemRichText } from './problem-rich-text';
 import { codeStatementPresentation } from '../../../../../lib/problem-bank/code-statement-presentation';
@@ -102,22 +102,6 @@ export function CodeProblemStatementHeading({
   );
 }
 
-function CodeStatementCodeBlock({ code, language }: { code: string; language?: string }) {
-  const isPython = !language || language.toLowerCase() === 'python';
-
-  return (
-    <pre className="overflow-x-auto rounded-md border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-[13px] leading-6 text-slate-800 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-100">
-      <code>
-        {isPython
-          ? highlightPython(code)
-          : isRacketLanguage(language)
-            ? highlightRacket(code)
-            : code}
-      </code>
-    </pre>
-  );
-}
-
 function CodeStatementItems({ items, kind }: { items: string[]; kind: CodeStatementKind }) {
   if (items.length === 0) return null;
   const styles = sectionStyle(kind);
@@ -152,10 +136,7 @@ function CodeStatementSection({ section }: { section: CodeStatementSection }) {
         ) : null}
         <CodeStatementItems items={section.items ?? []} kind={kind} />
         {section.code ? (
-          <CodeStatementCodeBlock
-            code={section.code}
-            language={section.codeLanguage || section.language}
-          />
+          <CodeBlock code={section.code} language={section.codeLanguage || section.language} />
         ) : null}
       </div>
     </section>
@@ -206,13 +187,15 @@ function CodeSamplesSection({
                 {locale === 'zh-CN' ? `示例 ${index + 1}:` : `Example ${index + 1}:`}
               </h3>
             </div>
-            <pre className="overflow-x-auto rounded-md border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-[13px] leading-7 text-slate-700 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
+            <Console className="overflow-x-auto rounded-md border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-[13px] leading-7 text-slate-700 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
               <code>
                 <span className="font-semibold text-blue-700 dark:text-blue-300">
                   {locale === 'zh-CN' ? '输入:' : 'Input:'}
                 </span>{' '}
                 <span>
-                  {isRacketLanguage(language) ? highlightRacket(sample.input) : sample.input}
+                  {isRacketLanguage(language)
+                    ? highlightCode(sample.input, 'racket')
+                    : sample.input}
                 </span>
                 {'\n'}
                 <span className="font-semibold text-emerald-700 dark:text-emerald-300">
@@ -225,7 +208,9 @@ function CodeSamplesSection({
                       : 'Output:'}
                 </span>{' '}
                 <span>
-                  {isRacketLanguage(language) ? highlightRacket(sample.output) : sample.output}
+                  {isRacketLanguage(language)
+                    ? highlightCode(sample.output, 'racket')
+                    : sample.output}
                 </span>
                 {sample.explanation ? (
                   <>
@@ -237,7 +222,7 @@ function CodeSamplesSection({
                   </>
                 ) : null}
               </code>
-            </pre>
+            </Console>
           </div>
         ))}
       </div>

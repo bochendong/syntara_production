@@ -1,6 +1,6 @@
 import type { wordDocument } from '../../ai/workspace-word';
 import { wordFont } from '../../data/word-defaults';
-import { examplePaper, wordExampleLines } from '../word-code-example';
+import { examplePaper, wordExampleLines } from '../../../../../lib/code/format';
 
 type WordElement = Awaited<ReturnType<typeof wordDocument>>['element'];
 

@@ -1,12 +1,13 @@
 'use client';
 
+import { CodeBlock } from '../../lib/code';
+
 import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import {
   BlockKicker,
   BlockTitle,
   InlineText,
-  MiniCodeBlock,
   TraceCallStackFrameCard,
   TraceHeapPanel,
   TraceStepNavigator,
@@ -275,11 +276,12 @@ export function MemoryDiagramBlock({
           />
         </div>
         {block.code ? (
-          <MiniCodeBlock
+          <CodeBlock
+            lineNumbers
+            className="h-fit py-1.5 text-xs leading-4"
             code={block.code}
-            activeLines={highlightedLines}
-            currentLine={currentLine}
-            compact
+            highlightedLines={highlightedLines}
+            activeLine={currentLine}
           />
         ) : null}
         <MemorySnapshotPanel

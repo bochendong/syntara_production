@@ -14,8 +14,6 @@ const {
   AnswerReview,
   wordReviewPanels,
   ReviewViews,
-  isPythonShellTrace,
-  pythonShellTraceStem,
 } = (() => {
   const saved = { ...extensions };
   try {
@@ -25,7 +23,6 @@ const {
       ...load('../../apps/native/src/components/handout/ReviewViews.tsx'),
       ...load('../../apps/native/src/components/problem-bank/WordAttemptPicker.tsx'),
       ...load('../../apps/native/src/components/problem-bank/WordReviewPanels.tsx'),
-      ...load('../../apps/native/src/components/problem-bank/python-shell-trace.tsx'),
     };
   } finally {
     for (const key of ['.css', '.webp'])
@@ -411,7 +408,7 @@ test('the in-frame table review typesets math, preserves code and scores only th
     assert.match(html, /\n[\s\S]*color:#0369A1[^>]*>print/);
     assert.match(html, /katex.*mfrac.*sqrt.*>3</s);
     assert.match(html, /data:image\/png;base64,AA==.*alt="plot"/);
-    assert.match(html, /<pre>\$x\^2\$<\/pre>/);
+    assert.match(html, /<pre data-code="console"[^>]*>\$x\^2\$<\/pre>/);
     assert.equal(html.match(/data-mark="true"/g)?.length, 1);
     assert.equal(html.match(/data-mark="false"/g)?.length, 1);
     assert.doesNotMatch(
@@ -421,36 +418,34 @@ test('the in-frame table review typesets math, preserves code and scores only th
   }
 });
 
-test('reviewed CSC108 shell traces match both campuses and never consume other tables', () => {
-  const pairs = [
-    ['cmx6sxmm500leph01ue0vi9n9', 'cmx82yg0m00b1qm01v8ju1sdd'],
-    ['cmx6sxmmc00lgph01fm22sm6a', 'cmx82yg0s00b3qm01k2wqvjal'],
-    ['cmx6sxmmh00liph01esewls5o', 'cmx82yg0y00b5qm01xtnnbk47'],
-    ['cmx6sxmmn00lkph01p8smeu1d', 'cmx82yg1400b7qm01oydkhj3c'],
-  ];
-  for (const [i, ids] of pairs.entries()) {
-    const fn = 'func' + (i + 1);
-    const raw = [
-      '```python',
-      'def ' + fn + '(x):',
-      '    return x',
-      '```',
-      '',
-      '```python',
-      '>>> ' + fn + '(____)',
-      '____',
-      '```',
-    ].join('\n');
-    for (const id of ids) {
-      assert.equal(isPythonShellTrace(id, raw), true);
-      assert.equal(isPythonShellTrace(id, raw.replace('____', '1')), false);
-      assert.equal(isPythonShellTrace(id, raw.replace('def ' + fn, 'def other')), false);
-      for (const locale of ['zh-CN', 'en-US']) {
-        const prompt = pythonShellTraceStem(id, raw, locale);
-        assert.ok(prompt.includes('def ' + fn + '('));
-        assert.ok(!prompt.includes('>>>'));
-        assert.equal(pythonShellTraceStem('other', raw, locale), raw);
-      }
+test('shell examples stay in the prompt and use ordinary Word cells, including runtime', () => {
+  for (const rows of [
+    ['true', 'false'],
+    ['list', 'call'],
+    ['first', 'second'],
+    ['expression', 'result'],
+  ]) {
+    const ids = [...rows, 'runtime'];
+    const keys = ids.map((id) => id + ':ans');
+    const values = Object.fromEntries(keys.map((key, i) => [key, ['3', '1', 'quadratic'][i]]));
+    const stem =
+      '```python\ndef f(xs):\n    return xs[-1]\n```\n\n```python\n>>> f([1, ____])\n____\n```\n\nconstant, linear, quadratic, other';
+    const table = {
+      type: 'table',
+      stem,
+      quickAnswers: ['constant', 'linear', 'quadratic', 'other'],
+      columns: [
+        { id: 'task', role: 'given', header: 'Prompt', cellKind: 'text' },
+        { id: 'ans', role: 'answer', header: 'Answer', cellKind: 'text' },
+      ],
+      rows: ids.map((id) => ({ id, cells: { task: id } })),
+    };
+    for (const locale of ['zh-CN', 'en-US']) {
+      const fields = wordFieldsFor(table, locale);
+      assert.equal(fields.kind, 'table');
+      assert.equal(fields.prompt, stem);
+      assert.deepEqual(fields.toCells(values), values);
+      assert.deepEqual(fields.fromCells(values), values);
     }
   }
 });

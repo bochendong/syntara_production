@@ -8,7 +8,7 @@ import { equation } from '../word-insert';
 import { appendWordCode, appendWordCodeRuns } from './word-prompt-code';
 import { wordPromptInline } from './word-prompt-blocks';
 import { promptPictures } from './word-prompt-image';
-import { examplePaper, wordExampleLines } from '../word-code-example';
+import { examplePaper, wordExampleLines } from '../../../../../lib/code/format';
 import {
   answerColumnOffset,
   editableAnswerCell,

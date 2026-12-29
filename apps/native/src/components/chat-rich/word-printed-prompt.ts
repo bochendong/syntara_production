@@ -1,4 +1,4 @@
-import { pythonLineTokens } from '../problem-bank/python-tokens';
+import { highlightCodeLines } from '../../../../../lib/code/syntax';
 import { wordPromptBlocks, wordPromptInline } from './word-prompt-blocks';
 import type { WordQuestion } from './word-question';
 
@@ -46,13 +46,11 @@ function printedQuote(value: string) {
 // These are printed blanks in a written-response prompt. Keep the template
 // and any literal Python examples (including docstrings and comments) intact.
 function printedPython(lines: string[]) {
-  let triple: string | null = null;
+  const rows = highlightCodeLines(lines.join('\n'), 'python');
   let count = 0;
-  const printed = lines.map((line) => {
-    const parsed = pythonLineTokens(line, triple);
-    triple = parsed.tripleStringMarker;
+  const printed = lines.map((line, i) => {
     if (
-      parsed.tokens.some(
+      rows[i].some(
         (token) =>
           (token.kind === 'string' || token.kind === 'comment') && token.text.includes('{{'),
       )

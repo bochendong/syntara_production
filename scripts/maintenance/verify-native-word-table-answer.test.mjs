@@ -19,9 +19,7 @@ const { writtenGrid, writtenGridCells, writtenGridText, writtenNotes } = load(
 const { wordDocument } = load('../../apps/native/src/ai/workspace-word.ts');
 const { equation } = load('../../apps/native/src/components/word-insert.ts');
 const { paintCodeLines } = load('../../apps/native/src/components/handout/answer-code.ts');
-const { examplePaper, pythonColors } = load(
-  '../../apps/native/src/components/word-code-example.ts',
-);
+const { examplePaper, pythonColors } = load('../../lib/code/format.ts');
 
 test('live Word code colors survive split runs, wrapped comments and multiline strings', () => {
   const doc = new DOMParser().parseFromString('<p/>', 'application/xml');

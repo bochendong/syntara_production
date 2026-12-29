@@ -98,50 +98,9 @@
   background: #25282d;
   border-radius: 8px;
 }
-.chat-quiz .cq-code {
-  margin: 20px 0;
-  padding: 12px 15px;
-  width: 100%;
-  box-sizing: border-box;
-  border: 1px solid var(--cq-line);
-  border-radius: 8px;
-  background: #fbfbfc;
-  font:
-    13.5px/1.65 ui-monospace,
-    'SF Mono',
-    Menlo,
-    Consolas,
-    monospace;
-  color: #1c2025;
-  white-space: pre;
-  overflow-x: auto;
-  tab-size: 4;
-}
-.cq-code code {
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  padding: 0;
-}
-.cq-code .tk-number,
-.cq-code .tk-constant {
-  color: #7841cc;
-}
-.cq-code .tk-punct,
-.cq-code .tk-comment {
-  color: #626971;
-}
-.cq-code .tk-keyword,
-.cq-code .tk-control {
-  color: #883493;
-  font-weight: 600;
-}
-.cq-code .tk-function,
-.cq-code .tk-type {
-  color: #1f56a3;
-}
-.cq-code .tk-string {
-  color: #08734d;
+.chat-quiz pre.cq-code[data-code] {
+  margin: 8px 0;
+  text-align: left;
 }
 .chat-rich .chat-quiz :not(pre) > code {
   padding: 0.02em 0.32em;

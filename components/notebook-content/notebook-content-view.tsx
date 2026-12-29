@@ -1,7 +1,6 @@
 'use client';
 
 import { memo } from 'react';
-import type { BundledLanguage } from 'shiki';
 import { cn } from '@/lib/utils';
 import {
   normalizeLooseMathDelimiters,
@@ -241,7 +240,7 @@ export const NotebookContentView = memo(function NotebookContentView({
               </div>
             );
           case 'code_block': {
-            const codeLanguage = (block.language || 'text') as BundledLanguage;
+            const codeLanguage = block.language || 'text';
             return (
               <div key={index} className="space-y-2">
                 {block.caption ? (
@@ -257,8 +256,8 @@ export const NotebookContentView = memo(function NotebookContentView({
             );
           }
           case 'code_walkthrough': {
-            const codeLanguage = (block.language || 'text') as BundledLanguage;
-            const outputLanguage = 'text' as BundledLanguage;
+            const codeLanguage = block.language || 'text';
+            const outputLanguage = 'text';
             return (
               <div
                 key={index}
@@ -303,7 +302,7 @@ export const NotebookContentView = memo(function NotebookContentView({
                     <p className="text-xs font-medium text-muted-foreground">
                       {document.language === 'en-US' ? 'Output' : '输出'}
                     </p>
-                    <CodeBlock code={block.output} language={outputLanguage}>
+                    <CodeBlock output code={block.output} language={outputLanguage}>
                       <CodeBlockCopyButton />
                     </CodeBlock>
                   </div>

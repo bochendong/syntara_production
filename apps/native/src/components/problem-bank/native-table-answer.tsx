@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Copy, Play, X } from 'lucide-react';
 import { AnswerSelect } from './answer-select';
 import { ProblemRichText, ProblemTitleText } from './problem-rich-text';
-import { WordCodeLines } from './WordAnswerCode';
+import { InlineCode, CodeBlock, Console } from '../../../../../lib/code';
 import { isTableEquation } from './table-equation';
 import {
   tableAnswerColumns,
@@ -41,11 +41,11 @@ function tableValue(
   if (column.cellKind === 'code' || column.cellKind === 'python_value')
     return (
       <pre>
-        <WordCodeLines code={value} language={content.racketAnswer ? 'racket' : 'python'} />
+        <InlineCode code={value} language={content.racketAnswer ? 'racket' : 'python'} />
       </pre>
     );
   // The output is a literal, even if Python printed a math delimiter.
-  if (column.cellKind === 'output') return <pre>{value}</pre>;
+  if (column.cellKind === 'output') return <Console>{value}</Console>;
   if (column.role === 'given') {
     const image = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(value);
     const asset =
@@ -113,9 +113,7 @@ export function NativeTableAnswer({
         <TableExpressionWorkspace content={content} />
       ) : null}
       {!reference && tableSetupNeedsDisplay(content) && (
-        <pre className="native-table-setup">
-          <WordCodeLines code={content.setupCode ?? ''} />
-        </pre>
+        <CodeBlock className="native-table-setup" code={content.setupCode ?? ''} />
       )}
       <div className="native-table-scroll">
         <table>
@@ -262,9 +260,9 @@ export function NativeTableAnswer({
         </table>
       </div>
       {Object.entries(runs).map(([rowId, output]) => (
-        <pre className="native-table-run-output" key={rowId}>
+        <Console className="native-table-run-output" key={rowId}>
           {rowId} · {output}
-        </pre>
+        </Console>
       ))}
       {error && <p role="alert">{error}</p>}
     </div>

@@ -1,8 +1,4 @@
-import type { EditableCodeDocument } from '../../../../../lib/problem-bank/code-slots';
-
-// Block code slots share a single textarea with the fixed function header
-// and examples. Use the editor's actual edit boundaries, including empty slots.
-export const codeAnswerRanges = new WeakMap<HTMLTextAreaElement, EditableCodeDocument['ranges']>();
+import { codeAnswerRanges } from '../../../../../lib/code/edit-ranges';
 
 type TextControl = HTMLInputElement | HTMLTextAreaElement;
 

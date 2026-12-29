@@ -1,5 +1,7 @@
 'use client';
 
+import { InlineCode } from '../../lib/code';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -471,9 +473,10 @@ export function TreeDiagramBlock({
               />
             </p>
             {currentStep.comparison ? (
-              <pre className="mt-1 whitespace-pre-wrap rounded-md border border-slate-800 bg-slate-950 px-2 py-1 font-mono text-xs leading-5 text-slate-100">
-                {currentStep.comparison}
-              </pre>
+              <InlineCode
+                code={currentStep.comparison}
+                className="mt-1 block rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-xs"
+              />
             ) : null}
           </div>
           <div

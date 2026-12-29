@@ -1,23 +1,15 @@
-/**
- * 聊天代码块的轻量语法高亮（配色对齐 VS Code Dark Modern / Dark+）。
- * 不引第三方库：按语言给关键字表 + 注释/字符串规则，逐字符扫描出 token，再按行切开给行号用。
- */
-
-import { isRacketLanguage, racketLineTokens } from '../../../../../lib/problem-bank/racket-editor';
+import { pythonLineTokens, type PythonTokenKind } from './python-tokens';
+import { isRacketLanguage, racketLineTokens } from '../problem-bank/racket-editor';
 
 export type CodeTokenKind =
+  | PythonTokenKind
+  | 'error'
   | 'plain'
-  | 'comment'
-  | 'string'
-  | 'number'
-  | 'keyword'
   | 'control'
   | 'type'
-  | 'function'
   | 'variable'
   | 'property'
   | 'constant'
-  | 'decorator'
   | 'tag'
   | 'attr'
   | 'punct'
@@ -45,8 +37,6 @@ interface LanguageSpec {
   lineComment?: string[];
   blockComment?: [string, string];
   quotes?: string[];
-  /** 三引号字符串（Python） */
-  tripleQuotes?: boolean;
   /** `模板字符串` 里的 ${…} 用变量色 */
   template?: boolean;
   /** @装饰器 / 注解 */
@@ -219,88 +209,6 @@ const JAVA_SPEC: LanguageSpec = {
 };
 
 const SPECS: Record<string, LanguageSpec> = {
-  python: {
-    label: 'Python',
-    keywords: [
-      'def',
-      'class',
-      'lambda',
-      'global',
-      'nonlocal',
-      'and',
-      'or',
-      'not',
-      'in',
-      'is',
-      'del',
-      'async',
-    ],
-    control: [
-      'if',
-      'elif',
-      'else',
-      'for',
-      'while',
-      'break',
-      'continue',
-      'return',
-      'try',
-      'except',
-      'finally',
-      'raise',
-      'with',
-      'as',
-      'import',
-      'from',
-      'pass',
-      'yield',
-      'await',
-      'assert',
-      'match',
-      'case',
-    ],
-    types: [
-      'int',
-      'float',
-      'str',
-      'bool',
-      'list',
-      'dict',
-      'set',
-      'tuple',
-      'bytes',
-      'object',
-      'type',
-    ],
-    constants: ['True', 'False', 'None', 'self', 'cls'],
-    builtins: [
-      'print',
-      'len',
-      'range',
-      'enumerate',
-      'zip',
-      'map',
-      'filter',
-      'sorted',
-      'sum',
-      'min',
-      'max',
-      'abs',
-      'input',
-      'open',
-      'isinstance',
-      'super',
-      'reversed',
-      'any',
-      'all',
-      'round',
-    ],
-    lineComment: ['#'],
-    quotes: ['"', "'"],
-    tripleQuotes: true,
-    decorators: true,
-    pascalTypes: true,
-  },
   javascript: JS_SPEC,
   typescript: { ...JS_SPEC, label: 'TypeScript' },
   jsx: { ...JS_SPEC, label: 'JSX' },
@@ -609,6 +517,8 @@ const SPECS: Record<string, LanguageSpec> = {
 
 const ALIASES: Record<string, string> = {
   py: 'python',
+  pycon: 'python',
+  rkt: 'racket',
   python3: 'python',
   py3: 'python',
   js: 'javascript',
@@ -628,7 +538,6 @@ const ALIASES: Record<string, string> = {
   sh: 'bash',
   shell: 'bash',
   zsh: 'bash',
-  console: 'bash',
   terminal: 'bash',
   postgres: 'sql',
   postgresql: 'sql',
@@ -649,6 +558,9 @@ const PLAIN_LABELS: Record<string, string> = {
   text: '纯文本',
   txt: '纯文本',
   plaintext: '纯文本',
+  console: '控制台',
+  output: '输出',
+  'python-traceback': 'Python',
   markdown: 'Markdown',
   md: 'Markdown',
   diff: 'Diff',
@@ -658,12 +570,17 @@ const PLAIN_LABELS: Record<string, string> = {
 
 function resolveLanguage(language: string): { id: string; spec?: LanguageSpec } {
   const raw = language.trim().toLowerCase();
-  const id = isRacketLanguage(raw) ? 'racket' : (ALIASES[raw] ?? raw);
-  return { id, spec: SPECS[id] };
+  const id = isRacketLanguage(raw) ? 'racket' : Object.hasOwn(ALIASES, raw) ? ALIASES[raw] : raw;
+  return { id, spec: Object.hasOwn(SPECS, id) ? SPECS[id] : undefined };
+}
+
+export function isConsoleLanguage(language: string) {
+  return /^(?:console|output|pycon|python-traceback)$/i.test(language.trim());
 }
 
 /** Recognize untagged teaching-language examples without guessing from parentheses alone. */
 export function chatCodeLanguage(code: string, language: string): string {
+  if (isConsoleLanguage(language)) return language.trim().toLowerCase();
   if (language.trim()) return resolveLanguage(language).id === 'python' ? 'python' : language;
   if (/^\s*(?:async\s+)?def\s+\w+\s*\([^\n]*\)\s*(?:->[^\n:]+)?:/m.test(code)) return 'python';
   return /^\s*(?:#lang[ \t]+(?:racket(?:\/\S+)?|htdp\/\S+)\b|\((?:require[ \t]+spd\/tags\b|@htdf[ \t]))/m.test(
@@ -674,12 +591,13 @@ export function chatCodeLanguage(code: string, language: string): string {
 }
 
 /** 顶栏显示的语言名；没写语言就叫「代码」。 */
-export function codeLanguageLabel(language: string): string {
+export function codeLanguageLabel(language = 'python'): string {
   const raw = language.trim().toLowerCase();
   if (!raw) return '代码';
-  const { spec } = resolveLanguage(raw);
-  if (isRacketLanguage(raw)) return 'Racket';
-  return spec?.label ?? PLAIN_LABELS[raw] ?? language.trim();
+  const { id, spec } = resolveLanguage(raw);
+  if (id === 'python') return 'Python';
+  if (id === 'racket') return 'Racket';
+  return spec?.label ?? (Object.hasOwn(PLAIN_LABELS, raw) ? PLAIN_LABELS[raw] : language.trim());
 }
 
 /** 语言标签前那颗小点的颜色（参考各语言在 VS Code 文件图标里的主色）。 */
@@ -882,7 +800,6 @@ function tokenizeGeneric(code: string, spec: LanguageSpec, json: boolean): CodeT
 
   while (cursor < code.length) {
     const char = code[cursor];
-    const rest = code.slice(cursor, cursor + 4);
 
     const lineComment = spec.lineComment?.find((marker) => code.startsWith(marker, cursor));
     // shell 里 # 只在行首或空白后才算注释（不然 $# 之类会被吃掉）。
@@ -903,9 +820,7 @@ function tokenizeGeneric(code: string, spec: LanguageSpec, json: boolean): CodeT
     }
 
     if (spec.quotes?.includes(char)) {
-      const triple = spec.tripleQuotes && rest.startsWith(char.repeat(3));
-      const quote = triple ? char.repeat(3) : char;
-      const end = readString(code, cursor, quote, triple || char === '`');
+      const end = readString(code, cursor, char, char === '`');
       const text = code.slice(cursor, end);
       // JSON / YAML 里冒号前的字符串是键。
       if (json && /^\s*:/.test(code.slice(end))) push(tokens, 'property', text);
@@ -984,22 +899,20 @@ function tokenizeGeneric(code: string, spec: LanguageSpec, json: boolean): CodeT
 /** 高亮整段代码，按行切好（每行是一串 token），空行也保留。 */
 export function highlightCodeLines(code: string, language: string): CodeToken[][] {
   const { id, spec } = resolveLanguage(language);
+  if (id === 'python') {
+    let marker: string | null = null;
+    return code.split('\n').map((line) => {
+      const result = pythonLineTokens(line, marker);
+      marker = result.tripleStringMarker;
+      return result.tokens;
+    });
+  }
   if (id === 'racket') {
     let state = { blockComment: false, string: false };
     return code.split('\n').map((line) => {
       const result = racketLineTokens(line, state);
       state = result.state;
-      return result.tokens.map(({ kind, text }) => ({
-        text,
-        kind:
-          kind === 'text'
-            ? 'plain'
-            : kind === 'builtin'
-              ? 'function'
-              : kind === 'operator'
-                ? 'punct'
-                : kind,
-      }));
+      return result.tokens;
     });
   }
   if (id === 'diff' || id === 'patch') {

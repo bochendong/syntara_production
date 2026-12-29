@@ -11,7 +11,7 @@
   overflow: hidden;
 }
 
-.pp-code-edit-region > .native-code-slots {
+.pp-code-edit-region > .native-slot-sheet {
   min-height: 0;
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Settings2 } from 'lucide-react';
 import { memoryReferenceError, withFields, type WordFill } from '../../../../lib/word-question';
-import { CodeAnswerEditor } from './problem-bank/code-answer-editor';
+import { CodeBlock } from '../../../../lib/code';
 import { MemoryCanvas } from './MemoryCanvas';
 import { MemoryStructure } from './WordMemoryStructure';
 import './word-memory.css';
@@ -76,7 +76,7 @@ export function WordMemory({ q, change, reference }: Props) {
                   'em',
               }}
             >
-              <CodeAnswerEditor
+              <CodeBlock
                 locale="zh-CN"
                 plain
                 indentGuides

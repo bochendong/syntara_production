@@ -1,12 +1,13 @@
 'use client';
 
+import { CodeBlock } from '../../lib/code';
+
 import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import {
   BlockKicker,
   BlockTitle,
   InlineText,
-  MiniCodeBlock,
   TraceCallStackSnapshotPanel,
   TraceCallStackFrameCard,
   TraceCurrentStepPanel,
@@ -113,11 +114,12 @@ export function CodeTraceBlock({
       {traceGrid && !callStackFrames.length ? (
         <div className="grid gap-2">
           <div>
-            <MiniCodeBlock
+            <CodeBlock
+              lineNumbers
+              className="h-fit py-1.5 text-xs leading-4"
               code={block.code}
-              activeLines={highlightedLines}
-              currentLine={currentLine}
-              compact
+              highlightedLines={highlightedLines}
+              activeLine={currentLine}
             />
           </div>
           <TraceLoopWorksheetPanel
@@ -133,11 +135,12 @@ export function CodeTraceBlock({
       ) : (
         <div className="grid gap-2">
           <div>
-            <MiniCodeBlock
+            <CodeBlock
+              lineNumbers
+              className="h-fit py-1.5 text-xs leading-4"
               code={block.code}
-              activeLines={highlightedLines}
-              currentLine={currentLine}
-              compact
+              highlightedLines={highlightedLines}
+              activeLine={currentLine}
             />
           </div>
           <TraceCurrentStepPanel

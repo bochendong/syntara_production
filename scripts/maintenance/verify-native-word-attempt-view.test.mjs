@@ -226,7 +226,10 @@ test('memory diagrams and structured Racket answers keep their original read-onl
     answer: { cells: { 'q1:answer': 'false' } },
     marks: { 'q1:answer': false },
   }).paper;
-  assert.match(boolean, /First statement.*?<code>false<\/code>.*?✗/);
+  assert.match(
+    boolean,
+    /First statement.*?<code data-code="inline">(?:<span[^>]*>)+false(?:<\/span>)+<\/code>.*?✗/,
+  );
   const source = view(racket, { ...data, answer: { sourceCode: '(define first #t)' } }).paper;
   assert.match(source, /word-answer-code/);
   assert.match(source, /define/);

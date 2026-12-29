@@ -1,4 +1,4 @@
-import { examplePaper, pythonColors, wordExampleLines } from '../word-code-example';
+import { examplePaper, pythonColors, wordExampleLines } from '../../../../../lib/code/format';
 
 // The browser paints these ranges independently from Word's document. Changing
 // syntax must never create undo steps, replace a selection or interrupt the IME.

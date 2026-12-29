@@ -8,8 +8,8 @@ import {
 import { visibleCodeTests } from '../../../../../lib/problem-bank/visible-code-tests';
 import type { NotebookCodeFile } from '../../../../../lib/problem-bank/schema';
 import { runPythonDebug } from '../../data/python-debug-runner';
-import { CodeAnswerEditor } from '../problem-bank/code-answer-editor';
-import { NativeCodeSlots } from '../problem-bank/native-code-slots';
+import { CodeBlock } from '../../../../../lib/code';
+import { CodeSlots } from '../../../../../lib/code/slots';
 import { NativeCodePlayground } from '../problem-bank/native-code-playground';
 import { PythonRunOutput, type PythonDebugResult } from '../problem-bank/PythonRunOutput';
 import {
@@ -183,7 +183,7 @@ export function HandoutProgram({
       panelHost={previewCode ? undefined : panelHost}
       editor={
         slots ? (
-          <NativeCodeSlots
+          <CodeSlots
             template={slots}
             locale="zh-CN"
             value={value}
@@ -191,7 +191,7 @@ export function HandoutProgram({
             onChange={write}
           />
         ) : (
-          <CodeAnswerEditor
+          <CodeBlock
             plain
             indentGuides
             locale="zh-CN"

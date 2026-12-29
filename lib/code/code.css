@@ -1,0 +1,151 @@
+@import './slots.css';
+@import './editor.css';
+
+/* The document owns margins and available height. A listing has no vertical viewport. */
+:where(
+  pre[data-code='block'][data-mode='read'],
+  pre.problem-rich-code-block[data-code],
+  pre[data-code='console']
+) {
+  margin: 0;
+  padding: 9px 12px;
+  background: #f5f6f8;
+  border: 1px solid #e1e5eb;
+  border-radius: 6px;
+  color: #111;
+  font:
+    14px/1.5 Menlo,
+    Consolas,
+    monospace;
+  font-variant-ligatures: none;
+  tab-size: 4;
+  text-align: left;
+  text-indent: 0;
+  text-transform: none;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+:where(
+  pre[data-code='block'][data-mode='read'][data-wrap='false'],
+  pre[data-code='console'][data-wrap='false']
+) {
+  white-space: pre;
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+pre[data-code='block'] > code,
+pre[data-code='console'] > code {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: inherit;
+  overflow-wrap: inherit;
+}
+pre[data-code] > code::before,
+pre[data-code] > code::after,
+code[data-code='inline']::before,
+code[data-code='inline']::after {
+  content: none;
+}
+:where(pre[data-code][data-wrap='false']) > code {
+  min-width: 100%;
+  width: max-content;
+}
+pre[data-code] .code-row {
+  display: flex;
+  align-items: stretch;
+  min-height: 1lh;
+  white-space: inherit;
+  overflow-wrap: inherit;
+}
+pre[data-code] .code-source {
+  flex: 1;
+  min-width: 0;
+  white-space: inherit;
+  overflow-wrap: inherit;
+}
+pre[data-code] button:is(.code-row, .code-number) {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+pre[data-code] button.code-row {
+  width: 100%;
+}
+pre[data-code] :is(span, button).code-number {
+  flex: none;
+  align-self: stretch;
+  width: 3.25em;
+  padding-right: 0.85em;
+  color: #687890;
+  font-size: 0.9em;
+  user-select: none;
+  text-align: right;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.code-number::before {
+  content: attr(data-line);
+}
+pre[data-code] .code-row:has(.code-token-inserted) {
+  background: #e1f5e7;
+}
+pre[data-code] .code-row:has(.code-token-deleted) {
+  background: #ffecec;
+}
+pre[data-code] .code-row[data-highlighted] {
+  background: #edf4fb;
+}
+pre[data-code] button:is(.code-number, .code-row):enabled:hover {
+  background: #edf3fd;
+}
+pre[data-code] button:is(.code-number, .code-row):focus-visible {
+  outline: 2px solid #4277c7;
+  outline-offset: -2px;
+}
+pre[data-code] .code-row:is([aria-current='step'], [aria-pressed='true']) {
+  background: #e6f0ff;
+  box-shadow: inset 3px 0 #3779e2;
+}
+pre[data-code] .code-row:is([aria-current='step'], [aria-pressed='true']) .code-number {
+  color: #154ca1;
+  font-weight: 600;
+}
+:where(code[data-code='inline']) {
+  font-family: Menlo, Consolas, monospace;
+  font-variant-ligatures: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+code.problem-rich-inline-code[data-code] {
+  padding: 0.06em 0.32em;
+  border: 1px solid #e1e5eb;
+  border-radius: 4px;
+  font:
+    0.9em/1.45 Menlo,
+    Consolas,
+    monospace;
+  background: #f5f6f8;
+  color: #111;
+}
+pre[data-code='console'][data-error='true'],
+pre.problem-rich-code-block--traceback[data-code] {
+  color: #a12519;
+  background: #fff6f5;
+  border-color: #f2d1cb;
+}

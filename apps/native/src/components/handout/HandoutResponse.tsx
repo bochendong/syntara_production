@@ -35,7 +35,7 @@ import { ProblemChoices } from '../problem-bank/problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from '../problem-bank/problem-rich-text';
 import { editWordBlank, wordFieldsFor } from '../problem-bank/word-fields';
 import { wordSolutionContent, wordSolutionProblem } from '../problem-bank/word-solution-data';
-import { WordAnswerCode } from '../problem-bank/WordAnswerCode';
+import { CodeBlock } from '../../../../../lib/code';
 import { WordInlineBlanks } from '../problem-bank/WordInlineBlanks';
 import { questionImages, wordChoiceInstruction } from '../problem-bank/word-exam-prompt';
 import { nextChoice } from '../problem-bank/WordReviewPanels';
@@ -383,7 +383,12 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
         )}
         {memory?.editable && typeof publicContent.starterCode === 'string' && (
           <div className="hl-instruction">
-            <WordAnswerCode code={publicContent.starterCode} language="python" />
+            <CodeBlock
+              className="word-answer-code"
+              lineNumbers
+              code={publicContent.starterCode}
+              language="python"
+            />
           </div>
         )}
         <div className="hl-box">

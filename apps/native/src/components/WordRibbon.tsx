@@ -36,7 +36,7 @@ import {
 } from './word-script';
 import { wordShortcut, wordKeyLabel, wordDocumentTarget } from './word-shortcuts';
 import { wordFont } from '../data/word-defaults';
-import { examplePaper } from './word-code-example';
+import { examplePaper } from '../../../../lib/code/format';
 import { applyWordStyle, paragraphStyles } from './word-styles';
 import { Tooltip } from 'radix-ui';
 import WordRibbonStrip from './WordRibbonStrip';

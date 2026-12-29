@@ -1,9 +1,11 @@
+'use client';
+import { codeRows } from './format';
+import { renderRuns, highlightCode } from './InlineCode';
 import { useMemo, useState, type ReactNode } from 'react';
-import { CodeAnswerEditor, highlightPython, pythonHighlightRows } from './code-answer-editor';
+import { CodeBlock } from './CodeBlock';
 import { bindCodeBackspace } from './python-editor-indentation';
-import './native-code-slots.css';
 import { codeSlotLabel } from './code-slot-label';
-import { useCodeSlotDraft } from '../../../../../lib/problem-bank/use-code-slot-draft';
+import { useCodeSlotDraft } from '../problem-bank/use-code-slot-draft';
 import {
   assembleCodeFromSlots,
   codeSlotTemplateFor,
@@ -13,7 +15,7 @@ import {
   restoreSlotDraft,
   parseCodeTemplate,
   type CodeSlotTemplate,
-} from '../../../../../lib/problem-bank/code-slots';
+} from '../problem-bank/code-slots';
 
 type SlotProps = {
   template: CodeSlotTemplate;
@@ -26,7 +28,7 @@ type SlotProps = {
   locale: 'zh-CN' | 'en-US';
 };
 
-export function NativeCodeSlots(props: SlotProps) {
+export function CodeSlots(props: SlotProps) {
   const segments = useMemo(
     () => parseCodeTemplate(props.template.template, props.template.slots) ?? [],
     [props.template],
@@ -50,9 +52,9 @@ export function CodeReferenceEditor({
   const template = codeSlotTemplateFor(content);
   const props = { locale, value: code, previewCode: code, onChange: () => {} };
   return template ? (
-    <NativeCodeSlots template={template} {...props} />
+    <CodeSlots template={template} {...props} />
   ) : (
-    <CodeAnswerEditor plain {...props} language={String(content.language ?? 'python')} />
+    <CodeBlock plain {...props} language={String(content.language ?? 'python')} />
   );
 }
 
@@ -76,7 +78,7 @@ function InlineCodeSlots({
     // A published alternative may be a different implementation. Never
     // substitute the student's own values for a key that doesn't fit.
     return (
-      <CodeAnswerEditor
+      <CodeBlock
         plain
         locale={locale}
         value={value}
@@ -98,7 +100,7 @@ function InlineCodeSlots({
   );
 }
 
-export function NativeInlineCodeBlanks({
+export function InlineCodeBlanks({
   template,
   values,
   onChange,
@@ -145,9 +147,9 @@ function slotLines(segments: Segments) {
   const fragments = segments.map((part) =>
     part.kind === 'text' ? part.text.split(/\r?\n/) : part,
   );
-  const highlighted = pythonHighlightRows(
-    fragments.flatMap((part) => (Array.isArray(part) ? part : [])),
-  );
+  const highlighted = codeRows(
+    fragments.flatMap((part) => (Array.isArray(part) ? part : [])).join('\n'),
+  ).map(renderRuns);
   let cursor = 0;
   const rows: SlotRow[] = [[]];
   for (const part of fragments) {
@@ -224,9 +226,32 @@ function InlineCodeFields({
         data-empty={!text.trim() || undefined}
         data-numbered={numbered || undefined}
       >
-        <span aria-hidden="true">{text ? highlightPython(text) : '\u00a0'}</span>
+        <span aria-hidden="true">{text ? highlightCode(text) : '\u00a0'}</span>
         <input
           {...attributes}
+          onKeyDown={(event) => {
+            if (
+              event.key !== 'Enter' ||
+              event.nativeEvent.isComposing ||
+              event.defaultPrevented ||
+              readOnly
+            )
+              return;
+            const input = event.currentTarget;
+            const fields = Array.from(
+              input
+                .closest('.native-slot-sheet')
+                ?.querySelectorAll<
+                  HTMLInputElement | HTMLTextAreaElement
+                >('input:not(:disabled),textarea:not(:disabled)') ?? [],
+            );
+            const next = fields[fields.indexOf(input) + 1];
+            if (next) {
+              event.preventDefault();
+              event.stopPropagation();
+              next.focus();
+            }
+          }}
           size={1}
           placeholder={numbered ? `〔${ordinal}〕` : undefined}
           onChange={readOnly ? undefined : (e) => update(id, e.target.value)}
@@ -239,7 +264,7 @@ function InlineCodeFields({
   let lineNumber = 1;
   return (
     <div className={`native-slot-sheet native-code-blanks ${className ?? ''}`}>
-      <pre className="native-slot-source code-answer-highlight">
+      <CodeBlock className="native-slot-source code-answer-highlight">
         {rows.map((row, i) => {
           const fields = row.filter((part) => part.kind === 'slot');
           const notes = fields.flatMap((part) => {
@@ -278,7 +303,7 @@ function InlineCodeFields({
             </span>
           );
         })}
-      </pre>
+      </CodeBlock>
     </div>
   );
 }
@@ -303,7 +328,7 @@ function BlockCodeSlots({
   if (current !== draft) setDraft(current);
 
   return (
-    <CodeAnswerEditor
+    <CodeBlock
       value={current.document.text}
       previewCode={previewCode}
       editableRanges={current.document.ranges}
@@ -329,7 +354,7 @@ function BlockCodeSlots({
         );
         const code = assembleCodeFromSlots(template.template, template.slots, values);
         setDraft({ templateKey, code, document });
-        onChange(code);
+        onChange(code, values);
         return true;
       }}
     />

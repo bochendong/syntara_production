@@ -1,23 +1,6 @@
 .chat-rich .chat-code[data-language='python'] {
   container: py-card / inline-size;
 }
-.chat-rich .chat-code[data-language='python'] button.cpy-line {
-  display: block;
-  padding: 0 0.85em;
-  border-radius: 0;
-  border-right: 1px solid #e3e8ef;
-  color: #68778c;
-  font: inherit;
-  height: auto;
-  background: inherit;
-  z-index: 1;
-}
-.chat-rich .chat-code[data-language='python'] button.cpy-line:hover,
-.chat-rich .chat-code[data-language='python'] .is-active button.cpy-line {
-  background: #e6f0ff;
-  color: #154ca1;
-}
-.chat-code .cpy-editor,
 .cpy-panel textarea {
   display: block;
   width: 100%;
@@ -31,7 +14,6 @@
   tab-size: 4;
   outline: none;
 }
-.chat-code .cpy-editor:focus,
 .cpy-panel textarea:focus {
   box-shadow: inset 0 0 0 1px #85adf2;
 }

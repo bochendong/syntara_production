@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ArrowDownToLine, Loader2, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { highlightPython } from './code-answer-editor';
+import { CodeBlock, InlineCode, Console } from '../../lib/code';
 import { ProblemRichText } from './problem-rich-text';
 import { CodeFileChips } from './code-files';
 import { TableExpressionWorkspace } from './table-expression-workspace';
@@ -91,11 +91,7 @@ export function TableAnswerPanel({
   return (
     <div className="space-y-3">
       {showStem ? <ProblemRichText content={content.stem} /> : null}
-      {tableSetupNeedsDisplay(content) ? (
-        <pre className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-[13px] leading-6 text-slate-800">
-          <code>{highlightPython(content.setupCode ?? '')}</code>
-        </pre>
-      ) : null}
+      {tableSetupNeedsDisplay(content) ? <CodeBlock code={content.setupCode ?? ''} /> : null}
       {content.expressionWorkspace ? <TableExpressionWorkspace content={content} /> : null}
       {!content.expressionWorkspace && content.files?.length ? (
         <CodeFileChips files={content.files.map((file) => ({ ...file }))} locale={locale} />
@@ -222,11 +218,7 @@ function GivenCell({ column, value }: { column: NotebookTableColumn; value: stri
     column.cellKind === 'python_value' ||
     column.cellKind === 'output'
   ) {
-    return (
-      <pre className="whitespace-pre font-mono text-[13px] leading-6 text-slate-800">
-        <code>{column.cellKind === 'code' ? highlightPython(value) : value}</code>
-      </pre>
-    );
+    return column.cellKind === 'output' ? <Console>{value}</Console> : <InlineCode code={value} />;
   }
   return <ProblemRichText content={value} className="text-sm" />;
 }
@@ -301,9 +293,9 @@ function AnswerCell({
         </div>
       ) : null}
       {actual !== undefined ? (
-        <pre className="whitespace-pre-wrap rounded-md bg-slate-900/90 px-2 py-1 font-mono text-[11px] leading-5 text-emerald-200">
+        <Console className="whitespace-pre-wrap rounded-md bg-slate-900/90 px-2 py-1 font-mono text-[11px] leading-5 text-emerald-200">
           {actual}
-        </pre>
+        </Console>
       ) : null}
     </div>
   );

@@ -49,20 +49,6 @@
   font: inherit;
   white-space: pre;
 }
-.native-slot-source > code input {
-  box-sizing: border-box;
-  border: 1px solid #a8bed8;
-  border-radius: 4px;
-  padding: 0 4px;
-  background: #f3f8ff;
-  color: #142f51;
-  font: inherit;
-  line-height: 20px;
-}
-.native-slot-source > code input:focus {
-  outline: 2px solid #3183d8;
-  outline-offset: -1px;
-}
 .native-code-blanks .native-slot-source {
   flex: 1;
   min-width: 0;

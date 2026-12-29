@@ -1,6 +1,6 @@
 import type { NotebookProblemGradingTable } from '../../../../../lib/problem-bank/schema';
 import { scoreTableAnswers } from '../../../../../lib/problem-bank/table-problem';
-import { CodeAnswerEditor } from './code-answer-editor';
+import { CodeBlock } from '../../../../../lib/code';
 import { runPythonDebug } from '../../data/python-debug-runner';
 import {
   CSC108_TEST_DESIGN_KEYS as keys,
@@ -181,7 +181,7 @@ export function Csc108TestDesignAnswer({
                         ? '另选一组输入。断言应在正确实现上通过，在有缺陷的实现上失败。'
                         : 'Choose different inputs. The assertion should pass on the correct implementation and fail on the buggy one.'}
                 </p>
-                <CodeAnswerEditor
+                <CodeBlock
                   value={values[key] ?? starter}
                   onChange={update}
                   disabled={disabled}

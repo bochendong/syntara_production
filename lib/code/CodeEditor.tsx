@@ -1,3 +1,5 @@
+'use client';
+
 import {
   useCallback,
   useLayoutEffect,
@@ -8,20 +10,49 @@ import {
   type ReactNode,
 } from 'react';
 import { Code2 } from 'lucide-react';
-import { cn } from '../../lib/cn';
+import { highlightCode } from './InlineCode';
+import { codeLanguageLabel } from './syntax';
 import { bindCodeBackspace, pythonNewlineEdit } from './python-editor-indentation';
-import { pythonLineTokens } from './python-tokens';
-import type { EditableCodeDocument } from '../../../../../lib/problem-bank/code-slots';
-import { codeAnswerRanges } from './response-controls';
+import type { EditableCodeDocument } from '../problem-bank/code-slots';
+import { codeAnswerRanges } from './edit-ranges';
 import {
   isRacketLanguage,
   racketBracketAtCaret,
   racketBracketPairs,
-  racketLineTokens,
   racketNewlineEdit,
-} from '../../../../../lib/problem-bank/racket-editor';
-import './code-answer-editor.css';
-import './racket-code.css';
+} from '../problem-bank/racket-editor';
+
+// Pair insertion is opt-in. Locked templates always own their delimiters.
+function pairedEdit(value: string, start: number, end: number, key: string, racket: boolean) {
+  const pairs: Record<string, string> = { '(': ')', '[': ']', '{': '}', '"': '"' };
+  if (!racket) pairs["'"] = "'";
+  const before = value.slice(0, start),
+    after = value.slice(end);
+  const prev = before.at(-1) ?? '';
+  if (start === end && Object.values(pairs).includes(key) && after.startsWith(key))
+    return { value, start: start + 1, end: start + 1 };
+  if (
+    Object.hasOwn(pairs, key) &&
+    (start !== end || (!before.endsWith('\\') && (!after || /^[\s)\]}:,;]/.test(after))))
+  )
+    return {
+      value: before + key + value.slice(start, end) + pairs[key] + after,
+      start: start + 1,
+      end: end + 1,
+    };
+  if (key === 'Backspace' && start === end && pairs[prev] && pairs[prev] === after[0])
+    return { value: before.slice(0, -1) + after.slice(1), start: start - 1, end: start - 1 };
+  if (key === 'Enter' && !racket && /[([{]/.test(prev)) {
+    const indent = before.slice(before.lastIndexOf('\n') + 1).match(/^\s*/)?.[0] ?? '';
+    const caret = start + indent.length + 5;
+    return {
+      value:
+        before + '\n' + indent + '    ' + (pairs[prev] === after[0] ? '\n' + indent : '') + after,
+      start: caret,
+      end: caret,
+    };
+  }
+}
 
 const INDENT = '    ';
 const PRACTICE_SURFACE =
@@ -37,18 +68,6 @@ function codeRowTop(layer: HTMLPreElement | null, index: number, style: CSSStyle
     row && style.whiteSpace === 'pre-wrap' ? Math.round((row.offsetTop - padding) / height) : index;
   return padding + visualIndex * height;
 }
-
-const TOKEN_CLASS = {
-  text: '',
-  builtin: 'text-sky-700',
-  comment: 'text-slate-500 italic',
-  decorator: 'text-cyan-700',
-  function: 'text-amber-700',
-  keyword: 'text-fuchsia-700',
-  number: 'text-orange-700',
-  operator: 'text-slate-600',
-  string: 'text-emerald-700',
-} as const;
 
 function lineNumbersFor(value: string) {
   return Array.from({ length: Math.max(1, value.split('\n').length) }, (_, index) => index + 1);
@@ -67,95 +86,6 @@ function unindentLine(line: string) {
   if (line.startsWith('\t')) return line.slice(1);
   const leadingSpaces = line.match(/^ {1,4}/)?.[0].length ?? 0;
   return leadingSpaces > 0 ? line.slice(leadingSpaces) : line;
-}
-
-function tokenSpan(className: string, text: string, key: string) {
-  return (
-    <span key={key} className={className}>
-      {text}
-    </span>
-  );
-}
-
-// Continue guides across blank lines only while both sides are indented.
-function pythonIndents(lines: string[]) {
-  const widths = lines.map((line) => {
-    if (!line.trim()) return -1;
-    let width = 0;
-    for (const ch of line) {
-      if (ch === ' ') width++;
-      else if (ch === '\t') width += 4 - (width % 4);
-      else break;
-    }
-    return width;
-  });
-  let previous = 0;
-  for (let i = 0; i < widths.length; i++) {
-    if (widths[i] >= 0) {
-      previous = widths[i];
-      continue;
-    }
-    let end = i + 1;
-    while (widths[end] === -1) end++;
-    widths.fill(Math.min(previous, widths[end] ?? 0), i, end);
-    i = end - 1;
-  }
-  return widths;
-}
-// Tokenize a whole fragment before laying it out in individual rows, so a
-// docstring stays a string even when the next line looks like executable code.
-export function pythonHighlightRows(lines: string[]) {
-  let tripleStringMarker: string | null = null;
-  return lines.map((line, lineIndex) => {
-    const result = pythonLineTokens(line, tripleStringMarker);
-    tripleStringMarker = result.tripleStringMarker;
-    return result.tokens.map(({ kind, text }, index) =>
-      tokenSpan(TOKEN_CLASS[kind], text, `${lineIndex}-${index}`),
-    );
-  });
-}
-
-export function highlightPython(value: string, guides = false) {
-  const lines = value.split('\n');
-  const widths = guides ? pythonIndents(lines) : undefined;
-  return pythonHighlightRows(lines).map((tokens, lineIndex) => {
-    return (
-      <span key={lineIndex}>
-        {!!widths?.[lineIndex] && (
-          <i className="python-indent" style={{ width: widths[lineIndex] + 'ch' }} />
-        )}
-        {tokens}
-        {lineIndex < lines.length - 1 ? '\n' : null}
-      </span>
-    );
-  });
-}
-
-export function highlightRacket(value: string) {
-  const lines = value.split('\n');
-  let state = { blockComment: false, string: false };
-  return lines.map((line, lineIndex) => {
-    const result = racketLineTokens(line, state);
-    state = result.state;
-    return (
-      <span key={lineIndex}>
-        {result.tokens.map((token, index) =>
-          tokenSpan(`racket-token-${token.kind}`, token.text, `${lineIndex}-${index}`),
-        )}
-        {lineIndex < lines.length - 1 ? '\n' : null}
-      </span>
-    );
-  });
-}
-
-/** Highlight by problem language; Python stays the default for older problems. */
-export function highlightCode(value: string, language?: string) {
-  return isRacketLanguage(language) ? highlightRacket(value) : highlightPython(value);
-}
-
-export function codeLanguageLabel(language?: string) {
-  if (isRacketLanguage(language)) return 'Racket';
-  return language && language.toLowerCase() !== 'python' ? language : 'Python';
 }
 
 /**
@@ -203,7 +133,7 @@ function BracketMatchLayer({
           if (i > plainStart) parts.push(segment.slice(plainStart, i));
           if (i < segment.length) {
             parts.push(
-              <span key={i} className={cn('rounded-[2px]', bracketClass)}>
+              <span key={i} className={'rounded-[2px] ' + bracketClass}>
                 {segment[i]}
               </span>,
             );
@@ -213,7 +143,13 @@ function BracketMatchLayer({
         return (
           <div key={index} className="flex h-6">
             <span>{line.slice(0, from)}</span>
-            <span className={cn(matched && 'bg-slate-200', continues && 'flex-1')}>{parts}</span>
+            <span
+              className={[matched && 'bg-slate-200', continues && 'flex-1']
+                .filter(Boolean)
+                .join(' ')}
+            >
+              {parts}
+            </span>
             <span>{continues ? '' : line.slice(to)}</span>
           </div>
         );
@@ -222,20 +158,7 @@ function BracketMatchLayer({
   );
 }
 
-export function CodeAnswerEditor({
-  value: draft,
-  previewCode,
-  onChange,
-  disabled,
-  placeholder,
-  locale,
-  className,
-  plain = false,
-  indentGuides = false,
-  emptyRegionHints = [],
-  editableRanges,
-  language,
-}: {
+export type EditorProps = {
   value: string;
   /** Show a selectable, read-only completion without changing the student's document. */
   previewCode?: string;
@@ -250,10 +173,40 @@ export function CodeAnswerEditor({
   editableRanges?: EditableCodeDocument['ranges'];
   /** publicContent.language; Racket gets paren-aware newlines and two-space tabs */
   language?: string;
-}) {
+  wrap?: boolean;
+  lineNumbers?: boolean;
+  maxLength?: number;
+  autoHeight?: boolean;
+  onRun?: () => void;
+  ariaLabel?: string;
+  autoFocus?: boolean;
+  autoPair?: boolean;
+};
+export function CodeEditor({
+  value: draft,
+  previewCode,
+  onChange,
+  disabled,
+  placeholder,
+  locale,
+  className,
+  plain = false,
+  indentGuides = false,
+  emptyRegionHints = [],
+  editableRanges,
+  language,
+  wrap,
+  lineNumbers: showLines,
+  maxLength,
+  autoHeight,
+  onRun,
+  ariaLabel,
+  autoFocus,
+  autoPair = false,
+}: EditorProps) {
   const value = previewCode ?? draft;
   const readOnly = previewCode !== undefined;
-  const racket = isRacketLanguage(language);
+  const racket = isRacketLanguage(language) || language === 'rkt';
   const indentUnit = racket ? '  ' : INDENT;
   const lineGutterRef = useRef<HTMLDivElement>(null);
   const codeLayerRef = useRef<HTMLPreElement>(null);
@@ -297,7 +250,8 @@ export function CodeAnswerEditor({
     const layer = codeLayerRef.current;
     const editor = input?.closest<HTMLElement>('.code-answer-editor');
     const code = layer?.querySelector('code');
-    if (!input || !layer || !editor?.closest(PRACTICE_SURFACE) || !code) return syncScroll();
+    if (!input || !layer || !editor || !(editor.closest(PRACTICE_SURFACE) || autoHeight) || !code)
+      return syncScroll();
     const align = () => {
       if (!input.clientWidth) return;
       // Leave identical space on both layers for a non-overlay scrollbar.
@@ -331,7 +285,7 @@ export function CodeAnswerEditor({
     observer.observe(input);
     observer.observe(code);
     return () => observer.disconnect();
-  }, [value, lineNumbers.length, plain, syncScroll]);
+  }, [value, lineNumbers.length, plain, syncScroll, wrap, autoHeight]);
 
   useLayoutEffect(() => {
     const selection = pendingSelection.current;
@@ -347,6 +301,12 @@ export function CodeAnswerEditor({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (disabled || readOnly || event.nativeEvent.isComposing) return;
+    if (onRun && event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      event.stopPropagation();
+      onRun();
+      return;
+    }
     // The supplied function is locked. Select the current answer on the
     // first shortcut, then allow a second Select All for copying the full file.
     if (
@@ -376,7 +336,21 @@ export function CodeAnswerEditor({
       }
       return;
     }
-    if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (autoPair && !editableRanges) {
+      const input = event.currentTarget;
+      const { selectionStart: start, selectionEnd: end } = input;
+      const edit = pairedEdit(value, start, end, event.key, racket);
+      if (edit) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (edit.value === value) input.setSelectionRange(edit.start, edit.end);
+        else if (onChange(edit.value, edit.start) !== false)
+          updateSelection(input, edit.start, edit.end);
+        return;
+      }
+    }
+    if (event.key === 'Enter') {
       event.preventDefault();
       event.stopPropagation();
       const target = event.currentTarget;
@@ -453,17 +427,23 @@ export function CodeAnswerEditor({
 
   return (
     <div
-      className={cn(
+      data-code="block"
+      data-mode="edit"
+      data-wrap={wrap}
+      data-lines={showLines}
+      className={[
         'code-answer-editor group flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-xs transition focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-100 dark:border-slate-700 dark:bg-white dark:focus-within:border-sky-500 dark:focus-within:ring-sky-200/70',
         disabled && 'opacity-60',
         className,
-      )}
+      ]
+        .filter(Boolean)
+        .join(' ')}
     >
       {!plain ? (
         <div className="flex h-9 shrink-0 items-center justify-between border-b border-slate-200 bg-slate-50 px-3 text-xs text-slate-600 dark:border-slate-200 dark:bg-slate-50 dark:text-slate-600">
           <div className="flex min-w-0 items-center gap-2 font-semibold">
             <Code2 className="h-3.5 w-3.5 text-sky-600" />
-            <span>{codeLanguageLabel(language)}</span>
+            <span>{codeLanguageLabel(language || 'python')}</span>
           </div>
           <span className="font-mono text-[11px] text-slate-500">
             {lineNumbers.length} {locale === 'zh-CN' ? '行' : 'lines'}
@@ -497,9 +477,7 @@ export function CodeAnswerEditor({
             style={{ tabSize: 4 }}
           >
             <code>
-              {indentGuides && !racket
-                ? highlightPython(value, true)
-                : highlightCode(value, language)}
+              {highlightCode(value, language, indentGuides && !racket)}
               {value.endsWith('\n') ? ' ' : null}
             </code>
             {!readOnly &&
@@ -527,7 +505,9 @@ export function CodeAnswerEditor({
           </pre>
           <textarea
             ref={inputRef}
-            aria-label={locale === 'zh-CN' ? '代码编辑器' : 'Code editor'}
+            autoFocus={autoFocus}
+            maxLength={maxLength}
+            aria-label={ariaLabel ?? (locale === 'zh-CN' ? '代码编辑器' : 'Code editor')}
             readOnly={readOnly}
             value={value}
             onSelect={(event) => {
@@ -559,7 +539,7 @@ export function CodeAnswerEditor({
             autoCapitalize="off"
             autoComplete="off"
             autoCorrect="off"
-            wrap="off"
+            wrap={wrap ? 'soft' : 'off'}
             className="code-answer-input relative z-10 h-full min-h-0 w-full resize-none overflow-auto border-0 bg-transparent px-4 py-3 font-mono text-[13px] leading-6 text-transparent caret-sky-600 outline-none selection:bg-sky-200/80 placeholder:text-slate-400 disabled:cursor-not-allowed"
             style={{ tabSize: 4 }}
           />

@@ -17,7 +17,6 @@ async function renderer(native) {
     ),
   );
   const mocks = {
-    './racket-code.css': {},
     '../../lib/math-engine': math,
     '@/lib/math-engine': math,
     '../../lib/render-html-with-latex': html,

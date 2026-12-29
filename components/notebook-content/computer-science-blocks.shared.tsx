@@ -1,5 +1,7 @@
 'use client';
 
+import { inlineCodeHtml } from '../../lib/code/html';
+
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type React from 'react';
@@ -73,49 +75,6 @@ export const TREE_LEVEL_GAP = 82;
 export const TREE_SIBLING_GAP = 46;
 export const TREE_CANVAS_PADDING_X = 36;
 export const TREE_CANVAS_PADDING_Y = 26;
-export const PYTHON_KEYWORDS = new Set([
-  'and',
-  'as',
-  'break',
-  'class',
-  'continue',
-  'def',
-  'elif',
-  'else',
-  'except',
-  'finally',
-  'for',
-  'from',
-  'if',
-  'import',
-  'in',
-  'is',
-  'lambda',
-  'not',
-  'or',
-  'pass',
-  'raise',
-  'return',
-  'try',
-  'while',
-  'with',
-]);
-export const PYTHON_CONSTANTS = new Set(['False', 'None', 'True']);
-export const PYTHON_BUILTINS = new Set([
-  'Any',
-  'bool',
-  'dict',
-  'enumerate',
-  'float',
-  'int',
-  'len',
-  'list',
-  'range',
-  'set',
-  'str',
-  'tuple',
-]);
-
 export type CsBlockProps<TBlock extends NotebookBlock> = {
   block: TBlock;
   language: NotebookContentDocument['language'];
@@ -138,14 +97,6 @@ export function usePlayableStepIndex(activeStepIndex: number | undefined, totalS
   };
 }
 
-export function escapeHtml(text: string): string {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
-
 export function renderInlineMathAndCodeHtml(
   text: string,
   renderInlineMathHtml: (text: string) => string,
@@ -154,7 +105,7 @@ export function renderInlineMathAndCodeHtml(
   return parts
     .map((part) => {
       if (part.startsWith('`') && part.endsWith('`') && part.length > 1) {
-        return `<code class="rounded-md border border-slate-300/80 bg-slate-100 px-1.5 py-0.5 font-mono text-[0.88em] font-semibold text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">${escapeHtml(part.slice(1, -1))}</code>`;
+        return inlineCodeHtml(part.slice(1, -1));
       }
       return renderInlineMathHtml(part);
     })
@@ -175,34 +126,6 @@ export function InlineText({
       className={className}
       dangerouslySetInnerHTML={{ __html: renderInlineMathAndCodeHtml(text, renderInlineMathHtml) }}
     />
-  );
-}
-
-export function tokenClass(token: string) {
-  if (token.startsWith('#')) return 'text-slate-500 italic';
-  if (token.startsWith("'") || token.startsWith('"')) return 'text-emerald-300';
-  if (/^\d/.test(token)) return 'text-amber-300';
-  if (PYTHON_KEYWORDS.has(token)) return 'text-fuchsia-300 font-semibold';
-  if (PYTHON_CONSTANTS.has(token)) return 'text-violet-300 font-semibold';
-  if (PYTHON_BUILTINS.has(token)) return 'text-cyan-300';
-  if (/^(->|==|!=|<=|>=|\+=|-=|=|\+|-|\*|\/|<|>)$/.test(token)) return 'text-rose-300';
-  if (/^[()[\]{}.,:;]$/.test(token)) return 'text-slate-400';
-  return 'text-slate-100';
-}
-
-export function renderCodeTokens(line: string) {
-  const tokens = line.match(
-    /#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b[A-Za-z_][A-Za-z0-9_]*\b|\b\d+(?:\.\d+)?\b|->|==|!=|<=|>=|\+=|-=|[()[\]{}.,:;=+\-*/<>]|\s+|./g,
-  );
-
-  return (tokens || [line]).map((token, index) =>
-    /^\s+$/.test(token) ? (
-      token
-    ) : (
-      <span key={`${token}-${index}`} className={tokenClass(token)}>
-        {token}
-      </span>
-    ),
   );
 }
 
@@ -280,70 +203,6 @@ export function BlockKicker({ children }: { children: React.ReactNode }) {
     <span className="inline-flex w-fit items-center rounded-md border border-cyan-200 bg-cyan-50 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-cyan-800 dark:border-cyan-900/60 dark:bg-cyan-950/30 dark:text-cyan-100">
       {children}
     </span>
-  );
-}
-
-export function MiniCodeBlock({
-  code,
-  activeLines,
-  currentLine,
-  compact = false,
-}: {
-  code: string;
-  activeLines: readonly number[];
-  currentLine?: number;
-  compact?: boolean;
-}) {
-  const active = new Set(activeLines);
-  return (
-    <pre
-      className={cn(
-        'h-fit overflow-x-hidden overflow-y-auto rounded-lg border border-slate-800 bg-slate-950 text-slate-100',
-        compact
-          ? 'max-h-[190px] py-1.5 text-[10px] leading-[13px]'
-          : 'max-h-[440px] py-3 text-xs leading-5',
-      )}
-    >
-      {code
-        .replace(/\r\n/g, '\n')
-        .split('\n')
-        .map((line, index) => {
-          const lineNumber = index + 1;
-          const isActive = active.has(lineNumber);
-          const isCurrent = currentLine === lineNumber;
-          return (
-            <div
-              key={lineNumber}
-              className={cn(
-                'grid min-w-0 items-start transition-colors',
-                compact
-                  ? 'grid-cols-[1.75rem_minmax(0,1fr)] gap-1 px-2'
-                  : 'grid-cols-[1.25rem_2.5rem_minmax(0,1fr)] gap-2 px-3',
-                isActive && 'bg-cyan-400/10 text-white',
-                isCurrent &&
-                  'bg-cyan-500/40 text-white shadow-[inset_5px_0_0_rgba(34,211,238,1),inset_0_0_0_1px_rgba(125,211,252,0.28)]',
-              )}
-            >
-              <span className={cn('select-none text-center text-cyan-200', compact && 'hidden')}>
-                {isCurrent ? '▶' : ' '}
-              </span>
-              <span
-                className={cn(
-                  'select-none text-right text-slate-500',
-                  isActive && 'text-cyan-200',
-                  isCurrent &&
-                    'rounded-sm bg-cyan-200 px-1 font-bold text-slate-950 shadow-sm dark:bg-cyan-300',
-                )}
-              >
-                {lineNumber}
-              </span>
-              <code className="min-w-0 whitespace-pre-wrap break-words font-mono [overflow-wrap:anywhere]">
-                {line ? renderCodeTokens(line) : ' '}
-              </code>
-            </div>
-          );
-        })}
-    </pre>
   );
 }
 

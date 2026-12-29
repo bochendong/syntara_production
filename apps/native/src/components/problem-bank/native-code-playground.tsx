@@ -1,3 +1,4 @@
+import { CodeBlock, Console } from '../../../../../lib/code';
 import { NativeCodeTests, type ServerCodeTestRun } from './native-code-tests';
 import { visibleCodeTests } from '../../../../../lib/problem-bank/visible-code-tests';
 import { useRef, useState, type ReactNode } from 'react';
@@ -80,9 +81,12 @@ function TestFiles({
               </table>
             </div>
           ) : (
-            <pre className="max-h-56 overflow-auto border-t border-sky-50 p-2 font-mono text-[11px]">
-              {file.content}
-            </pre>
+            <CodeBlock
+              className="max-h-56 overflow-auto"
+              code={file.content}
+              language={file.path.split('.').pop() || 'text'}
+              wrap
+            />
           )}
         </details>
       ))}
@@ -292,11 +296,12 @@ export function NativeCodePlayground({
                   ) : null}
                 </div>
                 {test.error ? (
-                  <pre role="alert" className="native-code-playground-result is-error">
+                  <Console error role="alert" className="native-code-playground-result is-error">
                     {test.error}
-                  </pre>
+                  </Console>
                 ) : test.result ? (
-                  <pre
+                  <Console
+                    error={!!test.result.error}
                     className={cn('native-code-playground-result', test.result.error && 'is-error')}
                   >
                     {test.result.stdout}
@@ -311,7 +316,7 @@ export function NativeCodePlayground({
                     test.result.returnValue === undefined
                       ? '∅'
                       : ''}
-                  </pre>
+                  </Console>
                 ) : null}
                 <TestFiles files={test.result?.files ?? []} />
               </div>

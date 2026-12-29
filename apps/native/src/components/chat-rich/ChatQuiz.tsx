@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { ProblemTitleText } from '../problem-bank/problem-rich-text';
-import { highlightCodeLines } from './code-highlight';
+import { CodeBlock } from '../../../../../lib/code';
 import { letters, parseQuiz, quizQuestionText, type QuizQuestion } from './chat-quiz';
 import './chat-quiz.css';
 
@@ -29,23 +29,7 @@ function Text({ text }: { text: string }) {
 }
 
 const QuizCode = memo(function QuizCode({ code, language }: { code: string; language?: string }) {
-  const lines = highlightCodeLines(code, language || 'text');
-  return (
-    <pre className="cq-code">
-      <code>
-        {lines.map((tokens, i) => (
-          <span key={i}>
-            {tokens.map((token, j) => (
-              <span key={j} className={'tk-' + token.kind}>
-                {token.text}
-              </span>
-            ))}
-            {i < lines.length - 1 && '\n'}
-          </span>
-        ))}
-      </code>
-    </pre>
-  );
+  return <CodeBlock className="cq-code" code={code} language={language || 'text'} wrap />;
 });
 
 function QuestionTools({

@@ -137,9 +137,7 @@ test('a supplied print number starting at two remains the only ordinal in either
 });
 
 test('code hints use the selected language without rewriting literals or variable names', () => {
-  const { codeSlotLabel } = load(
-    '../../apps/native/src/components/problem-bank/code-slot-label.ts',
-  );
+  const { codeSlotLabel } = load('../../lib/code/code-slot-label.ts');
   assert.equal(
     codeSlotLabel('在这里写代码 / Write your code here', 'en-US'),
     'Write your code here',

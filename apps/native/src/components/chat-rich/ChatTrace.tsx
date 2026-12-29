@@ -2,7 +2,7 @@ import { stepIndex } from '../../data/teaching';
 import { useChatInteraction } from './chat-interaction';
 import { memo, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, ListOrdered, Play } from 'lucide-react';
-import { highlightCodeLines } from './code-highlight';
+import { CodeBlock } from '../../../../../lib/code';
 
 import { parseTraceLines, type TraceStep } from './chat-segments';
 
@@ -16,27 +16,7 @@ function traceKind(steps: TraceStep[]): TraceKind {
 }
 
 function CodeState({ text, kind }: { text: string; kind: Exclude<TraceKind, 'math'> }) {
-  const lines = useMemo(() => highlightCodeLines(text, kind), [text, kind]);
-  return (
-    <pre className="chat-trace-code">
-      <code>
-        {lines.map((tokens, index) => (
-          <span key={index} className="chat-code-line">
-            {tokens.map((token, tokenIndex) =>
-              token.kind === 'plain' ? (
-                token.text
-              ) : (
-                <span key={tokenIndex} className={`tk-${token.kind}`}>
-                  {token.text}
-                </span>
-              ),
-            )}
-            {'\n'}
-          </span>
-        ))}
-      </code>
-    </pre>
-  );
+  return <CodeBlock className="chat-trace-code" code={text} language={kind} wrap />;
 }
 
 /**

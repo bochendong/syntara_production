@@ -4,7 +4,7 @@ import { NativeTableAnswer } from './native-table-answer';
 import { ProblemChoices, ProblemStatement } from './problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import { ReadonlyCodeTemplate } from '../../../../../lib/problem-bank/readonly-code-template';
-import { highlightCode } from './code-answer-editor';
+import { highlightCode } from '../../../../../lib/code';
 import type {
   NotebookProblemPublicCode,
   NotebookProblemPublicTable,

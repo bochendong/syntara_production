@@ -1,5 +1,6 @@
+import { runHtml } from '../../../../../lib/code/html';
 import { handoutRole } from '../../data/handout-layout';
-import { examplePaper, wordExampleLines } from '../word-code-example';
+import { examplePaper, wordExampleLines } from '../../../../../lib/code/format';
 
 const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 
@@ -75,13 +76,8 @@ export function renderPythonListing(rows: HTMLElement[], lines: string[]) {
   wordExampleLines(lines).forEach((runs, i) => {
     const row = rows[i];
     const code = document.createElement('code');
-    for (const { text, color, italic } of runs) {
-      const span = document.createElement('span');
-      span.textContent = text;
-      span.style.color = '#' + color;
-      if (italic) span.style.fontStyle = 'italic';
-      code.append(span);
-    }
+    row.dataset.code = 'block';
+    code.innerHTML = runs.map((run) => runHtml(run)).join('');
     if (!runs.length) code.append(document.createElement('br'));
     row.replaceChildren(code);
     // Inline styles are also used when printing the handout.
