@@ -7,7 +7,7 @@
   margin-bottom: 6px;
 }
 
-.practice-ribbon :where(.wr-header, .wr-commands) button:not(.pac-chip, .pg-points) {
+.practice-ribbon :where(.wr-header:has(.pr-start), .wr-commands) button:not(.pac-chip, .pg-points) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -33,7 +33,7 @@
   flex: none;
 }
 
-.practice-ribbon > .wr-header {
+.practice-ribbon > .wr-header:where(:has(.pr-start)) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   column-gap: 6px;
@@ -319,12 +319,12 @@
   display: none;
 }
 @container practice (max-width: 900px) {
-  .practice-ribbon .wr-tabs button {
+  .practice-ribbon :where(.pr-start) .wr-tabs button {
     min-width: 34px;
     font-size: 12px;
     padding-inline: 4px;
   }
-  .practice-ribbon .wr-tabs button[aria-pressed='true']::after {
+  .practice-ribbon :where(.pr-start) .wr-tabs button[aria-pressed='true']::after {
     inset-inline: 4px;
   }
 }
@@ -356,7 +356,7 @@
   }
 }
 @container practice (max-width: 600px) {
-  .practice-ribbon > .wr-header {
+  .practice-ribbon > .wr-header:where(:has(.pr-start)) {
     grid-template-columns: auto minmax(0, 1fr);
   }
   .practice-ribbon .pr-start {

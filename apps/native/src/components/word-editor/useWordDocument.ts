@@ -25,7 +25,7 @@ async function artwork(url: string) {
   return response.arrayBuffer();
 }
 
-async function newWordFile(course?: string) {
+export async function newWordFile(course?: string) {
   const template = await getFileObject(
     BlankDOCX,
     '未命名文档.docx',

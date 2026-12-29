@@ -1,0 +1,179 @@
+.wq-frame .wm-edit {
+  position: absolute;
+  right: 0.94em;
+  top: 0.85em;
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+  white-space: nowrap;
+  padding: 0.12em 0;
+  font: inherit;
+  font-size: 0.9em;
+  color: #315784;
+  pointer-events: auto;
+  cursor: pointer;
+  border: 0;
+  background: white;
+}
+/* SuperDoc stretches inline SVGs to the width of their parent. Keep the
+   platform diagram's own icon sizes inside the Word overlay. */
+.word-pane .wq-frame[data-memory] svg.lucide {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  fill: none;
+}
+.word-pane .memory-model .memory-model-icon svg.lucide {
+  width: 19px;
+  height: 19px;
+  fill: none;
+}
+.word-pane .memory-model .memory-model-binding svg.lucide {
+  width: 13px;
+  height: 13px;
+  fill: none;
+}
+.word-pane[data-writing] .wm-edit {
+  pointer-events: none;
+}
+.wq-preview.wm-preview {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  font-family: system-ui, sans-serif;
+}
+.wm-code {
+  margin-bottom: 1em;
+}
+.wm-preview .memory-model-blank:disabled {
+  opacity: 1;
+}
+.wm-preview .wm-structure {
+  font-size: 0.9em;
+  color: #243959;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65em;
+  padding: 0 0.45em 0.75em;
+  container-type: inline-size;
+}
+.wm-actions {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  padding: 0.55em 0;
+  border-bottom: 1px solid #dce4ee;
+}
+.wm-preview [role='alert'] {
+  position: static;
+  color: #a63532;
+  margin-block: 5px;
+  overflow-wrap: anywhere;
+}
+.wm-structure .wm-row,
+.wm-structure .wm-row :is(span, label),
+.wm-structure button {
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+  flex-wrap: wrap;
+}
+.wm-structure .wm-row {
+  gap: 0.6em;
+}
+.wm-row strong {
+  margin-right: auto;
+}
+.wm-preview .wm-structure button {
+  justify-content: center;
+  min-height: 2.15em;
+  min-width: 2em;
+  padding-inline: 0.45em;
+  border-radius: 6px;
+  color: #405b79;
+}
+.wm-preview .wm-structure button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.wm-preview .wm-structure button:hover:enabled {
+  background: #e6effa;
+}
+.wm-preview .wm-structure button.wm-apply {
+  background: #243959;
+  color: white;
+  padding-inline: 1.1em;
+}
+.wm-preview .wm-structure button.wm-apply:hover {
+  background: #315784;
+}
+.wm-var {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 2em;
+  align-items: center;
+  gap: 0.55em;
+}
+.wm-object {
+  padding: 0.8em;
+  border: 1px solid #dce4ee;
+  border-radius: 12px;
+  background: #f7f9fc;
+  display: grid;
+  gap: 0.65em;
+}
+.wm-slot,
+.wm-var > input {
+  display: flex;
+  background: white;
+  min-width: 0;
+  border: 1px solid #cdd8e5;
+  border-radius: 7px;
+}
+.wm-row > .wm-slot {
+  flex: 1;
+}
+.wm-slot[data-blank] {
+  background: #eaf2fc;
+  border-color: #8fb1da;
+}
+.wm-slot[data-blank] button {
+  color: #205bb8;
+}
+.wm-structure :is(input:not([type='checkbox']), select) {
+  box-sizing: border-box;
+  user-select: text;
+  -webkit-user-select: text;
+  width: 100%;
+  padding: 0 0.5em;
+  min-height: 2.3em;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+}
+.wm-structure .wm-slot :is(input, select) {
+  background: transparent;
+  border: none;
+}
+.wm-cells {
+  display: grid;
+  align-items: end;
+  gap: 0.45em;
+  grid-template-columns: repeat(auto-fit, minmax(min(7.4em, 100%), 1fr));
+}
+.wm-cells span {
+  color: #52657c;
+  font-size: 0.9em;
+}
+@container (max-width:370px) {
+  .wm-var {
+    grid-template-columns: minmax(0, 1fr) 2em;
+  }
+  .wm-var > span {
+    display: none;
+  }
+  .wm-var > button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

@@ -22,6 +22,11 @@ export type WordEditorProps = WorkspaceEditorProps & {
 export type AnswerProps = Pick<WordEditorProps, 'name' | 'file' | 'active'> & {
   answer: {
     promptParagraphs: number;
+    handout?: {
+      strip?: HTMLElement;
+      preview?: boolean;
+      finish: RefObject<(() => Promise<boolean>) | null>;
+    };
     response?: ReactNode;
     solution?: ReactNode;
     scratch?: ReactNode;

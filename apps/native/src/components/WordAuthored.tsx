@@ -5,6 +5,7 @@ import {
   CircleCheck,
   FileCode2,
   ListPlus,
+  Network,
   PenLine,
   SquareCheckBig,
   Trash2,
@@ -16,19 +17,22 @@ import {
   type WordFill,
 } from '../../../../lib/word-question';
 import { CodeAnswerEditor } from './problem-bank/code-answer-editor';
+import { WordMemory, newMemoryQuestion } from './WordMemory';
 
-type AuthoredKind = Extract<WordFill['kind'], 'short_answer' | 'true_false' | 'code'>;
+type AuthoredKind = Extract<WordFill['kind'], 'short_answer' | 'true_false' | 'code' | 'memory'>;
 const referenceLimit = 16000;
 
 export const authoredButtons = [
   { kind: 'true_false', title: '判断题', Icon: SquareCheckBig },
   { kind: 'short_answer', title: '简答题', Icon: PenLine },
   { kind: 'code', title: '代码题', Icon: FileCode2 },
+  { kind: 'memory', title: '内存模型', Icon: Network },
 ] as const;
 
 // Only the public prompt belongs in the Word body. Everything else goes
 // through the document's question metadata and the regular save path.
 export function newAuthored(kind: AuthoredKind): WordFill {
+  if (kind === 'memory') return newMemoryQuestion();
   const points = kind === 'true_false' ? 1 : 5;
   return {
     kind,
@@ -57,7 +61,7 @@ export function AuthoredTools({
   edit,
 }: InlineProps & { edit: (solution: boolean, row?: number) => void }) {
   const truth = q.kind === 'true_false';
-  const code = q.kind === 'code';
+  const code = q.kind === 'code' || q.kind === 'memory';
   const points = q.fields[0].points;
   function add() {
     const used = new Set(q.fields.map(({ id }) => id));
@@ -71,7 +75,7 @@ export function AuthoredTools({
       <div className="wr-stack wc-properties">
         <strong className="wr-row">{questionType(q)}</strong>
         <label className="wr-row">
-          {truth ? '每项分值' : '分值'}
+          {truth ? '每项分值' : q.kind === 'memory' ? '每空分值' : '分值'}
           <input
             type="number"
             min={1}
@@ -107,7 +111,7 @@ export function AuthoredTools({
               <i>
                 <FileCode2 className="wib-icon" />
               </i>
-              初始代码
+              {q.kind === 'memory' ? '题目预览' : '初始代码'}
             </button>
           )}
           <button type="button" aria-pressed={reference} onClick={() => edit(code || !reference)}>
@@ -277,6 +281,8 @@ function InlineCode({ q, reference, change }: InlineProps) {
 }
 
 export function AuthoredPreview({ q, reference, change, maxHeight }: InlineProps) {
+  if (q.kind === 'memory')
+    return <WordMemory key={q.stem} q={q} change={change} reference={reference} />;
   if (q.kind === 'true_false') return <Statements q={q} change={change} maxHeight={maxHeight} />;
   const answer = q.fields[0].answer ?? '';
   return (

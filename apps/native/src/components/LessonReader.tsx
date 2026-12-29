@@ -1,5 +1,5 @@
-import { PythonTools, PythonCell, QuestionCode } from './WordPython';
-import WordRibbonStrip from './WordRibbonStrip';
+import { PythonCell, QuestionCode } from './WordPython';
+import ReaderRibbon, { type ReaderHeader, type ReaderTarget } from './ReaderRibbon';
 import type { WordCell } from '../../../../lib/teaching-activity';
 import { useWordPython, type Notebook } from './useWordPython';
 import {
@@ -32,17 +32,6 @@ import { choiceRanges, paragraphKey } from '../data/choice-rows';
 import { WordPending } from './WordOpening';
 import { ensureWordFonts } from '../data/word-fonts';
 import {
-  MessageSquareQuote,
-  PenLine,
-  ChevronUp,
-  ChevronDown,
-  FileText,
-  File as PageIcon,
-  PanelLeft,
-  Maximize,
-  Minimize,
-} from 'lucide-react';
-import {
   Fragment,
   useMemo,
   useEffect,
@@ -57,7 +46,7 @@ import { renderAsync } from 'docx-preview';
 import { bindWordZoom } from './word-zoom';
 import { useNotePages } from './NotePages';
 import { paperSheets, type NotePage, type Pen } from '../data/paper-ink';
-import { practicePages, readingParagraphs } from '../data/handout-layout';
+import { memoryAnswerSpace, practicePages, readingParagraphs } from '../data/handout-layout';
 import { openWord, child } from '../data/handout-template';
 import { paragraphs, paragraphText, type Lesson } from '../data/teaching-paper';
 import { InkRegion } from './InkRegion';
@@ -65,9 +54,6 @@ import { PaperInk, usePaperInk } from './PaperInk';
 import './word-lesson.css';
 import './lesson-math.css';
 import { alignDerivations, typesetParagraph } from './lesson-math';
-import katexStyles from 'katex/dist/katex.min.css?inline';
-import formulaStyles from './lesson-math.css?inline';
-
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 
 function boldLabel(paragraph: Element) {
@@ -301,7 +287,9 @@ async function renderPaper(lesson: Lesson, course = '') {
   const layout = speedUp ? await speedUpPages(paper) : undefined;
   const reading = speedUp ? mat102Reading(source, exercises) : undefined;
   const responses = new Map<number, number>();
-  const replaced = speedUp ? practiceSpace(source, exercises) : new Set<number>();
+  const replaced = speedUp
+    ? practiceSpace(source, exercises)
+    : memoryAnswerSpace(source, exercises);
   const forRow = new Map<number, number>();
   exercises.forEach(
     ({ start, end, options, q, mapped, answer, grid, program, omitRows, keepPrompt }, i) => {
@@ -442,8 +430,8 @@ function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
   const metrics = units.map((u) => {
     const height = u.getBoundingClientRect().height / ratio;
     return {
-      panel: u.dataset.panel as 'written' | 'program' | 'control' | 'review' | undefined,
-      reserve: responseOpening(u, height),
+      panel: u.dataset.panel as 'written' | 'program' | 'control' | 'review' | 'memory' | undefined,
+      reserve: u.dataset.panel === 'memory' ? undefined : responseOpening(u, height),
       height,
       choice: u.closest<HTMLElement>('[data-question]')?.dataset.question,
       prose: u.dataset.prose,
@@ -488,6 +476,9 @@ function paginate(el: HTMLElement, p: Paper, notes: NotePage[]) {
   }
   return continuations;
 }
+// A collapsed viewport still reports its 22px top and bottom padding.
+const hasPaperArea = (pane: HTMLElement) => pane.clientWidth > 0 && pane.clientHeight > 44;
+
 type PageState = { index: number; count: number; scale: number };
 type ReaderControls = {
   answers?: { grade: LessonGrade; storage: string };
@@ -499,6 +490,8 @@ type ReaderControls = {
   courseTitle?: string;
 };
 function Pages({
+  refreshPageRef,
+  targetTools,
   paper: p,
   notebook,
   practice,
@@ -512,6 +505,8 @@ function Pages({
   onPage,
   setZoom,
 }: ReaderControls & {
+  refreshPageRef: RefObject<(() => void) | null>;
+  targetTools?: ReaderTarget;
   paper: Paper;
   practice?: HandoutPractice;
   problems?: LocalProblem[];
@@ -537,18 +532,25 @@ function Pages({
     );
   }, [setZoom]);
   const resumePage = useRef(page.index);
+  // Shrinking the paper clamps scrollTop before the layout effect runs. Keep
+  // the last visible offset in sheet coordinates so the last page stays put.
+  const position = useRef(0);
+  const previousZoom = useRef(zoom);
   useLayoutEffect(() => {
     const scroller = ref.current!.parentElement!;
     const factor = scale / previousScale.current;
-    if (factor !== 1) {
-      scroller.scrollTop *= factor;
+    const wholePage = zoom === -1 && previousZoom.current !== zoom;
+    previousZoom.current = zoom;
+    if (factor !== 1 || wholePage) {
+      if (wholePage) position.current = (page.index - 1) * (p.height + 20);
+      scroller.scrollTop = position.current * scale;
       scroller.scrollLeft = Math.max(
         0,
         (scroller.scrollLeft + scroller.clientWidth / 2) * factor - scroller.clientWidth / 2,
       );
       previousScale.current = scale;
     }
-  }, [scale]);
+  }, [scale, zoom, page.index, p.height]);
   const lecture = lesson.file.name.match(/(?:lecture|lec|第)\s*0*(\d+)/i)?.[1];
   useLayoutEffect(() => {
     const el = ref.current!,
@@ -556,7 +558,7 @@ function Pages({
     const unbindFields = bindPracticeFields(el);
     // Workspace tabs remain mounted while hidden. Their zero dimensions
     // cannot be used to recompute page breaks, zoom or the reading position.
-    const visible = () => scroller.clientWidth > 0 && scroller.clientHeight > 0;
+    const visible = () => hasPaperArea(scroller);
     function layout() {
       if (!visible()) return;
       const next = paginate(el, p, notes);
@@ -614,7 +616,8 @@ function Pages({
     // A reader remount (edit, then read, or a change of audience) should
     // preserve the page. Later zoom changes use the precise scroll offset.
     if (resumePage.current > 1) {
-      scroller.scrollTop = (resumePage.current - 1) * (p.height + 20) * previousScale.current;
+      position.current = (resumePage.current - 1) * (p.height + 20);
+      scroller.scrollTop = position.current * previousScale.current;
       resumePage.current = 1;
     }
     return () => {
@@ -629,7 +632,8 @@ function Pages({
     const el = ref.current!,
       scroller = el.parentElement!;
     function update() {
-      if (!scroller.clientWidth || !scroller.clientHeight) return;
+      if (!hasPaperArea(scroller)) return;
+      position.current = scroller.scrollTop / scale;
       const count = Math.max(
         1,
         Math.round((parseFloat(el.style.minHeight || '0') + 20) / (p.height + 20)),
@@ -649,13 +653,16 @@ function Pages({
     }
     const ro = new ResizeObserver(update);
     ro.observe(el);
+    ro.observe(scroller);
+    refreshPageRef.current = update;
     scroller.addEventListener('scroll', update);
     update();
     return () => {
+      refreshPageRef.current = null;
       ro.disconnect();
       scroller.removeEventListener('scroll', update);
     };
-  }, [p, onPage, page, scale]);
+  }, [p, onPage, page, scale, refreshPageRef]);
   return (
     <div
       ref={ref}
@@ -663,6 +670,9 @@ function Pages({
       data-speed-up-reading={p.speedUp || undefined}
       data-speed-up={!!p.layout || undefined}
       style={{
+        ['--wl-scale' as string]: scale,
+        ['--wl-left' as string]: p.left + 'px',
+        ['--wl-right' as string]: p.right + 'px',
         ['--wl-step-limit' as string]: Math.max(64, p.height - p.top - p.bottom - 160) + 'px',
         width: p.width,
         zoom: scale,
@@ -778,6 +788,7 @@ function Pages({
                 key={index}
                 index={number}
                 problem={problems[number]}
+                targetTools={targetTools?.index === number ? targetTools : undefined}
                 handout={practice}
                 printed={printed}
                 row={index}
@@ -857,6 +868,7 @@ function Pages({
                 tabIndex={-1}
               >
                 <HandoutResponse
+                  targetTools={targetTools?.index === response ? targetTools : undefined}
                   problem={problems[response]}
                   pageBreak={!show && breakBefore}
                   handout={practice}
@@ -870,23 +882,19 @@ function Pages({
   );
 }
 function ReaderPages({
+  ribbon,
   storage,
   scroll,
   ...props
 }: Omit<ComponentProps<typeof Pages>, 'notebook'> & {
+  ribbon: (notebook: Notebook) => ReactNode;
   storage?: string;
   scroll: RefObject<HTMLDivElement | null>;
 }) {
   const notebook = useWordPython(props.paper.runnable, undefined, storage);
   return (
     <>
-      {notebook.active && (
-        <div className="word-ribbon">
-          <WordRibbonStrip tab="代码">
-            <PythonTools book={notebook} />
-          </WordRibbonStrip>
-        </div>
-      )}
+      {ribbon(notebook)}
       <div className="wl-scroll" ref={scroll}>
         <Pages notebook={notebook} {...props} />
       </div>
@@ -895,6 +903,7 @@ function ReaderPages({
 }
 
 export default function LessonReader({
+  header,
   lesson,
   storage,
   control,
@@ -902,6 +911,7 @@ export default function LessonReader({
   fallback,
   ...controls
 }: ReaderControls & {
+  header?: ReaderHeader;
   lesson: Lesson;
   storage?: string;
   quote: (s: string) => void;
@@ -909,8 +919,15 @@ export default function LessonReader({
   fallback: ReactNode;
 }) {
   const scroll = useRef<HTMLDivElement>(null);
+  const refreshPageRef = useRef<(() => void) | null>(null);
+  const [targetTools, setTarget] = useState<ReaderTarget>();
+  const [focus, setFocus] = useState(false);
   const extra = useNotePages(storage, scroll, control.pen);
-  const ink = usePaperInk(lesson.file.name, storage, { ...control, extra: extra.button });
+  const ink = usePaperInk(lesson.file.name, storage, {
+    ...control,
+    ribbon: true,
+    extra: extra.button,
+  });
   const [excerpt, setExcerpt] = useState('');
   useEffect(() => {
     function selection() {
@@ -941,15 +958,6 @@ export default function LessonReader({
   const { page, zoom, setZoom } = controls;
   const [paper, set] = useState<Paper>();
   const [error, fail] = useState('');
-  const [focus, setFocus] = useState(false);
-  useEffect(() => {
-    if (!focus) return;
-    const exit = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFocus(false);
-    };
-    window.addEventListener('keydown', exit);
-    return () => window.removeEventListener('keydown', exit);
-  }, [focus]);
   useEffect(() => {
     let live = true;
     void renderPaper(lesson, [controls.course, controls.courseTitle].join(' ')).then(
@@ -993,42 +1001,40 @@ export default function LessonReader({
         : undefined,
     [session, grade],
   );
-  function jump(direction: -1 | 0 | 1) {
-    const pane = scroll.current;
-    if (!pane) return;
-    const top = pane.getBoundingClientRect().top;
-    const sheets = new Map<string, { sheet: HTMLElement; index: number }>();
-    pane.querySelectorAll<HTMLElement>('.word-ink-sheet').forEach((sheet, index) => {
-      if (sheet.dataset.source && !sheet.dataset.note && !sheet.dataset.continuation)
-        sheets.set(sheet.dataset.source, { sheet, index });
-    });
-    const targets = Array.from(pane.querySelectorAll<HTMLElement>('[data-exercise]')).flatMap(
-      (el) => {
-        const unit = el.matches('[data-unit]') ? el : el.querySelector<HTMLElement>('[data-unit]');
-        const position = sheets.get(unit?.dataset.inkPage ?? '');
-        return position ? [{ ...position, el }] : [];
-      },
+  function ribbon(notebook?: Notebook) {
+    return (
+      <ReaderRibbon
+        focus={focus}
+        setFocus={setFocus}
+        onNavigate={() => refreshPageRef.current?.()}
+        setTarget={setTarget}
+        header={header}
+        page={page}
+        zoom={zoom}
+        setZoom={setZoom}
+        scroll={scroll}
+        problems={session?.problems}
+        practice={handout}
+        excerpt={excerpt}
+        quote={quote}
+        notebook={notebook}
+        writing={!!control.mode}
+        pen={control.pen}
+        inkReady={ink.value.ready}
+        tools={
+          <>
+            {ink.tools}
+            {ink.options}
+          </>
+        }
+      />
     );
-    const target =
-      direction === -1
-        ? (targets
-            .slice()
-            .reverse()
-            .find(({ index }) => index < page.index - 1) ?? targets[0])
-        : (targets.find(({ index }) => index >= page.index - 1 + direction) ?? targets.at(-1));
-    if (!target) return;
-    const stem = target.el.getBoundingClientRect();
-    const sheet = target.sheet.getBoundingClientRect();
-    // Include the running header unless it would put the prompt too low.
-    const position =
-      stem.top - sheet.top > pane.clientHeight * 0.58
-        ? stem.top - 36
-        : sheet.top - Math.min(14, page.scale * 18);
-    pane.scrollTop += position - top;
   }
+
   if (error)
     return (
       <>
+        {ribbon()}
         <div className="wl-bar" role="status">
           {error}
         </div>
@@ -1036,135 +1042,42 @@ export default function LessonReader({
       </>
     );
   return (
-    <>
-      <div className="wl-reader" data-focus={focus || undefined}>
-        <PaperInk.Provider value={ink.value}>
-          {paper ? (
-            <ReaderPages
-              {...controls}
-              practice={handout}
-              problems={session?.problems}
-              notes={extra.notes}
-              paper={paper}
-              lesson={lesson}
-              storage={storage}
-              scroll={scroll}
-            />
-          ) : (
+    <div
+      className="wl-reader"
+      tabIndex={focus ? -1 : undefined}
+      onKeyDown={(event) => {
+        if (!focus || event.key !== 'Escape' || event.defaultPrevented) return;
+        if (event.target instanceof Element && event.target.closest('dialog, [role="menu"]'))
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        setFocus(false);
+      }}
+    >
+      <PaperInk.Provider value={ink.value}>
+        {paper ? (
+          <ReaderPages
+            {...controls}
+            refreshPageRef={refreshPageRef}
+            targetTools={targetTools}
+            practice={handout}
+            problems={session?.problems}
+            notes={extra.notes}
+            paper={paper}
+            lesson={lesson}
+            storage={storage}
+            scroll={scroll}
+            ribbon={ribbon}
+          />
+        ) : (
+          <>
+            {ribbon()}
             <div className="wl-scroll" ref={scroll}>
               <WordPending />
             </div>
-          )}
-        </PaperInk.Provider>
-        {ink.options}
-        <div className="wl-status">
-          <FileText />
-          <span>
-            第 {page.index} 页 / 共 {page.count} 页
-          </span>
-          {session && (
-            <div className="wl-exercises">
-              <button
-                type="button"
-                title="上一道练习"
-                aria-label="上一道练习"
-                onClick={() => jump(-1)}
-              >
-                <ChevronUp />
-              </button>
-              <button type="button" title="定位当前页练习" onClick={() => jump(0)}>
-                <PenLine />
-                练习 {session.problems.length}
-              </button>
-              <button
-                type="button"
-                title="下一道练习"
-                aria-label="下一道练习"
-                onClick={() => jump(1)}
-              >
-                <ChevronDown />
-              </button>
-            </div>
-          )}
-          {excerpt && (
-            <button
-              title="引用选文到课程聊天"
-              aria-label="引用到聊天"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => quote(excerpt)}
-            >
-              <MessageSquareQuote />问 AI
-            </button>
-          )}
-          {ink.tools}
-          <button
-            title="适合页宽"
-            aria-label="适合页宽"
-            aria-pressed={zoom === 0}
-            onClick={() => setZoom(0)}
-          >
-            <PanelLeft />
-          </button>
-          <button
-            title="显示整页"
-            aria-label="显示整页"
-            aria-pressed={zoom === -1}
-            onClick={() => setZoom(-1)}
-          >
-            <PageIcon />
-          </button>
-          <button
-            title={focus ? '退出专注阅读' : '专注阅读'}
-            aria-label={focus ? '退出专注阅读' : '专注阅读'}
-            aria-pressed={focus}
-            onClick={() => setFocus(!focus)}
-          >
-            {focus ? <Minimize /> : <Maximize />}
-          </button>
-        </div>
-      </div>
-    </>
+          </>
+        )}
+      </PaperInk.Provider>
+    </div>
   );
-}
-// Render only the authorized, static body. Browser print must not include the
-// surrounding chat, transient reveal state, or controls from the teacher's UI.
-export async function printPaper(file: File) {
-  const p = await renderPaper({ file, book: { version: 1, items: [] } });
-  const frame = document.createElement('iframe');
-  frame.title = '打印讲义';
-  frame.style.cssText =
-    'position:fixed;top:0;left:-10000px;width:' + p.width + 'px;height:' + p.height + 'px;border:0';
-  document.body.append(frame);
-  try {
-    const win = frame.contentWindow!;
-    const doc = win.document;
-    await ensureWordFonts(doc);
-    doc.title = file.name.replace(/\.docx$/i, '');
-    const style = doc.createElement('style');
-    const margins = [p.top, p.right, p.bottom, p.left].map((n) => n + 'px').join(' ');
-    style.textContent =
-      '@page{size:' +
-      p.width +
-      'px ' +
-      p.height +
-      'px;margin:' +
-      margins +
-      '} body{margin:0;font:12pt/2.15 "Microsoft YaHei",sans-serif;print-color-adjust:exact}p{margin:0;break-inside:avoid}img{max-width:100%}math{font-size:inherit}';
-    style.textContent += katexStyles + formulaStyles;
-    doc.head.append(style);
-    for (const { row, page, keep } of p.blocks) {
-      if (page) row.style.breakBefore = 'page';
-      if (keep) row.style.breakAfter = 'avoid';
-      doc.body.append(row);
-    }
-    await Promise.all(Array.from(doc.images, (img) => img.decode()));
-    await doc.fonts.ready;
-    alignDerivations(p.blocks.map(({ row }) => row));
-    win.addEventListener('afterprint', () => frame.remove(), { once: true });
-    win.print();
-    window.setTimeout(() => frame.remove(), 120000);
-  } catch {
-    frame.remove();
-    throw Error('无法打印，请导出 Word 后重试。');
-  }
 }

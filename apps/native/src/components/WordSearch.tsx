@@ -4,16 +4,37 @@ import { useEffectEvent, useEffect, useState, useRef, type RefObject } from 'rea
 import { ChevronUp, ChevronDown, Search, X, Replace } from 'lucide-react';
 import type { SuperDocInstance } from '@superdoc/react';
 
+export type FindState = {
+  available: boolean;
+  open: boolean;
+  query: string;
+  activeIndex: number;
+  total: number;
+  canReplace: boolean;
+};
+
+export type FindController = {
+  getSnapshot: () => FindState;
+  observe: (update: (s: FindState) => void) => () => void;
+  open: () => void;
+  close: () => void;
+  find: (query: string) => void;
+  previous: () => void;
+  next: () => void;
+};
+
 export default function WordSearch({
   instance,
+  reader,
   canvas,
   replaceable,
 }: {
-  instance: SuperDocInstance;
   canvas: RefObject<HTMLDivElement | null>;
-  replaceable: boolean;
-}) {
-  const search = instance.ui.search;
+} & (
+  | { instance: SuperDocInstance; reader?: never; replaceable: boolean }
+  | { instance?: never; reader: FindController; replaceable: false }
+)) {
+  const search: FindController = instance ? instance.ui.search : reader;
   const [result, setResult] = useState(() => search.getSnapshot());
   const [replace, setReplace] = useState(false);
   const [replacement, setReplacement] = useState('');
@@ -40,7 +61,7 @@ export default function WordSearch({
     const stop = search.observe(setResult);
     const root = canvas.current;
     function shortcut(e: KeyboardEvent) {
-      if (wordDocumentTarget(e.target)) onShortcut(e);
+      if (reader || wordDocumentTarget(e.target)) onShortcut(e);
     }
     root?.addEventListener('keydown', shortcut, true);
     return () => {
@@ -48,18 +69,19 @@ export default function WordSearch({
       root?.removeEventListener('keydown', shortcut, true);
       search.close();
     };
-  }, [canvas, search]);
+  }, [canvas, search, reader]);
   useEffect(() => {
     if (result.open) input.current?.select();
   }, [result.open]);
   function close() {
     search.close();
-    instance.focus();
+    instance?.focus();
   }
   async function apply() {
+    if (!instance) return;
     setBusy(true);
     try {
-      setError(!(await search.replace(replacement)).ok);
+      setError(!(await instance.ui.search.replace(replacement)).ok);
     } catch {
       setError(true);
     } finally {

@@ -14,6 +14,7 @@ import { useWordReviewGrid } from '../word-editor/WordResponseLayer';
 import { NativeTableAnswer } from './native-table-answer';
 import { CodeReferenceEditor } from './native-code-slots';
 import { ProblemMemoryModel } from './problem-memory-diagram';
+import { MemoryCanvas } from '../MemoryCanvas';
 import { asCodeContent, displayedOptions, memoryModelReference } from './problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import { isTableEquation } from './table-equation';
@@ -292,6 +293,8 @@ export function WordSolution({
           selectedIds={selectedIds}
           correct={correct}
         />
+      ) : memory && problem.publicContent.handoutMemoryGraph ? (
+        <MemoryCanvas diagram={memory.diagram} values={memory.values} readOnly />
       ) : memory ? (
         <ProblemMemoryModel
           diagram={memory.diagram}

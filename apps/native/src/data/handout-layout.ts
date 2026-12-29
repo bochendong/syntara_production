@@ -1,3 +1,5 @@
+import type { LessonExercise, LessonRow } from './handout-exam';
+
 // Word uses twips for paragraph dimensions, half points for font sizes.
 // Letter, 468 pt of text per line and 642 pt of usable page height.
 export const handoutPage = {
@@ -365,7 +367,7 @@ export function readerBreaks(
 }
 
 type PracticeUnit = Parameters<typeof readerBreaks>[0][number] & {
-  panel?: 'written' | 'program' | 'control' | 'review';
+  panel?: 'written' | 'program' | 'control' | 'review' | 'memory';
   prose?: string;
   // Minimum space for the start of an editable response beside its stem.
   // The full measured height still determines how many sheets it uses.
@@ -409,6 +411,27 @@ function keepReadingGroups(units: PracticeUnit[], capacity: number) {
       start = end;
     }
   }
+}
+
+// Word reserves the editor canvas in the spacing before its empty end
+// paragraph. In the live reader the diagram itself occupies that space.
+export function memoryAnswerSpace(rows: LessonRow[], exercises: LessonExercise[]) {
+  const skip = new Set<number>();
+  for (const { q, end } of exercises) {
+    if (!q || !('fields' in q) || q.kind !== 'memory') continue;
+    const row = rows[end];
+    if (
+      row?.id === q.after &&
+      !row.text.trim() &&
+      !row.picture &&
+      !row.table &&
+      !row.list &&
+      !row.code &&
+      !exercises.some((other) => other.start === end)
+    )
+      skip.add(end);
+  }
+  return skip;
 }
 
 // Let a short definition introduce its own example. The next topic or
@@ -471,12 +494,13 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
     for (let i = start; i < boundaries[page]; i++) {
       const unit = pages[i];
       room -= unit.height;
-      if (unit.panel === 'written' || unit.panel === 'program') editor = i;
+      if (unit.panel === 'written' || unit.panel === 'program' || unit.panel === 'memory')
+        editor = i;
     }
     const extra = extensions(capacity - room);
     continuations.push(extra);
     room += extra * step;
-    // Both editors fill the remaining space after any open panels. Leave
+    // Editors and the memory board fill the remaining space after any open panels. Leave
     // one pixel for fractional zoom so the frame stays above the footer.
     if (editor !== -1) heights[editor] += Math.max(0, Math.floor(room) - 1);
   }

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   extractSlotValues,
@@ -11,7 +12,11 @@ import { CodeAnswerEditor } from '../problem-bank/code-answer-editor';
 import { NativeCodeSlots } from '../problem-bank/native-code-slots';
 import { NativeCodePlayground } from '../problem-bank/native-code-playground';
 import { PythonRunOutput, type PythonDebugResult } from '../problem-bank/PythonRunOutput';
-import { WordCodeAnswer, type WordCodeActions } from '../problem-bank/WordCodeAnswer';
+import {
+  WordCodeAnswer,
+  WordCodeTools,
+  type WordCodeActions,
+} from '../problem-bank/WordCodeAnswer';
 import '../course-pages/practice-workspace.css';
 
 // Give the controls and their content separate paper units. A test suite can
@@ -83,6 +88,7 @@ function DebugOutput({ result, stale }: { result: PythonDebugResult; stale: bool
 }
 
 export function HandoutProgram({
+  tools,
   value,
   write,
   previewCode,
@@ -90,6 +96,7 @@ export function HandoutProgram({
   template,
   content,
 }: {
+  tools?: HTMLElement;
   value: string;
   write: (code: string) => void;
   previewCode?: string;
@@ -155,15 +162,18 @@ export function HandoutProgram({
     }
   }
 
+  const actions: WordCodeActions = {
+    language: 'python',
+    panel,
+    onPanelChange: setPanel,
+    running,
+    disabled: false,
+    runDebug: run,
+  };
   const editor = (
     <WordCodeAnswer
-      language="python"
-      panel={panel}
+      {...actions}
       panelHost={panelHost}
-      onPanelChange={setPanel}
-      running={running}
-      disabled={false}
-      runDebug={run}
       editor={
         slots ? (
           <NativeCodeSlots
@@ -211,6 +221,7 @@ export function HandoutProgram({
   );
   return (
     <div className="word-response-body hl-program" ref={box}>
+      {tools && createPortal(<WordCodeTools {...actions} />, tools)}
       {editor}
     </div>
   );

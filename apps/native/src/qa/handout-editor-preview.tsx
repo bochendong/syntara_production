@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CoursePreview, useCoursePreview } from '../components/CoursePreview';
 import { browserApp, setBrowserAccount } from '../data/browser-runtime';
@@ -14,11 +15,23 @@ if (!import.meta.env.DEV || !['127.0.0.1', 'localhost', '[::1]'].includes(locati
 if (browserApp) setBrowserAccount('local-handout-editor-preview');
 
 // Use the course file manager and its own editor, storage and reader. No cloud sync.
+const params = new URLSearchParams(location.search);
+const exampleKind = (
+  ['interaction', 'snap', 'student', 'dense', 'memory', 'practice'] as const
+).find((key) => params.has(key));
+const interaction = exampleKind === 'interaction';
+const practice = exampleKind === 'practice';
 const workspace: LocalCourseWorkspace = {
   course: {
-    id: 'qa-handout-insertion',
-    courseCode: 'MAT102',
-    name: '讲义插题测试',
+    id: exampleKind ? 'qa-word-' + exampleKind + '-lab' : 'qa-handout-insertion',
+    courseCode: interaction ? 'DEM101' : practice ? 'CSC108' : exampleKind ? 'CSC148' : 'MAT102',
+    name: interaction
+      ? '作答体验'
+      : practice
+        ? 'Python 列表与函数'
+        : exampleKind
+          ? 'Python 内存模型'
+          : '讲义插题测试',
     description: '',
     language: 'zh-CN',
     tags: [],
@@ -33,11 +46,31 @@ const workspace: LocalCourseWorkspace = {
   memories: [],
 };
 const scope = JSON.stringify([null, workspace.course.id]);
+const example = exampleKind
+  ? import('./memory-handout').then((m) => m.openExample(scope, exampleKind))
+  : null;
 const noop = () => {};
 function Preview() {
   const preview = useCoursePreview(true, true, scope);
+  const { show } = preview;
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let live = true;
+    example?.then(
+      (tab) => {
+        if (live) show(tab);
+      },
+      (err) => {
+        if (live) setError(String(err));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [show]);
   return (
     <div className="course-workspace" data-preview="full" style={{ height: '100dvh' }}>
+      {error && <p role="alert">{error}</p>}
       {!preview.shown && (
         <button type="button" onClick={preview.reopen} className="m-auto rounded border px-4 py-2">
           打开工作空间

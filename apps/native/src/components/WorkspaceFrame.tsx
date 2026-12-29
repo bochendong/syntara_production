@@ -4,7 +4,7 @@ import { useWordSplit, useSplitLayout } from './useWordSplit';
 import { Columns2, ArrowRightLeft, Link2 } from 'lucide-react';
 import './word-split.css';
 import { createPortal } from 'react-dom';
-import { WorkspaceHeaderHost } from './WorkspaceHeaderSlot';
+import { WorkspaceDocumentHost, WorkspaceHeaderHost } from './WorkspaceHeaderSlot';
 import {
   PracticeTab,
   StudyPanel,
@@ -430,6 +430,8 @@ export function WorkspaceFrame({
   ]);
   const expandLabel = expanded ? '恢复分屏' : '展开工作空间';
   const [headerHost, setHeaderHost] = useState<HTMLDivElement | null>(null);
+  const [documentHost, setDocumentHost] = useState<HTMLDivElement | null>(null);
+  const documentActions = <div className="cp-reader-slot" ref={setDocumentHost} />;
   const dock = expanded && !study?.visible && current?.kind === 'doc';
   function renderTab(tab: Source) {
     const page = pane?.documents?.get(tab.id);
@@ -715,6 +717,7 @@ export function WorkspaceFrame({
                   </button>
                 )}
                 {study && <StudyToggle study={study} browse={browse} />}
+                {documentActions}
                 {controls}
               </>
             )}
@@ -754,6 +757,7 @@ export function WorkspaceFrame({
           {openMenu}
           <div className="cp-spacer" />
           {study && <StudyToggle study={study} browse={browse} />}
+          {documentActions}
           {headerHost && dock ? createPortal(controls, headerHost) : controls}
         </div>
       )}
@@ -820,7 +824,11 @@ export function WorkspaceFrame({
           />
         )}
         <WorkspaceHeaderHost.Provider value={dock ? setHeaderHost : null}>
-          {children}
+          <WorkspaceDocumentHost.Provider
+            value={(id) => pane?.documents?.get(id)?.header ?? documentHost}
+          >
+            {children}
+          </WorkspaceDocumentHost.Provider>
         </WorkspaceHeaderHost.Provider>
       </div>
     </aside>

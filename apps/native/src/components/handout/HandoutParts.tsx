@@ -4,6 +4,7 @@ import type { PrintedParts } from '../../data/handout-printed-parts';
 import type { LocalProblem } from '../../domain/models';
 import { InkRegion } from '../InkRegion';
 import type { HandoutPractice } from '../../data/handout-exam';
+import type { ReaderTarget } from '../ReaderRibbon';
 import { HandoutResponse } from './HandoutResponse';
 import { typeset } from './printed-content';
 
@@ -26,6 +27,7 @@ function PrintedPrompt({ text, image }: { text: string; image?: HTMLImageElement
 
 export function HandoutParts({
   index,
+  targetTools,
   problem,
   handout,
   printed,
@@ -35,6 +37,7 @@ export function HandoutParts({
   pageBreak,
 }: {
   index: number;
+  targetTools?: ReaderTarget;
   problem: LocalProblem;
   handout: HandoutPractice;
   printed: PrintedParts;
@@ -77,6 +80,7 @@ export function HandoutParts({
               className="wl-static wl-exercise"
               data-unit=""
               data-question={group}
+              data-part={part.label}
               data-page={i > 0 || (!shared && pageBreak) || undefined}
               data-keep="true"
               data-exercise={!i && first && !shared ? index : undefined}
@@ -95,7 +99,16 @@ export function HandoutParts({
               className="wl-response-unit"
               tabIndex={-1}
             >
-              <HandoutResponse problem={problem} part={part} handout={handout} />
+              <HandoutResponse
+                targetTools={
+                  (targetTools?.part ? part.label === targetTools.part : !i)
+                    ? targetTools
+                    : undefined
+                }
+                problem={problem}
+                part={part}
+                handout={handout}
+              />
             </div>
           </Fragment>
         );

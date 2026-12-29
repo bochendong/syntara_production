@@ -1,25 +1,13 @@
 import { useId, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ArrowRight, Network } from 'lucide-react';
 import {
+  memoryPythonTypes as pythonTypes,
   readProblemMemoryDiagram,
   type MemoryDiagramCell,
   type ProblemMemoryDiagram,
 } from '../../../../../lib/problem-bank/memory-diagram';
 import type { ProblemContentLanguage } from '../../lib/problem-language';
 import './problem-memory-diagram.css';
-
-const pythonTypes: readonly string[] = [
-  'int',
-  'float',
-  'bool',
-  'str',
-  'list',
-  'tuple',
-  'dict',
-  'set',
-  'range',
-  'NoneType',
-];
 
 type DiagramAnswer = {
   values: Record<string, string>;

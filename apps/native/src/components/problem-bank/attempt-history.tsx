@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { LocalProblemAttempt } from '../../domain/models';
 import { marbleImages } from '../../lib/learning-action-marbles';
@@ -6,6 +6,8 @@ import { STATUS_MARBLES } from './answer-sheet';
 import { highlightCode } from './code-answer-editor';
 import { ProblemRichText } from './problem-rich-text';
 import './attempt-history.css';
+
+const WrittenPreview = lazy(() => import('../handout/WrittenAnswer'));
 
 type Rec = Record<string, unknown>;
 type CaseResult = {
@@ -195,6 +197,7 @@ function AnswerView({ answer, language }: { answer: Rec; language?: string }) {
   const code = str(answer.code);
   const text = str(answer.text);
   const images = imagesOf(answer);
+  const wordDocx = str(answer.wordDocx);
   const omittedImages = answer.hasImages === true && !images.length;
   if (
     !selected.length &&
@@ -203,6 +206,7 @@ function AnswerView({ answer, language }: { answer: Rec; language?: string }) {
     !code &&
     !text &&
     !images.length &&
+    !wordDocx &&
     !omittedImages
   ) {
     return <p className="ah-muted">没有作答内容。</p>;
@@ -241,7 +245,13 @@ function AnswerView({ answer, language }: { answer: Rec; language?: string }) {
         </table>
       ) : null}
       {code ? <CodeView code={code} language={language} /> : null}
-      {text ? <ProblemRichText content={text} /> : null}
+      {wordDocx ? (
+        <Suspense fallback={text}>
+          <WrittenPreview answer={{ kind: 'text', text: text ?? '', wordDocx }} preview />
+        </Suspense>
+      ) : text ? (
+        <ProblemRichText content={text} />
+      ) : null}
       {images.length ? (
         <div className="ah-photos">
           {images.map((image) => (

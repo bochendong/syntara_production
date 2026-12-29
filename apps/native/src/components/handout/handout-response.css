@@ -465,3 +465,156 @@
   text-align: center;
   padding-inline: 4px;
 }
+
+/* Measure a stable minimum first. The paginator gives the remaining sheet
+   height to this one flex child, independent of the number of objects. */
+.hl-unit[data-panel='memory'] .hl-box {
+  border: 0;
+  padding: 0;
+}
+.hl-unit[data-panel='memory'] .hl-instruction {
+  margin-bottom: 12px;
+}
+.hl-unit[data-panel='memory'] .hl-entry {
+  min-height: 280px;
+  flex: 1 0 280px;
+}
+.wl-pages .hl-response .hl-tools {
+  display: none;
+}
+.hl-unit[data-panel='memory'] .hl-entry .memory-model[data-paper] {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+  border-color: #c8d0db;
+  gap: 0;
+  --mono: Consolas, 'SFMono-Regular', Menlo, monospace;
+}
+.memory-model[data-paper] .mc-stage {
+  flex: 1;
+  min-height: 0;
+}
+.memory-model[data-paper] .mc-viewport {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.memory-model[data-paper] .mc-viewport > div {
+  flex: none;
+}
+.memory-model[data-paper] .mc-board {
+  background: white;
+}
+.memory-model[data-paper] .mc-stack {
+  background: #fbfcfe;
+  border-right: 1px solid #b8c4d1;
+}
+.memory-model[data-paper] .mc-board :is(.mc-stack, .mc-heap) strong {
+  font:
+    650 14px/1.2 system-ui,
+    sans-serif;
+  letter-spacing: 1.1px;
+}
+.memory-model[data-paper] .mc-board :is(.mc-node, .mc-frame) {
+  border-radius: 0;
+}
+.memory-model[data-paper] .mc-board :is(.mc-ref, .mc-frame, .mc-corners) > code,
+.memory-model[data-paper] .mc-board .mc-node .mc-id,
+.memory-model[data-paper] .mc-board .mc-input,
+.memory-model[data-paper] .mc-board .mc-element {
+  font: 500 19px/1.2 var(--mono);
+}
+.memory-model[data-paper] .mc-board .mc-frame > code {
+  max-width: 135px;
+}
+.memory-model[data-paper] .mc-footer {
+  flex: none;
+}
+
+.hl-response .hl-feedback {
+  font:
+    500 13px/22px system-ui,
+    sans-serif;
+  color: #245789;
+}
+
+.memory-model[data-paper] .mc-board .mc-value :is(code, .mc-input) {
+  font: 500 20px/1.2 var(--mono);
+}
+.memory-model[data-paper] .mc-board .mc-node .mc-id[data-long] {
+  font-size: 17px;
+}
+.memory-model[data-paper] .mc-board .mc-node button.mc-id code {
+  letter-spacing: -0.5px;
+}
+.memory-model[data-paper] .mc-board .mc-frame > .mc-input {
+  width: 125px;
+}
+.memory-model[data-paper] .mc-board .mc-id:is(button) {
+  color: #254e94;
+  background: #f2f6fc;
+}
+.memory-model[data-paper] .mc-board .mc-corners > :first-child {
+  color: #714815;
+}
+.memory-model[data-paper] .mc-board .mc-ref .mc-input {
+  width: 82px;
+  flex: 1;
+}
+
+.hl-unit[data-panel='memory'] .hl-feedback {
+  order: -1;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  background: #fff5e6;
+  border-left: 3px solid #dc9035;
+  color: #874811;
+  font-size: 15px;
+}
+.hl-unit[data-panel='memory'] .hl-feedback[data-status='passed'] {
+  background: #eaf7ef;
+  border-color: #23905b;
+  color: #146443;
+}
+
+/* Let a large interactive drawing borrow the paper margins. Keep the
+   prompt, code and every other response at the document's text inset. */
+.hl-unit[data-panel='memory'] .hl-entry:has(.memory-model[data-dense][data-paper]) {
+  margin-left: min(0px, 28px - var(--wl-left, 0px));
+  margin-right: min(0px, 28px - var(--wl-right, 0px));
+}
+.memory-model[data-dense][data-paper] .mc-board :is(.mc-ref, .mc-frame, .mc-corners) > code,
+.memory-model[data-dense][data-paper] .mc-board .mc-node .mc-id,
+.memory-model[data-dense][data-paper] .mc-board .mc-value code {
+  font-size: 21px;
+  line-height: 1.1;
+}
+.memory-model[data-dense][data-paper] .mc-board .mc-node .mc-id[data-long] {
+  font-size: 19px;
+}
+.memory-model[data-dense][data-paper] .mc-board .mc-node button.mc-id code {
+  max-width: 49px;
+}
+.memory-model[data-dense][data-paper] .mc-board :is(.mc-stack, .mc-heap) strong {
+  font-size: 16px;
+}
+.memory-model[data-dense][data-paper] .mc-board .mc-node button.mc-id {
+  background: #e4efff;
+  box-shadow: 0 0 0 1.5px #4879bc;
+}
+
+/* Extend the target into the space next to a binding without covering its
+   name (drag handle) or the adjacent row. */
+.memory-model[data-dense][data-paper] .mc-board .mc-ref button.mc-id {
+  position: relative;
+  overflow: visible;
+}
+.memory-model[data-dense][data-paper] .mc-board .mc-ref button.mc-id::before {
+  content: '';
+  position: absolute;
+  inset: -2px -10px;
+}

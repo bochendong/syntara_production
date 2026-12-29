@@ -8,11 +8,14 @@ import { isWrittenGrid, writtenNotes } from '../problem-bank/written-grid';
 
 // Only material in the main answer body belongs in the grading request. In particular,
 // don't upload the DOCX package, metadata, deleted pictures or external relationships.
-export function wordAnswerBody(body: Element, mode: 'chat' | 'bank' | 'cell' = 'chat') {
+export function wordAnswerBody(body: Element, mode: 'chat' | 'bank' | 'cell' | 'handout' = 'chat') {
   const ids: string[] = [];
   function read(node: Element): string {
     const children = () => Array.from(node.children, read);
-    if (mode !== 'chat' && ['drawing', 'pict', 'object'].includes(node.localName))
+    if (
+      (mode === 'cell' || mode === 'bank') &&
+      ['drawing', 'pict', 'object'].includes(node.localName)
+    )
       throw new Error('题库文字作答不支持内嵌图片，请移除图片或改用拍照提交。');
     switch (node.localName) {
       case 'sdt':

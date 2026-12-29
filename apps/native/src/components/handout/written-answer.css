@@ -1,0 +1,120 @@
+.hl-word {
+  display: flex;
+  flex: 1 0 100px;
+  min-width: 0;
+  position: relative;
+}
+.hl-word > textarea {
+  border: 0;
+  resize: none;
+  width: 100%;
+  font: inherit;
+}
+.hl-word > .word-pane {
+  /* SuperDoc positions its equation and picture overlays in viewport pixels.
+     Let its own zoom handle the page instead of scaling the overlays twice. */
+  zoom: calc(1 / var(--wl-scale, 1));
+  position: absolute;
+  inset: 0;
+  background: white;
+}
+.hl-word .word-canvas {
+  margin-top: 0;
+}
+.hl-word .word-canvas .superdoc-page {
+  outline: none;
+  box-shadow: none;
+}
+.hl-word .superdoc__sub-document {
+  background: white;
+  padding: 0;
+}
+.hl-word:not(:focus-within) [data-v2-local-selection-caret] {
+  visibility: hidden;
+}
+.hl-word[data-preview] {
+  height: min(65vh, 480px);
+}
+.rr-word-tabs,
+.rr-word-tabs .wr-header,
+.rr-word-tabs .wr-tabs {
+  display: contents;
+}
+.rr-word-strip {
+  flex: 1;
+  min-width: 0;
+}
+.rr-word-strip > .word-ribbon {
+  --wr-inset: 0px;
+  --wr-command-height: 56px;
+  --wr-strip-height: 66px;
+}
+.rr-word-strip .wr-strip {
+  box-shadow: none;
+  background: transparent;
+  border-radius: 0;
+}
+.rr-word-strip .word-ribbon > .wr-strip[data-tab='开始'] {
+  display: flex;
+  justify-content: flex-start;
+  gap: 0;
+}
+.rr-word-strip .wr-stack {
+  padding-inline: 10px;
+  gap: 0;
+}
+.rr-word-strip .wr-type {
+  width: 330px;
+  flex: none;
+}
+.rr-word-strip .wr-history {
+  width: 84px;
+  flex: none;
+}
+.rr-word-strip .wr-paragraph {
+  width: 246px;
+  flex: none;
+}
+.rr-word-strip .wr-shortcuts {
+  padding-left: 10px;
+}
+.reader-ribbon .wr-strip[data-tab='简答'] > :is(.rr-display, .rr-focus, [aria-label='页面显示']) {
+  display: none;
+}
+.word-ribbon.reader-ribbon > .wr-strip[data-tab='简答'] {
+  overflow: visible;
+}
+.reader-ribbon
+  .wr-strip:has(.rr-word-strip :is(.we-mode, [data-tab^='表格'], [data-tab='图片格式']))
+  > :is(.rr-nav, .rr-actions) {
+  display: none;
+}
+@container practice (max-width:1130px) {
+  .rr-word-strip .wr-paragraph {
+    display: none;
+  }
+}
+@container practice (max-width:920px) {
+  .rr-word-strip .wr-history {
+    display: none;
+  }
+  .reader-ribbon .wr-strip[data-tab='简答'] .pp-reset-button {
+    display: none;
+  }
+  .rr-word-strip .wr-type {
+    width: 300px;
+    border: 0;
+    padding-inline: 5px;
+  }
+}
+@container practice (max-width:800px) {
+  .reader-ribbon .wr-strip[data-tab='简答'] .rr-nav {
+    display: none;
+  }
+  .rr-word-strip .wr-shortcuts {
+    display: flex;
+  }
+  .rr-word-strip .word-ribbon > .wr-strip[data-tab='开始'] {
+    overflow-x: auto;
+  }
+}

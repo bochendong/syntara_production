@@ -108,6 +108,7 @@
   position: absolute;
   inset: 0 0 auto;
 }
+.wl-reader > .paper-options > .ink-tools,
 .word-canvas > .paper-options > .ink-tools {
   inset: 10px 0 auto;
 }
@@ -122,17 +123,6 @@
 .paper-pens small {
   font-size: 12px;
   color: #55657b;
-}
-.wl-status .paper-pens button {
-  gap: 5px;
-  margin: 0;
-}
-.wl-status:has(.paper-pens small) {
-  flex-wrap: wrap;
-}
-.wl-status .paper-pens button[aria-pressed='true'] {
-  color: #1656ad;
-  background: #e8f1ff;
 }
 .pm {
   color: #203950;
@@ -283,16 +273,6 @@
   }
   .pm-controls {
     gap: 8px;
-  }
-}
-@media (max-width: 650px) {
-  .wl-status:has(.paper-pens small) {
-    justify-content: center;
-  }
-  .wl-status .paper-pens:has(small) {
-    order: -1;
-    justify-content: center;
-    width: 100%;
   }
 }
 .pa-original {

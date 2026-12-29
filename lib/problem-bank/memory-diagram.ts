@@ -1,25 +1,82 @@
 import { z } from 'zod';
 import type { ProblemContentLanguage } from './i18n';
 
+export const memoryPythonTypes: readonly string[] = [
+  'int',
+  'float',
+  'bool',
+  'str',
+  'list',
+  'tuple',
+  'dict',
+  'set',
+  'range',
+  'NoneType',
+];
+
 const cellSchema = z.union([
   z.string().min(1).max(160),
   z.object({ blankId: z.string().min(1).max(64) }),
 ]);
 
-export const problemMemoryDiagramSchema = z.object({
-  variables: z.array(z.object({ name: z.string().min(1).max(64), reference: cellSchema })).max(24),
-  objects: z
-    .array(
-      z.object({
-        id: cellSchema,
-        pythonType: cellSchema,
-        value: z.union([cellSchema, z.array(cellSchema).max(24)]),
-      }),
-    )
-    .min(1)
-    .max(32),
-  listCount: cellSchema.optional(),
-});
+// Logical canvas units from the top left, independent of the current Word zoom.
+const coordinate = z.number().finite().min(0).max(10_000);
+export const memoryPositionSchema = z.object({ x: coordinate, y: coordinate });
+export type MemoryPosition = z.infer<typeof memoryPositionSchema>;
+
+// The module is frame zero. Later entries are calls in order, including repeated recursive calls.
+export const memoryFramesSchema = z
+  .array(z.string().trim().min(1).max(64))
+  .min(1)
+  .max(20)
+  .optional();
+export function memoryScopeError({
+  frames,
+  variables,
+}: {
+  frames?: string[];
+  variables: { name: string; frame?: number }[];
+}): string | undefined {
+  const names = new Set<string>();
+  for (const { name, frame = 0 } of variables) {
+    if (!Number.isInteger(frame) || frame < 0 || frame >= (frames?.length ?? 1))
+      return '请为每个变量选择有效的栈帧。';
+    const key = frame + ':' + name.trim();
+    if (!name.trim() || names.has(key)) return '请填写变量名，同一个栈帧中的变量名不能重复。';
+    names.add(key);
+  }
+}
+
+export const problemMemoryDiagramSchema = z
+  .object({
+    frames: memoryFramesSchema,
+    variables: z
+      .array(
+        z.object({
+          name: z.string().min(1).max(64),
+          frame: z.number().int().nonnegative().optional(),
+          reference: cellSchema,
+          position: memoryPositionSchema.optional(),
+        }),
+      )
+      .max(24),
+    objects: z
+      .array(
+        z.object({
+          id: cellSchema,
+          pythonType: cellSchema,
+          value: z.union([cellSchema, z.array(cellSchema).max(24)]),
+          position: memoryPositionSchema.optional(),
+        }),
+      )
+      .min(1)
+      .max(32),
+    listCount: cellSchema.optional(),
+  })
+  .superRefine((diagram, ctx) => {
+    const message = memoryScopeError(diagram);
+    if (message) ctx.addIssue({ code: 'custom', path: ['variables'], message });
+  });
 
 export type ProblemMemoryDiagram = z.infer<typeof problemMemoryDiagramSchema>;
 export type MemoryDiagramCell = z.infer<typeof cellSchema>;

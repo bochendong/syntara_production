@@ -78,7 +78,9 @@ export function useAnswerSelection({
     },
     [table, continuous],
   );
-  const firstEditable = promptParagraphs ?? (!file && !readOnly ? 0 : undefined);
+  const firstEditable = answer?.handout
+    ? undefined
+    : (promptParagraphs ?? (!file && !readOnly ? 0 : undefined));
   const focusedEditor = useRef<SuperDocInstance | null>(null);
   // Listen above the editor's hidden IME host. The browser selection belongs
   // to that textarea, not to the visible document. Do not block copy or moving

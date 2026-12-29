@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { PrismaClient } from '../generated-prisma';
 import { readBook } from '@/lib/teaching-activity';
+import { memorySubmissionSchema } from '@/lib/problem-bank/memory-grading';
 import { gradeFill } from '@/lib/word-question';
 import { gradeChoice } from '@/lib/word-choice';
 import { identifier, metadata, scope, time } from './schema';
@@ -15,12 +16,19 @@ export async function submitWordChoice(db: PrismaClient, userId: string, body: u
       id: identifier,
       savedAt: time,
       stem: z.string().min(1).max(128),
-      selected: z.array(z.string().max(1024)).min(1).max(100),
+      selected: z.array(z.string().max(1024)).max(100),
+      drawing: memorySubmissionSchema.optional(),
     })
     .strict()
     .safeParse(body);
   if (!parsed.success) invalid();
   const input = { ...parsed.data, bucket: 'handout' as const };
+  if (
+    input.drawing
+      ? input.action !== 'gradeWordFill' || input.selected.length !== 0
+      : !input.selected.length
+  )
+    invalid();
   const manage = await requireWorkspaceAccess(db, userId, input);
   const row = await db.nativeWorkspaceFile.findUnique({
     where: { ...identity(input), deleted: false },
@@ -36,7 +44,7 @@ export async function submitWordChoice(db: PrismaClient, userId: string, body: u
     const row = book.fills?.find((q) => q.stem === input.stem);
     if (!row || meta.savedAt !== input.savedAt)
       throw new WorkspaceApiError(409, '讲义已更新，请同步后重新打开。');
-    const result = gradeFill(row, input.selected);
+    const result = gradeFill(row, input.selected, input.drawing);
     if (!result) throw new WorkspaceApiError(400, '请检查填写内容或联系老师设置答案。');
     return result;
   }

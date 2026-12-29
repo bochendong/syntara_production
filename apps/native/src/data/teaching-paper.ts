@@ -29,6 +29,7 @@ import { checkInvention, lessonSource, type InventRequest } from '../../../../li
 import { buildScenes, type MakeRequest } from '../../../../lib/paper-build';
 import { scenePNG } from './paper-canvas';
 import { graphPNG } from './teaching-graph';
+import { printMemoryQuestions } from './word-memory-print';
 
 const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const main = 'word/document.xml';
@@ -438,6 +439,8 @@ export async function exportLesson(lesson: Lesson, mode: 'practice' | 'teacher' 
       if (slot.activity.kind === 'answer') await replace(paper, slot, mode);
       else if (slot.activity.kind === 'scene' && slot.activity.teacherOnly)
         await replace(paper, slot, mode === 'teacher' ? 'teacher' : 'remove');
+    if (lesson.book.fills?.some((q) => q.kind === 'memory'))
+      await printMemoryQuestions(paragraphs(paper), lesson.book, mode, paper);
   }
   // Old lessons can still carry larger titles and implicit equation sizes.
   // Only update this copy. The original download keeps the uploaded bytes.

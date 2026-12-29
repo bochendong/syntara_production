@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState, type ReactNode, type RefObject } from 'react';
 import type { SuperDocInstance } from '@superdoc/react';
-import { BookOpen, ChevronDown, File } from 'lucide-react';
+import { MoveHorizontal, BookOpen, ChevronDown, File } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { paperLayout } from './exam-zoom';
 import { ExamSection } from './ribbon-extension';
@@ -9,11 +9,13 @@ export default function ExamPageTools({
   canvas,
   editor,
   percent,
+  reader,
   children,
 }: {
   canvas: RefObject<HTMLDivElement | null>;
   editor: SuperDocInstance | null;
   percent: number;
+  reader?: { zoom: number; setZoom: (value: number) => void };
   children?: ReactNode;
 }) {
   const section = useContext(ExamSection);
@@ -35,26 +37,36 @@ export default function ExamPageTools({
     <div className="wr-commands" role="group" aria-label="页面显示">
       <button
         type="button"
-        aria-pressed={section ? section.view === 'page' : percent === fit}
-        disabled={!section && (!editor || !fit)}
+        aria-pressed={
+          reader ? reader.zoom === -1 : section ? section.view === 'page' : percent === fit
+        }
+        disabled={!reader && !section && (!editor || !fit)}
         onClick={() => {
-          if (section) section.zoom.select('page');
+          if (reader) reader.setZoom(-1);
+          else if (section) section.zoom.select('page');
           else if (fit) editor?.setZoom(fit);
         }}
       >
         <File />
         单页
       </button>
-      <button
-        type="button"
-        aria-pressed={section?.view === 'multiple'}
-        disabled={!section}
-        title={section ? '并排显示多个页面' : '当前题目只有一页'}
-        onClick={() => section?.zoom.select('multiple')}
-      >
-        <BookOpen />
-        多页
-      </button>
+      {reader ? (
+        <button type="button" aria-pressed={reader.zoom === 0} onClick={() => reader.setZoom(0)}>
+          <MoveHorizontal />
+          适应宽度
+        </button>
+      ) : (
+        <button
+          type="button"
+          aria-pressed={section?.view === 'multiple'}
+          disabled={!section}
+          title={section ? '并排显示多个页面' : '当前题目只有一页'}
+          onClick={() => section?.zoom.select('multiple')}
+        >
+          <BookOpen />
+          多页
+        </button>
+      )}
       {children && (
         <Popover.Root>
           <Popover.Trigger className="pr-zoom" aria-label="缩放和显示设置" title="缩放和显示设置">

@@ -26,13 +26,15 @@ import {
 } from './workspace-reconcile';
 
 type Local = Details & { id: string; scope: string };
-import type { ChoiceGrade } from '../../../../lib/word-choice';
+import type { WordGrade } from '../../../../lib/word-question';
+import type { MemorySubmission } from '../../../../lib/problem-bank/memory-grading';
 type GradeRequest = {
   action: 'gradeWordChoice' | 'gradeWordFill';
   id: string;
   savedAt: number;
   stem: string;
   selected: string[];
+  drawing?: MemorySubmission;
 };
 export function submitChoice(
   scope: string,
@@ -41,6 +43,7 @@ export function submitChoice(
   stem: string,
   selected: string[],
   fill = false,
+  drawing?: MemorySubmission,
 ) {
   const [accountId, courseId] = JSON.parse(scope);
   return connection({ accountId, courseId }, new AbortController().signal).grade({
@@ -49,6 +52,7 @@ export function submitChoice(
     savedAt,
     stem,
     selected,
+    ...(drawing && { drawing }),
   });
 }
 type Identity = { accountId: string; courseId: string };
@@ -93,7 +97,7 @@ type Write = Ref & {
   dataBase64?: string;
 };
 type Cloud = {
-  grade: (input: GradeRequest) => Promise<ChoiceGrade>;
+  grade: (input: GradeRequest) => Promise<WordGrade>;
   list: () => Promise<Listing>;
   download: (ref: Ref) => Promise<{ item: RemoteFile; dataBase64: string }>;
   write: (payload: Write | Transfer) => Promise<{ item: RemoteFile }>;

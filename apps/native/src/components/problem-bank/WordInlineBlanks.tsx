@@ -18,6 +18,7 @@ type Props = {
 };
 
 function BlankAnswer({
+  id,
   label,
   value,
   width,
@@ -27,6 +28,7 @@ function BlankAnswer({
   mark,
   write,
 }: {
+  id: string;
   label: string;
   value: string;
   width?: string;
@@ -92,6 +94,7 @@ function BlankAnswer({
     <Input
       ref={connect}
       aria-label={label}
+      data-blank-id={id}
       className="word-blank"
       rows={multiline ? 1 : undefined}
       style={multiline ? { minWidth: 'min(' + width + ', 100% - 6px)' } : { width }}
@@ -187,6 +190,7 @@ export function WordInlineBlanks({
     const width = Math.min(32, Math.max(min, Array.from(value).length + 2)) + 'ch';
     return (
       <BlankAnswer
+        id={id}
         label={label}
         value={value}
         mark={mark}
@@ -300,6 +304,7 @@ export function WordInlineBlanks({
               {explain &&
                 (onChange ? (
                   <textarea
+                    data-blank-id={reasonId}
                     className="word-truth-reason"
                     rows={1}
                     aria-label={

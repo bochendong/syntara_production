@@ -1,3 +1,8 @@
+import {
+  memorySubmission,
+  type MemorySubmission,
+} from '../../../../lib/problem-bank/memory-grading';
+import { combineSketch, drawingBase, hasDrawing } from '../components/memory-sketch';
 import type { PracticeEntry } from './handout-practice-map';
 import type { PrintedParts } from './handout-printed-parts';
 import { multipartHandoutProblem } from './handout-multipart';
@@ -11,7 +16,7 @@ import { repairPhlDecision } from './handout-phl-decisions';
 import { repairMathDecision, handoutFieldOptions } from './handout-decisions';
 import { functionSolution, handoutFunction, type HandoutFunction } from './handout-python';
 import type { WordCell } from '../../../../lib/teaching-activity';
-import type { ChoiceGrade } from '../../../../lib/word-choice';
+
 import {
   fieldPattern,
   hasBlankStatement,
@@ -19,6 +24,7 @@ import {
   isAuthored,
   isFill,
   questionType,
+  type WordGrade,
   type WordQuestion,
 } from '../../../../lib/word-question';
 import type { LocalProblem } from '../domain/models';
@@ -31,7 +37,11 @@ import type { HandoutStore } from './handout-practice-store';
 import { mat102Exercises, type HandoutRow } from './mat102-handout';
 import type { choiceRanges } from './choice-rows';
 
-export type LessonGrade = (q: WordQuestion, selected: string[]) => Promise<ChoiceGrade>;
+export type LessonGrade = (
+  q: WordQuestion,
+  selected: string[],
+  drawing?: MemorySubmission,
+) => Promise<WordGrade>;
 export type LessonExercise = PracticeEntry & {
   q?: WordQuestion;
   mapped?: boolean;
@@ -344,7 +354,7 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
                 : 'short_answer';
       const publicContent: Record<string, unknown> = { type, stem, assets: { images: assets } };
       if (converted) publicContent.handoutConverted = true;
-      if (keepPrompt && (grid || fill?.kind === 'true_false'))
+      if (keepPrompt && (grid || fill?.kind === 'true_false' || fill?.kind === 'memory'))
         publicContent.handoutPrintedPrompt = true;
       const grading: Record<string, unknown> = { type };
       if (q) grading.points = q.points;
@@ -446,17 +456,28 @@ export function handoutProblems(rows: LessonRow[], exercises: LessonExercise[], 
         }
       } else if (fill) {
         const truth = fill.kind === 'true_false';
+        const memory = fill.kind === 'memory';
         if (truth) {
           publicContent.handoutChoiceStatements = fill.fields.map(({ statement }, i) =>
             statement?.trim() ? statement : '判断项 ' + (i + 1),
           );
           publicContent.stemTemplate = fill.fields.map(({ id }) => '{{' + id + '}}').join(' ');
+        } else if (memory) {
+          publicContent.memoryDiagram = fill.memoryDiagram;
+          publicContent.handoutMemoryGraph = true;
+          // The inline reader keeps Word's own prompt. The standalone practice
+          // sheet needs both the prompt and the Python listing in its stem.
+          if (fill.starterCode?.trim()) {
+            publicContent.starterCode = fill.starterCode;
+            publicContent.stem = [stem, '', '~~~python', fill.starterCode, '~~~'].join('\n');
+          }
+          publicContent.stemTemplate = publicContent.stem;
         } else publicContent.stemTemplate = stem;
         publicContent.blanks = fill.fields.map(({ id }) => ({
           id,
-          answerKind: truth ? 'text' : 'math_expression',
+          answerKind: truth || memory ? 'text' : 'math_expression',
         }));
-        if (truth ? !incomplete(fill) : fill.fields.some((field) => field.answer))
+        if (truth || memory ? !incomplete(fill) : fill.fields.some((field) => field.answer))
           grading.blanks = fill.fields.map(({ id, answer }) => ({
             id,
             acceptedAnswers: answer ? [answer] : [],
@@ -576,21 +597,38 @@ export async function gradeHandout(
   // Published student copies omit keys, so check only the public statements here.
   if (!q || (isFill(q) && (q.kind === 'short_answer' || q.kind === 'code' || hasBlankStatement(q))))
     return { status: 'pending', score: null, feedback: '作答已保存', autoGraded: false };
+  let drawing: MemorySubmission | undefined;
+  if (
+    isFill(q) &&
+    q.kind === 'memory' &&
+    q.memoryDiagram &&
+    answer.kind === 'blanks' &&
+    answer.drawing
+  ) {
+    const { free, sketch } = answer.drawing;
+    if (free || hasDrawing(sketch)) {
+      if (!hasDrawing(sketch) && !Object.values(answer.blanks).some((v) => v.trim()))
+        throw Error('请先作答。');
+      const diagram = combineSketch(drawingBase(q.memoryDiagram, free), sketch);
+      drawing = memorySubmission(diagram, { ...answer.blanks, ...sketch.values });
+    }
+  }
   const selected =
     isFill(q) && answer.kind === 'blanks'
       ? q.fields.map(({ id }) => answer.blanks[id] ?? '')
       : !isFill(q) && answer.kind === 'choice'
         ? answer.selectedOptionIds
         : [];
-  if (!selected.some((s) => s.trim())) throw Error('请先作答。');
+  if (!drawing && !selected.some((s) => s.trim())) throw Error('请先作答。');
   if (isFill(q) && selected.some((s) => s.length > 1024)) throw Error('每空最多 1024 个字符。');
-  const result = await grade(q, selected);
+  const result = drawing ? await grade(q, [], drawing) : await grade(q, selected);
   const score = result.score / q.points;
   return {
     score,
     status: score === 1 ? 'passed' : score > 0 ? 'partial' : 'failed',
     autoGraded: true,
-    feedback: result.score + ' / ' + q.points + ' 分',
+    feedback:
+      result.score + ' / ' + q.points + ' 分' + (result.feedback ? ' · ' + result.feedback : ''),
     ...(isFill(q)
       ? { cells: q.fields.map(({ id }) => ({ key: id, correct: result.answers.includes(id) })) }
       : { correctOptionIds: result.answers }),

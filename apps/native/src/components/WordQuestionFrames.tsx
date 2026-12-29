@@ -213,12 +213,18 @@ export function WordQuestionFrames({
   useLayoutEffect(() => {
     if (!focusRequest) return;
     const { stem, row } = focusRequest;
-    const field = canvas.current?.querySelectorAll<HTMLTextAreaElement>(
-      '.wq-frame[data-stem="' + CSS.escape(stem) + '"] textarea',
-    )[row];
+    const frame = canvas.current?.querySelector('.wq-frame[data-stem="' + CSS.escape(stem) + '"]');
+    const field =
+      (stem === solution
+        ? frame?.querySelector<HTMLElement>('[data-graph] [data-blank-id]:enabled')
+        : null) ?? frame?.querySelectorAll<HTMLTextAreaElement>('textarea')[row];
     if (!field) return;
     field.focus({ preventScroll: true });
-    if (stem === solution && field.matches('.code-answer-input')) {
+    if (
+      stem === solution &&
+      field instanceof HTMLTextAreaElement &&
+      field.matches('.code-answer-input')
+    ) {
       const item = rows.find((q) => q.stem === stem);
       if (item && isFill(item) && !item.fields[0]?.answer)
         field.setSelectionRange(field.value.length, field.value.length);
@@ -264,7 +270,7 @@ export function WordQuestionFrames({
             );
           const label = questionType(row);
           const caption =
-            (authored
+            (authored && authored.kind !== 'memory'
               ? authored.kind === 'true_false'
                 ? authored.fields.length + ' 项'
                 : label
@@ -281,6 +287,7 @@ export function WordQuestionFrames({
               className="wq-frame"
               data-stem={id}
               data-statements={statements || undefined}
+              data-memory={authored?.kind === 'memory' || undefined}
               data-reference={reference || undefined}
               onFocus={(e) => {
                 if (!authored || !e.target.closest('.wq-preview')) return;

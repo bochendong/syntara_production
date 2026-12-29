@@ -6,7 +6,7 @@ import { tableAnswerColumns, tableCellKey } from '../../../../../lib/problem-ban
 import { isWrittenGrid, writtenNotes } from './written-grid';
 
 type Draft = { text: string; word: Blob };
-type Publish = (text: string, cells?: Record<string, string>) => void;
+type Publish = (text: string, cells?: Record<string, string>, wordDocx?: string) => void;
 type Pending = {
   instance: SuperDocInstance;
   key: string;
@@ -55,6 +55,7 @@ export function useExamWord(
   onText: Publish,
   table?: NotebookProblemPublicTable,
   drafts?: ReturnType<typeof createExamDrafts>,
+  readDocument?: (word: Blob) => Promise<{ text: string; wordDocx: string }>,
 ) {
   // A handout stays open while its practice pane closes. Share only the drafts,
   // never a pending Word export or a mounted editor.
@@ -108,14 +109,16 @@ export function useExamWord(
           const { readBankWordAnswer, readBankWordTable } =
             await import('../chat-rich/word-answer');
           const cells = request.table && (await readBankWordTable(word, request.table));
+          const snapshot = await readDocument?.(word);
           const text =
-            request.table && cells
+            snapshot?.text ??
+            (request.table && cells
               ? tableDraftKey(request.table, cells)
-              : await readBankWordAnswer(word);
+              : await readBankWordAnswer(word));
           if (!current()) continue;
           documents.set(request.key, { text, word });
-          if (locked.current) flushSync(() => request.publish(text, cells));
-          else request.publish(text, cells);
+          if (locked.current) flushSync(() => request.publish(text, cells, snapshot?.wordDocx));
+          else request.publish(text, cells, snapshot?.wordDocx);
           if (current()) queue.delete(request.key);
         } catch (cause) {
           // Save the other pages, retaining this one for retry and blocking navigation.
@@ -134,7 +137,7 @@ export function useExamWord(
     } finally {
       if (writing.current === task) writing.current = null;
     }
-  }, [documents]);
+  }, [documents, readDocument]);
   const changedPart = useCallback(
     (
       instance: SuperDocInstance,
@@ -152,7 +155,7 @@ export function useExamWord(
     [key, flush],
   );
   function changed(instance: SuperDocInstance) {
-    changedPart(instance, key, (text, cells) => publish.current(text, cells), table);
+    changedPart(instance, key, (text, cells, docx) => publish.current(text, cells, docx), table);
   }
   const before = useCallback(
     (action: () => void) => {

@@ -72,12 +72,51 @@ export function DocumentEditor(props: DocumentEditorProps) {
     document;
   const isAnswer = !!answer;
   const responseOnly = !!(answer?.response || answer?.solution);
-  const locked = readOnly || responseOnly;
+  const embedded = answer?.handout;
+  const inlineWord = !!embedded;
+  const locked = readOnly || responseOnly || !!embedded?.preview;
   // A solution may be toggled while this part of the exam is still loading.
   // SuperDoc cannot change document mode until it has emitted onReady.
   const [initialResponseOnly] = useState(responseOnly);
-  const viewing = readOnly || tool || (loaded ? responseOnly : initialResponseOnly);
+  const viewing =
+    readOnly || embedded?.preview || tool || (loaded ? responseOnly : initialResponseOnly);
   const canvas = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!inlineWord || !instance) return;
+    // After Word fits a saved document into a smaller box its scroll view can
+    // retain the bottom offset. Start at the first line, even in attempt history.
+    const root = canvas.current!;
+    let frame = 0;
+    const start = () => {
+      const port = root.querySelector('.superdoc__sub-document');
+      if (port) port.scrollTop = 0;
+    };
+    const stop = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(start);
+    });
+    const observe = () => {
+      const page = root.querySelector('.superdoc-page');
+      if (!page) return;
+      mount.disconnect();
+      stop.observe(page);
+    };
+    const mount = new MutationObserver(observe);
+    mount.observe(root, { childList: true, subtree: true });
+    observe();
+    const cleanup = () => {
+      cancelAnimationFrame(frame);
+      mount.disconnect();
+      stop.disconnect();
+    };
+    root.addEventListener('pointerdown', cleanup, { once: true });
+    root.addEventListener('wheel', cleanup, { once: true });
+    return () => {
+      cleanup();
+      root.removeEventListener('pointerdown', cleanup);
+      root.removeEventListener('wheel', cleanup);
+    };
+  }, [inlineWord, instance]);
   const blankCommands = useRef<BlankCommands | null>(null);
   const refs = { canvas, editor, version, inkSnapshot };
   const { promptParagraphs, promptBlocks, selectBody, onCellTab } = useAnswerSelection({
@@ -329,7 +368,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
             : keyDown
       }
     >
-      {readOnly ? (
+      {embedded && !embedded.strip ? null : readOnly ? (
         <div className="word-actions">
           <span>讲义 · 只读</span>
           <button type="button" disabled={!loaded || busy} onClick={() => void save()}>
@@ -356,9 +395,10 @@ export function DocumentEditor(props: DocumentEditorProps) {
           viewActions={active && <WorkspaceHeaderSlot />}
           canvas={canvas}
           headerHost={answer?.tools}
+          handout={embedded}
           guides={guides}
           onGuides={setGuides}
-          promptBlocks={answer ? promptBlocks : undefined}
+          promptBlocks={answer && !embedded ? promptBlocks : undefined}
           fixedGrid={!!answer?.table}
           onCellTab={answer?.table ? onCellTab : undefined}
           responseOnly={responseOnly}
@@ -515,7 +555,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
           }
         }}
         data-word-document={guideId}
-        data-word-guides={guides ? guideId : undefined}
+        data-word-guides={guides && !embedded ? guideId : undefined}
         data-lesson-reading={!!reading || undefined}
         ref={canvas}
         onDragOverCapture={(e) => {
@@ -564,7 +604,9 @@ export function DocumentEditor(props: DocumentEditorProps) {
             zoom={
               paperZoom
                 ? { mode: 'manual' }
-                : { mode: 'fit-width', fitWidth: { max: 110, padding: 24 } }
+                : embedded
+                  ? { mode: 'fit-width', fitWidth: { max: 200, padding: 8 } }
+                  : { mode: 'fit-width', fitWidth: { max: 110, padding: 24 } }
             }
             renderLoading={() => null}
             onReady={({ superdoc }) => {

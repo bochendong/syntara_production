@@ -378,7 +378,12 @@ export function useChoiceTools(
     const point = instance.ui.selection.getSnapshot().selectionTarget?.start;
     const anchor =
       question?.after ?? q?.options.at(-1) ?? (point?.kind === 'text' ? point.blockId : undefined);
-    const text = draft.kind === 'true_false' ? '判断下列说法是否正确。' : choiceTemplate[0];
+    const text =
+      draft.kind === 'memory'
+        ? '在 append(7) 执行后、函数返回前，点击空格选择对象 ID。'
+        : draft.kind === 'true_false'
+          ? '判断下列说法是否正确。'
+          : choiceTemplate[0];
     working(true);
     try {
       let stem = '',
@@ -417,7 +422,12 @@ export function useChoiceTools(
           );
         }
         // Leave room even when the teacher types another paragraph on this page.
-        const height = draft.kind === 'true_false' ? statementSpace(draft.fields.length) : 240;
+        const height =
+          draft.kind === 'memory'
+            ? 640
+            : draft.kind === 'true_false'
+              ? statementSpace(draft.fields.length)
+              : 240;
         check(
           await doc.format.paragraph.setSpacing(
             { target: block(after), before: height * 15, after: 0 },

@@ -39,6 +39,8 @@ import { wordFont } from '../data/word-defaults';
 import { applyWordStyle, paragraphStyles } from './word-styles';
 import { Tooltip } from 'radix-ui';
 import WordRibbonStrip from './WordRibbonStrip';
+import WordRibbonHeader from './WordRibbonHeader';
+import type { AnswerProps } from './word-editor/types';
 import ExamPageTools from './word-editor/ExamPageTools';
 import { paperTabAt, practiceClickTab } from './word-editor/answer-hit';
 import { answerField, responseControlTab } from './problem-bank/response-controls';
@@ -149,6 +151,7 @@ export default function WordRibbon({
   choiceEditor,
   canvas,
   headerHost,
+  handout,
   drawing,
   writing,
   onDraw,
@@ -177,6 +180,7 @@ export default function WordRibbon({
   guides: boolean;
   onGuides: (next: boolean) => void;
   headerHost?: HTMLDivElement | null;
+  handout?: AnswerProps['answer']['handout'];
   promptBlocks?: RefObject<Set<string>>;
   fixedGrid?: boolean;
   onCellTab?: RefObject<(() => void) | null>;
@@ -249,7 +253,7 @@ export default function WordRibbon({
   });
   const editingEquation = formula ?? blank.draft;
   const movingSection = useRef(false);
-  const finishSection = section?.active ? section.finish : null;
+  const finishSection = section?.active ? section.finish : handout?.finish;
   useLayoutEffect(() => {
     if (!finishSection || !editingEquation) return;
     finishSection.current = async () => {
@@ -1227,23 +1231,6 @@ export default function WordRibbon({
   );
   const activeTab = editingEquation ? '公式' : tab;
   const tabList = useRef<HTMLDivElement>(null);
-  // Reveal contextual tabs in a split pane without scrolling the document.
-  useLayoutEffect(() => {
-    const list = tabList.current;
-    const active = list?.querySelector('[aria-pressed="true"]');
-    if (!list || !active) return;
-    const reveal = () => {
-      const bounds = list.getBoundingClientRect();
-      const item = active.getBoundingClientRect();
-      if (item.left < bounds.left) list.scrollLeft += item.left - bounds.left;
-      else if (item.right > bounds.right) list.scrollLeft += item.right - bounds.right;
-    };
-    reveal();
-    const observer = new ResizeObserver(reveal);
-    observer.observe(list);
-    return () => observer.disconnect();
-  }, [activeTab, headerHost]);
-
   const fieldTools = !reviewing && (extension?.inlineBlanks || !!blank.selection);
   const navigation =
     fieldTools && blank.selection ? { ...blank.selection, focus: blank.focus } : textField;
@@ -1351,8 +1338,28 @@ export default function WordRibbon({
     return () => events.abort();
   }, [practice, canvas, viewInstance]);
   const header = (
-    <div
-      className="wr-header"
+    <WordRibbonHeader
+      tabList={tabList}
+      tabs={
+        handout
+          ? visibleTabs.filter(
+              (name) =>
+                name === '开始' ||
+                name === '公式' ||
+                name === '图片格式' ||
+                name === '表格设计' ||
+                name === '表格布局',
+            )
+          : visibleTabs
+      }
+      contextual={handout ? '开始' : undefined}
+      active={activeTab}
+      practice={!!extension}
+      expanded={extension ? expanded || !!editingEquation : undefined}
+      select={(name) => {
+        selectTab(name);
+        if (name === '开始' && responseOnly && fieldTools) blank.focus();
+      }}
       onClickCapture={(event) => {
         if (!editingEquation || !(event.target instanceof Element)) return;
         const button = event.target.closest('button');
@@ -1369,43 +1376,14 @@ export default function WordRibbon({
         });
       }}
     >
-      <div
-        ref={tabList}
-        className="wr-tabs"
-        role="group"
-        aria-label={extension ? '做题功能区' : '功能区'}
-      >
-        {visibleTabs.map((name) => (
-          <button
-            type="button"
-            key={name}
-            data-table-tab={
-              name === '表格设计' || name === '表格布局' || name === '图片格式' || undefined
-            }
-            data-equation-tab={name === '公式' || undefined}
-            aria-pressed={name === activeTab}
-            aria-expanded={
-              extension ? name === activeTab && (expanded || !!editingEquation) : undefined
-            }
-            onClick={() => {
-              selectTab(name);
-              if (name === '开始' && responseOnly && fieldTools) blank.focus();
-            }}
-          >
-            {extension && name === '绘图' ? '手写' : name}
-          </button>
-        ))}
-      </div>
-      <div className="word-actions">
-        {viewInstance && (
-          <WordSearch instance={viewInstance} canvas={canvas} replaceable={!promptBlocks} />
-        )}
-        {tab === '插入' && !formula && lesson}
-        {actions}
-        {viewActions}
-        {extension?.fold(expanded || !!editingEquation, () => setExpanded(!expanded))}
-      </div>
-    </div>
+      {!handout && viewInstance && (
+        <WordSearch instance={viewInstance} canvas={canvas} replaceable={!promptBlocks} />
+      )}
+      {tab === '插入' && !formula && lesson}
+      {actions}
+      {!handout && viewActions}
+      {extension?.fold(expanded || !!editingEquation, () => setExpanded(!expanded))}
+    </WordRibbonHeader>
   );
   const pct = Math.round(zoom?.value || 100);
   const minZoom = extension && promptBlocks ? MIN_EXAM_ZOOM : MIN_ZOOM;
@@ -2285,7 +2263,7 @@ export default function WordRibbon({
                   {command('formatting-marks', '段落标记', Pilcrow)}
                 </div>
               </div>
-              {(expanded || formula) && (
+              {!handout && (expanded || formula) && (
                 <WordStyles
                   instance={instance}
                   locked={answerLocked}
@@ -2387,5 +2365,6 @@ export default function WordRibbon({
       )}
     </div>
   );
-  return section?.host ? createPortal(ribbon, section.host) : ribbon;
+  const host = handout?.strip ?? section?.host;
+  return host ? createPortal(ribbon, host) : ribbon;
 }

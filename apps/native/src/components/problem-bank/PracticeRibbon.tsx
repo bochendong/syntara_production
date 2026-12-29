@@ -47,6 +47,138 @@ type Props = {
   renderSheet: (done: () => void) => ReactNode;
 };
 
+export function PracticeHeader({
+  destination,
+  back,
+  locked,
+  tabs,
+  active,
+  collapsed,
+  home,
+  select,
+  wordHost,
+  position,
+  total,
+  title,
+  status,
+  children,
+}: Pick<Props, 'locked' | 'position' | 'total' | 'title' | 'children'> & {
+  destination: string;
+  back?: () => void;
+  tabs: string[];
+  active: string;
+  collapsed: boolean;
+  home?: (node: HTMLButtonElement | null) => void;
+  select: (name: string) => void;
+  wordHost?: (node: HTMLDivElement | null) => void;
+  status?: ReactNode;
+}) {
+  return (
+    <div className="wr-header">
+      <div className="pr-start">
+        {back && (
+          <button
+            type="button"
+            className="pr-bank"
+            disabled={locked}
+            onClick={back}
+            aria-label={'返回' + destination}
+            title={'返回' + destination}
+          >
+            <FolderOpen size={17} aria-hidden="true" />
+            <span>{destination}</span>
+          </button>
+        )}
+        {wordHost ? (
+          <div className="pr-word-host" ref={wordHost} />
+        ) : (
+          <div className="wr-tabs" role="group" aria-label="做题功能区">
+            {tabs.map((name) => (
+              <button
+                key={name}
+                ref={name === '试题' ? home : undefined}
+                type="button"
+                aria-pressed={active === name}
+                aria-expanded={active === name && !collapsed}
+                onClick={() => select(name)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <span className="pr-position" role="status" aria-atomic="true">
+        {status ?? (
+          <>
+            {' '}
+            <span aria-hidden="true">
+              {position} / {total}
+            </span>
+            <span className="sr-only">
+              第 {position} 题，共 {total} 题
+            </span>
+          </>
+        )}{' '}
+      </span>
+      <div className="word-actions">
+        {title && (
+          <small className="pr-title" title={title}>
+            {title}
+          </small>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function PracticeNavigation({
+  locked,
+  position,
+  total,
+  move,
+  children,
+}: Pick<Props, 'locked' | 'position' | 'total' | 'move'> & { children?: ReactNode }) {
+  return (
+    <nav className="wr-commands pr-navigation" aria-label="题目导航">
+      <button
+        type="button"
+        aria-label="上一题"
+        title="上一题"
+        disabled={locked || position <= 1}
+        onClick={() => move(-1)}
+      >
+        <ChevronLeft aria-hidden="true" />
+        上一题
+      </button>
+      {children}
+      <button
+        type="button"
+        aria-label="下一题"
+        title="下一题"
+        disabled={locked || position >= total}
+        onClick={() => move(1)}
+      >
+        <ChevronRight aria-hidden="true" />
+        下一题
+      </button>
+    </nav>
+  );
+}
+
+export const practiceFold = (expanded: boolean, toggle: () => void) => (
+  <button
+    type="button"
+    className="pr-fold"
+    aria-label={!expanded ? '展开功能区' : '收起功能区'}
+    aria-expanded={expanded}
+    onClick={toggle}
+  >
+    {!expanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+  </button>
+);
+
 export function PracticeRibbon({
   position,
   total,
@@ -159,28 +291,7 @@ export function PracticeRibbon({
           </button>
           {submit}
         </div>
-        <nav className="wr-commands pr-navigation" aria-label="题目导航">
-          <button
-            type="button"
-            aria-label="上一题"
-            title="上一题"
-            disabled={locked || position <= 1}
-            onClick={() => move(-1)}
-          >
-            <ChevronLeft aria-hidden="true" />
-            上一题
-          </button>
-          <button
-            type="button"
-            aria-label="下一题"
-            title="下一题"
-            disabled={locked || position >= total}
-            onClick={() => move(1)}
-          >
-            <ChevronRight aria-hidden="true" />
-            下一题
-          </button>
-        </nav>
+        <PracticeNavigation {...{ locked, position, total, move }} />
         {pageTools}
         {questionTools && <div className="wr-commands">{questionTools}</div>}
         {languages}
@@ -188,17 +299,6 @@ export function PracticeRibbon({
       </div>
       {agent && <div className="wr-commands">{agent}</div>}
     </>
-  );
-  const fold = (expanded: boolean, toggle: () => void) => (
-    <button
-      type="button"
-      className="pr-fold"
-      aria-label={!expanded ? '展开功能区' : '收起功能区'}
-      aria-expanded={expanded}
-      onClick={toggle}
-    >
-      {!expanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
-    </button>
   );
   function tools(tab: string, done: () => void, pageTools?: ReactNode) {
     switch (tab) {
@@ -215,7 +315,7 @@ export function PracticeRibbon({
         return <div className="wr-commands">{download}</div>;
       case '答题卡':
         return (
-          <Sheet
+          <PracticeSheet
             position={position}
             total={total}
             passed={passed}
@@ -235,60 +335,27 @@ export function PracticeRibbon({
         data-word={word || undefined}
         data-collapsed={(!word && collapsed) || undefined}
       >
-        <div className="wr-header">
-          <div className="pr-start">
-            <button
-              type="button"
-              className="pr-bank"
-              disabled={locked}
-              onClick={back}
-              aria-label={'返回' + destination}
-              title={'返回' + destination}
-            >
-              <FolderOpen size={17} aria-hidden="true" />
-              <span>{destination}</span>
-            </button>
-            {word ? (
-              <div className="pr-word-host" ref={setHost} />
-            ) : (
-              <div className="wr-tabs" role="group" aria-label="做题功能区">
-                {tabs.map((name) => (
-                  <button
-                    key={name}
-                    ref={name === '试题' ? setHome : undefined}
-                    type="button"
-                    aria-pressed={active === name}
-                    aria-expanded={active === name && !collapsed}
-                    onClick={() => {
-                      select(name);
-                      collapse(false);
-                    }}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <span className="pr-position" role="status" aria-atomic="true">
-            <span aria-hidden="true">
-              {position} / {total}
-            </span>
-            <span className="sr-only">
-              第 {position} 题，共 {total} 题
-            </span>
-          </span>
-          <div className="word-actions">
-            {title && (
-              <small className="pr-title" title={title}>
-                {title}
-              </small>
-            )}
-            {points}
-            {photo}
-            {!word && fold(!collapsed, () => collapse(!collapsed))}
-          </div>
-        </div>
+        <PracticeHeader
+          destination={destination}
+          back={back}
+          locked={locked}
+          tabs={tabs}
+          active={active}
+          collapsed={collapsed}
+          home={setHome}
+          select={(name) => {
+            select(name);
+            collapse(false);
+          }}
+          wordHost={word ? setHost : undefined}
+          position={position}
+          total={total}
+          title={title}
+        >
+          {points}
+          {photo}
+          {!word && practiceFold(!collapsed, () => collapse(!collapsed))}
+        </PracticeHeader>
         {((!word && !collapsed) || handwriting) && (
           <div
             className="wr-strip"
@@ -331,7 +398,7 @@ export function PracticeRibbon({
             tools,
             file: !reviewTools && download,
             layout: !reviewTools && layout,
-            fold,
+            fold: practiceFold,
             inlineBlanks,
             responseHome: responseTools && (
               <div className="wr-commands" role="group" aria-label="作答操作">
@@ -347,7 +414,7 @@ export function PracticeRibbon({
   );
 }
 
-function Sheet({
+export function PracticeSheet({
   position,
   total,
   passed,

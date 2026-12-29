@@ -1,3 +1,4 @@
+import type { MemoryDrawing } from '../components/memory-sketch';
 import { handwritingHasContent, type HandwritingAnswer } from './handwriting-draft';
 import { parseNumericScalar } from '../../../../lib/problem-bank/numeric-answer';
 import { calculationNumericMatches } from '../../../../lib/problem-bank/calculation-numeric-match';
@@ -20,10 +21,16 @@ export type PhotoAnswerImage = {
 
 export type LocalProblemAnswer =
   | { kind: 'choice'; selectedOptionIds: string[] }
-  | { kind: 'text'; text: string; images?: PhotoAnswerImage[]; handwriting?: HandwritingAnswer }
+  | {
+      kind: 'text';
+      text: string;
+      wordDocx?: string;
+      images?: PhotoAnswerImage[];
+      handwriting?: HandwritingAnswer;
+    }
   | { kind: 'code'; code: string }
   | { kind: 'table'; cells: Record<string, string>; sourceCode?: string }
-  | { kind: 'blanks'; blanks: Record<string, string> }
+  | { kind: 'blanks'; blanks: Record<string, string>; drawing?: MemoryDrawing }
   | {
       kind: 'parts';
       parts: Record<
@@ -31,6 +38,7 @@ export type LocalProblemAnswer =
         {
           selectedOptionIds?: string[];
           text?: string;
+          wordDocx?: string;
           images?: PhotoAnswerImage[];
           handwriting?: HandwritingAnswer;
           blanks?: Record<string, string>;

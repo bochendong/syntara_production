@@ -185,7 +185,7 @@ export function useWordPaste({
     const range = cellEndpoints(instance);
     const selection = instance.ui.selection.getSnapshot();
     const target = selection.selectionTarget;
-    const guard = answer ? promptBlocks.current : undefined;
+    const guard = answer && !props.answer.handout ? promptBlocks.current : undefined;
     // React capture runs before the canvas listeners, including plain text,
     // native fragments and rectangular clipboard selections.
     if (answer && (selection.status !== 'ready' || selectionLocked(target, guard, range))) {

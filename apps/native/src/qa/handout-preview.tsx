@@ -210,8 +210,8 @@ function Preview() {
           storage={storage}
           answers={{
             storage,
-            grade: async (q, selected) => {
-              const result = isFill(q) ? gradeFill(q, selected) : gradeChoice(q, selected);
+            grade: async (q, selected, drawing) => {
+              const result = isFill(q) ? gradeFill(q, selected, drawing) : gradeChoice(q, selected);
               if (!result) throw new Error('请检查作答内容和本机答案。');
               return result;
             },

@@ -1,3 +1,7 @@
+import {
+  memoryPositionSchema,
+  type MemoryPosition,
+} from '../../../../lib/problem-bank/memory-diagram';
 import { isAuthored, isFill, type WordQuestion } from '../../../../lib/word-question';
 import type { LocalProblem, LocalProblemAttempt, LocalProblemDocument } from '../domain/models';
 import type { LocalProblemAnswer } from './local-problem-grading';
@@ -6,6 +10,7 @@ import { restoreHandoutCode } from './handout-python';
 
 type History = Pick<LocalProblemDocument, 'attempts' | 'progress'>;
 type Draft = { after: string | null; answer: LocalProblemAnswer };
+type MemoryLayout = Record<string, MemoryPosition>;
 
 function save(key: string, value: unknown) {
   try {
@@ -92,6 +97,23 @@ export function createHandoutStore(
   // The inline and expanded editors share this store for one open handout.
   const unsaved = new Map<string, LocalProblemAnswer>();
 
+  // Keep only positions of existing diagram nodes (at most 24 variables and 32 objects).
+  // Neither student answers nor the teacher's question data belong in this preference.
+  function memoryLayout(id: string, value: unknown): MemoryLayout | undefined {
+    const q = questions.get(id);
+    if (!q || !isFill(q) || q.kind !== 'memory' || !q.memoryDiagram) return;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+    const positions: MemoryLayout = {};
+    const copy = (node: string) => {
+      if (!Object.hasOwn(value, node)) return;
+      const position = memoryPositionSchema.safeParse((value as Record<string, unknown>)[node]);
+      if (position.success) positions[node] = position.data;
+    };
+    q.memoryDiagram.variables.forEach((_, i) => copy('v' + i));
+    q.memoryDiagram.objects.forEach((_, i) => copy('o' + i));
+    if (Object.keys(positions).length) return positions;
+  }
+
   function read(problem: LocalProblem): History {
     const { id } = problem;
     const raw = localStorage.getItem(key(id));
@@ -169,6 +191,38 @@ export function createHandoutStore(
       store.addProblems(rows);
     },
     writeDraft,
+    // Only the active drawing is submitted. Preserve the other mode across
+    // reloads without putting it in the attempt or the layout preference.
+    swapMemoryDraft(id: string, answer: LocalProblemAnswer): LocalProblemAnswer | undefined {
+      if (!byId.get(id)?.publicContent.handoutMemoryGraph || answer.kind !== 'blanks') return;
+      const slot = key(id) + ':other-drawing';
+      const raw = localStorage.getItem(slot);
+      const other: LocalProblemAnswer | undefined = raw ? JSON.parse(raw) : undefined;
+      save(slot, answer);
+      if (other?.kind === 'blanks' && !!other.drawing?.free !== !!answer.drawing?.free)
+        return other;
+    },
+    clearMemoryDrafts(id: string) {
+      localStorage.removeItem(key(id) + ':other-drawing');
+    },
+    readMemoryLayout(id: string): MemoryLayout | undefined {
+      try {
+        const raw = localStorage.getItem(key(id) + ':memory-layout');
+        if (raw && raw.length <= 8192) return memoryLayout(id, JSON.parse(raw));
+      } catch {
+        // A missing or damaged preference falls back to the teacher's layout.
+      }
+    },
+    writeMemoryLayout(id: string, layout: MemoryLayout): void {
+      try {
+        const slot = key(id) + ':memory-layout';
+        if (!Object.keys(layout).length) return localStorage.removeItem(slot);
+        const positions = memoryLayout(id, layout);
+        if (positions) localStorage.setItem(slot, JSON.stringify(positions));
+      } catch {
+        // A browser may block storage. Moving a node must never block answering.
+      }
+    },
     hasUnsavedDraft(id: string): boolean {
       return unsaved.has(id);
     },
