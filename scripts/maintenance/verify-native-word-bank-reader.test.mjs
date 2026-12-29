@@ -7,22 +7,29 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { extensions } = createRequire(import.meta.url);
-const { AnswerHeading, hasWordReference, WordAttemptPicker, AnswerReview, wordReviewPanels } =
-  (() => {
-    const saved = { ...extensions };
-    try {
-      for (const key of ['.css', '.webp']) extensions[key] = () => {};
-      return {
-        ...load('../../apps/native/src/components/handout/AnswerHeading.tsx'),
-        ...load('../../apps/native/src/components/problem-bank/WordAttemptPicker.tsx'),
-        ...load('../../apps/native/src/components/problem-bank/WordReviewPanels.tsx'),
-      };
-    } finally {
-      for (const key of ['.css', '.webp'])
-        if (saved[key]) extensions[key] = saved[key];
-        else delete extensions[key];
-    }
-  })();
+const {
+  AnswerHeading,
+  hasWordReference,
+  WordAttemptPicker,
+  AnswerReview,
+  wordReviewPanels,
+  ReviewViews,
+} = (() => {
+  const saved = { ...extensions };
+  try {
+    for (const key of ['.css', '.webp']) extensions[key] = () => {};
+    return {
+      ...load('../../apps/native/src/components/handout/AnswerHeading.tsx'),
+      ...load('../../apps/native/src/components/handout/ReviewViews.tsx'),
+      ...load('../../apps/native/src/components/problem-bank/WordAttemptPicker.tsx'),
+      ...load('../../apps/native/src/components/problem-bank/WordReviewPanels.tsx'),
+    };
+  } finally {
+    for (const key of ['.css', '.webp'])
+      if (saved[key]) extensions[key] = saved[key];
+      else delete extensions[key];
+  }
+})();
 const { gradeLocalProblem, restoreProblemAnswer, answerHasContent } = load(
   '../../apps/native/src/data/local-problem-grading.ts',
 );
@@ -170,6 +177,53 @@ test('the answer and its analysis share a single inline body, with no empty seco
   assert.match(html, /reference.*hl-review-detail.*解析.*why/s);
   assert.doesNotMatch(html, /data-unit|hl-secondary|<dialog/);
   assert.doesNotMatch(display(''), /hl-review-detail|暂无解析/);
+});
+
+test('the reference, analysis and every loaded attempt contribute to layout before opening', () => {
+  const problem = {
+    type: 'short_answer',
+    publicContent: { type: 'short_answer' },
+    grading: { referenceAnswer: 'solution-text', analysis: 'analysis-text' },
+  };
+  const records = ['recent', 'older'].map((id) => ({
+    id,
+    answer: { kind: 'text', text: id + '-text' },
+    kind: 'submit',
+    status: 'passed',
+    score: 1,
+    result: { feedback: id + '-feedback' },
+  }));
+  const render = (mode, selected, reference = true) =>
+    renderToStaticMarkup(
+      createElement(ReviewViews, {
+        options: { problem, locale: 'zh-CN' },
+        records,
+        reference,
+        mode,
+        selected,
+      }),
+    )
+      .split('<div class="hl-review"')
+      .slice(1);
+  const initial = render('answer');
+  assert.equal(initial.length, 3);
+  assert.match(initial[0], /solution-text.*analysis-text/s);
+  assert.match(initial[1], /recent-text.*recent-feedback/s);
+  assert.match(initial[2], /older-text.*older-feedback/s);
+  for (const [mode, selected, active] of [
+    ['answer', undefined, -1],
+    ['solution', undefined, 0],
+    ['history', 'recent', 1],
+    ['history', 'older', 2],
+  ]) {
+    const views = render(mode, selected);
+    assert.equal(views.length, initial.length);
+    views.forEach((view, index) => {
+      assert.equal(view.startsWith(' inert=""'), index !== active);
+      assert.equal(view.replace(/^ inert=""/, ''), initial[index].replace(/^ inert=""/, ''));
+    });
+  }
+  assert.deepEqual(render('answer', undefined, false), initial.slice(1));
 });
 
 test('the same answer and history controls stay in place and indicate the active view', () => {

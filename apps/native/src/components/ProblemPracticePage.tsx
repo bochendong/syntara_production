@@ -236,7 +236,8 @@ import {
 
 import { WordCodeAnswer, WordCodeTools, type WordCodeActions } from './problem-bank/WordCodeAnswer';
 import { WordInlineBlanks } from './problem-bank/WordInlineBlanks';
-import { nextChoice, wordReviewPanels } from './problem-bank/WordReviewPanels';
+import { nextChoice } from './problem-bank/WordReviewPanels';
+import { ReviewViews } from './handout/ReviewViews';
 import { WordSolutionTools } from './problem-bank/WordSolutionTools';
 import { wordSolutionContent, wordSolutionProblem } from './problem-bank/word-solution-data';
 import { PracticeRibbon } from './problem-bank/PracticeRibbon';
@@ -1053,17 +1054,35 @@ export function ProblemPracticePage({
   const wordView = canShowWord && (!handwritingMode || readingPaper);
   const historyOpen = wordView ? readingHistory : rightTab === 'history';
   const examples =
-    previewStore && historyOpen
+    previewStore && (historyOpen || wordView)
       ? (previewLocale?.history ?? previewHistory)?.get(currentId)
       : undefined;
   const attempts = document?.problem.id === currentId ? document.attempts : undefined;
-  const { records, exampleCount } = useMemo(() => {
-    if (!readingHistory) return { records: [], exampleCount: 0 };
-    const forPart = (rows: LocalProblemDocument['attempts'] = []) =>
-      reviewPart === undefined ? rows : handoutPartRecords(rows, reviewPart, false);
-    const samples = forPart(examples);
-    return { records: [...forPart(attempts), ...samples], exampleCount: samples.length };
-  }, [readingHistory, attempts, examples, reviewPart]);
+  // The picker and the paper must measure the same attempts for each part,
+  // even before a student first opens history.
+  const reviews = useMemo(() => {
+    const byPart = new Map<
+      string | undefined,
+      {
+        problem: LocalProblem;
+        records: LocalProblemDocument['attempts'];
+        exampleCount: number;
+      }
+    >();
+    if (!displayedProblem || !wordView) return byPart;
+    for (const part of parts.length ? parts : [undefined]) {
+      const filter = (rows: LocalProblemDocument['attempts'] = []) =>
+        part ? handoutPartRecords(rows, part.label, false) : rows;
+      const samples = filter(examples);
+      byPart.set(part?.label, {
+        problem: wordSolutionProblem(displayedProblem, part),
+        records: [...filter(attempts), ...samples],
+        exampleCount: samples.length,
+      });
+    }
+    return byPart;
+  }, [displayedProblem, wordView, parts, attempts, examples]);
+  const { records = [], exampleCount = 0 } = (readingHistory && reviews.get(reviewPart)) || {};
   const replay =
     (readingHistory ? records.find((item) => item.id === review.id) : undefined) ??
     records.find((item) => !item.result?.event) ??
@@ -2914,7 +2933,7 @@ export function ProblemPracticePage({
       </div>
     </div>
   );
-  const codeEditor =
+  const codeEditorFor = (previewCode?: string) =>
     isCode && answer?.kind === 'code' ? (
       codeSlots &&
       (!handout || extractSlotValues(codeSlots.template, codeSlots.slots, answer.code)) ? (
@@ -2939,6 +2958,7 @@ export function ProblemPracticePage({
         />
       )
     ) : null;
+  const codeEditor = codeEditorFor(previewCode);
   const codeTests =
     isCode && answer?.kind === 'code' ? (
       <NativeCodePlayground
@@ -3219,7 +3239,12 @@ export function ProblemPracticePage({
     const selected = !layout || layout === selectedPage;
     const tests = selected && rightTab === 'tests';
     return isCode ? (
-      <WordCodeAnswer {...codeActions} editor={codeEditor} tests={codeTests} debug={debugConsole} />
+      <WordCodeAnswer
+        {...codeActions}
+        editor={previewCode ? codeEditorFor() : codeEditor}
+        tests={codeTests}
+        debug={debugConsole}
+      />
     ) : (
       <div
         data-multiple={field.selectionMode === 'multiple' || undefined}
@@ -3289,25 +3314,53 @@ export function ProblemPracticePage({
       );
     return sheetPart ? source : (wordFields?.inline?.question ?? wordFields?.prompt ?? source);
   };
-  function solutionFor(layout?: WordPartLayout) {
-    if (!reviewing || !displayedProblem || reviewPart !== layout?.part.label) return null;
-    const problem = wordSolutionProblem(displayedProblem, layout?.part);
+  function reviewsFor(layout?: WordPartLayout, template?: ReactNode) {
+    if (!displayedProblem) return null;
+    const label = layout?.part.label;
+    const active = readingPaper && reviewPart === label;
+    const review = reviews.get(label);
+    if (!review) return null;
+    const { problem, records } = review;
+    const selected = active && replay ? records.findIndex((item) => item.id === replay.id) : -1;
+    const visible = records.slice(0, Math.max(historyVisibleCount, selected + 1));
     const fields = layout ? layout.fields : wordFields;
     const selectedIds = layout
       ? (partDrafts[layout.part.label] ?? savedParts.answers[layout.part.label])?.selectedOptionIds
       : answer?.kind === 'choice'
         ? answer.selectedOptionIds
         : undefined;
-    return wordReviewPanels({
-      problem,
-      fields,
-      matrix,
-      locale: language,
-      replay,
-      selectedIds,
-      partLabel: layout?.part.label,
-      overviewProblem: layout && layout === wordParts.at(-1) ? displayedProblem : undefined,
-    });
+    const code = !layout && isCode && answer?.kind === 'code' ? solution?.code : undefined;
+    return (
+      <ReviewViews
+        options={{
+          problem,
+          fields,
+          matrix,
+          locale: language,
+          selectedIds,
+          partLabel: label,
+          overviewProblem: layout && layout === wordParts.at(-1) ? displayedProblem : undefined,
+        }}
+        reference={!!keys.get(label)}
+        records={visible}
+        mode={!active ? 'answer' : readingHistory ? 'history' : 'solution'}
+        selected={replay?.id}
+        template={template}
+        program={
+          code ? (
+            <div className="word-response-body">
+              <WordCodeAnswer
+                {...codeActions}
+                panel={previewCode ? codeActions.panel : 'code'}
+                editor={codeEditorFor(code)}
+                tests={previewCode && codeTests}
+                debug={previewCode && debugConsole}
+              />
+            </div>
+          ) : undefined
+        }
+      />
+    );
   }
   const reviewTools = readingSolution ? (
     <WordSolutionTools sheet={word.root} exit={closeReview} code={isCode} parts={parts} />
@@ -3430,11 +3483,7 @@ export function ProblemPracticePage({
           show: readingPaper,
           prompt: {
             ...prompt,
-            question: template
-              ? reviewing && !replay
-                ? template.printedPrompt
-                : template.prompt
-              : (matrix?.prompt ?? prompt.question),
+            question: template?.prompt ?? matrix?.prompt ?? prompt.question,
             points: sheetEdition.marks ?? undefined,
             answerBox: writtenResponse && !editingMatrix && !template,
             answerHint: editingMatrix
@@ -3454,8 +3503,10 @@ export function ProblemPracticePage({
               english={language === 'en-US'}
             />
           ),
-          // The editor itself is the solution while previewing completed code.
-          ...(previewCode ? { solution: response } : solutionFor()),
+          reviews: reviewsFor(
+            undefined,
+            template && <ProblemRichText content={template.printedTemplate} />,
+          ),
 
           changed: word.changed,
         },
@@ -3525,7 +3576,7 @@ export function ProblemPracticePage({
         },
         response: responseFor(layout),
 
-        ...solutionFor(layout),
+        reviews: reviewsFor(layout),
 
         changed: (instance) =>
           word.changedPart(

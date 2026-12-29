@@ -18,7 +18,6 @@ import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory
 import { MemoryCanvas } from '../MemoryCanvas';
 import { MemoryAnswer } from '../handout/MemoryAnswer';
 import { emptySketch } from '../memory-sketch';
-import { AnswerReview } from './WordReviewPanels';
 import './bank-reader.css';
 
 type Session = ReturnType<typeof useExamWord>;
@@ -36,8 +35,7 @@ export type BankPage = {
   editBlanks?: (next: Blanks) => void;
   response?: ReactNode;
   attachment?: ReactNode;
-  solution?: ReactNode;
-  explanation?: ReactNode;
+  reviews: ReactNode;
   hasKey: boolean;
   canSubmit: boolean;
   feedback?: string;
@@ -122,7 +120,7 @@ function BlankTools({ entry }: { entry: HTMLDivElement | null }) {
   }, [entry]);
   const fields = Array.from(
     entry?.querySelectorAll<HTMLElement>(
-      'textarea:enabled,input:enabled,select:enabled,[data-blank-id]:not(:disabled)',
+      '.hl-draft :is(textarea:enabled,input:enabled,select:enabled,[data-blank-id]:not(:disabled))',
     ) ?? [],
   );
   const index = current ? fields.indexOf(current) : -1;
@@ -225,46 +223,43 @@ function Response({
             <div className="hl-entry" ref={bindEntry} data-answer-tab={tab}>
               {tools && tab === '代码' && createPortal(reader.codeTools, tools.host)}
               {tools && tab === '填空' && createPortal(<BlankTools entry={entry} />, tools.host)}
-              {show ? (
-                <AnswerReview solution={item.solution} explanation={item.explanation} />
-              ) : (
-                <>
-                  {written ? (
-                    <WrittenAnswer
-                      answer={written}
-                      grid={item.grid}
-                      tools={tools?.tab === tab ? tools : undefined}
-                      session={{ changed: item.changed, flush: reader.session.flush }}
-                    />
-                  ) : diagram && memory && blanks ? (
-                    <MemoryAnswer
-                      diagram={memory.diagram}
-                      targetTools={tools}
-                      busy={reader.busy}
-                      answer={blanks}
-                      write={editBlanks}
-                      toggleDrawing={() => {
-                        const previous = alternate.current;
-                        alternate.current = blanks;
-                        editBlanks(
-                          previous ?? {
-                            kind: 'blanks',
-                            blanks: {},
-                            drawing: {
-                              free: !blanks.drawing?.free,
-                              sketch: emptySketch(),
-                              layout: {},
-                            },
+              <div className="hl-draft" inert={!!show}>
+                {written ? (
+                  <WrittenAnswer
+                    answer={written}
+                    grid={item.grid}
+                    tools={!show && tools?.tab === tab ? tools : undefined}
+                    session={{ changed: item.changed, flush: reader.session.flush }}
+                  />
+                ) : diagram && memory && blanks ? (
+                  <MemoryAnswer
+                    diagram={memory.diagram}
+                    targetTools={show ? undefined : tools}
+                    busy={reader.busy}
+                    answer={blanks}
+                    write={editBlanks}
+                    toggleDrawing={() => {
+                      const previous = alternate.current;
+                      alternate.current = blanks;
+                      editBlanks(
+                        previous ?? {
+                          kind: 'blanks',
+                          blanks: {},
+                          drawing: {
+                            free: !blanks.drawing?.free,
+                            sketch: emptySketch(),
+                            layout: {},
                           },
-                        );
-                      }}
-                    />
-                  ) : (
-                    <div className="word-response-body">{item.response}</div>
-                  )}
-                  {item.attachment}
-                </>
-              )}
+                        },
+                      );
+                    }}
+                  />
+                ) : (
+                  <div className="word-response-body">{item.response}</div>
+                )}
+                {item.attachment}
+              </div>
+              {item.reviews}
             </div>
           </div>
         </div>

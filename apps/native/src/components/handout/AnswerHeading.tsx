@@ -77,14 +77,21 @@ export function AnswerHeading({
   }, [show, inHistory]);
   return (
     <div className="hl-heading">
-      <strong>{history ? '作答记录' : show ? '参考答案' : '作答'}</strong>
-      {history}
-      {hint && !show && !feedback && <small>{hint}</small>}
-      {feedback && !show && (
-        <span className="hl-feedback" data-status={verdict} role="status">
-          {feedback}
-        </span>
+      {show && (
+        <div className="hl-caption">
+          <strong>{history ? '作答记录' : '参考答案'}</strong>
+          {history}
+        </div>
       )}
+      <span className="hl-caption" inert={show}>
+        <strong>作答</strong>
+        {hint && !feedback && <small>{hint}</small>}
+        {feedback && (
+          <span className="hl-feedback" data-status={verdict} role="status">
+            {feedback}
+          </span>
+        )}
+      </span>
       <div className="hl-tools" role="group" aria-label={part ? '小问操作' : '本题操作'}>
         <button
           type="button"

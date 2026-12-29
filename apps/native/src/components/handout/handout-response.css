@@ -87,23 +87,49 @@
   background: white;
 }
 .hl-box,
-.hl-entry {
+.hl-draft {
   display: flex;
   flex-direction: column;
 }
+/* One auto-sized grid row takes the largest natural height, including
+   async Word previews and image loads. Only the active view can receive
+   focus or selection. No nested scrolling, clipping or page controls. */
 .hl-entry {
   flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.hl-entry > :is(.hl-draft, .hl-review) {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.hl-caption[inert],
+.hl-code-panel[inert],
+.hl-entry > [inert] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.hl-review {
+  align-self: start;
+  display: flow-root;
 }
 .hl-box:focus-within {
   border-color: #205bb8;
 }
-.hl-heading,
+.hl-caption,
 .hl-tools {
   display: flex;
   align-items: center;
   white-space: nowrap;
 }
+.hl-caption {
+  grid-area: 1 / 1;
+  min-width: 0;
+  gap: 10px;
+}
 .hl-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
   margin: -3px 0 6px;
   font:
@@ -125,7 +151,7 @@
   white-space: normal;
 }
 .hl-tools {
-  flex: none;
+  grid-area: 1 / 2;
   align-self: flex-start;
   margin-left: auto;
   gap: 3px;
@@ -226,7 +252,7 @@
 .hl-response .hl-entry .word-inline-blanks :where(table:not(.word-choice-pairs)) td {
   padding: 4px 10px;
 }
-.hl-response .hl-entry > textarea {
+.hl-response .hl-draft > textarea {
   flex: 1 0 auto;
   field-sizing: content;
   display: block;
@@ -244,31 +270,78 @@
   overflow: hidden;
   outline: none;
 }
-.hl-unit[data-review] .hl-entry {
-  flex: 1 0 auto;
-}
-.hl-unit[data-review] .hl-entry > .word-response-body {
+.hl-review > .word-response-body {
   min-width: 0;
-  padding: 3px 0 13px;
+  padding: 2px 0 8px;
 }
 .hl-review-detail {
-  margin-top: 14px;
+  margin-top: 7px;
   border-top: 1px solid #d7dfe9;
-  padding-top: 12px;
-  line-height: 1.65;
+  padding-top: 7px;
+  line-height: 1.5;
   color: #384a61;
   user-select: text;
+}
+.hl-review-detail .word-solution-explanation {
+  display: flow-root;
+}
+.hl-review-detail .word-solution-explanation > .prose {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.hl-review-detail .word-solution-explanation:has(> .prose > p:first-child) > h4 {
+  float: left;
+  margin: 0 10px 0 0;
+}
+.hl-review .word-attempt-feedback > p,
+.hl-review .word-attempt-test {
+  margin-top: 3px;
+}
+.hl-review .word-attempt-test > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.hl-review .word-attempt-test pre {
+  min-width: 0;
+}
+.hl-review .word-answer-code {
+  padding-block: 6px;
+}
+.hl-review .native-table-answer {
+  margin: 0;
+}
+.hl-review .native-table-answer .native-table-setup {
+  padding-block: 6px;
+  margin-bottom: 6px;
+  border-radius: 0;
+}
+.hl-review .native-table-answer .native-table-scroll {
+  border: 0;
+}
+.hl-review .native-table-answer table {
+  border-collapse: collapse;
+}
+.hl-response .hl-entry .hl-review .native-table-answer :is(th, td) {
+  padding-block: 3px;
+  border: 1px solid #acb7c7;
+}
+.hl-review .native-table-row-label {
+  height: auto;
+  border: none;
+  background: none;
+  box-shadow: none;
 }
 .hl-review-detail .word-solution-explanation > h4 {
   font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
   color: #202b3b;
 }
 .hl-review-detail .word-solution-explanation > .prose > :first-child,
-.hl-unit[data-review] .word-solution > .prose > :first-child {
+.hl-review .word-solution > .prose > :first-child {
   margin-top: 0;
 }
 .hl-review-detail .word-solution-explanation > .prose > :last-child,
-.hl-unit[data-review] .word-solution > .prose > :last-child {
+.hl-review .word-solution > .prose > :last-child {
   margin-bottom: 0;
 }
 .wl-pages .hl-tools button:enabled[aria-pressed='true'] {
@@ -536,17 +609,17 @@
 
 /* Measure a stable minimum first. The paginator gives the remaining sheet
    height to this one flex child, independent of the number of objects. */
-.hl-unit[data-memory]:not([data-review]) .hl-box {
+.hl-unit[data-memory] .hl-box {
   border: 0;
   padding: 0;
 }
 .hl-unit[data-memory] .hl-instruction {
   margin-bottom: 12px;
 }
-.hl-unit[data-review] .memory-model[data-graph] {
+.hl-review .memory-model[data-graph] {
   border-radius: 0;
 }
-.hl-unit[data-review] .memory-model[data-graph] .mc-viewport {
+.hl-review .memory-model[data-graph] .mc-viewport {
   overflow: clip;
 }
 .hl-unit[data-review] .word-attempt .memory-model[data-graph] code[data-mark] {
@@ -554,9 +627,8 @@
   background: var(--attempt-tint);
   box-shadow: inset 0 -2px var(--attempt-ink);
 }
-.hl-unit[data-panel='memory']:not([data-review]) .hl-entry {
+.hl-unit[data-panel='memory'] .hl-draft {
   min-height: 280px;
-  flex: 1 0 280px;
 }
 .hl-unit[data-panel='memory'] .hl-entry .memory-model[data-paper] {
   flex: 1;

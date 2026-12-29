@@ -57,26 +57,14 @@ function responseOpening(unit: HTMLElement, height: number) {
   if (kind === 'code') return Math.max(290, 163 + Number(starterLines || 0) * 20);
   return 180;
 }
-// Measure the unpadded answer, not the spare space given to it by
-// practicePages. Review can grow past this floor without changing the
-// opening used to keep the question and its answer on the same sheet.
-const answerSizes = new WeakMap<HTMLElement, { height: number; reserve?: number }>();
+// All views share one auto-sized row. Measure that row without the spare
+// space the sheet gives an editor. Keep the original opening when reviewing.
 function responseSize(unit: HTMLElement, height: number) {
   if (!unit.dataset.kind) return { height };
-  if (unit.dataset.review) {
-    const answer = answerSizes.get(unit);
-    if (answer)
-      return {
-        height: Math.max(height, answer.height),
-        reserve: Math.min(answer.height, answer.reserve ?? answer.height),
-      };
-  }
-  const size = {
+  return {
     height,
     reserve: unit.dataset.panel === 'memory' ? undefined : responseOpening(unit, height),
   };
-  answerSizes.set(unit, size);
-  return size;
 }
 
 function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
