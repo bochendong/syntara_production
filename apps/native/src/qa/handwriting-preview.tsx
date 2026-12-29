@@ -31,6 +31,55 @@ const common = {
   updatedAt: now,
 };
 const problems = buildPreviewProblems(common, fixturePrefix, { tablePreview, gradingCheck });
+if (tablePreview && params.has('bank')) {
+  const ids = ['a', 'items', 'last', 'count'];
+  problems.push(
+    {
+      ...common,
+      id: 'word-bank-memory',
+      type: 'fill_blank',
+      title: '内存图 · 共享引用',
+      publicContent: {
+        type: 'fill_blank',
+        stemTemplate:
+          '在 append(7) 执行后、函数返回前，补全内存图。也可以从空白画布开始绘制。\n\n```python\ndef add_item(items):\n    items.append(7)\n\na = [2, 5]\nadd_item(a)\n```',
+        blanks: ids.map((id) => ({ id, answerKind: 'text' })),
+        memoryDiagram: {
+          frames: ['__main__', 'add_item'],
+          variables: [
+            { name: 'a', reference: { blankId: 'a' } },
+            { name: 'items', frame: 1, reference: { blankId: 'items' } },
+          ],
+          objects: [
+            { id: 'id1', pythonType: 'list', value: ['id2', 'id3', { blankId: 'last' }] },
+            ...['2', '5', '7'].map((value, i) => ({
+              id: 'id' + (i + 2),
+              pythonType: 'int',
+              value,
+            })),
+          ],
+          listCount: { blankId: 'count' },
+        },
+      },
+      grading: {
+        type: 'fill_blank',
+        blanks: ids.map((id, i) => ({ id, acceptedAnswers: [['id1', 'id1', 'id4', '1'][i]] })),
+        analysis: '两个变量引用同一个列表。',
+      },
+    },
+    {
+      ...common,
+      id: 'word-bank-open',
+      type: 'short_answer',
+      title: '开放题 · 无参考答案',
+      publicContent: {
+        type: 'short_answer',
+        stem: '写出一个你想在下次课讨论的问题。可以附上公式、表格或图片。',
+      },
+      grading: { type: 'short_answer', rubric: '清楚描述问题。' },
+    },
+  );
+}
 if (!tablePreview) {
   const repo = await getLocalRepository();
   await repo.importArchive({

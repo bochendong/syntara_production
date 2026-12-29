@@ -1,3 +1,4 @@
+import { hasDrawing } from '../components/memory-sketch';
 import { handwritingHasContent, type HandwritingAnswer } from './handwriting-draft';
 import {
   countCorrectBlankAnswers,
@@ -7,6 +8,7 @@ import type { NotebookProblemGradingFillBlank } from '../../../../lib/problem-ba
 import type { LocalProblem } from '../domain/models';
 import {
   gradeLocalProblem,
+  gradeBankDrawing,
   type LocalGradeResult,
   type PhotoAnswerImage,
 } from './local-problem-grading';
@@ -15,6 +17,8 @@ import {
 export type LocalPartAnswer = {
   selectedOptionIds?: string[];
   text?: string;
+  wordDocx?: string;
+  drawing?: import('../components/memory-sketch').MemoryDrawing;
   images?: PhotoAnswerImage[];
   handwriting?: HandwritingAnswer;
   blanks?: Record<string, string>;
@@ -137,6 +141,7 @@ export function partBlankIds(part: LocalProblemPart): string[] {
 export function partAnswerHasContent(answer: LocalPartAnswer | undefined): boolean {
   if (!answer) return false;
   return Boolean(
+    !!(answer.drawing && hasDrawing(answer.drawing.sketch)) ||
     answer.text?.trim() ||
     answer.images?.length ||
     handwritingHasContent(answer.handwriting) ||
@@ -178,6 +183,13 @@ export function gradeLocalPart(
   answer: LocalPartAnswer,
 ): LocalGradeResult {
   if (part.type === 'fill_blank') {
+    const graph = gradeBankDrawing(
+      part.content,
+      part.grading as unknown as NotebookProblemGradingFillBlank,
+      answer.blanks ?? {},
+      answer.drawing,
+    );
+    if (graph) return graph;
     const blanks = Array.isArray(part.grading.blanks) ? part.grading.blanks.map(record) : [];
     if (!blanks.length) {
       return {

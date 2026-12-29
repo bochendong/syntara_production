@@ -1,4 +1,14 @@
-import type { MemoryDrawing } from '../components/memory-sketch';
+import {
+  combineSketch,
+  drawingBase,
+  hasDrawing,
+  type MemoryDrawing,
+} from '../components/memory-sketch';
+import { memorySubmission, compareMemory } from '../../../../lib/problem-bank/memory-grading';
+import {
+  readProblemMemoryDiagram,
+  memoryDiagramBlankIds,
+} from '../../../../lib/problem-bank/memory-diagram';
 import { handwritingHasContent, type HandwritingAnswer } from './handwriting-draft';
 import { parseNumericScalar } from '../../../../lib/problem-bank/numeric-answer';
 import { calculationNumericMatches } from '../../../../lib/problem-bank/calculation-numeric-match';
@@ -249,7 +259,14 @@ export function restoreProblemAnswer(problem: LocalProblem, saved: unknown): Loc
     case 'parts':
       return { kind: 'parts', parts: asRecord(record.parts) as typeof empty.parts };
     case 'blanks':
-      return { kind: 'blanks', blanks: asRecord(record.blanks) as typeof empty.blanks };
+      return {
+        kind: 'blanks',
+        blanks: asRecord(record.blanks) as typeof empty.blanks,
+        ...(asRecord(record.drawing).sketch &&
+        readProblemMemoryDiagram(problem.publicContent)?.editable
+          ? { drawing: record.drawing as MemoryDrawing }
+          : {}),
+      };
     case 'table':
       return {
         kind: 'table',
@@ -261,7 +278,14 @@ export function restoreProblemAnswer(problem: LocalProblem, saved: unknown): Loc
     case 'text':
       // Submitted images remain in history; photo answers are submitted directly.
       return typeof record.text === 'string'
-        ? { kind: 'text', text: record.text, images: [] }
+        ? {
+            kind: 'text',
+            text: record.text,
+            images: [],
+            ...(typeof record.wordDocx === 'string' && record.wordDocx
+              ? { wordDocx: record.wordDocx }
+              : {}),
+          }
         : empty;
   }
 }
@@ -271,7 +295,11 @@ export function answerHasContent(answer: LocalProblemAnswer | null | undefined):
   if (answer.kind === 'choice') return answer.selectedOptionIds.length > 0;
   if (answer.kind === 'code') return answer.code.trim().length > 0;
   if (answer.kind === 'table') return Object.values(answer.cells).some((value) => value.trim());
-  if (answer.kind === 'blanks') return Object.values(answer.blanks).some((value) => value.trim());
+  if (answer.kind === 'blanks')
+    return (
+      !!(answer.drawing && hasDrawing(answer.drawing.sketch)) ||
+      Object.values(answer.blanks).some((value) => value.trim())
+    );
   if (answer.kind === 'parts')
     return Object.values(answer.parts).some((p) =>
       Boolean(
@@ -290,6 +318,52 @@ export function answerHasContent(answer: LocalProblemAnswer | null | undefined):
   );
 }
 
+// Free drawings have no stable blank IDs. Use the same reference graph
+// comparison as the handout and leave ordinary fill-in partial credit intact.
+export function gradeBankDrawing(
+  content: Record<string, unknown>,
+  spec: NotebookProblemGradingFillBlank,
+  values: Record<string, string>,
+  drawing?: MemoryDrawing,
+): LocalGradeResult | undefined {
+  if (!drawing || (!drawing.free && !hasDrawing(drawing.sketch))) return;
+  const memory = readProblemMemoryDiagram(content);
+  if (!memory?.editable) return;
+  const { diagram } = memory;
+  const ids = memoryDiagramBlankIds(diagram);
+  const variants = spec.answerVariants?.length
+    ? spec.answerVariants
+    : [Object.fromEntries((spec.blanks ?? []).map((b) => [b.id, b.acceptedAnswers?.[0]]))];
+  const submitted = memorySubmission(
+    combineSketch(drawingBase(diagram, drawing.free), drawing.sketch),
+    { ...values, ...drawing.sketch.values },
+  );
+  let issue: string | undefined;
+  for (const expected of variants) {
+    if (!ids.every((id) => expected[id]?.trim())) continue;
+    const matches = (cell: string | { blankId: string }, value: string) =>
+      typeof cell === 'string'
+        ? cell.trim() === value.trim()
+        : spec.answerVariants?.length
+          ? expected[cell.blankId].trim() === value.trim()
+          : !!spec.blanks
+              .find((b) => b.id === cell.blankId)
+              ?.acceptedAnswers?.some((v) => v.trim() === value.trim());
+    issue = compareMemory(diagram, memorySubmission(diagram, expected), submitted, matches);
+    if (!issue && diagram.listCount && !matches(diagram.listCount, submitted.listCount ?? ''))
+      issue = '请检查 list 对象数量。';
+    if (!issue) return { status: 'passed', score: 1, feedback: '内存图正确。', autoGraded: true };
+  }
+  return issue
+    ? { status: 'failed', score: 0, feedback: issue, autoGraded: true }
+    : {
+        status: 'pending',
+        score: null,
+        feedback: '没有完整参考图，已保存作答。',
+        autoGraded: false,
+      };
+}
+
 export function gradeLocalProblem(
   problem: LocalProblem,
   answer: LocalProblemAnswer,
@@ -298,6 +372,8 @@ export function gradeLocalProblem(
 
   if (problem.type === 'fill_blank' && answer.kind === 'blanks') {
     const spec = problem.grading as unknown as NotebookProblemGradingFillBlank;
+    const graph = gradeBankDrawing(problem.publicContent, spec, answer.blanks, answer.drawing);
+    if (graph) return graph;
     if (!spec.blanks?.length)
       return {
         status: 'pending',

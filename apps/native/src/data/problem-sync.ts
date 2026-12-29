@@ -223,7 +223,20 @@ function uploadOf(attempt: LocalProblemAttempt): NativeProblemAttemptUpload | nu
           }
         : {}),
       ...(answer.kind === 'parts' && answer.parts && typeof answer.parts === 'object'
-        ? { parts: answer.parts as NonNullable<NativeProblemAttemptUpload['answer']['parts']> }
+        ? {
+            parts: Object.fromEntries(
+              Object.entries(answer.parts).map(([label, value]) => {
+                // The server accepts typed answers and rendered pictures, never the
+                // editable DOCX, its metadata, or the local canvas layout.
+                const {
+                  wordDocx: _file,
+                  drawing: _drawing,
+                  ...part
+                } = (value ?? {}) as Record<string, unknown>;
+                return [label, part];
+              }),
+            ) as NonNullable<NativeProblemAttemptUpload['answer']['parts']>,
+          }
         : {}),
       ...(typeof answer.code === 'string' ? { code: answer.code.slice(0, 120_000) } : {}),
       ...(answer.blanks && typeof answer.blanks === 'object'

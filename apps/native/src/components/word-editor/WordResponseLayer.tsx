@@ -7,6 +7,8 @@ import { revealPracticeCaret } from '../problem-bank/practice-fields';
 import type { AnswerProps, EditorRefs } from './types';
 
 type PaintedCell = { node: HTMLElement; id: string };
+// Only the standalone DOCX viewer has painted table cells to target.
+export const InlineReviewTables = createContext(false);
 const WordResponseCells = createContext<PaintedCell[]>([]);
 type Placement = 'control' | 'grid' | 'written';
 
@@ -38,7 +40,7 @@ export function useWordReviewGrid() {
     measure();
     return () => observer.disconnect();
   }, [cells]);
-  return { cells, continued };
+  return { cells, continued, inline: useContext(InlineReviewTables) };
 }
 
 // Use the same unzoomed coordinates as Word. Each visible continuation

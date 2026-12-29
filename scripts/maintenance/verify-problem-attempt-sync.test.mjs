@@ -411,3 +411,30 @@ test('confirmed reset updates just the selected local progress after server ackn
   assert.equal(rows.get('outside').attemptedCount, 2);
   assert.deepEqual(JSON.parse(storage.get('c')), { selected: 100 });
 });
+
+test('bank submissions sync typed parts without Word packages or canvas geometry', async (t) => {
+  mockStorage(t);
+  const sent = [];
+  const sync = loadSync({
+    uploadNativeProblemAttempts: async ({ attempts }) => {
+      sent.push(...attempts);
+      return { saved: attempts.map((a) => a.id), skipped: [] };
+    },
+  });
+  const parts = {
+    a: { text: 'x', wordDocx: 'PRIVATE' },
+    b: { blanks: { i: '3' }, drawing: { layout: {} } },
+  };
+  await sync.queueProblemAttempt({}, 'course', {
+    id: crypto.randomUUID(),
+    problemId: 'p',
+    status: 'pending',
+    score: null,
+    createdAt: 10,
+    updatedAt: 10,
+    answer: { kind: 'parts', parts },
+    result: {},
+  });
+  assert.deepEqual(sent[0].answer.parts, { a: { text: 'x' }, b: { blanks: { i: '3' } } });
+  assert.equal(parts.a.wordDocx, 'PRIVATE');
+});

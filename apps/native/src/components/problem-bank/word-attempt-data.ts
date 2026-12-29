@@ -35,6 +35,8 @@ function savedAnswer(raw: RecordValue): AttemptAnswer {
   // Sync knows all supported text fields, including legacy answers without kind.
   // On the original device we can also show the actual images or ink.
   const answer: AttemptAnswer = syncedAttemptAnswer(raw);
+  if (record(raw.drawing).sketch) answer.drawing = raw.drawing as LocalPartAnswer['drawing'];
+  if (typeof raw.wordDocx === 'string' && raw.wordDocx) answer.wordDocx = raw.wordDocx;
   if (Array.isArray(raw.images)) {
     answer.images = raw.images.filter((image) => {
       const url = record(image).dataUrl;

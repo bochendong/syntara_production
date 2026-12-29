@@ -161,3 +161,17 @@ test('a single editor still saves with its question key and respects open equati
   assert.deepEqual(updates, ['answer', 'submit']);
   assert.equal(word.documents.get('question').text, 'answer');
 });
+
+test('finishing a formula queues the first export before the bank switches questions', async () => {
+  let latest;
+  const word = session((text) => {
+    latest = text;
+  });
+  const data = await file('committed formula');
+  word.finishRef.current = async () => {
+    word.changed({ export: async () => data });
+    return true;
+  };
+  await new Promise((resolve) => word.before(resolve));
+  assert.equal(latest, 'committed formula');
+});

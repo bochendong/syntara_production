@@ -369,6 +369,7 @@ export function readerBreaks(
 type PracticeUnit = Parameters<typeof readerBreaks>[0][number] & {
   panel?: 'written' | 'program' | 'control' | 'review' | 'memory';
   prose?: string;
+  subquestion?: boolean;
   // Minimum space for the start of an editable response beside its stem.
   // The full measured height still determines how many sheets it uses.
   reserve?: number;
@@ -447,7 +448,14 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
   while (last > 0 && units[last].prose === 'space') last--;
   const pages = units.map((unit, i) => {
     const previous = units[i - 1];
-    if (!previous?.panel || (unit.panel && previous.choice === unit.choice)) return { ...unit };
+    // Consecutive short parts share a sheet until the next prompt and its
+    // answer no longer fit. Long editors still own their continuations.
+    if (
+      !previous?.panel ||
+      (unit.panel && previous.choice === unit.choice) ||
+      (unit.subquestion && previous.panel === 'control')
+    )
+      return { ...unit };
     // A short closing remark belongs below the last exercise. A code
     // example may also end in one line of commentary before the next task.
     const following = units[i + (units[i + 1]?.prose === 'space' ? 2 : 1)];

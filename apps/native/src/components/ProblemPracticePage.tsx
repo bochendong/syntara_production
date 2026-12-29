@@ -23,7 +23,12 @@ import {
 import { prepareHandwritingAnswers, prepareProblemHandwriting } from '../data/handwriting-answer';
 import { answerDiagram } from '../data/answer-diagram';
 import { DrawingAttachment, ExamDrawing } from './problem-bank/ExamDrawing';
-import { writtenGrid, writtenGridCells, writtenGridText } from './problem-bank/written-grid';
+import {
+  writtenGrid,
+  writtenGridCells,
+  writtenGridText,
+  writtenNotes,
+} from './problem-bank/written-grid';
 import { problemAttemptHasMistake } from '../data/problem-attempt-history';
 import { HandwritingAnswerInput } from './problem-bank/handwriting-answer-input';
 import { TemporaryInkContext } from './problem-bank/handwriting-document-input';
@@ -34,7 +39,7 @@ import {
   type TemporaryInk,
 } from '../data/handwriting-draft';
 import { visibleCodeTests } from '../../../../lib/problem-bank/visible-code-tests';
-import { emptyCodeSlotAnswer, emptyCodeSlotParts } from '../data/code-slot-submission';
+import { untouchedHandoutCode, emptyCodeSlotParts } from '../data/code-slot-submission';
 import {
   fillBlankPrompt,
   inlinePythonBlanks,
@@ -49,6 +54,8 @@ import {
 } from '../data/public-test-gate';
 import type { PhotoAnswerImage } from '../data/local-problem-grading';
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -74,7 +81,6 @@ import {
   FileCode2,
   FileText,
   Eye,
-  Eraser,
   Minus,
   Play,
   PenLine,
@@ -212,7 +218,9 @@ import {
 } from './problem-bank/ut/edition';
 import { PaperDownload, PaperTools, PracticePanes } from './problem-bank/ut/PaperTools';
 import './problem-bank/ut/paper.css';
-import { ExamWordSheet, type ExamPage } from './problem-bank/ExamWordSheet';
+import type { BankPage } from './problem-bank/BankReader';
+import { hasWordReference } from './handout/AnswerHeading';
+import { wordAnswerSnapshot } from './handout/WrittenAnswer';
 import {
   partHeaderMarks,
   wordPartLayout,
@@ -224,23 +232,18 @@ import { useExamWord, useAfterWordSave, type createExamDrafts } from './problem-
 import { wordMemoryView } from './problem-bank/word-memory-view';
 import { editWordBlank, wordFieldsFor } from './problem-bank/word-fields';
 import {
-  compactChoiceCount,
   wordChoiceInstruction,
   wordCodePrompt,
   wordDisplayText,
   questionImages,
   constantStatements,
 } from './problem-bank/word-exam-prompt';
-import { WordTableActions } from './problem-bank/WordTableActions';
+
 import { WordCodeAnswer, WordCodeTools, type WordCodeActions } from './problem-bank/WordCodeAnswer';
 import { WordInlineBlanks } from './problem-bank/WordInlineBlanks';
 import { nextChoice, wordReviewPanels } from './problem-bank/WordReviewPanels';
 import { WordSolutionTools } from './problem-bank/WordSolutionTools';
-import {
-  wordSolutionContent,
-  wordSolutionProblem,
-  wordSolutionTable,
-} from './problem-bank/word-solution-data';
+import { wordSolutionContent, wordSolutionProblem } from './problem-bank/word-solution-data';
 import { PracticeRibbon } from './problem-bank/PracticeRibbon';
 import { GlassSpinner } from './GlassLoadMore';
 import {
@@ -345,6 +348,8 @@ const PROGRESS_PRESENTATION: Record<string, { label: string; icon: typeof CheckC
   failed: { label: '未通过', icon: CircleX },
   pending: { label: '待批改', icon: Clock3 },
 };
+
+const BankReader = lazy(() => import('./problem-bank/BankReader'));
 
 const PANE_RATIO_KEY = 'syntara.practice-pane-ratio';
 const clampPaneRatio = (value: number) => Math.min(75, Math.max(25, value));
@@ -576,6 +581,9 @@ export function ProblemPracticePage({
   const [drawingId, setDrawingId] = useState<string>();
   const [handwritingModes, setHandwritingModes] = useState<Record<string, boolean>>({});
   const [snapshotBusy, setSnapshotBusy] = useState(false);
+  const [reviewPart, setReviewPart] = useState<string>();
+  const [partRevisions, setPartRevisions] = useState<Record<string, number>>({});
+  const [resetPart, setResetPart] = useState<string>();
   const [resetConfirm, setResetConfirm] = useState(false);
   const publicTestReceipts = useRef(new Map<string, PublicTestReceipt>());
   const blockedCodePart = useRef<string | undefined>(undefined);
@@ -912,7 +920,7 @@ export function ProblemPracticePage({
           : undefined,
     [structuredRacket, selectedPage, TableInput, fieldContent, language],
   );
-  const wordTable = wordFields?.kind === 'table' ? wordFields.table : undefined;
+
   const writtenResponse =
     !structuredRacket && !wordFields && (sheetPart ? !!writtenPart : answer?.kind === 'text');
   const matrix = useMemo(
@@ -943,8 +951,10 @@ export function ProblemPracticePage({
     answer?.kind === 'text' && !drawing ? activeResponse(answer, handwritingMode) : answer;
   const hasAnswer =
     answerHasContent(activeAnswer) &&
-    !(handout && activeAnswer?.kind === 'code' && activeAnswer.code === codeContent?.starterCode) &&
-    !(activeAnswer?.kind === 'code' && emptyCodeSlotAnswer(codeSlots, activeAnswer.code));
+    !(
+      activeAnswer?.kind === 'code' &&
+      untouchedHandoutCode(codeSlots, activeAnswer.code, codeContent?.starterCode)
+    );
   const emptyCodeParts = useMemo(() => emptyCodeSlotParts(parts, partDrafts), [parts, partDrafts]);
   const activeDraft = useCallback(
     (label: string, draft: LocalPartAnswer | undefined): LocalPartAnswer | undefined => {
@@ -1000,37 +1010,22 @@ export function ProblemPracticePage({
   const wordKey = wordKeyFor();
   const word = useExamWord(
     wordKey,
-    (text, cells) => {
+    (text, _, wordDocx) => {
       setFeedback(null);
-      if (cells && matrix) {
-        const result = writtenGridText(matrix.table, cells);
-        setAnswer((current) =>
-          current?.kind === 'text' ? { ...current, images: [], text: result } : current,
-        );
-      } else if (cells && wordFields) {
-        const values = wordFields.fromCells(cells);
-        setAnswer((current) =>
-          current?.kind === 'blanks'
-            ? { ...current, blanks: values }
-            : current?.kind === 'table'
-              ? { ...current, cells: values }
-              : current,
-        );
-      } else {
-        setAnswer((current) =>
-          current?.kind === 'text' ? { ...current, images: [], text } : current,
-        );
-      }
+      setAnswer((current) =>
+        current?.kind === 'text' ? { ...current, images: [], text, wordDocx } : current,
+      );
     },
-    matrix?.table ?? wordTable,
+    undefined,
     handout?.drafts,
+    wordAnswerSnapshot,
   );
   const setCurrentId = useAfterWordSave(word.before, showProblem);
   const canJump = launch.teacherPreview && !snapshotBusy && !submitting && !photoBusy;
   useImperativeHandle(canJump ? previewNavigationRef : undefined, () => setCurrentId, [
     setCurrentId,
   ]);
-  const [fallbackWord, setFallbackWord] = useState<string>();
+
   const activePartMemoryModel = useMemo(
     () => (activePart ? readProblemMemoryDiagram(activePart.content) : null),
     [activePart],
@@ -1043,13 +1038,8 @@ export function ProblemPracticePage({
       rightTab === 'answer' ||
       (isCode && rightTab === 'code') ||
       (rightTab === 'tests' && (isCode || !!structuredRacket || sheetPart?.type === 'code'))) &&
-    fallbackWord !== wordKey &&
-    (isMultipart ? !!sheetPart : !!answer) &&
-    (!wordContent.memoryDiagram || memoryModel?.editable) &&
-    wordParts.every((layout) => layout.supported) &&
-    !wordDisplayText(publicContent, wordContent, stem).includes('![');
-  // A review is a read-only layer on the open paper. Leave the response,
-  // including the code/test panel and the selected part, mounted underneath.
+    document?.problem.id === currentId &&
+    (isMultipart ? !!sheetPart : !!answer);
   const review = canShowWord && wordReview?.problemId === currentId ? wordReview : null;
   const readingHistory = review?.kind === 'history';
   const readingSolution =
@@ -1073,6 +1063,7 @@ export function ProblemPracticePage({
   const reviewing = solutionTab || readingSolution || !!replay;
   function closeReview() {
     setWordReview(null);
+    setReviewPart(undefined);
     if (solutionTab) setRightTab(isCode ? 'code' : 'answer');
   }
   function showSolution() {
@@ -1286,6 +1277,7 @@ export function ProblemPracticePage({
     let alive = true;
     setHistoryCursor(null);
     setWordReview(null);
+    setReviewPart(undefined);
     historyCursorInitialized.current = false;
     setHistorySyncError(null);
     setHistoryVisibleCount(20);
@@ -1329,6 +1321,8 @@ export function ProblemPracticePage({
     setSnapshotBusy(false);
     setHiddenConfirm(null);
     setResetConfirm(false);
+    setResetPart(undefined);
+    setPartRevisions({});
     setPublicTestRequired(false);
     blockedCodePart.current = undefined;
     publicTestReceipts.current.clear();
@@ -1565,6 +1559,18 @@ export function ProblemPracticePage({
       setError(null);
       try {
         let submittedAnswer = answerToSubmit;
+        if (
+          !handout &&
+          answerToSubmit.kind === 'text' &&
+          answerToSubmit.wordDocx &&
+          answerToSubmit.text.includes('【图')
+        ) {
+          const { bankWordImages } = await import('./chat-rich/word-answer');
+          submittedAnswer = {
+            ...answerToSubmit,
+            images: await bankWordImages(answerToSubmit.wordDocx),
+          };
+        }
         if (answerToSubmit.kind === 'text' && answerToSubmit.handwriting) {
           const images = await prepareHandwritingAnswers(
             answerToSubmit.handwriting,
@@ -1945,6 +1951,10 @@ export function ProblemPracticePage({
               photoDrafts?.[part.label] ?? activeDraft(part.label, partDrafts[part.label]);
             if (!draft || !labels.includes(part.label) || !partAnswerHasContent(draft))
               return carried;
+            if (draft.wordDocx && draft.text?.includes('【图')) {
+              const { bankWordImages } = await import('./chat-rich/word-answer');
+              draft = { ...draft, images: await bankWordImages(draft.wordDocx, 180 * 1024) };
+            }
             if (draft.handwriting) {
               const images = await prepareHandwritingAnswers(draft.handwriting, 180 * 1024);
               const { handwriting: _handwriting, ...plain } = draft;
@@ -2303,28 +2313,33 @@ export function ProblemPracticePage({
       move,
     );
   };
-  const hasReference = useMemo(() => {
-    if (isCode) return !!(solution?.code || solution?.answer);
-    if (solution && (solution.answer || solution.code || solution.explanation)) return true;
-    if (!canShowWord || !displayedProblem) return false;
-    const { grading } = displayedProblem;
-    return !!(
-      wordSolutionContent(displayedProblem, language).code ||
-      questionImages(displayedProblem.publicContent)?.some(
-        (image) => image.role === 'explanation',
-      ) ||
-      Object.values(wordSolutionTable(displayedProblem, wordFields)?.cells ?? {}).some((value) =>
-        value.trim(),
-      ) ||
-      (Array.isArray(grading.answerVariants) && grading.answerVariants.length) ||
-      (lessonStore &&
-        (grading.handoutChoice ||
-          (Array.isArray(grading.correctOptionIds) && grading.correctOptionIds.length)))
-    );
-  }, [isCode, solution, canShowWord, displayedProblem, language, wordFields, lessonStore]);
-  const requestSolution = async () => {
+  const keys = useMemo(() => {
+    const result = new Map<string | undefined, boolean>();
+    if (displayedProblem) {
+      if (!isMultipart)
+        result.set(
+          undefined,
+          hasWordReference(
+            displayedProblem,
+            wordFields,
+            wordSolutionContent(displayedProblem, language),
+          ),
+        );
+      for (const layout of wordParts) {
+        const view = wordSolutionProblem(displayedProblem, layout.part);
+        result.set(
+          layout.part.label,
+          hasWordReference(view, layout.fields, wordSolutionContent(view, language)),
+        );
+      }
+    }
+    return result;
+  }, [displayedProblem, wordParts, wordFields, isMultipart, language]);
+  const hasReference = !!keys.get(sheetPart?.label);
+  const requestSolution = async (label?: string) => {
+    setReviewPart(label);
     setSubmissionNotice(null);
-    if (!hasReference) {
+    if (!keys.get(label ?? sheetPart?.label)) {
       setSolutionError('这道题尚未配置参考答案。');
       return;
     }
@@ -2409,7 +2424,12 @@ export function ProblemPracticePage({
         partAnswerHasContent(activeDraft(label, partDrafts[label])),
     )
     .map(({ label }) => label);
-  const submitWritten = useAfterWordSave(word.before, () => {
+  const submitWritten = useAfterWordSave(word.before, (label?: string) => {
+    if (label) {
+      if (dirtyLabels.includes(label)) void submitParts([label]);
+      else setError('请先填写作答内容。');
+      return;
+    }
     if (isMultipart) {
       if (dirtyLabels.length) void submitParts(dirtyLabels);
       else setError('请先填写作答内容。');
@@ -2564,7 +2584,7 @@ export function ProblemPracticePage({
   const photoInput = (
     <PhotoAnswerInput
       key={handwritingModeKey}
-      submissionLabel={embedded && wordView ? '图片作答' : undefined}
+      submissionLabel={wordView ? '图片作答' : undefined}
       maxImageBytes={writtenPart ? 180 * 1024 : undefined}
       disabled={loading || submitting || snapshotBusy}
       onBusyChange={setPhotoBusy}
@@ -2598,27 +2618,22 @@ export function ProblemPracticePage({
           <RotateCcw size={13} />
           重置
         </button>
-        <button
-          type="button"
-          className={cn('pp-run-button pp-solution-button', reviewing && 'is-active')}
-          aria-pressed={reviewing}
-          title={reviewing ? '收起答案' : '查看答案'}
-          disabled={
-            (!!handout && !reviewing && !hasReference) ||
-            loading ||
-            submitting ||
-            snapshotBusy ||
-            debugRunning ||
-            photoBusy
-          }
-          onClick={() => {
-            if (reviewing) closeReview();
-            else solutionAfterSave();
-          }}
-        >
-          <Eye size={13} />
-          答案
-        </button>
+        {(hasReference || reviewing) && (
+          <button
+            type="button"
+            className={cn('pp-run-button pp-solution-button', reviewing && 'is-active')}
+            aria-pressed={reviewing}
+            title={reviewing ? '收起答案' : '查看答案'}
+            disabled={loading || submitting || snapshotBusy || debugRunning || photoBusy}
+            onClick={() => {
+              if (reviewing) closeReview();
+              else solutionAfterSave();
+            }}
+          >
+            <Eye size={13} />
+            答案
+          </button>
+        )}
       </>
     ) : null;
   const submit = readingPaper ? null : reviewing ? (
@@ -2839,8 +2854,6 @@ export function ProblemPracticePage({
         ))}
       </details>
     ) : null;
-  const wordPart =
-    sheetPart && (partDrafts[sheetPart.label] ?? savedParts.answers[sheetPart.label]);
   const wordResult = savedParts.results.find((result) => result.label === sheetPart?.label);
 
   const tableResults = sheetPart
@@ -3177,7 +3190,32 @@ export function ProblemPracticePage({
         />
       );
     }
-    if (layout ? layout.written || layout.fields : writtenResponse || wordTable) return null;
+    if (!layout && matrix && answer?.kind === 'text') {
+      const cells = writtenGridCells(matrix.table, answer.text);
+      const edit = (values: Record<string, string>) => {
+        setFeedback(null);
+        setAnswer({ ...answer, text: writtenGridText(matrix.table, values), wordDocx: undefined });
+      };
+      return (
+        <div className="word-response">
+          <NativeTableAnswer
+            content={matrix.table}
+            values={cells}
+            onChange={edit}
+            disabled={submitting}
+            locale={language}
+          />
+          <textarea
+            className="bank-grid-notes"
+            aria-label="补充说明"
+            placeholder={language === 'zh-CN' ? '补充说明' : 'Notes'}
+            value={cells[writtenNotes] ?? ''}
+            onChange={(e) => edit({ ...cells, [writtenNotes]: e.target.value })}
+          />
+        </div>
+      );
+    }
+    if (layout ? layout.written : writtenResponse) return null;
     const field = layout?.content ?? wordContent;
     const code = layout?.part.type === 'code';
     const selected = !layout || layout === selectedPage;
@@ -3223,31 +3261,6 @@ export function ProblemPracticePage({
       </div>
     );
   }
-  const choiceTools =
-    fieldContent.type === 'choice' && !structuredRacket ? (
-      <button
-        type="button"
-        disabled={
-          submitting ||
-          snapshotBusy ||
-          !(sheetPart
-            ? wordPart?.selectedOptionIds?.length
-            : answer?.kind === 'choice' && answer.selectedOptionIds.length)
-        }
-        onClick={() => {
-          setFeedback(null);
-          if (sheetPart) {
-            setPartDrafts((current) => ({
-              ...current,
-              [sheetPart.label]: { ...wordPart, selectedOptionIds: [] },
-            }));
-          } else setAnswer({ kind: 'choice', selectedOptionIds: [] });
-        }}
-      >
-        <Eraser />
-        清除选择
-      </button>
-    ) : null;
   const responseTools = isCode ? (
     <WordCodeTools {...codeActions} />
   ) : activePartCode || structuredRacket ? (
@@ -3267,6 +3280,7 @@ export function ProblemPracticePage({
   ) : null;
   const wordStem = () => {
     const source = wordDisplayText(publicContent, wordContent, stem);
+    if (!sheetPart && wordFields?.kind === 'table') return String(wordContent.stem ?? source);
     if (handout && publicContent.handoutPrintedPrompt && wordFields?.inline)
       return [publicContent.stem, wordFields.inline.question].filter(Boolean).join('\n\n');
     if (codeContent)
@@ -3278,7 +3292,7 @@ export function ProblemPracticePage({
     return sheetPart ? source : (wordFields?.inline?.question ?? wordFields?.prompt ?? source);
   };
   function solutionFor(layout?: WordPartLayout) {
-    if (!reviewing || !displayedProblem) return null;
+    if (!reviewing || !displayedProblem || reviewPart !== layout?.part.label) return null;
     const problem = wordSolutionProblem(displayedProblem, layout?.part);
     const fields = layout ? layout.fields : wordFields;
     const selectedIds = layout
@@ -3348,7 +3362,7 @@ export function ProblemPracticePage({
       ) : null}
     </>
   );
-  function examPages(): ExamPage[] {
+  function examPages(): BankPage[] {
     const prompt = {
       course: sheetEdition.course,
       title: sheetEdition.source,
@@ -3360,9 +3374,8 @@ export function ProblemPracticePage({
       number: sheetNumber,
       language,
     };
-    const draw = () => setError('请在指定作答区内作答。');
+
     if (!isMultipart) {
-      const values = answer?.kind === 'table' ? answer.cells : undefined;
       const text = answer?.kind === 'text' ? answer.text : '';
       const editingMatrix = matrix && !reviewing;
       const template =
@@ -3393,7 +3406,19 @@ export function ProblemPracticePage({
       return [
         {
           draftKey: wordKey,
-          text: template || (matrix && reviewing) ? '' : text,
+          kind: structuredRacket || template ? 'code' : matrix ? 'table' : (answer?.kind ?? 'text'),
+          written:
+            writtenResponse && !matrix && !template && answer?.kind === 'text' ? answer : undefined,
+          memory: readProblemMemoryDiagram(wordContent),
+          blanks: answer?.kind === 'blanks' ? answer : undefined,
+          editBlanks: (next) => {
+            setFeedback(null);
+            setAnswer(next);
+          },
+          hasKey: !!keys.get(undefined),
+          canSubmit: word.dirty || hasAnswer,
+          feedback: feedback ?? undefined,
+          show: readingPaper,
           prompt: {
             ...prompt,
             question: template
@@ -3408,15 +3433,9 @@ export function ProblemPracticePage({
                 ? '在空格内作答，可在表格下方补充说明。'
                 : 'Fill in the cells. Add any notes below the table.'
               : wordChoiceInstruction(wordContent, language),
-            compactChoiceCount: compactChoiceCount(wordContent),
-            table: editingMatrix
-              ? { content: matrix.table, cells: writtenGridCells(matrix.table, text) }
-              : wordFields?.kind === 'table'
-                ? { content: wordFields.table, cells: wordFields.toCells(values) }
-                : undefined,
           },
           response,
-          scratchpad: !handout && !isCode,
+
           attachment: drawing && answer?.kind === 'text' && (
             <DrawingAttachment
               answer={answer.handwriting}
@@ -3428,7 +3447,7 @@ export function ProblemPracticePage({
           ),
           // The editor itself is the solution while previewing completed code.
           ...(previewCode ? { solution: response } : solutionFor()),
-          draw: writtenResponse ? toggleWriting : draw,
+
           changed: word.changed,
         },
       ];
@@ -3439,10 +3458,41 @@ export function ProblemPracticePage({
       const { label } = part;
       const draftKey = wordKeyFor(label);
       const draft = partDrafts[label] ?? savedParts.answers[label];
-      const table = fields?.kind === 'table' ? fields.table : undefined;
+      const result = savedParts.results.find((r) => r.label === label);
       return {
         draftKey,
-        text: draft?.text ?? '',
+        revision: partRevisions[label],
+        kind: part.type === 'fill_blank' ? 'blanks' : layout.written ? 'text' : part.type,
+        written: layout.written
+          ? {
+              kind: 'text',
+              text: draft?.text ?? '',
+              wordDocx: draft?.wordDocx,
+              images: draft?.images,
+              handwriting: draft?.handwriting,
+            }
+          : undefined,
+        memory: readProblemMemoryDiagram(layout.content),
+        blanks:
+          part.type === 'fill_blank'
+            ? { kind: 'blanks', blanks: draft?.blanks ?? {}, drawing: draft?.drawing }
+            : undefined,
+        editBlanks: (next) => {
+          setFeedback(null);
+          setPartDrafts((prev) => ({
+            ...prev,
+            [label]: { ...prev[label], blanks: next.blanks, drawing: next.drawing },
+          }));
+        },
+        hasKey: !!keys.get(label),
+        canSubmit: dirtyLabels.includes(label) || word.isPending(draftKey),
+        feedback:
+          dirtyLabels.includes(label) ||
+          word.isPending(draftKey) ||
+          (partDrafts[label] && !partAnswerHasContent(partDrafts[label]))
+            ? undefined
+            : result?.feedback,
+        show: readingPaper && reviewPart === label,
         prompt: {
           ...prompt,
           continuation: index > 0,
@@ -3453,116 +3503,125 @@ export function ProblemPracticePage({
                 prompt: fields.inline.question,
                 images: fields.inline.promptImages,
               }
-            : layout.prompt,
+            : fields?.kind === 'table'
+              ? { ...layout.prompt, prompt: String(layout.content.stem ?? layout.prompt.prompt) }
+              : layout.prompt,
           answerBox: layout.written,
           answerHint: wordChoiceInstruction(layout.content, language),
-          compactChoiceCount: compactChoiceCount(layout.content),
-          table:
-            fields?.kind === 'table'
-              ? { content: fields.table, cells: fields.toCells(draft?.cells) }
-              : undefined,
         },
         response: responseFor(layout),
-        scratchpad: !handout && part.type !== 'code',
+
         ...solutionFor(layout),
-        draw: layout.written ? toggleWriting : draw,
+
         changed: (instance) =>
-          word.changedPart(
-            instance,
-            draftKey,
-            (text, cells) => {
-              setFeedback(null);
-              const update = wordPartAnswer(fields, text, cells);
-              setPartDrafts((current) => ({
-                ...current,
-                [label]: { ...current[label], ...update },
-              }));
-            },
-            table,
-          ),
+          word.changedPart(instance, draftKey, (text, cells, wordDocx) => {
+            setFeedback(null);
+            const update = wordPartAnswer(fields, text, cells);
+            setPartDrafts((current) => ({
+              ...current,
+              [label]: { ...current[label], ...update, wordDocx },
+            }));
+          }),
       };
     });
   }
-  const editor = wordView ? (
-    <ExamWordSheet
-      key={JSON.stringify([wordKey, language, handwritingReset])}
-      session={word}
-      pages={examPages()}
-      current={sheetPart?.label}
-      initialPart={currentId === launch.initialProblemId ? initialHandoutPart : undefined}
-      replayId={replay?.id}
-      activate={(label) => {
-        if (readingPaper) return;
-        setPartSelection({ problemId: currentProblem.id, label });
-        if (rightTab === 'tests') setRightTab('answer');
-      }}
-      busy={submitting || snapshotBusy || photoBusy}
-      fallback={() => setFallbackWord(wordKey)}
-      tools={
-        readingPaper ? (
-          !embedded && reviewTools
-        ) : embedded && (reviewing || !wordTable) ? null : (
-          <>
-            {!reviewing && wordFields?.kind === 'table' && (
-              <WordTableActions
-                table={wordFields.table}
-                locale={language}
-                results={tableResults}
-                disabled={submitting || snapshotBusy || photoBusy}
-              />
-            )}
-            {!embedded &&
-              rightTabs
-                .filter((tab) => tab.id === 'stats' || tab.id === 'history')
-                .map((tab) => (
-                  <button
-                    type="button"
-                    key={tab.id}
-                    className="pp-run-button"
-                    aria-pressed={tab.id === 'history' ? historyOpen : undefined}
-                    onClick={
-                      tab.id === 'history'
-                        ? toggleHistory
-                        : () => word.before(() => setRightTab(tab.id))
-                    }
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-            {!embedded && !reviewing && writtenResponse && (
+  const editor =
+    wordView && displayedProblem ? (
+      <Suspense
+        fallback={
+          <div className="native-problem-practice-loading">
+            <GlassSpinner size={18} />
+            正在打开试题…
+          </div>
+        }
+      >
+        <BankReader
+          key={JSON.stringify([wordKey, language, handwritingReset])}
+          session={word}
+          problem={displayedProblem}
+          pages={examPages()}
+          active={sheetPart?.label}
+          activate={(label) => {
+            setPartSelection({ problemId: currentProblem.id, label });
+            if (rightTab === 'tests') setRightTab('answer');
+          }}
+          busy={submitting || snapshotBusy || photoBusy || debugRunning}
+          submit={submitWritten}
+          toggleAnswer={(label) => {
+            if (readingSolution && label === reviewPart) closeReview();
+            else solutionAfterSave(label);
+          }}
+          history={readingHistory && reviewTools}
+          showHistory={(label) => {
+            word.before(() => {
+              setReviewPart(label);
+              setSubmissionNotice(null);
+              setWordReview({ kind: 'history', problemId: currentId });
+            });
+          }}
+          reset={(label) =>
+            word.before(() => {
+              setResetPart(label);
+              setSolutionError(null);
+              setResetConfirm(true);
+            })
+          }
+          error={error || solutionError || draftError}
+          codeTools={responseTools}
+          actions={
+            <>
+              {exitButton}
+              {classroom}
+              {points}
+              {agent}
+            </>
+          }
+          navigation={{
+            index: currentIndex,
+            total,
+            passed,
+            disabled: snapshotBusy || submitting || photoBusy,
+            move: goRelative,
+            renderSheet,
+            tools: (
               <>
-                <button
-                  type="button"
-                  className="pp-run-button"
-                  aria-pressed={false}
-                  disabled={submitting || snapshotBusy || photoBusy}
-                  onClick={toggleWriting}
-                >
-                  <PenLine size={14} />
-                  手写
-                </button>
-                {photoInput}
+                {!readingPaper && writtenResponse && (
+                  <div className="wr-commands bank-writing">
+                    <button
+                      type="button"
+                      onClick={toggleWriting}
+                      disabled={submitting || snapshotBusy || photoBusy}
+                    >
+                      <PenLine />
+                      {drawing ? '绘图' : '手写'}
+                    </button>
+                    {photoInput}
+                  </div>
+                )}
+                {renderClassroomStats && (
+                  <div className="wr-commands">
+                    <button type="button" onClick={() => word.before(() => setRightTab('stats'))}>
+                      <ChartNoAxesColumn />
+                      统计
+                    </button>
+                  </div>
+                )}
+                {canSwitchLanguage && (
+                  <div className="wr-commands bank-language">
+                    <ContentLanguageSwitch
+                      label="题目语言"
+                      value={language}
+                      onChange={(value) => word.before(() => chooseLanguage(value))}
+                      busy={submitting || snapshotBusy}
+                    />
+                  </div>
+                )}
               </>
-            )}
-          </>
-        )
-      }
-      footer={
-        !readingPaper && (
-          <>
-            {((selectedPage?.written || wordFields) && wordResult?.feedback) || feedback ? (
-              <span>
-                {((selectedPage?.written || wordFields) && wordResult?.feedback) || feedback}
-              </span>
-            ) : null}
-            {error || solutionError || draftError ? (
-              <span role="alert">{error || solutionError || draftError}</span>
-            ) : null}
-          </>
-        )
-      }
-    />
-  ) : null;
+            ),
+          }}
+        />
+      </Suspense>
+    ) : null;
   // Use the same image boundary as the locked Word prompt in split view
   // and while annotating. Explanation figures belong only to solution review.
   const statementImages = (
@@ -3593,7 +3652,7 @@ export function ProblemPracticePage({
           onDismiss={() => setSubmissionNotice(null)}
         />
       ) : null}
-      {header}
+      {!wordView && header}
       {drawing && drawingId === draftId && (
         <ExamDrawing
           key={draftId}
@@ -3620,7 +3679,9 @@ export function ProblemPracticePage({
           {statementImages}
         </ExamDrawing>
       )}
-      {embedded ? (
+      {wordView ? (
+        editor
+      ) : embedded ? (
         <PracticeRibbon
           handout={!!handout}
           key={paper && handwritingMode ? 'handwriting' : 'practice'}
@@ -3631,37 +3692,8 @@ export function ProblemPracticePage({
           locked={snapshotBusy || submitting || photoBusy}
           back={() => word.before(onBack)}
           move={goRelative}
-          answerTools={
-            <>
-              {answerTools}
-              {wordView && renderClassroomStats && (
-                <button type="button" onClick={() => word.before(() => setRightTab('stats'))}>
-                  <ChartNoAxesColumn />
-                  统计
-                </button>
-              )}
-            </>
-          }
+          answerTools={answerTools}
           submit={submit}
-          photo={wordView && !reviewing && writtenResponse && photoInput}
-          questionTools={
-            wordView &&
-            !reviewing &&
-            (drawing ? (
-              <button
-                type="button"
-                onClick={toggleWriting}
-                disabled={submitting || snapshotBusy || photoBusy}
-              >
-                <PenLine />
-                绘图
-              </button>
-            ) : booleanTable ? (
-              responseTools
-            ) : (
-              choiceTools
-            ))
-          }
           responseTools={!reviewing && !booleanTable && responseTools}
           inlineBlanks={!!wordFields?.inline && !reviewing}
           handwriting={
@@ -3687,12 +3719,8 @@ export function ProblemPracticePage({
             })
           }
           renderSheet={renderSheet}
-        >
-          {editor}
-        </PracticeRibbon>
-      ) : (
-        editor
-      )}
+        />
+      ) : null}
 
       {showGameInvite && gameBanner && !celebration ? (
         <PracticeGameBannerCard
@@ -3753,9 +3781,8 @@ export function ProblemPracticePage({
           <GlassSpinner size={18} />
           正在从本机打开题目…
         </div>
-      ) : wordView && !handwritingMode ? null : (
+      ) : wordView ? null : (
         <PracticePanes
-          inert={!!wordView}
           edition={paper ? sheetEdition : null}
           questionNumber={sheetNumber}
           language={language}
@@ -3768,7 +3795,6 @@ export function ProblemPracticePage({
             {
               '--pp-left-size': `${paneRatio}fr`,
               '--pp-right-size': `${100 - paneRatio}fr`,
-              display: wordView ? 'none' : undefined,
             } as CSSProperties
           }
         >
@@ -4317,20 +4343,39 @@ export function ProblemPracticePage({
       ) : null}
       {resetConfirm ? (
         <PhoneConfirm
-          title="确定重置本题作答？"
+          title={resetPart ? '确定重置当前小问？' : '确定重置本题作答？'}
           message={
             solutionError ??
-            (isCode
-              ? '将恢复起始代码并清空本次作答，历史作答记录会保留。'
-              : '将清空本题当前作答，历史作答记录会保留。')
+            (resetPart
+              ? '只清空这一问的当前作答，其他小问和提交记录会保留。'
+              : isCode
+                ? '将恢复起始代码并清空本次作答，历史作答记录会保留。'
+                : '将清空本题当前作答，历史作答记录会保留。')
           }
           confirmLabel="确认重置"
           destructive
           busy={snapshotBusy}
           onCancel={() => {
-            if (!snapshotBusy) setResetConfirm(false);
+            if (!snapshotBusy) {
+              setResetConfirm(false);
+              setResetPart(undefined);
+            }
           }}
           onConfirm={() => {
+            if (resetPart) {
+              publicTestReceipts.current.delete(JSON.stringify([currentProblem.id, resetPart]));
+              word.documents.delete(wordKeyFor(resetPart));
+              setPartDrafts((current) => ({ ...current, [resetPart]: {} }));
+              setPartRevisions((current) => ({
+                ...current,
+                [resetPart]: (current[resetPart] ?? 0) + 1,
+              }));
+              setResetPart(undefined);
+              setResetConfirm(false);
+              setFeedback(null);
+              setError(null);
+              return;
+            }
             void persistLearningAction('answer_reset', emptyAnswerForProblem(currentProblem)).then(
               (saved) => {
                 if (saved) setResetConfirm(false);

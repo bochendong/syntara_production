@@ -41,7 +41,7 @@ async function openWord(answer: Written) {
 
 // The handout store is local JSON. Preserve the actual Word file, including
 // image relationships and editable OMML, alongside searchable answer text.
-async function snapshot(word: Blob) {
+export async function wordAnswerSnapshot(word: Blob) {
   const { wordDocument } = await import('../../ai/workspace-word');
   const { wordAnswerBody } = await import('../chat-rich/word-answer');
   const { body, zip } = await wordDocument(word);
@@ -56,6 +56,7 @@ export default function WrittenAnswer({
   write,
   onPending,
   preview,
+  session,
   ref,
 }: {
   answer: Written;
@@ -63,6 +64,7 @@ export default function WrittenAnswer({
   write?: (answer: Written) => void;
   onPending?: (value: boolean) => void;
   preview?: boolean;
+  session?: Pick<ReturnType<typeof useExamWord>, 'changed' | 'flush'>;
   ref?: Ref<WrittenHandle>;
 }) {
   const [initial] = useState(answer);
@@ -86,7 +88,7 @@ export default function WrittenAnswer({
     },
     undefined,
     undefined,
-    snapshot,
+    wordAnswerSnapshot,
   );
   useEffect(() => onPending?.(dirty), [dirty, onPending]);
   useEffect(() => {
@@ -130,6 +132,7 @@ export default function WrittenAnswer({
   return (
     <>
       {!preview &&
+        !initial.wordDocx &&
         wordAnswerMedia({ images: initial.images, handwriting: initial.handwriting }, 'zh-CN')}
       <div
         className="hl-word"
@@ -146,8 +149,8 @@ export default function WrittenAnswer({
               promptParagraphs: 0,
               tools: tools?.wordTabs ?? null,
               handout: { strip: tools?.host, finish, preview },
-              changed,
-              save: () => void flush(),
+              changed: session?.changed ?? changed,
+              save: () => void (session?.flush ?? flush)(),
               draw: () => {},
             }}
           />

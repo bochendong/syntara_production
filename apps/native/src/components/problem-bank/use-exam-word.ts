@@ -60,13 +60,16 @@ export function useExamWord(
   // A handout stays open while its practice pane closes. Share only the drafts,
   // never a pending Word export or a mounted editor.
   const [{ documents, scratch }] = useState(() => drafts ?? createExamDrafts());
-  const [dirty, setDirty] = useState(false);
+  const [pendingKeys, setPendingKeys] = useState<string[]>([]);
+  const dirty = !!pendingKeys.length;
+  const isPending = (key: string) => pendingKeys.includes(key);
   const [error, setError] = useState('');
   const owner = useRef<string | undefined>(key);
   const pending = useRef(new Map<string, Pending>());
   const writing = useRef<Promise<boolean> | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const locked = useRef(false);
+  const finishRef = useRef<(() => Promise<boolean>) | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const publish = useRef(onText);
   useLayoutEffect(() => {
@@ -78,7 +81,7 @@ export function useExamWord(
     pending.current = new Map();
     writing.current = null;
     locked.current = false;
-    setDirty(false);
+    setPendingKeys([]);
     setError('');
   }, []);
   useLayoutEffect(() => {
@@ -127,7 +130,7 @@ export function useExamWord(
         }
       }
       if (queue !== pending.current || queue.size) return false;
-      setDirty(false);
+      setPendingKeys([]);
       setError('');
       return true;
     };
@@ -148,7 +151,7 @@ export function useExamWord(
       if (owner.current !== key) return;
       pending.current.delete(draftKey);
       pending.current.set(draftKey, { instance, key: draftKey, publish: save, table: grid });
-      setDirty(true);
+      setPendingKeys(Array.from(pending.current.keys()));
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => void flush(), 360);
     },
@@ -160,18 +163,32 @@ export function useExamWord(
   const before = useCallback(
     (action: () => void) => {
       if (locked.current) return;
-      if (root.current?.querySelector('.we-mode')) {
+      const finish = finishRef.current;
+      if (!finish && root.current?.querySelector('.we-mode')) {
         setError('请先按回车完成公式，或在公式菜单中选择“取消公式”。');
         return;
       }
       const queue = pending.current;
-      if (!queue.size) {
+      if (!finish && !queue.size) {
         setError('');
         return action();
       }
       locked.current = true;
       const sheet = root.current;
-      void flush().then((saved) => {
+      // Capture the pending equation before serializing its owner, including
+      // when the first edit is a formula and the export queue is still empty.
+      const save = async () => {
+        if (finish && !(await finish())) return false;
+        if (queue !== pending.current) return false;
+        return flush();
+      };
+      const saving = finish
+        ? save().catch(() => {
+            if (queue === pending.current) setError('无法保存公式，请检查后重试。');
+            return false;
+          })
+        : flush();
+      void saving.then((saved) => {
         if (pending.current !== queue) return;
         locked.current = false;
         if (saved && !queue.size && sheet?.isConnected && root.current === sheet) action();
@@ -186,7 +203,20 @@ export function useExamWord(
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, []);
-  return { documents, scratch, root, dirty, error, changed, changedPart, flush, before, clear };
+  return {
+    documents,
+    scratch,
+    root,
+    finishRef,
+    dirty,
+    isPending,
+    error,
+    changed,
+    changedPart,
+    flush,
+    before,
+    clear,
+  };
 }
 
 // Resolve the callback after the final text has reached the grading state.

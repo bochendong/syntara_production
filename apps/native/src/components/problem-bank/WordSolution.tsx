@@ -97,8 +97,9 @@ function cellValue({ value, code }: { value: string; code: boolean }) {
   );
 }
 
-function GridSolution({ table }: { table: WordAnswerTable }) {
-  const { cells, continued } = useWordReviewGrid();
+function GridSolution({ table, locale }: { table: WordAnswerTable; locale: Props['locale'] }) {
+  const { cells, continued, inline } = useWordReviewGrid();
+  if (inline) return <ControlSolution table={table} locale={locale} />;
   const grid = wordSolutionGrid(table);
   return (
     <>
@@ -283,7 +284,7 @@ export function WordSolution({
       {problem.type === 'code' && code ? (
         <CodeReferenceEditor content={problem.publicContent} code={code} locale={locale} />
       ) : table ? (
-        <GridSolution table={table} />
+        <GridSolution table={table} locale={locale} />
       ) : control ? (
         <ControlSolution table={control} locale={locale} />
       ) : choice ? (

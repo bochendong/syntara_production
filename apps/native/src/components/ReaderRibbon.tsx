@@ -48,6 +48,7 @@ type Props = {
   focus: boolean;
   setFocus: (focus: boolean) => void;
   onNavigate: () => void;
+  finishRef?: ReaderTarget['finishWord'];
   setTarget: (target?: ReaderTarget) => void;
   header?: ReaderHeader;
   page: { index: number; count: number; scale: number };
@@ -59,6 +60,7 @@ type Props = {
   excerpt: string;
   quote: (text: string) => void;
   notebook?: Notebook;
+  navigation?: BankNavigation;
   writing: boolean;
   pen: (mode?: Pen) => void;
   inkReady: boolean;
@@ -144,13 +146,24 @@ function PagePicker({
   );
 }
 
+export type BankNavigation = {
+  index: number;
+  total: number;
+  passed: number;
+  disabled: boolean;
+  move: (delta: -1 | 1) => void;
+  renderSheet: (done: () => void) => ReactNode;
+  tools?: ReactNode;
+};
 function QuestionPicker({
   problems,
   index,
   part,
   practice,
   jump,
+  bank,
 }: {
+  bank?: BankNavigation;
   problems: LocalProblem[];
   index: number;
   part?: string;
@@ -158,24 +171,30 @@ function QuestionPicker({
   jump: (n: number) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const count = problems.length;
+  const count = bank?.total ?? problems.length;
   const label =
     '第 ' + (index + 1) + ' 题' + (part ? '（' + part + '）' : '') + '，共 ' + count + ' 题';
   // Read the latest results on open, including submissions made without changing tabs.
-  const sheet = open
-    ? problems.map((problem) => {
-        try {
-          return progressStatus(
-            practice?.store.attempts(problem.id).find((a) => a.kind === 'submit')?.status,
-          );
-        } catch {
-          return null;
-        }
-      })
-    : [];
+  const sheet =
+    open && !bank
+      ? problems.map((problem) => {
+          try {
+            return progressStatus(
+              practice?.store.attempts(problem.id).find((a) => a.kind === 'submit')?.status,
+            );
+          } catch {
+            return null;
+          }
+        })
+      : [];
   return (
     <div className="wr-commands rr-nav" role="group" aria-label="题目导航">
-      <button title="上一题" aria-label="上一题" disabled={!index} onClick={() => jump(index - 1)}>
+      <button
+        title="上一题"
+        aria-label="上一题"
+        disabled={!index || bank?.disabled}
+        onClick={() => (bank ? bank.move(-1) : jump(index - 1))}
+      >
         <ChevronLeft />
         上一题
       </button>
@@ -207,32 +226,36 @@ function QuestionPicker({
             <header>
               答题卡
               <small>
-                {sheet.filter((s) => s === 'passed').length} / {count} 通过
+                {bank?.passed ?? sheet.filter((s) => s === 'passed').length} / {count} 通过
               </small>
             </header>
-            <div className="rr-sheet-grid">
-              {sheet.map((status, i) => (
-                <SheetCell
-                  key={i}
-                  size="sm"
-                  number={i + 1}
-                  status={status}
-                  current={index === i}
-                  onClick={() => {
-                    setOpen(false);
-                    jump(i);
-                  }}
-                />
-              ))}
-            </div>
+            {bank ? (
+              bank.renderSheet(() => setOpen(false))
+            ) : (
+              <div className="rr-sheet-grid">
+                {sheet.map((status, i) => (
+                  <SheetCell
+                    key={i}
+                    size="sm"
+                    number={i + 1}
+                    status={status}
+                    current={index === i}
+                    onClick={() => {
+                      setOpen(false);
+                      jump(i);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
       <button
         title="下一题"
         aria-label="下一题"
-        disabled={index === count - 1}
-        onClick={() => jump(index + 1)}
+        disabled={index === count - 1 || bank?.disabled}
+        onClick={() => (bank ? bank.move(1) : jump(index + 1))}
       >
         <ChevronRight />
         下一题
@@ -247,13 +270,15 @@ function useExercise(
   scroll: Props['scroll'],
   problems: Props['problems'],
   onNavigate: Props['onNavigate'],
+  finishRef?: ReaderTarget['finishWord'],
 ) {
   const count = problems?.length ?? 0;
   const [current, setCurrent] = useState<{ index: number; part?: string; tab: string }>(() => ({
     index: 0,
     tab: count ? '试题' : '视图',
   }));
-  const finishWord = useRef<(() => Promise<boolean>) | null>(null);
+  const localFinish = useRef<(() => Promise<boolean>) | null>(null);
+  const finishWord = finishRef ?? localFinish;
   useEffect(() => {
     const pane = scroll.current;
     if (!pane || !count) return;
@@ -297,7 +322,7 @@ function useExercise(
     for (const type of ['focusin', 'pointerdown', 'click', 'input'])
       pane.addEventListener(type, choose, { capture: true, signal: events.signal });
     return () => events.abort();
-  }, [scroll, count]);
+  }, [scroll, count, finishWord]);
 
   function jump(n: number) {
     const pane = scroll.current;
@@ -348,6 +373,7 @@ export default function ReaderRibbon(props: Props) {
     excerpt,
     quote,
     notebook,
+    navigation,
     writing,
     pen,
     inkReady,
@@ -362,7 +388,7 @@ export default function ReaderRibbon(props: Props) {
     jump,
     selectTab,
     finishWord,
-  } = useExercise(scroll, problems, onNavigate);
+  } = useExercise(scroll, problems, onNavigate, props.finishRef);
   const contextual = notebook?.active
     ? '示例代码'
     : !writing && selected !== '试题' && selected !== '视图'
@@ -447,7 +473,7 @@ export default function ReaderRibbon(props: Props) {
       data-collapsed={collapsed || undefined}
     >
       <WordRibbonHeader
-        tabs={notebook ? tabs.filter((name) => name !== '简答' || collapsed) : []}
+        tabs={notebook || navigation ? tabs.filter((name) => name !== '简答' || collapsed) : []}
         extraTabs={
           active === '简答' && !collapsed && <div className="rr-word-tabs" ref={wordTabs} />
         }
@@ -460,18 +486,25 @@ export default function ReaderRibbon(props: Props) {
           ? header.active && createPortal(actions, header.workspaceHost)
           : actions}
         {collapsed && practiceFold(false, () => setFocus(false))}
-        {notebook && <ReaderSearch canvas={scroll} />}
+        {(notebook || navigation) && <ReaderSearch canvas={scroll} />}
       </WordRibbonHeader>
-      {notebook && !collapsed && (
+      {(notebook || navigation) && !collapsed && (
         <WordRibbonStrip tab={active}>
           {writing ? (
             tools
-          ) : notebook.active ? (
+          ) : notebook?.active ? (
             <PythonTools book={notebook} />
           ) : (
             <>
               {active === '试题' && !!problems?.length && (
-                <QuestionPicker {...{ problems, index, part, practice, jump }} />
+                <>
+                  <QuestionPicker
+                    {...{ problems, part, practice, jump }}
+                    bank={navigation}
+                    index={navigation?.index ?? index}
+                  />
+                  {navigation?.tools}
+                </>
               )}
               {contextual && (
                 <div

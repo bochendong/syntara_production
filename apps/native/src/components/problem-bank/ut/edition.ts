@@ -86,9 +86,12 @@ export function marksText(marks: number, zh: boolean) {
 
 // Keep both drafts intact while switching, but only ever grade the visible mode.
 export function activeResponse<
-  T extends { text?: string; handwriting?: unknown; images?: unknown[] },
+  T extends { text?: string; wordDocx?: string; handwriting?: unknown; images?: unknown[] },
 >(draft: T, ink: boolean) {
-  if (ink) return { ...draft, text: '', images: undefined };
+  if (ink) {
+    const { wordDocx: _docx, ...written } = draft;
+    return { ...written, text: '', images: undefined };
+  }
   const { handwriting: _ink, ...typed } = draft;
   return typed;
 }

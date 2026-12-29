@@ -558,9 +558,9 @@ function PartCard({
         handwritingMode={handwritingMode}
         handwritingHeaderId={handwritingHeaderId}
       />
-      {result?.feedback ? (
+      {result?.feedback && (!wordChoice || result.secretSummary) ? (
         <p className={`mp-feedback is-${tone}`}>
-          {result.feedback}
+          {!wordChoice && result.feedback}
           {result.secretSummary ? (
             <small className="mt-1 block opacity-80">
               公开 {result.publicSummary?.passed ?? 0}/{result.publicSummary?.total ?? 0} · 隐藏{' '}
@@ -569,7 +569,7 @@ function PartCard({
           ) : null}
         </p>
       ) : null}
-      {used > 0 ? (
+      {!wordChoice && used > 0 ? (
         <footer>
           <small>已交 {used} 次</small>
         </footer>

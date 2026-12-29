@@ -1,4 +1,7 @@
-import { useCallback, type ReactNode } from 'react';
+import { MemoryCanvas } from '../MemoryCanvas';
+import { combineSketch, drawingBase } from '../memory-sketch';
+import { NativeTableAnswer } from './native-table-answer';
+import { lazy, Suspense, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import { tableCellKey } from '../../../../../lib/problem-bank/table-problem';
@@ -61,8 +64,22 @@ function fieldValue(value: string) {
 }
 
 function GridAttempt({ fields, data, locale }: Props & { fields: WordFields }) {
-  const { cells, continued } = useWordReviewGrid();
+  const { cells, continued, inline } = useWordReviewGrid();
   const content = fields.table;
+  if (inline)
+    return (
+      <NativeTableAnswer
+        content={content}
+        values={fields.toCells(data.answer.cells)}
+        results={Object.entries(data.marks).flatMap(([key, correct]) =>
+          correct === undefined ? [] : [{ key, correct }],
+        )}
+        disabled
+        reference
+        locale={locale}
+        onChange={() => {}}
+      />
+    );
   const grid = wordSolutionGrid({ content, cells: fields.toCells(data.answer.cells) });
   const zh = locale === 'zh-CN';
   function markAt(key: string, row: number) {
@@ -215,6 +232,27 @@ function WrittenAttempt({ problem, data, locale, matrix }: Props) {
   const statements = racketBooleanTable(problem.publicContent);
   const code = answer.code ?? answer.sourceCode ?? (racketAnswer ? answer.text : undefined);
   const memory = readProblemMemoryDiagram(problem.publicContent);
+  if (memory?.editable && answer.drawing) {
+    const { free, sketch, layout } = answer.drawing;
+    return (
+      <MemoryCanvas
+        readOnly
+        diagram={combineSketch(drawingBase(memory.diagram, free), sketch)}
+        values={{ ...answer.blanks, ...sketch.values }}
+        initialLayout={() => layout}
+      />
+    );
+  }
+  if (answer.wordDocx)
+    return (
+      <Suspense fallback={answer.text}>
+        <WrittenPreview
+          key={answer.wordDocx}
+          answer={{ kind: 'text', text: answer.text ?? '', wordDocx: answer.wordDocx }}
+          preview
+        />
+      </Suspense>
+    );
   const media = wordAnswerMedia(answer, locale);
   if (media) return media;
   const fields = Object.entries(answer.blanks ?? answer.cells ?? {});
@@ -459,3 +497,5 @@ function AttemptFeedback({ data, locale }: Props) {
 export function wordAttemptPanels(props: Props): { solution: ReactNode; explanation: ReactNode } {
   return { solution: <WordAttempt {...props} />, explanation: <AttemptFeedback {...props} /> };
 }
+
+const WrittenPreview = lazy(() => import('../handout/WrittenAnswer'));

@@ -100,12 +100,15 @@ export async function readBankWordAnswer(file: Blob): Promise<string> {
   return wordAnswerBody(body, 'bank').text;
 }
 
-export async function readWordAnswer(file: Blob, available = MAX_CHAT_IMAGES) {
+// Reuse the same embedded-media checks for course chat and bank grading.
+// The editable file stays local. Only images actually referenced in the body
+// are compressed and attached to the submission.
+async function readAnswerFiles(file: Blob, available: number, mode: 'chat' | 'handout') {
   const { body, zip } = await wordDocument(file);
-  const { text, ids } = wordAnswerBody(body);
+  const { text, ids } = wordAnswerBody(body, mode);
   if (ids.length > available)
     throw new Error('每题最多提交 ' + MAX_CHAT_IMAGES + ' 张图片，手写作答占一张。');
-  const images: PendingChatImage[] = [];
+  const files: File[] = [];
   if (ids.length) {
     const xml = await zip.file('word/_rels/document.xml.rels')?.async('string');
     const rels = new DOMParser().parseFromString(xml ?? '', 'application/xml');
@@ -121,10 +124,31 @@ export async function readWordAnswer(file: Blob, available = MAX_CHAT_IMAGES) {
         rel?.getAttribute('TargetMode') !== 'External' &&
         (await zip.file(path)?.async('arraybuffer'));
       if (!bytes) throw new Error('无法读取作答图片，请使用 PNG 或 JPEG 格式。');
-      images.push(
-        await prepareChatImage(new File([bytes], '图' + (images.length + 1) + '.' + ext)),
+      files.push(
+        new File([bytes], '图' + (files.length + 1) + '.' + ext, {
+          type: 'image/' + (ext === 'jpg' ? 'jpeg' : ext),
+        }),
       );
     }
   }
+  return { text, files };
+}
+
+export async function readWordAnswer(file: Blob, available = MAX_CHAT_IMAGES) {
+  const { text, files } = await readAnswerFiles(file, available, 'chat');
+  const images: PendingChatImage[] = [];
+  for (const picture of files) images.push(await prepareChatImage(picture));
   return { text, images };
+}
+
+export async function bankWordImages(docx: string, maxBytes?: number) {
+  const { preparePhotoAnswer } = await import('../../../../../lib/problem-bank/photo-answer');
+  const { files } = await readAnswerFiles(
+    new Blob([Uint8Array.from(atob(docx), (c) => c.charCodeAt(0))]),
+    4,
+    'handout',
+  );
+  const images = [];
+  for (const file of files) images.push(await preparePhotoAnswer(file, maxBytes));
+  return images;
 }

@@ -1,19 +1,10 @@
+import { MemoryAnswer } from './MemoryAnswer';
+import { AnswerHeading, hasWordReference } from './AnswerHeading';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReaderTarget } from '../ReaderRibbon';
 import { AttemptHistory } from '../problem-bank/attempt-history';
-import {
-  FilePlus2,
-  PanelsTopLeft,
-  ChevronLeft,
-  ChevronRight,
-  Eraser,
-  Eye,
-  History,
-  RotateCcw,
-  SendHorizontal,
-  X,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eraser, X } from 'lucide-react';
 import { submitHandout, type HandoutPractice } from '../../data/handout-exam';
 import {
   handoutPartDraft,
@@ -30,7 +21,6 @@ import {
 import {
   answerHasContent,
   emptyAnswerForProblem,
-  problemOptions,
   type LocalProblemAnswer,
 } from '../../data/local-problem-grading';
 import type { LocalProblem } from '../../domain/models';
@@ -41,14 +31,10 @@ import { HandoutProgram } from './HandoutProgram';
 import { emptySketch, hasDrawing, drawingBase, combineSketch } from '../memory-sketch';
 import { MemoryCanvas } from '../MemoryCanvas';
 import { needsWidePaper } from '../memory-graph';
-import { memoryModelReference, ProblemChoices } from '../problem-bank/problem-presentation';
+import { ProblemChoices } from '../problem-bank/problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from '../problem-bank/problem-rich-text';
 import { editWordBlank, wordFieldsFor } from '../problem-bank/word-fields';
-import {
-  wordSolutionContent,
-  wordSolutionProblem,
-  wordSolutionTable,
-} from '../problem-bank/word-solution-data';
+import { wordSolutionContent, wordSolutionProblem } from '../problem-bank/word-solution-data';
 import { WordAnswerCode } from '../problem-bank/WordAnswerCode';
 import { WordInlineBlanks } from '../problem-bank/WordInlineBlanks';
 import { questionImages, wordChoiceInstruction } from '../problem-bank/word-exam-prompt';
@@ -134,22 +120,10 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   // Only offer review when the same renderers used below have a reference.
   // Empty grading metadata and an explanation alone are not an answer.
   const reference = useMemo(() => wordSolutionContent(problem, 'zh-CN'), [problem]);
-  const hasKey = useMemo(() => {
-    if (reference.code || reference.answer) return true;
-    if (problem.type === 'code') return false;
-    if (memory?.editable) return !!memoryModelReference(problem);
-    if (problem.type === 'choice') {
-      const ids = correctOptionIds ?? problem.grading.correctOptionIds;
-      return problemOptions(problem).some(
-        ({ id }) =>
-          id === problem.grading.handoutChoice || (Array.isArray(ids) && ids.includes(id)),
-      );
-    }
-    if (questionImages(publicContent)?.some((im) => im.role === 'explanation' && im.src?.trim()))
-      return true;
-    const table = wordSolutionTable(problem, fields);
-    return !!table && Object.values(table.cells).some((value) => value?.trim());
-  }, [problem, publicContent, reference, memory, fields, correctOptionIds]);
+  const hasKey = useMemo(
+    () => hasWordReference(problem, fields, reference, correctOptionIds),
+    [problem, fields, reference, correctOptionIds],
+  );
   const completion = show && answer.kind === 'code' ? reference.code || undefined : undefined;
   const review =
     show && !completion
@@ -358,24 +332,6 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
           </dialog>,
           document.body,
         )}
-      {memory?.editable &&
-        !show &&
-        targetTools?.tab === '内存图' &&
-        createPortal(
-          <button
-            type="button"
-            disabled={busy}
-            className="rr-drawing"
-            title={
-              free ? '返回题图并保留自由绘制内容' : '打开空白调用栈和对象区，切换时自动保存当前模式'
-            }
-            onClick={toggleDrawing}
-          >
-            {free ? <PanelsTopLeft /> : <FilePlus2 />}
-            {free ? '返回题图' : '空白绘制'}
-          </button>,
-          targetTools.host,
-        )}
       {targetTools?.tab === '填空' &&
         !show &&
         !busy &&
@@ -451,55 +407,22 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
           </div>
         )}
         <div className="hl-box">
-          <div className="hl-heading">
-            <strong>{show ? '参考答案' : '作答'}</strong>
-            {hint && !show && !feedback && <small>{hint}</small>}
-            {feedback && !show && (
-              <span className="hl-feedback" data-status={verdict} role="status">
-                {feedback}
-              </span>
-            )}
-            <div className="hl-tools" role="group" aria-label={part ? '小问操作' : '本题操作'}>
-              {!show && (
-                <button
-                  type="button"
-                  className="hl-send"
-                  disabled={busy || !canSubmit}
-                  onClick={() => void submit()}
-                >
-                  <SendHorizontal />
-                  {busy ? '提交中' : '提交'}
-                </button>
-              )}
-              {hasKey && (
-                <button
-                  type="button"
-                  title={show ? '返回作答' : '查看参考答案'}
-                  disabled={busy}
-                  aria-pressed={show}
-                  onClick={toggleAnswer}
-                >
-                  <Eye />
-                  {show ? '返回作答' : '答案'}
-                </button>
-              )}
-              <button type="button" title="提交记录" onClick={showHistory}>
-                <History />
-                记录
-              </button>
-              {!show && (
-                <button
-                  type="button"
-                  title={part ? '重置当前小问' : '重置本题作答'}
-                  disabled={busy}
-                  onClick={() => setPanel('reset')}
-                >
-                  <RotateCcw />
-                  重置
-                </button>
-              )}
-            </div>
-          </div>
+          <AnswerHeading
+            {...{
+              show,
+              hint,
+              feedback,
+              verdict,
+              busy,
+              canSubmit,
+              hasKey,
+              submit,
+              toggleAnswer,
+              showHistory,
+            }}
+            part={!!part}
+            reset={() => setPanel('reset')}
+          />
           {error && <div role="alert">{error}</div>}
           {!aboveBox && instruction && <ProblemRichText content={instruction} />}
           {!!images?.length && <ProblemImageAssets images={images} />}
@@ -559,22 +482,12 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
                 />
               </div>
             ) : memory?.editable && answer.kind === 'blanks' ? (
-              <MemoryCanvas
+              <MemoryAnswer
                 key={version}
-                paletteHost={targetTools?.tab === '内存图' && !busy ? targetTools.host : null}
-                sketchable
-                widePaper={needsWidePaper(memory.diagram)}
-                diagram={drawingBase(memory.diagram, free)}
-                values={answer.blanks}
-                initialSketch={drawing?.sketch}
-                initialLayout={() => drawing?.layout ?? store.readMemoryLayout?.(id)}
-                onDrawing={(sketch, layout) =>
-                  write({ ...answer, drawing: { free, sketch, layout } })
-                }
-                onLayout={free ? undefined : (layout) => store.writeMemoryLayout?.(id, layout)}
-                onChange={(key, value) =>
-                  write({ ...answer, blanks: { ...answer.blanks, [key]: value } })
-                }
+                diagram={memory.diagram}
+                {...{ answer, targetTools, busy, toggleDrawing, write }}
+                initialLayout={() => store.readMemoryLayout?.(id)}
+                onLayout={(layout) => store.writeMemoryLayout?.(id, layout)}
               />
             ) : fields?.inline && answer.kind === 'blanks' ? (
               <WordInlineBlanks
