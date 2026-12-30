@@ -5,7 +5,7 @@ import { wordFont } from '../../data/word-defaults';
 import { isTableEquation, tableEquationValue } from '../problem-bank/table-equation';
 import { formatEquationRuns, toLatex } from '../word-equation-edit';
 import { equation } from '../word-insert';
-import { appendWordCode, appendWordCodeRuns } from './word-prompt-code';
+import { appendWordCode, appendWordCodeRuns, codeCellHeight } from './word-prompt-code';
 import { wordPromptInline } from './word-prompt-blocks';
 import { promptPictures } from './word-prompt-image';
 import { examplePaper, wordExampleLines } from '../../../../../lib/code/format';
@@ -60,7 +60,7 @@ export function answerTableCells(body: Element, content: NotebookProblemPublicTa
 
 export async function insertAnswerTable(
   sheet: Awaited<ReturnType<typeof wordDocument>>,
-  { content, cells }: WordAnswerTable,
+  { content, cells, embeddedHeight }: WordAnswerTable & { embeddedHeight?: number },
   width: number,
   restoring: boolean,
   picture = promptPictures(sheet),
@@ -109,6 +109,9 @@ export async function insertAnswerTable(
     }
   }
   let codeSize = 21;
+  const headerHeight = 500;
+  const rowHeight = 630;
+  let compactCode = false;
   if (
     !written &&
     (count === 2 || count === 3) &&
@@ -116,9 +119,15 @@ export async function insertAnswerTable(
     first.cellKind === 'code'
   ) {
     let longest = 1;
-    for (const row of content.rows)
-      for (const line of (row.cells[first.id] ?? '').split(/\r?\n/))
-        longest = Math.max(longest, line.replaceAll('\t', '    ').length);
+    let height = headerHeight;
+    for (const row of content.rows) {
+      const lines = (row.cells[first.id] ?? '').split(/\r?\n/);
+      height += Math.max(rowHeight, codeCellHeight(lines.length));
+      for (const line of lines) longest = Math.max(longest, line.replaceAll('\t', '    ').length);
+    }
+    // A second page inside the answer editor also pushes the surrounding
+    // question onto another sheet. Tighten only the supplied code examples.
+    compactCode = embeddedHeight !== undefined && height > embeddedHeight;
     const maxWidth = Math.floor(available * (1 - 0.24 * (count - 1)));
     const padding = 310; // two 135-twip insets plus borders and rounding
     const advance = 6.03 * longest;
@@ -141,7 +150,7 @@ export async function insertAnswerTable(
     // Keep a wrapped heading together. Answer rows must grow and split
     // across pages, even when one cell alone is taller than the sheet.
     if (!i) rowProps.append(w('cantSplit'));
-    rowProps.append(w('trHeight', { val: i ? '630' : '500', hRule: 'atLeast' }));
+    rowProps.append(w('trHeight', { val: String(i ? rowHeight : headerHeight), hRule: 'atLeast' }));
     if (!i) rowProps.append(w('tblHeader'));
     tr.append(rowProps);
     table.append(tr);
@@ -195,7 +204,7 @@ export async function insertAnswerTable(
           target,
           value.split(/\r?\n/),
           'python',
-          'cell',
+          compactCode && j === offset ? 'compact-cell' : 'cell',
           j === offset ? codeSize : 21,
         );
         continue;
