@@ -512,8 +512,7 @@ export function handoutProblems(
       };
       if (mapped && !q) {
         if (answerSize) publicContent.handoutAnswerSize = answerSize;
-        else if (!multipart)
-          publicContent.handoutAnswerSize = mappedAnswerSize(problem, subject);
+        else if (!multipart) publicContent.handoutAnswerSize = mappedAnswerSize(problem, subject);
       }
       return multipart
         ? multipartHandoutProblem(
