@@ -1,0 +1,208 @@
+[
+  {
+    "id": "cmpwoe9ac001b8onop4g5xz3z",
+    "sourceId": "cmpwoe9ac001b8onop4g5xz3z",
+    "order": 27,
+    "title": "Find the total area between functions",
+    "notebookId": "queue-mat136-04-area-volume",
+    "notebookTitle": "04 - 面积与体积：从曲线间面积到切片法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "面积与体积", "area"],
+    "question": "Determine the total area of the region bound between $f(x) = (2x)^2$ and $g(x) = \\\\sqrt{2x}$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Determine the total area of the region bound between $f(x) = (2x)^2$ and $g(x) = \\\\sqrt{2x}$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9bb001d8onokjr9x03g",
+    "sourceId": "cmpwoe9bb001d8onokjr9x03g",
+    "order": 28,
+    "title": "Find the total area between functions",
+    "notebookId": "queue-mat136-04-area-volume",
+    "notebookTitle": "04 - 面积与体积：从曲线间面积到切片法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "面积与体积", "area"],
+    "question": "Determine the total area of the region bound between $f(x) = |2x|$ and $g(x) = x + 2$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Determine the total area of the region bound between $f(x) = |2x|$ and $g(x) = x + 2$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9cb001f8ono2imlj6c2",
+    "sourceId": "cmpwoe9cb001f8ono2imlj6c2",
+    "order": 29,
+    "title": "Find the total area between functions",
+    "notebookId": "queue-mat136-04-area-volume",
+    "notebookTitle": "04 - 面积与体积：从曲线间面积到切片法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "面积与体积", "area"],
+    "question": "Determine the total area of the region bound between $f(x) = \\sin(2x)$ and $g(x) = \\cos(2x)$ on $[0, \\frac{\\pi}{2}]$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Determine the total area of the region bound between $f(x) = \\sin(2x)$ and $g(x) = \\cos(2x)$ on $[0, \\frac{\\pi}{2}]$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoebns004r8onojj54ovv6",
+    "sourceId": "cmpwoebns004r8onojj54ovv6",
+    "order": 89,
+    "title": "Area of Shapes Using Integrals",
+    "notebookId": "queue-mat136-04-area-volume",
+    "notebookTitle": "04 - 面积与体积：从曲线间面积到切片法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p6", "面积与体积", "area", "integrals"],
+    "question": "Using horizontal slices, set up an integral calculating the area of the following shapes: (i) An equilateral triangle of side length $6$. (ii) A semicircle of radius $5$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Using horizontal slices, set up an integral calculating the area of the following shapes: (i) An equilateral triangle of side length $6$. (ii) A semicircle of radius $5$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoebos004t8onox77a4mws",
+    "sourceId": "cmpwoebos004t8onox77a4mws",
+    "order": 90,
+    "title": "Volume of a Triangular Pyramid",
+    "notebookId": "queue-mat136-04-area-volume",
+    "notebookTitle": "04 - 面积与体积：从曲线间面积到切片法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p6", "面积与体积", "volume", "pyramid"],
+    "question": "In this problem we will calculate the volume of a triangular pyramid of height $6$, assuming the base is an equilateral triangle of side length $6$. (a) First, determine the area of a horizontal slice of height $\\Delta h$. (b) Set up an integral which calculates the volume of the pyramid. (c) Evaluate the integral.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "In this problem we will calculate the volume of a triangular pyramid of height $6$, assuming the base is an equilateral triangle of side length $6$. (a) First, determine the area of a horizontal slice of height $\\Delta h$. (b) Set up an integral which calculates the volume of the pyramid. (c) Evaluate the integral."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoebpt004v8onotpmz85nc",
+    "sourceId": "cmpwoebpt004v8onotpmz85nc",
+    "order": 91,
+    "title": "Area Bounded by Functions",
+    "notebookId": "queue-mat136-04-area-volume",
+    "notebookTitle": "04 - 面积与体积：从曲线间面积到切片法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p6", "面积与体积", "area", "functions"],
+    "question": "Consider the region bounded by the functions $f(x) = \\sqrt{x}$ and $g(x) = x$. Calculate its area using (a) Vertical slices (i.e. how we have calculated such areas in the past) (b) Horizontal slices.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Consider the region bounded by the functions $f(x) = \\sqrt{x}$ and $g(x) = x$. Calculate its area using (a) Vertical slices (i.e. how we have calculated such areas in the past) (b) Horizontal slices."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoebqt004x8onod2gj0h5b",
+    "sourceId": "cmpwoebqt004x8onod2gj0h5b",
+    "order": 92,
+    "title": "Volume of a Cone",
+    "notebookId": "queue-mat136-04-area-volume",
+    "notebookTitle": "04 - 面积与体积：从曲线间面积到切片法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p6", "面积与体积", "volume", "cone"],
+    "question": "Consider a cone of height $h$ with base radius $r$. (a) Calculate the area of a thin slice of width $\\Delta h$. (b) Set up an integral calculating the volume of the cone. (c) Evaluate the integral.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Consider a cone of height $h$ with base radius $r$. (a) Calculate the area of a thin slice of width $\\Delta h$. (b) Set up an integral calculating the volume of the cone. (c) Evaluate the integral."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoebrv004z8onogm74m5g5",
+    "sourceId": "cmpwoebrv004z8onogm74m5g5",
+    "order": 93,
+    "title": "Volume of a Sphere",
+    "notebookId": "queue-mat136-04-area-volume",
+    "notebookTitle": "04 - 面积与体积：从曲线间面积到切片法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p6", "面积与体积", "volume", "sphere"],
+    "question": "Find the volume of a solid sphere of radius $r$ using slices.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Find the volume of a solid sphere of radius $r$ using slices."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoebsw00518onotyowd12q",
+    "sourceId": "cmpwoebsw00518onotyowd12q",
+    "order": 94,
+    "title": "Volume of a Shape with Square Cross-Section",
+    "notebookId": "queue-mat136-04-area-volume",
+    "notebookTitle": "04 - 面积与体积：从曲线间面积到切片法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p6", "面积与体积", "volume", "integrals"],
+    "question": "Consider a shape of height $2$ which at height $h$ has horizontal slice a square of side length $1 + x^2$. Set up an integral calculating the volume of this shape and evaluate it.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Consider a shape of height $2$ which at height $h$ has horizontal slice a square of side length $1 + x^2$. Set up an integral calculating the volume of this shape and evaluate it."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoee1k00718ono20j7v8fe",
+    "sourceId": "cmpwoee1k00718ono20j7v8fe",
+    "order": 130,
+    "title": "Compute area inside an asteroid",
+    "notebookId": "queue-mat136-04-area-volume",
+    "notebookTitle": "04 - 面积与体积：从曲线间面积到切片法",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week4_solutions", "面积与体积", "area", "integration"],
+    "question": "Given that $\\int_{0}^{1} (1 - x^{2/3})^{3/2} \\, dx = \\frac{3\\pi}{32}$, compute the area inside the following asteroid.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Given that $\\int_{0}^{1} (1 - x^{2/3})^{3/2} \\, dx = \\frac{3\\pi}{32}$, compute the area inside the following asteroid."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoegd000958onod3hg9edr",
+    "sourceId": "cmpwoegd000958onod3hg9edr",
+    "order": 168,
+    "title": "Pyramid Volume by Cross Sections",
+    "notebookId": "queue-mat136-04-area-volume",
+    "notebookTitle": "04 - 面积与体积：从曲线间面积到切片法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 13,
+    "tags": [
+      "MAT136",
+      "题库",
+      "Final Exam 2019",
+      "面积与体积",
+      "volume",
+      "cross sections",
+      "Riemann sum"
+    ],
+    "question": "The Pyramid of Menkaure is one of the three main pyramids of Giza. It has height $65.5\\,\n\\mathrm{m}$ and a square base with side length $108.5\\,\n\\mathrm{m}$. Assume that it is a perfect square-based pyramid.\n\nPartition the height interval $[0,65.5]$ into $n$ intervals of equal size $\\Delta h$ with endpoints $h_i$.\n\n(a) Write a formula for $P(h_i)$, the length of one side of a square cross-section $h_i$ metres above the base.\n\n(b) Write a sum that gives the approximate volume of a slice with thickness $\\Delta h$ located $h_i$ metres above the base.\n\n(c) Use your answer from (b) to write an expression that represents the approximate volume of the pyramid.\n\n(d) Write an integral that computes the exact volume of the pyramid. Explain how it follows from your previous work. You do not need to evaluate your integral.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "The Pyramid of Menkaure is one of the three main pyramids of Giza. It has height $65.5\\,\n\\mathrm{m}$ and a square base with side length $108.5\\,\n\\mathrm{m}$. Assume that it is a perfect square-based pyramid.\n\nPartition the height interval $[0,65.5]$ into $n$ intervals of equal size $\\Delta h$ with endpoints $h_i$.\n\n(a) Write a formula for $P(h_i)$, the length of one side of a square cross-section $h_i$ metres above the base.\n\n(b) Write a sum that gives the approximate volume of a slice with thickness $\\Delta h$ located $h_i$ metres above the base.\n\n(c) Use your answer from (b) to write an expression that represents the approximate volume of the pyramid.\n\n(d) Write an integral that computes the exact volume of the pyramid. Explain how it follows from your previous work. You do not need to evaluate your integral."
+    },
+    "source": "database_snapshot"
+  }
+]

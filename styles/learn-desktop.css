@@ -1,0 +1,981 @@
+/* Learn 系统应用：按 apps/native 的全屏 App 结构在 Web 本地复刻。 */
+.learn-dock-profile-app {
+  position: absolute;
+  z-index: 60;
+  inset: 0;
+  display: flex;
+  min-height: 0;
+  color: #0f172a;
+  background: radial-gradient(circle at 72% 0%, rgb(238 242 255 / 82%), transparent 35%), #f7f9fd;
+  animation: workspace-parity-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.learn-dock-profile-shell {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(15 23 42 / 6%);
+}
+
+.learn-dock-profile-navigation {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  padding: 26px 14px 18px;
+  border-right: 1px solid #e7eaf2;
+  background: rgb(255 255 255 / 92%);
+}
+
+.learn-dock-profile-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  color: #111a3b;
+}
+
+.learn-dock-profile-brand > span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 12px;
+  color: #5366ff;
+  background: #eef0ff;
+}
+
+.learn-dock-profile-brand strong {
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.learn-dock-profile-navigation nav {
+  display: grid;
+  gap: 8px;
+  margin-top: 40px;
+}
+
+.learn-dock-profile-navigation nav button {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  min-height: 52px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 13px;
+  color: #33415f;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  transition: 160ms ease;
+}
+
+.learn-dock-profile-navigation nav button > span {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 10px;
+  color: #60708f;
+  background: #f5f7fb;
+}
+
+.learn-dock-profile-navigation nav button[data-active='true'] {
+  color: #5262f3;
+  background: linear-gradient(135deg, #f2f3ff, #ececff);
+  box-shadow: inset 0 0 0 1px rgb(99 102 241 / 8%);
+}
+
+.learn-dock-profile-navigation nav button[data-active='true'] > span {
+  color: #fff;
+  background: #6171fa;
+}
+
+.learn-dock-profile-navigation nav button:not([data-active='true']):hover {
+  color: #182344;
+  background: #f6f7fb;
+}
+
+.learn-dock-profile-navigation-note {
+  margin: 18px 10px 0;
+  padding-top: 16px;
+  border-top: 1px solid #e8ebf2;
+  color: #8490a7;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.learn-dock-profile-navigation-footer {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.learn-dock-profile-navigation-footer button {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border: 1px solid #e5e9f2;
+  border-radius: 12px;
+  color: #41506d;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.learn-dock-profile-navigation-footer button:hover {
+  border-color: #cfd5e2;
+  background: #f8fafc;
+}
+
+.learn-dock-back-button {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  color: #0f172a;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.learn-dock-back-button:hover {
+  background: #f1f5f9;
+}
+
+.learn-dock-profile-avatar {
+  display: block;
+  width: 160px;
+  height: 160px;
+  border-radius: 999px;
+  object-fit: cover;
+  background: #fff;
+  box-shadow:
+    0 0 0 5px #fff,
+    0 12px 36px rgb(43 61 116 / 14%);
+}
+
+.learn-dock-profile-avatar.is-empty {
+  display: grid;
+  place-items: center;
+  color: #38bdf8;
+}
+
+.learn-dock-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  margin-top: 34px;
+  padding: 20px 0;
+  border-top: 1px solid #e8ebf2;
+  border-bottom: 1px solid #e8ebf2;
+}
+
+.learn-dock-profile-stats span {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  padding: 0 8px;
+}
+
+.learn-dock-profile-stats strong {
+  color: #0f172a;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.learn-dock-profile-stats small {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.learn-dock-profile-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: transparent;
+}
+
+.learn-dock-profile-content {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 20px 38px 34px;
+}
+
+.learn-dock-profile-card {
+  display: grid;
+  grid-template-columns: minmax(360px, 34%) minmax(0, 1fr);
+  min-height: min(917px, calc(100dvh - 48px));
+  overflow: hidden;
+  border: 1px solid rgb(228 232 242 / 90%);
+  border-radius: 22px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 20px 55px rgb(63 77 126 / 8%);
+}
+
+.learn-dock-profile-summary {
+  display: flex;
+  min-width: 0;
+  min-height: min(754px, calc(100dvh - 88px));
+  align-self: start;
+  flex-direction: column;
+  align-items: center;
+  margin: 30px 0 30px 30px;
+  padding: 22px 24px;
+  border-radius: 19px;
+  background:
+    radial-gradient(circle at 75% 8%, rgb(222 226 255 / 70%), transparent 36%),
+    linear-gradient(150deg, #f6f7ff 0%, #fbfcff 72%);
+  box-shadow: inset 0 0 0 1px rgb(99 102 241 / 5%);
+}
+
+.learn-dock-profile-portrait-wrap {
+  position: relative;
+  margin-top: 2px;
+}
+
+.learn-dock-profile-portrait-wrap > button {
+  position: absolute;
+  right: -5px;
+  bottom: 4px;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #dfe4f2;
+  border-radius: 999px;
+  color: #53627d;
+  background: #fff;
+  box-shadow: 0 8px 20px rgb(50 67 120 / 13%);
+  cursor: pointer;
+}
+
+.learn-dock-profile-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 28px;
+  color: #5262f3;
+}
+
+.learn-dock-profile-name input {
+  width: min(180px, 100%);
+  border: 0;
+  outline: 0;
+  color: #111a3b;
+  background: transparent;
+  font: inherit;
+  font-size: 21px;
+  font-weight: 750;
+  text-align: center;
+}
+
+.learn-dock-profile-email {
+  max-width: 100%;
+  margin: 8px 0 0;
+  overflow: hidden;
+  color: #71809e;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learn-dock-profile-account-card {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 14px 16px;
+  border: 1px solid #e1e5f7;
+  border-radius: 14px;
+  color: #5366ff;
+  background: rgb(247 248 255 / 86%);
+}
+
+.learn-dock-profile-account-card > span {
+  display: grid;
+  gap: 3px;
+}
+
+.learn-dock-profile-account-card small {
+  color: #7c89a4;
+  font-size: 10px;
+}
+
+.learn-dock-profile-account-card strong {
+  color: #43506d;
+  font-size: 12px;
+}
+
+.learn-dock-profile-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 148px;
+  justify-content: center;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, #5262f5, #675cf4);
+  box-shadow: 0 12px 24px rgb(85 95 242 / 22%);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.learn-dock-profile-save:disabled {
+  color: #8b95aa;
+  background: #e8eaf2;
+  box-shadow: none;
+  cursor: default;
+}
+
+.learn-dock-profile-form {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: auto auto auto auto 1fr;
+  align-content: start;
+  gap: 24px;
+  padding: 44px 48px 26px;
+}
+
+.learn-dock-profile-field {
+  display: grid;
+  gap: 9px;
+}
+
+.learn-dock-profile-field > span:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #26324d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.learn-dock-profile-field > span:first-child small {
+  color: #8a96ad;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.learn-dock-profile-input-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 14px;
+  border: 1px solid #dfe4ef;
+  border-radius: 13px;
+  color: #64748b;
+  background: #fbfcff;
+}
+
+.learn-dock-profile-input-wrap.is-textarea {
+  align-items: start;
+  padding-top: 4px;
+}
+
+.learn-dock-profile-input-wrap.is-textarea textarea {
+  min-height: 88px;
+}
+
+.learn-dock-profile-input-wrap input,
+.learn-dock-profile-input-wrap textarea {
+  width: 100%;
+  padding: 12px 2px;
+  border: 0;
+  outline: 0;
+  color: #27334e;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.learn-dock-profile-input-wrap:focus-within {
+  border-color: #8390ff;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(99 102 241 / 11%);
+}
+
+.learn-dock-profile-avatar-block {
+  display: grid;
+  gap: 10px;
+  padding-top: 6px;
+  scroll-margin-top: 20px;
+}
+
+.learn-dock-profile-avatar-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: #26324d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.learn-dock-profile-avatar-heading small {
+  color: #8a96ad;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.learn-dock-profile-avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, auto));
+  gap: 11px;
+}
+
+.learn-dock-profile-avatar-option {
+  aspect-ratio: 1;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  align-self: start;
+  overflow: hidden;
+}
+
+.learn-dock-profile-avatar-option {
+  overflow: hidden;
+  padding: 0;
+  position: relative;
+  border: 2px solid transparent;
+  border-radius: 13px;
+  background: #f3f5fa;
+  box-shadow: inset 0 0 0 1px rgb(148 163 184 / 18%);
+  cursor: pointer;
+}
+
+.learn-dock-profile-avatar-option img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.learn-dock-profile-avatar-option > svg {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  padding: 2px;
+  border-radius: 999px;
+  color: #fff;
+  background: #6474f6;
+}
+
+.learn-dock-profile-avatar-option.is-selected {
+  border-color: #6474f6;
+  box-shadow: 0 0 0 2px rgb(100 116 246 / 14%);
+}
+
+.learn-dock-profile-avatar-option:hover {
+  box-shadow: inset 0 0 0 1px #94a3b8;
+}
+
+.learn-dock-profile-avatar-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.learn-dock-profile-avatar-pagination button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 10px;
+  border: 1px solid #dfe4ef;
+  border-radius: 9px;
+  background: #fbfcff;
+  cursor: pointer;
+}
+
+.learn-dock-profile-avatar-pagination button:hover:not(:disabled) {
+  color: #5262f5;
+  border-color: #8390ff;
+}
+
+.learn-dock-profile-avatar-pagination button:focus-visible {
+  outline: 2px solid #6474f6;
+  outline-offset: 2px;
+}
+
+.learn-dock-profile-avatar-pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.learn-dock-profile-actions {
+  display: flex;
+  align-self: end;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.learn-dock-settings-shell .learn-dock-profile-navigation nav {
+  gap: 4px;
+  margin-top: 28px;
+}
+
+.learn-dock-settings-shell .learn-dock-profile-navigation nav button {
+  min-height: 44px;
+}
+
+.learn-dock-settings-shell {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+
+.learn-dock-settings-shell .learn-dock-profile-navigation {
+  position: sticky;
+  top: 0;
+  height: calc(100dvh - 2rem);
+  align-self: start;
+}
+
+.learn-dock-settings-shell .learn-dock-profile-content {
+  overflow: visible;
+}
+
+.learn-dock-profile-app .learn-dock-settings-shell {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.learn-dock-profile-app .learn-dock-settings-shell .learn-dock-profile-navigation {
+  position: static;
+  height: auto;
+}
+
+.learn-dock-profile-app .learn-dock-settings-shell .learn-dock-profile-content {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.learn-dock-settings-card {
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgb(228 232 242 / 90%);
+  border-radius: 22px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 20px 55px rgb(63 77 126 / 8%);
+}
+
+.learn-dock-settings-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 26px 32px 20px;
+  border-bottom: 1px solid #edf0f6;
+}
+
+.learn-dock-settings-heading > span {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(135deg, #6171fa, #675cf4);
+  box-shadow: 0 10px 22px rgb(85 95 242 / 20%);
+}
+
+.learn-dock-settings-heading small {
+  display: block;
+  color: #8a96ad;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.learn-dock-settings-heading h2 {
+  margin: 2px 0 0;
+  color: #111a3b;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.learn-dock-settings-panel {
+  overflow: visible;
+  padding: 28px 32px 36px;
+  background: #fff;
+}
+
+.learn-dock-settings-panel > * {
+  width: 100%;
+}
+
+.learn-dock-system-content {
+  display: grid;
+  min-height: 170px;
+  overflow-y: auto;
+  gap: 12px;
+}
+
+.learn-dock-system-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgb(186 230 253 / 70%);
+  border-radius: 15px;
+  color: #0369a1;
+  background: rgb(240 249 255 / 78%);
+}
+
+.learn-dock-system-summary > div,
+.learn-dock-system-note > div {
+  display: grid;
+  gap: 3px;
+}
+
+.learn-dock-system-summary strong {
+  color: #0f172a;
+  font-size: 12px;
+}
+
+.learn-dock-system-summary small {
+  color: #64748b;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.learn-dock-system-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid rgb(167 243 208 / 70%);
+  border-radius: 13px;
+  color: #047857;
+  background: #ecfdf5;
+}
+
+.learn-dock-system-note strong {
+  color: #065f46;
+  font-size: 11px;
+}
+
+.learn-dock-system-note small {
+  color: #047857;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.learn-dock-system-primary {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 11px;
+  color: #fff;
+  background: #0f172a;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.learn-dock-system-settings {
+  display: grid;
+  gap: 6px;
+}
+
+.learn-dock-system-settings > span {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid rgb(148 163 184 / 18%);
+  border-radius: 12px;
+  color: #64748b;
+  background: #fff;
+}
+
+.learn-dock-system-settings small {
+  color: #64748b;
+  font-size: 9px;
+}
+
+.learn-dock-system-settings strong {
+  color: #334155;
+  font-size: 10px;
+}
+
+@media (max-width: 860px) {
+  .learn-dock-profile-shell {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+
+  .learn-dock-profile-navigation {
+    min-height: auto;
+    padding: 14px;
+    border-right: 0;
+    border-bottom: 1px solid #e7eaf2;
+  }
+
+  .learn-dock-profile-navigation nav {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    margin-top: 14px;
+    overflow-x: auto;
+  }
+
+  .learn-dock-profile-navigation-footer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 12px;
+  }
+
+  .learn-dock-profile-navigation-note {
+    display: none;
+  }
+
+  .learn-dock-profile-content {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .learn-dock-profile-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .learn-dock-settings-card {
+    min-height: 640px;
+  }
+
+  .learn-dock-settings-panel {
+    max-height: none;
+  }
+
+  .learn-dock-profile-summary {
+    min-height: 460px;
+    margin: 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .learn-dock-profile-form {
+    padding: 26px 18px 22px;
+  }
+
+  .learn-dock-settings-heading,
+  .learn-dock-settings-panel {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .learn-dock-profile-avatar-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* 登录后的学习桌面：iPadOS 主屏式蓝紫壁纸与玻璃组件。 */
+.learn-app-home {
+  background: #155bdc;
+  background-position: center;
+  background-size: cover;
+  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+.learn-app-home__wash {
+  background:
+    radial-gradient(circle at 5% 2%, rgba(35, 143, 255, 0.16), transparent 38%),
+    radial-gradient(circle at 91% 4%, rgba(177, 111, 255, 0.18), transparent 45%),
+    linear-gradient(
+      145deg,
+      rgba(15, 23, 42, 0.16),
+      rgba(30, 41, 59, 0.04) 55%,
+      rgba(15, 23, 42, 0.14)
+    );
+}
+
+.learn-app-home__widget {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.34), rgba(232, 232, 255, 0.2));
+}
+
+@media (min-width: 1024px) {
+  /*
+   * Home shell (matches native iPad model):
+   * - row 1: stage = 7×4 grid (widgets left, 5×4 mixed app slots right)
+   * - row 2 (auto): page dots
+   * System tools and courses share one sortable desktop; there is no Dock.
+   */
+  .learn-app-home__shell {
+    display: grid !important;
+    grid-template-rows: minmax(0, 1fr) auto;
+    width: min(94vw, 1760px);
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    padding-inline: clamp(1rem, 2vw, 2.75rem);
+    padding-top: clamp(28px, 4.5vh, 52px);
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .learn-app-home__stage {
+    grid-row: 1;
+    flex: unset;
+    height: 100% !important;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .learn-app-home__grid {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1.18fr) repeat(5, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
+    gap: clamp(0.8vh, 1.25vh, 1.6vh) clamp(1vw, 1.35vw, 1.75vw);
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    align-content: stretch;
+  }
+
+  .learn-app-home__grid--teacher {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  }
+
+  .learn-app-home__widget {
+    min-height: 0 !important;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  .learn-app-home__widget--schedule {
+    grid-area: 1 / 1 / 3 / 3;
+  }
+
+  .learn-app-home__widget--haru {
+    grid-area: 3 / 1 / 5 / 3;
+  }
+
+  .learn-app-home__grid-item {
+    grid-column: var(--learn-home-grid-column);
+    grid-row: var(--learn-home-grid-row);
+    align-self: stretch;
+    justify-self: stretch;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    min-height: 0;
+    justify-content: center;
+  }
+
+  /* Keep dnd-kit helper nodes from stealing grid tracks. */
+  .learn-app-home__grid > div {
+    display: contents;
+  }
+
+  .learn-app-home__grid-item .learn-app-home__icon-art {
+    width: clamp(72px, min(6.2vw, 11vh), 104px) !important;
+    height: clamp(72px, min(6.2vw, 11vh), 104px) !important;
+  }
+
+  .learn-app-home__grid-item .learn-app-home__icon-label {
+    margin-top: 6px;
+    font-size: clamp(11px, 1.05vw, 14px);
+    line-height: 1.25;
+  }
+
+  .learn-app-home__pagination {
+    grid-row: 2;
+    align-self: center;
+    margin: 0;
+    height: auto;
+    min-height: 28px;
+  }
+}
+
+.learn-app-home__bloom {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(40px);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.learn-app-home__bloom--a {
+  left: 11%;
+  top: 11%;
+  width: 24rem;
+  height: 24rem;
+  background: rgba(89, 211, 255, 0.32);
+}
+
+.learn-app-home__bloom--b {
+  right: 7%;
+  top: 8%;
+  width: 22rem;
+  height: 22rem;
+  background: rgba(205, 145, 255, 0.3);
+}
+
+.learn-app-home__bloom--c {
+  left: 31%;
+  bottom: -8rem;
+  width: 30rem;
+  height: 24rem;
+  background: rgba(69, 198, 255, 0.26);
+}
+
+@media (max-width: 1023px) {
+  .learn-app-home {
+    min-height: 900px;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 639px) {
+  .learn-app-home {
+    min-height: 1180px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learn-app-home *,
+  .learn-app-home *::before,
+  .learn-app-home *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
+  }
+}

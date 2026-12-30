@@ -1,0 +1,662 @@
+[
+  {
+    "id": "snapshot:cmqaq7vgl001b8oucyyqtefbp",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "重复分部积分",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["积分基础", "积分技巧", "by parts"],
+    "publicContent": {
+      "stem": "计算 $\\int x^2 e^x\\,dx$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：分部积分"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "两次分部积分，或用表格法，得到 $e^x(x^2-2x+2)+C$。",
+      "acceptedForms": ["$e^x(x^2-2x+2)+C$"],
+      "referenceAnswer": "$e^x(x^2-2x+2)+C$"
+    },
+    "createdAt": 1781256649989,
+    "updatedAt": 1781970228460
+  },
+  {
+    "id": "snapshot:cmqaq7vhl001d8oucw7mbgpwq",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "循环分部积分",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["积分基础", "积分技巧", "by parts"],
+    "publicContent": {
+      "stem": "计算 $\\int e^x\\sin x\\,dx$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：分部积分"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "两次分部后原积分回到等式两边，整理得结果。",
+      "acceptedForms": ["$\\frac{e^x}{2}(\\sin x-\\cos x)+C$"],
+      "referenceAnswer": "$\\frac{e^x}{2}(\\sin x-\\cos x)+C$"
+    },
+    "createdAt": 1781256650025,
+    "updatedAt": 1781970228498
+  },
+  {
+    "id": "snapshot:cmqaq7vil001f8ouc37t9pn40",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "分部积分公式推导",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "积分技巧", "by parts"],
+    "publicContent": {
+      "stem": "从乘积法则 $(uv)'=u'v+uv'$ 推导分部积分公式。",
+      "type": "proof",
+      "assets": { "images": [] },
+      "explanation": "类别：分部积分"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "应从乘积法则开始，积分后移项。",
+      "analysis": "两边积分得 $uv=\\int u'v dx+\\int uv' dx$，移项得到 $\\int u\\,dv=uv-\\int v\\,du$。",
+      "referenceProof": "两边积分得 $uv=\\int u'v dx+\\int uv' dx$，移项得到 $\\int u\\,dv=uv-\\int v\\,du$。"
+    },
+    "createdAt": 1781256650061,
+    "updatedAt": 1781970228535
+  },
+  {
+    "id": "snapshot:cmqaq7vjm001h8ouc7fhpwqi1",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "可分离微分方程",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["微分方程", "initial value"],
+    "publicContent": {
+      "stem": "解初值问题 $\\frac{dy}{dx}=3x^2y$，$y(0)=2$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：微分方程"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "$dy/y=3x^2dx$，积分得 $\\ln|y|=x^3+C$，代初值得 $C=\\ln2$。",
+      "acceptedForms": ["$y=2e^{x^3}$"],
+      "referenceAnswer": "$y=2e^{x^3}$"
+    },
+    "createdAt": 1781256650098,
+    "updatedAt": 1781970228636
+  },
+  {
+    "id": "snapshot:cmqaq7vkn001j8ouchmzkzpdn",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "斜率场定性判断",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "对 $y'=y(2-y)$，当 $0<y<2$ 时解曲线是上升还是下降？为什么？",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "类别：斜率场"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "答案应从导数符号判断。",
+      "analysis": "上升，因为 $y>0$ 且 $2-y>0$，所以 $y'>0$。",
+      "referenceAnswer": "上升，因为 $y>0$ 且 $2-y>0$，所以 $y'>0$。"
+    },
+    "createdAt": 1781256650135,
+    "updatedAt": 1781970228673
+  },
+  {
+    "id": "snapshot:cmqaq7vln001l8oucn1m2kjzv",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Logistic 平衡解",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "对 $P'=0.4P(1-P/100)$，找出平衡解并判断 $P=30$ 时人口变化方向。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：logistic"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "令右边为 0 得平衡；代入区间判断符号。",
+      "acceptedForms": ["平衡解 $P=0,100$；$P=30$ 时 $P'>0$，人口上升。"],
+      "referenceAnswer": "平衡解 $P=0,100$；$P=30$ 时 $P'>0$，人口上升。"
+    },
+    "createdAt": 1781256650171,
+    "updatedAt": 1781970228711
+  },
+  {
+    "id": "snapshot:cmqaq7vmp001n8ouc1wbc18e2",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "混合模型建方程",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "水箱中有 $100$ L 溶液，盐水以 $5$ L/min 流入流出，流入浓度 $2$ g/L。若 $A(t)$ 是盐量，写出微分方程。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：mixing model"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "流入盐率 $5\\cdot2=10$，流出盐率 $5(A/100)=A/20$。",
+      "acceptedForms": ["$A'=10-\\frac{5}{100}A=10-\\frac{A}{20}$"],
+      "referenceAnswer": "$A'=10-\\frac{5}{100}A=10-\\frac{A}{20}$"
+    },
+    "createdAt": 1781256650209,
+    "updatedAt": 1781970228750
+  },
+  {
+    "id": "snapshot:cmqaq7vnr001p8ouckziar8g7",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Euler 方法一步",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "用 Euler 方法，步长 $h=0.1$，从 $y(0)=1$ 近似 $y'=x+y$ 在 $x=0.1$ 的值。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：Euler method"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "$y_1=y_0+h f(0,1)=1+0.1(1)=1.1$。",
+      "acceptedForms": ["$1.1$"],
+      "referenceAnswer": "$1.1$"
+    },
+    "createdAt": 1781256650248,
+    "updatedAt": 1781970228786
+  },
+  {
+    "id": "snapshot:cmqaq7vot001r8oucn41mvfci",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "显式数列极限",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "求 $a_n=\\frac{3n^2-1}{2n^2+5}$ 的极限。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：数列"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "分子分母同除 $n^2$，极限为 $3/2$。",
+      "acceptedForms": ["$3/2$"],
+      "referenceAnswer": "$3/2$"
+    },
+    "createdAt": 1781256650285,
+    "updatedAt": 1781970228823
+  },
+  {
+    "id": "snapshot:cmqaq7vpt001t8ouc42g973p4",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "振荡夹逼数列",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "说明为什么 $a_n=\\frac{(-1)^n}{n}$ 收敛，并求极限。",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "类别：数列"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "不能只说符号交替；必须说明振幅趋近 0。",
+      "analysis": "因为 $|a_n|=1/n\\to0$，由夹逼定理 $a_n\\to0$。",
+      "referenceAnswer": "因为 $|a_n|=1/n\\to0$，由夹逼定理 $a_n\\to0$。"
+    },
+    "createdAt": 1781256650321,
+    "updatedAt": 1781970228896
+  },
+  {
+    "id": "snapshot:cmqaq7vqu001v8ouc07jwhmhp",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "单调有界收敛",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "证明：若数列递增且有上界，则它收敛。可以引用实数完备性。",
+      "type": "proof",
+      "assets": { "images": [] },
+      "explanation": "类别：数列"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "应使用上确界和递增性。",
+      "analysis": "设 $L=\\sup{a_n\\}$。对任意 $\\epsilon>0$，由上确界性质存在 $N$ 使 $L-\\epsilon<a_N\\le L$；递增性给出 $n\\ge N$ 时 $L-\\epsilon<a_n\\le L$，故 $a_n\\to L$。",
+      "referenceProof": "设 $L=\\sup{a_n\\}$。对任意 $\\epsilon>0$，由上确界性质存在 $N$ 使 $L-\\epsilon<a_N\\le L$；递增性给出 $n\\ge N$ 时 $L-\\epsilon<a_n\\le L$，故 $a_n\\to L$。"
+    },
+    "createdAt": 1781256650358,
+    "updatedAt": 1781970228933
+  },
+  {
+    "id": "snapshot:cmqaq7vry001x8oucdqa465gc",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "递归数列候选极限",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "设 $a_1=1$，$a_{n+1}=\\sqrt{2+a_n}$。假设已知 $a_n$ 收敛且非负，求可能极限。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：数列"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "设极限为 $L$，则 $L=\\sqrt{2+L}$，$L^2-L-2=0$，$L=2$ 或 $-1$；非负排除 $-1$。",
+      "acceptedForms": ["$2$"],
+      "referenceAnswer": "$2$"
+    },
+    "createdAt": 1781256650399,
+    "updatedAt": 1781970228972
+  },
+  {
+    "id": "snapshot:cmqaq7vt0001z8oucjytz8z1s",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "无穷远 p-integral",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分基础", "improper", "数列级数"],
+    "publicContent": {
+      "stem": "判断 $\\int_1^\\infty \\frac{1}{x^{3/2}}\\,dx$ 收敛或发散，并给出值。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：反常积分"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "p-integral 在无穷远处 $p>1$ 收敛；计算得 $[-2x^{-1/2}]_1^\\infty=2$。",
+      "acceptedForms": ["$2$，收敛"],
+      "referenceAnswer": "$2$，收敛"
+    },
+    "createdAt": 1781256650436,
+    "updatedAt": 1781970229008
+  },
+  {
+    "id": "snapshot:cmqaq7vu300218oucj80zdpu9",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "零点附近 p-integral",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分基础", "improper", "数列级数"],
+    "publicContent": {
+      "stem": "$\\int_0^1 x^{-p}dx$ 在什么条件下收敛？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$p<1$" },
+        { "id": "B", "label": "$p=1$" },
+        { "id": "C", "label": "$p>1$" },
+        { "id": "D", "label": "所有 $p$" }
+      ],
+      "explanation": "类别：反常积分",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "零点附近的 p-integral 与无穷远方向相反：$p<1$ 收敛。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781256650475,
+    "updatedAt": 1781970229048
+  },
+  {
+    "id": "snapshot:cmqaq7vv700238oucdjlxico4",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "比较判别方向",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "improper", "数列级数", "convergence tests"],
+    "publicContent": {
+      "stem": "想证明一个非负反常积分收敛，比较判别中应该找更大的已知收敛函数，还是更小的已知发散函数？说明原因。",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "类别：反常积分"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "答案要说明比较方向服务于“证明收敛”。",
+      "analysis": "应找更大的已知收敛函数作为上界；若 $0le fle g$ 且 $\\int g$ 收敛，则 $\\int f$ 收敛。",
+      "referenceAnswer": "应找更大的已知收敛函数作为上界；若 $0le fle g$ 且 $\\int g$ 收敛，则 $\\int f$ 收敛。"
+    },
+    "createdAt": 1781256650515,
+    "updatedAt": 1781970229163
+  },
+  {
+    "id": "snapshot:cmqaq7vw700258ouch9lh31jd",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "内部奇点拆区间",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "improper"],
+    "publicContent": {
+      "stem": "判断 $\\int_{-1}^1 \\frac{1}{x^2}\\,dx$。必须说明为什么不能直接算一个整体反导。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：反常积分"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "$x=0$ 是内部奇点，必须拆成 $\\int_{-1}^0$ 与 $\\int_0^1$；两侧都发散，整体发散。",
+      "acceptedForms": ["发散"],
+      "referenceAnswer": "发散"
+    },
+    "createdAt": 1781256650552,
+    "updatedAt": 1781970229207
+  },
+  {
+    "id": "snapshot:cmqaq7vxa00278ouc702vt730",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "无穷远比较",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "improper", "数列级数"],
+    "publicContent": {
+      "stem": "判断 $\\int_1^\\infty \\frac{2x+1}{x^3+4}\\,dx$ 收敛或发散。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：反常积分"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "无穷远处被积函数类似 $2/x^2$，与收敛的 p-integral 比较，故收敛。",
+      "acceptedForms": ["收敛"],
+      "referenceAnswer": "收敛"
+    },
+    "createdAt": 1781256650591,
+    "updatedAt": 1781970229246
+  },
+  {
+    "id": "snapshot:cmqaq7vyd00298oucfd1bd0l4",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Divergence Test fail 用语",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "若 $\\lim_{n\\to\\infty}a_n=0$，对级数 $\\sum a_n$ 能得出什么结论？应该避免说什么？",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "类别：级数"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "必须区分 test fail 与 converge。",
+      "analysis": "只能说 Divergence Test 没有判定结果，不能说级数收敛。",
+      "referenceAnswer": "只能说 Divergence Test 没有判定结果，不能说级数收敛。"
+    },
+    "createdAt": 1781256650630,
+    "updatedAt": 1781970229284
+  },
+  {
+    "id": "snapshot:cmqaq7vze002b8oucw01dn5j3",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "等比级数求和",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "判断并求和：$\\sum_{n=0}^{\\infty} 3(1/4)^n$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：级数"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "等比级数首项 $3$，公比 $1/4$，和为 $3/(1-1/4)=4$。",
+      "acceptedForms": ["$4$，收敛"],
+      "referenceAnswer": "$4$，收敛"
+    },
+    "createdAt": 1781256650667,
+    "updatedAt": 1781970229322
+  },
+  {
+    "id": "snapshot:cmqaq7w0e002d8oucqphamnwr",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "望远镜级数",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "求 $\\sum_{n=1}^{\\infty}\\frac{1}{n(n+1)}$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：级数"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "$1/[n(n+1)]=1/n-1/(n+1)$，部分和望远镜为 $1-1/(N+1)$，极限为 $1$。",
+      "acceptedForms": ["$1$"],
+      "referenceAnswer": "$1$"
+    },
+    "createdAt": 1781256650702,
+    "updatedAt": 1781970229359
+  },
+  {
+    "id": "snapshot:cmqaq7w1e002f8oucnhkr1qv5",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "交错级数判别",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数", "convergence tests"],
+    "publicContent": {
+      "stem": "下列哪一项是交错级数判别需要检查的条件？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "项必须全为正" },
+        { "id": "B", "label": "正项部分递减且趋向 $0$" },
+        { "id": "C", "label": "比值极限小于 $1$" },
+        { "id": "D", "label": "对应函数可积" }
+      ],
+      "explanation": "类别：级数",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Alternating Series Test 检查正项 $b_n$ 递减且 $b_n\\to0$。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781256650739,
+    "updatedAt": 1781970229396
+  },
+  {
+    "id": "snapshot:cmqaq7w2g002h8oucw7bf7ue9",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Ratio Test 阶乘指数",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数", "convergence tests"],
+    "publicContent": {
+      "stem": "用 Ratio Test 判断 $\\sum_{n=1}^{\\infty}\\frac{3^n}{n!}$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：级数"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "$|a_{n+1}/a_n|=3/(n+1)\\to0<1$，所以收敛。",
+      "acceptedForms": ["收敛"],
+      "referenceAnswer": "收敛"
+    },
+    "createdAt": 1781256650776,
+    "updatedAt": 1781970229433
+  },
+  {
+    "id": "snapshot:cmqaq7w3i002j8oucl2lal2nj",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Integral Test 条件",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "数列级数"],
+    "publicContent": {
+      "stem": "使用 Integral Test 前，对对应函数 $f(x)$ 通常要检查哪三个条件？",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "类别：级数"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "答案应列出连续、正、递减。",
+      "analysis": "在足够大的区间上 continuous、positive、decreasing。",
+      "referenceAnswer": "在足够大的区间上 continuous、positive、decreasing。"
+    },
+    "createdAt": 1781256650814,
+    "updatedAt": 1781970229470
+  },
+  {
+    "id": "snapshot:cmqaq7w4k002l8ouc47tj15fj",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "幂级数收敛半径",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数", "Power Series"],
+    "publicContent": {
+      "stem": "求幂级数 $\\sum_{n=1}^{\\infty}\\frac{(x-2)^n}{n3^n}$ 的收敛半径。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：幂级数"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "Ratio Test 给 $|x-2|/3<1$，所以半径 $R=3$。",
+      "acceptedForms": ["$3$"],
+      "referenceAnswer": "$3$"
+    },
+    "createdAt": 1781256650852,
+    "updatedAt": 1781970229508
+  },
+  {
+    "id": "snapshot:cmqaq7w5o002n8oucie8r10rl",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "幂级数端点检查",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数列级数", "Power Series"],
+    "publicContent": {
+      "stem": "求 $\\sum_{n=1}^{\\infty}\\frac{(x-1)^n}{n}$ 的收敛区间。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：幂级数"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "Ratio Test 得 $|x-1|<1$，开区间 $(0,2)$；$x=0$ 时为 $\\sum(-1)^n/n$ 收敛，$x=2$ 时为 harmonic 发散。",
+      "acceptedForms": ["$[0,2)$"],
+      "referenceAnswer": "$[0,2)$"
+    },
+    "createdAt": 1781256650893,
+    "updatedAt": 1781970229545
+  },
+  {
+    "id": "snapshot:cmqaq7w6u002p8oucycuy7bhr",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Maclaurin 直接展开",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数", "Power Series", "Taylor"],
+    "publicContent": {
+      "stem": "写出 $e^{2x}$ 的 Maclaurin 级数到 $x^3$ 项。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：Taylor series"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "$e^{2x}=\\sum (2x)^n/n!$，取到 $n=3$。",
+      "acceptedForms": ["$1+2x+2x^2+\\frac{4}{3}x^3+O(x^4)$"],
+      "referenceAnswer": "$1+2x+2x^2+\\frac{4}{3}x^3+O(x^4)$"
+    },
+    "createdAt": 1781256650934,
+    "updatedAt": 1781970229582
+  },
+  {
+    "id": "snapshot:cmqaq7w80002r8oucipc7q3k5",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "已知级数整体替换",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分技巧", "u-sub", "数列级数", "Power Series", "Taylor"],
+    "publicContent": {
+      "stem": "用已知级数写出 $\\sin(x^2)$ 到 $x^{10}$ 项。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：Taylor series"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "由 $\\sin z=z-z^3/3!+z^5/5!-\\cdots$，令 $z=x^2$。",
+      "acceptedForms": ["$x^2-\\frac{x^6}{6}+\\frac{x^{10}}{120}+O(x^{14})$"],
+      "referenceAnswer": "$x^2-\\frac{x^6}{6}+\\frac{x^{10}}{120}+O(x^{14})$"
+    },
+    "createdAt": 1781256650976,
+    "updatedAt": 1781970229684
+  }
+]

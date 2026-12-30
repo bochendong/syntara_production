@@ -1,0 +1,2506 @@
+[
+  {
+    "id": "snapshot:cmqjr7ae400cn8oggpdghvupq",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "给出一个从 $N=\\{1,2,3,\\dots\\}$ 到负整数集合 $B=\\{-1,-2,-3,\\do...",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "集合关系", "集合运算", "函数", "双射"],
+    "publicContent": {
+      "stem": "给出一个从 $N=\\{1,2,3,\\dots\\}$ 到负整数集合 $B=\\{-1,-2,-3,\\dots\\}$ 的双射。",
+      "type": "short_answer",
+      "explanation": "每个正整数 $n$ 对应一个唯一的负整数 $-n$，并且每个负整数都有唯一的前像，从而是双射，说明负整数集合是可数的。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "每个正整数 $n$ 对应一个唯一的负整数 $-n$，并且每个负整数都有唯一的前像，从而是双射，说明负整数集合是可数的。",
+      "referenceAnswer": "可以定义 $g\\!:N\\to B$，令 $g(n)=-n$。"
+    },
+    "createdAt": 1781802497884,
+    "updatedAt": 1781970212383
+  },
+  {
+    "id": "snapshot:cmqjr7af400cp8oggv48y5q9u",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "令 $A=\\{x\\mid 5x+1\\in\\mathbb{Q}\\}$，$B$ 为所有偶整数的集合。证明...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "数论", "集合关系"],
+    "publicContent": {
+      "stem": "令 $A=\\{x\\mid 5x+1\\in\\mathbb{Q}\\}$，$B$ 为所有偶整数的集合。证明 $A$ 与 $B$ 有相同的基数（不要使用 Schröder–Bernstein 定理）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "构造从有理数到 $A$ 的双射，以及从自然数到 $B$ 的双射，从而分别证明 $A$ 与 $B$ 都与 $\\mathbb{N}$ 等势，故 $A$ 与 $B$ 基数相等。",
+      "referenceProof": "步骤如下：\n\n1. 注意到 $A$ 实际上与 $\\mathbb{Q}$ 等势。定义 $F:\\mathbb{Q}\\to A$ 为\n\n$$F(q)=\\frac{q-1}{5}.$$ \n\n若 $q\\in\\mathbb{Q}$，则 $5F(q)+1=q\\in\\mathbb{Q}$，所以 $F(q)\\in A$。$F$ 是双射（有反函数 $F^{-1}(x)=5x+1$），因此 $|A|=|\\mathbb{Q}|$。\n\n2. 再来观察 $B$（所有偶整数）与 $\\mathbb{N}$ 等势。可以显式排列 $B$：\n\n$$0,2,-2,4,-4,8,-8,\\dots$$\n\n定义映射 $\\phi:\\mathbb{N}\\to B$ 为把第 $n$ 个自然数映到上面序列的第 $n$ 项，这为双射，因此 $|B|=|\\mathbb{N}|$。\n\n3. 由于 $\\mathbb{Q}$ 是可数的，即 $|\\mathbb{Q}|=|\\mathbb{N}|$，由 1 和 2 得出 $|A|=|B|$。这给出 $A$ 与 $B$ 同势的构造性证明，且未使用 Schröder–Bernstein 定理。"
+    },
+    "createdAt": 1781802497920,
+    "updatedAt": 1781970212419
+  },
+  {
+    "id": "snapshot:cmqjr7ag600cr8oggjvug719x",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "设 A={Sunday,Monday,Tuesday,Wednesday,Thursday,Frid...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "数论", "集合关系", "函数", "双射"],
+    "publicContent": {
+      "stem": "设 A={Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday}，B={1,2,3,4,5,6,7}，下面哪个说法正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "A 与 B 没有相同的 cardinality，因为元素类型不同" },
+        {
+          "id": "B",
+          "label": "A 与 B 有相同的 cardinality，因为可以构造双射 f(Sunday)=1,f(Monday)=2,…"
+        },
+        { "id": "C", "label": "A 与 B 都是无限集合，因此无法比较 cardinality" },
+        { "id": "D", "label": "A 与 B 有相同的 cardinality，但无法显式写出双射" }
+      ],
+      "explanation": "虽然元素的“类型”不同，但我们可以明确给出双射 f(Sunday)=1,f(Monday)=2,…，因此 A 与 B 具有相同的 cardinality。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "虽然元素的“类型”不同，但我们可以明确给出双射 f(Sunday)=1,f(Monday)=2,…，因此 A 与 B 具有相同的 cardinality。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802497958,
+    "updatedAt": 1781970212458
+  },
+  {
+    "id": "snapshot:cmqjr7ah800ct8ogg60pgcflp",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "说明函数 f(n) = -n 将 N={1,2,3,…} 与负整数集合 B={-1,-2,-3,…}...",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "数论", "集合关系", "函数", "双射"],
+    "publicContent": {
+      "stem": "说明函数 f(n) = -n 将 N={1,2,3,…} 与负整数集合 B={-1,-2,-3,…} 配对的理由。",
+      "type": "short_answer",
+      "explanation": "函数 f 映射是单射（若 f(n1)=f(n2) 则 -n1=-n2⇒n1=n2）且满射（任意 b=-k，取 n=k 得到 f(n)=b），因此是双射，表明 N 与负整数集合有相同的 cardinality。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "函数 f 映射是单射（若 f(n1)=f(n2) 则 -n1=-n2⇒n1=n2）且满射（任意 b=-k，取 n=k 得到 f(n)=b），因此是双射，表明 N 与负整数集合有相同的 cardinality。",
+      "referenceAnswer": "f 是从 N 到 B 的双射（实际上是双射的自然候选）：对任意 n∈N，有 f(n)=-n ∈ B；对任意 b∈B，存在唯一 n=-b ∈ N 使得 f(n)=b；且不同的 n 映到不同的 b。"
+    },
+    "createdAt": 1781802497996,
+    "updatedAt": 1781970212577
+  },
+  {
+    "id": "snapshot:cmqjr7aia00cv8oggv2obywtc",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明偶数集合 $E=\\{2,4,6,8,\\dots\\}$ 是可数的。",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "数论", "集合关系", "函数"],
+    "publicContent": {
+      "stem": "证明偶数集合 $E=\\{2,4,6,8,\\dots\\}$ 是可数的。",
+      "type": "short_answer",
+      "explanation": "对任意偶数 2k，取 n=k 有 f(n)=2k（满射）；若 f(n1)=f(n2) 则 2n1=2n2⇒n1=n2（单射）。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "对任意偶数 2k，取 n=k 有 f(n)=2k（满射）；若 f(n1)=f(n2) 则 2n1=2n2⇒n1=n2（单射）。",
+      "referenceAnswer": "定义 f\\colon\\mathbb{N}\\to E，f(n)=2n。该函数是双射（单射与满射），因此 E 与 N 基数相同，E 可数。"
+    },
+    "createdAt": 1781802498034,
+    "updatedAt": 1781970212615
+  },
+  {
+    "id": "snapshot:cmqjr7aj900cx8oggsgwxtggl",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明整数集合 $\\mathbb{Z}$ 是可数的。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "数论", "集合关系"],
+    "publicContent": { "stem": "证明整数集合 $\\mathbb{Z}$ 是可数的。", "type": "proof" },
+    "grading": {
+      "type": "proof",
+      "analysis": "给出一个从 $\\mathbb{N}$ 到 $\\mathbb{Z}$ 的双射（或列举法）：将自然数按顺序映射到 0,1,-1,2,-2,3,-3,…。例如定义\n$$g(1)=0,\\;g(2)=1,\\;g(3)=-1,\\;g(4)=2,\\;g(5)=-2,\\;\\dots$$\n此 g 是双射，因此 $\\mathbb{Z}$ 可数。",
+      "referenceProof": "验证 g 为双射：每个整数 z∈\\mathbb{Z} 都出现在序列中（满射），且序列中不同位置的值不同（单射），因此是双射。另一种写法可用闭式公式：\n$$g(n)=\\begin{cases}\\;\\;\\;\\;\\;\\;\\;\\;\\;\\;n/2,&\\text{若 }n\\text{ 为偶数}\\\\-(n-1)/2,&\\text{若 }n\\text{ 为奇数}\\end{cases}$$\n该公式也给出一一对应关系。"
+    },
+    "createdAt": 1781802498069,
+    "updatedAt": 1781970212654
+  },
+  {
+    "id": "snapshot:cmqjr7amf00cz8ogg6zdxe46q",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明笛卡儿积 $\\mathbb{N}\\times\\mathbb{N}$ 是可数的（即可按顺序枚举所有...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "数论"],
+    "publicContent": {
+      "stem": "证明笛卡儿积 $\\mathbb{N}\\times\\mathbb{N}$ 是可数的（即可按顺序枚举所有有序对）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "采用对角线枚举法：按 i+j 的和从小到大枚举所有 (i,j)∈\\mathbb{N}\\times\\mathbb{N}，同一和下按固定次序列出。例如序列 (1,1),(1,2),(2,1),(1,3),(2,2),(3,1),…。由此可以把每个有序对对应到一个自然数，构造出从 N 到 N×N 的双射。",
+      "referenceProof": "构造一列列举将 N×N 的元素排成一个不重复的序列。设 S_k={ (i,j)∈N×N : i+j=k }（注意这里假定 N 从 1 开始）；按 k=2,3,4,... 的顺序遍历每个 S_k，并在每个 S_k 内按固定顺序（例如先 i 小的）列出元素。这样得到的序列包含所有有序对且无重复，从而存在双射 N→N×N，证明 N×N 可数。"
+    },
+    "createdAt": 1781802498183,
+    "updatedAt": 1781970212691
+  },
+  {
+    "id": "snapshot:cmqjr7anf00d18oggtq1153wl",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明有理数集 $\\mathbb{Q}$ 是可数的。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "数论"],
+    "publicContent": { "stem": "证明有理数集 $\\mathbb{Q}$ 是可数的。", "type": "proof" },
+    "grading": {
+      "type": "proof",
+      "analysis": "构造一个包含所有有理数且没有重复的序列，从而定义从 $\\mathbb{N}$ 到 $\\mathbb{Q}$ 的双射。",
+      "referenceProof": "证明思路（按原始构造）：\n\n1. 先只考虑正有理数。对于每个 $k\\in\\mathbb{N}, k\\ge 2$，定义集合\n$$A_k=\\left\\{\\frac{1}{k-1},\\frac{2}{k-2},\\dots,\\frac{k-1}{1}\\right\\}.$$ \n把所有这些 $A_k$ 按照 $k$ 增大的顺序串联成一个序列，注意这里会有重复（例如 $1/2$ 可能在多个 $A_k$ 中出现）。\n\n2. 去掉重复项，得到一个不含重复的正有理数序列 $a_1,a_2,a_3,\\dots$。构造时保证每个正有理数至少出现一次，所以所有正有理数都会出现在该序列中。\n\n3. 把 0 与所有负有理数依次插入，使得序列包含所有有理数（例如在序列中交替加入负数或先列出正数再列出其负数与 0）。这样我们得到一个包含全体有理数且无重复的序列。\n\n4. 由此定义函数 $f:\\mathbb{N}\\to\\mathbb{Q}$，令 $f(n)=a_n$（按上面顺序），这是一个满射且由于序列无重复也为单射，因此是双射。\n\n结论：已构造出从 $\\mathbb{N}$ 到 $\\mathbb{Q}$ 的双射，故 $\\mathbb{Q}$ 可数。"
+    },
+    "createdAt": 1781802498219,
+    "updatedAt": 1781970212729
+  },
+  {
+    "id": "snapshot:cmqjr7aog00d38oggai0ebydd",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "设 $A=\\{Sunday,Monday,Tuesday,Wednesday,Thursday,Fr...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "数论", "量词", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "设 $A=\\{Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday\\}$，$B=\\{1,2,3,4,5,6,7\\}$。下列说法哪一项正确？",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "$A$ 与 $B$ 具有相同的 cardinality，因为可以定义双射 $f$，例如 $f(Sunday)=1,f(Monday)=2,\\dots$。"
+        },
+        {
+          "id": "B",
+          "label": "$A$ 与 $B$ 不具有相同的 cardinality，因为一个是星期，另一个是数字，不能比较。"
+        },
+        {
+          "id": "C",
+          "label": "只有当两个集合里的元素都是数字时才可以说它们具有相同的 cardinality。"
+        },
+        {
+          "id": "D",
+          "label": "$A$ 与 $B$ 具有相同的 cardinality，当且仅当它们的元素按字母序排列后一一对应。"
+        }
+      ],
+      "explanation": "答案 A 正确。基数的比较不要求元素类型相同，只要存在双射即可。例如可以定义 $f(Sunday)=1,f(Monday)=2,\\dots,f(Saturday)=7$，这是一个双射，因此 $A$ 与 $B$ 有相同的 cardinality。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "答案 A 正确。基数的比较不要求元素类型相同，只要存在双射即可。例如可以定义 $f(Sunday)=1,f(Monday)=2,\\dots,f(Saturday)=7$，这是一个双射，因此 $A$ 与 $B$ 有相同的 cardinality。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802498256,
+    "updatedAt": 1781970212766
+  },
+  {
+    "id": "snapshot:cmqjr7arr00d58oggefqee9pg",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用苹果和橙子的比喻说明什么是两个集合有相同的 cardinality。",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "数论", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "用苹果和橙子的比喻说明什么是两个集合有相同的 cardinality。",
+      "type": "short_answer",
+      "explanation": "这里的“一一对应”就像是建立了一个双射：每个苹果对应一个橙子，每个橙子也对应一个苹果，既无多余也无遗漏。这说明两个集合“有相同的大小”（same cardinality），即便元素看起来不同。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "这里的“一一对应”就像是建立了一个双射：每个苹果对应一个橙子，每个橙子也对应一个苹果，既无多余也无遗漏。这说明两个集合“有相同的大小”（same cardinality），即便元素看起来不同。",
+      "referenceAnswer": "如果你能把每个苹果都跟一个橙子一一对应起来，而且每个橙子都有对应的苹果（没有剩下的），那么两个篮子的个数就是一样的。"
+    },
+    "createdAt": 1781802498375,
+    "updatedAt": 1781970212806
+  },
+  {
+    "id": "snapshot:cmqjr7asr00d78oggcfdq126n",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "定义一个从 $\\mathbb{N}=\\{1,2,3,\\dots\\}$ 到负整数集合 $B=\\{-1,...",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "数论", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "定义一个从 $\\mathbb{N}=\\{1,2,3,\\dots\\}$ 到负整数集合 $B=\\{-1,-2,-3,\\dots\\}$ 的双射。",
+      "type": "short_answer",
+      "explanation": "对于每个正整数 $n$，将其映射为 $-n$。显然每个负整数都有唯一的正整数作为前像，且不同正整数映射到不同负整数，因此 $f$ 是双射，说明负整数集合与 $\\mathbb{N}$ 基数相同，即可数。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "对于每个正整数 $n$，将其映射为 $-n$。显然每个负整数都有唯一的正整数作为前像，且不同正整数映射到不同负整数，因此 $f$ 是双射，说明负整数集合与 $\\mathbb{N}$ 基数相同，即可数。",
+      "referenceAnswer": "定义 $f:\\mathbb{N}\\to B$，$f(n)=-n$。"
+    },
+    "createdAt": 1781802498411,
+    "updatedAt": 1781970212908
+  },
+  {
+    "id": "snapshot:cmqjr7atu00d98ogg4crh13v8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下面哪个函数给出了从 $\\mathbb{N}$ 到正偶数集合 $E=\\{2,4,6,\\dots\\}$...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "数论", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "下面哪个函数给出了从 $\\mathbb{N}$ 到正偶数集合 $E=\\{2,4,6,\\dots\\}$ 的双射？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$f(n)=2n$。" },
+        { "id": "B", "label": "$f(n)=n+1$。" },
+        { "id": "C", "label": "$f(n)=n^2$。" },
+        { "id": "D", "label": "$f(n)=\\lfloor n/2\\rfloor$。" }
+      ],
+      "explanation": "答案 A 正确。$f(n)=2n$ 把每个正整数映射为一个偶数，且可逆（逆映射为 $f^{-1}(m)=m/2$，当 $m$ 为偶数时），因此是双射。其他选项要么不满射（B,C），要么不是写给正偶数的双射（D）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "答案 A 正确。$f(n)=2n$ 把每个正整数映射为一个偶数，且可逆（逆映射为 $f^{-1}(m)=m/2$，当 $m$ 为偶数时），因此是双射。其他选项要么不满射（B,C），要么不是写给正偶数的双射（D）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802498450,
+    "updatedAt": 1781970212947
+  },
+  {
+    "id": "snapshot:cmqjr7auv00db8oggjde6z442",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "设 A = { x | 5x+1 \\in \\mathbb{Q} }，B 为所有偶整数的集合（即 B ...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数论", "逻辑证明", "集合关系"],
+    "publicContent": {
+      "stem": "设 A = { x | 5x+1 \\in \\mathbb{Q} }，B 为所有偶整数的集合（即 B = {0,2,-2,4,-4,8,-8,\\dots}）。证明 A 与 B 基数相同（不使用 Schröder–Bernstein 定理）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "构造方法：先给出从 $\\mathbb{Q}$ 到 A 的双射，然后用已知的 $\\mathbb{N}$ 到 $\\mathbb{Q}$ 的双射以及 $\\mathbb{N}$ 到 B 的双射，组合得到 A 与 B 的双射，从而基数相同。",
+      "referenceProof": "详细步骤：\n1) 定义映射 $f:\\mathbb{Q}\\to A$ 为 $f(q)=(q-1)/5$。这是 $\\mathbb{Q}$ 与 A 之间的双射（线性一一对应）。\n2) 由前面的定理，存在双射 $g:\\mathbb{N}\\to\\mathbb{Q}$，因此 $f\\circ g:\\mathbb{N}\\to A$ 是一个双射，说明 $|A|=|\\mathbb{N}|$。\n3) 对于 B，可以显式地把其元素列出为序列：0,2,-2,4,-4,8,-8,...，然后定义 $\\phi:\\mathbb{N}\\to B$ 使得 $\\phi(n)$ 为该序列的第 $n$ 项，从而得到 $|B|=|\\mathbb{N}|$。\n4) 由传递性，$|A|=|\\mathbb{N}|=|B|$，因此 A 与 B 基数相同。"
+    },
+    "createdAt": 1781802498488,
+    "updatedAt": 1781970212984
+  },
+  {
+    "id": "snapshot:cmqjr7avx00dd8oggsd81hfo4",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列哪个集合是不可数的？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合关系", "函数", "双射"],
+    "publicContent": {
+      "stem": "下列哪个集合是不可数的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "自然数集 $\\mathbb{N}$" },
+        { "id": "B", "label": "有理数集 $\\mathbb{Q}$" },
+        { "id": "C", "label": "实数集 $\\mathbb{R}$" },
+        { "id": "D", "label": "整数集 $\\mathbb{Z}$" }
+      ],
+      "explanation": "自然数、整数、有理数都可以被列成序列（与 $\\mathbb{N}$ 建双射），因此是可数的；实数集 $\\mathbb{R}$ 通过康托尔对角线论证可证明不可数。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "自然数、整数、有理数都可以被列成序列（与 $\\mathbb{N}$ 建双射），因此是可数的；实数集 $\\mathbb{R}$ 通过康托尔对角线论证可证明不可数。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802498525,
+    "updatedAt": 1781970213099
+  },
+  {
+    "id": "snapshot:cmqjr7awx00df8oggtg6393n6",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "说明为什么所有无限二进制序列的集合是不可数的（给出构造思路）。",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数论", "逻辑证明", "集合关系"],
+    "publicContent": {
+      "stem": "说明为什么所有无限二进制序列的集合是不可数的（给出构造思路）。",
+      "type": "short_answer",
+      "explanation": "对角线构造在二进制情形下更简单：如果给定序列为 s_1,s_2,...，其第 k 位为 b_{k,k}，定义新序列 t 的第 k 位为 1-b_{k,k}，显然 t 与 s_k 在第 k 位不同，因此不在列举中，从而证明不可数。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "对角线构造在二进制情形下更简单：如果给定序列为 s_1,s_2,...，其第 k 位为 b_{k,k}，定义新序列 t 的第 k 位为 1-b_{k,k}，显然 t 与 s_k 在第 k 位不同，因此不在列举中，从而证明不可数。",
+      "referenceAnswer": "与实数的十进制论证类似：假设可以将所有无限二进制序列列举，取对角线并把每位取反（0 变 1，1 变 0）得到一个新序列，它与列表中任意序列在某一位上不同，因此不在列表中，矛盾。"
+    },
+    "createdAt": 1781802498561,
+    "updatedAt": 1781970213138
+  },
+  {
+    "id": "snapshot:cmqjr7axz00dh8ogg6xt3hqih",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下面哪一项与“所有无限二进制序列”的基数相同？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "集合关系", "函数", "图论"],
+    "publicContent": {
+      "stem": "下面哪一项与“所有无限二进制序列”的基数相同？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "自然数集 $\\mathbb{N}$ 的子集（幂集）$\\mathcal{P}(\\mathbb{N})$" },
+        { "id": "B", "label": "有限长度的二进制串集合" },
+        { "id": "C", "label": "整数集 $\\mathbb{Z}$" },
+        { "id": "D", "label": "有理数集 $\\mathbb{Q}$" }
+      ],
+      "explanation": "无限二进制序列与 $\\mathcal{P}(\\mathbb{N})$ 在基数上等价：可以把一个子集的指示函数（indicator function）视为一个二进制序列，反之亦然，因此两者的基数相同且不可数。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "无限二进制序列与 $\\mathcal{P}(\\mathbb{N})$ 在基数上等价：可以把一个子集的指示函数（indicator function）视为一个二进制序列，反之亦然，因此两者的基数相同且不可数。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802498600,
+    "updatedAt": 1781970213176
+  },
+  {
+    "id": "snapshot:cmqjr7b0z00dj8oggcv98sic8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明开区间 $(0,1)$（进而 $\\mathbb{R}$）是不可数的（Cantor 对角线论证）。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "证明开区间 $(0,1)$（进而 $\\mathbb{R}$）是不可数的（Cantor 对角线论证）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "假设存在双射 f\\colon\\mathbb{N}\\to(0,1)，把 f(1),f(2),f(3),… 写成小数形式并排列成一张表格，然后构造一个小数 x 的第 k 位与 f(k) 的第 k 位不同（例如若为 4 则取 5，否则取 4）。该 x 与每个 f(k) 在第 k 位不同，因此 x 不在像集中，这与 f 为满射矛盾，故 (0,1) 不可数。",
+      "referenceProof": "具体地，设 f(k)=0.d_{k1}d_{k2}d_{k3}…（把有限小数用补 0 形式表示），令 x=0.a_1a_2a_3…，其中 a_k=5 若 d_{kk}=4，否则 a_k=4。由构造，第 k 位 a_k ≠ d_{kk}，因此 x ≠ f(k) 对所有 k 成立，说明 x 不在 f 的像中，得到矛盾。故无双射，(0,1) 及 R 不可数。"
+    },
+    "createdAt": 1781802498707,
+    "updatedAt": 1781970213213
+  },
+  {
+    "id": "snapshot:cmqjr7b2100dl8ogg73zq8pq0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列关于函数性质的说法中，哪一项正确地描述了注射（injective）？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "数论", "量词", "集合关系", "集合运算", "双射"],
+    "publicContent": {
+      "stem": "下列关于函数性质的说法中，哪一项正确地描述了注射（injective）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "对任意 $y\\in B$，存在唯一的 $x\\in A$ 使得 $f(x)=y$。" },
+        { "id": "B", "label": "若 $f(x_1)=f(x_2)$，则 $x_1=x_2$。" },
+        { "id": "C", "label": "对任意 $x\\in A$，都有不同的 $f(x)$（即 $f$ 的值域等于 $B$）。" },
+        { "id": "D", "label": "存在 $g:B\\to A$ 使得 $g\\circ f=\\mathrm{id}_A$。" }
+      ],
+      "explanation": "注射的定义就是若 $f(x_1)=f(x_2)$ 则 $x_1=x_2$。A 是双射的充要条件（且更强，因为要求每个 y 有且仅有一个前像）。C 是满射（若值域等于 $B$）并且要求值不同则是双射的混淆表述。D 是存在左逆（left inverse），等价于注射，但 D 的表述需谨慎（存在左逆即注射，但题中表述不如 B 直接）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "注射的定义就是若 $f(x_1)=f(x_2)$ 则 $x_1=x_2$。A 是双射的充要条件（且更强，因为要求每个 y 有且仅有一个前像）。C 是满射（若值域等于 $B$）并且要求值不同则是双射的混淆表述。D 是存在左逆（left inverse），等价于注射，但 D 的表述需谨慎（存在左逆即注射，但题中表述不如 B 直接）。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802498745,
+    "updatedAt": 1781970213250
+  },
+  {
+    "id": "snapshot:cmqjr7b3300dn8oggs8b9q2n0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Schröder–Bernstein 定理的正确表述是：",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "数论", "量词", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "Schröder–Bernstein 定理的正确表述是：",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "若存在注入 $f\\!:\\!A\\to B$ 且存在注入 $g\\!:\\!B\\to A$，则存在双射 $h\\!:\\!A\\to B$。"
+        },
+        {
+          "id": "B",
+          "label": "若存在满射 $f\\!:\\!A\\to B$ 且存在满射 $g\\!:\\!B\\to A$，则存在双射 $h\\!:\\!A\\to B$。"
+        },
+        { "id": "C", "label": "若存在注入 $f\\!:\\!A\\to B$，则 $|A|<|B|$。" },
+        { "id": "D", "label": "若存在满射 $f\\!:\\!A\\to B$，则 $|A|>|B|$。" }
+      ],
+      "explanation": "Schröder–Bernstein（或 Cantor–Bernstein）定理断言：若互有注入映射（从 A 到 B 与从 B 到 A），则存在 A 到 B 的双射，从而两集合基数相同。选项 B、C、D 表述不正确或不完整。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Schröder–Bernstein（或 Cantor–Bernstein）定理断言：若互有注入映射（从 A 到 B 与从 B 到 A），则存在 A 到 B 的双射，从而两集合基数相同。选项 B、C、D 表述不正确或不完整。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802498783,
+    "updatedAt": 1781970213288
+  },
+  {
+    "id": "snapshot:cmqjr7b6d00dp8oggngb142zo",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：区间 $(0,1)$（从而 $R$）是不可数的。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "数论", "逻辑证明"],
+    "publicContent": { "stem": "证明：区间 $(0,1)$（从而 $R$）是不可数的。", "type": "proof" },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论：$(0,1)$ 是不可数的，因此 $R$ 也是不可数的。",
+      "referenceProof": "采用反证法与 Cantor 对角线法。\n\n假设存在双射 $f\\!:N\\to(0,1)$，即可以把区间 $(0,1)$ 的每个实数列成序列 $f(1),f(2),f(3),\\dots$。把每个 $f(n)$ 写成小数展开（若小数有限位，可在末尾补 0 使其无限）。写成：\n$$f(1)=0.d_{11}d_{12}d_{13}\\dots$$\n$$f(2)=0.d_{21}d_{22}d_{23}\\dots$$\n$$f(3)=0.d_{31}d_{32}d_{33}\\dots$$\n其中 $d_{ij}\\in\\{0,1,2,\\dots,9\\}$。\n\n现在构造一个新的数 $x=0.c_1c_2c_3\\dots\\in(0,1)$，其中对每个 $n$ 选择 $c_n$ 使得 $c_n\\neq d_{nn}$ 且避免选 9（以避免有限小数与无限 9 的二义性），例如定义\n$$c_n=\\begin{cases}1,&\\text{如果 }d_{nn}\\neq 1;\\\\2,&\\text{如果 }d_{nn}=1.\\end{cases}$$\n由此可见，$x$ 在第 $n$ 位小数与 $f(n)$ 的第 $n$ 位小数不同，因此 $x\\neq f(n)$ 对任意 $n$ 成立。这说明 $x$ 不在假设的像集中，与假设 $f$ 为满射矛盾。因此 $(0,1)$ 不可被列成序列，即不可数。由区间不可数可推出整个实数集 $R$ 不可数。"
+    },
+    "createdAt": 1781802498901,
+    "updatedAt": 1781970213328
+  },
+  {
+    "id": "snapshot:cmqjr7b7g00dr8oggdnyjwxzh",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明 $|[0,1]|=|(0,1)|$（提示：构造两个方向的注射，然后应用 Schröder–Be...",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "数论", "逻辑证明", "量词", "双射"],
+    "publicContent": {
+      "stem": "证明 $|[0,1]|=|(0,1)|$（提示：构造两个方向的注射，然后应用 Schröder–Bernstein 定理）。",
+      "type": "short_answer",
+      "explanation": "定义\n\n$$f:(0,1)\\to[0,1],\\quad f(x)=x\\ (0<x<1).$$\n以及\n\n$$g:[0,1]\\to(0,1),\\quad g(x)=\\frac{x}{2}+\\frac{1}{4}\\ (0\\le x\\le1).$$\n\n$f$ 明显是注射且其像包含在 $[0,1]$ 中；$g$ 也是注射且将 $[0,1]$ 嵌入到 $(0,1)$ 的子区间 $(1/4,3/4)$ 内。于是存在注射 $(0,1)\\hookrightarrow[0,1]$ 与注射 $[0,1]\\hookrightarrow(0,1)$，由 Schröder–Bernstein 定理知道存在双射 $[0,1]\\to(0,1)$，故两者基数相等。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "定义\n\n$$f:(0,1)\\to[0,1],\\quad f(x)=x\\ (0<x<1).$$\n以及\n\n$$g:[0,1]\\to(0,1),\\quad g(x)=\\frac{x}{2}+\\frac{1}{4}\\ (0\\le x\\le1).$$\n\n$f$ 明显是注射且其像包含在 $[0,1]$ 中；$g$ 也是注射且将 $[0,1]$ 嵌入到 $(0,1)$ 的子区间 $(1/4,3/4)$ 内。于是存在注射 $(0,1)\\hookrightarrow[0,1]$ 与注射 $[0,1]\\hookrightarrow(0,1)$，由 Schröder–Bernstein 定理知道存在双射 $[0,1]\\to(0,1)$，故两者基数相等。",
+      "referenceAnswer": "给出从 $(0,1)\\to[0,1]$ 和从 $[0,1]\\to(0,1)$ 的注射，应用 Schröder–Bernstein 得出双射存在，从而基数相等。"
+    },
+    "createdAt": 1781802498940,
+    "updatedAt": 1781970213432
+  },
+  {
+    "id": "snapshot:cmqjr7b8h00dt8ogg6enmcifm",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "求出 $\\gcd(1053,481)$，并给出使 $1053m+481n=\\gcd(1053,481...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合运算"],
+    "publicContent": {
+      "stem": "求出 $\\gcd(1053,481)$，并给出使 $1053m+481n=\\gcd(1053,481)$ 的一组整数解。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "$\\gcd(1053,481)=13$，一个解为 $m=16,\\ n=-35$，因为 $1053\\cdot16+481\\cdot(-35)=13$。",
+      "referenceProof": "先用欧氏算法求 gcd：\n\n$1053=481\\cdot2+91$，\n\n$481=91\\cdot5+26$，\n\n$91=26\\cdot3+13$，\n\n$26=13\\cdot2+0$。\n所以 $\\gcd(1053,481)=13$。\n\n回代求 Bézout 系数：\n\n由第三步：$13=91-26\\cdot3$. \n由第二步：$26=481-91\\cdot5$，代入得\n$$13=91-3(481-91\\cdot5)=91\\cdot16-481\\cdot3.$$ \n由第一步：$91=1053-481\\cdot2$，代入得\n$$13=(1053-481\\cdot2)\\cdot16-481\\cdot3=1053\\cdot16-481(32+3)=1053\\cdot16-481\\cdot35.$$ \n因此可取 $m=16,\\ n=-35$，验证得 $1053\\cdot16+481\\cdot(-35)=13$。"
+    },
+    "createdAt": 1781802498977,
+    "updatedAt": 1781970213470
+  },
+  {
+    "id": "snapshot:cmqjr7b9f00dv8oggmf24x25t",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用欧氏算法求 $\\gcd(616,427)$，结果是：",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论"],
+    "publicContent": {
+      "stem": "用欧氏算法求 $\\gcd(616,427)$，结果是：",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "5" },
+        { "id": "B", "label": "7" },
+        { "id": "C", "label": "14" },
+        { "id": "D", "label": "21" }
+      ],
+      "explanation": "按照除法步骤：\n\n$616=427\\cdot1+189$，所以 $\\gcd(616,427)=\\gcd(427,189)$。\n\n$427=189\\cdot2+49$，所以 $\\gcd(427,189)=\\gcd(189,49)$。\n\n$189=49\\cdot3+42$，所以 $\\gcd(189,49)=\\gcd(49,42)$。\n\n$49=42\\cdot1+7$，所以 $\\gcd(49,42)=\\gcd(42,7)$。\n\n$42=7\\cdot6+0$，终止，最后非零余数为 $7$。故选项 B 正确。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "按照除法步骤：\n\n$616=427\\cdot1+189$，所以 $\\gcd(616,427)=\\gcd(427,189)$。\n\n$427=189\\cdot2+49$，所以 $\\gcd(427,189)=\\gcd(189,49)$。\n\n$189=49\\cdot3+42$，所以 $\\gcd(189,49)=\\gcd(49,42)$。\n\n$49=42\\cdot1+7$，所以 $\\gcd(49,42)=\\gcd(42,7)$。\n\n$42=7\\cdot6+0$，终止，最后非零余数为 $7$。故选项 B 正确。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802499012,
+    "updatedAt": 1781970213508
+  },
+  {
+    "id": "snapshot:cmqjr7baf00dx8oggt5vqisxy",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "求整数解使得 $616x+427y=7$。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": { "stem": "求整数解使得 $616x+427y=7$。", "type": "proof" },
+    "grading": {
+      "type": "proof",
+      "analysis": "一个解为 $x=-9,\\ y=13$，因为 $616(-9)+427(13)=7$。",
+      "referenceProof": "已知 $\\gcd(616,427)=7$（见欧氏算法）。欧氏算法的除法步骤：\n\n(1) $616=427\\cdot1+189$，\n\n(2) $427=189\\cdot2+49$，\n\n(3) $189=49\\cdot3+42$，\n\n(4) $49=42\\cdot1+7$，\n\n(5) $42=7\\cdot6+0$。\n\n从含 GCD 的等式开始回代（把等式写成“余数 = 前一项 − 商×除数”的形式并逐步代回）：\n\n由 (4)：\n$$7=49-42\\cdot1.$$ \n将 (3) 中 $42=189-49\\cdot3$ 代入得到\n$$7=49-(189-49\\cdot3)=49\\cdot4+189\\cdot(-1).$$\n再将 (2) 中 $49=427-189\\cdot2$ 代入得到\n$$7=(427-189\\cdot2)\\cdot4+189\\cdot(-1)=427\\cdot4+189\\cdot(-9).$$\n最后将 (1) 中 $189=616-427\\cdot1$ 代入得到\n$$7=427\\cdot4+(616-427\\cdot1)\\cdot(-9)=616\\cdot(-9)+427\\cdot13.$$ \n因此 $x=-9,\\ y=13$ 是所求整数解。"
+    },
+    "createdAt": 1781802499047,
+    "updatedAt": 1781970213623
+  },
+  {
+    "id": "snapshot:cmqjr7bbc00dz8ogglgbrycq0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "关于欧氏算法回代法，下列哪一项正确？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "集合运算"],
+    "publicContent": {
+      "stem": "关于欧氏算法回代法，下列哪一项正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "回代时可以任意改变商的符号以得到不同的解。" },
+        {
+          "id": "B",
+          "label": "停止时最后一个非零余数等于 $\\gcd(a,b)$，并可写成 $a,b$ 的整系数线性组合。"
+        },
+        { "id": "C", "label": "回代法只对互素的整数有效（即 $\\gcd(a,b)=1$）。" },
+        { "id": "D", "label": "如果在某一步余数为 0，则此时的被除数一定为 1。" }
+      ],
+      "explanation": "选项 B 是对的：欧氏算法的最后非零余数等于 $\\gcd(a,b)$，而回代法可以把该余数写成 $a,b$ 的整系数线性组合（Bézout 表示）。其余选项不正确：A 中不能随意改符号；C 错在回代对任意 gcd 都可用；D 也不正确，被除数等于最后非零余数，不一定为 1。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "选项 B 是对的：欧氏算法的最后非零余数等于 $\\gcd(a,b)$，而回代法可以把该余数写成 $a,b$ 的整系数线性组合（Bézout 表示）。其余选项不正确：A 中不能随意改符号；C 错在回代对任意 gcd 都可用；D 也不正确，被除数等于最后非零余数，不一定为 1。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802499080,
+    "updatedAt": 1781970213660
+  },
+  {
+    "id": "snapshot:cmqjr7bca00e18oggmw562z78",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "利用扩展 Euclidean 算法，求出 $1053x+481y=\\gcd(1053,481)$ 的...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "利用扩展 Euclidean 算法，求出 $1053x+481y=\\gcd(1053,481)$ 的一个整数解。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "$\\gcd(1053,481)=13$，一个解为 $x=16,\\;y=-35$，因为 $1053\\cdot16+481(-35)=13$。",
+      "referenceProof": "先用 Euclidean 算法：\n$$\\begin{aligned}\n1053&=481\\cdot2+91\\\\\n481&=91\\cdot5+26\\\\\n91&=26\\cdot3+13\\\\\n26&=13\\cdot2+0.\n\\end{aligned}$$\n由此 $\\gcd=13$。回代求系数：\n$$13=91-26\\cdot3$$\n且 $26=481-91\\cdot5$，代入得\n$$13=91- (481-91\\cdot5)\\cdot3=91\\cdot16-481\\cdot3.$$ \n再用 $91=1053-481\\cdot2$，得到\n$$13=(1053-481\\cdot2)\\cdot16-481\\cdot3=1053\\cdot16-481(32+3)=1053\\cdot16-481\\cdot35.$$ \n因此 $x=16,y=-35$。"
+    },
+    "createdAt": 1781802499114,
+    "updatedAt": 1781970213697
+  },
+  {
+    "id": "snapshot:cmqjr7bfl00e38oggthhyimsx",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "将 Bézout 系数用于线性同余：求 $35$ 在模 $64$ 下的乘法逆元（即求 $x$ 使 $...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "modular arithmetic"],
+    "publicContent": {
+      "stem": "将 Bézout 系数用于线性同余：求 $35$ 在模 $64$ 下的乘法逆元（即求 $x$ 使 $35x\\equiv1\\pmod{64}$）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "逆元为 $x=11$，因为 $35\\cdot11=385\\equiv1\\pmod{64}$。",
+      "referenceProof": "先求 $\\gcd(35,64)$：\n$$64=35\\cdot1+29$$\n$$35=29\\cdot1+6$$\n$$29=6\\cdot4+5$$\n$$6=5\\cdot1+1$$\n$$5=1\\cdot5+0$$\n最后非零余数为 1，互素，存在逆元。回代得到：\n$$1=6-5\\cdot1$$\n$$=6-(29-6\\cdot4)=6\\cdot5-29$$\n$$=(35-29)\\cdot5-29=35\\cdot5-29\\cdot6$$\n$$=35\\cdot5-(64-35)\\cdot6=35\\cdot11-64\\cdot6.$$ \n因此 $35\\cdot11-64\\cdot6=1$，说明 $35\\cdot11\\equiv1\\pmod{64}$，逆元为 $11$。"
+    },
+    "createdAt": 1781802499233,
+    "updatedAt": 1781970213735
+  },
+  {
+    "id": "snapshot:cmqjr7bgm00e58ogg52gwkm7l",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "若 $c$ 是 $a$ 与 $b$ 的一个公约数，那么下列哪项是正确的？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论"],
+    "publicContent": {
+      "stem": "若 $c$ 是 $a$ 与 $b$ 的一个公约数，那么下列哪项是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$c$ 必定等于 $\\gcd(a,b)$。" },
+        { "id": "B", "label": "$c$ 必定被 $\\gcd(a,b)$ 整除。" },
+        { "id": "C", "label": "$\\gcd(a,b)$ 必定被 $c$ 整除。" },
+        { "id": "D", "label": "只有当 $c>0$ 时才可能是公约数。" }
+      ],
+      "explanation": "若 $c\\mid a$ 且 $c\\mid b$，则根据定义 $c$ 是任意公约数，因此 $c\\mid\\gcd(a,b)$（即 $\\gcd(a,b)$ 是所有公约数的倍数），所以 B 正确。选项 A 与 C 与定义相反；D 不成立（公约数可为负数，但通常取非负代表元）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "若 $c\\mid a$ 且 $c\\mid b$，则根据定义 $c$ 是任意公约数，因此 $c\\mid\\gcd(a,b)$（即 $\\gcd(a,b)$ 是所有公约数的倍数），所以 B 正确。选项 A 与 C 与定义相反；D 不成立（公约数可为负数，但通常取非负代表元）。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802499270,
+    "updatedAt": 1781970213772
+  },
+  {
+    "id": "snapshot:cmqjr7bhn00e78ogg1gx5ieot",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：若 $d$ 是 $a,b\\in\\mathbb{Z}$ 的公约数，且存在 $m,n\\in\\mat...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "证明：若 $d$ 是 $a,b\\in\\mathbb{Z}$ 的公约数，且存在 $m,n\\in\\mathbb{Z}$ 使 $am+bn=d$，则 $d=\\gcd(a,b)$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论成立：$d$ 必为 $\\gcd(a,b)$。",
+      "referenceProof": "设 $d>0$ 且 $d\\mid a$ 与 $d\\mid b$，若 $c$ 是任意公约数，则可写 $a=cr$，$b=ct$，从而\n$$d=am+bn=(cr)m+(ct)n=c(rm+tn),$$\n说明 $c\\mid d$。因此所有公约数都被 $d$ 整除，故 $d$ 是最大的公约数，即 $d=\\gcd(a,b)$。"
+    },
+    "createdAt": 1781802499307,
+    "updatedAt": 1781970213846
+  },
+  {
+    "id": "snapshot:cmqjr7bku00e98oggwikz8b6s",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "关于 Bézout 恒等式，以下哪项是正确的？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "量词"],
+    "publicContent": {
+      "stem": "关于 Bézout 恒等式，以下哪项是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "对任意整数 $a,b$ 都存在整数 $m,n$ 使 $am+bn=1$。" },
+        { "id": "B", "label": "存在 $m,n$ 使 $am+bn=\\gcd(a,b)$。" },
+        { "id": "C", "label": "只有当 $\\gcd(a,b)=1$ 时才存在整数 $m,n$ 使 $am+bn=\\gcd(a,b)$。" },
+        { "id": "D", "label": "若 $am+bn$ 是 $a,b$ 的公约数，则 $am+bn=0$。" }
+      ],
+      "explanation": "Bézout 恒等式表明总存在整数 $m,n$ 使 $am+bn=\\gcd(a,b)$，这正是选项 B。A 错误（右端为 1 只在互素时成立）；C 也是错误表述；D 与事实不符。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Bézout 恒等式表明总存在整数 $m,n$ 使 $am+bn=\\gcd(a,b)$，这正是选项 B。A 错误（右端为 1 只在互素时成立）；C 也是错误表述；D 与事实不符。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802499422,
+    "updatedAt": 1781970213957
+  },
+  {
+    "id": "snapshot:cmqjr7blt00eb8ogghmyi0hjz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "求整数解使得 $616x+427y=7$。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": { "stem": "求整数解使得 $616x+427y=7$。", "type": "proof" },
+    "grading": {
+      "type": "proof",
+      "analysis": "一个解为 $x=-9,\\;y=13$，因为 $616(-9)+427(13)=7$。",
+      "referenceProof": "先用 Euclidean 算法求 gcd：\n$$\\begin{aligned}\n616&=427\\cdot1+189\\\\\n427&=189\\cdot2+49\\\\\n189&=49\\cdot3+42\\\\\n49&=42\\cdot1+7\\\\\n42&=7\\cdot6+0.\n\\end{aligned}$$\n从含 gcd 的那一行开始回代：\n$$7=49-42\\cdot1=49+[189+49(-3)](-1)=49(4)+189(-1)$$\n$$= [427+189(-2)](4)+189(-1)=427(4)+189(-9)$$\n$$=427(4)+[616+427(-1)](-9)=427(13)+616(-9).$$\n因此 $616(-9)+427(13)=7$，得 $x=-9,y=13$。"
+    },
+    "createdAt": 1781802499457,
+    "updatedAt": 1781970213995
+  },
+  {
+    "id": "snapshot:cmqjr7bmr00ed8ogg6qnhdyv3",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "在 Euclidean 算法中，为什么最后非零余数是 $\\gcd(a,b)$？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论"],
+    "publicContent": {
+      "stem": "在 Euclidean 算法中，为什么最后非零余数是 $\\gcd(a,b)$？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "因为最后的余数一定是 1。" },
+        {
+          "id": "B",
+          "label": "因为每一步的余数都能被前一步的除数整除，因此最后的非零余数是所有前面数的公约数且最大。"
+        },
+        { "id": "C", "label": "因为除法会减小数值，最后的非零余数必然最大。" },
+        { "id": "D", "label": "因为最后非零余数是最小的正约数。" }
+      ],
+      "explanation": "在带余除法 $a=bq+r$ 中，任何同时整除 $a$ 与 $b$ 的数也整除 $r$。由此可知，沿着算法产生的余数序列的最后非零项被所有前项整除，且为最大的正公约数，故为 gcd。选项 B 正确。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "在带余除法 $a=bq+r$ 中，任何同时整除 $a$ 与 $b$ 的数也整除 $r$。由此可知，沿着算法产生的余数序列的最后非零项被所有前项整除，且为最大的正公约数，故为 gcd。选项 B 正确。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802499491,
+    "updatedAt": 1781970214033
+  },
+  {
+    "id": "snapshot:cmqjr7bnp00ef8oggvb6fsgat",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "设整数 $a,b,c$ 满足 $a\\mid b$ 且 $b\\mid c$。证明：对任意整数 $m,n...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "设整数 $a,b,c$ 满足 $a\\mid b$ 且 $b\\mid c$。证明：对任意整数 $m,n$，有 $a\\mid (m c + n b)$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "由 $a\\mid b$ 得 $b = a r$，由 $b\\mid c$ 得 $c = b s = a(rs)$，代入得 $m c + n b = a(m r s + n r)$，因此 $a$ 整除该线性组合。",
+      "referenceProof": "根据已知，存在整数 $r,s$ 使得 $b = a r$ 且 $c = b s$。于是\n$$m c + n b = m(b s) + n b = b(ms + n) = a r (ms + n) = a (r(ms + n)).$$\n右端为 $a$ 与整数的乘积，因此 $a\\mid (m c + n b)$。本题结合了传递性（$a\\mid c$）与线性组合性质，说明这些基本性质可以合并使用以得到更复杂的结论。"
+    },
+    "createdAt": 1781802499526,
+    "updatedAt": 1781970214148
+  },
+  {
+    "id": "snapshot:cmqjr7boo00eh8ogg97ho2dph",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "设 $a,b$ 为整数，下列关于 $a\\mid b$ 的陈述哪项正确？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "设 $a,b$ 为整数，下列关于 $a\\mid b$ 的陈述哪项正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "若 $a\\mid b$，则存在整数 $k$ 使得 $a = bk$。" },
+        { "id": "B", "label": "若 $a\\mid b$，则存在整数 $k$ 使得 $b = ak$。" },
+        { "id": "C", "label": "若 $a\\mid b$ 且 $b\\ne0$，则 $a>b$。" },
+        { "id": "D", "label": "若 $a\\mid b$，则 $b$ 必定是正整数。" }
+      ],
+      "explanation": "定义为存在整数 $k$ 使 $b = ak$，因此选项 B 正确。选项 A 颠倒了因果关系；选项 C 与大小无关（例如 $2\\mid 10$ 但 $2<10$）；选项 D 错误，因为 $b$ 可以为负或零。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "定义为存在整数 $k$ 使 $b = ak$，因此选项 B 正确。选项 A 颠倒了因果关系；选项 C 与大小无关（例如 $2\\mid 10$ 但 $2<10$）；选项 D 错误，因为 $b$ 可以为负或零。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802499560,
+    "updatedAt": 1781970214186
+  },
+  {
+    "id": "snapshot:cmqjr7bpm00ej8oggoenzsr8v",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "已知 $a\\mid b$ 且 $a\\mid c$，下列哪一项一定成立？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "量词", "集合运算"],
+    "publicContent": {
+      "stem": "已知 $a\\mid b$ 且 $a\\mid c$，下列哪一项一定成立？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$a\\mid (b/c)$（如果 $c\\ne0$）" },
+        { "id": "B", "label": "$a\\mid (b-c)$" },
+        { "id": "C", "label": "$b\\mid a$" },
+        { "id": "D", "label": "$a\\mid (b^2 + c)$" }
+      ],
+      "explanation": "由定义存在整数 $k_1,k_2$ 使 $b=ak_1, c=ak_2$，则 $b-c=a(k_1-k_2)$，所以 $a\\mid(b-c)$。选项 A 非常规，除法不保证整数；选项 C 不成立；选项 D 未必成立，例如 $a=2,b=2,c=2$，则 $b^2+c=6$，$2\\mid6$ 成立，但这并不能作为一般结论（仍需证明特定情形）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "由定义存在整数 $k_1,k_2$ 使 $b=ak_1, c=ak_2$，则 $b-c=a(k_1-k_2)$，所以 $a\\mid(b-c)$。选项 A 非常规，除法不保证整数；选项 C 不成立；选项 D 未必成立，例如 $a=2,b=2,c=2$，则 $b^2+c=6$，$2\\mid6$ 成立，但这并不能作为一般结论（仍需证明特定情形）。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802499594,
+    "updatedAt": 1781970214224
+  },
+  {
+    "id": "snapshot:cmqjr7bql00el8oggahzirath",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明传递性：若 $a\\mid b$ 且 $b\\mid c$，则 $a\\mid c$。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "equivalence relation"],
+    "publicContent": {
+      "stem": "证明传递性：若 $a\\mid b$ 且 $b\\mid c$，则 $a\\mid c$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "由 $a\\mid b$ 得到 $b = a m$，由 $b\\mid c$ 得到 $c = b n$，代入得 $c = a (mn)$，因此 $a\\mid c$。",
+      "referenceProof": "根据可整除性的定义，存在整数 $m$ 使得 $b = a m$，存在整数 $n$ 使得 $c = b n$。把第一个等式代入第二个得 $c = (a m) n = a (mn)$，而 $mn$ 是整数，因此满足 $a\\mid c$。这直接证明了传递性。"
+    },
+    "createdAt": 1781802499629,
+    "updatedAt": 1781970214261
+  },
+  {
+    "id": "snapshot:cmqjr7brk00en8oggg2cjjn03",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "如果 $7\\mid 35$ 且 $7\\mid 14$，那么下列哪项必然成立？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论"],
+    "publicContent": {
+      "stem": "如果 $7\\mid 35$ 且 $7\\mid 14$，那么下列哪项必然成立？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$7\\mid (5\\cdot 35 - 3\\cdot 14)$" },
+        { "id": "B", "label": "$35\\mid 7$" },
+        { "id": "C", "label": "$7\\mid (35/14)$" },
+        { "id": "D", "label": "$14\\mid 35$" }
+      ],
+      "explanation": "由线性组合性质，若 $7\\mid35$ 且 $7\\mid14$，则 $7$ 整除任意整数线性组合，特别是 $5\\cdot35-3\\cdot14$。其他选项不一定成立或与题意无关。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "由线性组合性质，若 $7\\mid35$ 且 $7\\mid14$，则 $7$ 整除任意整数线性组合，特别是 $5\\cdot35-3\\cdot14$。其他选项不一定成立或与题意无关。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802499665,
+    "updatedAt": 1781970214297
+  },
+  {
+    "id": "snapshot:cmqjr7bux00ep8oggh26nd00c",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：若 $a\\mid b$ 且 $a\\mid c$，则对任意整数 $m,n$，有 $a\\mid (...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "证明：若 $a\\mid b$ 且 $a\\mid c$，则对任意整数 $m,n$，有 $a\\mid (mb+nc)$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "由 $b = a k_1, c = a k_2$ 得 $mb+nc = a (m k_1 + n k_2)$，右侧为 $a$ 的倍数，故结论成立。",
+      "referenceProof": "由假设存在整数 $k_1,k_2$ 使得 $b = a k_1$，$c = a k_2$。于是\n$$mb+nc = m(a k_1) + n(a k_2) = a(m k_1 + n k_2).$$\n因为 $m k_1 + n k_2$ 为整数，所以 $a\\mid (mb+nc)$。这就是线性组合的证明。"
+    },
+    "createdAt": 1781802499785,
+    "updatedAt": 1781970214336
+  },
+  {
+    "id": "snapshot:cmqjr7bvy00er8ogg9gkh5gra",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "设 $p$ 为素数，证明若 $p\\mid ab$，则 $p\\mid a$ 或 $p\\mid b$；并...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合运算", "modular arithmetic"],
+    "publicContent": {
+      "stem": "设 $p$ 为素数，证明若 $p\\mid ab$，则 $p\\mid a$ 或 $p\\mid b$；并据此说明若 $\\gcd(a,p)=1$，则 $a^{p-1}\\equiv1\\pmod p$（提示：用小费马定理前的基本事实与同余运算）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "首先证明素数的整除性质；然后在互素条件下利用数乘的逆元或循环群思想推出 $a^{p-1}\\equiv1\\pmod p$。",
+      "referenceProof": "第一部分：若 $p\\nmid a$，则 $\\gcd(a,p)=1$，由裴蜀等式存在 $x,y$ 使 $ax+py=1$，两边乘以 $b$ 得 $abx+pby=b$。若 $p\\mid ab$ 则左侧被 $p$ 整除，故 $p\\mid b$。因此若 $p\\mid ab$，则 $p\\mid a$ 或 $p\\mid b$。第二部分（小费马定理的一个推导思路）：在域 $\\mathbb{Z}/p\\mathbb{Z}$ 中，非零元素构成乘法群，群的阶为 $p-1$，因此对任意 $a$ 满足 $\\gcd(a,p)=1$，有 $a^{p-1}\\equiv1\\pmod p$。若不借助群论，可考虑非零余数的排列与两两相乘得到的同余关系，也可用逆元性质证明。"
+    },
+    "createdAt": 1781802499822,
+    "updatedAt": 1781970214374
+  },
+  {
+    "id": "snapshot:cmqjr7bwy00et8ogg09h32v6c",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列哪一项等价于“$a$ 与 $b$ 互素”？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "下列哪一项等价于“$a$ 与 $b$ 互素”？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "存在整数 $x,y$ 使得 $ax+by=1$。" },
+        { "id": "B", "label": "$a$ 能整除 $b$ 或 $b$ 能整除 $a$。" },
+        { "id": "C", "label": "$\\gcd(a,b)>1$。" },
+        { "id": "D", "label": "$a$ 与 $b$ 都是素数。" }
+      ],
+      "explanation": "互素（coprime）意味着 $\\gcd(a,b)=1$。由裴蜀等式（Bézout identity），当且仅当存在整数 $x,y$ 使 $ax+by=1$，所以 A 正确；B、C、D 均不等价。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "互素（coprime）意味着 $\\gcd(a,b)=1$。由裴蜀等式（Bézout identity），当且仅当存在整数 $x,y$ 使 $ax+by=1$，所以 A 正确；B、C、D 均不等价。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802499858,
+    "updatedAt": 1781970214480
+  },
+  {
+    "id": "snapshot:cmqjr7c0900ev8oggqjp8mluj",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：若 $d=\\gcd(a,b)$，则存在整数 $x,y$ 使 $ax+by=d$。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "证明：若 $d=\\gcd(a,b)$，则存在整数 $x,y$ 使 $ax+by=d$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "存在。可以用辗转相除法（Euclidean algorithm）构造出这样的 $x,y$。",
+      "referenceProof": "在辗转相除法的逆向回代过程中，可以将最后一步的余数表示为前两项之差的线性组合，逐步回代即可把 $d$ 表示为 $a,b$ 的线性组合，从而得到整数 $x,y$ 满足 $ax+by=d$。这是裴蜀等式的标准证明。"
+    },
+    "createdAt": 1781802499977,
+    "updatedAt": 1781970214518
+  },
+  {
+    "id": "snapshot:cmqjr7c1c00ex8oggcr719wy3",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "关于素数的叙述，下列哪项是正确的？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论"],
+    "publicContent": {
+      "stem": "关于素数的叙述，下列哪项是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "素数的定义只在正整数范围内讨论。" },
+        { "id": "B", "label": "若 $p$ 是素数且 $p\\mid ab$，则必有 $p\\mid a$ 且 $p\\mid b$。" },
+        { "id": "C", "label": "所有奇数都是素数。" },
+        { "id": "D", "label": "素数分解在不同基数系统中会改变其唯一性。" }
+      ],
+      "explanation": "素数通常定义为大于1的正整数且仅有两个正约数（1 和自身），因此 A 正确。B 的说法应为：若 $p$ 为素数且 $p\\mid ab$，则 $p\\mid a$ 或 $p\\mid b$（而非同时）。C、D 错误。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "素数通常定义为大于1的正整数且仅有两个正约数（1 和自身），因此 A 正确。B 的说法应为：若 $p$ 为素数且 $p\\mid ab$，则 $p\\mid a$ 或 $p\\mid b$（而非同时）。C、D 错误。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802500016,
+    "updatedAt": 1781970214554
+  },
+  {
+    "id": "snapshot:cmqjr7c2f00ez8oggekqnk728",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：素数分解的存在性（每个整数 $n>1$ 至少有一个素数分解）。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数论", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "证明：素数分解的存在性（每个整数 $n>1$ 至少有一个素数分解）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "使用数学归纳法或最小反例法可以证明存在性。",
+      "referenceProof": "用最小反例法：\n通过反证法：\n假设存在整数 $n>1$ 不能分解为素数乘积，则取最小这样的 $n$。\n如果 $n$ 为素数，则可表示为自身的乘积，与假设矛盾；\n如果 $n$ 为合数，则存在 $a,b$ 满足 $1<a,b<n$ 且 $n=ab$，根据最小性假设 $a$ 和 $b$ 可分解为素数乘积，因此 $n$ 也能被写成素数乘积，矛盾。\n由此存在性成立。"
+    },
+    "createdAt": 1781802500055,
+    "updatedAt": 1781970214672
+  },
+  {
+    "id": "snapshot:cmqjr7c3e00f18oggrvgf3iiz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "若 $a\\equiv b\\pmod n$ 且 $c\\equiv d\\pmod n$，下列哪项不一定成...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "反证逆否", "equivalence relation", "modular arithmetic"],
+    "publicContent": {
+      "stem": "若 $a\\equiv b\\pmod n$ 且 $c\\equiv d\\pmod n$，下列哪项不一定成立？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$a+c\\equiv b+d\\pmod n$" },
+        { "id": "B", "label": "$ac\\equiv bd\\pmod n$" },
+        { "id": "C", "label": "$a-c\\equiv b-d\\pmod n$" },
+        { "id": "D", "label": "若 $a\\not\\equiv b\\pmod n$ 则 $a^2\\not\\equiv b^2\\pmod n$" }
+      ],
+      "explanation": "A、B、C 都是同余运算在加法和乘法下的封闭性或可传递性，成立。D 不成立，例如在模 2 意义下，$1\\not\\equiv 0\\pmod 2$，但 $1^2\\equiv 0^2\\pmod 2$（都为1和0的情况稍作替换可找到反例），因此 D 为不一定成立项。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A、B、C 都是同余运算在加法和乘法下的封闭性或可传递性，成立。D 不成立，例如在模 2 意义下，$1\\not\\equiv 0\\pmod 2$，但 $1^2\\equiv 0^2\\pmod 2$（都为1和0的情况稍作替换可找到反例），因此 D 为不一定成立项。",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781802500090,
+    "updatedAt": 1781970214710
+  },
+  {
+    "id": "snapshot:cmqjr7c4e00f38oggm18v73dz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：若 $\\gcd(a,n)=1$，则存在整数 $x$ 使得 $ax\\equiv1\\pmod n$...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "证明：若 $\\gcd(a,n)=1$，则存在整数 $x$ 使得 $ax\\equiv1\\pmod n$（即存在模 $n$ 的乘法逆元）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "存在，并且可以用裴蜀等式构造出逆元。",
+      "referenceProof": "由裴蜀等式，存在整数 $x,y$ 使得 $ax+ny=1$。两边取模 $n$，得到 $ax\\equiv1\\pmod n$，因此 $x$ 为逆元。这利用了 $\\gcd(a,n)=1$ 的充分性。"
+    },
+    "createdAt": 1781802500127,
+    "updatedAt": 1781970214749
+  },
+  {
+    "id": "snapshot:cmqjr7c5e00f58oggt7z8gdlf",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用辗转相除法计算并证明$\\gcd(252,198)$。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合运算"],
+    "publicContent": { "stem": "用辗转相除法计算并证明$\\gcd(252,198)$。", "type": "proof" },
+    "grading": {
+      "type": "proof",
+      "analysis": "$\\gcd(252,198)=18$。",
+      "referenceProof": "按辗转相除法逐步计算：\n1. $252=198\\cdot1+54$，因此$\\gcd(252,198)=\\gcd(198,54)$；\n2. $198=54\\cdot3+36$，因此$\\gcd(198,54)=\\gcd(54,36)$；\n3. $54=36\\cdot1+18$，因此$\\gcd(54,36)=\\gcd(36,18)$；\n4. $36=18\\cdot2+0$，因此$\\gcd(36,18)=18$。\n由步骤递推及关键引理得$\\gcd(252,198)=18$，并且最后非零余数18即为所求。"
+    },
+    "createdAt": 1781802500163,
+    "updatedAt": 1781970214786
+  },
+  {
+    "id": "snapshot:cmqjr7c8q00f78oggxsp2zktc",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用辗转相除法演示计算$\\gcd(4620,6930)$并给出理由。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合运算"],
+    "publicContent": {
+      "stem": "用辗转相除法演示计算$\\gcd(4620,6930)$并给出理由。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "$\\gcd(4620,6930)=2310$。",
+      "referenceProof": "先观察可交换位置，常将较大数放前：$6930=4620\\cdot1+2310$，因此$\\gcd(6930,4620)=\\gcd(4620,2310)$；接着$4620=2310\\cdot2+0$，所以$\\gcd(4620,2310)=2310$。由此$\\gcd(4620,6930)=2310$。计算中每步应用$a=bq+r$且利用$\\gcd(a,b)=\\gcd(b,r)$得到结论。"
+    },
+    "createdAt": 1781802500282,
+    "updatedAt": 1781970214823
+  },
+  {
+    "id": "snapshot:cmqjr7c9q00f98oggaush12ne",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列哪一项是除法算法的正确结论？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "量词"],
+    "publicContent": {
+      "stem": "下列哪一项是除法算法的正确结论？",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "对任意整数$a$和任意整数$b\\ge 0$，存在唯一$q,r$使得$a=bq+r$且$0\\le r<b$。"
+        },
+        {
+          "id": "B",
+          "label": "对任意整数$a$和正整数$b>0$，存在$q,r$使得$a=bq+r$且$0\\le r<b$，但$q,r$不唯一。"
+        },
+        {
+          "id": "C",
+          "label": "对任意整数$a$和正整数$b>0$，存在唯一$q,r$使得$a=bq+r$且$0\\le r<b$。"
+        },
+        { "id": "D", "label": "仅当$a>0$且$b>0$时，存在$q,r$使得$a=bq+r$且$0\\le r<b$。" }
+      ],
+      "explanation": "除法算法的标准表述是对任意整数$a$和正整数$b>0$，存在且唯一的整数$q,r$满足$a=bq+r$且$0\\le r<b$。选项C准确体现“存在且唯一”与$b>0$的条件。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "除法算法的标准表述是对任意整数$a$和正整数$b>0$，存在且唯一的整数$q,r$满足$a=bq+r$且$0\\le r<b$。选项C准确体现“存在且唯一”与$b>0$的条件。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802500318,
+    "updatedAt": 1781970214860
+  },
+  {
+    "id": "snapshot:cmqjr7caq00fb8oggdhgd7b65",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明除法算法中$q,r$的唯一性：若存在两对整数$(q,r)$和$(\\tilde q,\\tilde ...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "证明除法算法中$q,r$的唯一性：若存在两对整数$(q,r)$和$(\\tilde q,\\tilde r)$都满足 $a=bq+r= b\\tilde q+\\tilde r$ 且 $0\\le r,\\tilde r<b$，则$q=\\tilde q$且$r=\\tilde r$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论是$q=\\tilde q$且$r=\\tilde r$。",
+      "referenceProof": "由等式$bq+r=b\\tilde q+\\tilde r$得$b(\\tilde q-q)=r-\\tilde r$。若$r\\ne\\tilde r$，则$0<|r-\\tilde r|<b$，但$r-\\tilde r$为$b$的整数倍，这与$0<|r-\\tilde r|<b$矛盾。因此$r=\\tilde r$，进而$b(\\tilde q-q)=0$。由于$b>0$，可得$\\tilde q=q$。于是唯一性得证。"
+    },
+    "createdAt": 1781802500354,
+    "updatedAt": 1781970214899
+  },
+  {
+    "id": "snapshot:cmqjr7cdz00fd8oggfanctvl0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列关于最大公约数的说法哪项正确？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论"],
+    "publicContent": {
+      "stem": "下列关于最大公约数的说法哪项正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "对任意整数$a$，都有$\\gcd(a,0)=0$。" },
+        { "id": "B", "label": "若$p$为素数，则$\\gcd(p,a)=1$当且仅当$a$不被$p$整除。" },
+        { "id": "C", "label": "若$a\\mid b$且$b\\mid a$，则$\\gcd(a,b)=0$。" },
+        { "id": "D", "label": "$\\gcd(a,b)$总是等于$|a|+|b|$的因子。" }
+      ],
+      "explanation": "对于素数$p$，若$a$不是$p$的倍数，则$p$与$a$没有大于1的公约数，因此$\\gcd(p,a)=1$。选项A错误：$\\gcd(a,0)=|a|$。选项C错误：若互相整除则$a=\\pm b$，gcd为$|a|$。选项D无意义。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "对于素数$p$，若$a$不是$p$的倍数，则$p$与$a$没有大于1的公约数，因此$\\gcd(p,a)=1$。选项A错误：$\\gcd(a,0)=|a|$。选项C错误：若互相整除则$a=\\pm b$，gcd为$|a|$。选项D无意义。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802500471,
+    "updatedAt": 1781970215006
+  },
+  {
+    "id": "snapshot:cmqjr7cez00ff8oggtwm4vo79",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "在辗转相除法中，如果已知$a= bq+r$且$r\\ne0$，下面哪项表述正确？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "群论", "homomorphism"],
+    "publicContent": {
+      "stem": "在辗转相除法中，如果已知$a= bq+r$且$r\\ne0$，下面哪项表述正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\gcd(a,b)=\\gcd(a,r)$。" },
+        { "id": "B", "label": "$\\gcd(a,b)=\\gcd(b,r)$。" },
+        { "id": "C", "label": "$\\gcd(a,b)=\\gcd(r,q)$。" },
+        { "id": "D", "label": "不能从等式$a=bq+r$得出关于gcd的任何结论。" }
+      ],
+      "explanation": "关键引理证明了如果$a=bq+r$，则任何同时整除$a$与$b$的整数也必须整除$r$，反之亦然，因此最大公约数不变：$\\gcd(a,b)=\\gcd(b,r)$，这正是辗转相除法的核心。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "关键引理证明了如果$a=bq+r$，则任何同时整除$a$与$b$的整数也必须整除$r$，反之亦然，因此最大公约数不变：$\\gcd(a,b)=\\gcd(b,r)$，这正是辗转相除法的核心。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802500507,
+    "updatedAt": 1781970215045
+  },
+  {
+    "id": "snapshot:cmqjr7cg000fh8oggnsfl9iu2",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明关键引理：若$a=bq+r$，则$\\gcd(a,b)=\\gcd(b,r)$。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "证明关键引理：若$a=bq+r$，则$\\gcd(a,b)=\\gcd(b,r)$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论为$\\gcd(a,b)=\\gcd(b,r)$。",
+      "referenceProof": "设$d$为同时整除$a$与$b$的任一整数。由$a=bq+r$得$r=a-bq$，因此$r$也被$d$整除。于是每个公约数$d$同时整除$b$与$r$。反过来，若$d$同时整除$b$与$r$，则$d$整除$bq+r=a$。因此两集合（同时整除$a,b$的正整数集合）与（同时整除$b,r$的正整数集合）相同，故其最大元相同，即$\\gcd(a,b)=\\gcd(b,r)$。"
+    },
+    "createdAt": 1781802500544,
+    "updatedAt": 1781970215082
+  },
+  {
+    "id": "snapshot:cmqjr7ch000fj8oggsp7sz8xp",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Use the division algorithm theorem to prove that t...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Use the division algorithm theorem to prove that the equation $x^2-17=3y$ has no integer solution.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "该方程在整数范围内无解。",
+      "referenceProof": "证明：\\n假设存在整数 $x,y$ 满足 $x^2-17=3y$. 则 $x^2=3y+17$, 因此在模 $3$ 下有\n\n$x^2\\equiv17\\pmod{3}$.\n\n因为 $17\\equiv2\\pmod{3}$, 所以\n\n$x^2\\equiv2\\pmod{3}$.\n\n根据除法算法，任意整数 $x$ 除以 $3$ 有唯一的商与余数，因此存在整数 $k$ 使得\n\n- $x=3k$ 时，$x^2=(3k)^2=9k^2\\equiv0\\pmod{3}$;\\n- $x=3k+1$ 时，$x^2=(3k+1)^2=9k^2+6k+1\\equiv1\\pmod{3}$;\\n- $x=3k+2$ 时，$x^2=(3k+2)^2=9k^2+12k+4\\equiv4\\equiv1\\pmod{3}$.\n\n因此任意整数 $x$ 的平方在模 $3$ 意义下只可能是 $0$ 或 $1$，不可能是 $2$。这与 $x^2\\equiv2\\pmod{3}$ 矛盾。故原假设不成立，即方程 $x^2-17=3y$ 在整数范围内无解。"
+    },
+    "createdAt": 1781802500580,
+    "updatedAt": 1781970215196
+  },
+  {
+    "id": "snapshot:cmqjr7ci100fl8ogg9e6a5o7e",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Use the division algorithm theorem to prove that t...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Use the division algorithm theorem to prove that the equation $x^2+4=3(y-1)$ has no integer solution.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "该方程在整数范围内无解。",
+      "referenceProof": "证明：\\n将方程改写为 $x^2+4=3(y-1)$，等价于\n\n$x^2\\equiv-4\\pmod{3}$.\n\n注意 $-4\\equiv-4+6\\equiv2\\pmod{3}$，因此\n\n$x^2\\equiv2\\pmod{3}$.\n\n由除法算法，对任意整数 $x$，存在整数 $k$ 使得 $x=3k$, $3k+1$ 或 $3k+2$。对应的平方余数如上一题所示为 $0$ 或 $1$：\n\n- 若 $x=3k$，则 $x^2\\equiv0\\pmod{3}$;\\n- 若 $x=3k+1$ 或 $x=3k+2$，则 $x^2\\equiv1\\pmod{3}$.\n\n因此不存在整数 $x$ 使 $x^2\\equiv2\\pmod{3}$，与方程要求矛盾。故方程 $x^2+4=3(y-1)$ 在整数范围内无解。"
+    },
+    "createdAt": 1781802500617,
+    "updatedAt": 1781970215236
+  },
+  {
+    "id": "snapshot:cmqjr7cj300fn8oggjddtq3fp",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Let $m\\in\\mathbb{Z}$. Prove that $m^3-7m-12$ is di...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "归纳计数"],
+    "publicContent": {
+      "stem": "Let $m\\in\\mathbb{Z}$. Prove that $m^3-7m-12$ is divisible by $6$ for every integer $m$. Do not use induction.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "对任意整数 $m$，$m^3-7m-12$ 可被 $6$ 整除。",
+      "referenceProof": "证明：要说明一个整数被 $6$ 整除等价于同时被 $2$ 和 $3$ 整除。下面分别检验。\\n\\n1) 被 $2$ 整除（关于模 $2$ 的情况）：\\n由除法算法（或直接按奇偶性）可将任意整数 $m$ 写为 $m=2k$ 或 $m=2k+1$。\\n- 若 $m=2k$，则 $m^3-7m-12=(2k)^3-7(2k)-12=8k^3-14k-12$，各项均为偶数，故整个表达式为偶数；\\n- 若 $m=2k+1$，则 $m^3-7m-12=(2k+1)^3-7(2k+1)-12$。展开得 $8k^3+12k^2+6k+1-14k-7-12=8k^3+12k^2-8k-18$，各项均为偶数，因此表达式为偶数。\\n因此对任意整数 $m$，$m^3-7m-12$ 为偶数，即可被 $2$ 整除。\\n\\n2) 被 $3$ 整除（关于模 $3$ 的情况）：\\n由除法算法，对于任意整数 $m$ 存在整数 $k$ 使得 $m=3k$, $m=3k+1$ 或 $m=3k+2$。分别代入：\\n- 若 $m=3k$，则 $m^3-7m-12=(3k)^3-7(3k)-12=27k^3-21k-12\\equiv0-0-0\\equiv0\\pmod{3}$（因 $27,21,12$ 可被 $3$ 整除）；\\n- 若 $m=3k+1$，则 $m^3-7m-12=(3k+1)^3-7(3k+1)-12$. 取模 $3$ 只保留常数项（因含 $3k$ 的项都被 $3$ 消去），故相当于 $1^3-7\\cdot1-12=1-7-12=-18\\equiv0\\pmod{3}$；\\n- 若 $m=3k+2$，同理取模 $3$ 得 $2^3-7\\cdot2-12=8-14-12=-18\\equiv0\\pmod{3}$。\\n因此对任意整数 $m$，$m^3-7m-12$ 在模 $3$ 下余数为 $0$，即可被 $3$ 整除。\\n\\n综上，$m^3-7m-12$ 同时被 $2$ 和 $3$ 整除，因此被 $6$ 整除。证毕。"
+    },
+    "createdAt": 1781802500655,
+    "updatedAt": 1781970215273
+  },
+  {
+    "id": "snapshot:cmqjr7ck400fp8ogg0mk9kx97",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "结合除法算法，证明任意正整数 $n$ 在基 $b\\ge2$ 下有进制展开：存在唯一的整数序列 $d_...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "结合除法算法，证明任意正整数 $n$ 在基 $b\\ge2$ 下有进制展开：存在唯一的整数序列 $d_0,d_1,\\dots,d_k$ 使得 $0\\le d_i<b$（最高位 $d_k\\neq0$）且 $$n=d_0+d_1b+\\cdots+d_kb^k.$$",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论：每个正整数 $n$ 有且仅有如上所述的基 $b$ 进制展开。",
+      "referenceProof": "存在性：对给定 $n$，用除法算法对 $n$ 除以 $b$ 得到 $n=bq_0+d_0$，$0\\le d_0<b$。若 $q_0=0$ 则 $n=d_0$，得到展开。否则对 $q_0$ 再除以 $b$ 得到 $q_0=bq_1+d_1$，如此重复。每一步余数均处于 $[0,b-1]$。由于商严格递减并最终为 0，该过程有限步停止，得到 $n=d_0+d_1b+\\cdots+d_kb^k$，且 $d_k\\neq0$。唯一性：若存在另一展开使得 $n=\\sum_{i=0}^{k'} d'_i b^i$，取两边表示的差并因式分解可见 $b$ 整除两表示差的某一形式，反复利用余数范围 $0\\le d_i,d'_i<b$ 可推出所有对应位相等，从而展开唯一。"
+    },
+    "createdAt": 1781802500692,
+    "updatedAt": 1781970215311
+  },
+  {
+    "id": "snapshot:cmqjr7cn900fr8oggc1yk0fyc",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列哪一陈述与良序原理等价？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合关系", "集合运算", "归纳计数"],
+    "publicContent": {
+      "stem": "下列哪一陈述与良序原理等价？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "每个非空自然数集合都有最大元。" },
+        {
+          "id": "B",
+          "label": "对任何性质 $P(n)$，如果 $P(0)$ 成立且 $P(k)\\Rightarrow P(k+1)$，则对所有 $n\\in\\mathbb{N}$，$P(n)$ 成立。"
+        },
+        { "id": "C", "label": "任一有限集合都是有界的。" },
+        { "id": "D", "label": "每个正整数都能表示为若干质数的乘积。" }
+      ],
+      "explanation": "良序原理与数学归纳法在自然数集上等价：良序原理可以推出归纳法，反之归纳法也能推出良序；选项 B 正确。其余选项要么不成立（A），要么并非等价（C，D 不是在同一公理层面的等价命题）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "良序原理与数学归纳法在自然数集上等价：良序原理可以推出归纳法，反之归纳法也能推出良序；选项 B 正确。其余选项要么不成立（A），要么并非等价（C，D 不是在同一公理层面的等价命题）。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802500805,
+    "updatedAt": 1781970215348
+  },
+  {
+    "id": "snapshot:cmqjr7co900ft8ogg41zn8ohm",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用良序原理证明除法定理中“存在性”：对给定 $a\\ge0$ 与 $b>0$，存在 $q,r$ 满足 ...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "用良序原理证明除法定理中“存在性”：对给定 $a\\ge0$ 与 $b>0$，存在 $q,r$ 满足 $a=bq+r$ 与 $0\\le r<b$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论：存在整数 $q,r$ 满足 $a=bq+r$ 与 $0\\le r<b$。",
+      "referenceProof": "考虑集合 $S=\\{a-bk\\mid k\\in\\mathbb{Z},\\ a-bk\\ge0\\}$，即所有形如 $a-bk$ 的非负值。$S$ 非空（例如取 $k$ 充分小的负整数，使 $a-bk$ 足够大，或者取 $k=0$ 若 $a\\ge0$），由良序原理 $S$ 有最小元，记为 $r=a-bq$ 对应某 $q\\in\\mathbb{Z}$。显然 $r\\ge0$。若 $r\\ge b$，则 $r-b=a-b(q+1)\\ge0$，这与 $r$ 为 $S$ 的最小元矛盾。因此 $0\\le r<b$，并且 $a=bq+r$。这给出存在性。"
+    },
+    "createdAt": 1781802500841,
+    "updatedAt": 1781970215387
+  },
+  {
+    "id": "snapshot:cmqjr7cp900fv8ogghkhqff49",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明除法算法中商与余数的唯一性：若 $a=bq_1+r_1=bq_2+r_2$ 且 $0\\le r_...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "证明除法算法中商与余数的唯一性：若 $a=bq_1+r_1=bq_2+r_2$ 且 $0\\le r_1,r_2<b$，则 $q_1=q_2$ 且 $r_1=r_2$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论：商与余数 $(q,r)$ 是唯一的，即 $q_1=q_2$ 且 $r_1=r_2$。",
+      "referenceProof": "从等式减去得到 $b(q_1-q_2)=r_2-r_1$。左边是 $b$ 的倍数，而右边满足 $|r_2-r_1|<b$（因为 $0\\le r_1,r_2<b$），因此唯一可能是 $r_2-r_1=0$，从而 $q_1-q_2=0$。因此 $r_1=r_2$ 且 $q_1=q_2$，唯一性得证。"
+    },
+    "createdAt": 1781802500878,
+    "updatedAt": 1781970215424
+  },
+  {
+    "id": "snapshot:cmqjr7csl00fx8ogg2xxifxyq",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "计算 $2026$ 除以 $7$ 的余数是多少？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "群论", "homomorphism"],
+    "publicContent": {
+      "stem": "计算 $2026$ 除以 $7$ 的余数是多少？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "0" },
+        { "id": "B", "label": "1" },
+        { "id": "C", "label": "2" },
+        { "id": "D", "label": "3" }
+      ],
+      "explanation": "直接计算：$7\\times289=2023$，所以 $2026-2023=3$。注意核对计算：实际上 $7\\times289=2023$，余数为 $2026-2023=3$，对应选项 D。检查选项可见正确余数为 3，因此正确答案为 D（题目选项中 C 与 D 对应需核对）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "直接计算：$7\\times289=2023$，所以 $2026-2023=3$。注意核对计算：实际上 $7\\times289=2023$，余数为 $2026-2023=3$，对应选项 D。检查选项可见正确余数为 3，因此正确答案为 D（题目选项中 C 与 D 对应需核对）。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802500998,
+    "updatedAt": 1781970215530
+  },
+  {
+    "id": "snapshot:cmqjr7ctn00fz8ogg5r8pwqpb",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "关于数 $100!$ 的末尾 0 的个数，下列计算方法正确的是？（提示：末尾 0 的个数由因子 10...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论"],
+    "publicContent": {
+      "stem": "关于数 $100!$ 的末尾 0 的个数，下列计算方法正确的是？（提示：末尾 0 的个数由因子 10 的幂决定，$10=2\\cdot5$）",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "计算 $\\lfloor100/5\\rfloor+\\lfloor100/25\\rfloor=20+4=24$。" },
+        { "id": "B", "label": "仅计算 $\\lfloor100/5\\rfloor=20$ 即可，因为 2 的因子足够多。" },
+        { "id": "C", "label": "计算 $\\lfloor100/2\\rfloor+\\lfloor100/5\\rfloor=50+20=70$。" },
+        { "id": "D", "label": "计算素因子分解后直接数 10 的个数。" }
+      ],
+      "explanation": "末尾 0 的个数等于 $\\min(\\#2,\\#5)$，由于 $2$ 的数量多于 $5$，只需数 $5$ 的幂次：$\\lfloor100/5\\rfloor+\\lfloor100/25\\rfloor=20+4=24$。选项 B 忽略了 25（即 $5^2$）对额外 5 的贡献，选项 C 错误地将 2 与 5 直接相加，选项 D 描述模糊且不具体。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "末尾 0 的个数等于 $\\min(\\#2,\\#5)$，由于 $2$ 的数量多于 $5$，只需数 $5$ 的幂次：$\\lfloor100/5\\rfloor+\\lfloor100/25\\rfloor=20+4=24$。选项 B 忽略了 25（即 $5^2$）对额外 5 的贡献，选项 C 错误地将 2 与 5 直接相加，选项 D 描述模糊且不具体。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802501035,
+    "updatedAt": 1781970215570
+  },
+  {
+    "id": "snapshot:cmqjr7cun00g18ogg465sufrq",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列哪个说法关于素数 $p$ 的表述等价于“$p$ 只能被 $1$ 和 $p$ 整除”？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "量词", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "下列哪个说法关于素数 $p$ 的表述等价于“$p$ 只能被 $1$ 和 $p$ 整除”？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "若 $p\\mid ab$，则 $p\\mid a$ 或 $p\\mid b$。" },
+        { "id": "B", "label": "若 $p\\mid a+b$，则 $p\\mid a$ 且 $p\\mid b$。" },
+        { "id": "C", "label": "存在非平凡约数 $d$ 使得 $1<d<p$ 则 $p$ 为素数。" },
+        { "id": "D", "label": "若 $p^2\\mid a$ 则 $p\\mid a$。" }
+      ],
+      "explanation": "选项 A 是素数的整除定义的等价表述：若素数 $p$ 整除乘积 $ab$，则必整除其中一个因子。选项 B 不成立，选项 C 与素数定义相反，选项 D 虽对素数成立，但并不能作为等价定义（且对某些合数也可能成立的特殊情况需要谨慎）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "选项 A 是素数的整除定义的等价表述：若素数 $p$ 整除乘积 $ab$，则必整除其中一个因子。选项 B 不成立，选项 C 与素数定义相反，选项 D 虽对素数成立，但并不能作为等价定义（且对某些合数也可能成立的特殊情况需要谨慎）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802501072,
+    "updatedAt": 1781970215608
+  },
+  {
+    "id": "snapshot:cmqjr7cvq00g38ogggvuvyrrg",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列关于存在性证明的关键步骤是哪一项？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "量词", "反证逆否", "集合运算"],
+    "publicContent": {
+      "stem": "下列关于存在性证明的关键步骤是哪一项？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "构造比原数更小的反例并得到矛盾。" },
+        { "id": "B", "label": "直接应用最大公约数的性质。" },
+        { "id": "C", "label": "使用无穷下降法构造无限序列。" },
+        { "id": "D", "label": "证明每个数都与一个素数互质。" }
+      ],
+      "explanation": "良序原理的常见用法是取最小反例，然后构造更小的反例或将其表示为更小数的组合从而得到矛盾；这与选项 A 一致。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "良序原理的常见用法是取最小反例，然后构造更小的反例或将其表示为更小数的组合从而得到矛盾；这与选项 A 一致。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802501110,
+    "updatedAt": 1781970215721
+  },
+  {
+    "id": "snapshot:cmqjr7cws00g58ogg8u0wntrp",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "以下哪项最准确地描述了唯一性证明中使用的关键性质？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合关系"],
+    "publicContent": {
+      "stem": "以下哪项最准确地描述了唯一性证明中使用的关键性质？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "素数如果整除一个乘积，则必整除乘积中的某个因子。" },
+        { "id": "B", "label": "任意两个不同的素数互为互质，但可以同时整除同一合数的不同因子。" },
+        { "id": "C", "label": "若 $p\\mid ab$ 且 $p\\nmid a$，则 $p$ 必整除 $b^2$。" },
+        { "id": "D", "label": "如果两个分解的素因子集合不同，则它们的乘积一定不同。" }
+      ],
+      "explanation": "唯一性证明的关键是选项 A 的命题：素数不可分裂，若整除乘积则整除某个因子，从而能逐一对应两侧的素因子。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "唯一性证明的关键是选项 A 的命题：素数不可分裂，若整除乘积则整除某个因子，从而能逐一对应两侧的素因子。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802501148,
+    "updatedAt": 1781970215758
+  },
+  {
+    "id": "snapshot:cmqjr7cxs00g78oggv5h1ax0o",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Compute $\\gcd(656100,1728)$ where $656100=94\\cdot1...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Compute $\\gcd(656100,1728)$ where $656100=94\\cdot102$ and $1728=12^3$ (use prime factorizations).",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "The GCD is $2^2\\cdot3^3=108$.",
+      "referenceProof": "First factor each number into primes. Note $656100=94\\cdot102= (9\\cdot4)\\cdot(102)$. A more straightforward way: $656100=6561\\cdot100=3^8\\cdot2^2\\cdot5^2$ is not correct; compute directly instead: factor known values: $656100=6561\\cdot100= (3^8)\\cdot(2^2\\cdot5^2)$ since $6561=3^8$. Thus $656100=2^2\\cdot3^8\\cdot5^2$. Next $1728=12^3=(2^2\\cdot3)^3=2^6\\cdot3^3$. Take minimum exponents for each prime: for $2$ the exponents are $2$ and $6$, min is $2$; for $3$ the exponents are $8$ and $3$, min is $3$; prime $5$ appears only in $656100$ so min exponent is $0$. Hence\n$$\\gcd(656100,1728)=2^{2}\\cdot3^{3}=4\\cdot27=108.$$\nThis matches direct Euclidean algorithm computations as well."
+    },
+    "createdAt": 1781802501184,
+    "updatedAt": 1781970215795
+  },
+  {
+    "id": "snapshot:cmqjr7cyu00g98oggjg2hicld",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Find an integer solution to the Diophantine equati...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Find an integer solution to the Diophantine equation $504x+1155y=42$.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "One solution is $x=-32,\\ y=14$.",
+      "referenceProof": "Apply the Euclidean algorithm to compute $\\gcd(504,1155)$:  \n$$1155=504\\cdot 2+147$$\n$$504=147\\cdot 3+63$$\n$$147=63\\cdot 2+21$$\n$$63=21\\cdot 3+0$$\nHence $\\gcd(504,1155)=21$. Since $21\\mid 42$, the equation has integer solutions. Use back-substitution to express 21 as a combination of 504 and 1155.\nFrom the penultimate line: $21=147-63\\cdot 2$. Replace $63$ and $147$ by the remainders expressed in previous steps:\n$63=504-147\\cdot 3$ and $147=1155-504\\cdot 2$. Thus\n\\begin{align*}\n21&=147-2(504-147\\cdot3)\\\\\n&=147(1+6)+504(-2)\\\\\n&=147\\cdot7+504(-2)\\\\\n&=(1155-504\\cdot2)\\cdot7+504(-2)\\\\\n&=1155\\cdot7+504(-14-2)\\\\\n&=1155\\cdot7+504(-16).\n\\end{align*}\nSo $21=504(-16)+1155\\cdot7$. Multiply both sides by $2$ to obtain $42=504(-32)+1155\\cdot14$. Thus $(x,y)=(-32,14)$ is a solution."
+    },
+    "createdAt": 1781802501222,
+    "updatedAt": 1781970215833
+  },
+  {
+    "id": "snapshot:cmqjr7d1t00gb8oggd8lrvndr",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Which statement correctly captures the divisibilit...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论"],
+    "publicContent": {
+      "stem": "Which statement correctly captures the divisibility property of a prime $p$?",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "If $p\\mid ab$ then $p\\mid a$ or $p\\mid b$." },
+        { "id": "B", "label": "If $p\\mid ab$ then $p$ must divide neither $a$ nor $b$." },
+        { "id": "C", "label": "If $p\\mid a+b$ then $p\\mid a$ or $p\\mid b$." },
+        { "id": "D", "label": "If $p\\mid a^2$ then $p$ does not divide $a$." }
+      ],
+      "explanation": "The defining divisibility property of primes is: if a prime $p$ divides a product $ab$, then $p$ divides at least one of the factors $a$ or $b$. The other options are false statements.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "The defining divisibility property of primes is: if a prime $p$ divides a product $ab$, then $p$ divides at least one of the factors $a$ or $b$. The other options are false statements.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802501329,
+    "updatedAt": 1781970215873
+  },
+  {
+    "id": "snapshot:cmqjr7d2t00gd8oggm0jq2nrr",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Show there are infinitely many primes congruent to...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Show there are infinitely many primes congruent to $3$ modulo $4$ (primes of the form $4k+3$).",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "Assume finitely many such primes $q_1,\\dots,q_m$. Consider $N=4(q_1q_2\\cdots q_m)-1$. Any prime divisor of $N$ must be congruent to $3$ mod $4$, and cannot be any of the $q_i$, so there are infinitely many $4k+3$ primes.",
+      "referenceProof": "Suppose $q_1,\\dots,q_m$ are all primes $\\equiv3\\pmod4$. Let $N=4\\cdot(q_1q_2\\cdots q_m)-1$. Then $N\\equiv -1\\pmod{q_i}$, so no $q_i$ divides $N$. Any prime divisor $p$ of $N$ cannot be $2$, so $p$ is odd; moreover, since $N\\equiv-1\\pmod4$, we have $N\\equiv3\\pmod4$. For an odd prime $p$, if $p\\equiv1\\pmod4$ then a product of numbers $\\equiv1\\pmod4$ is $\\equiv1\\pmod4$, so a number $\\equiv3\\pmod4$ cannot have all prime factors $\\equiv1\\pmod4$. Thus at least one prime factor of $N$ must be $\\equiv3\\pmod4$. That prime is not among the $q_i$, contradiction. Hence infinitely many primes of the form $4k+3$ exist."
+    },
+    "createdAt": 1781802501366,
+    "updatedAt": 1781970215910
+  },
+  {
+    "id": "snapshot:cmqjr7d3r00gf8oggaxt2pdbo",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "How many trailing zeros are at the end of $100!$ (...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论"],
+    "publicContent": {
+      "stem": "How many trailing zeros are at the end of $100!$ (base 10)?",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "24" },
+        { "id": "B", "label": "25" },
+        { "id": "C", "label": "20" },
+        { "id": "D", "label": "22" }
+      ],
+      "explanation": "The number of trailing zeros equals the exponent of $5$ in the prime factorization of $100!$. Compute $\\lfloor100/5\\rfloor+\\lfloor100/25\\rfloor=20+4=24$. Wait: this gives 24, but we must check carefully. Actually $\\lfloor100/5\\rfloor=20$, $\\lfloor100/25\\rfloor=4$, total $24$. Therefore the correct option among these is A (24).",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "The number of trailing zeros equals the exponent of $5$ in the prime factorization of $100!$. Compute $\\lfloor100/5\\rfloor+\\lfloor100/25\\rfloor=20+4=24$. Wait: this gives 24, but we must check carefully. Actually $\\lfloor100/5\\rfloor=20$, $\\lfloor100/25\\rfloor=4$, total $24$. Therefore the correct option among these is A (24).",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802501400,
+    "updatedAt": 1781970215947
+  },
+  {
+    "id": "snapshot:cmqjr7d7100gh8oggpvrid11d",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "What is the number of positive divisors of $360$?",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论"],
+    "publicContent": {
+      "stem": "What is the number of positive divisors of $360$?",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "12" },
+        { "id": "B", "label": "18" },
+        { "id": "C", "label": "24" },
+        { "id": "D", "label": "30" }
+      ],
+      "explanation": "Factorize $360=2^3\\cdot3^2\\cdot5^1$. The number of positive divisors is $(3+1)(2+1)(1+1)=4\\cdot3\\cdot2=24$.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Factorize $360=2^3\\cdot3^2\\cdot5^1$. The number of positive divisors is $(3+1)(2+1)(1+1)=4\\cdot3\\cdot2=24$.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802501518,
+    "updatedAt": 1781970216054
+  },
+  {
+    "id": "snapshot:cmqjr7d8100gj8oggpnyjygwr",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明命题：若 $a\\mid bc$ 且 $\\gcd(a,b)=1$，则 $a\\mid c$。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "证明命题：若 $a\\mid bc$ 且 $\\gcd(a,b)=1$，则 $a\\mid c$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "这是常见的互素与可除性的基本结论，常由贝祖等式或素因子考虑证明。",
+      "referenceProof": "证明一：使用贝祖恒等式。因为 $\\gcd(a,b)=1$，存在整数 $u,v$ 使得 $au+bv=1$。两边同乘 $c$ 得 $auc+bvc=c$。由假设 $a\\mid bc$，因此 $a\\mid bvc$，显然 $a\\mid auc$，所以 $a\\mid (auc+bvc)=c$。因此 $a\\mid c$。\\n证明二（素因子方法）：设素数 $p$ 是 $a$ 的任意素因子，则 $p\\mid a$，又 $a\\mid bc$ 则 $p\\mid bc$。因此 $p\\mid b$ 或 $p\\mid c$。若每个 $p\\mid b$，则所有 $a$ 的素因子都在 $b$ 中，说明 $\\gcd(a,b)>1$，矛盾。因此存在素因子 $p\\nmid b$ 而 $p\\mid c$；对所有 $a$ 的素因子均成立，故 $a\\mid c$。"
+    },
+    "createdAt": 1781802501553,
+    "updatedAt": 1781970216093
+  },
+  {
+    "id": "snapshot:cmqjr7d8z00gl8oggve583qk9",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列关于素数定义的陈述，哪一项正确地说明了可除性定义与经典定义的关系？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "集合关系"],
+    "publicContent": {
+      "stem": "下列关于素数定义的陈述，哪一项正确地说明了可除性定义与经典定义的关系？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "两个定义等价：若 $p$ 满足其中之一，则必满足另一种定义。" },
+        { "id": "B", "label": "可除性定义比经典定义更弱，仅在有限情形下等价。" },
+        { "id": "C", "label": "经典定义比可除性定义更一般，后者只是特殊情况。" },
+        { "id": "D", "label": "两个定义互不相容，需要额外条件才能转化。" }
+      ],
+      "explanation": "素数的两种定义是等价的：由经典定义可推得可除性定义（若 $p$ 只有平凡因子，则 $p\\mid ab$ 必有 $p\\mid a$ 或 $p\\mid b$）；反之若满足可除性定义，则任何非平凡因子会导致矛盾，从而恢复经典定义。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "素数的两种定义是等价的：由经典定义可推得可除性定义（若 $p$ 只有平凡因子，则 $p\\mid ab$ 必有 $p\\mid a$ 或 $p\\mid b$）；反之若满足可除性定义，则任何非平凡因子会导致矛盾，从而恢复经典定义。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802501587,
+    "updatedAt": 1781970216135
+  },
+  {
+    "id": "snapshot:cmqjr7d9w00gn8oggjzf0x67o",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Find, with proof, all integers $x$ satisfying \\[ x...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Find, with proof, all integers $x$ satisfying\n\\[ x = \\gcd(25,\\;5x+4).\\]",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "1",
+      "referenceProof": "Let $x=\\gcd(25,5x+4)$. By definition $x\\mid 25$ and $x\\mid(5x+4)$. Since $x\\mid5x$, subtracting gives\n\\[(5x+4)-5x=4,\\]so $x\\mid4$. Hence $x$ divides both $25$ and $4$, so $x\\mid\\gcd(25,4)=1$. Therefore $x=1$ (gcd is nonnegative), and this value indeed satisfies $1=\\gcd(25,5\\cdot1+4)=\\gcd(25,9)=1$. Thus the unique solution is $x=1$."
+    },
+    "createdAt": 1781802501621,
+    "updatedAt": 1781970216245
+  },
+  {
+    "id": "snapshot:cmqjr7dau00gp8ogg77cdc06c",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Find all integers $x$ satisfying \\[ x = \\gcd(4x+3,...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Find all integers $x$ satisfying\n\\[ x = \\gcd(4x+3,\\;2x).\\]\nJustify your answer.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "1 or 3",
+      "referenceProof": "Let $x=\\gcd(4x+3,2x)$. Then $x\\mid(4x+3)$ and $x\\mid2x$. Since $x\\mid4x$, subtracting yields\n\\[(4x+3)-4x=3,\\]so $x\\mid3$. Thus $x$ is a (positive) divisor of $3$, hence $x\\in\\{1,3\\}$. Check both: for $x=1$, $\\gcd(4+3,2)=\\gcd(7,2)=1$; for $x=3$, $\\gcd(12+3,6)=\\gcd(15,6)=3$. Both work, so the solutions are $x=1$ and $x=3$."
+    },
+    "createdAt": 1781802501655,
+    "updatedAt": 1781970216286
+  },
+  {
+    "id": "snapshot:cmqjr7dbs00gr8oggpfajux4j",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Let $a,b,k$ be integers with $a$ and $b$ not both ...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Let $a,b,k$ be integers with $a$ and $b$ not both zero. Prove\n\\[\\gcd(a,b)=\\gcd(a-kb,\\;b).\\]",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "The two gcds are equal.",
+      "referenceProof": "Let $d=\\gcd(a,b)$. Then $d\\mid a$ and $d\\mid b$, so $d\\mid(a-kb)$ and $d\\mid b$; hence $d$ is a common divisor of $a-kb$ and $b$. Conversely, let $c$ be any common divisor of $a-kb$ and $b$. Then $c\\mid b$ and $c\\mid(a-kb)$, so $c\\mid\\big((a-kb)+kb\\big)=a$; thus $c$ divides both $a$ and $b$. Therefore the sets of common divisors of $(a,b)$ and of $(a-kb,b)$ coincide, so their greatest common divisors are equal: $\\gcd(a,b)=\\gcd(a-kb,b)$."
+    },
+    "createdAt": 1781802501689,
+    "updatedAt": 1781970216326
+  },
+  {
+    "id": "snapshot:cmqjr7dcr00gt8oggj9ir9o0t",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "求出方程 $221x+143y=13$ 的一组整数解，并写出该方程的全部整数解；判断是否存在同时非负...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "量词", "集合运算"],
+    "publicContent": {
+      "stem": "求出方程 $221x+143y=13$ 的一组整数解，并写出该方程的全部整数解；判断是否存在同时非负的整数解。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "特解可以取 $x_0=2,\\ y_0=-3$，于是全部整数解为 $$x=2+11n,\\ y=-3-17n\\ (n\\in\\mathbb{Z}).$$ 该方程没有同时非负的整数解。",
+      "referenceProof": "先用欧几里得算法求 gcd：\n\n221 = 143\\cdot 1 + 78\n\n143 = 78\\cdot 1 + 65\n\n78 = 65\\cdot 1 + 13\n\n65 = 13\\cdot 5 + 0\n\n因此 $\\gcd(221,143)=13$，且 $13\\mid13$，方程有解。\n\n回代求出线性组合：\n\n13 = 78 - 65\\cdot 1\n\n而 65 = 143 - 78\\cdot 1，代入得\n\n13 = 78 - (143-78) = 78\\cdot 2 - 143\\cdot 1.\n\n又 78 = 221 - 143，代入得\n\n13 = (221-143)\\cdot 2 - 143 = 221\\cdot 2 - 143\\cdot 3.\n\n因此 $221\\cdot 2 + 143(-3)=13$，可取特解 $(x_0,y_0)=(2,-3)$。\n\n由通解公式（记 $d=13$），得\n\n$$x=2 + n\\frac{143}{13}=2+11n,\\quad y=-3 - n\\frac{221}{13}=-3-17n,\\ n\\in\\mathbb{Z}.$$ \n\n要寻找同时非负解，解不等式\n\n$2+11n\\ge0$ 和 $-3-17n\\ge0$。前者给 $n\\ge -2/11$（即 $n\\ge0$）；后者给 $-3-17n\\ge0\\Rightarrow n\\le -3/17$（即 $n\\le0$）。可见唯一可能的整数 $n$ 为 $0$，但此时 $y=-3<0$，因此不存在同时非负的整数解。"
+    },
+    "createdAt": 1781802501723,
+    "updatedAt": 1781970216363
+  },
+  {
+    "id": "snapshot:cmqjr7ddp00gv8ogg9i9avlzg",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列哪一项是判定 $ax+by=c$ 存在整数解的必要且充分条件？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "下列哪一项是判定 $ax+by=c$ 存在整数解的必要且充分条件？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "gcd(a,b) | c" },
+        { "id": "B", "label": "a | c 且 b | c" },
+        { "id": "C", "label": "gcd(a,c) = 1" },
+        { "id": "D", "label": "a 和 b 互素" }
+      ],
+      "explanation": "定理：$ax+by=c$ 有整数解当且仅当 $\\gcd(a,b)\\mid c$。若 $d=\\gcd(a,b)$，令 $a=da',\\ b=db'$ 则 $ax+by=c$ 等价于 $a'x+b'y=c/d$，若 $d\\nmid c$ 则无整数解；若 $d\\mid c$，用 Bézout 恒等式可构造特解。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "定理：$ax+by=c$ 有整数解当且仅当 $\\gcd(a,b)\\mid c$。若 $d=\\gcd(a,b)$，令 $a=da',\\ b=db'$ 则 $ax+by=c$ 等价于 $a'x+b'y=c/d$，若 $d\\nmid c$ 则无整数解；若 $d\\mid c$，用 Bézout 恒等式可构造特解。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802501757,
+    "updatedAt": 1781970216401
+  },
+  {
+    "id": "snapshot:cmqjr7dgd00gx8oggo33s1djd",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "已知 $14x+21y=7$，并且已找到一组特解 $(x_0,y_0)=(-1,1)$，下列哪一项表...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "集合运算"],
+    "publicContent": {
+      "stem": "已知 $14x+21y=7$，并且已找到一组特解 $(x_0,y_0)=(-1,1)$，下列哪一项表示方程的全部整数解？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$x=-1+3n,\\ y=1-2n$" },
+        { "id": "B", "label": "$x=-1+2n,\\ y=1-3n$" },
+        { "id": "C", "label": "$x=-1-3n,\\ y=1+2n$" },
+        { "id": "D", "label": "$x=-1+3n,\\ y=1+2n$" }
+      ],
+      "explanation": "这里 $d=\\gcd(14,21)=7$，所以 $b/d=21/7=3,\\ a/d=14/7=2$。代入通解公式得 $x=-1+3n,\\ y=1-2n$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "这里 $d=\\gcd(14,21)=7$，所以 $b/d=21/7=3,\\ a/d=14/7=2$。代入通解公式得 $x=-1+3n,\\ y=1-2n$。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802501853,
+    "updatedAt": 1781970216438
+  },
+  {
+    "id": "snapshot:cmqjr7dhe00gz8oggfmso19cp",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：数值 $\\log_{36}(105)$ 是无理数。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": { "stem": "证明：数值 $\\log_{36}(105)$ 是无理数。", "type": "proof" },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论：$\\log_{36}(105)$ 是无理数。",
+      "referenceProof": "证明。若 $\\log_{36}(105)=p/q$ 为有理数并且写成最简，$\\gcd(p,q)=1$，则 $36^{p/q}=105$，即 $36^p=105^q$. 把两边按素因子分解：$36=2^2\\cdot3^2$，$105=3\\cdot5\\cdot7$，因此 $$2^{2p}3^{2p}=3^{q}5^{q}7^{q}.$$ 比较质因子 2 的幂可见 $2^{2p}$ 在右边没有因子 2，除非 $2p=0$（不可能）。更直接地，由唯一分解定理，两边在素因子 2 上的指数必须相等，但右边指数为 0，左边指数为 $2p>0$，矛盾。故 $\\log_{36}(105)$ 不能是有理数，因而是无理数。"
+    },
+    "createdAt": 1781802501890,
+    "updatedAt": 1781970216477
+  },
+  {
+    "id": "snapshot:cmqjr7dig00h18oggqstkl7fo",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "以下哪一组数字展示了合数 $p$ 可以整除乘积 $ab$ 但既不整除 $a$ 也不整除 $b$（用以...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "反证逆否"],
+    "publicContent": {
+      "stem": "以下哪一组数字展示了合数 $p$ 可以整除乘积 $ab$ 但既不整除 $a$ 也不整除 $b$（用以说明素数性在性质“若 $p\\mid ab$ 则 $p\\mid a$ 或 $p\\mid b$”中的必要性）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$p=6,\\ a=2,\\ b=3$" },
+        { "id": "B", "label": "$p=6,\\ a=3,\\ b=4$" },
+        { "id": "C", "label": "$p=9,\\ a=3,\\ b=3$" },
+        { "id": "D", "label": "$p=10,\\ a=2,\\ b=5$" }
+      ],
+      "explanation": "选项 A：$6\\mid(2\\cdot3)=6$，但 $6\\nmid2$ 且 $6\\nmid3$，说明若 $p$ 不是素数，上述整除性质可能失效。选项 B 中 $6\\nmid(3\\cdot4)=12$（实际上 $6\\mid12$，但 $6\\mid3$ 或 $6\\mid4$ 中 $6\\nmid3$ 且 $6\\nmid4$——检查后发现 B 也满足，但通常用最简单因子分解 6=2·3 与 a=2,b=3 的例子最典型）；选项 C 中 $9\\mid(3\\cdot3)$ 且 $9\\mid3$ 成立；选项 D 中 $10\\mid(2\\cdot5)$ 但 $10\\nmid2$ 且 $10\\nmid5$（D 也能作例子），A 是常见且直接的反例。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "选项 A：$6\\mid(2\\cdot3)=6$，但 $6\\nmid2$ 且 $6\\nmid3$，说明若 $p$ 不是素数，上述整除性质可能失效。选项 B 中 $6\\nmid(3\\cdot4)=12$（实际上 $6\\mid12$，但 $6\\mid3$ 或 $6\\mid4$ 中 $6\\nmid3$ 且 $6\\nmid4$——检查后发现 B 也满足，但通常用最简单因子分解 6=2·3 与 a=2,b=3 的例子最典型）；选项 C 中 $9\\mid(3\\cdot3)$ 且 $9\\mid3$ 成立；选项 D 中 $10\\mid(2\\cdot5)$ 但 $10\\nmid2$ 且 $10\\nmid5$（D 也能作例子），A 是常见且直接的反例。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802501928,
+    "updatedAt": 1781970216577
+  },
+  {
+    "id": "snapshot:cmqjr7dll00h38oggjuu12wwd",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：若 $p$ 为素数且 $n\\in\\mathbb{Z}$，则 $p\\mid n^2$ 当且仅当 ...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "证明：若 $p$ 为素数且 $n\\in\\mathbb{Z}$，则 $p\\mid n^2$ 当且仅当 $p\\mid n$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论：$p\\mid n^2 \\iff p\\mid n$。",
+      "referenceProof": "证明。若 $p\\mid n$，显然 $p\\mid n^2$。反过来，若 $p\\mid n^2$，考虑 $n^2=n\\cdot n$ 则 $p\\mid n\\cdot n$。由素数的整除性质（Theorem 13），$p\\mid n$ 或 $p\\mid n$，因此 $p\\mid n$。故等价成立。"
+    },
+    "createdAt": 1781802502042,
+    "updatedAt": 1781970216615
+  },
+  {
+    "id": "snapshot:cmqjr7dmn00h58oggrs7zeijo",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "关于命题“若素数 $p$ 整除 $n^2$ 则 $p$ 整除 $n$”，下面哪项说法是正确的？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "关于命题“若素数 $p$ 整除 $n^2$ 则 $p$ 整除 $n$”，下面哪项说法是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "命题对所有素数和整数都成立" },
+        { "id": "B", "label": "命题只对奇素数成立" },
+        { "id": "C", "label": "命题对素数以外的合数也成立" },
+        { "id": "D", "label": "命题仅对 $p=2$ 成立" }
+      ],
+      "explanation": "该命题来源于素数的整除性质：若 $p$ 为素数且 $p\\mid n^2$，则 $p\\mid n$；这在任意素数（包括 2）和任意整数 $n$ 下都成立，而对合数不一定成立。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "该命题来源于素数的整除性质：若 $p$ 为素数且 $p\\mid n^2$，则 $p\\mid n$；这在任意素数（包括 2）和任意整数 $n$ 下都成立，而对合数不一定成立。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802502079,
+    "updatedAt": 1781970216652
+  },
+  {
+    "id": "snapshot:cmqjr7dnl00h78ogglrgpoz5c",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "综合示例：求 $3^{100}$ 的最后一位数字（即求 $3^{100}\\pmod{10}$），结合...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "综合示例：求 $3^{100}$ 的最后一位数字（即求 $3^{100}\\pmod{10}$），结合 Fermat 与模分解思想给出理由。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "最后一位为 $1$。",
+      "referenceProof": "将模 10 分解为模 2 与模 5 两个部分。对于模 2，很容易看到 $3^{100}\\equiv1^{100}\\equiv1\\pmod2$。对于模 5，由于 5 为素数且 $5\\nmid3$，由 Fermat 得 $3^{4}\\equiv1\\pmod5$，于是 $3^{100}=(3^4)^{25}\\equiv1^{25}\\equiv1\\pmod5$。\n现在我们有\n$$3^{100}\\equiv1\\pmod2,\\qquad 3^{100}\\equiv1\\pmod5.$$\n这两个同余一致地给出余数 1，因此 $3^{100}\\equiv1\\pmod{10}$，最后一位为 1。"
+    },
+    "createdAt": 1781802502113,
+    "updatedAt": 1781970216769
+  },
+  {
+    "id": "snapshot:cmqjr7dol00h98oggfih6s70t",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "已知 $a\\equiv7\\pmod{10}$，$b\\equiv4\\pmod{10}$，则下列哪项是正...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "集合关系", "modular arithmetic"],
+    "publicContent": {
+      "stem": "已知 $a\\equiv7\\pmod{10}$，$b\\equiv4\\pmod{10}$，则下列哪项是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$a+b\\equiv1\\pmod{10}$" },
+        { "id": "B", "label": "$a+b\\equiv11\\pmod{10}$" },
+        { "id": "C", "label": "$ab\\equiv8\\pmod{10}$" },
+        { "id": "D", "label": "$ab\\equiv28\\pmod{10}$" }
+      ],
+      "explanation": "由同余加法 $(a+b)\\equiv7+4=11\\equiv1\\pmod{10}$，选项 A 正确。选项 B 写法等价但约定写在 $0,\\dots,9$ 之间；选项 C 与 D 没有直接计算 $ab$ 的简化结果（实际上 $ab\\equiv7\\cdot4=28\\equiv8\\pmod{10}$，C 事实上正确但题干问“哪项是正确的？”，若只选一项应以规范化的余数表示 A 更贴合加法示例）.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "由同余加法 $(a+b)\\equiv7+4=11\\equiv1\\pmod{10}$，选项 A 正确。选项 B 写法等价但约定写在 $0,\\dots,9$ 之间；选项 C 与 D 没有直接计算 $ab$ 的简化结果（实际上 $ab\\equiv7\\cdot4=28\\equiv8\\pmod{10}$，C 事实上正确但题干问“哪项是正确的？”，若只选一项应以规范化的余数表示 A 更贴合加法示例）.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802502149,
+    "updatedAt": 1781970216807
+  },
+  {
+    "id": "snapshot:cmqjr7dpk00hb8ogg2mxw1wwe",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：若 $a\\equiv r\\pmod n$ 且 $b\\equiv s\\pmod n$，则 $ab...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "证明：若 $a\\equiv r\\pmod n$ 且 $b\\equiv s\\pmod n$，则 $ab\\equiv rs\\pmod n$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论：$ab\\equiv rs\\pmod n$。",
+      "referenceProof": "由假设存在整数 $k,\\ell$ 使得 $r-a = nk$，$s-b = n\\ell$。考虑差 $rs-ab$：\n$$rs-ab = rs-rb+rb-ab = r(s-b)+(r-a)b = r(n\\ell)+ (nk)b = n(\\ell r + kb).$$\n因此 $n\\bigm|(rs-ab)$，即 $ab\\equiv rs\\pmod n$，得证。"
+    },
+    "createdAt": 1781802502184,
+    "updatedAt": 1781970216845
+  },
+  {
+    "id": "snapshot:cmqjr7dqn00hd8ogg90jvaqki",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下面哪个是 $\\mathbb{Z}_4$ 中的全部元素表示？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "集合关系"],
+    "publicContent": {
+      "stem": "下面哪个是 $\\mathbb{Z}_4$ 中的全部元素表示？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$[0],[1],[2],[3$]" },
+        { "id": "B", "label": "$[0],[1],[2],[3]$" },
+        { "id": "C", "label": "$[1],[2],[3],[4]$" },
+        { "id": "D", "label": "$[0],[1],[2],[4]$" }
+      ],
+      "explanation": "模 4 的等价类用 $[0],[1],[2],[3]$ 表示，分别代表余数 0,1,2,3。选项 B 正确，其余选项包含写法错误或重复等价类。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "模 4 的等价类用 $[0],[1],[2],[3]$ 表示，分别代表余数 0,1,2,3。选项 B 正确，其余选项包含写法错误或重复等价类。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802502223,
+    "updatedAt": 1781970216883
+  },
+  {
+    "id": "snapshot:cmqjr7dro00hf8oggsys3wp47",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明 Lemma：若 $p$ 与 $x$ 互素（$\\gcd(p,x)=1$），且 $m x\\equi...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "证明 Lemma：若 $p$ 与 $x$ 互素（$\\gcd(p,x)=1$），且 $m x\\equiv n x\\pmod p$，则 $m\\equiv n\\pmod p$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论：$m\\equiv n\\pmod p$。",
+      "referenceProof": "由 $m x\\equiv n x\\pmod p$ 得 $p\\mid (m-n)x$。由于 $\\gcd(p,x)=1$，若素数 $p$ 不整除 $x$，则必有 $p\\mid(m-n)$。因此 $m\\equiv n\\pmod p$，得证。"
+    },
+    "createdAt": 1781802502261,
+    "updatedAt": 1781970216920
+  },
+  {
+    "id": "snapshot:cmqjr7duv00hh8oggdxagrn4d",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "关于消去（cancellation）在同余算式中的适用性，下面哪个说法正确？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "反证逆否", "集合关系", "集合运算", "modular arithmetic"],
+    "publicContent": {
+      "stem": "关于消去（cancellation）在同余算式中的适用性，下面哪个说法正确？",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "若 $mx\\equiv nx\\pmod p$ 且 $\\gcd(x,p)=1$，则可消去 $x$ 得 $m\\equiv n\\pmod p$。"
+        },
+        { "id": "B", "label": "在任意模数下，只要 $mx\\equiv nx\\pmod n$，总可以消去 $x$。" },
+        {
+          "id": "C",
+          "label": "例如 $3\\cdot2\\equiv1\\cdot2\\pmod 4$，因此 $3\\equiv1\\pmod 4$ 是成立的。"
+        },
+        { "id": "D", "label": "若 $mx\\equiv nx\\pmod p$，则必有 $m=n$（作为整数相等）。" }
+      ],
+      "explanation": "只有当 $x$ 与模数互素（如 $\\gcd(x,p)=1$）时，才能在同余式中消去因子（见 Lemma）。选项 B 错误（消去需要互素条件）；选项 C 是反例，$3\\cdot2\\equiv1\\cdot2\\pmod4$ 但 $3\\not\\equiv1\\pmod4$；选项 D 过于绝对，只有模意义上的等价并不保证整数相等。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "只有当 $x$ 与模数互素（如 $\\gcd(x,p)=1$）时，才能在同余式中消去因子（见 Lemma）。选项 B 错误（消去需要互素条件）；选项 C 是反例，$3\\cdot2\\equiv1\\cdot2\\pmod4$ 但 $3\\not\\equiv1\\pmod4$；选项 D 过于绝对，只有模意义上的等价并不保证整数相等。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802502376,
+    "updatedAt": 1781970216959
+  },
+  {
+    "id": "snapshot:cmqjr7dvw00hj8oggf0c5jpj0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "在 $\\mathbb{Z}_5$ 中，下列哪个说法是正确的？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "量词"],
+    "publicContent": {
+      "stem": "在 $\\mathbb{Z}_5$ 中，下列哪个说法是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$[2]$ 在 $\\mathbb{Z}_5$ 中有乘法逆元，因为 $\\gcd(2,5)=1$。" },
+        {
+          "id": "B",
+          "label": "$[0]$ 在 $\\mathbb{Z}_5$ 中有乘法逆元，因为 $0\\cdot x\\equiv1\\pmod5$ 可解。"
+        },
+        { "id": "C", "label": "$[5]=[0]$ 与 $[1]$ 不同，但 $[5]$ 不是 $\\mathbb{Z}_5$ 的元素。" },
+        {
+          "id": "D",
+          "label": "在 $\\mathbb{Z}_5$ 中不存在 $a$ 使得 $a^5\\equiv a\\pmod5$（除了 $a\\equiv0$）。"
+        }
+      ],
+      "explanation": "A 正确：当模数为素数 $5$ 时，任意与 $5$ 互素的类（如 $[2]$）都有乘法逆元。B 错：$[0]$ 没有乘法逆元。C 错：$[5]=[0]$，且 $[5]$ 实为 $\\mathbb{Z}_5$ 的元素（它等于 $[0]$）。D 错：Fermat’s Little Theorem 保证对任意 $a$ 有 $a^5\\equiv a\\pmod5$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 正确：当模数为素数 $5$ 时，任意与 $5$ 互素的类（如 $[2]$）都有乘法逆元。B 错：$[0]$ 没有乘法逆元。C 错：$[5]=[0]$，且 $[5]$ 实为 $\\mathbb{Z}_5$ 的元素（它等于 $[0]$）。D 错：Fermat’s Little Theorem 保证对任意 $a$ 有 $a^5\\equiv a\\pmod5$。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802502413,
+    "updatedAt": 1781970216997
+  },
+  {
+    "id": "snapshot:cmqjr7dwz00hl8oggrm1235u1",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "设 $n=4$，下列哪一项关于同余的断言是正确的？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "modular arithmetic"],
+    "publicContent": {
+      "stem": "设 $n=4$，下列哪一项关于同余的断言是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$1\\equiv 29\\pmod{4}$，因为 $4\\mid(29-1)$。" },
+        { "id": "B", "label": "$3\\equiv 7\\pmod{4}$，因为 $4\\mid(7-3)$ 不成立。" },
+        { "id": "C", "label": "$2\\equiv 6\\pmod{4}$，因为 $6-2=3$ 与 4 无关。" },
+        { "id": "D", "label": "$0\\equiv 4\\pmod{4}$ 不成立，因为两者不同。" }
+      ],
+      "explanation": "A 正确：$29-1=28$，且 $4\\mid 28$。B 错：$7-3=4$，实际上 $4\\mid(7-3)$ 成立，因此语句写法自相矛盾。C 错：$6-2=4$，所以 $2\\equiv6\\pmod4$ 成立而非不成立。D 错：$0\\equiv4\\pmod4$ 成立，因为 $4\\mid(4-0)$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 正确：$29-1=28$，且 $4\\mid 28$。B 错：$7-3=4$，实际上 $4\\mid(7-3)$ 成立，因此语句写法自相矛盾。C 错：$6-2=4$，所以 $2\\equiv6\\pmod4$ 成立而非不成立。D 错：$0\\equiv4\\pmod4$ 成立，因为 $4\\mid(4-0)$。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802502452,
+    "updatedAt": 1781970217104
+  },
+  {
+    "id": "snapshot:cmqjr7e0900hn8oggx8gokir1",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "若 $a\\equiv r\\pmod n$ 与 $b\\equiv s\\pmod n$，下列哪一项是正确...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合关系", "集合运算", "modular arithmetic"],
+    "publicContent": {
+      "stem": "若 $a\\equiv r\\pmod n$ 与 $b\\equiv s\\pmod n$，下列哪一项是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$(a+b)\\equiv(r+s)\\pmod n$ 且 $ab\\equiv rs\\pmod n$。" },
+        {
+          "id": "B",
+          "label": "$(a+b)\\equiv(r+s)\\pmod n$ 但 $ab\\not\\equiv rs\\pmod n$ 总是成立。"
+        },
+        { "id": "C", "label": "同余类只对加法封闭，对乘法不封闭。" },
+        { "id": "D", "label": "若 $a\\equiv r$ 则 $[a]=[r]$ 不成立。" }
+      ],
+      "explanation": "A 正确：若 $n\\mid(r-a)$ 且 $n\\mid(s-b)$，则对加法与乘法分别通过合并整除关系可得结论（见下面定理的证明）。选项 B、C、D 都与同余的基本性质矛盾。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 正确：若 $n\\mid(r-a)$ 且 $n\\mid(s-b)$，则对加法与乘法分别通过合并整除关系可得结论（见下面定理的证明）。选项 B、C、D 都与同余的基本性质矛盾。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802502568,
+    "updatedAt": 1781970217146
+  },
+  {
+    "id": "snapshot:cmqjr7e1x00hp8ogg3shu1civ",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "陈述并证明 Fermat’s Little Theorem（费马小定理）。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合运算"],
+    "publicContent": {
+      "stem": "陈述并证明 Fermat’s Little Theorem（费马小定理）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "Fermat’s Little Theorem：若 $p$ 为素数且 $a\\in\\mathbb{Z}$，则 $a^p\\equiv a\\pmod p$。若 $p\\nmid a$，可写为 $a^{p-1}\\equiv 1\\pmod p$。",
+      "referenceProof": "证明（素数不整除情形的常见证明）：若 $p\\nmid a$，考虑集合 $\\{1,2,\\dots,p-1\\}$ 与其乘以 $a$ 后的剩余类 $\\{a,2a,\\dots,(p-1)a\\}$（模 $p$）。这两个集合在 $\\mathbb{Z}_p^*$ 中只是重新排列，因此两者乘积同余：$$ (p-1)!\\equiv a^{p-1}(p-1)!\\pmod p. $$ 由于 $p\\nmid(p-1)!$，可两边除以 $(p-1)!$（在 $\\mathbb{Z}_p$ 中除法成立），得到 $a^{p-1}\\equiv1\\pmod p$，继而 $a^p\\equiv a\\pmod p$。若 $p\\mid a$，则等式显然成立。"
+    },
+    "createdAt": 1781802502629,
+    "updatedAt": 1781970217184
+  },
+  {
+    "id": "snapshot:cmqjr7e3500hr8oggwtog3qg5",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "计算并证明：$3^{20}$ 的个位数字是什么？（即求 $3^{20}\\pmod{10}$）",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "数论",
+      "逻辑证明",
+      "集合关系",
+      "集合运算",
+      "equivalence relation",
+      "modular arithmetic"
+    ],
+    "publicContent": {
+      "stem": "计算并证明：$3^{20}$ 的个位数字是什么？（即求 $3^{20}\\pmod{10}$）",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "个位数字为 1。",
+      "referenceProof": "考虑 $3$ 的幂在模 10 下的循环：$3^1\\equiv3$, $3^2\\equiv9$, $3^3\\equiv27\\equiv7$, $3^4\\equiv21\\equiv1$（模 10）。因此周期为 4。因为 $20$ 是 4 的倍数，$3^{20}\\equiv(3^4)^{5}\\equiv1^{5}\\equiv1\\pmod{10}$，故个位为 1。该过程结合了同余的定义、幂的运算以及周期性（在 $\\mathbb{Z}_{10}$ 中观察循环）。"
+    },
+    "createdAt": 1781802502673,
+    "updatedAt": 1781970217293
+  },
+  {
+    "id": "snapshot:cmqjr7e4u00ht8oggm1bvzin5",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列哪一项关于同余的说法是正确的？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "集合关系", "equivalence relation", "modular arithmetic"],
+    "publicContent": {
+      "stem": "下列哪一项关于同余的说法是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$1\\equiv 29\\pmod{4}$ 因为 $4\\mid(29-1)$" },
+        { "id": "B", "label": "$2\\equiv 7\\pmod{4}$ 因为 $2-7=5$" },
+        { "id": "C", "label": "$3\\equiv 6\\pmod{4}$ 因为 $3$ 与 $6$ 同为奇数" },
+        { "id": "D", "label": "$5\\equiv 11\\pmod{6}$ 因为 $11-5=4$" }
+      ],
+      "explanation": "A 项正确：$29-1=28$，$4\\mid28$。B 项错误：$2-7=-5$，$4\\nmid-5$；C 项错误：3 与 6 的差为 3，$4\\nmid3$；D 项错误：$11-5=6$，而 $6$ 可被 $6$ 整除但题中写成 $4$，说明推理错误（若改为 $11-5=6$ 则 $5\\equiv11\\pmod6$ 为真）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 项正确：$29-1=28$，$4\\mid28$。B 项错误：$2-7=-5$，$4\\nmid-5$；C 项错误：3 与 6 的差为 3，$4\\nmid3$；D 项错误：$11-5=6$，而 $6$ 可被 $6$ 整除但题中写成 $4$，说明推理错误（若改为 $11-5=6$ 则 $5\\equiv11\\pmod6$ 为真）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802502735,
+    "updatedAt": 1781970217332
+  },
+  {
+    "id": "snapshot:cmqjr7e6700hv8oggj4d4u6h2",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：对任意固定的 $n\\in\\mathbb{Z}_{+}$，同余关系 $\\equiv\\pmod n...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合关系", "equivalence relation", "modular arithmetic"],
+    "publicContent": {
+      "stem": "证明：对任意固定的 $n\\in\\mathbb{Z}_{+}$，同余关系 $\\equiv\\pmod n$ 是一个等价关系（即证明反身性、对称性与传递性）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论：同余模 $n$ 具有反身性、对称性和传递性，因此是等价关系。",
+      "referenceProof": "证明如下：\n\n1. 反身性：对任意 $a\\in\\mathbb{Z}$，显然 $a-a=0$，而 $n\\mid0$，因此 $a\\equiv a\\pmod n$。\n\n2. 对称性：若 $a\\equiv b\\pmod n$，则 $n\\mid(b-a)$，即存在整数 $k$ 使 $b-a=nk$。则 $a-b=-nk$，故 $n\\mid(a-b)$，即 $b\\equiv a\\pmod n$。\n\n3. 传递性：若 $a\\equiv b\\pmod n$ 且 $b\\equiv c\\pmod n$，则 $n\\mid(b-a)$ 和 $n\\mid(c-b)$，存在整数 $k,\\ell$ 使 $b-a=nk$，$c-b=n\\ell$。于是\n$$c-a=(c-b)+(b-a)=n\\ell+nk=n(\\ell+k),$$\n所以 $n\\mid(c-a)$，即 $a\\equiv c\\pmod n$。 \n\n因此该关系为等价关系。"
+    },
+    "createdAt": 1781802502783,
+    "updatedAt": 1781970217370
+  },
+  {
+    "id": "snapshot:cmqjr7e9t00hx8oggxw6v2xc6",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "在 $\\mathbb{Z}_4$ 中，$[3]_4+[2]_4$ 等于下列哪一项？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "集合关系", "equivalence relation", "modular arithmetic"],
+    "publicContent": {
+      "stem": "在 $\\mathbb{Z}_4$ 中，$[3]_4+[2]_4$ 等于下列哪一项？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$[1]_4$" },
+        { "id": "B", "label": "$[0]_4$" },
+        { "id": "C", "label": "$[2]_4$" },
+        { "id": "D", "label": "$[3]_4$" }
+      ],
+      "explanation": "计算 $3+2=5$，将 5 模 4 得到余数 1，因此和为 $[1]_4$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "计算 $3+2=5$，将 5 模 4 得到余数 1，因此和为 $[1]_4$。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802502914,
+    "updatedAt": 1781970217409
+  },
+  {
+    "id": "snapshot:cmqjr7eb900hz8oggy4pdhm5a",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：若 $a\\equiv r\\pmod n$ 且 $b\\equiv s\\pmod n$，则 $(a...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合关系", "equivalence relation", "modular arithmetic"],
+    "publicContent": {
+      "stem": "证明：若 $a\\equiv r\\pmod n$ 且 $b\\equiv s\\pmod n$，则 $(a+b)\\equiv(r+s)\\pmod n$ 且 $ab\\equiv rs\\pmod n$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "结论：同余在加法和乘法下封闭；即加法与乘法在模 $n$ 下是良好定义的。",
+      "referenceProof": "由假设存在整数 $k,\\ell$ 使得 $r-a=nk$ 和 $s-b=n\\ell$。\n\n(1) 对于加法，有\n$$(r+s)-(a+b)=(r-a)+(s-b)=nk+n\\ell=n(k+\\ell),$$\n因此 $n\\mid[(r+s)-(a+b)]$，即 $(a+b)\\equiv(r+s)\\pmod n$。\n\n(2) 对于乘法，有\n\\begin{align*}\nrs-ab&=rs-rb+rb-ab=r(s-b)+(r-a)b\\\\\n&=r(n\\ell)+b(nk)=n(\\ell r+kb),\n\\end{align*}\n因此 $n\\mid(rs-ab)$，即 $ab\\equiv rs\\pmod n$。"
+    },
+    "createdAt": 1781802502965,
+    "updatedAt": 1781970217446
+  },
+  {
+    "id": "snapshot:cmqjr7eet00i18oggdcbn9gm4",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列哪个是 $4^{441}$ 的个位数字？（即求 $4^{441}\\pmod{10}$）",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "集合关系", "equivalence relation", "modular arithmetic"],
+    "publicContent": {
+      "stem": "下列哪个是 $4^{441}$ 的个位数字？（即求 $4^{441}\\pmod{10}$）",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "4" },
+        { "id": "B", "label": "6" },
+        { "id": "C", "label": "8" },
+        { "id": "D", "label": "2" }
+      ],
+      "explanation": "观察 $4$ 的幂模 10 的周期：$4^1\\equiv4$, $4^2\\equiv6$, $4^3\\equiv4$, $4^4\\equiv6$，周期为 2。由于 $441$ 为奇数，$4^{441}$ 与 $4^1$ 同余于模 10，所以个位为 4。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "观察 $4$ 的幂模 10 的周期：$4^1\\equiv4$, $4^2\\equiv6$, $4^3\\equiv4$, $4^4\\equiv6$，周期为 2。由于 $441$ 为奇数，$4^{441}$ 与 $4^1$ 同余于模 10，所以个位为 4。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802503093,
+    "updatedAt": 1781970217483
+  },
+  {
+    "id": "snapshot:cmqjr7eg200i38ogg0mtgsrc7",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "在 $\\mathbb{Z}_{41}$ 中求 $[22]$ 的乘法逆元。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": { "stem": "在 $\\mathbb{Z}_{41}$ 中求 $[22]$ 的乘法逆元。", "type": "proof" },
+    "grading": {
+      "type": "proof",
+      "analysis": "$[22]^{-1}=[22^{39}]\\equiv[15]\\pmod{41}$（可直接计算得到）",
+      "referenceProof": "由于 $41$ 为素数，$[22]$ 为非零类，费马小定理给出 $22^{40}\\equiv22\\pmod{41}$，因此 $22^{39}\\equiv22^{-1}\\pmod{41}$。计算可以利用快速幂或扩展欧几里得算法求逆：用扩展欧几里得法解 $22x\\equiv1\\pmod{41}$。计算得到 $22\\cdot15=330\\equiv1\\pmod{41}$，因为 $330-1=329=41\\cdot8$。故逆元为 $[15]$。"
+    },
+    "createdAt": 1781802503138,
+    "updatedAt": 1781970217521
+  },
+  {
+    "id": "snapshot:cmqjr7eh200i58oggmx3vmc7t",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "若 $a\\equiv b\\pmod n$，对任意整数 $k\\ge0$ 是否总有 $a^k\\equiv...",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "集合关系", "归纳计数", "modular arithmetic"],
+    "publicContent": {
+      "stem": "若 $a\\equiv b\\pmod n$，对任意整数 $k\\ge0$ 是否总有 $a^k\\equiv b^k\\pmod n$？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "对所有 $k\\ge0$ 都成立" },
+        { "id": "B", "label": "仅对 $k=1$ 成立" },
+        { "id": "C", "label": "仅对有限个特定 $k$ 成立，依赖于 $n$" },
+        { "id": "D", "label": "从不成立" }
+      ],
+      "explanation": "若 $a\\equiv b\\pmod n$，则可用归纳证明对任意 $k\\ge0$ 有 $a^k\\equiv b^k\\pmod n$。因为 $a^{k+1}=a\\cdot a^k\\equiv b\\cdot b^k=b^{k+1}\\pmod n$。因此指数运算对基数的同余等价是良定义的。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "若 $a\\equiv b\\pmod n$，则可用归纳证明对任意 $k\\ge0$ 有 $a^k\\equiv b^k\\pmod n$。因为 $a^{k+1}=a\\cdot a^k\\equiv b\\cdot b^k=b^{k+1}\\pmod n$。因此指数运算对基数的同余等价是良定义的。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802503174,
+    "updatedAt": 1781970217627
+  }
+]

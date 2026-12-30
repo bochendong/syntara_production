@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { createJiti } from 'jiti';
@@ -191,12 +190,7 @@ test('Word solution math preserves valid formulas, currency, Markdown tables and
 });
 
 test('structured Racket answers preserve statements and code across all local question variants', () => {
-  const { problems } = JSON.parse(
-    readFileSync(
-      new URL('../../apps/native/src/qa/cpsc110-staging-data.json', import.meta.url),
-      'utf8',
-    ),
-  );
+  const { problems } = load('../../apps/native/src/qa/cpsc110-staging-data/index.ts');
   const structured = problems.filter((q) => q.publicContent.racketAnswer);
   const seen = new Set();
   for (const problem of structured) {

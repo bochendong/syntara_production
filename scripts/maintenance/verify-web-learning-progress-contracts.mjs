@@ -8,6 +8,8 @@ const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 const client = read('components/learn/learn-page-client.tsx');
+const progress = read('components/learn/workspace/use-course-progress.ts');
+const send = read('components/learn/workspace/use-send-message.ts');
 const panel = read('components/learn/course-learning-progress-panel.tsx');
 const trustedContext = read('lib/chat/server-course-question-context.ts');
 const trustedProgress = read('lib/server/course-learning-progress.ts');
@@ -32,32 +34,32 @@ assert.match(
   'The progress slider must commit once when the student releases the pointer.',
 );
 assert.match(
-  client,
+  progress,
   /progressSavePromiseRef\.current = \{ courseId: activeCourse\.id, promise: savePromise \}[\s\S]{0,450}同步到账号失败/,
   'Progress changes must expose account-sync failures.',
 );
 assert.doesNotMatch(
-  client,
+  [client, progress].join('\n'),
   /announceLearningMemoryUpdated/,
   'Manually dragging learning progress must not manufacture a student-memory-ball notification.',
 );
 assert.match(
-  client,
+  progress,
   /savePromise\.then\(\(saved\) => \{[\s\S]{0,180}!saved[\s\S]{0,180}同步到账号失败/,
   'Manual progress must still report account-sync failures without notifying the memory ball.',
 );
 assert.match(
-  client,
+  read('components/learn/workspace/memory-activity.ts'),
   /activity\.layer !== 'study_memory' && activity\.layer !== 'structured_fact'/,
   'The memory ball must exclude source indexing and other non-student activity layers.',
 );
 assert.match(
-  client,
+  send,
   /turnNotebooks = await ensureNotebooksLoaded\(\)[\s\S]{0,800}await progressSave\.promise/,
   'A web AI turn must resolve notebook metadata and await the latest progress write.',
 );
 assert.match(
-  client,
+  send,
   /summarizeLearnerCourseState\(\{[\s\S]{0,120}notebooks: turnNotebooks/,
   'The planner snapshot must use the hydrated notebook directory.',
 );

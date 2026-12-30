@@ -1,0 +1,2771 @@
+[
+  {
+    "id": "snapshot:cmqjqesq700bd8oit61io7hm1",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：Stack 操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["ADT Stack Queue", "Exceptions", "Class OOP"],
+    "publicContent": {
+      "stem": "综合示例：定义 Stack 类在 pop 时抛出 EmptyStackError，使用端如何捕获并利用友好信息？程序将打印什么？\n\n```python\nclass EmptyStackError(Exception):\n    \"\"\"Exception raised when pop is called on an empty stack.\"\"\"\n\n    def __str__(self) -> str:\n        return \"You called pop on an empty stack.\"\n\nclass Stack:\n    def __init__(self):\n        self._data = []\n    def push(self, item):\n        self._data.append(item)\n    def pop(self):\n        if not self._data:\n            raise EmptyStackError()\n        return self._data.pop()\n\ns = Stack()\ntry:\n    s.push(1)\n    print('Popped:', s.pop())  # 有元素，正常弹出\n    s.pop()  # 现在栈为空，会抛出\nexcept EmptyStackError as e:\n    print('Handled:', e)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "```python\nPopped: 1\nHandled: You called pop on an empty stack.\n```"
+        },
+        { "id": "B", "label": "```python\nPopped: 1\nHandled: EmptyStackError\n```" },
+        {
+          "id": "C",
+          "label": "```python\nPopped: 1\n程序抛出未捕获的 EmptyStackError traceback\n```"
+        },
+        { "id": "D", "label": "仅打印 Popped: 1" }
+      ],
+      "explanation": "第一次 pop 成功打印 1，第二次在空栈时抛出 EmptyStackError，被 except 捕获并打印 e 的 __str__。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "第一次 pop 成功打印 1，第二次在空栈时抛出 EmptyStackError，被 except 捕获并打印 e 的 __str__。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801168624,
+    "updatedAt": 1781970191236
+  },
+  {
+    "id": "snapshot:cmqjqesr800bf8oitxraf05kp",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：魔术方法",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Exceptions", "mutation"],
+    "publicContent": {
+      "stem": "为什么在自定义异常中重写 __str__ 是一个好的做法？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "因为它让打印异常实例时输出更具可读性的消息，便于调试和日志记录。" },
+        { "id": "B", "label": "因为没有 __str__ 就无法捕获该异常。" },
+        { "id": "C", "label": "因为 __str__ 会改变异常的类型，便于 except 判断。" },
+        { "id": "D", "label": "因为 Python 要求所有自定义异常必须实现 __str__。" }
+      ],
+      "explanation": "重写 __str__ 只是改变异常实例的字符串表示，不影响异常类型或捕获逻辑，能提升可读性。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "重写 __str__ 只是改变异常实例的字符串表示，不影响异常类型或捕获逻辑，能提升可读性。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801168661,
+    "updatedAt": 1781970191276
+  },
+  {
+    "id": "snapshot:cmqjqess800bh8oittuoh42ky",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：单链表中移除指定值的节点",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "ADT Stack Queue",
+      "Linked List",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "Recursion Tree BST"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 Solution.removeElements(self, head: ListNode | None, val: int) -> ListNode | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "Remove nodes with value equal to `val`. A common approach is to use a dummy (sentinel) node before the head to simplify deletion at the head, then iterate with a pointer and skip nodes whose `val` matches the target.",
+      "publicTests": [
+        {
+          "id": "public_01_test_examples",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef list_to_listnode(lst):\\n    head = None\\n    prev = None\\n    for v in lst:\\n        node = ListNode(v)\\n        if prev:\\n            prev.next = node\\n        else:\\n            head = node\\n        prev = node\\n    return head\\n\\ndef listnode_to_list(head):\\n    res = []\\n    cur = head\\n    while cur:\\n        res.append(cur.val)\\n        cur = cur.next\\n    return res\\n\\nsol = Solution()\\nhead = list_to_listnode([1,2,6,3,4,5,6])\\nres = sol.removeElements(head, 6)\\nself.assertEqual(listnode_to_list(res), [1,2,3,4,5])\\nhead = list_to_listnode([])\\nres = sol.removeElements(head, 1)\\nself.assertEqual(listnode_to_list(res), [])\\nhead = list_to_listnode([7,7,7,7])\\nres = sol.removeElements(head, 7)\\nself.assertEqual(listnode_to_list(res), [])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "examples"
+        },
+        {
+          "id": "public_02_test_additional",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef list_to_listnode(lst):\\n    head = None\\n    prev = None\\n    for v in lst:\\n        node = ListNode(v)\\n        if prev:\\n            prev.next = node\\n        else:\\n            head = node\\n        prev = node\\n    return head\\n\\ndef listnode_to_list(head):\\n    res = []\\n    cur = head\\n    while cur:\\n        res.append(cur.val)\\n        cur = cur.next\\n    return res\\n\\nsol = Solution()\\nhead = list_to_listnode([1,2,3])\\nres = sol.removeElements(head, 4)\\nself.assertEqual(listnode_to_list(res), [1,2,3])\\nhead = list_to_listnode([4,4,1,4,2])\\nres = sol.removeElements(head, 4)\\nself.assertEqual(listnode_to_list(res), [1,2])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "additional"
+        }
+      ],
+      "starterCode": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\nclass Solution:\n    def removeElements(self, head, val):\n        \"\"\"Remove all elements equal to val from the linked list.\n        To be implemented by the student.\n        \"\"\"\n        pass\n",
+      "functionSignature": "Solution.removeElements(self, head: ListNode | None, val: int) -> ListNode | None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 Solution.removeElements(self, head: ListNode | None, val: int) -> ListNode | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": [
+            "目标接口：Solution.removeElements(self, head: ListNode | None, val: int) -> ListNode | None"
+          ],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Remove value from Linked List\n\nGiven the head of a singly linked list and an integer `val`, remove all the nodes of the linked list that have `Node.val == val`, and return the new head.\n\nExamples\n\n- Input: `head = [1,2,6,3,4,5,6]`, `val = 6`\n Output: `[1,2,3,4,5]`\n- Input: `head = []`, `val = 1`\n Output: `[]`\n- Input: `head = [7,7,7,7]`, `val = 7`\n Output: `[]`\n\nConstraints:\n\n- The number of nodes in the list is in the range `[0, 10^4]`.\n- $1 \\le$ Node.val $\\le 50$\n- $0 \\le$ val $\\le 50$\n\nHelper definition (you may use this in your implementation):\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n def __init__(self, val=0, next=None):\n self.val = val\n self.next = next\n```\n\nTask: implement a function `removeElements(self, head, val)` that removes all nodes with value equal to `val` and returns the head of the modified list.",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：examples、additional。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801168696,
+    "updatedAt": 1781970191315
+  },
+  {
+    "id": "snapshot:cmqjqesu900bj8oito2ryigt1",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：判断链表是否为回文结构",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "ADT Stack Queue",
+      "Linked List",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "Recursion Tree BST"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 Solution.isPalindrome(self, head: ListNode | None) -> bool，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "常见解法：\n\n- 方法一（快慢指针 + 反转后半段）\n  1. 用快慢指针找到链表中点（慢指针到中点，快指针到末尾）。\n  2. 将中点之后的链表就地反转。\n  3. 比较前半段与反转后的后半段节点值是否逐一相等。若相等则是回文。\n  4. （可选）将后半段再反转回原状以恢复链表。\n  时间复杂度：$O(n)$，空间复杂度：$O(1)$。\n\n- 方法二（栈）：遍历一遍将前半部分压栈，再与后半部分比较，时间 $O(n)$，空间 $O(n)$。\n\n推荐使用方法一以达到常数额外空间。",
+      "publicTests": [
+        {
+          "id": "public_01_test_example1",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef build_list(vals):\\n    head = None\\n    prev = None\\n    for v in vals:\\n        node = ListNode(v)\\n        if prev:\\n            prev.next = node\\n        else:\\n            head = node\\n        prev = node\\n    return head\\n\\nhead = build_list([1,2,2,1])\\nself.assertTrue(Solution().isPalindrome(head))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example1"
+        },
+        {
+          "id": "public_02_test_example2",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef build_list(vals):\\n    head = None\\n    prev = None\\n    for v in vals:\\n        node = ListNode(v)\\n        if prev:\\n            prev.next = node\\n        else:\\n            head = node\\n        prev = node\\n    return head\\n\\nhead = build_list([1,2])\\nself.assertFalse(Solution().isPalindrome(head))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example2"
+        }
+      ],
+      "starterCode": "from typing import Optional\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\nclass Solution:\n    def isPalindrome(self, head):\n        \"\"\"\n        :type head: ListNode\n        :rtype: bool\n        \"\"\"\n        pass\n",
+      "functionSignature": "Solution.isPalindrome(self, head: ListNode | None) -> bool",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 Solution.isPalindrome(self, head: ListNode | None) -> bool，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：Solution.isPalindrome(self, head: ListNode | None) -> bool"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Linked List Palindrome\n\n给定一个单链表的头结点 `head`，如果链表的节点值从前到后与从后到前相同则返回 `true`，否则返回 `false`。\n\n要求实现 `Solution.isPalindrome(head)` 方法。\n\n示例：\n\n- 输入：head = [1,2,2,1]\n 输出：true\n- 输入：head = [1,2]\n 输出：false\n\n约束：\n\n- 链表节点数目在区间 $[1,10^5]$。\n- $0 \\le$ Node.val $\\le 9$。\n\n辅助定义（可在代码区用作构造链表的类）：\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n def __init__(self, val=0, next=None):\n self.val = val\n self.next = next\n```\n\n说明：请在 `solution.py` 中实现 `Solution` 类的 `isPalindrome` 方法，方法签名与下面代码骨架保持一致，函数应返回布尔值。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：example1、example2。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801168770,
+    "updatedAt": 1781970191417
+  },
+  {
+    "id": "snapshot:cmqjqesw800bl8oit2is34uif",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：有序链表中去除所有重复元素",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "ADT Stack Queue",
+      "Linked List",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "Exceptions"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 Solution.deleteDuplicates(self, head: ListNode | None) -> ListNode | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "Typical solution uses a dummy sentinel node before head and two pointers to scan the list: one pointer to build the resulting list, and another to skip over runs of equal values. Since the list is sorted, duplicates appear as contiguous runs; when a run length > 1 is detected, skip the entire run. Time complexity O(n), space O(1).",
+      "publicTests": [
+        {
+          "id": "public_01_test_example1",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef build(lst):\\n    head = None\\n    tail = None\\n    for v in lst:\\n        node = ListNode(v)\\n        if head is None:\\n            head = node\\n            tail = node\\n        else:\\n            tail.next = node\\n            tail = node\\n    return head\\n\\ndef to_list(node):\\n    res = []\\n    while node:\\n        res.append(node.val)\\n        node = node.next\\n    return res\\n\\nhead = build([1,2,3,3,4,4,5])\\nres = Solution().deleteDuplicates(head)\\nself.assertEqual(to_list(res), [1,2,5])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example1"
+        },
+        {
+          "id": "public_02_test_example2",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef build(lst):\\n    head = None\\n    tail = None\\n    for v in lst:\\n        node = ListNode(v)\\n        if head is None:\\n            head = node\\n            tail = node\\n        else:\\n            tail.next = node\\n            tail = node\\n    return head\\n\\ndef to_list(node):\\n    res = []\\n    while node:\\n        res.append(node.val)\\n        node = node.next\\n    return res\\n\\nhead = build([1,1,1,2,3])\\nres = Solution().deleteDuplicates(head)\\nself.assertEqual(to_list(res), [2,3])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example2"
+        },
+        {
+          "id": "public_03_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef build(lst):\\n    head = None\\n    tail = None\\n    for v in lst:\\n        node = ListNode(v)\\n        if head is None:\\n            head = node\\n            tail = node\\n        else:\\n            tail.next = node\\n            tail = node\\n    return head\\n\\ndef to_list(node):\\n    res = []\\n    while node:\\n        res.append(node.val)\\n        node = node.next\\n    return res\\n\\nhead = build([])\\nres = Solution().deleteDuplicates(head)\\nself.assertEqual(to_list(res), [])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        },
+        {
+          "id": "public_04_test_no_duplicates",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef build(lst):\\n    head = None\\n    tail = None\\n    for v in lst:\\n        node = ListNode(v)\\n        if head is None:\\n            head = node\\n            tail = node\\n        else:\\n            tail.next = node\\n            tail = node\\n    return head\\n\\ndef to_list(node):\\n    res = []\\n    while node:\\n        res.append(node.val)\\n        node = node.next\\n    return res\\n\\nhead = build([1,2,3])\\nres = Solution().deleteDuplicates(head)\\nself.assertEqual(to_list(res), [1,2,3])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "no duplicates"
+        }
+      ],
+      "starterCode": "from typing import Optional\n\nclass ListNode:\n    def __init__(self, val: int = 0, next: 'ListNode' = None):\n        self.val = val\n        self.next = next\n\nclass Solution:\n    def deleteDuplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:\n        \"\"\"Remove all nodes that have duplicate numbers, leaving only distinct numbers.\n        Implement this method.\"\"\"\n        raise NotImplementedError\n",
+      "functionSignature": "Solution.deleteDuplicates(self, head: ListNode | None) -> ListNode | None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 Solution.deleteDuplicates(self, head: ListNode | None) -> ListNode | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": [
+            "目标接口：Solution.deleteDuplicates(self, head: ListNode | None) -> ListNode | None"
+          ],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Linked List remove duplicate\n\nGiven the head of a sorted linked list, delete all nodes that have duplicate numbers, leaving only distinct numbers from the original list. Return the linked list sorted as well.\n\nExample 1:\n\nInput: head = [1,2,3,3,4,4,5]\nOutput: [1,2,5]\n\nExample 2:\n\nInput: head = [1,1,1,2,3]\nOutput: [2,3]\n\nConstraints:\n- The number of nodes in the list is in the range [0, 300].\n- -100 <= Node.val <= 100\n- The list is guaranteed to be sorted in ascending order.\n\nDefinition for singly-linked list (for reference):\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n def __init__(self, val=0, next=None):\n self.val = val\n self.next = next\n```\n\nImplement the method `deleteDuplicates` in class `Solution` that takes the head of the sorted linked list and returns the head of the list with all nodes that had duplicate numbers removed (only nodes with unique values in the original list remain).",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：example1、example2、empty、no duplicates。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801168840,
+    "updatedAt": 1781970191458
+  },
+  {
+    "id": "snapshot:cmqjqesy800bn8oitgyfw66by",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现基本单向链表及其节点操作方法",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "Class OOP",
+      "ADT Stack Queue",
+      "Exceptions",
+      "Linked List",
+      "pytest",
+      "Representation Invariant"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 class LinkedList; LinkedList.append(self, item) -> None; LinkedList.delete_at_index(self, index: int) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "实现要求：维护头、尾指针（若需要），删除索引 0 单独处理，其他索引通过遍历找到前驱节点 prev 并做 prev.next = prev.next.next（并在需要时更新 tail）。",
+      "publicTests": [
+        {
+          "id": "public_01_test_delete_head",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nl = LinkedList()\\nfor v in [10,20,30]:\\n    l.append(v)\\nl.delete_at_index(0)\\nself.assertEqual(l.to_list(), [20,30])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "delete head"
+        },
+        {
+          "id": "public_02_test_delete_middle",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nl = LinkedList()\\nfor v in [10,20,30,40]:\\n    l.append(v)\\nl.delete_at_index(2)\\nself.assertEqual(l.to_list(), [10,20,40])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "delete middle"
+        },
+        {
+          "id": "public_03_test_delete_out_of_range",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nl = LinkedList()\\nfor v in [1,2]:\\n    l.append(v)\\nl.delete_at_index(5)\\nself.assertEqual(l.to_list(), [1,2])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "delete out of range"
+        }
+      ],
+      "starterCode": "class _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\n\nclass LinkedList:\n    \"\"\"\n    A simple singly linked list that supports append, delete_at_index and to_list.\n\n    Methods:\n    - append(item): append item to tail.\n    - delete_at_index(index): delete node at given index (0-based). If index is out of range, do nothing.\n    - to_list(): return Python list of items.\n    \"\"\"\n    def __init__(self):\n        \"\"\"Initialize an empty linked list.\"\"\"\n        pass\n\n    def append(self, item):\n        \"\"\"Append item to the end of the list.\"\"\"\n        pass\n\n    def delete_at_index(self, index):\n        \"\"\"Delete the node at position index (0-based). If index is invalid, do nothing.\"\"\"\n        pass\n\n    def to_list(self):\n        \"\"\"Return a Python list with the current elements in order.\"\"\"\n        pass\n",
+      "functionSignature": "class LinkedList; LinkedList.append(self, item) -> None; LinkedList.delete_at_index(self, index: int) -> None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 class LinkedList; LinkedList.append(self, item) -> None; LinkedList.delete_at_index(self, index: int) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": [
+            "目标接口：class LinkedList; LinkedList.append(self, item) -> None; LinkedList.delete_at_index(self, index: int) -> None"
+          ],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## LinkedList Full\n\nThe `LinkedList` class implements a simple **singly linked list** that supports basic operations for building, modifying, and inspecting the list.\n\nThis class is intended to practice **linked list traversal**, **node manipulation**, and **edge-case handling** without relying on Python’s built-in list operations.\n\n---\n\nStructure\n\nEach element in the list is stored in a node that contains:\n- a value (`item`)\n- a reference to the next node in the list\n\nThe list maintains a reference to the **head** (first node).\n\n---\n\nSupported Operations\n\n- `append(item)` \n - Adds `item` to the **end** of the linked list.\n - Preserves the existing order of elements.\n\n- `delete_at_index(index)` \n - Removes the node at the given **0-based index**.\n - If `index` is out of range (negative or too large), the method does nothing.\n - Deleting index `0` removes the head of the list.\n\n- `to_list()` \n - Traverses the linked list and returns a standard Python list containing all\n items in order.\n\n---\n\nBehavior Notes\n\n- The list may be empty.\n- Operations should not raise errors for invalid indices.\n- The internal node structure should not be exposed to the user.\n\n---\n\nExample Usage\n\n```python\nlst = LinkedList()\nlst.append(1)\nlst.append(2)\nlst.append(3)\nlst.delete_at_index(1)\nlst.to_list() # [1, 3]\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：delete head、delete middle、delete out of range。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801168912,
+    "updatedAt": 1781970191497
+  },
+  {
+    "id": "snapshot:cmqjqet0800bp8oitlr2nh1iv",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：Queue 操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "ADT Stack Queue",
+      "Linked List",
+      "Running Time",
+      "Recursion Tree BST",
+      "Tree template"
+    ],
+    "publicContent": {
+      "stem": "在单向链表上实现队列（enqueue/dequeue）时，如果没有维护 tail 指针，那么 enqueue 的时间复杂度通常是多少？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "O(1)" },
+        { "id": "B", "label": "O(log n)" },
+        { "id": "C", "label": "O(n)" },
+        { "id": "D", "label": "O(n log n)" }
+      ],
+      "explanation": "没有 tail 指针时，enqueue 需要遍历到链表末尾以插入新节点，耗时与链表长度成正比，为 O(n)。维护 tail 可将其降为 O(1)。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "没有 tail 指针时，enqueue 需要遍历到链表末尾以插入新节点，耗时与链表长度成正比，为 O(n)。维护 tail 可将其降为 O(1)。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801168984,
+    "updatedAt": 1781970191536
+  },
+  {
+    "id": "snapshot:cmqjqet3k00br8oitqzpbnysh",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["ADT Stack Queue", "Linked List", "Class OOP", "Recursion Tree BST", "Tree template"],
+    "publicContent": {
+      "stem": "下面函数尝试在遍历链表时删除匹配值的节点，但赋值顺序有陷阱。运行结果会打印什么？\n\n```python\nclass _Node:\n    def __init__(self, v):\n        self.item = v\n        self.next = None\n\ndef build(vals):\n    head = None\n    for v in reversed(vals):\n        n = _Node(v)\n        n.next = head\n        head = n\n    return head\n\n# 错误示例：在移动 cur 指针之后再修改 prev.next\ndef remove_value_buggy(head, x):\n    if not head:\n        return None\n    if head.item == x:\n        return head.next\n    prev = head\n    cur = head.next\n    while cur:\n        if cur.item == x:\n            # 错误的顺序（先移动 cur，再修改 prev.next）\n            cur = cur.next\n            prev.next = cur\n            break\n        prev = cur\n        cur = cur.next\n    return head\n\nh = build([1,2,3,4])\nh = remove_value_buggy(h, 2)\n# 展示链表内容\nout = []\ncur = h\nwhile cur:\n    out.append(cur.item)\n    cur = cur.next\nprint(out)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[1, 3, 4]" },
+        { "id": "B", "label": "[1, 2, 3, 4]" },
+        { "id": "C", "label": "[1, 4]" },
+        { "id": "D", "label": "[1, 3]" }
+      ],
+      "explanation": "尽管顺序看起来不佳，这段 buggy 代码在本例中仍会把 2 移除：cur 指向 2，进入 if 后先把 cur 移到 3，然后把 prev.next(即 1.next) 设为 3，结果链表变为 [1,3,4]。但这种写法易出错（特别在更复杂的逻辑或多处删除时），应先保存 cur.next 再修改 prev.next，或直接用 prev.next = cur.next。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "尽管顺序看起来不佳，这段 buggy 代码在本例中仍会把 2 移除：cur 指向 2，进入 if 后先把 cur 移到 3，然后把 prev.next(即 1.next) 设为 3，结果链表变为 [1,3,4]。但这种写法易出错（特别在更复杂的逻辑或多处删除时），应先保存 cur.next 再修改 prev.next，或直接用 prev.next = cur.next。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801169105,
+    "updatedAt": 1781970191576
+  },
+  {
+    "id": "snapshot:cmqjqet4n00bt8oitpw1izr6d",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["ADT Stack Queue", "Linked List", "Class OOP"],
+    "publicContent": {
+      "stem": "下面的代码实现了一个按索引删除的函数。执行后会打印什么？（注意：代码包含完整的节点定义与辅助函数）\n\n```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\ndef build(values):\n    \"\"\"Build a linked list from a Python list, returning the head.\"\"\"\n    head = None\n    for v in reversed(values):\n        n = _Node(v)\n        n.next = head\n        head = n\n    return head\n\ndef delete_at_index(head, index):\n    if index == 0:\n        return head.next\n    prev = head\n    cur = head.next\n    i = 1\n    while cur is not None and i < index:\n        prev = cur\n        cur = cur.next\n        i += 1\n    if cur is None:\n        return head\n    prev.next = cur.next\n    return head\n\ndef to_list(head):\n    res = []\n    cur = head\n    while cur:\n        res.append(cur.item)\n        cur = cur.next\n    return res\n\nh = build([10, 20, 30, 40])\nh = delete_at_index(h, 0)\nprint(to_list(h))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[20, 30, 40]" },
+        { "id": "B", "label": "[10, 20, 30, 40]" },
+        { "id": "C", "label": "[30, 40]" },
+        { "id": "D", "label": "[10, 30, 40]" }
+      ],
+      "explanation": "index 0 表示删除头节点，函数直接返回 head.next，相当于把 10 删除，剩下 [20,30,40]。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "index 0 表示删除头节点，函数直接返回 head.next，相当于把 10 删除，剩下 [20,30,40]。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801169143,
+    "updatedAt": 1781970191614
+  },
+  {
+    "id": "snapshot:cmqjqet5p00bv8oit2jj7as55",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：Stack 操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "Class OOP",
+      "ADT Stack Queue",
+      "Linked List",
+      "Running Time",
+      "Recursion Tree BST",
+      "Tree template"
+    ],
+    "publicContent": {
+      "stem": "用单向链表实现栈（push/pop）时，以下哪种做法通常能保证 push 和 pop 都是 O(1)？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "在链表头（head）进行 push 和 pop" },
+        { "id": "B", "label": "在链表尾（遍历到尾部）进行 push 和 pop" },
+        { "id": "C", "label": "在链表尾进行 push，链表头进行 pop" },
+        { "id": "D", "label": "在中间位置进行 push/pop" }
+      ],
+      "explanation": "在头部插入/删除只需修改 head 指针和新节点的 next，均为 O(1)。如果在尾部操作且没有 tail 指针，插入或删除需要遍历到尾部，变为 O(n)。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "在头部插入/删除只需修改 head 指针和新节点的 next，均为 O(1)。如果在尾部操作且没有 tail 指针，插入或删除需要遍历到尾部，变为 O(n)。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801169182,
+    "updatedAt": 1781970191652
+  },
+  {
+    "id": "snapshot:cmqjqet6o00bx8oit84bwmvqv",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：Queue 操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["ADT Stack Queue", "Linked List", "Running Time", "Class OOP"],
+    "publicContent": {
+      "stem": "下面的简易队列实现使用了 head 和 tail 指针。enqueue 和 dequeue 的时间复杂度分别是多少？\n\n```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass SimpleQueue:\n    def __init__(self):\n        self.head = None\n        self.tail = None\n\n    def enqueue(self, item):\n        node = _Node(item)\n        if not self.head:\n            self.head = node\n            self.tail = node\n        else:\n            self.tail.next = node\n            self.tail = node\n\n    def dequeue(self):\n        if not self.head:\n            return None\n        v = self.head.item\n        self.head = self.head.next\n        if not self.head:\n            self.tail = None\n        return v\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "enqueue: O(n), dequeue: O(n)" },
+        { "id": "B", "label": "enqueue: O(1), dequeue: O(1)" },
+        { "id": "C", "label": "enqueue: O(1), dequeue: O(n)" },
+        { "id": "D", "label": "enqueue: O(n), dequeue: O(1)" }
+      ],
+      "explanation": "维护 tail 指针后，enqueue 在尾部直接连接并更新 tail，O(1)。dequeue 在头部移除并更新 head（必要时更新 tail），也是 O(1)。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "维护 tail 指针后，enqueue 在尾部直接连接并更新 tail，O(1)。dequeue 在头部移除并更新 head（必要时更新 tail），也是 O(1)。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801169216,
+    "updatedAt": 1781970191689
+  },
+  {
+    "id": "snapshot:cmqjqet7m00bz8oitkjb1sk62",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["ADT Stack Queue", "Exceptions", "Linked List", "Class OOP"],
+    "publicContent": {
+      "stem": "下面的 LinkedList.pop_last_wrong() 实现尝试弹出并返回最后一个元素，但忘记更新 self._last。执行后会打印什么？\n\n```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass LinkedList:\n    def __init__(self):\n        self._first = None\n        self._last = None\n\n    def append(self, item):\n        node = _Node(item)\n        if not self._first:\n            self._first = node\n            self._last = node\n        else:\n            self._last.next = node\n            self._last = node\n\n    def pop_last_wrong(self):\n        # naive pop that doesn't update _last properly\n        if not self._first:\n            return None\n        if self._first.next is None:\n            val = self._first.item\n            self._first = None\n            return val\n        cur = self._first\n        while cur.next.next:\n            cur = cur.next\n        val = cur.next.item\n        cur.next = None\n        return val\n\nlst = LinkedList()\nlst.append(1); lst.append(2); lst.append(3)\nv = lst.pop_last_wrong()\nprint(lst._last.item)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "2" },
+        { "id": "B", "label": "3" },
+        { "id": "C", "label": "None" },
+        { "id": "D", "label": "抛出 AttributeError" }
+      ],
+      "explanation": "pop_last_wrong 将链表的实际尾节点从链表中断开，但没有更新 self._last，因此 self._last 仍然指向被移除的旧节点（item 3），打印 3。正确的实现应在删除最后一个节点后把 self._last 更新为新的尾节点。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "pop_last_wrong 将链表的实际尾节点从链表中断开，但没有更新 self._last，因此 self._last 仍然指向被移除的旧节点（item 3），打印 3。正确的实现应在删除最后一个节点后把 self._last 更新为新的尾节点。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801169250,
+    "updatedAt": 1781970191726
+  },
+  {
+    "id": "snapshot:cmqjqet8m00c18oit6aamfid1",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List"],
+    "publicContent": {
+      "stem": "下列关于连续内存与链表的说法中，哪项是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "连续内存总是比链表节省内存，因为没有指针开销" },
+        { "id": "B", "label": "链表允许在已知节点处做 O(1) 的插入或删除" },
+        { "id": "C", "label": "链表可以在 O(1) 时间内随机访问第 k 个元素" },
+        { "id": "D", "label": "使用链表可以避免任何形式的内存碎片" }
+      ],
+      "explanation": "链表在已知位置（例如已保存的某个节点指针）处更新指针即可实现 O(1) 插入/删除；链表有指针开销，随机访问需要 O(n)，也不能完全避免内存碎片。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "链表在已知位置（例如已保存的某个节点指针）处更新指针即可实现 O(1) 插入/删除；链表有指针开销，随机访问需要 O(n)，也不能完全避免内存碎片。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801169286,
+    "updatedAt": 1781970191765
+  },
+  {
+    "id": "snapshot:cmqjqet9l00c38oit297dxyse",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：复杂度分析",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Running Time"],
+    "publicContent": {
+      "stem": "在长度为 n 的数组（连续内存）开头插入一个元素时，通常的时间复杂度是？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$O(1)$" },
+        { "id": "B", "label": "$O(\\log n)$" },
+        { "id": "C", "label": "$O(n)$" },
+        { "id": "D", "label": "$O(n^2)$" }
+      ],
+      "explanation": "插入到数组开头需要把原有元素向后移动一位，平均需移动约 n 个元素，时间复杂度为 O(n)。链表在头部插入只需修改几个指针，为 O(1)。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "插入到数组开头需要把原有元素向后移动一位，平均需移动约 n 个元素，时间复杂度为 O(n)。链表在头部插入只需修改几个指针，为 O(1)。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801169321,
+    "updatedAt": 1781970191802
+  },
+  {
+    "id": "snapshot:cmqjqetal00c58oitcjg52w1w",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表动机与数组限制",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Exceptions"],
+    "publicContent": {
+      "stem": "下面代码展示了在 Python 列表头部插入元素的直接效果，执行后输出是什么？\n\n```python\n# 在列表头部插入元素的示例\narr = [1, 2, 3]\narr.insert(0, 0)  # 在索引 0 处插入 0\nprint(arr)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[1, 2, 3]" },
+        { "id": "B", "label": "[0, 1, 2, 3]" },
+        { "id": "C", "label": "[1, 0, 2, 3]" },
+        { "id": "D", "label": "抛出异常" }
+      ],
+      "explanation": "arr.insert(0, 0) 会把 0 插入到列表开头，原有元素向后移动，输出 [0, 1, 2, 3]。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "arr.insert(0, 0) 会把 0 插入到列表开头，原有元素向后移动，输出 [0, 1, 2, 3]。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801169357,
+    "updatedAt": 1781970191840
+  },
+  {
+    "id": "snapshot:cmqjqetbl00c78oitg2ii12u1",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List"],
+    "publicContent": {
+      "stem": "下面哪种场景更适合使用链表而非数组？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "频繁在头部插入元素的工作负载" },
+        { "id": "B", "label": "需要频繁随机索引（按位置访问）" },
+        { "id": "C", "label": "仅一次构建、随后大量读取的静态数组" },
+        { "id": "D", "label": "需要对内存地址做位运算优化的场景" }
+      ],
+      "explanation": "链表在头部插入是常数时间（只修改指针），适合频繁头部更新的场景。随机索引仍然是数组的强项。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "链表在头部插入是常数时间（只修改指针），适合频繁头部更新的场景。随机索引仍然是数组的强项。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801169393,
+    "updatedAt": 1781970191937
+  },
+  {
+    "id": "snapshot:cmqjqetcq00c98oitqco25mwm",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：用链表实现两个整数的逐位相加",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Linked List",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "ADT Stack Queue",
+      "Exceptions"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 addTwoNumbers(l1: ListNode | None, l2: ListNode | None) -> ListNode | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "Recommended approach: traverse both lists simultaneously, add corresponding digits plus a carry, create new nodes for the result and append them using a tail pointer (dummy head + tail) so each append is O(1). Continue until both lists and carry are exhausted.",
+      "publicTests": [
+        {
+          "id": "public_01_test_example1",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n\\ndef list_to_nodes(lst):\\n    head = None\\n    tail = None\\n    for v in lst:\\n        node = ListNode(v)\\n        if head is None:\\n            head = node\\n            tail = node\\n        else:\\n            tail.next = node\\n            tail = node\\n    return head\\n\\n\\ndef nodes_to_list(node):\\n    res = []\\n    while node:\\n        res.append(node.val)\\n        node = node.next\\n    return res\\n\\nl1 = list_to_nodes([2,4,3])\\nl2 = list_to_nodes([5,6,4])\\nout = addTwoNumbers(l1, l2)\\nself.assertEqual(nodes_to_list(out), [7,0,8])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example1"
+        },
+        {
+          "id": "public_02_test_example2",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n\\ndef list_to_nodes(lst):\\n    head = None\\n    tail = None\\n    for v in lst:\\n        node = ListNode(v)\\n        if head is None:\\n            head = node\\n            tail = node\\n        else:\\n            tail.next = node\\n            tail = node\\n    return head\\n\\n\\ndef nodes_to_list(node):\\n    res = []\\n    while node:\\n        res.append(node.val)\\n        node = node.next\\n    return res\\n\\nl1 = list_to_nodes([0])\\nl2 = list_to_nodes([0])\\nout = addTwoNumbers(l1, l2)\\nself.assertEqual(nodes_to_list(out), [0])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example2"
+        },
+        {
+          "id": "public_03_test_example3",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n\\ndef list_to_nodes(lst):\\n    head = None\\n    tail = None\\n    for v in lst:\\n        node = ListNode(v)\\n        if head is None:\\n            head = node\\n            tail = node\\n        else:\\n            tail.next = node\\n            tail = node\\n    return head\\n\\n\\ndef nodes_to_list(node):\\n    res = []\\n    while node:\\n        res.append(node.val)\\n        node = node.next\\n    return res\\n\\nl1 = list_to_nodes([9,9,9,9,9,9,9])\\nl2 = list_to_nodes([9,9,9,9])\\nout = addTwoNumbers(l1, l2)\\nself.assertEqual(nodes_to_list(out), [8,9,9,9,0,0,0,1])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example3"
+        }
+      ],
+      "starterCode": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef addTwoNumbers(l1: ListNode, l2: ListNode) -> ListNode:\n    \"\"\"\n    Implement this function to add two numbers represented by linked lists.\n    Return the head of the resulting linked list.\n    \"\"\"\n    # TODO: implement\n    pass\n",
+      "functionSignature": "addTwoNumbers(l1: ListNode | None, l2: ListNode | None) -> ListNode | None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 addTwoNumbers(l1: ListNode | None, l2: ListNode | None) -> ListNode | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": [
+            "目标接口：addTwoNumbers(l1: ListNode | None, l2: ListNode | None) -> ListNode | None"
+          ],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Add Two Linked List\nYou are given two non-empty linked lists representing two non-negative integers. The digits are stored in reverse order, and each of their nodes contains a single digit. Add the two numbers and return the sum as a linked list.\n\nYou may assume the two numbers do not contain any leading zero, except the number 0 itself.\n\nWrite a function `addTwoNumbers(l1, l2)` that takes the heads of the two lists and returns the head of the resulting list.\n\nExamples:\n\n- Input: `l1 = [2,4,3]`, `l2 = [5,6,4]` \n Output: `[7,0,8]` \n Explanation: 342 + 465 = 807.\n\n- Input: `l1 = [0]`, `l2 = [0]` \n Output: `[0]`.\n\n- Input: `l1 = [9,9,9,9,9,9,9]`, `l2 = [9,9,9,9]` \n Output: `[8,9,9,9,0,0,0,1]`.\n\nAuxiliary definition (you can assume this ListNode in the code editor):\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n def __init__(self, val=0, next=None):\n self.val = val\n self.next = next\n```\n\nRequirements:\n- Implement addition digit-by-digit, managing the carry.\n- Return a new linked list representing the sum (digits in reverse order).\n\nConstraints: the input lists are non-empty and represent non-negative integers. Time complexity should be linear in the length of the longer list.",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：example1、example2、example3。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801169434,
+    "updatedAt": 1781970191976
+  },
+  {
+    "id": "snapshot:cmqjqeth800cb8oithjps1l12",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：链表交替合并",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Linked List",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "ADT Stack Queue",
+      "Exceptions"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 LinkedList.weave(self, other: LinkedList) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "实现提示：\n- 首先检查 self._first 和 other._first 是否为 None，如果是则抛出异常。\n- 使用两个指针 cur_self, cur_other 来跟踪当前正在操作的节点；同时保存每次插入位置的后继节点（临时变量），以免丢失链接。\n- 逐步从 other 中取出节点，插入到 self 的当前位置后面，移动到下一对位置，直到一方耗尽。\n- 最终应将 other._first 置为 None（因为所有节点都已合并到 self 中）。",
+      "publicTests": [
+        {
+          "id": "public_01_test_weave_equal_lengths",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef to_list(lnk: LinkedList):\\n    res = []\\n    cur = lnk._first\\n    while cur is not None:\\n        res.append(cur.item)\\n        cur = cur.next\\n    return res\\n\\na = LinkedList([0, 1, 2])\\nb = LinkedList([3, 4, 5])\\na.weave(b)\\nself.assertEqual(to_list(a), [0, 3, 1, 4, 2, 5])\\nself.assertEqual(to_list(b), [])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "weave equal lengths"
+        },
+        {
+          "id": "public_02_test_weave_other_longer",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef to_list(lnk: LinkedList):\\n    res = []\\n    cur = lnk._first\\n    while cur is not None:\\n        res.append(cur.item)\\n        cur = cur.next\\n    return res\\n\\na = LinkedList([0, 1])\\nb = LinkedList([3, 4, 5])\\na.weave(b)\\nself.assertEqual(to_list(a), [0, 3, 1, 4, 5])\\nself.assertEqual(to_list(b), [])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "weave other longer"
+        }
+      ],
+      "starterCode": "from typing import Any, Optional\n\nclass _Node:\n    def __init__(self, item: Any) -> None:\n        self.item = item\n        self.next: Optional[_Node] = None\n\nclass LinkedList:\n    def __init__(self, items: list = None) -> None:\n        self._first: Optional[_Node] = None\n        if items:\n            self._first = _Node(items[0])\n            current = self._first\n            for item in items[1:]:\n                current.next = _Node(item)\n                current = current.next\n\n    def weave(self, other: \"LinkedList\") -> None:\n        \"\"\"Merge <other> into <self> at alternate positions.\n\n        学生需要实现此方法。\n        \"\"\"\n        raise NotImplementedError\n",
+      "functionSignature": "LinkedList.weave(self, other: LinkedList) -> None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 LinkedList.weave(self, other: LinkedList) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：LinkedList.weave(self, other: LinkedList) -> None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## LinkedList Weave\n\n### 功能：\n\n将链表 `other` 的节点交替合并到 `self` 中，使得 `self` 中的节点与 `other`的节点按交替位置出现。合并应当直接重用节点（即改变 `next` 指针），最终 `self` 包含所有原来两个链表的节点，且顺序按照交替合并的规则。\n\n### Examples:\n\n```python\nlnk1 = LinkedList([0, 1, 2])\nlnk2 = LinkedList([3, 4, 5])\nlnk1.weave(lnk2)\n# 结果: lnk1 变为 0 -> 3 -> 1 -> 4 -> 2 -> 5，lnk2 变为空链表\n```\n\n```python\nlnk3 = LinkedList([0, 1])\nlnk4 = LinkedList([3, 4, 5])\nlnk3.weave(lnk4)\n# 结果: lnk3 变为 0 -> 3 -> 1 -> 4 -> 5，lnk4 变为空链表\n```\n\n### 约束：\n\n如果 `self` 或 `other` 在调用之前任一是空链表，则抛出异常（任意 `Exception` 即可）。\n\n### 要求：\n\n操作应当就地修改链表节点的 next 指针，不创建新节点。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：weave equal lengths、weave other longer。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801169596,
+    "updatedAt": 1781970192016
+  },
+  {
+    "id": "snapshot:cmqjqetjb00cd8oitg3rgzrpt",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现支持尾指针优化的单链表",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Linked List",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "ADT Stack Queue",
+      "Recursion Tree BST"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 class TailLinkedList; TailLinkedList.append(self, item) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "本题考查维护 tail 指针的实现：空表时同时设置 head 和 tail；非空时把新节点接在 tail.next 并更新 tail。",
+      "publicTests": [
+        {
+          "id": "public_01_test_basic",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nll = TailLinkedList()\\nll.append(1)\\nll.append(2)\\nll.append(3)\\nself.assertEqual(ll.to_list(), [1,2,3])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "basic"
+        },
+        {
+          "id": "public_02_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nll = TailLinkedList()\\nself.assertEqual(ll.to_list(), [])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        }
+      ],
+      "starterCode": "class _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass TailLinkedList:\n    \"\"\"\n    实现一个带 tail 指针的单链表类，包含以下方法：\n      - __init__(self): 初始化空链表\n      - append(self, value): 在尾部追加节点\n      - to_list(self): 返回链表对应的 Python 列表\n    请实现类方法体。\n    \"\"\"\n    def __init__(self):\n        pass\n\n    def append(self, value):\n        pass\n\n    def to_list(self):\n        pass\n",
+      "functionSignature": "class TailLinkedList; TailLinkedList.append(self, item) -> None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 class TailLinkedList; TailLinkedList.append(self, item) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：class TailLinkedList; TailLinkedList.append(self, item) -> None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## TailLinkedList \n\n`TailLinkedList` 是一个 **带有 tail 指针的单向链表** 实现，用来练习\n链表结构的设计以及利用尾指针优化追加操作的思想。\n\n与普通单链表相比，维护一个 `tail` 指针可以在 **常数时间 O(1)** 内完成\n尾部插入，而不需要每次都从头遍历链表。\n\n---\n\n数据结构说明\n\n链表中的每个节点包含：\n- `value`：节点存储的数据\n- `next`：指向下一个节点的引用（若为最后一个节点则为 `None`）\n\n链表对象本身维护：\n- `head`：指向第一个节点（空链表时为 `None`）\n- `tail`：指向最后一个节点（空链表时为 `None`）\n\n---\n\n方法说明\n\n- `__init__(self)`\n - 初始化一个空的链表。\n - 此时 `head` 和 `tail` 都应为 `None`。\n\n- `append(self, value)`\n - 在链表**尾部**追加一个新节点，存储 `value`。\n - 如果链表为空，新节点同时成为 `head` 和 `tail`。\n - 如果链表非空，新节点接在当前 `tail` 之后，并更新 `tail` 指针。\n\n- `to_list(self)`\n - 从 `head` 开始遍历链表。\n - 按顺序收集所有节点的值。\n - 返回一个包含这些值的 Python 列表。\n\n---\n\n行为示例\n\n```python\nll = TailLinkedList()\nll.append(1)\nll.append(2)\nll.append(3)\nll.to_list() # [1, 2, 3]\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：basic、empty。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801169672,
+    "updatedAt": 1781970192058
+  },
+  {
+    "id": "snapshot:cmqjqetlg00cf8oit9ztbl49s",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Class OOP", "Recursion Tree BST", "Tree template"],
+    "publicContent": {
+      "stem": "下面是维护 tail 的 LinkedList 实现，执行 append 后打印出的结构会是什么？（选择 append 后 to_list() 的返回结果）\n\n```python\nclass _Node:\n    def __init__(self, data=None, next=None):\n        self.data = data\n        self.next = next\n\nclass LinkedListWithTail:\n    def __init__(self):\n        self.head = None\n        self.tail = None\n\n    def append(self, value):\n        new_node = _Node(value)\n        if self.head is None:\n            # 空表：head 和 tail 都指向新节点\n            self.head = new_node\n            self.tail = new_node\n            return\n        # 非空表：直接把新节点接在 tail 后面，更新 tail\n        self.tail.next = new_node\n        self.tail = new_node\n\n    def to_list(self):\n        res = []\n        curr = self.head\n        while curr is not None:\n            res.append(curr.data)\n            curr = curr.next\n        return res\n\n# 使用示例\nll = LinkedListWithTail()\nll.append(1)\nll.append(2)\nll.append(3)\nprint(ll.to_list())\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[1, 2, 3]" },
+        { "id": "B", "label": "[3, 2, 1]" },
+        { "id": "C", "label": "[1]" },
+        { "id": "D", "label": "[]" }
+      ],
+      "explanation": "通过 tail 直接在末尾追加，顺序为 1,2,3，to_list 会顺序遍历并返回 [1,2,3]。维护 tail 使每次 append 为 O(1)。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "通过 tail 直接在末尾追加，顺序为 1,2,3，to_list 会顺序遍历并返回 [1,2,3]。维护 tail 使每次 append 为 O(1)。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801169748,
+    "updatedAt": 1781970192099
+  },
+  {
+    "id": "snapshot:cmqjqetmh00ch8oit9gr8kydu",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Class OOP", "Recursion Tree BST", "Tree template"],
+    "publicContent": {
+      "stem": "下列代码同时演示了列表在开头插入与链表串联两种操作，运行后会分别打印什么？\n\n```python\n# 列表在开头插入\nlst = [2, 3]\nlst.insert(0, 1)\nprint(lst)\n\n# 链表串联演示\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\na = _Node(1)\nb = _Node(2)\nc = _Node(3)\na.next = b\nb.next = c\ncur = a\nout = []\nwhile cur:\n    out.append(cur.item)\n    cur = cur.next\nprint(out)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\n[1, 2, 3]\n[1, 2, 3]\n```" },
+        { "id": "B", "label": "```python\n[2, 3]\n[1, 2, 3]\n```" },
+        { "id": "C", "label": "```python\n[1, 2, 3]\n1\n2\n3\n```" },
+        { "id": "D", "label": "```python\n[1, 2, 3]\nNone\n```" }
+      ],
+      "explanation": "列表 insert(0,1) 后变为 [1,2,3]；链表遍历也收集到 [1,2,3] 并打印该列表。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "列表 insert(0,1) 后变为 [1,2,3]；链表遍历也收集到 [1,2,3] 并打印该列表。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801169785,
+    "updatedAt": 1781970192138
+  },
+  {
+    "id": "snapshot:cmqjqetno00cj8oitypfpcuos",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List"],
+    "publicContent": {
+      "stem": "下面哪个比喻最恰当地描述了数组与链表的内存分配差异？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "数组像玻璃瓶里先放大石头，链表像小沙子可以见缝插针。" },
+        { "id": "B", "label": "数组像小沙子可以见缝插针，链表像玻璃瓶里先放大石头。" },
+        { "id": "C", "label": "数组和链表都要求连续内存，二者本质相同。" },
+        { "id": "D", "label": "数组不占用内存，链表占用大量内存。" }
+      ],
+      "explanation": "数组需要连续内存，像放大石头会把空间占满；链表每个节点可散落在不同内存位置，通过指针串联，像小沙子见缝插针。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "数组需要连续内存，像放大石头会把空间占满；链表每个节点可散落在不同内存位置，通过指针串联，像小沙子见缝插针。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801169828,
+    "updatedAt": 1781970192177
+  },
+  {
+    "id": "snapshot:cmqjqetos00cl8oit9o0gfk04",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现链表转标准列表的遍历函数",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "Linked List",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "ADT Stack Queue",
+      "Recursion Tree BST"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 print_linky_list(node: _Node | None) -> list，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "要求遍历从给定节点开始，逐个读取 item 并收集到列表返回；遇到 None 返回空列表。",
+      "publicTests": [
+        {
+          "id": "public_01_test_basic",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nclass _Node:\\n    def __init__(self, item):\\n        self.item = item\\n        self.next = None\\na = _Node(1)\\nb = _Node(2)\\nc = _Node(3)\\na.next = b\\nb.next = c\\nself.assertEqual(print_linky_list(a), [1, 2, 3])\\nself.assertEqual(print_linky_list(None), [])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "basic"
+        }
+      ],
+      "starterCode": "class _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\ndef print_linky_list(node):\n    \"\"\"\n    Write a function print_linky_list that accepts the first node of a linked list\n    and returns a Python list of the node items in order.\n\n    >>> class _Node:\n    ...     def __init__(self, item):\n    ...         self.item = item\n    ...         self.next = None\n    >>> a = _Node(1)\n    >>> b = _Node(2)\n    >>> c = _Node(3)\n    >>> a.next = b\n    >>> b.next = c\n    >>> print_linky_list(a)\n    [1, 2, 3]\n    >>> print_linky_list(None)\n    []\n    \"\"\"\n    pass\n",
+      "functionSignature": "print_linky_list(node: _Node | None) -> list",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 print_linky_list(node: _Node | None) -> list，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：print_linky_list(node: _Node | None) -> list"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Print Linky List\n\nThe `print_linky_list` function traverses a **singly linked list** starting from a given node and returns a standard Python list containing the items stored in each node, in order.\n\n---\n\nParameters\n- `node`\n - The first node (head) of a linked list.\n - Each node is expected to have:\n - an `item` attribute storing its value\n - a `next` attribute pointing to the next node (or `None`)\n\n---\n\nBehavior\n- Starting from `node`, follow the `next` references one by one.\n- Collect each node’s `item` into a Python list.\n- Stop when the current node is `None`.\n\n---\n\nReturn Value\n- Returns a list of node items in the same order as they appear in the linked list.\n- If `node` is `None`, returns an empty list.\n\n---\n\nExample\n\n```python\na = _Node(1)\nb = _Node(2)\nc = _Node(3)\na.next = b\nb.next = c\n\nprint_linky_list(a) # [1, 2, 3]\nprint_linky_list(None) # []\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：basic。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801169868,
+    "updatedAt": 1781970192217
+  },
+  {
+    "id": "snapshot:cmqjqetr300cn8oitblpzql6b",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：复杂度分析",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Running Time"],
+    "publicContent": {
+      "stem": "下面关于列表（Array）插入/删除的时间复杂度哪项描述正确？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "末尾插入/删除平均时间复杂度为 O(1)，开头插入/删除为 O(n)。" },
+        { "id": "B", "label": "末尾插入/删除平均时间复杂度为 O(n)，开头插入/删除为 O(n)。" },
+        { "id": "C", "label": "末尾插入/删除平均时间复杂度为 O(1)，开头插入/删除为 O(1)。" },
+        { "id": "D", "label": "末尾插入/删除平均时间复杂度为 O(n)，开头插入/删除为 O(1)。" }
+      ],
+      "explanation": "末尾插入/删除通常只改变数组长度，不需要移动其他元素，平均 O(1)；但在开头插入/删除需要把所有后续元素整体移动，时间与 n 成正比，为 O(n)。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "末尾插入/删除通常只改变数组长度，不需要移动其他元素，平均 O(1)；但在开头插入/删除需要把所有后续元素整体移动，时间与 n 成正比，为 O(n)。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801169951,
+    "updatedAt": 1781970192256
+  },
+  {
+    "id": "snapshot:cmqjqets300cp8oit9bo5xzev",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Class OOP", "ADT Stack Queue"],
+    "publicContent": {
+      "stem": "下面代码创建了三个节点并串联起来，执行后会打印什么？（注意：代码块中使用了前面定义的类）\n\n```python\nclass _Node:\n    \"\"\"A node in a linked list.\n\n    Note that this is considered a \"private class\", one which is only meant\n    to be used in this module by the LinkedList class, but not by client code.\n\n    === Attributes ===\n    item:\n        The data stored in this node.\n    next:\n        The next node in the list, or None if there are no more nodes.\n    \"\"\"\n    item: Any\n    next: Optional[_Node]\n\n    def __init__(self, item: Any) -> None:\n        \"\"\"Initialize a new node storing <item>, with no next node.\n        \"\"\"\n        self.item = item\n        self.next = None  # Initially pointing to nothing\n\nclass LinkedList:\n    \"\"\"A linked list implementation of the List ADT.\n    \"\"\"\n    # === Private Attributes ===\n    # The first node in this linked list, or None if this list is empty.\n    _first: Optional[_Node]\n\n    def __init__(self) -> None:\n        \"\"\"Initialize an empty linked list.\n        \"\"\"\n        self._first = None\n\n# create nodes and traverse\na = _Node(1)\nb = _Node(2)\nc = _Node(3)\na.next = b\nb.next = c\n\ncur = a\nwhile cur is not None:\n    print(cur.item)\n    cur = cur.next\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\n1\n2\n3\n```" },
+        { "id": "B", "label": "[1, 2, 3]" },
+        { "id": "C", "label": "```python\n3\n2\n1\n```" },
+        { "id": "D", "label": "None" }
+      ],
+      "explanation": "代码从节点 a 开始，依次访问 a(1)、b(2)、c(3) 并打印 item，每个 item 单独一行，输出为 1, 2, 3 各占一行。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "代码从节点 a 开始，依次访问 a(1)、b(2)、c(3) 并打印 item，每个 item 单独一行，输出为 1, 2, 3 各占一行。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801169987,
+    "updatedAt": 1781970192296
+  },
+  {
+    "id": "snapshot:cmqjqett200cr8oitl1s07umm",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["aliasing", "Linked List"],
+    "publicContent": {
+      "stem": "下面的片段展示了如何把三个分开的节点串到一起，最终 a.next.next 指向哪个节点？执行 a.next = b; b.next = c; 后，表达式 a.next.next 的结果是什么？\n\n```python\na = _Node(1)\nb = _Node(2)\nc = _Node(3)\n# 把 a 和 b 串到一起\na.next = b\n# 把 b 和 c 串到一起\nb.next = c\n# 那么 a.next.next 就是\nresult = a.next.next\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "result 是指向节点 c 的引用（节点包含 item 3）" },
+        { "id": "B", "label": "result 是指向节点 b 的引用（节点包含 item 2）" },
+        { "id": "C", "label": "result 是 None" },
+        { "id": "D", "label": "result 是指向节点 a 的引用（节点包含 item 1）" }
+      ],
+      "explanation": "a.next 指向 b，b.next 指向 c，因此 a.next.next 等于 b.next，即指向节点 c（item 为 3）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "a.next 指向 b，b.next 指向 c，因此 a.next.next 等于 b.next，即指向节点 c（item 为 3）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801170022,
+    "updatedAt": 1781970192335
+  },
+  {
+    "id": "snapshot:cmqjqetvs00ct8oit5p7gzhai",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现单链表反转（迭代/递归）",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Linked List",
+      "Recursion Tree BST",
+      "Running Time",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 Solution.reverseList(self, head: ListNode | None) -> ListNode | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "Expected approach: iterate through the list maintaining `prev` and `curr` pointers, reversing `curr.next` to point to `prev` at each step. This yields an iterative solution with $O(n)$ time and $O(1)$ extra space. A recursive approach is also possible (but uses $O(n)$ call stack).",
+      "publicTests": [
+        {
+          "id": "public_01_test_example1",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef from_list(nums):\\n    if not nums:\\n        return None\\n    head = ListNode(nums[0])\\n    cur = head\\n    for v in nums[1:]:\\n        cur.next = ListNode(v)\\n        cur = cur.next\\n    return head\\n\\ndef to_list(node):\\n    res = []\\n    cur = node\\n    while cur:\\n        res.append(cur.val)\\n        cur = cur.next\\n    return res\\n\\ns = Solution()\\nhead = from_list([1,2,3,4,5])\\nout = s.reverseList(head)\\nself.assertEqual(to_list(out), [5,4,3,2,1])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example1"
+        },
+        {
+          "id": "public_02_test_example2",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef from_list(nums):\\n    if not nums:\\n        return None\\n    head = ListNode(nums[0])\\n    cur = head\\n    for v in nums[1:]:\\n        cur.next = ListNode(v)\\n        cur = cur.next\\n    return head\\n\\ndef to_list(node):\\n    res = []\\n    cur = node\\n    while cur:\\n        res.append(cur.val)\\n        cur = cur.next\\n    return res\\n\\ns = Solution()\\nhead = from_list([1,2])\\nout = s.reverseList(head)\\nself.assertEqual(to_list(out), [2,1])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example2"
+        },
+        {
+          "id": "public_03_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef from_list(nums):\\n    if not nums:\\n        return None\\n    head = ListNode(nums[0])\\n    cur = head\\n    for v in nums[1:]:\\n        cur.next = ListNode(v)\\n        cur = cur.next\\n    return head\\n\\ndef to_list(node):\\n    res = []\\n    cur = node\\n    while cur:\\n        res.append(cur.val)\\n        cur = cur.next\\n    return res\\n\\ns = Solution()\\nhead = from_list([])\\nout = s.reverseList(head)\\nself.assertEqual(to_list(out), [])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        },
+        {
+          "id": "public_04_test_single",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef from_list(nums):\\n    if not nums:\\n        return None\\n    head = ListNode(nums[0])\\n    cur = head\\n    for v in nums[1:]:\\n        cur.next = ListNode(v)\\n        cur = cur.next\\n    return head\\n\\ndef to_list(node):\\n    res = []\\n    cur = node\\n    while cur:\\n        res.append(cur.val)\\n        cur = cur.next\\n    return res\\n\\ns = Solution()\\nhead = from_list([42])\\nout = s.reverseList(head)\\nself.assertEqual(to_list(out), [42])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single"
+        }
+      ],
+      "starterCode": "class ListNode(object):\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\nclass Solution(object):\n    def reverseList(self, head):\n        \"\"\"\n        :type head: ListNode or None\n        :rtype: ListNode or None\n        \"\"\"\n        # TODO: implement this method\n        raise NotImplementedError\n",
+      "functionSignature": "Solution.reverseList(self, head: ListNode | None) -> ListNode | None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 Solution.reverseList(self, head: ListNode | None) -> ListNode | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": [
+            "目标接口：Solution.reverseList(self, head: ListNode | None) -> ListNode | None"
+          ],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Reverse Linked List\n\nGiven the head of a singly linked list, reverse the list, and return the reversed list.\n\nExamples:\n\n```\nInput: head = [1,2,3,4,5]\nOutput: [5,4,3,2,1]\n```\n```\nInput: head = [1,2]\nOutput: [2,1]\n```\n```\nInput: head = []\n Output: []\n```\n\nYou should implement the method in the class signature below.\n\nConstraints:\n- The number of nodes is in the range [0, 5000].\n- -5000 <= Node.val <= 5000\n\nDefinition for singly-linked list.\n```python\nclass ListNode(object):\n def __init__(self, val=0, next=None):\n self.val = val\n self.next = next\n```\n\nImplement `reverseList` so that it returns the head of the reversed linked list. The iterative algorithm should run in $O(n)$ time and use $O(1)$ extra space. A recursive solution is also acceptable.",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：example1、example2、empty、single。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801170120,
+    "updatedAt": 1781970192461
+  },
+  {
+    "id": "snapshot:cmqjqety100cv8oitm8mybjr0",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表节点遍历",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Class OOP", "Exceptions", "Recursion Tree BST", "Tree template"],
+    "publicContent": {
+      "stem": "结合节点创建与遍历：下面代码先手动用 Node 串起元素，然后使用 to_list() 得到 Python 列表，结果是什么？\n\n```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass LinkedList:\n    def __init__(self):\n        self._first = None\n    def to_list(self):\n        items = []\n        curr = self._first\n        while curr is not None:\n            items.append(curr.item)\n            curr = curr.next\n        return items\n\n# 手动构建链：\na = _Node(10)\nb = _Node(20)\nc = _Node(30)\na.next = b\nb.next = c\n\nll = LinkedList()\nll._first = a\nprint(ll.to_list())\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[10, 20, 30]" },
+        { "id": "B", "label": "[30, 20, 10]" },
+        { "id": "C", "label": "[10, 30, 20]" },
+        { "id": "D", "label": "抛出异常" }
+      ],
+      "explanation": "手动构建的链是 a -> b -> c，所以 to_list 返回 [10, 20, 30]。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "手动构建的链是 a -> b -> c，所以 to_list 返回 [10, 20, 30]。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801170201,
+    "updatedAt": 1781970192501
+  },
+  {
+    "id": "snapshot:cmqjqetz100cx8oitzh1hi1n8",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Recursion Tree BST", "Tree template"],
+    "publicContent": {
+      "stem": "下面关于遍历链表的模板，哪一项是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "curr = my_linked_list._first\nwhile curr is not None:\n    ... curr.item ...\n    curr = curr.next"
+        },
+        {
+          "id": "B",
+          "label": "for i in range(len(my_linked_list)):\n    curr = my_linked_list._first.next\n    ... curr.item ..."
+        },
+        {
+          "id": "C",
+          "label": "curr = my_linked_list._first\nwhile curr is not None:\n    curr = curr.next\n    print(curr.item)"
+        },
+        {
+          "id": "D",
+          "label": "curr = my_linked_list._first\nwhile curr.next is not None:\n    print(curr.item)\n    curr = curr.next"
+        }
+      ],
+      "explanation": "模板 A 是标准遍历方式：从头开始访问当前节点的 item，然后移动到下一个节点。选项 C 在移动后才访问，导致跳过第一个节点或在结尾访问 None。选项 D 会在末尾节点的 item 未被打印时停止。选项 B 不是链表遍历的正确写法。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "模板 A 是标准遍历方式：从头开始访问当前节点的 item，然后移动到下一个节点。选项 C 在移动后才访问，导致跳过第一个节点或在结尾访问 None。选项 D 会在末尾节点的 item 未被打印时停止。选项 B 不是链表遍历的正确写法。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801170237,
+    "updatedAt": 1781970192539
+  },
+  {
+    "id": "snapshot:cmqjqeu0200cz8oit85mcfdfz",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "Linked List",
+      "Class OOP",
+      "inheritance polymorphism",
+      "Recursion Tree BST",
+      "Tree template"
+    ],
+    "publicContent": {
+      "stem": "下面代码中对节点链接做了多次赋值，最后链的顺序是什么？\n\n```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\n# 构造节点\nn1 = _Node(1)\nn2 = _Node(2)\nn3 = _Node(3)\n\n# 链接过程\nn1.next = n2\nn2.next = n3\n# 把 n1 指向 n3（跳过 n2）\nn1.next = n3\n\n# 此时链从 n1 开始是怎样的？\ncurr = n1\nwhile curr is not None:\n    print(curr.item)\n    curr = curr.next\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "1, 3" },
+        { "id": "B", "label": "1, 2, 3" },
+        { "id": "C", "label": "3, 2, 1" },
+        { "id": "D", "label": "只打印 1" }
+      ],
+      "explanation": "最后 n1.next = n3 覆盖了之前 n1.next = n2，所以链为 n1 -> n3，打印 1, 3。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "最后 n1.next = n3 覆盖了之前 n1.next = n2，所以链为 n1 -> n3，打印 1, 3。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801170274,
+    "updatedAt": 1781970192577
+  },
+  {
+    "id": "snapshot:cmqjqeu1500d18oitzcvx3cl8",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：单向链表基本类实现及方法设计",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "Class OOP",
+      "Linked List",
+      "pytest",
+      "Representation Invariant",
+      "ADT Stack Queue",
+      "Recursion Tree BST"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 class LinkedList; LinkedList.append(self, item) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "实现 LinkedList.append：若 self._first 为 None，则将新节点赋给 self._first；否则遍历至尾节点并将其 next 指向新节点。",
+      "publicTests": [
+        {
+          "id": "public_01_test_append_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nll = LinkedList()\\nll.append(10)\\nself.assertEqual(ll.to_list(), [10])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "append empty"
+        },
+        {
+          "id": "public_02_test_append_multiple",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nll = LinkedList()\\nll.append(1)\\nll.append(2)\\nll.append(3)\\nself.assertEqual(ll.to_list(), [1, 2, 3])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "append multiple"
+        }
+      ],
+      "starterCode": "class _Node:\n    \"\"\"Simple node for linked list used in tests.\"\"\"\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass LinkedList:\n    \"\"\"A minimal LinkedList with append and to_list methods.\"\"\"\n    def __init__(self):\n        \"\"\"Initialize an empty linked list.\"\"\"\n        self._first = None\n\n    def append(self, item):\n        \"\"\"Append item to the end of the linked list.\n\n        If the list is empty, the new node becomes the first node.\n        Otherwise, traverse to the end and link the new node.\n        \"\"\"\n        pass\n\n    def to_list(self):\n        \"\"\"Return a python list of the linked list items.\"\"\"\n        items = []\n        curr = self._first\n        while curr is not None:\n            items.append(curr.item)\n            curr = curr.next\n        return items\n",
+      "functionSignature": "class LinkedList; LinkedList.append(self, item) -> None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 class LinkedList; LinkedList.append(self, item) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：class LinkedList; LinkedList.append(self, item) -> None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## LinkedList append\n\n该模块实现了一个**最小化的单向链表（singly linked list）**，用于练习\n链表节点的连接、遍历以及基本操作的实现。\n\n---\n\n`_Node` 类\n\n`_Node` 是链表内部使用的节点结构，每个节点包含：\n\n- `item`：节点中存储的数据\n- `next`：指向下一个节点的引用（若为最后一个节点则为 `None`）\n\n该类主要用于测试和构建链表，不直接对外暴露。\n\n---\n\n`LinkedList` 类\n\n`LinkedList` 表示一个简单的单链表，仅支持 **追加元素** 和 **转换为 Python 列表**。\n\n---\n\n内部结构\n\n- `_first`\n - 指向链表的第一个节点（头节点）\n - 若链表为空，则为 `None`\n\n---\n\n方法说明\n\n- `__init__(self)`\n - 初始化一个空链表。\n - 此时 `_first` 为 `None`。\n\n- `append(self, item)`\n - 将 `item` 追加到链表的**尾部**。\n - 如果链表为空，新节点成为第一个节点。\n - 如果链表非空，需要从 `_first` 开始遍历到最后一个节点，\n 然后将新节点链接在其后。\n\n- `to_list(self)`\n - 从头节点开始遍历整个链表。\n - 按顺序收集每个节点的 `item`。\n - 返回一个包含所有元素的 Python 列表。\n\n---\n\n行为示例\n\n```python\nll = LinkedList()\nll.append(1)\nll.append(2)\nll.append(3)\nll.to_list() # [1, 2, 3]\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：append empty、append multiple。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801170313,
+    "updatedAt": 1781970192619
+  },
+  {
+    "id": "snapshot:cmqjqeu3b00d38oittbs58jmj",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：Python 列表转链表的函数实现",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "pytest", "Class OOP", "Representation Invariant", "ADT Stack Queue"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 build_linked_list(items: list) -> _Node | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "实现 build_linked_list：从给定列表依次创建节点并链接。空输入返回 None。",
+      "publicTests": [
+        {
+          "id": "public_01_test_build_three",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nhead = build_linked_list([1,2,3])\\nvals = []\\ncurr = head\\nwhile curr is not None:\\n    vals.append(curr.item)\\n    curr = curr.next\\nself.assertEqual(vals, [1,2,3])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "build three"
+        },
+        {
+          "id": "public_02_test_build_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertIsNone(build_linked_list([]))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "build empty"
+        }
+      ],
+      "starterCode": "class _Node:\n    \"\"\"Node used for building a linked list in this exercise.\"\"\"\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\ndef build_linked_list(items: list) -> _Node:\n    \"\"\"Build a linked list from a python list and return the head node.\n\n    >>> head = build_linked_list([1, 2, 3])\n    >>> vals = []\n    >>> curr = head\n    >>> while curr is not None:\n    ...     vals.append(curr.item)\n    ...     curr = curr.next\n    >>> vals\n    [1, 2, 3]\n\n    >>> build_linked_list([]) is None\n    True\n    \"\"\"\n    pass\n",
+      "functionSignature": "build_linked_list(items: list) -> _Node | None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 build_linked_list(items: list) -> _Node | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：build_linked_list(items: list) -> _Node | None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Build linked list\n\nThe `build_linked_list` function constructs a **singly linked list** from a given Python list and returns the **head node** of the linked list.\n\nThis function is useful for converting between Python’s built-in list representation and a pointer-based linked list structure.\n\n---\n\n### Parameters\n- `items` (`list`)\n - A Python list of values to be stored in the linked list.\n - The order of elements in the list must be preserved.\n\n---\n\n### Behavior\n- If `items` is empty, the function returns `None`.\n- Otherwise:\n - Create a `_Node` for each element in `items`.\n - Link the nodes together in the same order as the list.\n - Return the first node (the head of the linked list).\n\n---\n\n### Return Value\n- Returns the head `_Node` of the linked list.\n- Returns `None` if the input list is empty.\n\n---\n\n### Example\n\n```python\nhead = build_linked_list([1, 2, 3])\n\nvals = []\ncurr = head\nwhile curr is not None:\n vals.append(curr.item)\n curr = curr.next\n\nvals # [1, 2, 3]\n···",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：build three、build empty。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801170391,
+    "updatedAt": 1781970192658
+  },
+  {
+    "id": "snapshot:cmqjqeu5y00d58oitfwi7qsc6",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["aliasing", "Linked List", "Class OOP", "Recursion Tree BST", "Tree template"],
+    "publicContent": {
+      "stem": "下面代码定义了链表并在中间插入新节点。执行后 print_items 会打印什么？\n\n```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass LinkedList:\n    def __init__(self):\n        self._first = None\n\n    def print_items(self):\n        curr = self._first\n        while curr is not None:\n            print(curr.item)\n            curr = curr.next\n\n# 构造链表 1 -> 3\nll = LinkedList()\nll._first = _Node(1)\nll._first.next = _Node(3)\n\n# 在 1 和 3 之间插入 2\nnew_node = _Node(2)\nnew_node.next = ll._first.next\nll._first.next = new_node\n\nll.print_items()\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\n1\n2\n3\n```" },
+        { "id": "B", "label": "```python\n1\n3\n2\n```" },
+        { "id": "C", "label": "```python\n2\n1\n3\n```" },
+        { "id": "D", "label": "1, 2, 3" }
+      ],
+      "explanation": "先创建 1 -> 3，然后把新节点 2 插入到 1 的 next，结果链表为 1 -> 2 -> 3，print_items 逐行打印 1, 2, 3，每行一个数字。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "先创建 1 -> 3，然后把新节点 2 插入到 1 的 next，结果链表为 1 -> 2 -> 3，print_items 逐行打印 1, 2, 3，每行一个数字。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801170487,
+    "updatedAt": 1781970192698
+  },
+  {
+    "id": "snapshot:cmqjqeu7300d78oitxsk0zukk",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Linked List", "ADT Stack Queue", "Recursion Tree BST", "Tree template"],
+    "publicContent": {
+      "stem": "下面是 LinkedList 的部分实现。初始化一个空链表后，调用 to_list() 会返回什么？\n\n```python\nclass LinkedList:\n    \"\"\"A linked list implementation of the List ADT.\n    \"\"\"\n    # === Private Attributes ===\n    # The first node in this linked list, or None if this list is empty.\n    _first: Optional[_Node]\n\n    def __init__(self) -> None:\n        \"\"\"Initialize an empty linked list.\n        \"\"\"\n        self._first = None\n    \n    def print_items(self) -> None:\n        \"\"\"Print out each item in this linked list.\"\"\"\n        curr = self._first\n        while curr is not None:\n            print(curr.item)\n            curr = curr.next\n\n    def to_list(self) -> list:\n        \"\"\"Return a (built-in) list that contains the same elements as this list.\n        \"\"\"\n        items = []\n        curr = self._first\n        while curr is not None:\n            items.append(curr.item)\n            curr = curr.next\n\n        return items\n\n# 使用示例\nll = LinkedList()\nprint(ll.to_list())\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[]" },
+        { "id": "B", "label": "None" },
+        { "id": "C", "label": "[None]" },
+        { "id": "D", "label": "抛出 AttributeError" }
+      ],
+      "explanation": "初始化时 self._first = None，to_list 遍历时 curr 为 None，未向 items 添加任何元素，返回空列表 []。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "初始化时 self._first = None，to_list 遍历时 curr 为 None，未向 items 添加任何元素，返回空列表 []。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801170527,
+    "updatedAt": 1781970192736
+  },
+  {
+    "id": "snapshot:cmqjqeuae00d98oitq5tjnzuv",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：链表操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["aliasing", "Linked List", "Class OOP", "Recursion Tree BST", "Tree template"],
+    "publicContent": {
+      "stem": "给定下列用 _Node 手工构造的链表，以及一个遍历函数，print_linky_list(a) 的输出是什么？\n\n```python\n# 手工构造节点并链接\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\n\na = _Node(1)\nb = _Node(2)\nc = _Node(3)\na.next = b\na.next.next = c\n\n# 遍历并打印\ndef print_linky_list(node):\n    curr = node\n    items = []\n    while curr is not None:\n        items.append(curr.item)\n        curr = curr.next\n    print(tuple(items))\n\nprint_linky_list(a)  # what is printed?\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "(1, 2, 3)" },
+        { "id": "B", "label": "[1, 2, 3]" },
+        { "id": "C", "label": "(1, 2)" },
+        { "id": "D", "label": "None" }
+      ],
+      "explanation": "节点按顺序链接为 1 -> 2 -> 3，遍历收集到 [1,2,3]，打印为元组 (1, 2, 3)。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "节点按顺序链接为 1 -> 2 -> 3，遍历收集到 [1,2,3]，打印为元组 (1, 2, 3)。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801170647,
+    "updatedAt": 1781970192774
+  },
+  {
+    "id": "snapshot:cmqjqeubd00db8oitl2j3ks8e",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "简答题：类型判断与 isinstance",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Recursion Tree BST", "Tree template"],
+    "publicContent": {
+      "stem": "下面给出一个递归函数 `mystery`（用于处理整数与嵌套列表）。请回答两小问：\n\n```python\ndef mystery(obj: Union[int, List], n:int, d:int) -> bool:\n    \"\"\"\n\n    >>> mystery(13, 13, 6)\n    True\n    >>> mystery(13, 13, -1)\n    False\n    >>> mystery([1, [2, [3]]], 3, 3)\n    False\n    >>> mystery([1, [2, [3]]], 1, 3)\n    _________\n    \"\"\"\n    if isinstance(obj, int):\n        return obj == n and d > 0\n    else:\n        for element in obj:\n            if mystery(element, n, d - 1):\n                return True\n        return False\n```\n\na) 在上面的空白处应填什么？\n\nb) 这个函数在做什么？请用简洁的语言描述它的行为，并说明参数 `d` 的含义。",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "解析与证明：\n\n- 先看空白处的求值（第 a 小问）：\n  - 调用 `mystery([1, [2, [3]]], 1, 3)` 时，`obj` 是列表，所以对每个元素递归，递归调用使用的 `d` 为 `3 - 1 = 2`。\n  - 第一个元素是 `1`，调用 `mystery(1, 1, 2)`，进入整数的基准情形，判断 `obj == n and d > 0`，即 `1 == 1 and 2 > 0` 为真，因此外层立即返回 `True`。\n  - 所以空白处应填 `True`。\n\n- 对于第 b 小问，函数行为说明：\n  - 若 `obj` 是整数：仅当该整数等于 `n` 且当前 `d > 0` 时返回 `True`。\n  - 若 `obj` 是列表：对列表中每个元素调用 `mystery(element, n, d-1)`，只要有一个元素返回 `True`，则整个调用返回 `True`；遍历完都没有找到则返回 `False`。\n  - 因此 `d` 表示允许向下进入列表的剩余次数（深度预算）。从起点到某整数所跨越的列表边数记为层数 `k`，该整数会被检测时使用的 `d` 为初始 `d - k`；该整数被视为“找到”当且仅当初始 `d - k > 0`，即 `k < d`。\n\n示例验证：\n- `mystery(13, 13, 6)`：`obj` 是整数，`13 == 13 and 6 > 0` 为真，返回 `True`。\n- `mystery(13, 13, -1)`：整数相等但 `d > 0` 不成立，返回 `False`。\n- `mystery([1, [2, [3]]], 3, 3)`：要找的 `3` 在第三层（从起点计层数为 2 或 3，视起点是否为列表；按函数的递归减少规则，最终检查 `3` 时的 `d` 不大于 0），因此不能满足 `d > 0`，返回 `False`。\n- `mystery([1, [2, [3]]], 1, 3)`：如上所述，`1` 在较浅层且被检测时 `d > 0`，因此返回 `True`。\n\n总结：函数用于在嵌套列表中按有限深度搜索某个整数是否存在。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "解析与证明：\n\n- 先看空白处的求值（第 a 小问）：\n  - 调用 `mystery([1, [2, [3]]], 1, 3)` 时，`obj` 是列表，所以对每个元素递归，递归调用使用的 `d` 为 `3 - 1 = 2`。\n  - 第一个元素是 `1`，调用 `mystery(1, 1, 2)`，进入整数的基准情形，判断 `obj == n and d > 0`，即 `1 == 1 and 2 > 0` 为真，因此外层立即返回 `True`。\n  - 所以空白处应填 `True`。\n\n- 对于第 b 小问，函数行为说明：\n  - 若 `obj` 是整数：仅当该整数等于 `n` 且当前 `d > 0` 时返回 `True`。\n  - 若 `obj` 是列表：对列表中每个元素调用 `mystery(element, n, d-1)`，只要有一个元素返回 `True`，则整个调用返回 `True`；遍历完都没有找到则返回 `False`。\n  - 因此 `d` 表示允许向下进入列表的剩余次数（深度预算）。从起点到某整数所跨越的列表边数记为层数 `k`，该整数会被检测时使用的 `d` 为初始 `d - k`；该整数被视为“找到”当且仅当初始 `d - k > 0`，即 `k < d`。\n\n示例验证：\n- `mystery(13, 13, 6)`：`obj` 是整数，`13 == 13 and 6 > 0` 为真，返回 `True`。\n- `mystery(13, 13, -1)`：整数相等但 `d > 0` 不成立，返回 `False`。\n- `mystery([1, [2, [3]]], 3, 3)`：要找的 `3` 在第三层（从起点计层数为 2 或 3，视起点是否为列表；按函数的递归减少规则，最终检查 `3` 时的 `d` 不大于 0），因此不能满足 `d > 0`，返回 `False`。\n- `mystery([1, [2, [3]]], 1, 3)`：如上所述，`1` 在较浅层且被检测时 `d > 0`，因此返回 `True`。\n\n总结：函数用于在嵌套列表中按有限深度搜索某个整数是否存在。",
+      "referenceAnswer": "a) True\n\nb) 该函数在嵌套的列表结构中搜索整数值 `n`，如果能在有限的嵌套深度内找到就返回 `True`，否则返回 `False`。参数 `d` 表示剩余允许下降的层数（每进入一层列表，`d` 减 1）；当递归到整数时，只有当 `d > 0` 且该整数等于 `n` 时才视为找到。换言之，函数在对象 `obj` 中是否存在一个与 `n` 相等的整数，且该整数位于距离起点的层数 `k` 满足 `k < d`。"
+    },
+    "createdAt": 1781801170681,
+    "updatedAt": 1781970192812
+  },
+  {
+    "id": "snapshot:cmqjqeucd00dd8oits0z54259",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：递归求嵌套列表总和",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Recursion Tree BST", "pytest", "Class OOP", "ADT Stack Queue", "Exceptions"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def sum_nested(obj: Union[int, List]) -> int:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_single_int",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_nested(5), 5)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single int"
+        },
+        {
+          "id": "public_02_test_flat_list",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_nested([1, 2, 3]), 6)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "flat list"
+        },
+        {
+          "id": "public_03_test_nested_list",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_nested([1, [2, 3], [4, [5]]]), 15)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "nested list"
+        },
+        {
+          "id": "public_04_test_with_zero_and_neg",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_nested([-1, [0, [2]]]), 1)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "with zero and neg"
+        }
+      ],
+      "starterCode": "from typing import Union, List\n\ndef sum_nested(obj: Union[int, List]) -> int:\n    \"\"\"Return the sum of all integers in a nested structure.\n\n    Students should implement this function.\n    \"\"\"\n    raise NotImplementedError\n",
+      "functionSignature": "def sum_nested(obj: Union[int, List]) -> int:",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def sum_nested(obj: Union[int, List]) -> int:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def sum_nested(obj: Union[int, List]) -> int:"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Sum Nested\n\n实现函数 `sum_nested(obj)`，用于计算一个嵌套列表结构中所有整数的总和。\n\n- 参数：`obj` 的类型为 `Union[int, List]`，可以是一个整数或包含整数/嵌套列表的列表。\n- 返回：所有嵌套层级中的整数之和（`int`）。\n\n约定：输入中的元素只会是 `int` 或 `list`（不包含其他类型）。\n\n示例：\n\n```python\nsum_nested(5) # -> 5\nsum_nested([1, 2, 3]) # -> 6\nsum_nested([1, [2, 3], [4, [5]]]) # -> 15\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：single int、flat list、nested list、with zero and neg。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801170718,
+    "updatedAt": 1781970192852
+  },
+  {
+    "id": "snapshot:cmqjqeuef00df8oitwys7p1x3",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：递归求嵌套列表奇数深度总和",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Recursion Tree BST", "pytest", "Class OOP", "ADT Stack Queue", "Exceptions"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def sum_at_odd_depths(obj: Union[int, List]) -> int:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_single_int",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_at_odd_depths(5), 5)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single int"
+        },
+        {
+          "id": "public_02_test_flat_list",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_at_odd_depths([1, 2, 3]), 6)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "flat list"
+        },
+        {
+          "id": "public_03_test_nested",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n# structure: [1 (d1), [2,3] (d2), [4, [5]] (d2 -> 5 at d3)]\\n# odd depths: 1 (d1) and 5 (d3) -> 1 + 5 = 6\\nself.assertEqual(sum_at_odd_depths([1, [2, 3], [4, [5]]]), 6)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "nested"
+        },
+        {
+          "id": "public_04_test_mixed",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_at_odd_depths([[1], [[2]], 3]), 5)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "mixed"
+        }
+      ],
+      "starterCode": "from typing import Union, List\n\ndef sum_at_odd_depths(obj: Union[int, List]) -> int:\n    \"\"\"Return the sum of integers that are located at odd depths.\n\n    Depth convention: top-level integers are at depth 1.\n    \"\"\"\n    raise NotImplementedError\n",
+      "functionSignature": "def sum_at_odd_depths(obj: Union[int, List]) -> int:",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def sum_at_odd_depths(obj: Union[int, List]) -> int:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def sum_at_odd_depths(obj: Union[int, List]) -> int:"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Sum at Odd Depths\n\n实现函数 `sum_at_odd_depths(obj)`，计算处于奇数深度（depth = 1, 3, 5, ...）的所有整数之和。\n\n深度约定：顶层对象（如果是整数或顶层列表里的整数）为深度 $1$；每进入一层列表深度加 $1$。\n\n- 参数：`obj: Union[int, List]`\n- 返回：位于奇数深度处所有整数的和（`int`）。\n\n示例：\n\n```python\nsum_at_odd_depths(5) # -> 5 (深度1)\nsum_at_odd_depths([1, [2, 3], [4, [5]]]) # -> 1 + 4 = 5\n# 说明：1 在深度1 (奇数)，2 和 3 在深度2 (偶数) 不计，4 在深度2 的子元素 [4, [5]] 的第一层是深度2，4 在深度2（偶数）但 [5] 中的 5 在深度3（奇数）-> 应计入\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：single int、flat list、nested、mixed。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801170791,
+    "updatedAt": 1781970192892
+  },
+  {
+    "id": "snapshot:cmqjqeugo00dh8oitqalv0o35",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：递归查找嵌套列表最大值",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Recursion Tree BST", "pytest", "Class OOP", "ADT Stack Queue", "Exceptions"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def max_nested(obj: Union[int, List]) -> Optional[int]:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_single",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(max_nested(5), 5)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single"
+        },
+        {
+          "id": "public_02_test_flat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(max_nested([1, 2, 3]), 3)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "flat"
+        },
+        {
+          "id": "public_03_test_nested",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(max_nested([1, [2, 3], [4, [5]]]), 5)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "nested"
+        },
+        {
+          "id": "public_04_test_none",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertIsNone(max_nested([]))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "none"
+        }
+      ],
+      "starterCode": "from typing import Union, List, Optional\n\ndef max_nested(obj: Union[int, List]) -> Optional[int]:\n    \"\"\"Return the maximum integer in a nested structure, or None if none present.\"\"\"\n    raise NotImplementedError\n",
+      "functionSignature": "def max_nested(obj: Union[int, List]) -> Optional[int]:",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def max_nested(obj: Union[int, List]) -> Optional[int]:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def max_nested(obj: Union[int, List]) -> Optional[int]:"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Find max in Nested List\n\n实现函数 `max_nested(obj)`，返回嵌套结构中所有整数的最大值。\n\n- 参数：`obj: Union[int, List]`\n- 返回：若存在整数则返回其中的最大整数（`int`），若输入中没有任何整数则返回 `None`。\n\n示例：\n\n```python\nmax_nested(5) # -> 5\nmax_nested([1, 2, 3]) # -> 3\nmax_nested([1, [2, 3], [4, [5]]]) # -> 5\nmax_nested([]) # -> None\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：single、flat、nested、none。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801170872,
+    "updatedAt": 1781970192987
+  },
+  {
+    "id": "snapshot:cmqjqeuip00dj8oitikezzdtp",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：递归计算嵌套列表最大深度",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Recursion Tree BST", "pytest", "Class OOP", "ADT Stack Queue", "Exceptions"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def max_nested_depth(obj: Union[int, List]) -> int:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_int",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(max_nested_depth(5), 1)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "int"
+        },
+        {
+          "id": "public_02_test_flat_list",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n# top-level list is depth1, integers inside depth2\\nself.assertEqual(max_nested_depth([1, 2, 3]), 2)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "flat list"
+        },
+        {
+          "id": "public_03_test_nested",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n# [1, [2,3], [4, [5]]] -> list(1) -> sublist(2) -> sub-sublist(3) -> integer(4)\\nself.assertEqual(max_nested_depth([1, [2, 3], [4, [5]]]), 4)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "nested"
+        },
+        {
+          "id": "public_04_test_empty_list",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(max_nested_depth([]), 1)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty list"
+        }
+      ],
+      "starterCode": "from typing import Union, List\n\ndef max_nested_depth(obj: Union[int, List]) -> int:\n    \"\"\"Return the maximum nesting depth according to the stated convention.\"\"\"\n    raise NotImplementedError\n",
+      "functionSignature": "def max_nested_depth(obj: Union[int, List]) -> int:",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def max_nested_depth(obj: Union[int, List]) -> int:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def max_nested_depth(obj: Union[int, List]) -> int:"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## FInd the depth of a Nested List\n\n实现函数 `max_nested_depth(obj)`，返回嵌套结构的最大嵌套深度。\n\n深度约定：\n- 如果 `obj` 是整数，则深度为 $1$。\n- 如果 `obj` 是列表，则深度为 $1 +$ 最大子元素深度；空列表的深度视为 $1$（即列表本身作为一层）。\n\n示例：\n\n```python\nmax_nested_depth(5) # -> 1\nmax_nested_depth([1, 2, 3]) # -> 2 # 顶层列表为深度1，里面的整数为深度2\nmax_nested_depth([1, [2, 3], [4, [5]]]) # -> 4 # 顶层列表(1) -> 子列表(2) -> 子子列表(3) -> 整数(4)\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：int、flat list、nested、empty list。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801170945,
+    "updatedAt": 1781970193025
+  },
+  {
+    "id": "snapshot:cmqjqeukp00dl8oit9ygmxcbc",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：递归扁平化嵌套列表",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Recursion Tree BST",
+      "pytest",
+      "Class OOP",
+      "ADT Stack Queue",
+      "Exceptions",
+      "Tree template"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def flatten_nested(obj: Union[int, List]) -> List[int]:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_single",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(flatten_nested(5), [5])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single"
+        },
+        {
+          "id": "public_02_test_flat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(flatten_nested([1, 2, 3]), [1, 2, 3])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "flat"
+        },
+        {
+          "id": "public_03_test_nested",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(flatten_nested([1, [2, 3], [4, [5]]]), [1, 2, 3, 4, 5])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "nested"
+        },
+        {
+          "id": "public_04_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(flatten_nested([]), [])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        }
+      ],
+      "starterCode": "from typing import Union, List\n\ndef flatten_nested(obj: Union[int, List]) -> List[int]:\n    \"\"\"Return a flat list of all integers in the nested structure (left-to-right, depth-first).\"\"\"\n    raise NotImplementedError\n",
+      "functionSignature": "def flatten_nested(obj: Union[int, List]) -> List[int]:",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def flatten_nested(obj: Union[int, List]) -> List[int]:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def flatten_nested(obj: Union[int, List]) -> List[int]:"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Flatten Nested List\n\n实现函数 `flatten_nested(obj)`，返回一个包含所有整数的扁平化列表，按遍历遇到的顺序（从左到右，深度优先）排列。\n\n- 参数：`obj: Union[int, List]`\n- 返回：`List[int]`，包含所有整数，保持遇到顺序。\n\n示例：\n\n```python\nflatten_nested(5) # -> [5]\nflatten_nested([1, [2, 3], [4, [5]]]) # -> [1, 2, 3, 4, 5]\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：single、flat、nested、empty。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801171017,
+    "updatedAt": 1781970193065
+  },
+  {
+    "id": "snapshot:cmqjqeup200dn8oits8ge88ki",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：嵌套列表深拷贝",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Class OOP", "Recursion Tree BST", "pytest", "ADT Stack Queue", "Exceptions"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def deep_copy(nested):，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "explanation": "建议使用递归：若当前元素是列表，则返回 `[deep_copy(elem) for elem in current_list]`；否则（整数或其他不可变类型）直接返回该元素。",
+      "publicTests": [
+        {
+          "id": "public_01_test_simple",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\na = [1, [2, 3], 4]\\nb = deep_copy(a)\\nself.assertEqual(a, b)\\nself.assertIsNot(a, b)\\nself.assertIsNot(a[1], b[1])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "simple"
+        },
+        {
+          "id": "public_02_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\na = []\\nb = deep_copy(a)\\nself.assertEqual(a, b)\\nself.assertIsNot(a, b)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        },
+        {
+          "id": "public_03_test_deep",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\na = [1, [2, [3, [4]]]]\\nb = deep_copy(a)\\nself.assertEqual(a, b)\\nself.assertIsNot(a[1], b[1])\\nself.assertIsNot(a[1][1], b[1][1])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "deep"
+        }
+      ],
+      "starterCode": "def deep_copy(nested):\n    \"\"\"\n    Create and return a deep copy of a nested list structure.\n    The input `nested` is assumed to be a list that may contain integers and other lists.\n\n    Students should implement this function.\n    \"\"\"\n    raise NotImplementedError(\"Implement deep_copy\")\n",
+      "functionSignature": "def deep_copy(nested):",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def deep_copy(nested):，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def deep_copy(nested):"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Deep Copy in Nested Loop\n\n给定一个只包含整数与列表的嵌套列表（nested list），实现其深拷贝函数 `deep_copy`。要求返回一个新的列表结构，且所有嵌套的列表对象都应为拷贝（即不与原列表中的对应子列表共享同一对象）。\n\n输入说明：函数接收一个列表（可能嵌套多层），例如：`[1, [2, 3], 4]`。\n\n输出说明：返回一个与输入结构和值相同但对象独立的列表副本。\n\n示例：\n\n- 输入：`a = [1, [2, 3], 4]`\n- 期望输出：`b = deep_copy(a)`，满足 `b == a` 且 `b is not a`，并且 `b[1] is not a[1]`。\n\n提示：可以使用递归检测元素类型并逐层复制列表。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：simple、empty、deep。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801171174,
+    "updatedAt": 1781970193105
+  },
+  {
+    "id": "snapshot:cmqjqeur100dp8oitya2jxkud",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：嵌套列表递归",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST"],
+    "publicContent": {
+      "stem": "下面哪个选项是嵌套列表 [1, [2, [3, 4], 5], [6, 7], 8] 的深度？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "1" },
+        { "id": "B", "label": "2" },
+        { "id": "C", "label": "3" },
+        { "id": "D", "label": "4" }
+      ],
+      "explanation": "外层是列表（深度至少 1），其中有一个元素 [2, [3,4],5]，它内部又包含 [3,4]，最长的嵌套路径是三层 -> 深度为 3。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "外层是列表（深度至少 1），其中有一个元素 [2, [3,4],5]，它内部又包含 [3,4]，最长的嵌套路径是三层 -> 深度为 3。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801171246,
+    "updatedAt": 1781970193146
+  },
+  {
+    "id": "snapshot:cmqjqeus300dr8oit4gjo717o",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：嵌套列表求和",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST"],
+    "publicContent": {
+      "stem": "给出 sum_nested 的实现，追踪下面例子并问：sum_nested([1, [2, [3, 4], 5], [6, 7], 8]) 的结果是多少？\n\n```python\nfrom typing import Union, List\n\ndef sum_nested(obj: Union[int, List]) -> int:\n    \"\"\"Return the sum of the numbers in a nested list <obj>.\n    \"\"\"\n    if isinstance(obj, int):\n        # obj is an integer\n        return obj\n    else:\n        # obj is a list of nested lists: [lst_1, ..., lst_n]\n        s = 0\n        for sublist in obj:\n            # each sublist is a nested list\n            s += sum_nested(sublist)\n        return s\n\n\n# 调用示例\n# print(sum_nested([1, [2, [3, 4], 5], [6, 7], 8]))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "36" },
+        { "id": "B", "label": "37" },
+        { "id": "C", "label": "34" },
+        { "id": "D", "label": "35" }
+      ],
+      "explanation": "逐项相加：1 + (2 + (3 + 4) + 5) + (6 + 7) + 8 = 1 + (2 + 7 + 5) + 13 + 8 = 1 + 14 + 13 + 8 = 36? 注意复核：2+(3+4)+5 = 2+7+5 =14；1+14+13+8=36. 实际应该是 36，因此正确选项为 A。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "逐项相加：1 + (2 + (3 + 4) + 5) + (6 + 7) + 8 = 1 + (2 + 7 + 5) + 13 + 8 = 1 + 14 + 13 + 8 = 36? 注意复核：2+(3+4)+5 = 2+7+5 =14；1+14+13+8=36. 实际应该是 36，因此正确选项为 A。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801171284,
+    "updatedAt": 1781970193183
+  },
+  {
+    "id": "snapshot:cmqjqeut400dt8oito2mshmn2",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：嵌套列表递归",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST"],
+    "publicContent": {
+      "stem": "给出下面的 depth_nested 实现，depth_nested([1, [2, [3, 4], 5], [6, 7], 8]) 返回什么？\n\n```python\ndef depth_nested(obj):\n    \"\"\"Return the depth of a nested list <obj>.\"\"\"\n    if isinstance(obj, int):\n        return 0\n    else:\n        # obj is a list\n        if not obj:\n            return 1\n        return 1 + max(depth_nested(sub) for sub in obj)\n\n# call:\nresult = depth_nested([1, [2, [3, 4], 5], [6, 7], 8])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "1" },
+        { "id": "B", "label": "2" },
+        { "id": "C", "label": "3" },
+        { "id": "D", "label": "4" }
+      ],
+      "explanation": "整数为深度 0，外层列表 +1，最长嵌套路径到 [3,4] 为三层，因此结果为 3。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "整数为深度 0，外层列表 +1，最长嵌套路径到 [3,4] 为三层，因此结果为 3。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801171320,
+    "updatedAt": 1781970193221
+  },
+  {
+    "id": "snapshot:cmqjqeuu900dv8oitucqv0up9",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：计算嵌套列表元素的递归求和",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Recursion Tree BST", "pytest", "Class OOP", "ADT Stack Queue"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def sum_nested(obj: Union[int, List]) -> int:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_simple",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_nested(3), 3)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "simple"
+        },
+        {
+          "id": "public_02_test_list",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_nested([1,2,3]), 6)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "list"
+        },
+        {
+          "id": "public_03_test_nested",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_nested([1, [2, [3, 4], 5], [6, 7], 8]), 36)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "nested"
+        }
+      ],
+      "starterCode": "def sum_nested(obj: Union[int, List]) -> int:\n    \"\"\"Return the sum of the numbers in a nested list <obj>.\"\"\"\n    pass\n",
+      "functionSignature": "def sum_nested(obj: Union[int, List]) -> int:",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def sum_nested(obj: Union[int, List]) -> int:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def sum_nested(obj: Union[int, List]) -> int:"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Sum nested List\n\n`sum_nested` 用于计算一个**嵌套列表结构中所有整数的总和**。 \n该函数采用**递归（recursion）**来逐层展开嵌套结构并累加其中的数字。\n\n---\n\n### 参数说明\n\n- `obj` (`Union[int, List]`)\n - 可以是：\n - 一个整数 `int`\n - 一个列表 `List`，其元素本身也可能是整数或嵌套列表\n\n也就是说，`obj` 可以是任意层级嵌套的“整数或列表”的组合结构。\n\n---\n\n### 返回值\n\n- 返回所有嵌套层级中的整数之和（`int`）。\n\n---\n\n### 示例\n\n```python\nsum_nested(5)\n# 5\n\nsum_nested([1, 2, 3])\n# 6\n\nsum_nested([1, [2, 3], [4, [5]]])\n# 15\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：simple、list、nested。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801171361,
+    "updatedAt": 1781970193258
+  },
+  {
+    "id": "snapshot:cmqjqeuwa00dx8oitec67puxw",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：递归追加链表节点",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Linked List",
+      "Recursion Tree BST",
+      "mutation",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 Node.append(self, item) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "要求在链表尾部添加节点并且只能使用递归实现。实现思路：如果当前节点的 `next` 为 `None`，则在此处创建新的节点并链接；否则对 `self.next` 递归调用 `append`。注意不要使用循环。",
+      "publicTests": [
+        {
+          "id": "public_01_test_single_append",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef to_list(node):\\n    arr = []\\n    while node is not None:\\n        arr.append(node.data)\\n        node = node.next\\n    return arr\\n\\nhead = Node(1)\\nhead.append(2)\\nself.assertEqual(head.next.data, 2)\\nself.assertIsNone(head.next.next)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single append"
+        },
+        {
+          "id": "public_02_test_multiple_append",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef to_list(node):\\n    arr = []\\n    while node is not None:\\n        arr.append(node.data)\\n        node = node.next\\n    return arr\\n\\nhead = Node(1)\\nhead.append(2)\\nhead.append(3)\\nself.assertEqual(to_list(head), [1, 2, 3])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "multiple append"
+        },
+        {
+          "id": "public_03_test_append_on_existing_chain",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef to_list(node):\\n    arr = []\\n    while node is not None:\\n        arr.append(node.data)\\n        node = node.next\\n    return arr\\n\\nhead = Node(1, Node(2))\\nhead.append(3)\\nself.assertEqual(to_list(head), [1, 2, 3])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "append on existing chain"
+        }
+      ],
+      "starterCode": "class Node:\n    def __init__(self, data: int, next: 'Node' = None):\n        self.data = data\n        self.next = next\n\n    def append(self, data: int) -> None:\n        \"\"\"\n        在以当前节点为头的链表末尾追加一个值为 data 的新节点。\n        要求：只能使用递归实现（禁止使用循环）。\n        返回：无（在原链表上原地修改）。\n        \"\"\"\n        raise NotImplementedError(\"请在此实现递归版 append 方法\")\n",
+      "functionSignature": "Node.append(self, item) -> None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 Node.append(self, item) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：Node.append(self, item) -> None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Linked List Append (Recursive) \n\n实现一个单链表节点的递归 append 方法。\n\n请完成下面给出的辅助类 `Node` 中的 `append` 方法：当在某个节点上调用 `append(data)` 时，应在以该节点为头的链表尾部添加一个值为 `data` 的新节点。要求必须**仅使用递归**实现（不能使用循环，例如 `while`/`for`），并且在原链表上原地修改（不要求返回值）。\n\n示例：\n\n```python\nhead = Node(1)\nhead.append(2)\nhead.append(3)\n# 现在链表为 1 -> 2 -> 3\n```\n\n约定：`Node` 的定义如下（你在代码区中会看到同样的骨架）：\n\n```python\nclass Node:\n def __init__(self, data: int, next: 'Node' = None):\n self.data = data\n self.next = next\n\n def append(self, data: int) -> None:\n # 请用递归完成此方法\n ...\n```\n\n请在 code 编辑区实现 `append` 方法。不要在此处提交完整解答代码（代码区有初始骨架供实现）。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：single append、multiple append、append on existing chain。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801171434,
+    "updatedAt": 1781970193298
+  },
+  {
+    "id": "snapshot:cmqjqeuyg00dz8oitgsiu12he",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：递归删除链表节点值",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Linked List",
+      "Recursion Tree BST",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "ADT Stack Queue"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 链表题。请根据给定接口实现 Node.delete_value(self, value) -> Node | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "正确处理空链表、单节点链表，以及发生在 head 位置的更新。",
+        "维护节点链接，不要丢失、重复或意外跳过已有节点。"
+      ],
+      "explanation": "要求通过递归处理链表：函数需判断当前节点是否为 None，递归计算后续节点的处理结果，然后根据当前节点的值决定是否保留当前节点并连接递归结果。禁止使用循环。",
+      "publicTests": [
+        {
+          "id": "public_01_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n\\ndef build_list(arr):\\n    head = None\\n    cur = None\\n    for v in arr:\\n        n = Node(v)\\n        if head is None:\\n            head = n\\n            cur = n\\n        else:\\n            cur.next = n\\n            cur = n\\n    return head\\n\\n\\ndef to_list(node):\\n    res = []\\n    cur = node\\n    while cur is not None:\\n        res.append(cur.data)\\n        cur = cur.next\\n    return res\\n\\nself.assertIsNone(delete_value(None, 1))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        },
+        {
+          "id": "public_02_test_no_match",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n\\ndef build_list(arr):\\n    head = None\\n    cur = None\\n    for v in arr:\\n        n = Node(v)\\n        if head is None:\\n            head = n\\n            cur = n\\n        else:\\n            cur.next = n\\n            cur = n\\n    return head\\n\\n\\ndef to_list(node):\\n    res = []\\n    cur = node\\n    while cur is not None:\\n        res.append(cur.data)\\n        cur = cur.next\\n    return res\\n\\nhead = build_list([1, 2, 3])\\nres = delete_value(head, 4)\\nself.assertEqual(to_list(res), [1, 2, 3])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "no match"
+        },
+        {
+          "id": "public_03_test_delete_head",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n\\ndef build_list(arr):\\n    head = None\\n    cur = None\\n    for v in arr:\\n        n = Node(v)\\n        if head is None:\\n            head = n\\n            cur = n\\n        else:\\n            cur.next = n\\n            cur = n\\n    return head\\n\\n\\ndef to_list(node):\\n    res = []\\n    cur = node\\n    while cur is not None:\\n        res.append(cur.data)\\n        cur = cur.next\\n    return res\\n\\nhead = build_list([2, 2, 3, 4])\\nres = delete_value(head, 2)\\nself.assertEqual(to_list(res), [3, 4])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "delete head"
+        },
+        {
+          "id": "public_04_test_delete_middle",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n\\ndef build_list(arr):\\n    head = None\\n    cur = None\\n    for v in arr:\\n        n = Node(v)\\n        if head is None:\\n            head = n\\n            cur = n\\n        else:\\n            cur.next = n\\n            cur = n\\n    return head\\n\\n\\ndef to_list(node):\\n    res = []\\n    cur = node\\n    while cur is not None:\\n        res.append(cur.data)\\n        cur = cur.next\\n    return res\\n\\nhead = build_list([1, 2, 3, 4])\\nres = delete_value(head, 3)\\nself.assertEqual(to_list(res), [1, 2, 4])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "delete middle"
+        },
+        {
+          "id": "public_05_test_delete_multiple",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n\\ndef build_list(arr):\\n    head = None\\n    cur = None\\n    for v in arr:\\n        n = Node(v)\\n        if head is None:\\n            head = n\\n            cur = n\\n        else:\\n            cur.next = n\\n            cur = n\\n    return head\\n\\n\\ndef to_list(node):\\n    res = []\\n    cur = node\\n    while cur is not None:\\n        res.append(cur.data)\\n        cur = cur.next\\n    return res\\n\\nhead = build_list([1, 2, 2, 2, 3])\\nres = delete_value(head, 2)\\nself.assertEqual(to_list(res), [1, 3])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "delete multiple"
+        }
+      ],
+      "starterCode": "class Node:\n    def __init__(self, data: int, next: 'Node' = None):\n        self.data = data\n        self.next = next\n\n\ndef delete_value(node: Node, val: int) -> Node:\n    \"\"\"递归地删除链表中所有值等于 val 的节点，并返回新的头节点。\n\n    请仅在此函数中实现（当前为骨架）。\n    \"\"\"\n    raise NotImplementedError\n",
+      "functionSignature": "Node.delete_value(self, value) -> Node | None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 链表题。请根据给定接口实现 Node.delete_value(self, value) -> Node | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：Node.delete_value(self, value) -> Node | None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Linked List Delete (Recursive)\n\n实现一个递归的链表删除函数 `delete_value`。\n\n要求：\n\n- 给定链表节点定义如下：\n\n```python\nclass Node:\n def __init__(self, data: int, next: 'Node' = None):\n self.data = data\n self.next = next\n```\n\n- 实现函数 `delete_value(node: Node, val: int) -> Node`，递归地删除链表中所有值等于 `val` 的节点，并返回新的头节点（若链表为空或所有节点被删除，返回 `None`）。\n\n- 只能使用**递归**来完成删除操作，禁止在函数中使用显式的循环（for/while）。\n\n示例：\n\n- 输入链表：`[1, 2, 3, 2, 4]`，`val = 2`，返回链表表示为 `[1, 3, 4]`。\n- 输入链表：`[]`，任意 `val`，返回 `None`。\n\n请在 code 编辑区实现 `delete_value`。下面给出辅助类定义供参考（题目叙述中给出，仅供阅读）：\n\n```python\nclass Node:\n def __init__(self, data: int, next: 'Node' = None):\n self.data = data\n self.next = next\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：empty、no match、delete head、delete middle、delete multiple。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个节点保存一个 item，以及指向下一个节点的引用。",
+            "会修改链表的方法必须保持剩余节点仍然可达。",
+            "空 head 和单节点链表需要单独考虑。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含链表节点或链表类模板；请保留节点结构，只调整指针逻辑。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801171512,
+    "updatedAt": 1781970193338
+  },
+  {
+    "id": "snapshot:cmqjqev0l00e18oitt06ucdz0",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：用递归查找树结构中的最大值",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Linked List",
+      "Recursion Tree BST",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "ADT Stack Queue"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 递归树题。请根据给定接口实现 max_in_tree(root: TreeNode | None) -> int | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "递归调用前先处理空树或叶子节点。",
+        "使用 starter code 给出的树表示，不要替换成另一套数据模型。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_example",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nnode2 = TreeNode(2)\\nnode3 = TreeNode(3, [node2])\\nnode7 = TreeNode(7)\\nnode10 = TreeNode(10)\\nnode8 = TreeNode(8, [node7, node10])\\nroot = TreeNode(5, [node3, node8])\\nself.assertEqual(max_in_tree(root), 10)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example"
+        },
+        {
+          "id": "public_02_test_single",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(max_in_tree(TreeNode(42)), 42)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single"
+        }
+      ],
+      "starterCode": "class TreeNode:\n    def __init__(self, value, children=None):\n        self.value = value\n        self.children = children if children is not None else []\n\ndef max_in_tree(root: TreeNode) -> int:\n    \"\"\"Return the maximum integer value found in the tree rooted at root.\"\"\"\n    pass\n",
+      "functionSignature": "max_in_tree(root: TreeNode | None) -> int | None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 递归树题。请根据给定接口实现 max_in_tree(root: TreeNode | None) -> int | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：max_in_tree(root: TreeNode | None) -> int | None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Find max in a tree\n\n定义树节点并实现在树中找到最大值的函数 max_in_tree。\n\n```python\nclass TreeNode:\n def __init__(self, value, children=None):\n self.value = value\n self.children = children if children is not None else []\n```\n\n请实现：\n\n```python\ndef max_in_tree(root: TreeNode) -> int:\n \"\"\"Return the maximum integer value found in the tree rooted at root.\"\"\"\n pass\n\n# 示例节点创建（供测试参考）：\n# node2 = TreeNode(2)\n# node3 = TreeNode(3, [node2])\n# node7 = TreeNode(7)\n# node10 = TreeNode(10)\n# node8 = TreeNode(8, [node7, node10])\n# root = TreeNode(5, [node3, node8])\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：example、single。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "空 Tree 的 _root 是 None，_subtrees 是空列表。",
+            "递归方法应先处理当前根节点，再组合各个子树的结果。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 Tree/TreeNode 模板；请使用递归处理空树、叶子和子树组合。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801171589,
+    "updatedAt": 1781970193378
+  }
+]

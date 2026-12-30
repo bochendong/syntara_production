@@ -8,6 +8,7 @@ import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import { readProblemSnapshot } from './native-problem-snapshot.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -85,11 +86,9 @@ async function migrate(database, files = migrationFiles) {
   }
 }
 
-const snapshotPath = path.join(
-  ROOT,
-  'apps/native/src/data/snapshots/production-problem-bank.v1.json',
-);
-const snapshot = JSON.parse(await readFile(snapshotPath, 'utf8'));
+const snapshot = await readProblemSnapshot();
+const { bundledProblems } = await import('../../apps/native/src/data/bundled-problem-snapshot.ts');
+assert.deepEqual(bundledProblems, snapshot.problems, 'App 与题库分片清单中的题目及顺序应一致');
 const snapshotHash = createHash('sha256')
   .update(JSON.stringify({ courses: snapshot.courses, problems: snapshot.problems }))
   .digest('hex');

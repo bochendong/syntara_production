@@ -1,0 +1,732 @@
+[
+  {
+    "id": "cmqjqel7400038oitim6jre5o",
+    "sourceId": "notebook_21",
+    "order": 0,
+    "title": "选择题：对象三要素与变量绑定",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["对象三要素", "变量", "id", "类型", "值", "Python对象模型"],
+    "question": "关于 Python 对象的“三要素”（id、类型、值）和变量的关系，下列哪一项描述是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于 Python 对象的“三要素”（id、类型、值）和变量的关系，下列哪一项描述是正确的？",
+      "options": [
+        "变量直接保存对象的具体数据（值），不是对对象的引用",
+        "内置函数 `id()` 返回对象的唯一标识符（在对象生命周期内唯一，通常对应内存地址）",
+        "可以通过给变量重新赋值直接改变某个对象的类型（即对象的 type 会改变）",
+        "如果两个对象的值相同，则它们的 id 必然相同"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqel9700058oitzn5kxe5r",
+    "sourceId": "notebook_22",
+    "order": 1,
+    "title": "代码追踪：对象三要素与变量绑定",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["对象三要素", "代码追踪", "id", "类型", "值", "变量"],
+    "question": "运行下面代码，输出结果是什么？（注意每一行的输出顺序和格式）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "运行下面代码，输出结果是什么？（注意每一行的输出顺序和格式）",
+      "options": [
+        "[1, 2] [1, 2] [1, 2]\nTrue False\n[9, 2] [9, 2] [1, 2]\nTrue False\n<class 'list'> <class 'list'>",
+        "[1, 2] [1, 2] [1, 2]\nFalse False\n[9, 2] [9, 2] [9, 2]\nFalse False\n<class 'list'> <class 'list'>",
+        "[1, 2] [1, 2] [1, 2]\nTrue True\n[9, 2] [9, 2] [9, 2]\nTrue True\n<class 'list'> <class 'list'>",
+        "[1, 2] [1, 2] [1, 2]\nTrue False\n[9, 2] [1, 2] [1, 2]\nTrue False\n<class 'list'> <class 'tuple'>"
+      ],
+      "starterCode": "```python\na = [1, 2]\nb = a\nc = a[:]\nprint(a, b, c)\nprint(a is b, a is c)\na[0] = 9\nprint(a, b, c)\nprint(id(a) == id(b), id(a) == id(c))\nprint(type(a), type(c))\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqela600078oit6b5jj8yu",
+    "sourceId": "notebook_23",
+    "order": 2,
+    "title": "选择题：对象三要素与变量绑定",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["Python 对象模型", "类型", "标识", "值", "内存管理"],
+    "question": "关于 Python 对象的基本模型，下列哪项描述是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于 Python 对象的基本模型，下列哪项描述是正确的？",
+      "options": [
+        "变量只是引用（指向）对象，而不是存储对象的具体数据本身。",
+        "变量直接在内存中保存对象的值，因此没有引用的概念。",
+        "内置函数 id() 返回对象的类型信息。",
+        "内置函数 type() 返回对象在内存中的唯一标识符（id）。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelb600098oit3z7hh2mn",
+    "sourceId": "notebook_11",
+    "order": 3,
+    "title": "选择题：对象三要素与变量绑定",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["对象三要素", "标识", "类型", "值"],
+    "question": "下列关于 Python 对象三要素的描述中，哪一项是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下列关于 Python 对象三要素的描述中，哪一项是正确的？",
+      "options": [
+        "A. id 决定对象的行为（例如支持哪些方法）",
+        "B. type 决定对象的行为和允许的操作",
+        "C. 值（value）就是变量本身",
+        "D. 变量总是直接存储对象的值"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqele4000b8oitdv75ny4e",
+    "sourceId": "notebook_12",
+    "order": 4,
+    "title": "代码追踪：对象三要素与变量绑定",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["对象三要素", "对象标识", "代码追踪"],
+    "question": "观察下面代码的输出，判断哪项描述正确：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "观察下面代码的输出，判断哪项描述正确：\n\n",
+      "options": [
+        "A. type(x) 返回对象的值 3",
+        "B. id(x) 总是比 id(3) 大",
+        "C. type(x) 返回对象的类型（如 <class 'int'>），id(x) 返回对象的唯一标识",
+        "D. id(x) 和 type(x) 返回相同的信息"
+      ],
+      "starterCode": "```python\nx = 3\nprint(type(x))\nprint(id(x))\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelf3000d8oit2tv22m8k",
+    "sourceId": "notebook_14",
+    "order": 5,
+    "title": "代码追踪：对象身份比较输出",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["对象 id", "不可变对象", "整数缓存机制", "对象三要素"],
+    "question": "下面代码段的输出中哪项描述正确？\n\n```python\nprint(id(3))\nprint(id(3))\n```",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码段的输出中哪项描述正确？\n\n```python\nprint(id(3))\nprint(id(3))\n```",
+      "options": [
+        "A. 两次 id(3) 的值必然不同",
+        "B. 两次 id(3) 的值在多数实现中相同，因为小整数会被缓存",
+        "C. id(3) 的返回值表示整数 3 的数值",
+        "D. id(3) 会在每次调用时创建新对象，因此 id 不可预测"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelg1000f8oit623luozs",
+    "sourceId": "notebook_16",
+    "order": 6,
+    "title": "代码追踪：对象三要素与变量绑定",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["对象三要素", "Python对象模型", "代码追踪", "id", "类型", "值"],
+    "question": "观察下面代码并判断最终输出：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "观察下面代码并判断最终输出：\n",
+      "options": [
+        "A. [0, 1]，因为 x 与 y 仍指向同一对象",
+        "B. [0]，因为 x + [1] 创建了新对象并重新绑定 x，y 不受影响",
+        "C. 抛出异常，因为不能对列表做加法",
+        "D. [0, 1] 或 [0] 都有可能，取决于实现"
+      ],
+      "starterCode": "\n```python\nx = [0]\ny = x\nx = x + [1]\nprint(y)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeli2000j8oita79yslry",
+    "sourceId": "notebook_1362",
+    "order": 8,
+    "title": "简答题：列表别名与可变对象输出",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["浅拷贝", "可变对象", "列表引用", "列表推导式"],
+    "question": "[考试原题]\n\n下列代码的结果是什么\n\n```python\nlst_1 = [[1, 2], [2 ,3] , [3, 4]]\n\narr = [ele for ele in lst_1] \n\narr[0][0] = 100\n\nprint(lst_1)\nprint(arr)\n```",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "[考试原题]\n\n下列代码的结果是什么\n\n```python\nlst_1 = [[1, 2], [2 ,3] , [3, 4]]\n\narr = [ele for ele in lst_1] \n\narr[0][0] = 100\n\nprint(lst_1)\nprint(arr)\n```",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelj4000l8oitdqg874st",
+    "sourceId": "notebook_1363",
+    "order": 9,
+    "title": "简答题：拷贝与别名输出",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["浅拷贝", "深拷贝", "列表 copy", "可变对象", "列表推导式"],
+    "question": "[考试原题]\n下列代码的结果是什么\n```python\nlst_1 = [[1, 2], [2 ,3] , [3, 4]]\n\narr = [ele.copy() for ele in lst_1] \n\narr[0][0] = 100\n\nprint(lst_1)\nprint(arr)\n```",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "[考试原题]\n下列代码的结果是什么\n```python\nlst_1 = [[1, 2], [2 ,3] , [3, 4]]\n\narr = [ele.copy() for ele in lst_1] \n\narr[0][0] = 100\n\nprint(lst_1)\nprint(arr)\n```",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelk4000n8oithoy0gw27",
+    "sourceId": "notebook_1365",
+    "order": 10,
+    "title": "简答题：浅拷贝别名断言",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["浅拷贝", "深拷贝", "引用", "is运算符", "==运算符", "列表赋值"],
+    "question": "[考试原题]\n在下面空白处写入两行代码，使得所有断言通过：\n\n```python\na = [[5, 6, 7], [3, 4, 1]]\n\n# 在此处补两行代码\n\nassert a[0] is b[0]\nassert a[1] is not b[1]\nassert a[1] == b[1]\nassert a is not b\nassert c is a\n```",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "[考试原题]\n在下面空白处写入两行代码，使得所有断言通过：\n\n```python\na = [[5, 6, 7], [3, 4, 1]]\n\n# 在此处补两行代码\n\nassert a[0] is b[0]\nassert a[1] is not b[1]\nassert a[1] == b[1]\nassert a is not b\nassert c is a\n```",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeln0000t8oitd2l11min",
+    "sourceId": "notebook_1369",
+    "order": 13,
+    "title": "简答题：类对象内存状态",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["对象引用", "构造方法", "递归实例化", "类的继承", "内存图"],
+    "question": "[考试原题]\n\nConsider the following class implementations. \n```python\nclass A:\n    def __init__(self, count: int, n: int, is_sub_class: bool) -> None:\n        self.count = count\n        self.n = n\n        self.some = None\n        if n > 1 and not is_sub_class:\n            self.some = A(self.count + 1, self.n - 1, is_sub_class)\n\n    def mystery_method(self) -> int:\n        if self.some is not None:\n            return self.n + self.some.mystery_method()\n        return self.n\n\nclass B(A):\n    def __init__(self, n: int) -> None:\n        A.__init__(self, 0, n, True)\n\n    def mystery_method(self) -> int:\n        return (self.count * (self.count + 1)) // 2\nif __name__ == '__main__':\n    some = A(0, 3, False) # Line 1\n    some_sub = B(2) # Line 2\n    print(some.mystery_method()) # Line 3\n    print(some_sub.mystery_method()) # Line 4\n    print(A.mystery_method(some_sub)) # Line 5\n```\n\nDraw a diagram that shows the state of memory after the second line of the main function (highlighted in comments by Line 2) is executed.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "[考试原题]\n\nConsider the following class implementations. \n```python\nclass A:\n    def __init__(self, count: int, n: int, is_sub_class: bool) -> None:\n        self.count = count\n        self.n = n\n        self.some = None\n        if n > 1 and not is_sub_class:\n            self.some = A(self.count + 1, self.n - 1, is_sub_class)\n\n    def mystery_method(self) -> int:\n        if self.some is not None:\n            return self.n + self.some.mystery_method()\n        return self.n\n\nclass B(A):\n    def __init__(self, n: int) -> None:\n        A.__init__(self, 0, n, True)\n\n    def mystery_method(self) -> int:\n        return (self.count * (self.count + 1)) // 2\nif __name__ == '__main__':\n    some = A(0, 3, False) # Line 1\n    some_sub = B(2) # Line 2\n    print(some.mystery_method()) # Line 3\n    print(some_sub.mystery_method()) # Line 4\n    print(A.mystery_method(some_sub)) # Line 5\n```\n\nDraw a diagram that shows the state of memory after the second line of the main function (highlighted in comments by Line 2) is executed.",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelo0000v8oitgyjrv253",
+    "sourceId": "notebook_39",
+    "order": 14,
+    "title": "选择题：可变对象与内存状态",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["对象赋值", "可变对象", "引用关系", "append 操作"],
+    "question": "考虑以下 Python 代码：\n\n```python\na = [1, 2, 3]\nb = a\na.append(4)\n```\n\n下面哪一项是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "考虑以下 Python 代码：\n\n```python\na = [1, 2, 3]\nb = a\na.append(4)\n```\n\n下面哪一项是正确的？",
+      "options": [
+        "A. `b` 的值变为 `[1, 2, 3, 4]`，且 `id(b)` 与 `id(a)` 相同（因为列表是可变对象，append 在原地修改）。",
+        "B. `b` 的值仍然是 `[1, 2, 3]`，但 `id(b)` 与 `id(a)` 相同（赋值不会改变对象的 id，但 append 创建了新对象）。",
+        "C. `b` 的值变为 `[1, 2, 3, 4]`，但 `id(b)` 与 `id(a)` 不同（append 创建了一个新列表并赋给 `a`）。",
+        "D. `b` 的值仍然是 `[1, 2, 3]`，且 `id(b)` 与 `id(a)` 不同（`b = a` 产生了两个独立对象）。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeloy000x8oitumgnf5ag",
+    "sourceId": "notebook_40",
+    "order": 15,
+    "title": "代码追踪：可变对象与内存状态",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["代码追踪", "可变对象", "内存引用", "print 输出"],
+    "question": "运行以下代码，按顺序写出每个 print 的输出（每行一个输出）：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "运行以下代码，按顺序写出每个 print 的输出（每行一个输出）：",
+      "options": [
+        "True\nTrue\n257 256\nFalse\nTrue\nTrue\n[1, 2, 3]\n[1, 2, 3, 4] [1, 2, 3]",
+        "True\nTrue\n257 256\nTrue\nTrue\nTrue\n[1, 2, 3]\n[1, 2, 3, 4] [1, 2, 3]",
+        "False\nTrue\n257 256\nFalse\nTrue\nTrue\n[1, 2, 3]\n[1, 2, 3, 4] [1, 2, 3]",
+        "True\nTrue\n257 256\nFalse\nFalse\nTrue\n[1, 2, 3]\n[1, 2, 3, 4] [1, 2, 3]"
+      ],
+      "starterCode": "```python\na = 256\nb = 256\nprint(a is b)\nprint(id(a) == id(b))\na += 1\nprint(a, b)\nprint(a is b)\n\ns1 = \"hello\"\ns2 = \"hello\"\nprint(s1 is s2)\n\nlst1 = [1, 2]\nlst2 = lst1\nprint(id(lst1) == id(lst2))\nlst1.append(3)\nprint(lst2)\n\nlst1 = lst1 + [4]\nprint(lst1, lst2)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelpy000z8oitp9bsvsy1",
+    "sourceId": "notebook_42",
+    "order": 16,
+    "title": "选择题：小整数缓存与对象身份",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["整数缓存", "对象标识符", "引用关系", "可变对象", "内存模型"],
+    "question": "在 Python 中，关于下面代码片段的描述，哪一项是正确的？\n\n```python\na = 256\nb = 256\nc = 257\nd = 257\n\nlst1 = [1, 2, 3]\nlst2 = lst1\nlst1.append(4)\n```",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在 Python 中，关于下面代码片段的描述，哪一项是正确的？\n\n```python\na = 256\nb = 256\nc = 257\nd = 257\n\nlst1 = [1, 2, 3]\nlst2 = lst1\nlst1.append(4)\n```",
+      "options": [
+        "A. id(a) == id(b) 为 True，因为 Python 会缓存小整数 256；id(c) == id(d) 也为 True，因为整数字面量相同；lst2 在 lst1.append(4) 后的值仍为 [1, 2, 3]，因为赋值只是绑定名字。",
+        "B. id(a) == id(b) 为 True；id(c) != id(d) 为 True；lst2 在 lst1.append(4) 后的值变为 [1, 2, 3, 4]，因为 lst2 和 lst1 引用同一可变对象（所以 lst2 也能看到修改）。",
+        "C. id(a) != id(b) 为 True，因为每次赋值都会创建新整数对象；id(c) == id(d) 为 True，因为 Python 对较大整数也会缓存以优化性能；lst2 不会受 lst1.append(4) 影响，因为赋值复制了列表内容。",
+        "D. id(a) == id(b) 为 True；id(c) != id(d) 为 True；lst2 在 lst1.append(4) 后仍为 [1, 2, 3]，因为 append 创建了新列表并把 lst1 指向新对象。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelsl00118oitn6w5nvor",
+    "sourceId": "notebook_29",
+    "order": 17,
+    "title": "代码追踪：可变对象与内存状态",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["不可变对象", "可变对象", "内存地址", "输出追踪"],
+    "question": "下面代码的输出是？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码的输出是？",
+      "options": ["A. True\\nTrue", "B. True\\nFalse", "C. False\\nFalse", "D. False\\nTrue"],
+      "starterCode": "a = 10\nb = 10\nprint(a is b)\na = a + 1\nprint(a is b)"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelto00138oit8cvb6813",
+    "sourceId": "notebook_35",
+    "order": 18,
+    "title": "代码追踪：可变对象与内存状态",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["不可变对象", "可变对象", "内存表现", "输出追踪"],
+    "question": "下面代码的输出是？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码的输出是？",
+      "options": [
+        "A. [1, [2, 3], 4]\\n[1, [2, 3]]\\n[1, [2, 3], 4]\\n[1, [2, 3, 5]]",
+        "B. [1, [2, 3], 4]\\n[1, [2, 3]]\\n[1, [2, 3, 5], 4]\\n[1, [2, 3, 5]]",
+        "C. [1, [2, 3], 4]\\n[1, [2, 3], 4]\\n[1, [2, 3, 5], 4]\\n[1, [2, 3, 5], 4]",
+        "D. [1, [2, 3], 4]\\n[1, [2, 3]]\\n[1, [2, 3], 4]\\n[1, [2, 3]]"
+      ],
+      "starterCode": "a = [1, [2, 3]]\nb = a\nc = a.copy()  # 浅拷贝\nb.append(4)\nprint(a)\nprint(c)\na[1].append(5)\nprint(a)\nprint(c)"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelur00158oitxwxa0yu1",
+    "sourceId": "notebook_36",
+    "order": 19,
+    "title": "选择题：浅拷贝与深拷贝",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["浅拷贝", "内存共享", "可变对象", "对象引用"],
+    "question": "下面关于浅拷贝的说法，哪项正确？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面关于浅拷贝的说法，哪项正确？",
+      "options": [
+        "A. 浅拷贝会递归复制所有嵌套对象。",
+        "B. 浅拷贝只复制顶层容器对象，内部引用仍指向原来的子对象。",
+        "C. 浅拷贝和深拷贝没有区别。",
+        "D. 浅拷贝会使原对象变为只读。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelvr00178oitw8hukynd",
+    "sourceId": "notebook_37",
+    "order": 20,
+    "title": "代码追踪：可变对象与内存状态",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["内存引用", "可变对象", "代码执行过程", "输出分析"],
+    "question": "下面代码的输出是？（假设在 Python 中运行）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码的输出是？（假设在 Python 中运行）",
+      "options": [
+        "A. 两个 s 的 id 相等；两个 L 的 id 相等",
+        "B. 两个 s 的 id 不等；两个 L 的 id 不等",
+        "C. 两个 s 的 id 不等；两个 L 的 id 相等",
+        "D. 两个 s 的 id 相等；两个 L 的 id 不等"
+      ],
+      "starterCode": "s = 'a'\nprint(id(s))\ns += 'b'\nprint(id(s))\nL = [1]\nprint(id(L))\nL += [2]\nprint(id(L))"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelws00198oittkl8t1wg",
+    "sourceId": "notebook_2145",
+    "order": 21,
+    "title": "选择题：浅拷贝与深拷贝",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "阅读下面代码：\n\n```python\nimport copy\na = [[1, 2], [3, 4]]\nb = a[:]\nc = copy.copy(a)\nd = copy.deepcopy(a)\n```\n下面哪个选项是正确的（True）？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "阅读下面代码：\n\n```python\nimport copy\na = [[1, 2], [3, 4]]\nb = a[:]\nc = copy.copy(a)\nd = copy.deepcopy(a)\n```\n下面哪个选项是正确的（True）？",
+      "options": [
+        "A. `a is b` 且 `a[0] is b[0]`",
+        "B. `a is b` 为 False，且 `a[0] is b[0]` 为 True",
+        "C. `d[0] is a[0]`",
+        "D. `c is a`"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelxt001b8oitqggsbalf",
+    "sourceId": "notebook_2147",
+    "order": 22,
+    "title": "选择题：浅拷贝与深拷贝",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [],
+    "question": "考虑下面代码：\n\n```python\nlst = [1]\nd1 = {'x': lst}\nd2 = {'x': lst.copy()}\nd3 = {'x': lst}\n```\n下列哪一项为真？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "考虑下面代码：\n\n```python\nlst = [1]\nd1 = {'x': lst}\nd2 = {'x': lst.copy()}\nd3 = {'x': lst}\n```\n下列哪一项为真？",
+      "options": [
+        "A. `d1['x'] is d2['x']`",
+        "B. `d1['x'] is d3['x']`",
+        "C. `d2['x'] is lst`",
+        "D. `d3['x'] is not lst`"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelyt001d8oitwy3jyilc",
+    "sourceId": "notebook_2255",
+    "order": 23,
+    "title": "选择题：对象别名与副作用",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "What does the following code fragment print?\n\n```python\nfrom typing import List\n\ndef increase(x: int) -> None:\n    x = x + 1\n\ndef func(lst: List[int]) -> List[int]:\n    increase(lst[0])\n    lst[1] += 1\n    lst = []\n    lst.append(12)\n    return lst\n\nlst = []\nx = 2\nlst.append(x)\nlst.append(7)\nlst.append(x)\nprint(lst)\nprint(func(lst))\nprint(lst)\n```",
+    "publicContent": {
+      "type": "choice",
+      "stem": "What does the following code fragment print?\n\n```python\nfrom typing import List\n\ndef increase(x: int) -> None:\n    x = x + 1\n\ndef func(lst: List[int]) -> List[int]:\n    increase(lst[0])\n    lst[1] += 1\n    lst = []\n    lst.append(12)\n    return lst\n\nlst = []\nx = 2\nlst.append(x)\nlst.append(7)\nlst.append(x)\nprint(lst)\nprint(func(lst))\nprint(lst)\n```",
+      "options": [
+        "```python\n[2, 7, 2]\n[12]\n[2, 8, 2]\n```",
+        "```python\n[2, 7, 2]\n[12]\n[2, 7, 2]\n```",
+        "```python\n[2, 7, 2]\n[2, 7, 2]\n[2, 7, 2]\n```",
+        "```python\n[2, 7, 2]\n[12, 8]\n[2, 8, 2]\n```"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqelzt001f8oitpmg9z0s0",
+    "sourceId": "notebook_2256",
+    "order": 24,
+    "title": "选择题：对象别名与副作用",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "下面代码片段的输出是哪一个？\n\n```python\ndef mystery(nums, extra):\n    print(\"start :\", nums)\n\n    nums.append(len(nums))\n\n    nums = nums + extra\n    extra_value = nums.append(42)\n    extra.append(extra_value)\n\n    print(\"inside:\", nums)\n    return nums\n\na = [1, 2]\nb = [10, 20]\n\nc = mystery(a, b)\n\nprint(\"after :\", a)\nprint(\"result:\", c)\nprint(\"extra :\", b)\n```",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面代码片段的输出是哪一个？\n\n```python\ndef mystery(nums, extra):\n    print(\"start :\", nums)\n\n    nums.append(len(nums))\n\n    nums = nums + extra\n    extra_value = nums.append(42)\n    extra.append(extra_value)\n\n    print(\"inside:\", nums)\n    return nums\n\na = [1, 2]\nb = [10, 20]\n\nc = mystery(a, b)\n\nprint(\"after :\", a)\nprint(\"result:\", c)\nprint(\"extra :\", b)\n```",
+      "options": [
+        "\n```python\nstart : [1, 2]\ninside: [1, 2, 2, 10, 20, 42]\nafter : [1, 2, 2]\nresult: [1, 2, 2, 10, 20, 42]\nextra : [10, 20, None]\n```",
+        "```python\nstart : [1, 2]\ninside: [1, 2, 2, 10, 20, 42]\nafter : [1, 2, 2]\nresult: [1, 2, 2, 10, 20, 42]\nextra : [10, 20, 42]\n```",
+        "```python\nstart : [1, 2]\ninside: [1, 2, 2, 10, 20, 42]\nafter : [1, 2, 2, 10, 20, 42]\nresult: [1, 2, 2, 10, 20, 42]\nextra : [10, 20, None]\n```",
+        "```python\nstart : [1, 2]\ninside: [1, 2, 2, 10, 20]\nafter : [1, 2, 2]\nresult: [1, 2, 2, 10, 20]\nextra : [10, 20, None]\n```"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqem0w001h8oitqaxz2m68",
+    "sourceId": "notebook_55",
+    "order": 25,
+    "title": "代码追踪：对象别名与副作用",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["对象引用", "别名", "副作用", "代码追踪"],
+    "question": "下面代码的输出是哪一项？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码的输出是哪一项？",
+      "options": ["A: True\\nTrue", "B: True\\nFalse", "C: False\\nTrue", "D: False\\nFalse"],
+      "starterCode": "```python\na = [1, 2]\nb = a\nprint(a is b)\nprint(id(a) == id(b))\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqem1v001j8oitg7oa1060",
+    "sourceId": "notebook_56",
+    "order": 26,
+    "title": "选择题：对象别名与副作用",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["id函数", "对象身份", "引用"],
+    "question": "下面哪项关于 `id` 的说法是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面哪项关于 `id` 的说法是正确的？",
+      "options": [
+        "A: 若 `id(x) == id(y)`，则 `x is y` 成立（它们是同一个对象）",
+        "B: 若 `id(x) != id(y)`，则 `x` 与 `y` 的值一定不相等（`x == y` 为 False）",
+        "C: `id` 会在所有 Python 实现中返回相同的固定整数",
+        "D: 可以通过改变 `id` 来改变对象的身份"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqem2u001l8oit4ywts0zg",
+    "sourceId": "notebook_59",
+    "order": 27,
+    "title": "代码追踪：对象别名与副作用",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["可变对象", "副作用", "别名", "代码追踪"],
+    "question": "下面函数调用后 `lst` 的值是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面函数调用后 `lst` 的值是什么？",
+      "options": ["A: [1, 2, 3]", "B: [1, 2, 3, 4]", "C: [4, 1, 2, 3]", "D: 抛出异常"],
+      "starterCode": "```python\ndef f(x):\n    x.append(4)\n\nlst = [1, 2, 3]\nf(lst)\nprint(lst)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqem3v001n8oitzggm1799",
+    "sourceId": "notebook_62",
+    "order": 28,
+    "title": "选择题：可变对象与不可变对象",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["可变对象", "不可变对象", "数据类型", "对象属性"],
+    "question": "下面关于可变/不可变对象的说法中，哪一项正确？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面关于可变/不可变对象的说法中，哪一项正确？",
+      "options": [
+        "A: 元组（tuple）是可变的",
+        "B: 字符串（str）是不可变的",
+        "C: 列表（list）是不可变的",
+        "D: 所有内置对象都是不可变的"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqem75001p8oitfe3kuqna",
+    "sourceId": "notebook_64",
+    "order": 29,
+    "title": "选择题：对象别名与副作用",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["对象引用", "身份判断", "is操作符", "调试技巧"],
+    "question": "在调试时若需要判断两个变量是否引用同一个对象，应使用下列哪种方式？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在调试时若需要判断两个变量是否引用同一个对象，应使用下列哪种方式？",
+      "options": ["A: `==`", "B: `is` 或 `id()`", "C: 比较 `repr()`", "D: 比较 `str()`"],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqem84001r8oite66gxmpb",
+    "sourceId": "notebook_88",
+    "order": 30,
+    "title": "编程题：实现 safe_binary_op 类型安全二元运算",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["严格类型检查", "二元操作", "type函数", "TypeError异常", "类型兼容性"],
+    "question": "Safely perform a binary operation ('+' or '*') on two operands with strict type checking.\n\nThis function only allows specific combinations of operand types and operations.\nType compatibility is determined using type(a) and type(b) exactly (not isinstance),\nso subclass relationships (e.g., bool vs int) are not permitted.\n\nIf the operator is unsupported or the operand types do not exactly match the allowed\nrules for that operator, a TypeError is raised.",
+    "publicContent": {
+      "type": "code",
+      "stem": "Safely perform a binary operation ('+' or '*') on two operands with strict type checking.\n\nThis function only allows specific combinations of operand types and operations.\nType compatibility is determined using type(a) and type(b) exactly (not isinstance),\nso subclass relationships (e.g., bool vs int) are not permitted.\n\nIf the operator is unsupported or the operand types do not exactly match the allowed\nrules for that operator, a TypeError is raised.",
+      "options": [],
+      "starterCode": "def safe_binary_op(a: object, b: object, op: str) -> object:\n    \"\"\"\n    Perform a binary operation on a and b with strict type checks driven by type(a) and type(b).\n\n    Rules (enforced using type() comparisons, not isinstance):\n    - For op == '+': allow\n      * two ints -> int addition\n      * two floats -> float addition\n      * two strings -> concatenation\n    - For op == '*': allow\n      * two ints -> int multiplication\n      * int * float or float * int -> float multiplication\n      * float * float -> float multiplication\n      * string * int (and int * string) -> repeated concatenation\n    - For other ops: raise TypeError\n    - If types are not exactly the allowed ones (type(a) is not exactly type(b) where required), raise TypeError.\n\n    Important: type compatibility is determined by type(...), not by equality (==) nor by subclass relationships.\n    For example, bool is a subclass of int in Python, but type(True) is not type(1), so operations mixing bool and int should be rejected.\n\n    >>> safe_binary_op(1, 2, '+')\n    3\n    >>> safe_binary_op('ab', 'cd', '+')\n    'abcd'\n    >>> safe_binary_op('hi', 3, '*')\n    'hihihi'\n    \"\"\"\n    pass"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemb6001t8oittwvu1pzv",
+    "sourceId": "notebook_90",
+    "order": 31,
+    "title": "选择题：相等性与类型机制",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["身份相等", "值相等", "is运算符", "==运算符", "类型机制"],
+    "question": "在 Python 中，关于值相等（==）、身份相等（is）与类型机制，下列哪一项描述是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在 Python 中，关于值相等（==）、身份相等（is）与类型机制，下列哪一项描述是正确的？",
+      "options": [
+        "`==` 比较对象的值（可由 `__eq__` 重载），`is` 比较对象身份（是否为同一对象）；类型机制决定某些操作是否可用，类型不兼容时会在运行时报 `TypeError`。",
+        "`==` 总是比较对象的值且不可重载，`is` 比较两个对象的类型；类型机制只在静态检查时生效，运行时不会抛出 `TypeError`。",
+        "`==` 与 `is` 的行为相同，都是比较对象是否指向同一内存地址；类型机制允许任何类型之间的操作，若不兼容结果为 `False` 而非异常。",
+        "`==` 比较对象的类型是否相同，`is` 比较对象的哈希值；类型不兼容时 Python 会自动进行隐式转换以避免 `TypeError`。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemc7001v8oit63xvjrso",
+    "sourceId": "notebook_79",
+    "order": 32,
+    "title": "选择题：相等性与类型机制",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["id函数", "对象身份", "内存地址", "身份判断"],
+    "question": "关于 id 的下列说法哪项正确？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于 id 的下列说法哪项正确？",
+      "options": [
+        "A. id 在整个程序运行期间对每个对象都是唯一且不变的（不会重用）。",
+        "B. id 只在对象存在期间唯一，已销毁对象的 id 可能被重用。",
+        "C. id 与对象的值相关，相同值的对象总是有相同的 id。",
+        "D. id 是对象的可变属性，可以通过赋值修改。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemd8001x8oitzlx7861k",
+    "sourceId": "notebook_80",
+    "order": 33,
+    "title": "代码追踪：相等性与类型机制",
+    "notebookId": "notebook_generation_20260109_152903",
+    "notebookTitle": "1. Python内存模型与对象管理详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["代码追踪", "对象身份", "输出分析", "id函数"],
+    "question": "下面代码的输出是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码的输出是什么？",
+      "options": [
+        "A. True\\nTrue\\nTrue\\nTrue",
+        "B. True\\nTrue\\nFalse\\nTrue",
+        "C. True\\nTrue\\nFalse\\nFalse",
+        "D. False\\nTrue\\nFalse\\nTrue"
+      ],
+      "starterCode": "```python\nprint(type(3) is int)\nprint(isinstance(3, int))\nprint(type(True) is int)\nprint(isinstance(True, int))\n```"
+    },
+    "source": "database_snapshot"
+  }
+]

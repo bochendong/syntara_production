@@ -4,6 +4,23 @@ import { resolve } from 'node:path';
 
 const root = process.cwd();
 const learnPage = readFileSync(resolve(root, 'components/learn/learn-page-client.tsx'), 'utf8');
+const readWorkspace = (file) =>
+  readFileSync(resolve(root, 'components/learn/workspace', file), 'utf8');
+const timeline = readWorkspace('chat-timeline.tsx');
+const sync = readWorkspace('use-conversation-sync.ts');
+const navigation = readWorkspace('use-session-navigation.ts');
+const state = readWorkspace('use-conversation-state.ts');
+const composer = readWorkspace('use-chat-composer.ts');
+const conversation = readWorkspace('conversation.ts');
+const conversationSources = [
+  learnPage,
+  timeline,
+  state,
+  sync,
+  navigation,
+  composer,
+  conversation,
+].join('\n');
 const learnRoute = readFileSync(resolve(root, 'app/api/learn/conversations/route.ts'), 'utf8');
 const conversationApi = readFileSync(
   resolve(root, 'features/learn-conversations/client/remote-conversation-api.ts'),
@@ -27,13 +44,13 @@ const checks = [
   [
     'URL is the detail-load trigger',
     () => {
-      assert.doesNotMatch(learnPage, /requestedSessionDetailKey/);
+      assert.doesNotMatch(conversationSources, /requestedSessionDetailKey/);
       assert.match(
-        learnPage,
+        sync,
         /if \(!activeCourseId \|\| activeCourseId !== urlCourseId \|\| !urlSessionId\) return;[\s\S]{0,2200}loadRemoteLearnConversationOrThrow\(/,
       );
       assert.match(
-        learnPage,
+        sync,
         /selectedLocalSession\?\.remoteState === 'local-only'[\s\S]{0,100}selectedLocalSession\.currentRevision === 0[\s\S]{0,900}setRemoteConversationReadyKey\(detailKey\);[\s\S]{0,80}return;/,
         'Only an explicitly registered local-only rev0 draft may skip detail.',
       );
@@ -47,14 +64,14 @@ const checks = [
   [
     'new sessions receive a canonical URL',
     () => {
-      assert.doesNotMatch(learnPage, /draftSessionGeneration/);
+      assert.doesNotMatch(conversationSources, /draftSessionGeneration/);
       assert.match(
-        learnPage,
+        navigation,
         /!activeCourseId \|\|[\s\S]{0,100}activeCourseId !== urlCourseId \|\|[\s\S]{0,100}urlSessionId \|\|[\s\S]{0,100}showLearnHomeDashboard[\s\S]{0,260}registerLocalOnlyLearnSession\(\{[\s\S]{0,120}sessionId:\s*draftSessionId,[\s\S]{0,120}resetMessages:\s*true,[\s\S]{0,180}clearMessagesFromRead\(\);[\s\S]{0,100}router\.replace\(learnSessionHref\(draftSessionId\)/,
         'Canonical course entry must register and clear the fresh local-only draft before navigation.',
       );
       assert.match(
-        learnPage,
+        navigation,
         /const createNewLearnSession[\s\S]{0,450}registerLocalOnlyLearnSession\(\{[\s\S]{0,180}resetMessages:\s*true[\s\S]{0,260}next\.set\('session', nextSessionId\)/,
         'New conversation must register and clear its local-only key before navigation.',
       );
@@ -65,15 +82,15 @@ const checks = [
     'composer drafts are scoped per session',
     () => {
       assert.match(localSessionCache, /LEARN_SESSION_COMPOSER_DRAFT_PREFIX/);
-      assert.match(learnPage, /composerAttachmentsBySessionRef/);
-      assert.match(learnPage, /readLearnSessionComposerDraft\([\s\S]{0,180}activeSessionId/);
+      assert.match(composer, /composerAttachmentsBySessionRef/);
+      assert.match(composer, /readLearnSessionComposerDraft\([\s\S]{0,180}activeSessionId/);
       assert.match(
-        learnPage,
+        navigation,
         /learnSessionIsBlank\(visibleMessages\) && !draft\.trim\(\) && attachments\.length === 0/,
         'New conversation may no-op only when the current composer is also empty.',
       );
       assert.match(
-        learnPage,
+        conversation,
         /function pruneDuplicateBlankLearnSessions[\s\S]{0,650}!readLearnSessionComposerDraft\([\s\S]{0,150}!hasComposerAttachments\?\.\(session\.id\)/,
         'Draft-bearing sessions must not be pruned as duplicate empty conversations.',
       );
@@ -83,7 +100,7 @@ const checks = [
     'conversation deletion is target-scoped and recoverable',
     () => {
       const deleteHandler =
-        learnPage.match(
+        navigation.match(
           /const deleteLearnSession = useCallback\(([\s\S]*?)\n\s*const loadMoreLearnSessions/,
         )?.[1] ?? '';
       assert.ok(deleteHandler, 'deleteLearnSession handler was not found');
@@ -111,12 +128,12 @@ const checks = [
   [
     'late list responses merge against current state',
     () => {
-      assert.match(learnPage, /learnSessionsRef\.current/);
+      assert.match(sync, /learnSessionsRef\.current/);
       assert.match(
-        learnPage,
+        sync,
         /latestCachedSessions[\s\S]{0,350}learnSessionsRef\.current[\s\S]{0,300}remoteSessions\.sessions/,
       );
-      assert.match(learnPage, /excludePendingDeletedLearnSessions/);
+      assert.match(sync, /excludePendingDeletedLearnSessions/);
     },
   ],
   [
@@ -127,7 +144,7 @@ const checks = [
       assert.match(sidebar, /\{hasMore \? '\+' : ''\}/);
       assert.match(allSessionsDialog, /已加载 \$\{sessions\.length\}\+ 条/);
       assert.match(
-        learnPage,
+        navigation,
         /learnSessionListState\.error && !learnSessionListState\.hasMore[\s\S]{0,140}setLearnSessionListRefreshAttempt/,
       );
     },
@@ -136,11 +153,11 @@ const checks = [
     'message tombstones participate in the dirty signature',
     () => {
       assert.match(
-        learnPage,
+        conversation,
         /function learnConversationSyncSignature[\s\S]{0,240}deletedMessageIds/,
       );
       assert.match(
-        learnPage,
+        sync,
         /const deletedMessageIds = Array\.from\([\s\S]{0,250}learnConversationSyncSignature\(\{[\s\S]{0,180}deletedMessageIds/,
       );
       assert.match(
@@ -160,7 +177,7 @@ const checks = [
       );
       assert.match(conversationApi, /observeServerDeletedMessageIds\(/);
       assert.match(
-        learnPage,
+        sync,
         /serverDeletedMessageIds[\s\S]{0,180}!serverDeletedMessageIds\.has\(message\.id\)/,
         'Remote tombstones must remove stale local messages before reconciliation.',
       );
@@ -175,15 +192,15 @@ const checks = [
         conversationApi,
         /Never infer[\s\S]{0,180}Callers must explicitly[\s\S]{0,160}for \(const message of dirtyMessages\)/,
       );
-      assert.match(learnPage, /dirtyConversationMessagesRef/);
+      assert.match(sync, /dirtyConversationMessagesRef/);
       assert.match(
-        learnPage,
+        sync,
         /if \(dirtyMessages\.length === 0 && deletedMessageIds\.length === 0\) return;/,
         'An untouched rev0 conversation must not POST an empty patch.',
       );
-      assert.match(learnPage, /dirtyMessages,\s*\n\s*deletedMessageIds,/);
+      assert.match(sync, /dirtyMessages,\s*\n\s*deletedMessageIds,/);
       assert.match(
-        learnPage,
+        sync,
         /remoteConversation\.session === null[\s\S]{0,120}remoteRevision === 0[\s\S]{0,1600}retainedDirtyMessages\.length === 0[\s\S]{0,300}deleteLearnSessionMessages[\s\S]{0,900}replaceMessagesFromRead\(detailKey, retainedDirtyMessages\)/,
         'A clean revision-zero miss must clear polluted cache/UI and retain only explicit dirty operations.',
       );
@@ -193,37 +210,37 @@ const checks = [
     'message detail is keyed and older pages are explicit reads',
     () => {
       assert.match(
-        learnPage,
+        state,
         /const \[keyedMessagesState,\s*setKeyedMessagesState\] = useState<\{[\s\S]{0,120}key:\s*string;[\s\S]{0,80}messages:\s*LearnMessage\[\];[\s\S]{0,80}>\(\{ key: '', messages: \[\] \}\)/,
         'The rendered conversation key and messages must change as one atomic state.',
       );
       assert.doesNotMatch(
-        learnPage,
+        conversationSources,
         /setMessageStoreKey/,
         'A standalone key setter can pair a new session with the previous message array.',
       );
       assert.match(
-        learnPage,
+        state,
         /activeMessagesRef\.current = \{ key, messages: next \};[\s\S]{0,80}setKeyedMessagesState\(\{ key, messages: next \}\)/,
       );
       assert.match(
-        learnPage,
+        state,
         /messageStoreKey === activeMessageStoreKey && activeMessageStoreKey \? messages : \[\]/,
       );
-      assert.match(learnPage, /visibleMessages\.map\(/);
+      assert.match(timeline, /visibleMessages\.map\(/);
       const fallbackHandler =
-        learnPage.match(
-          /const replaceDeletedSessionWithFallback = useCallback\(([\s\S]*?)\n\s*const handleCourseCreated/,
+        navigation.match(
+          /const replaceDeletedSessionWithFallback = useCallback\(([\s\S]*?)\n\s*const deleteLearnMessage/,
         )?.[1] ?? '';
       assert.match(
         fallbackHandler,
         /clearMessagesFromRead\(\)[\s\S]{0,180}router\.replace\(/,
         'Fallback navigation must invalidate the old keyed body before changing the URL.',
       );
-      assert.match(learnPage, /加载更早消息/);
-      assert.match(learnPage, /before:\s*cursor,[\s\S]{0,120}preserveLocalBaseline:\s*true/);
+      assert.match(timeline, /加载更早消息/);
+      assert.match(navigation, /before:\s*cursor,[\s\S]{0,120}preserveLocalBaseline:\s*true/);
       assert.match(
-        learnPage,
+        navigation,
         /replaceMessagesFromRead\(detailKey,[\s\S]{0,120}mergeOlderRemoteLearnMessages/,
       );
     },
@@ -233,7 +250,7 @@ const checks = [
     () => {
       assert.match(localSessionCache, /messageCount\?: number/);
       assert.match(
-        learnPage,
+        conversation,
         /session\.messageCount === 0[\s\S]{0,120}session\.messageCount === undefined/,
       );
       assert.match(

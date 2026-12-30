@@ -3,6 +3,10 @@ import path from 'node:path';
 
 const root = process.cwd();
 const ingestionPath = path.join(root, 'features/memory/server/source-upload-ingestion.ts');
+const uploadText = fs.readFileSync(
+  path.join(root, 'features/memory/server/source-upload/text.ts'),
+  'utf8',
+);
 const problemServicePath = path.join(root, 'lib/server/notebook-problems/service.ts');
 const ingestion = fs.readFileSync(ingestionPath, 'utf8');
 const problemService = fs.readFileSync(problemServicePath, 'utf8');
@@ -10,7 +14,9 @@ const problemService = fs.readFileSync(problemServicePath, 'utf8');
 const checks = [
   {
     name: 'source upload persistence accepts the full 220k server contract',
-    pass: /const MAX_SOURCE_TEXT_CHARS = 220_000;/.test(ingestion),
+    pass:
+      /const MAX_SOURCE_TEXT_CHARS = 220_000;/.test(uploadText) &&
+      /const processedText = compact\(rawText, MAX_SOURCE_TEXT_CHARS\);/.test(ingestion),
   },
   {
     name: 'markdown sections use one batch insert instead of S creates',

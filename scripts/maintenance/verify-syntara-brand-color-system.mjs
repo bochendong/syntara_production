@@ -4,11 +4,15 @@ import path from 'node:path';
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
-const globals = read('app/globals.css');
+const globals = read('styles/global-base.css');
 const tokens = read('styles/syntara-ui-tokens.css');
 const courseHeader = read('components/course-space/course-space-header.tsx');
 
 const checks = [
+  {
+    name: 'global stylesheet includes the base theme',
+    pass: read('app/globals.css').includes("@import '../styles/global-base.css';"),
+  },
   {
     name: 'global primary color follows the logo teal instead of legacy purple',
     pass:

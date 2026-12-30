@@ -4,11 +4,11 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
+import { bundledSnapshotPath, writeBundledSnapshot } from './native-problem-snapshot.mjs';
 
 const SNAPSHOT_FORMAT = 'syntara-native-problem-snapshot';
 const SNAPSHOT_SCHEMA_VERSION = 1;
 const DEFAULT_SNAPSHOT_ID = 'production-problem-bank-2026-07-28';
-const DEFAULT_OUTPUT = 'apps/native/src/data/snapshots/production-problem-bank.v1.json';
 
 const coursePlan = [
   {
@@ -195,9 +195,13 @@ async function main() {
       },
       ...payload,
     };
-    const outputPath = path.resolve(option('output') || DEFAULT_OUTPUT);
-    await mkdir(path.dirname(outputPath), { recursive: true });
-    await writeFile(outputPath, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+    const outputPath = path.resolve(option('output') || bundledSnapshotPath);
+    if (outputPath === bundledSnapshotPath) {
+      await writeBundledSnapshot(snapshot);
+    } else {
+      await mkdir(path.dirname(outputPath), { recursive: true });
+      await writeFile(outputPath, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+    }
 
     console.log(
       JSON.stringify(

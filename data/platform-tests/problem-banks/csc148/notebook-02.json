@@ -1,0 +1,577 @@
+[
+  {
+    "id": "cmqjqeme8001z8oit4orgizvh",
+    "sourceId": "notebook_245",
+    "order": 34,
+    "title": "选择题：参数与返回值类型注解",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类型注解", "参数类型", "None返回值", "函数定义"],
+    "question": "下面哪个函数注解正确地表示函数接收一个字符串参数 name 并且没有返回值（返回 None）？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面哪个函数注解正确地表示函数接收一个字符串参数 name 并且没有返回值（返回 None）？",
+      "options": [
+        "def greet(name: str) -> None: ...",
+        "def greet(name: str) -> none: ...",
+        "def greet(name) -> None: ...",
+        "def greet(name: String) -> None: ..."
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemf700218oituujxrtq2",
+    "sourceId": "notebook_248",
+    "order": 35,
+    "title": "选择题：参数与返回值类型注解",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类型注解", "列表类型", "Python 基础", "推荐写法"],
+    "question": "在 Python 3.8 中，下面哪种写法是正确且推荐的方式，用来注解变量 `names` 为字符串列表？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在 Python 3.8 中，下面哪种写法是正确且推荐的方式，用来注解变量 `names` 为字符串列表？",
+      "options": [
+        "`from typing import List` 然后 `names: List[str]`",
+        "`names: list[str]`",
+        "`names: List`（不带类型参数）",
+        "`from typing import List` 然后 `names: List`"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemg600238oit2j5p03po",
+    "sourceId": "notebook_215",
+    "order": 36,
+    "title": "选择题：函数命名与参数语义",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["函数头", "参数命名", "类型契约", "无返回值", "Python 编码规范"],
+    "question": "你要为将用户资料写入数据库且不需要返回值的函数设计函数头。以下哪一个函数头最能体现清晰的函数名、合适的参数命名以及正确的类型契约（以 Python 注释风格）？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "你要为将用户资料写入数据库且不需要返回值的函数设计函数头。以下哪一个函数头最能体现清晰的函数名、合适的参数命名以及正确的类型契约（以 Python 注释风格）？",
+      "options": [
+        "def save_user_profile(user_id: int, profile: dict) -> None:",
+        "def process(x, y):",
+        "def save(data: dict) -> bool:",
+        "def write_to_db(user_id, profile) -> None:"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemh500258oit6cfyrvpn",
+    "sourceId": "notebook_205",
+    "order": 37,
+    "title": "选择题：函数命名与参数语义",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["函数命名", "函数头", "参数语义", "表达意图"],
+    "question": "在下面四个函数名中，哪一个最清楚地表明函数的用途是计算一组商品价格的总和？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在下面四个函数名中，哪一个最清楚地表明函数的用途是计算一组商品价格的总和？",
+      "options": ["A. calculate_total_price", "B. total", "C. do_it", "D. price_sum_maybe"],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemi300278oit3owutrpl",
+    "sourceId": "notebook_206",
+    "order": 38,
+    "title": "选择题：函数命名与参数语义",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["函数命名", "语义准确性", "命名规范"],
+    "question": "下面哪个名字最不合适用作‘发送电子邮件’功能的函数名？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面哪个名字最不合适用作‘发送电子邮件’功能的函数名？",
+      "options": ["A. send_email", "B. email_send", "C. do_it", "D. notify_user_via_email"],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemj100298oit132zafqg",
+    "sourceId": "notebook_207",
+    "order": 39,
+    "title": "选择题：函数命名与参数语义",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["参数命名", "单位表达", "命名规范"],
+    "question": "下面哪个参数名最适合表示以毫秒为单位的超时时间？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面哪个参数名最适合表示以毫秒为单位的超时时间？",
+      "options": ["A. timeout_ms", "B. ms", "C. t", "D. time"],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemlr002b8oitf6wzwu58",
+    "sourceId": "notebook_208",
+    "order": 40,
+    "title": "选择题：函数命名与参数语义",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["布尔参数", "参数命名", "命名规范", "代码可读性"],
+    "question": "关于布尔参数命名，哪项说法正确？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于布尔参数命名，哪项说法正确？",
+      "options": [
+        "A. 布尔参数应使用前缀 is_/has_ 更易读",
+        "B. 布尔参数应避免 is_ 前缀，使用简短名更好",
+        "C. 布尔参数总是用大写 TRUE/FALSE 命名",
+        "D. 布尔参数命名无要求"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemms002d8oit7sbj1bu8",
+    "sourceId": "notebook_209",
+    "order": 41,
+    "title": "选择题：函数头与类型契约",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["类型注释", "静态类型检查", "Python 编码规范"],
+    "question": "类型注释在 Python 中主要用于什么目的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "类型注释在 Python 中主要用于什么目的？",
+      "options": [
+        "A. 在运行时自动强制类型检查",
+        "B. 作为文档和供静态类型检查工具使用",
+        "C. 提升程序执行速度",
+        "D. 替代单元测试"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemnr002f8oittpwwluhp",
+    "sourceId": "notebook_210",
+    "order": 42,
+    "title": "选择题：参数返回类型契约",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类型契约", "参数类型", "返回值类型"],
+    "question": "下面哪项属于类型契约的内容？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面哪项属于类型契约的内容？",
+      "options": [
+        "A. 参数的期望类型",
+        "B. 函数内部实现细节如何缓存数据",
+        "C. 代码的时间复杂度如何优化",
+        "D. 版本控制的提交历史"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemor002h8oit49dvyyxz",
+    "sourceId": "notebook_212",
+    "order": 43,
+    "title": "选择题：参数返回类型契约",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类型注释", "函数参数", "返回值类型", "Python 语法"],
+    "question": "下面哪种写法是合法的参数和返回类型注释？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面哪种写法是合法的参数和返回类型注释？",
+      "options": [
+        "A. def f(x int) -> int: ...",
+        "B. def f(x: int) -> int: ...",
+        "C. def f(x: int) -> : ...",
+        "D. def f(x) -> int: ..."
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqempr002j8oityryzefwz",
+    "sourceId": "notebook_213",
+    "order": 44,
+    "title": "选择题：函数头与类型契约",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["类型注释", "可选类型", "返回值类型", "None"],
+    "question": "一个函数在某些情况下返回一个整数，在其他情况下返回 `None`，下列哪种注解最合适？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "一个函数在某些情况下返回一个整数，在其他情况下返回 `None`，下列哪种注解最合适？",
+      "options": [
+        "A. def f() -> int: ...",
+        "B. def f() -> Optional[int]: ...",
+        "C. def f() -> None: ...",
+        "D. def f() -> int | str: ..."
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemqr002l8oiti1r4nuuv",
+    "sourceId": "notebook_224",
+    "order": 45,
+    "title": "选择题：Docstring 与 doctest",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["doctest 示例", "文档注释", "示例选择原则", "可读性", "可运行性"],
+    "question": "在为函数编写 docstring 中的 doctest 示例时，哪种做法最符合本章关于示例选择与呈现的最佳实践？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在为函数编写 docstring 中的 doctest 示例时，哪种做法最符合本章关于示例选择与呈现的最佳实践？",
+      "options": [
+        "在 docstring 中提供 2–3 个可执行且确定性的示例，涵盖正常用例、边界情况与错误情形，以便可读且可用作 doctest",
+        "只写一段自然语言的使用说明，省略可执行示例，因为示例会增加维护成本且可能因实现变化而失效",
+        "在 docstring 中包含完整的实现细节与内部变量输出，确保调用者能完全复现函数内部状态",
+        "把复杂的交互式或长时间运行的示例放入 docstring，以展示所有高级用法和性能特性"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemrq002n8oitcmjkmi2f",
+    "sourceId": "notebook_226",
+    "order": 46,
+    "title": "选择题：Docstring 与 doctest",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["doctest 示例", "示例选择原则", "覆盖范围", "错误用例", "边界用例", "文档注释"],
+    "question": "在为一个新的函数编写 docstring 并包含 doctest 示例时，以下哪种示例组合最符合本章关于示例选择的原则（可读且可跑、覆盖典型用法与边界与错误）？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在为一个新的函数编写 docstring 并包含 doctest 示例时，以下哪种示例组合最符合本章关于示例选择的原则（可读且可跑、覆盖典型用法与边界与错误）？",
+      "options": [
+        "只给出一个典型的正常用例，保持简洁，其他情况留给单元测试覆盖",
+        "给出正常用例、一个边界条件用例和一个错误/异常用例（共 3 个示例），每个示例都可以直接在 doctest 中运行",
+        "给出多个复杂的业务场景示例（4–6 个），展示函数在真实项目中的多种链式调用，但不必包含异常示例",
+        "什么示例都不写，只在 docstring 中用自然语言描述参数和返回值，示例会造成文档冗长"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemsq002p8oit394elk9r",
+    "sourceId": "notebook_229",
+    "order": 47,
+    "title": "选择题：Docstring 与 doctest",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["doctest 示例", "可读性", "可运行性", "文档注释", "示例设计"],
+    "question": "在为一个函数编写 docstring 并添加 doctest 示例时，哪一种示例组合最符合本章提出的“示例要既可读又可跑”的原则？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在为一个函数编写 docstring 并添加 doctest 示例时，哪一种示例组合最符合本章提出的“示例要既可读又可跑”的原则？",
+      "options": [
+        "只给出一个典型的正常用例示例，简短明了，避免展示边界或错误情况以防示例过长。",
+        "给出正常用例、一个边界（极值）用例和一个会触发明确异常的用例，示例输入/输出稳定且可作为测试运行。",
+        "给出多个复杂的真实场景示例（5 个以上），展示各种业务逻辑分支，即使这些示例依赖外部状态或随机性。",
+        "只列出函数签名和参数说明，不提供任何可执行示例，以免示例随实现变化而失效。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemts002r8oitoy7cprf2",
+    "sourceId": "notebook_230",
+    "order": 48,
+    "title": "简答题：Docstring 与 doctest",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "short_answer",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["docstring 结构", "标准注释部分", "doctest 编写", "文档注释", "函数文档"],
+    "question": "在函数 docstring 中通常应包含哪些标准部分？请列出每一部分的名称并简要说明其作用；然后为下面的函数给出一个完整的示例 docstring（含 1 个正常用例、1 个边界用例、1 个错误用例的 doctest）。函数：\n\n```python\ndef clamp(x, low, high):\n    \"\"\"将 x 限制在 [low, high] 范围内（示例函数）。\n    \"\"\"\n```",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "在函数 docstring 中通常应包含哪些标准部分？请列出每一部分的名称并简要说明其作用；然后为下面的函数给出一个完整的示例 docstring（含 1 个正常用例、1 个边界用例、1 个错误用例的 doctest）。函数：\n\n```python\ndef clamp(x, low, high):\n    \"\"\"将 x 限制在 [low, high] 范围内（示例函数）。\n    \"\"\"\n```",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemuv002t8oitrnklzdeq",
+    "sourceId": "notebook_259",
+    "order": 49,
+    "title": "选择题：参数返回类型契约",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类型注解", "Optional", "Union", "Callable", "Python函数"],
+    "question": "你要为下面的函数添加类型注解：\n\n```python\ndef process(x, cb):\n    \"\"\"x 可以是 int 或 None；cb 是一个接收 int 并返回 str 的可调用对象；\n         process 返回可能为 str 或 None 的值。\"\"\"\n    ...\n```\n哪一组注解最恰当？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "你要为下面的函数添加类型注解：\n\n```python\ndef process(x, cb):\n    \"\"\"x 可以是 int 或 None；cb 是一个接收 int 并返回 str 的可调用对象；\n         process 返回可能为 str 或 None 的值。\"\"\"\n    ...\n```\n哪一组注解最恰当？",
+      "options": [
+        "`def process(x: Optional[int], cb: Callable[[int], str]) -> Optional[str]:`",
+        "`def process(x: Union[int, str], cb: Callable[[int], str]) -> Union[str, None]:`",
+        "`def process(x: Any, cb: Callable[..., str]) -> Any:`",
+        "`def process(x: Optional[int], cb: Callable[[int], Any]) -> Optional[str]:`"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemvu002v8oit3gze3j3k",
+    "sourceId": "notebook_260",
+    "order": 50,
+    "title": "选择题：函数类型注解",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类型注解", "Optional", "Union", "类型系统"],
+    "question": "在为函数参数添加类型注解时，下面哪个注解最恰当地表示参数既可以是 int，也可以是 None（且通常将默认值设为 None）？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在为函数参数添加类型注解时，下面哪个注解最恰当地表示参数既可以是 int，也可以是 None（且通常将默认值设为 None）？",
+      "options": ["A. Optional[int]", "B. Any", "C. int | None", "D. Union[Any, int]"],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqemws002x8oita286v08c",
+    "sourceId": "notebook_262",
+    "order": 51,
+    "title": "选择题：参数与返回值类型注解",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类型注解", "Callable", "函数类型", "typing"],
+    "question": "在 `typing` 中，哪种注解最准确地表示一个接收一个整数和一个字符串参数并返回布尔值的可调用对象？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在 `typing` 中，哪种注解最准确地表示一个接收一个整数和一个字符串参数并返回布尔值的可调用对象？",
+      "options": [
+        "A. `Callable[[int, str], bool]`",
+        "B. `Callable[..., bool]`",
+        "C. `Callable[[int], Callable[[str], bool]]`",
+        "D. `Callable[[int | str], bool]`"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqen08002z8oitu948ib59",
+    "sourceId": "notebook_251",
+    "order": 52,
+    "title": "选择题：高级类型注解",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["typing.Any", "类型注解", "类型系统", "Python 类型提示"],
+    "question": "下列关于 `typing.Any` 的描述哪个是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下列关于 `typing.Any` 的描述哪个是正确的？",
+      "options": [
+        "将变量标注为 `Any` 表示该值在静态类型检查时不受约束，任何类型都可接受",
+        "`Any` 等价于 `object`，运行时会把值转换为 `object`",
+        "`Any` 会在运行时强制类型检查并抛出类型错误",
+        "使用 `Any` 会在编译时把类型信息丢弃并在运行时自动推断正确类型"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqen1800318oitm5qnvinl",
+    "sourceId": "notebook_253",
+    "order": 53,
+    "title": "选择题：高级类型注解",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["Union", "类型注解", "类型联合"],
+    "question": "对于 `typing.Union[int, str]`，下面哪项描述是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "对于 `typing.Union[int, str]`，下面哪项描述是正确的？",
+      "options": [
+        "A. 变量可以是 `int` 或 `str`，类型检查器在允许的两种类型之间进行检查（正确）",
+        "B. 变量在运行时会被自动转换为 `int` 或 `str`",
+        "C. `Union[int, str]` 等价于 `Any`",
+        "D. `Union` 只能用于返回类型，不能用于参数类型"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqen2a00338oit524ofofx",
+    "sourceId": "notebook_254",
+    "order": 54,
+    "title": "代码追踪：高级类型注解",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["代码运行结果", "类型注解", "Union", "类型推断"],
+    "question": "观察下面代码的运行结果：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "观察下面代码的运行结果：",
+      "options": [
+        "A. 输出：\\n4\\n'HI'（正确）",
+        "B. 输出：\\n4\\n'hi'（不变）",
+        "C. 第一行报错，第二行输出 'HI'",
+        "D. 代码在静态检查时被拒绝"
+      ],
+      "starterCode": "```python\nfrom typing import Union\n\ndef process(x: Union[int, str]):\n    if isinstance(x, int):\n        return x + 1\n    else:\n        return x.upper()\n\nprint(process(3))\nprint(process('hi'))\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqen3800358oit0d5515sd",
+    "sourceId": "notebook_255",
+    "order": 55,
+    "title": "选择题：高级类型注解",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["Optional", "Union", "类型注解", "可选类型"],
+    "question": "关于 `typing.Optional[int]`，下列哪项是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于 `typing.Optional[int]`，下列哪项是正确的？",
+      "options": [
+        "A. 等价于 `Union[int, None]`",
+        "B. 等价于 `int` 且默认值是 0",
+        "C. 表示值必须是 `int` 且不能为 None",
+        "D. 是 `Any` 的一种别名"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqen4700378oitssczmbas",
+    "sourceId": "notebook_256",
+    "order": 56,
+    "title": "代码追踪：高级类型注解",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["代码运行结果", "Optional", "类型注解", "类型推断"],
+    "question": "观察下面代码的运行结果：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "观察下面代码的运行结果：",
+      "options": [
+        "A. 输出：\\n0\\n3",
+        "B. 输出：\\n0\\n'abc' 的长度抛出错误",
+        "C. 输出：\\nNone\\n3",
+        "D. 代码在静态检查时被拒绝"
+      ],
+      "starterCode": "```python\nfrom typing import Optional\n\ndef maybe_len(s: Optional[str]) -> int:\n    if s is None:\n        return 0\n    return len(s)\n\nprint(maybe_len(None))\nprint(maybe_len('abc'))\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqen5700398oitl3566fw1",
+    "sourceId": "notebook_257",
+    "order": 57,
+    "title": "选择题：函数类型注解",
+    "notebookId": "design_receipe",
+    "notebookTitle": "2. Python 函数设计流程与类型注解详解",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["Callable", "类型注解", "函数类型", "参数类型", "返回值类型"],
+    "question": "下面哪个类型注解表示“接受两个 int，返回 bool 的可调用对象”？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面哪个类型注解表示“接受两个 int，返回 bool 的可调用对象”？",
+      "options": [
+        "A. `Callable[[int, int], bool]`",
+        "B. `Callable[int, int, bool]`",
+        "C. `Callable[..., (int, int) -> bool]`",
+        "D. `Callable[bool, [int, int]]`"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  }
+]

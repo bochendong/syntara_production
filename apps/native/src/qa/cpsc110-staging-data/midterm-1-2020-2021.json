@@ -1,0 +1,1739 @@
+[
+  {
+    "id": "cmvynv0ka000tld01ezly6y29",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cg0001ld01bknvcoms",
+    "chapterName": "HtDF Design",
+    "title": "2020 W1 Midterm 1 · P1 stack",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2020 W1 Midterm 1", "HtDF Design"],
+    "publicContent": {
+      "stem": "### Your task\n\nDesign **stack**, which consumes two strings and produces an **image** containing their text stacked vertically.\n\n### Ordering rules\n\n- Place the **shorter string above the longer string**.\n- If their lengths are equal, place the **first argument above the second**.\n\n### Text appearance\n\nFor both strings, use `TEXT-SIZE` (30) for the font size and `TEXT-COLOUR` (\"red\") for the text color.",
+      "type": "code",
+      "assets": {
+        "images": []
+      },
+      "language": "racket",
+      "sampleIO": [
+        {
+          "input": "(stack \"a\" \"abc\")",
+          "output": "(above (text \"a\" 30 \"red\") \n                     (text \"abc\" 30 \"red\"))"
+        },
+        {
+          "input": "(stack \"abc\" \"b\")",
+          "output": "(above (text \"b\" 30 \"red\") \n                     (text \"abc\" 30 \"red\"))"
+        }
+      ],
+      "taskKind": "implementation",
+      "constraints": [
+        "Include every required HtDF design element and a commented-out copy of the function template."
+      ],
+      "publicTests": [
+        {
+          "id": "stack_1",
+          "expected": "(above (text \"\" TEXT-SIZE TEXT-COLOUR) \n                     (text \"\" TEXT-SIZE TEXT-COLOUR))",
+          "expression": "(stack \"\" \"\")"
+        },
+        {
+          "id": "stack_2",
+          "expected": "(above (text \"a\" TEXT-SIZE TEXT-COLOUR) \n                     (text \"b\" TEXT-SIZE TEXT-COLOUR))",
+          "expression": "(stack \"a\" \"b\")"
+        }
+      ],
+      "starterCode": "(require spd/tags)\n(require 2htdp/image)\n\n;;\n;;\n\n(define TEXT-SIZE 30)\n(define TEXT-COLOUR \"red\")\n\n(@htdf stack)\n\n(define (stack s1 s2) empty-image) ;stub\n",
+      "responseKind": "code_submission",
+      "runnerAdapter": "racket-check-expect",
+      "functionSignature": "(@htdf stack)",
+      "htdpLanguageLevel": "beginner",
+      "secretConfigPresent": true,
+      "translations": {
+        "zh-CN": {
+          "title": "2020 W1 期中考试 1 · P1 stack",
+          "chapterName": "HtDF 函数设计",
+          "stem": "### 要做什么\n\n设计 **stack**，接收两个字符串，返回一张将两段文字上下排列的 **图片**。\n\n### 排列规则\n\n- **较短的字符串在上，较长的在下**。\n- 长度相同时，**第一个参数在上，第二个参数在下**。\n\n### 文字样式\n\n两段文字的字号都使用 `TEXT-SIZE`（30），颜色都使用 `TEXT-COLOUR`（红色）。",
+          "constraints": ["提供完整的 HtDF 设计，并附上已注释的函数模板。"]
+        }
+      }
+    },
+    "grading": {
+      "type": "code",
+      "graderKind": "code_runner",
+      "solutionCode": "(require spd/tags)\n(require 2htdp/image)\n\n;;\n;; Design a function called stack that takes two strings and returns an image\n;; with the image of the shorter of the two strings displayed above the\n;; image of the longer of the two strings.  If the two strings have the same\n;; length, the image of the first should be above the image of the second.\n;; Use the provided constants as values for the text size and text colour.\n;; Ensure that you follow the complete htdf recipe and include every required\n;; element.  Also include a commented out copy of your function template.\n;;\n\n(define TEXT-SIZE 30)\n(define TEXT-COLOUR \"red\")\n\n(@htdf stack)\n(@signature String String -> Image)\n;; produce an image with shorter string above longer one; first on top if =\n(check-expect (stack \"\" \"\")\n              (above (text \"\" TEXT-SIZE TEXT-COLOUR) \n                     (text \"\" TEXT-SIZE TEXT-COLOUR)))\n(check-expect (stack \"a\" \"b\")\n              (above (text \"a\" TEXT-SIZE TEXT-COLOUR) \n                     (text \"b\" TEXT-SIZE TEXT-COLOUR)))\n(check-expect (stack \"a\" \"abc\")\n              (above (text \"a\" TEXT-SIZE TEXT-COLOUR) \n                     (text \"abc\" TEXT-SIZE TEXT-COLOUR)))\n(check-expect (stack \"abc\" \"b\")\n              (above (text \"b\" TEXT-SIZE TEXT-COLOUR) \n                     (text \"abc\" TEXT-SIZE TEXT-COLOUR)))\n\n;(define (stack s1 s2) empty-image) ; stub\n\n(@template-origin String)\n\n(@template\n (define (stack s1 s2)\n   (... s1 s2)))\n\n(define (stack s1 s2)\n  (if (<= (string-length s1) (string-length s2))\n      (above (text s1 TEXT-SIZE TEXT-COLOUR)\n             (text s2 TEXT-SIZE TEXT-COLOUR))\n      (above (text s2 TEXT-SIZE TEXT-COLOUR)\n             (text s1 TEXT-SIZE TEXT-COLOUR))))",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1793587790747,
+    "updatedAt": 1793587790747
+  },
+  {
+    "id": "cmvynv0kw000vld01qwdonaj5",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cs0003ld015xjmsaye",
+    "chapterName": "Data Definition Templates",
+    "title": "2020 W1 Midterm 1 · P2-3 delivered-before-tomorrow?",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2020 W1 Midterm 1", "Data Definition Templates"],
+    "publicContent": {
+      "stem": "### Two tasks in one submission\n\nThis question contains the original exam's **P2 data-definition task** and **P3 function-design task**. Complete both in the same file.\n\n### A · DeliveryStatus template\n\nComplete the **@dd-template-rules** tag and **fn-for-delivery-status** template for the supplied DeliveryStatus definition.\n\n| Value | Meaning |\n| --- | --- |\n| \"not shipped\" | Not shipped yet |\n| Natural | Remaining days until delivery; 0 means today |\n| \"delivered\" | Already delivered |\n| \"lost\" | Lost |\n\n### B · delivered-before-tomorrow?\n\nDesign **delivered-before-tomorrow?**, which consumes a DeliveryStatus and produces true if the package **has already been delivered or is expected by the end of tomorrow**; otherwise produce false.\n\nToday (0 days) and tomorrow (1 day) meet the time limit; 2 days does not.",
+      "type": "code",
+      "assets": {
+        "images": []
+      },
+      "language": "racket",
+      "sampleIO": [
+        {
+          "input": "(delivered-before-tomorrow? 1)",
+          "output": "true"
+        },
+        {
+          "input": "(delivered-before-tomorrow? 2)",
+          "output": "false"
+        }
+      ],
+      "taskKind": "implementation",
+      "constraints": [
+        "Include all required guards in the data template. You may simplify cond questions, but any simplification must be correct.",
+        "Include all HtDF design elements for delivered-before-tomorrow?."
+      ],
+      "publicTests": [
+        {
+          "id": "delivered-before-tomorrow_q_1",
+          "expected": "true",
+          "expression": "(delivered-before-tomorrow? \"delivered\")"
+        },
+        {
+          "id": "delivered-before-tomorrow_q_2",
+          "expected": "true",
+          "expression": "(delivered-before-tomorrow? 0)"
+        }
+      ],
+      "starterCode": "(require spd/tags)\n(require 2htdp/image)\n\n;; \n\n(@htdd DeliveryStatus)\n;; DeliveryStatus is one of:\n;; - \"not shipped\"\n;; - Natural\n;; - \"delivered\"\n;; - \"lost\"\n;; interp. The status of a package delivery. If Natural is the remaining\n;;         days till delivery. 0 means to be delivered today.\n\n;\n; Uncomment and complete the below\n;\n;(@dd-template-rules )\n;\n;(define (fn-for-delivery-status ds)\n;  )\n\n;;\n;;\n",
+      "responseKind": "code_submission",
+      "runnerAdapter": "racket-check-expect",
+      "functionSignature": "(@htdf delivered-before-tomorrow?)",
+      "htdpLanguageLevel": "beginner",
+      "secretConfigPresent": true,
+      "translations": {
+        "zh-CN": {
+          "title": "2020 W1 期中考试 1 · P2-3 delivered-before-tomorrow?",
+          "chapterName": "数据定义模板",
+          "stem": "### 本题包含两个任务\n\n这里合并了原试卷的 **P2 数据定义任务**和 **P3 函数设计任务**，需要在同一份文件中完成两部分。\n\n### A · DeliveryStatus 数据模板\n\n根据给定的 DeliveryStatus 定义，补全 **@dd-template-rules** 标签和 **fn-for-delivery-status** 模板函数。\n\n| 取值 | 含义 |\n| --- | --- |\n| \"not shipped\" | 尚未发货 |\n| Natural | 距送达的剩余天数；0 表示今天送达 |\n| \"delivered\" | 已经送达 |\n| \"lost\" | 包裹丢失 |\n\n### B · delivered-before-tomorrow?\n\n设计 **delivered-before-tomorrow?**，接收 DeliveryStatus。如果包裹 **已经送达，或预计最迟明天结束前送达**，返回 true；否则返回 false。\n\n今天送达（0 天）和明天送达（1 天）都满足条件；2 天后送达不满足。",
+          "constraints": [
+            "数据模板必须包含所有必要的保护条件；可以简化 cond 的条件，但必须保证简化正确。",
+            "为 delivered-before-tomorrow? 提供完整的 HtDF 设计。"
+          ]
+        }
+      }
+    },
+    "grading": {
+      "type": "code",
+      "graderKind": "code_runner",
+      "solutionCode": "(require spd/tags)\n(require 2htdp/image)\n\n;; \n;; For the following type comment, complete the @dd-template-rules tag and\n;; template function definition.  Ensure that you include all required guards,\n;; you may simplify cond questions or not at your choice.\n\n(@htdd DeliveryStatus)\n;; DeliveryStatus is one of:\n;; - \"not shipped\"\n;; - Natural\n;; - \"delivered\"\n;; - \"lost\"\n;; interp. The status of a package delivery. If Natural is the remaining\n;;         days till delivery. 0 means to be delivered today.\n\n(@dd-template-rules one-of              ; 4 cases\n                    atomic-distinct     ; \"not shipped\"\n                    atomic-non-distinct ; Natural\n                    atomic-distinct     ; \"delivered\"\n                    atomic-distinct)    ; \"lost\"\n\n(define (fn-for-delivery-status ds)\n  (cond [(and (string? ds) (string=? ds \"not shipped\"))\n         (...)]\n        [(number? ds)\n         (... ds)]\n        [(and (string? ds) (string=? ds \"delivered\"))\n         (...)]\n        [else\n         (...)]))\n\n;;\n;; Given the data definition for DeliveryStatus from problem 2, design a\n;; function called delivered-before-tomorrow? that consumes a DeliveryStatus\n;; and returns true if the package has been delivered or is expected to be\n;; delivered before the end of day tomorrow.  Be sure to include all HtDF\n;; design elements.\n;;\n\n(@htdf delivered-before-tomorrow?)\n(@signature DeliveryStatus -> Boolean)\n;; produce true if the package is delivered or will be before eod tomorrow\n\n(check-expect (delivered-before-tomorrow? \"delivered\") true)\n(check-expect (delivered-before-tomorrow? 0) true)\n(check-expect (delivered-before-tomorrow? 1) true)\n(check-expect (delivered-before-tomorrow? 2) false)\n(check-expect (delivered-before-tomorrow? \"not shipped\") false)\n(check-expect (delivered-before-tomorrow? \"lost\") false)\n\n; (define (delivered-before-tomorrow? ds) false) ; stub\n\n(@template-origin DeliveryStatus)\n\n(@template\n (define (delivered-before-tomorrow? ds)\n   (cond [(and (string? ds) (string=? ds \"not shipped\"))\n          (...)]\n         [(number? ds)\n          (... ds)]\n         [(and (string? ds) (string=? ds \"delivered\"))\n          (...)]\n         [else\n          (...)])))\n\n(define (delivered-before-tomorrow? ds)\n  (cond [(and (string? ds) (string=? ds \"not shipped\"))\n         false]\n        [(number? ds)\n         (<= ds 1)]\n        [(and (string? ds) (string=? ds \"delivered\"))\n         true]\n        [else\n         false]))",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1793587790768,
+    "updatedAt": 1793587790768
+  },
+  {
+    "id": "cmvynv0l2000xld0194dl7wja",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cg0001ld01bknvcoms",
+    "chapterName": "HtDF Design",
+    "title": "2020 W1 Midterm 1 · P4 count-larger, volume",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2020 W1 Midterm 1", "HtDF Design"],
+    "publicContent": {
+      "stem": "### Your task\n\nDesign **count-larger**. It consumes a ListOfSolid and a number, and counts solids whose volume is **greater than or equal to** that number.\n\n### Data and formula\n\nA Solid stores width, height and depth (w, h, d). Its volume is:\n\n$$\n\\mathrm{volume}=\\mathrm{width}\\times\\mathrm{height}\\times\\mathrm{depth}\n$$\n\nThe given Solid and ListOfSolid definitions and templates are available in the editor.",
+      "type": "code",
+      "assets": {
+        "images": []
+      },
+      "language": "racket",
+      "sampleIO": [
+        {
+          "input": "(count-larger (cons (make-solid 2 3 4)\n                                  (cons (make-solid 2 25 2)\n                                        (cons (make-solid 2 25 3)\n                                              empty)))\n                            100)",
+          "output": "2"
+        },
+        {
+          "input": "(count-larger (cons (make-solid 1 1 1)\n                   (cons (make-solid 1.1 1.2 1.3)\n                         (cons (make-solid 10 20 30) empty))) 10)",
+          "output": "1"
+        }
+      ],
+      "taskKind": "implementation",
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "count-larger_1",
+          "expected": "0",
+          "expression": "(count-larger empty 10)"
+        },
+        {
+          "id": "count-larger_2",
+          "expected": "1",
+          "expression": "(count-larger (cons (make-solid 2 3 4) empty) 20)"
+        }
+      ],
+      "starterCode": "(require spd/tags)\n(require 2htdp/image)\n\n\n(@htdd Solid)\n(define-struct solid (w h d))\n;; Solid is (make-solid Number Number Number)\n;; interp. the width, height, and depth of a 3 dimensional rectangular solid\n(define SLD1 (make-solid 2 3 4))\n(define SLD2 (make-solid 2.3 6 1.1))\n\n(@dd-template-rules compound)\n\n(define (fn-for-solid s)\n  (... (solid-w s)\n       (solid-h s)\n       (solid-d s)))\n\n(@htdd ListOfSolid)\n;; ListOfSolid is one of:\n;; - empty\n;; - (cons Solid ListOfSolid)\n;; interp. a list of 3 dimensional rectangular solids\n\n(define LOS0 empty)\n(define LOS1 (cons (make-solid 2 3 4) empty))\n(define LOS2 (cons (make-solid 1 1 1)\n                   (cons (make-solid 1.1 1.2 1.3)\n                         (cons (make-solid 10 20 30) empty))))\n\n(@dd-template-rules one-of          ; 2 cases\n                    atomic-distinct ; empty\n                    compound        ; cons\n                    ref             ; Solid\n                    self-ref)       ; ListOfSolid\n\n(define (fn-for-los l)\n  (cond [(empty? l) (...)]\n        [else\n         (... (fn-for-solid (first l))\n              (fn-for-los (rest l)))]))\n\n;;\n;;\n",
+      "responseKind": "code_submission",
+      "runnerAdapter": "racket-check-expect",
+      "functionSignature": "(@htdf count-larger volume)",
+      "htdpLanguageLevel": "beginner",
+      "secretConfigPresent": true,
+      "translations": {
+        "zh-CN": {
+          "title": "2020 W1 期中考试 1 · P4 count-larger, volume",
+          "chapterName": "HtDF 函数设计",
+          "stem": "### 要做什么\n\n设计 **count-larger**，依次接收 ListOfSolid 和一个数，返回列表中体积 **大于或等于** 该数的长方体数量。\n\n### 数据与公式\n\nSolid 的三个字段 w、h、d 分别表示宽、高、深。体积为：\n\n$$\n\\mathrm{volume}=\\mathrm{width}\\times\\mathrm{height}\\times\\mathrm{depth}\n$$\n\n给定的 Solid、ListOfSolid 定义和模板见编辑器。"
+        }
+      }
+    },
+    "grading": {
+      "type": "code",
+      "graderKind": "code_runner",
+      "solutionCode": "(require spd/tags)\n(require 2htdp/image)\n\n;; You are given the following data definitions for Solid and ListOfSolid:\n\n(@htdd Solid)\n(define-struct solid (w h d))\n;; Solid is (make-solid Number Number Number)\n;; interp. the width, height, and depth of a 3 dimensional rectangular solid\n(define SLD1 (make-solid 2 3 4))\n(define SLD2 (make-solid 2.3 6 1.1))\n\n(@dd-template-rules compound)\n\n(define (fn-for-solid s)\n  (... (solid-w s)\n       (solid-h s)\n       (solid-d s)))\n\n(@htdd ListOfSolid)\n;; ListOfSolid is one of:\n;; - empty\n;; - (cons Solid ListOfSolid)\n;; interp. a list of 3 dimensional rectangular solids\n\n(define LOS0 empty)\n(define LOS1 (cons (make-solid 2 3 4) empty))\n(define LOS2 (cons (make-solid 1 1 1)\n                   (cons (make-solid 1.1 1.2 1.3)\n                         (cons (make-solid 10 20 30) empty))))\n\n(@dd-template-rules one-of          ; 2 cases\n                    atomic-distinct ; empty\n                    compound        ; cons\n                    ref             ; Solid\n                    self-ref)       ; ListOfSolid\n\n(define (fn-for-los l)\n  (cond [(empty? l) (...)]\n        [else\n         (... (fn-for-solid (first l))\n              (fn-for-los (rest l)))]))\n\n;;\n;; Design a function called count-larger that takes a ListOfSolid and a\n;; number and produces the number of solids in the list whose volume\n;; is >= the given number.\n;; Reminder:  the volume of a rectangular solid is given by:\n;;    volume = width * height * depth\n;; \n\n(@htdf count-larger)\n(@signature ListOfSolid Number -> Natural)\n;; produce the number of solids in s whose volume is >= the given volume\n\n(check-expect (count-larger empty 10) 0)\n(check-expect (count-larger (cons (make-solid 2 3 4) empty) 20) 1)\n(check-expect (count-larger (cons (make-solid 2 3 4)\n                                  (cons (make-solid 2 25 2)\n                                        (cons (make-solid 2 25 3)\n                                              empty)))\n                            100)\n              2)\n(check-expect (count-larger LOS2 10) 1)\n\n;(define (count-larger los v) 0) ; stub\n\n(@template-origin ListOfSolid)\n\n(@template\n (define (count-larger l n)\n   (cond [(empty? l) (... n)]\n         [else\n          (... n\n               (fn-for-solid (first l) n)\n               (count-larger (rest l) n))])))\n\n(define (count-larger l v)\n  (cond [(empty? l) 0]\n        [else\n         (+ (if (>= (volume (first l)) v) 1 0)\n            (count-larger (rest l) v))]))\n\n(@htdf volume)\n(@signature Solid -> Number)\n;; produce the volume of a rectangular solid\n\n(check-expect (volume (make-solid 2 3 4)) 24)\n(check-expect (volume (make-solid 1.1 1.2 1.3)) (* 1.1 1.2 1.3))\n\n;(define (volume s) 0) ; stub\n\n(@template-origin Solid)\n\n(@template\n (define (volume s)\n   (... (solid-w s)\n        (solid-h s)\n        (solid-d s))))\n\n(define (volume s)\n  (* (solid-w s)\n     (solid-h s)\n     (solid-d s)))",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1793587790775,
+    "updatedAt": 1793587790775
+  },
+  {
+    "id": "cmvynv0lc000zld01daohjztw",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cy0005ld0113nd744i",
+    "chapterName": "Evaluation Rules & Lifting",
+    "title": "2020 W1 Midterm 1 · P5 Step-by-step evaluation",
+    "type": "table",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2020 W1 Midterm 1", "Evaluation Rules & Lifting"],
+    "publicContent": {
+      "rows": [
+        {
+          "id": "step_1",
+          "cells": {
+            "n": "1"
+          }
+        },
+        {
+          "id": "step_2",
+          "cells": {
+            "n": "2"
+          }
+        },
+        {
+          "id": "step_3",
+          "cells": {
+            "n": "3"
+          }
+        },
+        {
+          "id": "step_4",
+          "cells": {
+            "n": "4"
+          }
+        },
+        {
+          "id": "step_5",
+          "cells": {
+            "n": "5"
+          }
+        },
+        {
+          "id": "step_6",
+          "cells": {
+            "n": "6"
+          }
+        },
+        {
+          "id": "step_7",
+          "cells": {
+            "n": "7"
+          }
+        },
+        {
+          "id": "step_8",
+          "cells": {
+            "n": "8"
+          }
+        },
+        {
+          "id": "step_9",
+          "cells": {
+            "n": "9"
+          }
+        },
+        {
+          "id": "step_10",
+          "cells": {
+            "n": "10"
+          }
+        },
+        {
+          "id": "step_11",
+          "cells": {
+            "n": "11"
+          }
+        }
+      ],
+      "stem": "### Task\n\nShow the step by step evaluation of the following expression.  Leave the expression below as the first step, after it write the step that follows it and so on.\n\nNone of your steps should be commented out. Put another way, do not use any comments of any kind below.\n\n### Provided code\n\n```racket\n;; Given the following definitions:\n\n(define X 7)\n(define Y 6)\n\n(define (harmony a b)\n  (or (< (+ a Y) b)\n      (> (+ a Y) b)))\n\n(harmony (+ 2 6) (* X 2))\n\n;; *** YOU MUST NOT EDIT ANYTHING ABOVE THIS LINE EXCEPT THE @CWL TAG ***\n```\n\n### What to submit\n\nWrite one step per row, starting with the step after the starting expression and ending with the final value.\n\n### Constraints\n\n- NOTE: This problem will be autograded, and ALL OF THE FOLLOWING ARE ESSENTIAL IN YOUR SOLUTION.  Failure to follow these requirements may result in receiving zero marks for this problem.\n\n- The file MUST NOT have any errors when the Run button is pressed. Press Run often, and correct any errors early.\n\n- You MUST NOT edit any part of the file above the line marked with ***.",
+      "type": "table",
+      "assets": {
+        "images": []
+      },
+      "columns": [
+        {
+          "id": "n",
+          "role": "given",
+          "header": "#",
+          "cellKind": "text"
+        },
+        {
+          "id": "expr",
+          "role": "answer",
+          "header": "Next step",
+          "cellKind": "code"
+        }
+      ],
+      "taskKind": "code_reading",
+      "responseKind": "table_cells",
+      "translations": {
+        "zh-CN": {
+          "title": "2020 W1 期中考试 1 · P5 逐步求值",
+          "chapterName": "求值规则与定义提升",
+          "tableColumns": [
+            {
+              "id": "expr",
+              "header": "下一步"
+            }
+          ],
+          "stem": "逐步展示下列表达式的求值过程。保留下方表达式作为第一步，再依次写出之后的每一步。\n\n任何一步都不得被注释掉。换言之，下方不允许出现任何注释。\n\n### 给定代码\n\n```racket\n;; Given the following definitions:\n\n(define X 7)\n(define Y 6)\n\n(define (harmony a b)\n  (or (< (+ a Y) b)\n      (> (+ a Y) b)))\n\n(harmony (+ 2 6) (* X 2))\n\n;; *** YOU MUST NOT EDIT ANYTHING ABOVE THIS LINE EXCEPT THE @CWL TAG ***\n```\n\n### 作答方式\n\n每行填写一步，从起始表达式之后的第一步开始，直到最终值。\n\n### 约束限制条件\n\n- 注意：本题采用自动评分，以下要求全部必须满足，否则可能得 0 分。\n\n- 点击 Run（运行）时，文件不得存在任何错误。请经常运行并尽早修正错误。\n\n- 不得修改标有 *** 的行上方的任何内容。"
+        }
+      },
+      "racketAnswer": {
+        "mode": "expressions"
+      }
+    },
+    "grading": {
+      "type": "table",
+      "cells": [
+        {
+          "colId": "expr",
+          "rowId": "step_1",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(harmony 8 (* X 2))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_2",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(harmony 8 (* 7 2))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_3",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(harmony 8 14)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_4",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(or (< (+ 8 Y) 14)\n    (> (+ 8 Y) 14))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_5",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(or (< (+ 8 6) 14)\n    (> (+ 8 Y) 14))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_6",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(or (< 14 14)\n    (> (+ 8 Y) 14))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_7",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(or false\n    (> (+ 8 Y) 14))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_8",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(or false\n    (> (+ 8 6) 14))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_9",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(or false\n    (> 14 14))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_10",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(or false\n    false)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_11",
+          "matcher": "sexp",
+          "acceptedAnswers": ["false"]
+        }
+      ],
+      "analysis": "Compared as s-expressions (whitespace, comments and [ ] vs ( ) ignored).",
+      "graderKind": "table_match"
+    },
+    "createdAt": 1793587790784,
+    "updatedAt": 1793587790784
+  },
+  {
+    "id": "cmvynv0lg0011ld016c9irzmw",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0d70007ld01jsqehxpo",
+    "chapterName": "Terminology & Reference Arrows",
+    "title": "2020 W1 Midterm 1 · P7 Labels",
+    "type": "table",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["CPSC 110", "2020 W1 Midterm 1", "Terminology & Reference Arrows"],
+    "publicContent": {
+      "rows": [
+        {
+          "id": "form-of-first-dd-for-part-a",
+          "cells": {
+            "name": "FORM-OF-FIRST-DD-FOR-PART-A"
+          }
+        },
+        {
+          "id": "form-of-first-dd-for-part-b",
+          "cells": {
+            "name": "FORM-OF-FIRST-DD-FOR-PART-B"
+          }
+        },
+        {
+          "id": "form-of-second-dd-for-part-b",
+          "cells": {
+            "name": "FORM-OF-SECOND-DD-FOR-PART-B"
+          }
+        }
+      ],
+      "stem": "### Provided code\n\n```racket\n;; In each of the two parts of this problem (Part A and Part B) you will be\n;; given a short description of problem domain information.  You need to\n;; determine what form of data definition is most appropriate to\n;; representing that information.\n;;\n;; In each part of the problem you must:\n;;   - first identify how many data definitions are required to represent \n;;     the problem domain information (1 or 2)\n;;   - select the form of those data definitions (from the list given)\n;;   - explain very concisely why you made that choice\n;;\n;; NOTE that if you identify that 1 data definition is needed then you must\n;;      only select one form of definition.  (If you select more than one\n;;      form when you identified only 1 data definition you will lose all\n;;      marks for that part of the problem.)\n;; NOTE that if you identify that 2 data definitions are needed, then the\n;;      order that you put them in will not affect your grade.\n\n;; Part A:\n;;\n;; A driver's licence class in British Columbia.  BC defines the following\n;; classes of drivers licence:\n;;   - class 1\n;;   - class 2\n;;   - class 3\n;;   - class 4 restricted\n;;   - class 4 unrestricted\n;;   - class 5\n;;   - class 6\n;;   - class 7L\n;;   - class 7\n;;   - class 8L\n;;   - class 8\n;;\n;; \n;; How many data definitions?\n\n(define NUMBER-OF-DDS-FOR-PART-A 0) ;<<<replace the 0 with 1 or 2\n\n;;\n;; Replace the ??? in the definition's value with the FIRST data definition\n;; form in the list below that is correct\n;;\n\n(define FORM-OF-FIRST-DD-FOR-PART-A \"???\")\n;; \"self-referential\"\n;; \"compound\"\n;; \"enumeration\"\n;; \"itemization\"\n;; \"simple atomic\"\n\n;; If you identified 1 data definition was needed then skip to part B.\n;; If you identified 2 data definitions replace the ??? with the FIRST\n;; data definition form in the list below that is correct.\n\n(define FORM-OF-SECOND-DD-FOR-PART-A \"???\")\n;; \"self-referential\"\n;; \"compound\"\n;; \"enumeration\"\n;; \"itemization\"\n;; \"simple atomic\"\n\n;; Explain in one comment line (not longer than 80 characters) why you\n;; made your choice.\n;; \n;;\n\n;; Part B:\n;;\n;; A shopping list, with the name and number to buy of each item\n;;\n;; \n\n(define NUMBER-OF-DDS-FOR-PART-B 0) ;<<<replace the 0 with 1 or 2\n\n;;\n;; Replace the ??? with the FIRST data definition form in the list\n;; below that is correct\n;;\n\n(define FORM-OF-FIRST-DD-FOR-PART-B \"???\")\n;; \"self-referential\"\n;; \"compound\"\n;; \"enumeration\"\n;; \"itemization\"\n;; \"simple atomic\"\n\n;; If you identified 1 data definition was needed then skip to part B.\n;; If you identified 2 data definitions replace the ??? with the FIRST\n;; data definition form in the list below that is correct.\n\n(define FORM-OF-SECOND-DD-FOR-PART-B \"???\")\n;; \"self-referential\"\n;; \"compound\"\n;; \"enumeration\"\n;; \"itemization\"\n;; \"simple atomic\"\n\n;; Explain in one comment line (not longer than 80 characters) why you\n;; made your choice.\n;; \n;;\n```",
+      "type": "table",
+      "assets": {
+        "images": []
+      },
+      "columns": [
+        {
+          "id": "name",
+          "role": "given",
+          "header": "Constant",
+          "cellKind": "code"
+        },
+        {
+          "id": "answer",
+          "role": "answer",
+          "header": "Answer",
+          "cellKind": "text"
+        }
+      ],
+      "taskKind": "concept",
+      "quickAnswers": ["compound", "enumeration", "self-referential"],
+      "responseKind": "table_cells",
+      "translations": {
+        "zh-CN": {
+          "title": "2020 W1 期中考试 1 · P7 标注",
+          "chapterName": "术语与引用箭头",
+          "tableColumns": [
+            {
+              "id": "name",
+              "header": "常量"
+            },
+            {
+              "id": "answer",
+              "header": "答案"
+            }
+          ],
+          "stem": "### 题目说明\n\n本题分为 A、B 两部分。对每个问题领域，先判断需要 **1 个还是 2 个数据定义**，再从给定列表中选择最合适的定义形式，并用一行不超过 80 个字符的注释简要说明理由。\n\n- **A：BC 省驾驶执照类别。** 类别为 class 1、2、3、4 restricted、4 unrestricted、5、6、7L、7、8L、8。\n- **B：购物清单。** 记录每件商品的名称和购买数量。\n\n若判断只需 1 个定义，只能选择一种形式，否则该部分不得分；若需 2 个定义，填写顺序不影响评分。用给定常量填写答案；定义形式的字符串保持题中给出的英文拼写。\n\n### 给定代码\n\n```racket\n;; In each of the two parts of this problem (Part A and Part B) you will be\n;; given a short description of problem domain information.  You need to\n;; determine what form of data definition is most appropriate to\n;; representing that information.\n;;\n;; In each part of the problem you must:\n;;   - first identify how many data definitions are required to represent \n;;     the problem domain information (1 or 2)\n;;   - select the form of those data definitions (from the list given)\n;;   - explain very concisely why you made that choice\n;;\n;; NOTE that if you identify that 1 data definition is needed then you must\n;;      only select one form of definition.  (If you select more than one\n;;      form when you identified only 1 data definition you will lose all\n;;      marks for that part of the problem.)\n;; NOTE that if you identify that 2 data definitions are needed, then the\n;;      order that you put them in will not affect your grade.\n\n;; Part A:\n;;\n;; A driver's licence class in British Columbia.  BC defines the following\n;; classes of drivers licence:\n;;   - class 1\n;;   - class 2\n;;   - class 3\n;;   - class 4 restricted\n;;   - class 4 unrestricted\n;;   - class 5\n;;   - class 6\n;;   - class 7L\n;;   - class 7\n;;   - class 8L\n;;   - class 8\n;;\n;; \n;; How many data definitions?\n\n(define NUMBER-OF-DDS-FOR-PART-A 0) ;<<<replace the 0 with 1 or 2\n\n;;\n;; Replace the ??? in the definition's value with the FIRST data definition\n;; form in the list below that is correct\n;;\n\n(define FORM-OF-FIRST-DD-FOR-PART-A \"???\")\n;; \"self-referential\"\n;; \"compound\"\n;; \"enumeration\"\n;; \"itemization\"\n;; \"simple atomic\"\n\n;; If you identified 1 data definition was needed then skip to part B.\n;; If you identified 2 data definitions replace the ??? with the FIRST\n;; data definition form in the list below that is correct.\n\n(define FORM-OF-SECOND-DD-FOR-PART-A \"???\")\n;; \"self-referential\"\n;; \"compound\"\n;; \"enumeration\"\n;; \"itemization\"\n;; \"simple atomic\"\n\n;; Explain in one comment line (not longer than 80 characters) why you\n;; made your choice.\n;; \n;;\n\n;; Part B:\n;;\n;; A shopping list, with the name and number to buy of each item\n;;\n;; \n\n(define NUMBER-OF-DDS-FOR-PART-B 0) ;<<<replace the 0 with 1 or 2\n\n;;\n;; Replace the ??? with the FIRST data definition form in the list\n;; below that is correct\n;;\n\n(define FORM-OF-FIRST-DD-FOR-PART-B \"???\")\n;; \"self-referential\"\n;; \"compound\"\n;; \"enumeration\"\n;; \"itemization\"\n;; \"simple atomic\"\n\n;; If you identified 1 data definition was needed then skip to part B.\n;; If you identified 2 data definitions replace the ??? with the FIRST\n;; data definition form in the list below that is correct.\n\n(define FORM-OF-SECOND-DD-FOR-PART-B \"???\")\n;; \"self-referential\"\n;; \"compound\"\n;; \"enumeration\"\n;; \"itemization\"\n;; \"simple atomic\"\n\n;; Explain in one comment line (not longer than 80 characters) why you\n;; made your choice.\n;; \n;;\n```"
+        }
+      },
+      "racketAnswer": {
+        "mode": "constants",
+        "sexpKeys": []
+      }
+    },
+    "grading": {
+      "type": "table",
+      "cells": [
+        {
+          "colId": "answer",
+          "rowId": "form-of-first-dd-for-part-a",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["enumeration", "\"enumeration\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "form-of-first-dd-for-part-b",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["self-referential", "\"self-referential\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "form-of-second-dd-for-part-b",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["compound", "\"compound\""]
+        }
+      ],
+      "analysis": "Answers from mt1-p7-solution.rkt.",
+      "graderKind": "table_match"
+    },
+    "createdAt": 1793587790788,
+    "updatedAt": 1793587790788
+  },
+  {
+    "id": "cmvynv0lk0013ld01si58egbf",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cg0001ld01bknvcoms",
+    "chapterName": "HtDF Design",
+    "title": "2020 W2 Midterm 1 · P1 compare",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2020 W2 Midterm 1", "HtDF Design"],
+    "publicContent": {
+      "stem": "### Your task\n\nDesign **compare**, which consumes two numbers and describes the first number's relationship to the second.\n\n| Relationship | Result |\n| --- | --- |\n| First is smaller | \"less-than\" |\n| Equal | \"equal\" |\n| First is larger | \"greater-than\" |\n\nUse the supplied QualComp data definition.",
+      "type": "code",
+      "assets": {
+        "images": []
+      },
+      "language": "racket",
+      "sampleIO": [
+        {
+          "input": "(compare 3.5  9)",
+          "output": "\"less-than\""
+        },
+        {
+          "input": "(compare 10  10)",
+          "output": "\"equal\""
+        }
+      ],
+      "taskKind": "implementation",
+      "constraints": [
+        "Do not edit or complete the supplied partial data definition.",
+        "Provide @htdf, @signature, @template, purpose, tests, a commented-out stub and a function definition.",
+        "Errors that prevent the file from running lose at least 50% of the marks; failing tests also lose marks, but fewer."
+      ],
+      "publicTests": [
+        {
+          "id": "compare_1",
+          "expected": "\"less-than\"",
+          "expression": "(compare 3.5  9)"
+        },
+        {
+          "id": "compare_2",
+          "expected": "\"equal\"",
+          "expression": "(compare 10  10)"
+        }
+      ],
+      "starterCode": "(require spd/tags)\n\n;;\n;;\n\n(@htdd QualComp)\n;; QualComp is one of:\n;;  - \"less-than\"\n;;  - \"equal\"\n;;  - \"greater-than\"\n;; interp. a qualitative difference between two quantities\n;; <examples are redundant for enumerations>\n\n;;\n;;\n;;\n;; For example (compare 3.5 9) should produce \"less-than\".\n;;\n;;\n;; If your file has errors that prevent it from running (red errors) then\n;; you will lose no fewer than 50% marks.  Failing tests will also lose marks\n;; but not as many.\n;;\n",
+      "responseKind": "code_submission",
+      "runnerAdapter": "racket-check-expect",
+      "functionSignature": "(@htdf compare)",
+      "htdpLanguageLevel": "beginner",
+      "secretConfigPresent": true,
+      "translations": {
+        "zh-CN": {
+          "title": "2020 W2 期中考试 1 · P1 compare",
+          "chapterName": "HtDF 函数设计",
+          "stem": "### 要做什么\n\n设计 **compare**，接收两个数，返回第一个数相对于第二个数的大小关系。\n\n| 关系 | 返回值 |\n| --- | --- |\n| 第一个更小 | \"less-than\" |\n| 两者相等 | \"equal\" |\n| 第一个更大 | \"greater-than\" |\n\n使用给定的 QualComp 数据定义。",
+          "constraints": [
+            "不得修改或补全给定的部分数据定义。",
+            "提供 @htdf、@signature、@template、用途说明、测试、已注释的函数桩和函数定义。",
+            "导致文件不能运行的错误至少扣除 50% 分数；测试失败也会扣分，但扣分较少。"
+          ]
+        }
+      }
+    },
+    "grading": {
+      "type": "code",
+      "graderKind": "code_runner",
+      "solutionCode": "(require spd/tags)\n\n;;\n;; First read through the following PARTIAL data definition.  You do NOT need\n;; to, and you MUST NOT edit or complete the data definition.\n;;\n\n(@htdd QualComp)\n;; QualComp is one of:\n;;  - \"less-than\"\n;;  - \"equal\"\n;;  - \"greater-than\"\n;; interp. a qualitative difference between two quantities\n;; <examples are redundant for enumerations>\n\n(@htdf compare)\n(@signature Number Number -> QualComp)\n;; produce qualitative comparison of n1 to n2\n(check-expect (compare 3.5  9) \"less-than\")\n(check-expect (compare 10  10) \"equal\")\n(check-expect (compare 11   4) \"greater-than\")\n\n;(define (compare n1 n2) \"less-than\") ;stub\n\n(@template-origin Number)\n\n(@template\n (define (compare n1 n2)\n   (... n1 n2)))\n\n(define (compare n1 n2)\n  (cond [(< n1 n2) \"less-than\"]\n        [(= n1 n2) \"equal\"]\n        [else \"greater-than\"]))",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1793587790792,
+    "updatedAt": 1793587790792
+  },
+  {
+    "id": "cmvynv0lq0015ld011n85aupx",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cs0003ld015xjmsaye",
+    "chapterName": "Data Definition Templates",
+    "title": "2020 W2 Midterm 1 · P2 Data definition template",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2020 W2 Midterm 1", "Data Definition Templates"],
+    "publicContent": {
+      "stem": "### Your task\n\nComplete the **@dd-template-rules** annotation and **fn-for-foo** template for Foo.\n\nFoo is one of Number, \"x\", \"y\", \"z\", or Boolean. A Number value lies in [1, 100]. Use the definition supplied in the editor.",
+      "type": "code",
+      "assets": {
+        "images": []
+      },
+      "language": "racket",
+      "sampleIO": [],
+      "taskKind": "implementation",
+      "constraints": [
+        "A correct, correctly simplified template earns full marks; a correct unsimplified template earns 90%; partial correctness may earn partial marks.",
+        "Uncomment and complete the annotation and template. Do not comment them out. Failing Check Syntax receives 0 marks."
+      ],
+      "publicTests": [],
+      "starterCode": "(require spd/tags)\n\n(@cwl ???)   ;fill in your CWL here (same CWL you put for 110 problem sets)\n\n;;\n;;\n\n(@htdd Foo)\n;; Foo is one of:\n;;  - Number\n;;  - \"x\"\n;;  - \"y\"\n;;  - \"z\"\n;;  - Boolean\n;; interp. ...\n;;         If a Number is in [1, 100]\n\n\n;;   - a template that is correct and has been correctly simplified will\n;;     earn 100% marks\n;;\n;;   - a template that is correct and has no simplification will \n;;     earn  90% marks\n;;\n;;   - a partially correct template may earn partial marks\n;;\n;;   - if the file fails Check Syntax 0 marks will be awarded\n;;\n;;   - you must NOT comment out the annotation or the template function itself\n;;\n\n;\n; Uncomment and complete the below\n;\n;(@dd-template-rules    )\n;\n;\n;(define (fn-for-foo f)\n;  )\n\n",
+      "responseKind": "code_submission",
+      "runnerAdapter": "racket-check-expect",
+      "functionSignature": "(@htdd Foo)",
+      "htdpLanguageLevel": "beginner",
+      "secretConfigPresent": false,
+      "translations": {
+        "zh-CN": {
+          "title": "2020 W2 期中考试 1 · P2 数据定义模板",
+          "chapterName": "数据定义模板",
+          "stem": "### 要做什么\n\n补全 Foo 的 **@dd-template-rules** 标签和 **fn-for-foo** 模板。\n\nFoo 可以是 Number、\"x\"、\"y\"、\"z\" 或 Boolean，其中 Number 的范围为 [1, 100]。使用编辑器中给定的数据定义。",
+          "constraints": [
+            "正确且已恰当简化的模板得满分；正确但未简化的模板得 90% 分数；部分正确可获部分分数。",
+            "取消给定标签和模板函数的注释并补全，不得将它们注释掉。",
+            "文件必须通过 Check Syntax，否则本题得 0 分。",
+            "正确且恰当简化的模板得满分；正确但未简化得 90%；部分正确可获部分分数。",
+            "取消标签与模板的注释并补全，不得将其注释掉。未通过 Check Syntax 得 0 分。"
+          ]
+        }
+      }
+    },
+    "grading": {
+      "type": "code",
+      "graderKind": "code_runner",
+      "solutionCode": "(require spd/tags)\n\n;;\n;; Consider the following type comment and partial interpretation:\n;;\n\n(@htdd Foo)\n;; Foo is one of:\n;;  - Number\n;;  - \"x\"\n;;  - \"y\"\n;;  - \"z\"\n;;  - Boolean\n;; interp. ...\n;;         If a Number is in [1, 100]\n\n(@dd-template-rules one-of              ;5 cases\n\t\t    atomic-non-distinct ;Number\n\t\t    atomic-distinct     ;\"x\"\n\t\t    atomic-distinct     ;\"y\"\n\t\t    atomic-distinct     ;\"z\"\n\t\t    atomic-non-distinct);Boolean\n\n(define (fn-for-foo f)\n  (cond [(number? f) (... f)]\n        [(and (string? f) (string=? f \"x\")) (...)]\n        [(and (string? f) (string=? f \"y\")) (...)]\n        [(string? f)                        (...)]\n        [else (... f)]))\n\n#;\n(define (fn-for-foo f)\n  (cond [(number? f) (... f)]\n        [(and (string? f) (string=? f \"x\")) (...)]\n        [(and (string? f) (string=? f \"y\")) (...)]\n        [(and (string? f) (string=? f \"z\")) (...)]\n        [else (... f)]))",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1793587790798,
+    "updatedAt": 1793587790798
+  },
+  {
+    "id": "cmvynv0lz0017ld019wiuaq77",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cy0005ld0113nd744i",
+    "chapterName": "Evaluation Rules & Lifting",
+    "title": "2020 W2 Midterm 1 · P3 Step-by-step evaluation",
+    "type": "table",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2020 W2 Midterm 1", "Evaluation Rules & Lifting"],
+    "publicContent": {
+      "rows": [
+        {
+          "id": "step_1",
+          "cells": {
+            "n": "1"
+          }
+        },
+        {
+          "id": "step_2",
+          "cells": {
+            "n": "2"
+          }
+        },
+        {
+          "id": "step_3",
+          "cells": {
+            "n": "3"
+          }
+        },
+        {
+          "id": "step_4",
+          "cells": {
+            "n": "4"
+          }
+        },
+        {
+          "id": "step_5",
+          "cells": {
+            "n": "5"
+          }
+        },
+        {
+          "id": "step_6",
+          "cells": {
+            "n": "6"
+          }
+        },
+        {
+          "id": "step_7",
+          "cells": {
+            "n": "7"
+          }
+        },
+        {
+          "id": "step_8",
+          "cells": {
+            "n": "8"
+          }
+        }
+      ],
+      "stem": "### Task\n\nShow the step by step evaluation of the following expression.  Leave the expression below as the first step, after it write the step that follows it and so on.\n\nNone of your steps should be commented out. Put another way, do not use any comments of any kind below.\n\n### Provided code\n\n```racket\n;; Given the following definitions:\n\n(define FOO 7)\n(define BAR 6)\n\n(define (alpha x)\n  (if (> x 3)\n      (beta x)\n      FOO))\n\n(define (beta y)\n  (* y BAR))\n\n(alpha (* 3 (+ 2 4)))\n\n;; *** YOU MUST NOT EDIT ANYTHING ABOVE THIS LINE EXCEPT THE @CWL TAG ***\n```\n\n### What to submit\n\nWrite one step per row, starting with the step after the starting expression and ending with the final value.\n\n### Constraints\n\n- NOTE: This problem will be autograded, and ALL OF THE FOLLOWING ARE ESSENTIAL IN YOUR SOLUTION.  Failure to follow these requirements may result in receiving zero marks for this problem.\n\n- The file MUST NOT have any errors when the Run button is pressed. Press Run often, and correct any errors early.\n\n- You MUST NOT edit any part of the file above the line marked with ***.",
+      "type": "table",
+      "assets": {
+        "images": []
+      },
+      "columns": [
+        {
+          "id": "n",
+          "role": "given",
+          "header": "#",
+          "cellKind": "text"
+        },
+        {
+          "id": "expr",
+          "role": "answer",
+          "header": "Next step",
+          "cellKind": "code"
+        }
+      ],
+      "taskKind": "code_reading",
+      "responseKind": "table_cells",
+      "translations": {
+        "zh-CN": {
+          "title": "2020 W2 期中考试 1 · P3 逐步求值",
+          "chapterName": "求值规则与定义提升",
+          "tableColumns": [
+            {
+              "id": "expr",
+              "header": "下一步"
+            }
+          ],
+          "stem": "逐步展示下列表达式的求值过程。保留下方表达式作为第一步，再依次写出之后的每一步。\n\n任何一步都不得被注释掉。换言之，下方不允许出现任何注释。\n\n### 给定代码\n\n```racket\n;; Given the following definitions:\n\n(define FOO 7)\n(define BAR 6)\n\n(define (alpha x)\n  (if (> x 3)\n      (beta x)\n      FOO))\n\n(define (beta y)\n  (* y BAR))\n\n(alpha (* 3 (+ 2 4)))\n\n;; *** YOU MUST NOT EDIT ANYTHING ABOVE THIS LINE EXCEPT THE @CWL TAG ***\n```\n\n### 作答方式\n\n每行填写一步，从起始表达式之后的第一步开始，直到最终值。\n\n### 约束限制条件\n\n- 注意：本题采用自动评分，以下要求全部必须满足，否则可能得 0 分。\n\n- 点击 Run（运行）时，文件不得存在任何错误。请经常运行并尽早修正错误。\n\n- 不得修改标有 *** 的行上方的任何内容。"
+        }
+      },
+      "racketAnswer": {
+        "mode": "expressions"
+      }
+    },
+    "grading": {
+      "type": "table",
+      "cells": [
+        {
+          "colId": "expr",
+          "rowId": "step_1",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(alpha (* 3 6))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_2",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(alpha 18)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_3",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(if (> 18 3)\n    (beta 18)\n    FOO)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_4",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(if true\n    (beta 18)\n    FOO)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_5",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(beta 18)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_6",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(* 18 BAR)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_7",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(* 18 6)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_8",
+          "matcher": "sexp",
+          "acceptedAnswers": ["108"]
+        }
+      ],
+      "analysis": "Compared as s-expressions (whitespace, comments and [ ] vs ( ) ignored).",
+      "graderKind": "table_match"
+    },
+    "createdAt": 1793587790807,
+    "updatedAt": 1793587790807
+  },
+  {
+    "id": "cmvynv0m8001bld01jphbljqp",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cy0005ld0113nd744i",
+    "chapterName": "Evaluation Rules & Lifting",
+    "title": "2021 Summer Midterm 1 · P1 Step-by-step evaluation",
+    "type": "table",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2021 Summer Midterm 1", "Evaluation Rules & Lifting"],
+    "publicContent": {
+      "rows": [
+        {
+          "id": "step_1",
+          "cells": {
+            "n": "1"
+          }
+        },
+        {
+          "id": "step_2",
+          "cells": {
+            "n": "2"
+          }
+        },
+        {
+          "id": "step_3",
+          "cells": {
+            "n": "3"
+          }
+        },
+        {
+          "id": "step_4",
+          "cells": {
+            "n": "4"
+          }
+        },
+        {
+          "id": "step_5",
+          "cells": {
+            "n": "5"
+          }
+        },
+        {
+          "id": "step_6",
+          "cells": {
+            "n": "6"
+          }
+        },
+        {
+          "id": "step_7",
+          "cells": {
+            "n": "7"
+          }
+        },
+        {
+          "id": "step_8",
+          "cells": {
+            "n": "8"
+          }
+        },
+        {
+          "id": "step_9",
+          "cells": {
+            "n": "9"
+          }
+        }
+      ],
+      "stem": "### Task\n\nShow the step by step evaluation of the following expression. Leave the expression below as the first step, after it write the step that follows it and so on.\n\nNone of your steps should be commented out. Put another way, do not use any comments of any kind below.\n\n### Provided code\n\n```racket\n;; Given the following definitions:\n\n(define FOO 7)\n(define BAR 6)\n\n(define (zeta x y z)\n  (cond [(string=? x \"gamma\") (chi (- FOO z))]\n        [(or (> y 2) (= (string-length x) y)) (+ z BAR)]\n        [else (chi y)]))\n\n(define (chi x)\n  (* x FOO))\n\n(zeta \"omicron\" 4 (/ 10 2))\n\n;; *** YOU MUST NOT EDIT ANYTHING ABOVE THIS LINE EXCEPT THE @CWL TAG ***\n```\n\n### What to submit\n\nWrite one step per row, starting with the step after the starting expression and ending with the final value.\n\n### Constraints\n\n- Note that this problem will be autograded. Failure to adhere to the following may result in a score as low as 0.\n\n- Your submission must pass the Check Syntax button without any errors.\n\n- You must not edit above the marked line.",
+      "type": "table",
+      "assets": {
+        "images": []
+      },
+      "columns": [
+        {
+          "id": "n",
+          "role": "given",
+          "header": "#",
+          "cellKind": "text"
+        },
+        {
+          "id": "expr",
+          "role": "answer",
+          "header": "Next step",
+          "cellKind": "code"
+        }
+      ],
+      "taskKind": "code_reading",
+      "responseKind": "table_cells",
+      "translations": {
+        "zh-CN": {
+          "title": "2021 夏季 期中考试 1 · P1 逐步求值",
+          "chapterName": "求值规则与定义提升",
+          "tableColumns": [
+            {
+              "id": "expr",
+              "header": "下一步"
+            }
+          ],
+          "stem": "### 题目说明\n\n逐步展示下列表达式的求值过程。保留下方表达式作为第一步，再依次写出之后的步骤。\n\n任何一步都不得被注释掉；下方不允许出现任何注释。\n\n### 给定代码\n\n```racket\n;; Given the following definitions:\n\n(define FOO 7)\n(define BAR 6)\n\n(define (zeta x y z)\n  (cond [(string=? x \"gamma\") (chi (- FOO z))]\n        [(or (> y 2) (= (string-length x) y)) (+ z BAR)]\n        [else (chi y)]))\n\n(define (chi x)\n  (* x FOO))\n\n(zeta \"omicron\" 4 (/ 10 2))\n\n;; *** YOU MUST NOT EDIT ANYTHING ABOVE THIS LINE EXCEPT THE @CWL TAG ***\n```\n\n### 作答方式\n\n每行填写一步，从起始表达式之后的第一步开始，直到最终值。\n\n### 约束限制条件\n\n- 注意：本题采用自动评分。若不满足以下要求，可能得 0 分。\n\n- 提交的程序必须无错误地通过 Check Syntax（检查语法）。\n\n- 不得修改标记行上方的内容。"
+        }
+      },
+      "racketAnswer": {
+        "mode": "expressions"
+      }
+    },
+    "grading": {
+      "type": "table",
+      "cells": [
+        {
+          "colId": "expr",
+          "rowId": "step_1",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(zeta \"omicron\" 4 5)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_2",
+          "matcher": "sexp",
+          "acceptedAnswers": [
+            "(cond [(string=? \"omicron\" \"gamma\") (chi (- FOO 5))]\n      [(or (> 4 2) (= (string-length \"omicron\") 4)) (+ 5 BAR)]\n      [else (chi 4)])"
+          ]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_3",
+          "matcher": "sexp",
+          "acceptedAnswers": [
+            "(cond [false (chi (- FOO 5))]\n      [(or (> 4 2) (= (string-length \"omicron\") 4)) (+ 5 BAR)]\n      [else (chi 4)])"
+          ]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_4",
+          "matcher": "sexp",
+          "acceptedAnswers": [
+            "(cond [(or (> 4 2) (= (string-length \"omicron\") 4)) (+ 5 BAR)]\n      [else (chi 4)])"
+          ]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_5",
+          "matcher": "sexp",
+          "acceptedAnswers": [
+            "(cond [(or true (= (string-length \"omicron\") 4)) (+ 5 BAR)]\n      [else (chi 4)])"
+          ]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_6",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(cond [true (+ 5 BAR)]\n      [else (chi 4)])"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_7",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(+ 5 BAR)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_8",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(+ 5 6)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_9",
+          "matcher": "sexp",
+          "acceptedAnswers": ["11"]
+        }
+      ],
+      "analysis": "Compared as s-expressions (whitespace, comments and [ ] vs ( ) ignored).",
+      "graderKind": "table_match"
+    },
+    "createdAt": 1793587790816,
+    "updatedAt": 1793587790816
+  },
+  {
+    "id": "cmvynv0mc001dld01cn8rra20",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cs0003ld015xjmsaye",
+    "chapterName": "Data Definition Templates",
+    "title": "2021 Summer Midterm 1 · P2 Data definition template",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2021 Summer Midterm 1", "Data Definition Templates"],
+    "publicContent": {
+      "stem": "### Two annotation tasks\n\nUncomment and complete the **@dd-template-rules** annotation for each partial data definition supplied in the editor.\n\n- **A · Status:** one of \"packaging\", \"shipping\", or \"delivery\", representing a package's shipping status.\n- **B · Order:** false or (make-pkg Natural Status Natural). The value false means the order has been cancelled.",
+      "type": "code",
+      "assets": {
+        "images": []
+      },
+      "language": "racket",
+      "sampleIO": [],
+      "taskKind": "implementation",
+      "constraints": [],
+      "publicTests": [],
+      "starterCode": "(require spd/tags)\n\n(@cwl ???)   ;fill in your CWL here (same CWL you put for 110 problem sets)\n\n;;\n;; PROBLEM 2A\n;;\n;; Correctly complete the @dd-template-rules annotation for the\n;; following partial data definition.\n;;\n\n(@htdd Status)\n;; Status is one of:\n;; - \"packaging\"\n;; - \"shipping\"\n;; - \"delivery\"\n;; interp. the shipping status of a package\n\n;\n; Uncomment and complete the below\n;\n;(@dd-template-rules   )\n\n;;\n;; PROBLEM 2B\n;;\n;; Correctly complete the @dd-template-rules annotation for the\n;; following partial data definition.\n;;\n(@htdd Order)\n(define-struct pkg (cost status size))\n;; Order is one of:\n;; - false\n;; - (make-pkg Natural Status Natural)\n;; interp. an order for a shipping company\n;; false means the order has been cancelled\n\n;\n; Uncomment and complete the below\n;\n;(@dd-template-rules   )\n",
+      "responseKind": "code_submission",
+      "runnerAdapter": "racket-check-expect",
+      "functionSignature": "(@htdd Status)",
+      "htdpLanguageLevel": "beginner",
+      "secretConfigPresent": false,
+      "translations": {
+        "zh-CN": {
+          "title": "2021 夏季 期中考试 1 · P2 数据定义模板",
+          "chapterName": "数据定义模板",
+          "stem": "### 两个标签任务\n\n取消注释，分别补全编辑器中两个部分数据定义的 **@dd-template-rules** 标签。\n\n- **A · Status：**取值为 \"packaging\"、\"shipping\" 或 \"delivery\"，表示包裹运输状态。\n- **B · Order：**为 false 或 (make-pkg Natural Status Natural)，其中 false 表示订单已取消。"
+        }
+      }
+    },
+    "grading": {
+      "type": "code",
+      "graderKind": "code_runner",
+      "solutionCode": "(require spd/tags)\n\n;;\n;; PROBLEM 2A\n;;\n;; Correctly complete the @dd-template-rules annotation for the\n;; following partial data definition.\n;;\n\n(@htdd Status)\n;; Status is one of:\n;; - \"packaging\"\n;; - \"shipping\"\n;; - \"delivery\"\n;; interp. the shipping status of a package\n\n(@dd-template-rules one-of\n                    atomic-distinct\n                    atomic-distinct\n                    atomic-distinct)\n\n;;\n;; PROBLEM 2B\n;;\n;; Correctly complete the @dd-template-rules annotation for the\n;; following partial data definition.\n;;\n(@htdd Order)\n(define-struct pkg (cost status size))\n;; Order is one of:\n;; - false\n;; - (make-pkg Natural Status Natural)\n;; interp. an order for a shipping company\n;; false means the order has been cancelled\n\n(@dd-template-rules one-of\n                    atomic-distinct\n                    compound\n                    ref)",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1793587790821,
+    "updatedAt": 1793587790821
+  },
+  {
+    "id": "cmvynv0mk001fld01gfpq0vs3",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0d70007ld01jsqehxpo",
+    "chapterName": "Terminology & Reference Arrows",
+    "title": "2021 Summer Midterm 1 · P3 Labels",
+    "type": "table",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["CPSC 110", "2021 Summer Midterm 1", "Terminology & Reference Arrows"],
+    "publicContent": {
+      "rows": [
+        {
+          "id": "arrow-a",
+          "cells": {
+            "name": "ARROW-A"
+          }
+        },
+        {
+          "id": "arrow-b",
+          "cells": {
+            "name": "ARROW-B"
+          }
+        },
+        {
+          "id": "arrow-c",
+          "cells": {
+            "name": "ARROW-C"
+          }
+        },
+        {
+          "id": "arrow-d",
+          "cells": {
+            "name": "ARROW-D"
+          }
+        },
+        {
+          "id": "arrow-e",
+          "cells": {
+            "name": "ARROW-E"
+          }
+        },
+        {
+          "id": "arrow-f",
+          "cells": {
+            "name": "ARROW-F"
+          }
+        },
+        {
+          "id": "arrow-g",
+          "cells": {
+            "name": "ARROW-G"
+          }
+        },
+        {
+          "id": "arrow-h",
+          "cells": {
+            "name": "ARROW-H"
+          }
+        },
+        {
+          "id": "arrow-i",
+          "cells": {
+            "name": "ARROW-I"
+          }
+        },
+        {
+          "id": "arrow-j",
+          "cells": {
+            "name": "ARROW-J"
+          }
+        },
+        {
+          "id": "arrow-k",
+          "cells": {
+            "name": "ARROW-K"
+          }
+        },
+        {
+          "id": "arrow-l",
+          "cells": {
+            "name": "ARROW-L"
+          }
+        }
+      ],
+      "stem": "### Task\n\nThis is a multiple choice problem on reference arrows.  It asks you to label reference arrows and call arrows.\n\nConsider the following type comments and templates.  You will notice that every reference to a type name, or call to a function is followed by a letter in square brackets, e.g. [A], [B], etc. That label exists to give a name to the arrow that starts at that point.\n\n### Provided code\n\n```racket\n(define-struct bar (sim num))\n;; Bar is one of:\n;; - false\n;; - (make-bar Goo[A] ListOfNatural[B])\n\n(define-struct foo (nm whg ty))\n;; Foo is (make-foo String Natural Bar[C])\n\n;; ListOfFoo is one of\n;; - empty\n;; - (cons Foo[D] ListOfFoo[E])\n\n(define-struct goo (size img))\n;; Goo is (make-goo Natural Image)\n\n;; ListOfNatural is one of:\n;; - empty\n;; - (cons Natural ListOfNatural[F])\n\n(define (fn-for-bar b)\n  (cond [(false? b) (...)]\n        [else\n         (... (fn-for-goo[G] (bar-sim b))\n              (fn-for-lon[H] (bar-num b)))]))\n\n(define (fn-for-foo f)\n  (... (foo-nm f)\n       (foo-whg f)\n       (fn-for-bar[I] (foo-ty f))))\n\n(define (fn-for-lof lof)\n  (cond [(empty? lof) (...)]\n        [else\n         (... (fn-for-foo[J] (first lof))\n              (fn-for-lof[K] (rest lof)))]))\n\n(define (fn-for-goo g)\n  (... (goo-size g)\n       (goo-img g)))\n\n(define (fn-for-lon lon)\n  (cond [(empty? lon) (...)]\n        [else\n         (... (first lon)\n              (fn-for-lon[L] (rest lon)))]))\n```\n\n### How to answer\n\nIn the ARROW constants below you must replace every \"???\" string with one of the following strings to indicate what kind of arrow the label marks: \"R\"    for reference \"SR\"   for self-reference \"MR\"   for mutual-reference \"NH\"   for natural helper \"NR\"   for natural recursion \"NMR\"  for natural mutual recursion\n\n```racket\n(define ARROW-A \"???\")\n(define ARROW-B \"???\")\n(define ARROW-C \"???\")\n(define ARROW-D \"???\")\n(define ARROW-E \"???\")\n(define ARROW-F \"???\")\n(define ARROW-G \"???\")\n(define ARROW-H \"???\")\n(define ARROW-I \"???\")\n(define ARROW-J \"???\")\n(define ARROW-K \"???\")\n(define ARROW-L \"???\")\n\n;;============================================================================\n;;============================================================================\n;;============================================================================\n;; You should ignore this code.  Do not read or edit below here.\n;;\n;; This code is here so that running the file will verify that your answer is\n;; well-formed.\n\n(define (is-string-R-SR-MR-NH-NR-OR-NMR x)\n  (member x '(\"R\" \"SR\" \"MR\" \"NH\" \"NR\" \"NMR\")))\n\n(define (is-string-yes-or-no x)\n  (member x '(\"yes\" \"no\")))\n\n```\n\n### Constraints\n\n- NOTE: This problem will be autograded, and ALL OF THE FOLLOWING ARE ESSENTIAL IN YOUR SOLUTION.  Failure to follow these requirements may result in receiving zero marks for this problem.\n\n- You MUST NOT EDIT the type comments.\n\n- You MUST NOT edit the code at the end of the file marked do not edit.\n\n- This file includes special check-expects at the bottom that will check whether your answer is well-formed when you run the file. If one or more answers are not well-formed the test will fail with a message that describes what needs to be fixed.\n\n- Run the file EVERY time you edit an answer.\n\n- Note that initially the tests WILL FAIL, because you need to edit your answers in for the tests to pass.\n\n- Your submission WILL BE GRADED IF THERE ARE FAILING TESTS. A failing test just means that specific answer is not well-formed.\n\n- BUT your submission will not be graded if running it produces red errors.",
+      "type": "table",
+      "assets": {
+        "images": []
+      },
+      "columns": [
+        {
+          "id": "name",
+          "role": "given",
+          "header": "Constant",
+          "cellKind": "code"
+        },
+        {
+          "id": "answer",
+          "role": "answer",
+          "header": "Answer",
+          "cellKind": "text"
+        }
+      ],
+      "taskKind": "concept",
+      "quickAnswers": ["NH", "NR", "R", "SR"],
+      "responseKind": "table_cells",
+      "translations": {
+        "zh-CN": {
+          "title": "2021 夏季 期中考试 1 · P3 标注",
+          "chapterName": "术语与引用箭头",
+          "tableColumns": [
+            {
+              "id": "name",
+              "header": "常量"
+            },
+            {
+              "id": "answer",
+              "header": "答案"
+            }
+          ],
+          "stem": "### 题目说明\n\n本题考查引用箭头和调用箭头的分类。\n\n考虑以下类型注释和模板。每个类型名引用或函数调用后都有方括号字母（例如 [A]、[B]），用于标识从该处出发的箭头。\n\n### 给定代码\n\n```racket\n(define-struct bar (sim num))\n;; Bar is one of:\n;; - false\n;; - (make-bar Goo[A] ListOfNatural[B])\n\n(define-struct foo (nm whg ty))\n;; Foo is (make-foo String Natural Bar[C])\n\n;; ListOfFoo is one of\n;; - empty\n;; - (cons Foo[D] ListOfFoo[E])\n\n(define-struct goo (size img))\n;; Goo is (make-goo Natural Image)\n\n;; ListOfNatural is one of:\n;; - empty\n;; - (cons Natural ListOfNatural[F])\n\n(define (fn-for-bar b)\n  (cond [(false? b) (...)]\n        [else\n         (... (fn-for-goo[G] (bar-sim b))\n              (fn-for-lon[H] (bar-num b)))]))\n\n(define (fn-for-foo f)\n  (... (foo-nm f)\n       (foo-whg f)\n       (fn-for-bar[I] (foo-ty f))))\n\n(define (fn-for-lof lof)\n  (cond [(empty? lof) (...)]\n        [else\n         (... (fn-for-foo[J] (first lof))\n              (fn-for-lof[K] (rest lof)))]))\n\n(define (fn-for-goo g)\n  (... (goo-size g)\n       (goo-img g)))\n\n(define (fn-for-lon lon)\n  (cond [(empty? lon) (...)]\n        [else\n         (... (first lon)\n              (fn-for-lon[L] (rest lon)))]))\n```\n\n请为每个箭头填写对应的英文缩写：`R` 表示引用，`SR` 表示自引用，`MR` 表示相互引用，`NH` 表示自然辅助函数，`NR` 表示自然递归，`NMR` 表示自然相互递归。原文件中的 ARROW 常量以这些字符串替换 `\"???\"`。\n\n```racket\n(define ARROW-A \"???\")\n(define ARROW-B \"???\")\n(define ARROW-C \"???\")\n(define ARROW-D \"???\")\n(define ARROW-E \"???\")\n(define ARROW-F \"???\")\n(define ARROW-G \"???\")\n(define ARROW-H \"???\")\n(define ARROW-I \"???\")\n(define ARROW-J \"???\")\n(define ARROW-K \"???\")\n(define ARROW-L \"???\")\n\n;;============================================================================\n;;============================================================================\n;;============================================================================\n;; You should ignore this code.  Do not read or edit below here.\n;;\n;; This code is here so that running the file will verify that your answer is\n;; well-formed.\n\n(define (is-string-R-SR-MR-NH-NR-OR-NMR x)\n  (member x '(\"R\" \"SR\" \"MR\" \"NH\" \"NR\" \"NMR\")))\n\n(define (is-string-yes-or-no x)\n  (member x '(\"yes\" \"no\")))\n\n```\n\n### 约束限制条件\n\n- 注意：本题采用自动评分，以下要求全部必须满足，否则可能得 0 分。\n\n- 不得修改类型注释。\n\n- 不得修改文件末尾标记为“do not edit”的代码。\n\n- 文件底部的特殊 check-expect 测试会在运行时检查答案格式；如果格式有误，测试将失败，并说明需要修正的问题。\n\n- 每次修改答案后都应运行文件。\n\n- 初始状态下测试会失败，需要填入答案后才能通过。\n\n- 即使存在未通过的格式测试，仍会对提交内容评分；测试失败只表示对应答案的格式不正确。\n\n- 如果运行时出现红色错误，则不会评分。"
+        }
+      },
+      "racketAnswer": {
+        "mode": "constants",
+        "sexpKeys": []
+      }
+    },
+    "grading": {
+      "type": "table",
+      "cells": [
+        {
+          "colId": "answer",
+          "rowId": "arrow-a",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["R", "\"R\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "arrow-b",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["R", "\"R\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "arrow-c",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["R", "\"R\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "arrow-d",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["R", "\"R\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "arrow-e",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["SR", "\"SR\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "arrow-f",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["SR", "\"SR\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "arrow-g",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["NH", "\"NH\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "arrow-h",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["NH", "\"NH\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "arrow-i",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["NH", "\"NH\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "arrow-j",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["NH", "\"NH\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "arrow-k",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["NR", "\"NR\""]
+        },
+        {
+          "colId": "answer",
+          "rowId": "arrow-l",
+          "matcher": "normalized_exact",
+          "acceptedAnswers": ["NR", "\"NR\""]
+        }
+      ],
+      "analysis": "Answers from mt1-p3-solution.rkt.",
+      "graderKind": "table_match"
+    },
+    "createdAt": 1793587790828,
+    "updatedAt": 1793587790828
+  },
+  {
+    "id": "cmvynv0mo001hld01d6ic6pbu",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cg0001ld01bknvcoms",
+    "chapterName": "HtDF Design",
+    "title": "2021 Summer Midterm 1 · P4 wider-than?",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2021 Summer Midterm 1", "HtDF Design"],
+    "publicContent": {
+      "stem": "The following function design has one or more errors and/or other design flaws.  Please fix the error(s) and/or flaw(s) that you find. PLEASE NOTE THAT:\n\n- Any changes you make should preserve the existing design intent.\n\n- Don't change things that do not need to change. Do not entirely rewrite the function to fix a small problem or small problems.",
+      "type": "code",
+      "assets": {
+        "images": []
+      },
+      "language": "racket",
+      "sampleIO": [
+        {
+          "input": "(wider-than? (rectangle 150 60 \"solid\" \"blue\")\n                           (rectangle 100 10 \"solid\" \"blue\")\n                           120)",
+          "output": "true"
+        },
+        {
+          "input": "(wider-than? (rectangle 100 20 \"solid\" \"blue\")\n                           (rectangle 50  40 \"solid\" \"blue\")\n                           60)",
+          "output": "true"
+        }
+      ],
+      "taskKind": "implementation",
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "wider-than_q_1",
+          "expected": "true",
+          "expression": "(wider-than? (rectangle 110 20 \"solid\" \"blue\")\n                           (rectangle 50  40 \"solid\" \"blue\")\n                           60)"
+        },
+        {
+          "id": "wider-than_q_2",
+          "expected": "false",
+          "expression": "(wider-than? (rectangle 80 30 \"solid\" \"blue\")\n                           (rectangle 20 30 \"solid\" \"blue\")\n                           50)"
+        }
+      ],
+      "starterCode": "(require spd/tags)\n(require 2htdp/image)\n\n(@htdf wider-than?)\n(@signature Image Image Natural -> String)\n;; produce true if the difference between the widths is at most n\n;; CONSTRAINT: the first image is always wider than the second\n(check-expect (wider-than? (rectangle 80 30 \"solid\" \"blue\")\n                           (rectangle 20 30 \"solid\" \"blue\")\n                           50)\n              false)\n(check-expect (wider-than? (rectangle 100 20 \"solid\" \"blue\")\n                           (rectangle 50  40 \"solid\" \"blue\")\n                           60)\n              true)\n(check-expect (wider-than? (rectangle 150 60 \"solid\" \"blue\")\n                           (rectangle 100 10 \"solid\" \"blue\")\n                           120)\n              true)\n\n;(define (wider-than? img1 img2 n) true)   ;stub\n\n(@template\n (define (wider-than? img1 img2 n)\n   (... img1 img2 n)))\n\n(define (wider-than? img1 img2 n)\n  (< (- (image-width img1)\n        (image-width img2)) n))\n",
+      "responseKind": "code_submission",
+      "runnerAdapter": "racket-check-expect",
+      "functionSignature": "(@htdf wider-than?)",
+      "htdpLanguageLevel": "beginner",
+      "secretConfigPresent": true,
+      "translations": {
+        "zh-CN": {
+          "title": "2021 夏季 期中考试 1 · P4 wider-than?",
+          "chapterName": "HtDF 函数设计",
+          "stem": "下面的函数设计存在一个或多个错误或设计缺陷，请找出并修正。注意：\n\n- 修改必须保留原有设计意图。\n- 不要改动不需要修改的部分。为修复小问题，不应重写整个函数。"
+        }
+      }
+    },
+    "grading": {
+      "type": "code",
+      "graderKind": "code_runner",
+      "solutionCode": "(require spd/tags)\n(require 2htdp/image)\n\n#|\n\n The following function design has one or more errors and/or other\n design flaws.  Please fix the error(s) and/or flaw(s) that you find.\n PLEASE NOTE THAT:\n\n   - Any changes you make should preserve the existing design intent.\n\n   - Don't change things that do not need to change.  Do not entirely\n     rewrite the function to fix a small problem or small problems.\n \n|#\n\n(@htdf wider-than?)\n(@signature Image Image Natural -> Boolean) ; result (1) \n;; produce true if the difference between the widths is at most n\n;; CONSTRAINT: the first image is always wider than the second\n\n(check-expect (wider-than? (rectangle 80 30 \"solid\" \"blue\")\n                           (rectangle 20 30 \"solid\" \"blue\")\n                           50)\n              false)\n\n; changed to = case (2) boundary case\n(check-expect (wider-than? (rectangle 110 20 \"solid\" \"blue\")\n                           (rectangle 50  40 \"solid\" \"blue\")\n                           60)\n              true)\n\n(check-expect (wider-than? (rectangle 150 60 \"solid\" \"blue\")\n                           (rectangle 100 10 \"solid\" \"blue\")\n                           120)\n              true)\n\n;(define (wider-than? img1 img2 n) true)\n\n(@template-origin Image)       ; added (3)\n\n(@template\n (define (wider-than? img1 img2 n)\n   (... img1 img2 n)))\n\n(define (wider-than? img1 img2 n)\n  (<= (- (image-width img1)    ; changed from < to <= (4)\n         (image-width img2))\n      n))",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1793587790832,
+    "updatedAt": 1793587790832
+  },
+  {
+    "id": "cmvynv0n2001lld01niv41gp8",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cg0001ld01bknvcoms",
+    "chapterName": "HtDF Design",
+    "title": "2021 Summer Midterm 1 · P6 count, match-brand-and-price?",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2021 Summer Midterm 1", "HtDF Design"],
+    "publicContent": {
+      "stem": "Design a function called count that consumes a list of phones, a cell phone brand, and a price and produces the number of phones in the list that are from the given brand and cost less than the given price.\n\nEnsure that you follow the complete htdf recipe and include every required element.",
+      "type": "code",
+      "assets": {
+        "images": []
+      },
+      "language": "racket",
+      "sampleIO": [
+        {
+          "input": "(count LOP3  \"Samsung\" 1000)",
+          "output": "1"
+        },
+        {
+          "input": "(count LOP3  \"Apple\"   1500)",
+          "output": "2"
+        }
+      ],
+      "taskKind": "implementation",
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "count_1",
+          "expected": "0",
+          "expression": "(count empty \"Google\"  500)"
+        },
+        {
+          "id": "count_2",
+          "expected": "0",
+          "expression": "(count LOP3  \"Samsung\" 500)"
+        }
+      ],
+      "starterCode": "(require spd/tags)\n(require 2htdp/image)\n\n\n(@htdd Phone)\n(define-struct phone (name brand price))\n;; Phone is (make-phone String String Natural)\n;; interp. the name, brand, and price in USD of a cell phone\n\n(define P1 (make-phone \"Galaxy S9\"  \"Samsung\"  500))\n(define P2 (make-phone \"iPhone X\"   \"Apple\"    1000))\n(define P3 (make-phone \"Pixel 5\"    \"Google\"   700))\n(define P4 (make-phone \"Galaxy S21\" \"Samsung\"  1200))\n(define P5 (make-phone \"iPhone 12\"  \"Apple\"    1200))\n(define P6 (make-phone \"Pixel 3\"    \"Google\"   600))\n\n(@dd-template-rules compound)\n\n(define (fn-for-phone p)\n  (... (phone-name p)\n       (phone-brand p)\n       (phone-price p)))\n\n                      \n\n(@htdd ListOfPhone)\n;; ListOfPhone is one of:\n;; - empty\n;; - (cons Phone ListOfPhone)\n;; interp. a list of cell phones\n\n(define LOP-MT empty)\n(define LOP1 (cons P1 empty))\n(define LOP2 (cons P2 (cons P1 empty)))\n\n(@dd-template-rules one-of\n                    atomic-distinct\n                    compound\n                    ref\n                    self-ref)\n\n(define (fn-for-lop lop)\n  (cond [(empty? lop) (...)]\n        [else\n         (... (fn-for-phone (first lop))\n              (fn-for-lop (rest lop)))]))\n",
+      "responseKind": "code_submission",
+      "runnerAdapter": "racket-check-expect",
+      "functionSignature": "(@htdf count match-brand-and-price?)",
+      "htdpLanguageLevel": "beginner",
+      "secretConfigPresent": true,
+      "translations": {
+        "zh-CN": {
+          "title": "2021 夏季 期中考试 1 · P6 count, match-brand-and-price?",
+          "chapterName": "HtDF 函数设计",
+          "stem": "设计函数 count，接收手机列表、手机品牌和价格，返回列表中品牌符合指定品牌且价格低于指定价格的手机数量。\n\n请完整遵循 HtDF 设计方法，包含每个必要要素。"
+        }
+      }
+    },
+    "grading": {
+      "type": "code",
+      "graderKind": "code_runner",
+      "solutionCode": "(require spd/tags)\n(require 2htdp/image)\n\n;; You are given the following data definitions for Phone and ListOfPhone:\n\n(@htdd Phone)\n(define-struct phone (name brand price))\n;; Phone is (make-phone String String Natural)\n;; interp. the name, brand, and price in USD of a cell phone\n\n(define P1 (make-phone \"Galaxy S9\"  \"Samsung\"  500))\n(define P2 (make-phone \"iPhone X\"   \"Apple\"    1000))\n(define P3 (make-phone \"Pixel 5\"    \"Google\"   700))\n(define P4 (make-phone \"Galaxy S21\" \"Samsung\"  1200))\n(define P5 (make-phone \"iPhone 12\"  \"Apple\"    1200))\n(define P6 (make-phone \"Pixel 3\"    \"Google\"   600))\n\n(@dd-template-rules compound)\n\n(define (fn-for-phone p)\n  (... (phone-name p)\n       (phone-brand p)\n       (phone-price p)))\n\n                      \n\n(@htdd ListOfPhone)\n;; ListOfPhone is one of:\n;; - empty\n;; - (cons Phone ListOfPhone)\n;; interp. a list of cell phones\n\n(define LOP-MT empty)\n(define LOP1 (cons P1 empty))\n(define LOP2 (cons P2 (cons P1 empty)))\n\n(@dd-template-rules one-of\n                    atomic-distinct\n                    compound\n                    ref\n                    self-ref)\n\n(define (fn-for-lop lop)\n  (cond [(empty? lop) (...)]\n        [else\n         (... (fn-for-phone (first lop))\n              (fn-for-lop (rest lop)))]))\n\n#|\nDesign a function called count that consumes a list of phones, a cell phone\nbrand, and a price and produces the number of phones in the list that are\nfrom the given brand and cost less than the given price. \n\nEnsure that you follow the complete htdf recipe and include every required\nelement.\n\n|#\n\n(@htdf count)\n(@signature ListOfPhone String Natural -> Natural)\n;; produce the count of phones in lop from brand br that cost less than price\n\n(define LOP3 (cons P5 (cons P4 (cons P3 (cons P2 (cons P1 empty))))))\n\n(check-expect (count empty \"Google\"  500)  0)\n(check-expect (count LOP3  \"Samsung\" 500)  0)\n(check-expect (count LOP3  \"Samsung\" 1000) 1)\n(check-expect (count LOP3  \"Apple\"   1500) 2)\n(check-expect (count LOP3  \"Nokia\"   500)  0)\n\n;(define (count lop br pr) 0) ;stub\n\n(@template-origin ListOfPhone)\n\n(@template\n (define (count lop s n)\n   (cond [(empty? lop) (... s n)]\n         [else\n          (... s n\n               (fn-for-phone (first lop) s n)\n               (count (rest lop) s n))])))\n\n(define (count lop br pr)\n  (cond [(empty? lop) 0]\n        [else\n         (if (match-brand-and-price? (first lop) br pr)\n             (+ 1 (count (rest lop) br pr))\n             (count (rest lop) br pr))]))\n\n(@htdf match-brand-and-price?)\n(@signature Phone String Natural -> Boolean)\n;; produce true if the phone's brand is br and it costs less than pr\n(check-expect (match-brand-and-price? P3 \"Google\" 500) false)\n(check-expect (match-brand-and-price? P4 \"Samsung\" 1200) false)\n(check-expect (match-brand-and-price? P4 \"Samsung\" 1250) true)\n\n;(define (match-brand-and-price? p br pr) false) ;stub\n\n(@template-origin Phone)\n\n(@template\n (define (match-brand-and-price? p s n)\n   (... (phone-name p)\n        (phone-brand p)\n        (phone-price p)\n        s\n        n)))\n\n(define (match-brand-and-price? p br pr)\n  (and (string=? (phone-brand p) br)\n       (< (phone-price p) pr)))",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1793587790846,
+    "updatedAt": 1793587790846
+  },
+  {
+    "id": "cmvynv0nh001nld0158kes4p4",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cy0005ld0113nd744i",
+    "chapterName": "Evaluation Rules & Lifting",
+    "title": "2021 Winter Midterm 1 · P1 Step-by-step evaluation",
+    "type": "table",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2021 Winter Midterm 1", "Evaluation Rules & Lifting"],
+    "publicContent": {
+      "rows": [
+        {
+          "id": "step_1",
+          "cells": {
+            "n": "1"
+          }
+        },
+        {
+          "id": "step_2",
+          "cells": {
+            "n": "2"
+          }
+        },
+        {
+          "id": "step_3",
+          "cells": {
+            "n": "3"
+          }
+        },
+        {
+          "id": "step_4",
+          "cells": {
+            "n": "4"
+          }
+        },
+        {
+          "id": "step_5",
+          "cells": {
+            "n": "5"
+          }
+        },
+        {
+          "id": "step_6",
+          "cells": {
+            "n": "6"
+          }
+        },
+        {
+          "id": "step_7",
+          "cells": {
+            "n": "7"
+          }
+        },
+        {
+          "id": "step_8",
+          "cells": {
+            "n": "8"
+          }
+        },
+        {
+          "id": "step_9",
+          "cells": {
+            "n": "9"
+          }
+        },
+        {
+          "id": "step_10",
+          "cells": {
+            "n": "10"
+          }
+        }
+      ],
+      "stem": "### Task\n\nShow the step by step evaluation of the following expression.  Leave the expression below as the first step, after it write the step that follows it and so on.\n\nNone of your steps should be commented out. Put another way, do not use any comments of any kind below.\n\n### Provided code\n\n```racket\n;; Given the following definitions:\n\n(define ALPHA 5)\n(define BETA 7)\n\n(define (foo x y)\n  (bar ALPHA (+ y x)))\n\n(define (bar a b)\n  (if (or (< a b) (zero? b))\n      (* a BETA)\n      (+ b ALPHA)))\n\n(foo -3 3)\n\n;; *** YOU MUST NOT EDIT ANYTHING ABOVE THIS LINE EXCEPT THE @CWL TAG ***\n```\n\n### What to submit\n\nWrite one step per row, starting with the step after the starting expression and ending with the final value.\n\n### Constraints\n\n- NOTE: This problem will be autograded, and ALL OF THE FOLLOWING ARE ESSENTIAL IN YOUR SOLUTION.  Failure to follow these requirements may result in receiving zero marks for this problem.\n\n- The file MUST NOT have any errors when the Run button is pressed. Press Run often, and correct any errors early.\n\n- You MUST NOT edit any part of the file above the line marked with ***.",
+      "type": "table",
+      "assets": {
+        "images": []
+      },
+      "columns": [
+        {
+          "id": "n",
+          "role": "given",
+          "header": "#",
+          "cellKind": "text"
+        },
+        {
+          "id": "expr",
+          "role": "answer",
+          "header": "Next step",
+          "cellKind": "code"
+        }
+      ],
+      "taskKind": "code_reading",
+      "responseKind": "table_cells",
+      "translations": {
+        "zh-CN": {
+          "title": "2021 冬季 期中考试 1 · P1 逐步求值",
+          "chapterName": "求值规则与定义提升",
+          "tableColumns": [
+            {
+              "id": "expr",
+              "header": "下一步"
+            }
+          ],
+          "stem": "### 题目说明\n\n逐步展示下列表达式的求值过程。保留下方表达式作为第一步，再依次写出之后的每一步。\n\n任何一步都不得被注释掉。换言之，下方不允许出现任何注释。\n\n### 给定代码\n\n```racket\n;; Given the following definitions:\n\n(define ALPHA 5)\n(define BETA 7)\n\n(define (foo x y)\n  (bar ALPHA (+ y x)))\n\n(define (bar a b)\n  (if (or (< a b) (zero? b))\n      (* a BETA)\n      (+ b ALPHA)))\n\n(foo -3 3)\n\n;; *** YOU MUST NOT EDIT ANYTHING ABOVE THIS LINE EXCEPT THE @CWL TAG ***\n```\n\n### 作答方式\n\n每行填写一步，从起始表达式之后的第一步开始，直到最终值。\n\n### 约束限制条件\n\n- 注意：本题采用自动评分，以下要求全部必须满足，否则可能得 0 分。\n\n- 点击 Run（运行）时，文件不得存在任何错误。请经常运行并尽早修正错误。\n\n- 不得修改标有 *** 的行上方的任何内容。"
+        }
+      },
+      "racketAnswer": {
+        "mode": "expressions"
+      }
+    },
+    "grading": {
+      "type": "table",
+      "cells": [
+        {
+          "colId": "expr",
+          "rowId": "step_1",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(bar ALPHA (+ 3 -3))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_2",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(bar 5 (+ 3 -3))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_3",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(bar 5 0)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_4",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(if (or (< 5 0) (zero? 0))\n    (* 5 BETA)\n    (+ 0 ALPHA))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_5",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(if (or false (zero? 0))\n    (* 5 BETA)\n    (+ 0 ALPHA))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_6",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(if (or false true)\n    (* 5 BETA)\n    (+ 0 ALPHA))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_7",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(if true\n    (* 5 BETA)\n    (+ 0 ALPHA))"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_8",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(* 5 BETA)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_9",
+          "matcher": "sexp",
+          "acceptedAnswers": ["(* 5 7)"]
+        },
+        {
+          "colId": "expr",
+          "rowId": "step_10",
+          "matcher": "sexp",
+          "acceptedAnswers": ["35"]
+        }
+      ],
+      "analysis": "Compared as s-expressions (whitespace, comments and [ ] vs ( ) ignored).",
+      "graderKind": "table_match"
+    },
+    "createdAt": 1793587790861,
+    "updatedAt": 1793587790861
+  },
+  {
+    "id": "cmvynv0nl001pld0166nr2r4s",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cg0001ld01bknvcoms",
+    "chapterName": "HtDF Design",
+    "title": "2021 Winter Midterm 1 · P2 in-order?",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2021 Winter Midterm 1", "HtDF Design"],
+    "publicContent": {
+      "stem": "### Your task\n\nDesign **in-order?**, which consumes three numbers and produces true only when they are in **strictly ascending order**.\n\nEqual numbers are **not** ascending. For example, (in-order? 3 10 21) produces true, whereas (in-order? 20 18 19) produces false.",
+      "type": "code",
+      "assets": {
+        "images": []
+      },
+      "language": "racket",
+      "sampleIO": [
+        {
+          "input": "(in-order? 3 5 5)",
+          "output": "false"
+        },
+        {
+          "input": "(in-order? 4 2 6)",
+          "output": "false"
+        }
+      ],
+      "taskKind": "implementation",
+      "constraints": [
+        "Include @htdf, @signature, purpose, sufficient tests, a commented-out stub, a template tag and a working definition. Use the supplied template.",
+        "A file that fails Check Syntax receives 0 marks."
+      ],
+      "publicTests": [
+        {
+          "id": "in-order_q_1",
+          "expected": "true",
+          "expression": "(in-order? 1 2 3)"
+        },
+        {
+          "id": "in-order_q_2",
+          "expected": "false",
+          "expression": "(in-order? 5 5 8)"
+        }
+      ],
+      "starterCode": "(require spd/tags)\n(require 2htdp/image)\n\n;;\n;;\n;;  (in-order? 3 10 21)   should produce true\n;;  (in order? 20 18 19)  should produce false\n;;\n;; Numbers that are equal are not in ascending order.\n;;\n;;\n;; Any file for which Check Syntax fails will receive 0 marks.  \n;;\n(@htdf in-order?)\n\n(define (in-order? x y z) false) ;stub\n\n(@template-origin Number)\n\n(@template\n (define (in-order? x y z)\n   (... x y z)))\n",
+      "responseKind": "code_submission",
+      "runnerAdapter": "racket-check-expect",
+      "functionSignature": "(@htdf in-order?)",
+      "htdpLanguageLevel": "beginner",
+      "secretConfigPresent": true,
+      "translations": {
+        "zh-CN": {
+          "title": "2021 冬季 期中考试 1 · P2 in-order?",
+          "chapterName": "HtDF 函数设计",
+          "stem": "### 要做什么\n\n设计 **in-order?**，接收三个数，仅当它们 **严格递增** 时返回 true。\n\n相等不算递增。例如，(in-order? 3 10 21) 返回 true，(in-order? 20 18 19) 返回 false。",
+          "constraints": [
+            "包含 @htdf、@signature、用途说明、充分的测试、已注释的函数桩、模板标签和可用的函数定义。使用给定模板。",
+            "文件未通过 Check Syntax 时得 0 分。"
+          ]
+        }
+      }
+    },
+    "grading": {
+      "type": "code",
+      "graderKind": "code_runner",
+      "solutionCode": "(require spd/tags)\n(require 2htdp/image)\n\n;;\n;; Design a function that consumes 3 numbers, and produces true if they are in\n;; ascending order.  For example:\n;;\n;;  (in-order? 3 10 21)   should produce true\n;;  (in order? 20 18 19)  should produce false\n;;\n;; Numbers that are equal are not in ascending order.\n;;\n;; The function must be called in-order?  You must include @htdf tag, @signature\n;; tag, purpose, sufficient tests, a commented out stub, a template tag, and a\n;; working function definition. We have provided you with the proper template\n;; tag and template for a function like this.\n;;\n;; Any file for which Check Syntax fails will receive 0 marks.  \n;;\n(@htdf in-order?)\n(@signature Number Number Number -> Boolean)\n;; produce true if x < y < z\n\n;(define (in-order? x y z) false) ;stub\n\n(check-expect (in-order? 1 2 3) true)\n(check-expect (in-order? 5 5 8) false) ; x = y\n(check-expect (in-order? 3 5 5) false) ; y = z\n(check-expect (in-order? 4 2 6) false) ; x !< y\n(check-expect (in-order? 5 8 7) false) ; y !< z\n\n(@template-origin Number)\n\n(@template\n (define (in-order? x y z)\n   (... x y z)))\n\n(define (in-order? x y z)\n  (and (< x y) (< y z))) ;BSL allows (< x y z)",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1793587790865,
+    "updatedAt": 1793587790865
+  },
+  {
+    "id": "cmvynv0nr001rld01lwdgo50s",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cs0003ld015xjmsaye",
+    "chapterName": "Data Definition Templates",
+    "title": "2021 Winter Midterm 1 · P3 Data definition template",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2021 Winter Midterm 1", "Data Definition Templates"],
+    "publicContent": {
+      "stem": "### Your task\n\nComplete the **@dd-template-rules** tag and **fn-for-farfle** template for the supplied Farfle type comment.\n\nFarfle is false, \"A\", \"B\", or (make-one String Farfle). No interpretation or data examples are required.",
+      "type": "code",
+      "assets": {
+        "images": []
+      },
+      "language": "racket",
+      "sampleIO": [],
+      "taskKind": "implementation",
+      "constraints": [
+        "The rules and template cases must follow the type-comment order. Do not comment out the tag or template. The file must pass Check Syntax, or it receives 0 marks."
+      ],
+      "publicTests": [],
+      "starterCode": "(require spd/tags)\n(require 2htdp/image)\n\n(@cwl ???) ;fill in your CWL here (same as for problem sets)\n\n;;\n;;\n;;\n;;\n(@htdd Farfle)\n(define-struct one (a b))\n;; Farfle is one of:\n;;  - false\n;;  - \"A\"\n;;  - \"B\"\n;;  - (make-one String Farfle)\n\n;\n; Uncomment and complete the below\n;\n;(@dd-template-rules         )\n;\n;(define (fn-for-farfle f)\n;\n;  )\n\n",
+      "responseKind": "code_submission",
+      "runnerAdapter": "racket-check-expect",
+      "functionSignature": "(@htdd Farfle)",
+      "htdpLanguageLevel": "beginner",
+      "secretConfigPresent": false,
+      "translations": {
+        "zh-CN": {
+          "title": "2021 冬季 期中考试 1 · P3 数据定义模板",
+          "chapterName": "数据定义模板",
+          "stem": "### 要做什么\n\n根据给定的 Farfle 类型注释，补全 **@dd-template-rules** 标签和 **fn-for-farfle** 模板。\n\nFarfle 可以是 false、\"A\"、\"B\" 或 (make-one String Farfle)。无需添加数据解释或数据示例。",
+          "constraints": [
+            "本题采用自动评分。",
+            "模板规则及模板各分支的顺序必须与类型注释一致。",
+            "取消注释并完成标签与模板，不得注释掉 @dd-template-rules 或实际模板函数。",
+            "文件必须通过 Check Syntax，否则得 0 分。",
+            "模板规则与各分支须遵循类型注释的顺序。不得注释掉标签或模板；文件须通过 Check Syntax，否则得 0 分。"
+          ]
+        }
+      }
+    },
+    "grading": {
+      "type": "code",
+      "graderKind": "code_runner",
+      "solutionCode": "(require spd/tags)\n(require 2htdp/image)\n\n;;\n;; Below is a partial data definition.  It includes just the @htdd tag, and\n;; the type comment.  You do not need the interpretation or the data\n;; examples for this problem.\n;;\n;; You must complete the @dd-template-rules tag and the actual template\n;; based on the type comment provided.\n;;\n;; Note that:\n;;  - this problem will be autograded\n;;  - the order of the dd-template rules and the template must be the same\n;;    as in the type comment\n;;  - you must not comment out the @dd-template-rules tag or the\n;;    actual template function\n;;  - any submission for which Check Syntax fails will receive 0 marks\n;;\n(@htdd Farfle)\n(define-struct one (a b))\n;; Farfle is one of:\n;;  - false\n;;  - \"A\"\n;;  - \"B\"\n;;  - (make-one String Farfle)\n\n(@dd-template-rules one-of\n                    atomic-distinct\n                    atomic-distinct\n                    atomic-distinct\n                    compound\n                    self-ref)\n\n(define (fn-for-farfle f)\n  (cond [(false? f) (...)]\n        [(and (string? f) (string=? f \"A\")) (...)]\n        [(and (string? f) (string=? f \"B\")) (...)] ;or question could be\n        ;                                          ;simplified to (string? f)\n        [else\n         (... (one-a f)\n              (fn-for-farfle (one-b f)))]))",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1793587790872,
+    "updatedAt": 1793587790872
+  },
+  {
+    "id": "cmvynv0o1001tld01gda6nkyh",
+    "courseId": "cmvt9k1i90001mz01y3j8l01p",
+    "notebookId": null,
+    "chapterId": "cmvynv0cg0001ld01bknvcoms",
+    "chapterName": "HtDF Design",
+    "title": "2021 Winter Midterm 1 · P4 sum-areas-greater-than",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["CPSC 110", "2021 Winter Midterm 1", "HtDF Design"],
+    "publicContent": {
+      "stem": "### Your task\n\nDesign **sum-areas-greater-than**, which consumes a list of images and then a number. Sum the areas of only those images whose area is **strictly greater than** that number.\n\n### Supplied helper\n\nYou may treat **image-area : Image -> Natural** as a primitive. It returns image width multiplied by image height. Its definition is supplied at the end of the file.",
+      "type": "code",
+      "assets": {
+        "images": []
+      },
+      "language": "racket",
+      "sampleIO": [
+        {
+          "input": "(sum-areas-greater-than (cons (rectangle 15 10 \"solid\" \"blue\")\n                                            (cons (rectangle 20 30 \"solid\" \"red\")\n                                                  empty))\n                                      150)",
+          "output": "600"
+        },
+        {
+          "input": "(sum-areas-greater-than (cons (rectangle 15 10 \"solid\" \"blue\")\n                                            (cons (rectangle 20 30 \"solid\" \"red\")\n                                                  empty))\n                                      151)",
+          "output": "600"
+        }
+      ],
+      "taskKind": "implementation",
+      "constraints": [
+        "Provide a complete HtDF design, a commented-out stub and all relevant tags.",
+        "Use the supplied image constants in check-expects.",
+        "Failing Check Syntax or being unable to start the tests incurs a significant penalty."
+      ],
+      "publicTests": [
+        {
+          "id": "sum-areas-greater-than_1",
+          "expected": "(+ 150 600)",
+          "expression": "(sum-areas-greater-than (cons I15x10\n                                            (cons I20x30\n                                                  empty))\n                                      149)"
+        },
+        {
+          "id": "sum-areas-greater-than_2",
+          "expected": "0",
+          "expression": "(sum-areas-greater-than empty 10)"
+        }
+      ],
+      "starterCode": "(require spd/tags)\n(require 2htdp/image)\n\n;;\n;; This is an HtDF problem. In your solution you must include a complete\n;; HtDF function design including all design elements, a commented out\n;; stub and all relevant @tags.\n;;\n;; - Submissions which do not pass a Check Syntax test will incur a\n;;   significant penalty.\n;; - Submissions that cannot even start running their tests will also\n;;   incur a significant penalty.\n;;\n\n;;\n;; CONSTANTS:   PLEASE USE THESE CONSTANTS IN YOUR CHECK-EXPECTS\n;;\n(define I20x30 (rectangle 20 30 \"solid\" \"red\"))\n(define I15x10 (rectangle 15 10 \"solid\" \"blue\"))\n(define I40x10 (rectangle 40 10 \"solid\" \"magenta\"))\n(define I20x90 (rectangle 20 90 \"solid\" \"pink\"))\n(define I10x50 (rectangle 10 50 \"solid\" \"orange\"))\n(define I80x60 (rectangle 80 60 \"solid\" \"brown\"))\n\n;;\n;; DATA DEFINITIONS:\n;;\n\n(@htdd ListOfImage)\n;; ListOfImage is one of:\n;;  - empty\n;;  - (cons Image ListOfImage)\n;; interp. a list of images\n(define LOI1 empty)\n(define LOI2 (cons I20x30 (cons I10x50 empty)))\n\n(@dd-template-rules one-of             ;2 cases\n                    atomic-distinct    ;empty\n                    compound           ;(cons Image ListOfImage)\n                    self-ref)          ;(rest loi) is ListOfImage\n\n(define (fn-for-loi loi)\n  (cond [(empty? loi) (...)]\n        [else\n         (... (first loi)\n              (fn-for-loi (rest loi)))]))\n\n;;\n;;\n;; For example:\n;;   (sum-areas-greater-than (cons I15x10 (cons I20x30 empty)) 500)\n;;\n;;  would produce 600.\n;;\n;; To help you we are providing an additional function, which you can use as if\n;; it was a primitive:\n;;\n;;   Image -> Natural\n;;   image-area   \n;;   produces the product of the image width * image height\n;;\n;; The definition for this function is at the end of the file.  We did not do\n;; a full htdf because this an exam.\n;;\n\n(@htdf sum-areas-greater-than)\n\n(define (sum-areas-greater-than loi n) 0) ;stub\n\n;;********************************\n;; Supplied primitive below here.\n;;\n\n(define (image-area img)\n  (* (image-width img) (image-height img)))\n",
+      "responseKind": "code_submission",
+      "runnerAdapter": "racket-check-expect",
+      "functionSignature": "(@htdf sum-areas-greater-than)",
+      "htdpLanguageLevel": "beginner",
+      "secretConfigPresent": true,
+      "translations": {
+        "zh-CN": {
+          "title": "2021 冬季 期中考试 1 · P4 sum-areas-greater-than",
+          "chapterName": "HtDF 函数设计",
+          "stem": "### 要做什么\n\n设计 **sum-areas-greater-than**，依次接收图片列表和一个数。只累加面积 **严格大于** 该数的图片面积，返回总和。\n\n### 给定辅助函数\n\n可以把 **image-area : Image -> Natural** 视作基本函数。它返回图片宽度与高度的乘积，定义已在文件末尾提供。",
+          "constraints": [
+            "提供完整的 HtDF 设计、已注释的函数桩和所有适用标签。",
+            "check-expect 中使用给定的图片常量。",
+            "未通过 Check Syntax 或无法开始运行测试，会被明显扣分。"
+          ]
+        }
+      }
+    },
+    "grading": {
+      "type": "code",
+      "graderKind": "code_runner",
+      "solutionCode": "(require spd/tags)\n(require 2htdp/image)\n\n;;\n;; This is an HtDF problem. In your solution you must include a complete\n;; HtDF function design including all design elements, a commented out\n;; stub and all relevant @tags.\n;;\n;; - Submissions which do not pass a Check Syntax test will incur a\n;;   significant penalty.\n;; - Submissions that cannot even start running their tests will also\n;;   incur a significant penalty.\n;;\n\n;;\n;; CONSTANTS:   PLEASE USE THESE CONSTANTS IN YOUR CHECK-EXPECTS\n;;\n(define I20x30 (rectangle 20 30 \"solid\" \"red\"))\n(define I15x10 (rectangle 15 10 \"solid\" \"blue\"))\n(define I40x10 (rectangle 40 10 \"solid\" \"magenta\"))\n(define I20x90 (rectangle 20 90 \"solid\" \"pink\"))\n(define I10x50 (rectangle 10 50 \"solid\" \"orange\"))\n(define I80x60 (rectangle 80 60 \"solid\" \"brown\"))\n\n;;\n;; DATA DEFINITIONS:\n;;\n\n(@htdd ListOfImage)\n;; ListOfImage is one of:\n;;  - empty\n;;  - (cons Image ListOfImage)\n;; interp. a list of images\n(define LOI1 empty)\n(define LOI2 (cons I20x30 (cons I10x50 empty)))\n\n(@dd-template-rules one-of             ;2 cases\n                    atomic-distinct    ;empty\n                    compound           ;(cons Image ListOfImage)\n                    self-ref)          ;(rest loi) is ListOfImage\n\n(define (fn-for-loi loi)\n  (cond [(empty? loi) (...)]\n        [else\n         (... (first loi)\n              (fn-for-loi (rest loi)))]))\n\n;;\n;; Please design a function that consumes a list of images as its first argument\n;; and a number as its second argument.  The function should produce the sum of\n;; the areas of just those images with area greater than the number.\n;;\n;; For example:\n;;   (sum-areas-greater-than (cons I15x10 (cons I20x30 empty)) 500)\n;;\n;;  would produce 600.\n;;\n;; To help you we are providing an additional function, which you can use as if\n;; it was a primitive:\n;;\n;;   image-area   with signature  Image -> Natural\n;;   produces the product of the image width * image height\n;;\n;; The definition for this function is at the end of the file.  We did not do\n;; a full htdf because this an exam.\n;;\n\n(@htdf sum-areas-greater-than)\n(@signature ListOfImage Number -> Natural)\n;; produce the sum of the areas of images w/ area greater than n\n(check-expect (sum-areas-greater-than empty 10) 0)\n(check-expect (sum-areas-greater-than (cons I15x10\n                                            (cons I20x30\n                                                  empty))\n                                      149)\n              (+ 150 600))\n(check-expect (sum-areas-greater-than (cons I15x10\n                                            (cons I20x30\n                                                  empty))\n                                      150)\n              600)\n(check-expect (sum-areas-greater-than (cons I15x10\n                                            (cons I20x30\n                                                  empty))\n                                      151)\n              600)\n(check-expect (sum-areas-greater-than (cons I15x10\n                                            (cons I20x30\n                                                  (cons I10x50\n                                                        empty)))\n                                      500)\n              600)\n\n;(define (sum-areas-greater-than loi n) 0)\n\n(@template-origin ListOfImage)\n\n(@template\n (define (sum-areas-greater-than loi n)\n   (cond [(empty? loi) (... n)]\n         [else\n          (... n\n               (first loi)\n               (sum-areas-greater-than (rest loi) n))])))\n\n(define (sum-areas-greater-than loi n)\n  (cond [(empty? loi) 0]\n        [else\n         (+ (if (> (image-area (first loi)) n)\n                (image-area (first loi))\n                0)\n            (sum-areas-greater-than (rest loi) n))]))\n\n;;********************************\n;; Supplied primitive below here.\n;;\n\n(define (image-area img)\n  (* (image-width img) (image-height img)))",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1793587790882,
+    "updatedAt": 1793587790882
+  }
+]

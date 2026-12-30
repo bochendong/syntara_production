@@ -1,6 +1,15 @@
 import type { NotebookProblemImportDraft } from '@/lib/problem-bank';
 import type { SourceMemoryArtifact } from '@/features/memory/server/source-ingestion';
-import type { SourceUploadKind } from '@/features/memory/server/source-upload-ingestion';
+
+export type SourceUploadKind =
+  | 'pdf'
+  | 'markdown'
+  | 'plain_text'
+  | 'pptx'
+  | 'docx'
+  | 'image'
+  | 'problem_bank'
+  | 'other';
 
 export type SourcePacketDocumentType =
   | 'paper'

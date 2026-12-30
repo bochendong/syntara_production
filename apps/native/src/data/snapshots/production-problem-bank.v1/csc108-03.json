@@ -1,0 +1,1564 @@
+[
+  {
+    "id": "snapshot:cmqc9ep2e001f8ojoi7vck6av",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Using a Helper Function",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "accumulator"],
+    "publicContent": {
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "stem": "You are given the following helper function:\n\n```python\ndef exists_triangle(a: int, b: int, c: int) -> bool:\n    \"\"\"Return True if sides <a>, <b>, <c> form a triangle.\"\"\"\n```\n\nComplete the body of the function below so it returns whether the string `s` is a \"triangle string.\" A triangle string is formed by three consecutive groups of digits (all 1s, then 2s, then 3s). Each group may contain zero or more digits. For example, `\"1112223333\"` corresponds to sides `(3, 3, 4)`, which form a valid triangle. You may assume every input string `s` only contains the digits 1, 2, and 3.\n\n```python\ndef is_triangle_string(s: str) -> bool:\n    return exists_triangle(____, ____, ____)\n```"
+    },
+    "grading": {
+      "type": "short_answer",
+      "referenceAnswer": "s.count('1'), s.count('2'), s.count('3')",
+      "analysis": "Answer inferred from the helper functions and string count concept tested by the source PDF."
+    },
+    "createdAt": 1781349347174,
+    "updatedAt": 1781970173744
+  },
+  {
+    "id": "snapshot:cmqc9ep3e001h8ojoejsohbyo",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Range and Accumulator",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "range", "accumulator", "Class OOP"],
+    "publicContent": {
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "stem": "Complete this loop. The loop computes the product of the numbers from 1 through 4.\n\n```python\ntotal = 1\n\nfor i in range(____, ____):\n    total *= i\n```"
+    },
+    "grading": {
+      "type": "short_answer",
+      "referenceAnswer": "1, 5",
+      "analysis": "Answer inferred from the range and accumulation concept tested by the source PDF."
+    },
+    "createdAt": 1781349347210,
+    "updatedAt": 1781970173782
+  },
+  {
+    "id": "snapshot:cmqc9ep4f001j8ojomfbh32ft",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "File I/O in a Loop",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "range", "accumulator", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Assume the file `data.txt` initially contains:\n\n```python\ninit\n```\n\nNow consider this Python code:\n\n```python\nfor i in range(3):\n    with open(\"data.txt\", \"w\") as f:\n        f.write(f\"W{i}\\n\")\n    with open(\"data.txt\", \"a\") as f:\n        f.write(f\"A{i}\\n\")\n```\n\nAfter the code executes, what are the exact contents of `data.txt`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```text\nW2\nA2\n```" },
+        { "id": "B", "label": "```text\ninit\nW0\nA0\nW1\nA1\nW2\nA2\n```" },
+        { "id": "C", "label": "```text\nW0\nA0\nW1\nA1\nW2\nA2\n```" },
+        { "id": "D", "label": "```text\nW2\n```" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Each iteration opens data.txt with \"w\", which overwrites the previous contents, then opens it with \"a\" and appends the matching A-line. Only the final iteration remains: W2 followed by A2.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781349347248,
+    "updatedAt": 1781970173821
+  },
+  {
+    "id": "snapshot:cmqc9ep5e001l8ojonscwstsk",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Accumulator Pattern with a String",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "函数与控制", "return", "Boolean", "循环列表", "accumulator"],
+    "publicContent": {
+      "stem": "Order and indent the code blocks below to count the number of vowels in a string `s`. You may not need all of these blocks.\n\nA. for ch in s:\nB. if ch in \"aeiou\":\nC. count += 1\nD. count = 0\nE. return count\nF. count = \"\"\nG. count = count + ch",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "```python\ncount = 0\nfor ch in s:\n    if ch in \"aeiou\":\n        count += 1\nreturn count\n```"
+        },
+        {
+          "id": "B",
+          "label": "```python\ncount = \"\"\nfor ch in s:\n    if ch in \"aeiou\":\n        count = count + ch\nreturn count\n```"
+        },
+        {
+          "id": "C",
+          "label": "```python\ncount = 0\nfor ch in s:\n    count += 1\n    if ch in \"aeiou\":\nreturn count\n```"
+        },
+        {
+          "id": "D",
+          "label": "```python\nfor ch in s:\n    count = 0\n    if ch in \"aeiou\":\n        count += 1\nreturn count\n```"
+        }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "The counter must be initialized once before the loop, then incremented only when the current character is a vowel, and returned after the loop finishes.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781349347283,
+    "updatedAt": 1781970173858
+  },
+  {
+    "id": "snapshot:cmqc9ep6c001n8ojovvqccl9k",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "While Loop Simulation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["函数与控制", "return", "Boolean", "循环列表", "accumulator", "Class OOP"],
+    "publicContent": {
+      "stem": "Order and indent the code blocks below so they read integers from a list `nums` until a negative number is found. Return the sum of all numbers before the first negative. You may not need all of these blocks.\n\nA. while i < len(nums) and nums[i] >= 0:\nB. total = 0\nC. total += nums[i]\nD. i = 0\nE. return total\nF. i += 1\nG. while i < len(nums):\nH. return i\nI. print(total)",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "```python\ntotal = 0\ni = 0\nwhile i < len(nums) and nums[i] >= 0:\n    total += nums[i]\n    i += 1\nreturn total\n```"
+        },
+        {
+          "id": "B",
+          "label": "```python\ntotal = 0\ni = 0\nwhile i < len(nums):\n    total += nums[i]\n    i += 1\nreturn total\n```"
+        },
+        {
+          "id": "C",
+          "label": "```python\ni = 0\ntotal = 0\nwhile i < len(nums) and nums[i] >= 0:\n    i += 1\n    total += nums[i]\nreturn total\n```"
+        },
+        {
+          "id": "D",
+          "label": "```python\ntotal = 0\ni = 0\nwhile i < len(nums) and nums[i] >= 0:\n    total += nums[i]\nreturn i\n```"
+        }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "The loop condition must stop at the first negative value. Inside the loop, add the current number before incrementing the index, then return the accumulated total.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781349347316,
+    "updatedAt": 1781970173897
+  },
+  {
+    "id": "snapshot:cmqc9ep7a001p8ojo060h0mua",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "List Mutation vs String Immutability",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "函数与控制", "return", "Boolean", "循环列表", "range"],
+    "publicContent": {
+      "stem": "Order and indent the code blocks below to replace all occurrences of `\"a\"` with `\"x\"` in a list of characters `lst`. You may not need all of these blocks.\n\nA. if lst[i] == \"a\":\nB. for i in range(len(lst)):\nC. lst[i] = \"x\"\nD. return lst\nE. s = s.replace(\"a\", \"x\")\nF. lst.append(\"x\")\nG. return s",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "```python\nfor i in range(len(lst)):\n    if lst[i] == \"a\":\n        lst[i] = \"x\"\nreturn lst\n```"
+        },
+        {
+          "id": "B",
+          "label": "```python\nif lst[i] == \"a\":\n    for i in range(len(lst)):\n        lst[i] = \"x\"\nreturn lst\n```"
+        },
+        {
+          "id": "C",
+          "label": "```python\nfor i in range(len(lst)):\n    if lst[i] == \"a\":\n        lst.append(\"x\")\nreturn lst\n```"
+        },
+        { "id": "D", "label": "```python\ns = s.replace(\"a\", \"x\")\nreturn s\n```" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Lists are mutable, so iterate over valid indexes and replace each matching element in place, then return the mutated list.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781349347351,
+    "updatedAt": 1781970173933
+  },
+  {
+    "id": "snapshot:cmqc9ep88001r8ojo9r9tz4st",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Alternating Case String",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write a function `alt_case(s: str) -> str` that returns a new string where characters at even indices (0, 2, 4, ...) are uppercase and characters at odd indices (1, 3, 5, ...) are lowercase. The function must work for any string.\n\nExamples:\n\n```python\n>>> alt_case(\"hello\")\n\"HeLlO\"\n\n>>> alt_case(\"Programming\")\n\"PrOgRaMmInG\"\n\n>>> alt_case(\"a\")\n\"A\"\n```",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "\"HeLlO\"",
+          "expression": "alt_case(\"hello\")",
+          "description": "Example: hello"
+        },
+        {
+          "id": "public-2",
+          "expected": "\"PrOgRaMmInG\"",
+          "expression": "alt_case(\"Programming\")",
+          "description": "Example: Programming"
+        },
+        {
+          "id": "public-3",
+          "expected": "\"A\"",
+          "expression": "alt_case(\"a\")",
+          "description": "Example: single character"
+        }
+      ],
+      "starterCode": "def alt_case(s: str) -> str:\n    pass\n",
+      "functionSignature": "def alt_case(s: str) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def alt_case(s: str) -> str:\n    result = ''\n    for i in range(len(s)):\n        if i % 2 == 0:\n            result = result + s[i].upper()\n        else:\n            result = result + s[i].lower()\n    return result",
+      "referenceAnswer": "def alt_case(s: str) -> str:\n    result = ''\n    for i in range(len(s)):\n        if i % 2 == 0:\n            result = result + s[i].upper()\n        else:\n            result = result + s[i].lower()\n    return result",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781349347385,
+    "updatedAt": 1781970173971
+  },
+  {
+    "id": "snapshot:cmqc9epbc001t8ojo2ndookp1",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Average Temperature and Second Hottest",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "accumulator"],
+    "publicContent": {
+      "stem": "Implement both functions below.\n\n(a) Write `average_temperature(temps: list[float]) -> int` that returns the average of the entries in `temps`, rounded to the nearest integer using Python built-in `round`. If the list is empty, return `0`. Assume the list contains only numeric values.\n\n(b) Write `second_hottest(temps: list[float]) -> int` that returns the second highest distinct temperature in the input list. You must use at least one loop. Do not use `max()`, `min()`, `sorted()`, or `sort()`. If the list has fewer than two distinct temperature values, return `0`. Temperatures may include positive and negative numbers.\n\nExamples:\n\n```python\n>>> average_temperature([20.0, 21.0, 22.0])\n21\n\n>>> average_temperature([30.4, 30.6])\n30\n\n>>> average_temperature([])\n0\n\n>>> second_hottest([20.0, 21.0, 22.0])\n21\n\n>>> second_hottest([30.4, 30.6])\n30\n\n>>> second_hottest([15.0, 15.0, 15.0])\n0\n\n>>> second_hottest([])\n0\n```",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "Do not use max(), min(), sorted(), or sort() for second_hottest.",
+        "Use at least one loop for second_hottest."
+      ],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "21",
+          "expression": "average_temperature([20.0, 21.0, 22.0])",
+          "description": "Average example 1"
+        },
+        {
+          "id": "public-2",
+          "expected": "30",
+          "expression": "average_temperature([30.4, 30.6])",
+          "description": "Average example with Python rounding"
+        },
+        {
+          "id": "public-3",
+          "expected": "0",
+          "expression": "average_temperature([])",
+          "description": "Average empty list"
+        },
+        {
+          "id": "public-4",
+          "expected": "21",
+          "expression": "second_hottest([20.0, 21.0, 22.0])",
+          "description": "Second hottest example 1"
+        },
+        {
+          "id": "public-5",
+          "expected": "30",
+          "expression": "second_hottest([30.4, 30.6])",
+          "description": "Second hottest example with decimals"
+        },
+        {
+          "id": "public-6",
+          "expected": "0",
+          "expression": "second_hottest([15.0, 15.0, 15.0])",
+          "description": "Second hottest fewer than two distinct values"
+        },
+        {
+          "id": "public-7",
+          "expected": "0",
+          "expression": "second_hottest([])",
+          "description": "Second hottest empty list"
+        }
+      ],
+      "starterCode": "def average_temperature(temps: list[float]) -> int:\n    pass\n\n\ndef second_hottest(temps: list[float]) -> int:\n    pass\n",
+      "functionSignature": "def average_temperature(temps: list[float]) -> int:\ndef second_hottest(temps: list[float]) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def average_temperature(temps: list[float]) -> int:\n    if temps == []:\n        return 0\n\n    total = 0.0\n    for temp in temps:\n        total = total + temp\n    return round(total / len(temps))\n\n\ndef second_hottest(temps: list[float]) -> int:\n    hottest = None\n    second = None\n\n    for temp in temps:\n        if hottest is None or temp > hottest:\n            if hottest is not None and temp != hottest:\n                second = hottest\n            hottest = temp\n        elif temp != hottest and (second is None or temp > second):\n            second = temp\n\n    if second is None:\n        return 0\n    return round(second)",
+      "referenceAnswer": "def average_temperature(temps: list[float]) -> int:\n    if temps == []:\n        return 0\n\n    total = 0.0\n    for temp in temps:\n        total = total + temp\n    return round(total / len(temps))\n\n\ndef second_hottest(temps: list[float]) -> int:\n    hottest = None\n    second = None\n\n    for temp in temps:\n        if hottest is None or temp > hottest:\n            if hottest is not None and temp != hottest:\n                second = hottest\n            hottest = temp\n        elif temp != hottest and (second is None or temp > second):\n            second = temp\n\n    if second is None:\n        return 0\n    return round(second)",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781349347497,
+    "updatedAt": 1781970174009
+  },
+  {
+    "id": "snapshot:cmqc9epdg001v8ojoa786rwpv",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Mark Boundaries",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Write a function `mark_boundaries(items: list[str]) -> list[str]` that returns a new list where the string `\"---\"` is inserted between groups of identical consecutive items in `items`. Insert exactly one marker between two groups that differ, leave runs of identical items unchanged, do not modify the original list, and return `[]` if the input list is empty.\n\nExamples:\n\n```python\n>>> mark_boundaries([\"A\", \"A\", \"B\", \"B\", \"C\"])\n[\"A\", \"A\", \"---\", \"B\", \"B\", \"---\", \"C\"]\n\n>>> mark_boundaries([\"X\", \"Y\", \"Z\"])\n[\"X\", \"---\", \"Y\", \"---\", \"Z\"]\n\n>>> mark_boundaries([\"Same\", \"Same\", \"Same\"])\n[\"Same\", \"Same\", \"Same\"]\n\n>>> mark_boundaries([])\n[]\n```",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "[\"A\", \"A\", \"---\", \"B\", \"B\", \"---\", \"C\"]",
+          "expression": "mark_boundaries([\"A\", \"A\", \"B\", \"B\", \"C\"])",
+          "description": "Example with grouped repeats"
+        },
+        {
+          "id": "public-2",
+          "expected": "[\"X\", \"---\", \"Y\", \"---\", \"Z\"]",
+          "expression": "mark_boundaries([\"X\", \"Y\", \"Z\"])",
+          "description": "Example with all boundaries"
+        },
+        {
+          "id": "public-3",
+          "expected": "[\"Same\", \"Same\", \"Same\"]",
+          "expression": "mark_boundaries([\"Same\", \"Same\", \"Same\"])",
+          "description": "Example with one group"
+        },
+        {
+          "id": "public-4",
+          "expected": "[]",
+          "expression": "mark_boundaries([])",
+          "description": "Empty list"
+        }
+      ],
+      "starterCode": "def mark_boundaries(items: list[str]) -> list[str]:\n    pass\n",
+      "functionSignature": "def mark_boundaries(items: list[str]) -> list[str]:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def mark_boundaries(items: list[str]) -> list[str]:\n    if items == []:\n        return []\n\n    result = [items[0]]\n    for i in range(1, len(items)):\n        if items[i] != items[i - 1]:\n            result.append('---')\n        result.append(items[i])\n    return result",
+      "referenceAnswer": "def mark_boundaries(items: list[str]) -> list[str]:\n    if items == []:\n        return []\n\n    result = [items[0]]\n    for i in range(1, len(items)):\n        if items[i] != items[i - 1]:\n            result.append('---')\n        result.append(items[i])\n    return result",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781349347572,
+    "updatedAt": 1781970174113
+  },
+  {
+    "id": "snapshot:cmqca3q3500038oxdxkorbkfy",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Negative String Index",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ns = '12345'\nprint(s[-2])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "3" },
+        { "id": "B", "label": "4" },
+        { "id": "C", "label": "5" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350514897,
+    "updatedAt": 1781970174152
+  },
+  {
+    "id": "snapshot:cmqca3q5a00058oxdozeufeq8",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Escaped Quote and Newline Length",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nprint(len('what\\'\\ns'))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "8" },
+        { "id": "B", "label": "6" },
+        { "id": "C", "label": "7" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350514975,
+    "updatedAt": 1781970174189
+  },
+  {
+    "id": "snapshot:cmqca3q6f00078oxd9xy63n1b",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Integer Reassignment",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "变量绑定", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nA = 4\nB = A\nB = B + 2\nprint(A, B)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "6 6" },
+        { "id": "C", "label": "4, 6" },
+        { "id": "D", "label": "4 6" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350515015,
+    "updatedAt": 1781970174227
+  },
+  {
+    "id": "snapshot:cmqca3q7f00098oxdzoltvg92",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "String Step Slice",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "range", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ns = \"speedup\"\nprint(s[::2])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "sedp" },
+        { "id": "B", "label": "speedup" },
+        { "id": "C", "label": "seu" },
+        { "id": "D", "label": "eedup" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350515051,
+    "updatedAt": 1781970174265
+  },
+  {
+    "id": "snapshot:cmqca3q8p000b8oxd7v19kp40",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Membership in List of Strings",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "循环列表", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\n\"o\" in [\"csc148\", \"omg\"]\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "Error" },
+        { "id": "D", "label": "None" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350515097,
+    "updatedAt": 1781970174303
+  },
+  {
+    "id": "snapshot:cmqca3q9s000d8oxd70ealwoo",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Membership in Nested List",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "循环列表", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nL = [[1, 2, 3], [2, 3]]\nprint(2 in L)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "2" },
+        { "id": "B", "label": "True" },
+        { "id": "C", "label": "False" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350515136,
+    "updatedAt": 1781970174342
+  },
+  {
+    "id": "snapshot:cmqca3qau000f8oxdkewhkym6",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "List Membership with Sublist",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "循环列表", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nprint([2, 3] in [1, 2, 3])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "True" },
+        { "id": "C", "label": "[2, 3]" },
+        { "id": "D", "label": "False" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350515174,
+    "updatedAt": 1781970174381
+  },
+  {
+    "id": "snapshot:cmqca3qby000h8oxd7ezh0hpz",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Nested List Indexing",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "循环列表", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nL = [[1, 2, 3], [2, 3]]\nprint(L[-1][-1])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "3" },
+        { "id": "B", "label": "2" },
+        { "id": "C", "label": "[2, 3]" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350515214,
+    "updatedAt": 1781970174419
+  },
+  {
+    "id": "snapshot:cmqca3qd2000j8oxdb9idtbqd",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Membership Against an Integer",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\n[1, 2, 3, 4, 5, 6] in len('sb')\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "False" },
+        { "id": "B", "label": "Error" },
+        { "id": "C", "label": "True" },
+        { "id": "D", "label": "2" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350515254,
+    "updatedAt": 1781970174457
+  },
+  {
+    "id": "snapshot:cmqca3qe5000l8oxdvembfnv6",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Nested List Membership",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "循环列表", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nprint([2, 3] in [1, [2, 3], 4])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[2, 3]" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "True" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350515293,
+    "updatedAt": 1781970174495
+  },
+  {
+    "id": "snapshot:cmqca3qf7000n8oxdf7jzqlsr",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "List Concatenation Without Mutation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "函数与控制", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ndef grow_once(base, extra):\n    base = base + extra\n    return base\n\nA = [1, 2]\ngrow_once(A, [3, 4])\nprint(A[3])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "None" },
+        { "id": "B", "label": "4" },
+        { "id": "C", "label": "[1, 2, 3, 4]" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350515331,
+    "updatedAt": 1781970174533
+  },
+  {
+    "id": "snapshot:cmqca3qg7000p8oxdfjveuhy8",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "String Index Then int Conversion",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "类型", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nprint(int(\"csc108\"[-1]))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "8" },
+        { "id": "B", "label": "108" },
+        { "id": "C", "label": "\"8\"" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350515368,
+    "updatedAt": 1781970174636
+  },
+  {
+    "id": "snapshot:cmqca3qhb000r8oxdwfwy77am",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "List Used as List Index",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "循环列表", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nlst = [1, 2, 3, 4]\nmildd = lst[1:-1]\nprint(lst[mildd])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[2, 3]" },
+        { "id": "B", "label": "Error" },
+        { "id": "C", "label": "3" },
+        { "id": "D", "label": "None" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350515408,
+    "updatedAt": 1781970174675
+  },
+  {
+    "id": "snapshot:cmqca3qib000t8oxdjwexcfl2",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "or Short-Circuit",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nprint(1 + 4 == 5 or 4 / 0 == 1)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "True" },
+        { "id": "D", "label": "None" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350515444,
+    "updatedAt": 1781970174713
+  },
+  {
+    "id": "snapshot:cmqca3qjb000v8oxd9bffyq26",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "and Short-Circuit",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nprint(0 > 5 and (3 + \"a\"))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "None" },
+        { "id": "B", "label": "True" },
+        { "id": "C", "label": "Error" },
+        { "id": "D", "label": "False" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350515480,
+    "updatedAt": 1781970174752
+  },
+  {
+    "id": "snapshot:cmqca3qkd000x8oxdck0rxlwo",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "String Plus Float",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "类型", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nprint('1.5' + 2.0)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "3.5" },
+        { "id": "C", "label": "1.52.0" },
+        { "id": "D", "label": "1.5 2.0" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350515517,
+    "updatedAt": 1781970174793
+  },
+  {
+    "id": "snapshot:cmqca3qlg000z8oxddd8zdqe8",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "String Slice Past End",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ns = \"speedup\"\nprint(s[2:50])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "sedp" },
+        { "id": "B", "label": "eedup" },
+        { "id": "C", "label": "speedup" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350515556,
+    "updatedAt": 1781970174831
+  },
+  {
+    "id": "snapshot:cmqca3qmh00118oxdakyugnk8",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Empty String Short-Circuit",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ns = \"\"\nprint(len(s) == 0 or s[0] == s[-1])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "True" },
+        { "id": "D", "label": "None" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350515593,
+    "updatedAt": 1781970174870
+  },
+  {
+    "id": "snapshot:cmqca3qnj00138oxddkn36skw",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "String count Power",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ns = \"canada\"\nr = s.count(\"a\") ** 3\nprint(r)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "9" },
+        { "id": "C", "label": "3" },
+        { "id": "D", "label": "27" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350515631,
+    "updatedAt": 1781970174908
+  },
+  {
+    "id": "snapshot:cmqca3qok00158oxdecwf0eos",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Single-Quoted String Escape",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ns = 'i\\'m ok'\nprint(len(s))\nprint(s[:-2])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```text\n6\ni'm\n```" },
+        { "id": "B", "label": "```text\n6\ni'm\n```" },
+        { "id": "C", "label": "```text\n7\nim ok\n```" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350515668,
+    "updatedAt": 1781970174948
+  },
+  {
+    "id": "snapshot:cmqca3qpl00178oxdkrxiekjh",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Double-Quoted String Escape",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ns = \"i\\'m ok\"\nprint(len(s))\nprint(s[:-2])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```text\n6\ni'm\n```" },
+        { "id": "B", "label": "```text\n6\ni'm\n```" },
+        { "id": "C", "label": "```text\n7\nim ok\n```" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350515705,
+    "updatedAt": 1781970174987
+  },
+  {
+    "id": "snapshot:cmqca3qqm00198oxds1ny5dj9",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Substring Membership False",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nprint(\"CT\" in \"CATS\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "True" },
+        { "id": "C", "label": "False" },
+        { "id": "D", "label": "None" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350515743,
+    "updatedAt": 1781970175025
+  },
+  {
+    "id": "snapshot:cmqca3qrp001b8oxdvtx3nlxb",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Substring Membership True",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nprint(\"C\" in \"CATS\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "None" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "Error" },
+        { "id": "D", "label": "True" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350515782,
+    "updatedAt": 1781970175063
+  },
+  {
+    "id": "snapshot:cmqca3qss001d8oxdr6x8kuss",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Substring With Space",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nprint(\"S R\" in \"CATS R\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "Error" },
+        { "id": "D", "label": "None" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350515820,
+    "updatedAt": 1781970175160
+  },
+  {
+    "id": "snapshot:cmqca3qtu001f8oxd78zhqbir",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Loop Variable After for Loop",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "变量绑定", "return", "Boolean", "循环列表", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nfor ch in 'dong':\n    print(ch)\nprint(ch)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```text\nd\no\nn\ng\n```" },
+        { "id": "B", "label": "```text\nd\no\nn\ng\ng\n```" },
+        { "id": "C", "label": "Error" },
+        { "id": "D", "label": "g" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350515859,
+    "updatedAt": 1781970175198
+  },
+  {
+    "id": "snapshot:cmqca3quv001h8oxdfml5611u",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "append Return Value Reassignment",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "变量绑定", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nitems = [0] + [2] + [4]\nitems = items.append(1)\nitems[1] = 3\nprint(items)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "None" },
+        { "id": "B", "label": "[0, 3, 4, 1]" },
+        { "id": "C", "label": "Error" },
+        { "id": "D", "label": "[0, 2, 4, 1]" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350515896,
+    "updatedAt": 1781970175238
+  },
+  {
+    "id": "snapshot:cmqca3qvw001j8oxd4k1yxqah",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Printing append Result",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "循环列表", "mutation", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nitems = [1, 2, 3, 4]\nprint(items.append(5))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "[1, 2, 3, 4, 5]" },
+        { "id": "C", "label": "5" },
+        { "id": "D", "label": "None" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350515932,
+    "updatedAt": 1781970175275
+  },
+  {
+    "id": "snapshot:cmqca3qx0001l8oxdcxny83v1",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "extend With Non-Iterable",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "mutation", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nitems = [1, 2, 3, 4]\nitems.extend(5)\nprint(items)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "[1, 2, 3, 4, 5]" },
+        { "id": "C", "label": "None" },
+        { "id": "D", "label": "[1, 2, 3, 4]" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350515972,
+    "updatedAt": 1781970175319
+  },
+  {
+    "id": "snapshot:cmqca3qy3001n8oxduhg704gw",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Loop Variable Does Not Mutate List",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "变量绑定", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nvalues = [3.1, 2.7]\nfor value in values:\n    value = value - 1\n    print(values)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[2.1, 1.7]" },
+        { "id": "B", "label": "```text\n[3.1, 2.7]\n[3.1, 2.7]\n```" },
+        { "id": "C", "label": "```text\n[2.1, 2.7]\n[2.1, 1.7]\n```" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350516011,
+    "updatedAt": 1781970175360
+  },
+  {
+    "id": "snapshot:cmqca3qzi001p8oxd7847wgrn",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "sort Return Value",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "函数与控制", "return", "Boolean", "mutation", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nnums = [1, 2, 3]\nsorted_nums = nums.sort()\nprint(sorted_nums)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "[1, 2, 3]" },
+        { "id": "C", "label": "None" },
+        { "id": "D", "label": "[]" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350516062,
+    "updatedAt": 1781970175399
+  },
+  {
+    "id": "snapshot:cmqca3r0l001r8oxdwujb8ynw",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Assigning to Loop Variable",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "变量绑定", "return", "Boolean", "循环列表", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ns = [1, 0, 8]\nfor n in s:\n    n = 1\nprint(s)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "[1, 1, 1]" },
+        { "id": "C", "label": "```text\n1\n0\n8\n```" },
+        { "id": "D", "label": "[1, 0, 8]" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350516101,
+    "updatedAt": 1781970175436
+  },
+  {
+    "id": "snapshot:cmqca3r1o001t8oxdchvfjk7m",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Slice Copy Mutation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "字符串", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nL = [1, 2, 3, 4, 5]\nM = L[:]\nM[0] = 9\nprint(L)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[1, 2, 3, 4, 5]" },
+        { "id": "B", "label": "[9, 2, 3, 4, 5]" },
+        { "id": "C", "label": "Error" },
+        { "id": "D", "label": "[1, 2, 3, 4]" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350516140,
+    "updatedAt": 1781970175474
+  },
+  {
+    "id": "snapshot:cmqca3r2p001v8oxda8vnc4xe",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Alias Mutation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "循环列表", "mutation", "aliasing"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nL = [1, 2, 3, 4, 5]\nM = L\nL.append(6)\nprint(L)\nprint(M)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```text\n[1, 2, 3, 4, 5, 6]\n[1, 2, 3, 4, 5]\n```" },
+        { "id": "B", "label": "```text\n[1, 2, 3, 4, 5, 6]\n[1, 2, 3, 4, 5, 6]\n```" },
+        { "id": "C", "label": "None" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350516177,
+    "updatedAt": 1781970175511
+  },
+  {
+    "id": "snapshot:cmqca3r3q001x8oxd7sioumwh",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "append Inside Helper",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "函数与控制", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ndef add(item, bag):\n    bag.append(item)\n    return bag\n\nprint(add(1, []))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "None" },
+        { "id": "B", "label": "[]" },
+        { "id": "C", "label": "[1]" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350516215,
+    "updatedAt": 1781970175548
+  },
+  {
+    "id": "snapshot:cmqca3r4q001z8oxdyceej0m5",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Helper Mutates List Argument",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "函数与控制", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ndef add(item, bag):\n    bag.append(item)\n\nlst = [1, 2, 3]\nadd(1, lst)\nprint(lst)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "[1, 2, 3]" },
+        { "id": "C", "label": "None" },
+        { "id": "D", "label": "[1, 2, 3, 1]" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350516251,
+    "updatedAt": 1781970175587
+  },
+  {
+    "id": "snapshot:cmqca3r5t00218oxd23rnqd8k",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "range Step and Empty Print",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "循环列表", "range", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nfor i in range(0, 5, 2):\n    print('a' * i)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```text\n\naa\naaaa\n```" },
+        { "id": "B", "label": "```text\naa\naaaa\n```" },
+        { "id": "C", "label": "```text\na\naa\naaa\naaaa\n```" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350516289,
+    "updatedAt": 1781970175684
+  },
+  {
+    "id": "snapshot:cmqca3r6x00238oxd0pyv8f13",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Descending range",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "循环列表", "range", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nn = 5\nfor i in range(n, 0, -1):\n    print(n - i)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```text\n5\n4\n3\n2\n1\n```" },
+        { "id": "B", "label": "```text\n0\n1\n2\n3\n4\n```" },
+        { "id": "C", "label": "```text\n1\n2\n3\n4\n5\n```" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350516329,
+    "updatedAt": 1781970175722
+  },
+  {
+    "id": "snapshot:cmqca3r7y00258oxdza0snorg",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Repeated pop",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "return", "Boolean", "循环列表", "range", "mutation"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nlst = [1, 2, 3, 4, 5]\nfor i in range(0, 5):\n    print(lst.pop())\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[1, 2, 3, 4, 5]" },
+        { "id": "B", "label": "```text\n1\n2\n3\n4\n5\n```" },
+        { "id": "C", "label": "```text\n5\n4\n3\n2\n1\n```" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350516367,
+    "updatedAt": 1781970175760
+  },
+  {
+    "id": "snapshot:cmqca3r8z00278oxdkxuxhot3",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "pop While Indices Change",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "函数与控制", "return", "Boolean", "循环列表", "range"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nlst = [1, 2, 3, 4, 5]\nfor odd_pos in range(0, 5):\n    if odd_pos % 2 == 1:\n        print(lst.pop(odd_pos))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "```text\n2\n4\n```" },
+        { "id": "C", "label": "```text\n2\n3\n4\n5\n```" },
+        { "id": "D", "label": "```text\n2\n5\n```" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350516403,
+    "updatedAt": 1781970175798
+  },
+  {
+    "id": "snapshot:cmqca3r9z00298oxdcqu7gt5l",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Identify if Body",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["类型", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which line contains the body of the `if` statement?\n\n```python\n1  def f(s: str, target: str) -> int:\n2      \"\"\"\n3      Return the number of times target appears in s.\n4\n5      >>> f('banana', 'a')\n6      3\n7      >>> f('banana', 'na')\n8      2\n9      >>> f('banana', 'x')\n10     0\n11     \"\"\"\n12     count = 0\n13     for char in s:\n14         if char.lower() == target:\n15             count += 1\n16     return count\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Line 15" },
+        { "id": "B", "label": "Line 14" },
+        { "id": "C", "label": "Line 13" },
+        { "id": "D", "label": "Line 16" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the Identify if Body material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350516440,
+    "updatedAt": 1781970175836
+  },
+  {
+    "id": "snapshot:cmqca3rb1002b8oxd17655svo",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Identify Function Arguments",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["类型", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which lines contain function-call arguments?\n\n```python\n1  def f(s: str, target: str) -> int:\n2      \"\"\"\n3      Return the number of times target appears in s.\n4\n5      >>> f('banana', 'a')\n6      3\n7      >>> f('banana', 'na')\n8      2\n9      >>> f('banana', 'x')\n10     0\n11     \"\"\"\n12     count = 0\n13     for char in s:\n14         if char.lower() == target:\n15             count += 1\n16     return count\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Line 1" },
+        { "id": "B", "label": "Lines 5, 7, and 9" },
+        { "id": "C", "label": "Line 14 only" },
+        { "id": "D", "label": "Lines 12 and 15" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the Identify Function Arguments material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350516477,
+    "updatedAt": 1781970175873
+  }
+]

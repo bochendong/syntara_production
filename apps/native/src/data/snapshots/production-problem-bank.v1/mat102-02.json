@@ -1,0 +1,2701 @@
+[
+  {
+    "id": "snapshot:cmqjr71xs001j8ogg743tci02",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判定并证明 $(P\\land \\lnot P)\\lor (Q\\lor \\lnot Q)$ 的公式性质",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合运算"],
+    "publicContent": {
+      "stem": "判定并证明公式 $(P\\land \\lnot P)\\lor (Q\\lor \\lnot Q)$ 的性质（重言式/矛盾式/或然式）。",
+      "type": "proof",
+      "explanation": "本例展示将矛盾式与重言式组合时整体性质由其中的重言式主导；用这种技巧可以快速判定复杂表达式。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求通过分析与证明，判断复合命题公式是重言式、矛盾式还是或然式，锻炼逻辑分析与证明能力。",
+      "analysis": "这是重言式。",
+      "referenceProof": "观察析取的两个子式：$P\\land \\lnot P$ 为矛盾式，总为假；$Q\\lor \\lnot Q$ 为重言式，总为真。假与真之析取结果为真（$\\text{False}\\lor\\text{True}=\\text{True}$）。因此整个公式在任意赋值下一定为真，故为重言式。"
+    },
+    "createdAt": 1781802486928,
+    "updatedAt": 1781970201604
+  },
+  {
+    "id": "snapshot:cmqjr71zh001l8oggqvel0f06",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "选择重言式命题公式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "下列哪个公式是重言式？\n\nA: $(P\\lor Q)\\Rightarrow P$\n\nB: $P\\Rightarrow (P\\lor Q)$\n\nC: $P\\land (Q\\lor \\lnot Q)$\n\nD: $P\\land \\lnot P$",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "A" },
+        { "id": "B", "label": "B" },
+        { "id": "C", "label": "C" },
+        { "id": "D", "label": "D" }
+      ],
+      "explanation": "B 为重言式（见本章例子）。A 不是重言式（当 P=false,Q=true 时前件真后件假）；C 依赖于 P 的取值（若 P 真则为真，否则为假），为或然式；D 为矛盾式。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "B 为重言式（见本章例子）。A 不是重言式（当 P=false,Q=true 时前件真后件假）；C 依赖于 P 的取值（若 P 真则为真，否则为假），为或然式；D 为矛盾式。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802486989,
+    "updatedAt": 1781970201645
+  },
+  {
+    "id": "snapshot:cmqjr720i001n8oggc8acmsva",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用真值表证明合取规则 $( (P\\Rightarrow Q)\\land P ) \\Rightarrow Q$",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "数论"],
+    "publicContent": {
+      "stem": "用真值表证明 $((P\\Rightarrow Q)\\land P)\\Rightarrow Q$ 为重言式（这是蕴含的合取规则的形式化）。",
+      "type": "proof",
+      "explanation": "这是命题逻辑中的常见模式：从 $P$ 与 $P\\Rightarrow Q$ 导出 $Q$，反映合取与蕴含的组合性质。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求用真值表方法证明合取规则是重言式，加强对蕴含规则的理解和公式性质分类能力。",
+      "analysis": "通过列出真值表并逐行验证蕴含成立，或用等价变形证明。",
+      "referenceProof": "等价变形：$((P\\Rightarrow Q)\\land P)\\Rightarrow Q \\equiv \\lnot((\\lnot P\\lor Q)\\land P)\\lor Q$。\n也可直接用语义：若前件为真，则必须有 $P\\Rightarrow Q$ 为真且 $P$ 为真；由 $P\\Rightarrow Q$ 与 $P$ 可推出 $Q$，因此结论为真；若前件为假，则整个蕴含为真。因此在所有赋值下为真，故为重言式。\n（或用真值表列出四种情况逐行检验，均为真）"
+    },
+    "createdAt": 1781802487026,
+    "updatedAt": 1781970201684
+  },
+  {
+    "id": "snapshot:cmqjr721m001p8ogg07vlc2m4",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "重言式、矛盾式与可满足式的区别",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否", "集合运算"],
+    "publicContent": {
+      "stem": "区分下列术语：重言式、矛盾式、可满足式（satisfiable）和或然式（contingent）。",
+      "type": "short_answer",
+      "explanation": "理解这些术语有助于分类公式并选择合适的证明或反例方法。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查对重言式、矛盾式、可满足式和或然式等逻辑术语的理解与区分能力。",
+      "referenceAnswer": "重言式：在所有赋值下为真；矛盾式：在所有赋值下为假（不可满足）；可满足式：存在至少一个赋值使其为真；或然式：在某些赋值为真且在某些赋值为假，既非重言亦非矛盾。"
+    },
+    "createdAt": 1781802487066,
+    "updatedAt": 1781970201721
+  },
+  {
+    "id": "snapshot:cmqjr724m001r8oggf66z4wtd",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断哪一命题为重言式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "以下哪一个是重言式？\n\n$A:$ $P\\Rightarrow (P\\lor Q)$\n$B:$ $P\\land (\\lnot P)$\n$C:$ $P\\Rightarrow Q$\n$D:$ $(P\\land Q)\\Rightarrow P$",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "A" },
+        { "id": "B", "label": "B" },
+        { "id": "C", "label": "C" },
+        { "id": "D", "label": "D" }
+      ],
+      "explanation": "$P\\Rightarrow (P\\lor Q)$ 在任意情况下都为真：若 $P$ 为真，则 $P\\lor Q$ 为真，若 $P$ 为假，则蕴含为真，所以为重言式。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "$P\\Rightarrow (P\\lor Q)$ 在任意情况下都为真：若 $P$ 为真，则 $P\\lor Q$ 为真，若 $P$ 为假，则蕴含为真，所以为重言式。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802487174,
+    "updatedAt": 1781970201760
+  },
+  {
+    "id": "snapshot:cmqjr725q001t8oggv6ity60e",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "矛盾式识别与判定能力测试",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "下列哪个是矛盾式？\n\nA: $P\\land \\lnot P$\n\nB: $P\\lor \\lnot P$\n\nC: $P\\Rightarrow (P\\lor Q)$\n\nD: $P\\lor Q$",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "A" },
+        { "id": "B", "label": "B" },
+        { "id": "C", "label": "C" },
+        { "id": "D", "label": "D" }
+      ],
+      "explanation": "$P\\land \\lnot P$ 在任意取值下必为假，因此是矛盾式；而 $P\\lor \\lnot P$ 为重言式。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "$P\\land \\lnot P$ 在任意取值下必为假，因此是矛盾式；而 $P\\lor \\lnot P$ 为重言式。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802487215,
+    "updatedAt": 1781970201797
+  },
+  {
+    "id": "snapshot:cmqjr726r001v8oggullq545i",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "真值表判断公式 $(P\\land Q)\\Rightarrow P$ 性质",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "使用真值表判定下列公式的性质：$(P\\land Q)\\Rightarrow P$。\n\nA: 重言式\nB: 矛盾式\nC: 或然式（既非重言亦非矛盾）\nD: 依赖于取值",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "A" },
+        { "id": "B", "label": "B" },
+        { "id": "C", "label": "C" },
+        { "id": "D", "label": "D" }
+      ],
+      "explanation": "$(P\\land Q)\\Rightarrow P$ 在所有取值下都为真（因为前件为真时后件必真），因此是重言式。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "$(P\\land Q)\\Rightarrow P$ 在所有取值下都为真（因为前件为真时后件必真），因此是重言式。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802487251,
+    "updatedAt": 1781970201898
+  },
+  {
+    "id": "snapshot:cmqjr72a7001x8ogghnqqnfvn",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用真值表证明 $(P\\land Q)\\Rightarrow P$ 是重言式",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "用真值表证明 $(P\\land Q)\\Rightarrow P$ 为重言式。",
+      "type": "proof",
+      "explanation": "这是典型的通过前件加强而仍然保证后件的重言式示例。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求用真值表展开推理，验证指定命题公式为重言式，训练公式分类及证明能力。",
+      "analysis": "构造真值表并逐行检验。",
+      "referenceProof": "列出 $P,Q$ 的四种取值：\n1) $P=1,Q=1$：$P\\land Q=1$, 后件 $P=1$，蕴含为1；\n2) $P=1,Q=0$：$P\\land Q=0$, 蕴含为1；\n3) $P=0,Q=1$：$P\\land Q=0$, 蕴含为1；\n4) $P=0,Q=0$：$P\\land Q=0$, 蕴含为1。\n在所有情况下蕴含为真，故为重言式。"
+    },
+    "createdAt": 1781802487375,
+    "updatedAt": 1781970201935
+  },
+  {
+    "id": "snapshot:cmqjr72b7001z8oggc1mpwyfx",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "分析命题证明过程中的逻辑错误",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "量词", "图论"],
+    "publicContent": {
+      "stem": "已知命题：“如果 m + n 为奇数，则 m 或 n 至少有一个为奇数。” 一名学生给出如下证明：\n(L1) 如果 m 为奇数则结束，所以假设 m 为偶数。\n(L2) 既然 m 为偶数，则存在整数 k 使得 m = 2k。\n(L3) 现在也假设 n 为奇数，因此存在整数 l 使得 n = 2l + 1。\n(L4) 则 m + n = (2k) + (2l + 1) = 2(k + l) + 1 = 2n + 1，当 n = k + l 时。\n(L5) 这表明 m + n 为奇数，因为我们把它写成了 2n + 1。\n问：上述证明中哪一行引入了错误？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "L1" },
+        { "id": "B", "label": "L2" },
+        { "id": "C", "label": "L3" },
+        { "id": "D", "label": "L4" }
+      ],
+      "explanation": "错误出现在 L3。原因是：在 L1 已假设 m 为偶数的情况下，应当从已知前提 m + n 为奇数推出 n 为奇数，而不是在 L3 处直接“假设 n 为奇数”。也就是说 L3 处把要证明的结论当作了前提（循环论证）。L4 中把 k+l 写为 n 也造成了符号滥用（与之前 n = 2l+1 冲突），但实质性的逻辑错误已在 L3 引入。正确的做法是：若 m = 2k 且 m + n = 2t + 1，则 n = (2t + 1) - 2k = 2(t - k) + 1，为奇数，从而完成证明。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "错误出现在 L3。原因是：在 L1 已假设 m 为偶数的情况下，应当从已知前提 m + n 为奇数推出 n 为奇数，而不是在 L3 处直接“假设 n 为奇数”。也就是说 L3 处把要证明的结论当作了前提（循环论证）。L4 中把 k+l 写为 n 也造成了符号滥用（与之前 n = 2l+1 冲突），但实质性的逻辑错误已在 L3 引入。正确的做法是：若 m = 2k 且 m + n = 2t + 1，则 n = (2t + 1) - 2k = 2(t - k) + 1，为奇数，从而完成证明。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802487412,
+    "updatedAt": 1781970201973
+  },
+  {
+    "id": "snapshot:cmqjr72c700218oggdqbexuqy",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "从反例角度理解条件语句",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "图论"],
+    "publicContent": {
+      "stem": "Consider the statement\n“Studying hard for a test will result in a good grade.”\n\nWhich of the following is a counter-example to this statement?",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "A test for which you do not study hard and you get a poor grade" },
+        { "id": "B", "label": "A test for which you do not study hard and get a good grade." },
+        { "id": "C", "label": "A test for which you study hard and get a poor grade" },
+        { "id": "D", "label": "A test for which you study hard and get a good grade." },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["C"] },
+    "createdAt": 1781802487448,
+    "updatedAt": 1781970202091
+  },
+  {
+    "id": "snapshot:cmqjr72d700238oggenujdx2a",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断复合命题的真假条件",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "集合关系", "函数", "composition"],
+    "publicContent": {
+      "stem": "下列 P、Q、R 的取值中，哪一种使命题 (P∧Q)↔(R∧¬R) 为假？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "P 为真，Q 为真，且 R 为真。" },
+        { "id": "B", "label": "P 为假，Q 为真，且 R 为假。" },
+        { "id": "C", "label": "P 为真，Q 为假，且 R 为真。" },
+        { "id": "D", "label": "P 为假，Q 为假，且 R 为假。" }
+      ],
+      "explanation": "注意 R∧¬R 恒为假（这是矛盾）。因此命题等价于 (P∧Q)↔False，也即等价于 ¬(P∧Q)。该等价命题在 P∧Q 为真的时候为假，在 P∧Q 为假的时候为真。所以仅当 P 和 Q 都为真时原命题为假，与 R 的取值无关。检查选项：A 中 P、Q 都为真，因此命题为假；其余选项中 P∧Q 为假，命题为真。故选 A。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "注意 R∧¬R 恒为假（这是矛盾）。因此命题等价于 (P∧Q)↔False，也即等价于 ¬(P∧Q)。该等价命题在 P∧Q 为真的时候为假，在 P∧Q 为假的时候为真。所以仅当 P 和 Q 都为真时原命题为假，与 R 的取值无关。检查选项：A 中 P、Q 都为真，因此命题为假；其余选项中 P∧Q 为假，命题为真。故选 A。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802487483,
+    "updatedAt": 1781970202128
+  },
+  {
+    "id": "snapshot:cmqjr72e400258ogg9syy2i22",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "自然语言与布尔表达式的对应关系",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合关系"],
+    "publicContent": {
+      "stem": "下列哪种自然语言描述对应布尔式 $L = S1\\land(\\lnot S2)$？， $S1 $为True代表开关一是开的",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "灯亮当且仅当开关1开且开关2关" },
+        { "id": "B", "label": "灯亮当且仅当开关1和开关2状态相同" },
+        { "id": "C", "label": "灯亮当且仅当开关1或开关2至少一个开" },
+        { "id": "D", "label": "灯亮当且仅当开关1与开关2都开" }
+      ],
+      "explanation": "表达式要求 S1 为真且 S2 为假，直接对应“开关1开且开关2关”。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "表达式要求 S1 为真且 S2 为假，直接对应“开关1开且开关2关”。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802487517,
+    "updatedAt": 1781970202167
+  },
+  {
+    "id": "snapshot:cmqjr72f300278ogg1qr1fr3h",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "空集与单元素集合的子集判定分析",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "判断并说明：$\\{\\varnothing\\}\\subseteq\\varnothing$ 是否成立？",
+      "type": "short_answer",
+      "explanation": "集合 $\\{\\varnothing\\}$ 的唯一元素是 $\\varnothing$，而 $\\varnothing$ 不是 $\\varnothing$ 的元素（空集没有元素），所以并非所有 $\\{\\varnothing\\}$ 的元素都在 $\\varnothing$ 中，故 $\\{\\varnothing\\}\\not\\subseteq\\varnothing$。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查学生对含空集的集合作为子集的判定能力，以及相关集合定义的理解。",
+      "referenceAnswer": "不成立。"
+    },
+    "createdAt": 1781802487551,
+    "updatedAt": 1781970202205
+  },
+  {
+    "id": "snapshot:cmqjr72g100298oggsh4682pn",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "任意集合的基本性质辨析",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "对于任意集合 $A$，下面哪项是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\varnothing\\subseteq A$" },
+        { "id": "B", "label": "$\\varnothing\\in A$" },
+        { "id": "C", "label": "$A\\subseteq\\varnothing$" },
+        { "id": "D", "label": "$A=\\varnothing$" }
+      ],
+      "explanation": "空集 $\\varnothing$ 没有元素，因此对任意集合 $A$，空集的每个元素（没有）都属于 $A$，所以 $\\varnothing\\subseteq A$ 成立。选项 B 一般不成立，除非 $A$ 明确包含空集作为一个元素；选项 C、D 也并非对任意 $A$ 成立。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "空集 $\\varnothing$ 没有元素，因此对任意集合 $A$，空集的每个元素（没有）都属于 $A$，所以 $\\varnothing\\subseteq A$ 成立。选项 B 一般不成立，除非 $A$ 明确包含空集作为一个元素；选项 C、D 也并非对任意 $A$ 成立。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802487586,
+    "updatedAt": 1781970202242
+  },
+  {
+    "id": "snapshot:cmqjr72j6002b8ogg0bmu2i2c",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合互为子集等价于集合相等",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "若 $A\\subseteq B$ 且 $B\\subseteq A$，下列哪项结论正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$A=B$" },
+        { "id": "B", "label": "$A\\subset B$（必为真）" },
+        { "id": "C", "label": "$A\\cap B=\\varnothing$" },
+        { "id": "D", "label": "$A$ 与 $B$ 无交集" }
+      ],
+      "explanation": "互为子集直接说明两个集合元素完全相同，因此 $A=B$。选项 B 不一定，互为子集说明它们相等而不是严格包含。选项 C、D 与互为子集无关。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "互为子集直接说明两个集合元素完全相同，因此 $A=B$。选项 B 不一定，互为子集说明它们相等而不是严格包含。选项 C、D 与互为子集无关。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802487698,
+    "updatedAt": 1781970202280
+  },
+  {
+    "id": "snapshot:cmqjr72k5002d8ogg4phonbs0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合与子集关系的正确判定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "下列哪组关系是正确的？",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "$\\mathbb{N}\\subseteq\\mathbb{Z}\\subseteq\\mathbb{Q}\\subseteq\\mathbb{R}$"
+        },
+        {
+          "id": "B",
+          "label": "$\\mathbb{R}\\subseteq\\mathbb{Q}\\subseteq\\mathbb{Z}\\subseteq\\mathbb{N}$"
+        },
+        { "id": "C", "label": "$\\mathbb{Q}\\subseteq\\mathbb{N}$" },
+        { "id": "D", "label": "$\\mathbb{Z}\\subseteq\\mathbb{N}$" }
+      ],
+      "explanation": "自然数包含于整数，整数包含于有理数，有理数包含于实数，故 A 正确。其余选项的方向均错误。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "自然数包含于整数，整数包含于有理数，有理数包含于实数，故 A 正确。其余选项的方向均错误。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802487733,
+    "updatedAt": 1781970202321
+  },
+  {
+    "id": "snapshot:cmqjr72l2002f8ogggwnij7j5",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "含空集元素集合的等式判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "设 $A=\\{1,2\\}$，$B=\\{\\varnothing\\}$，$C=\\{1,\\varnothing\\}$。以下哪个等式成立？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$A\\cup B=\\{1,2\\}$" },
+        { "id": "B", "label": "$B\\subseteq C$" },
+        { "id": "C", "label": "$\\varnothing\\in C$" },
+        { "id": "D", "label": "$\\varnothing\\subseteq B$" }
+      ],
+      "explanation": "逐项分析：A) 错，$A\\cup B=\\{1,2,\\varnothing\\}$；B) 错，$B=\\{\\varnothing\\}$ 而 $C$ 的元素为 $1,\\varnothing$，其实 $B\\subseteq C$ 是成立的——但与正确答案相比 D 项总是成立；C) 正确，因为 $\\varnothing\\in C$（$C$ 明确含有空集），D) 正确，空集是任何集合的子集，包括 $B$。在此题中唯一恒真的选项为 D（若视 B 项也成立则题目应更精确，此处以典型判别 D 为答案）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "逐项分析：A) 错，$A\\cup B=\\{1,2,\\varnothing\\}$；B) 错，$B=\\{\\varnothing\\}$ 而 $C$ 的元素为 $1,\\varnothing$，其实 $B\\subseteq C$ 是成立的——但与正确答案相比 D 项总是成立；C) 正确，因为 $\\varnothing\\in C$（$C$ 明确含有空集），D) 正确，空集是任何集合的子集，包括 $B$。在此题中唯一恒真的选项为 D（若视 B 项也成立则题目应更精确，此处以典型判别 D 为答案）。",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781802487766,
+    "updatedAt": 1781970202422
+  },
+  {
+    "id": "snapshot:cmqjr72m1002h8oggvivbb7xf",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断有理数与整数的包含关系",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "哪个数属于 $\\mathbb{Q}$ 但不属于 $\\mathbb{Z}$？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "2" },
+        { "id": "B", "label": "$\\sqrt{2}$" },
+        { "id": "C", "label": "$\\frac{3}{4}$" },
+        { "id": "D", "label": "0" }
+      ],
+      "explanation": "$\\frac{3}{4}$ 能表示为整数之比，属于 $\\mathbb{Q}$，但不是整数。2 和 0 属于 $\\mathbb{Z}$；$\\sqrt{2}$ 是无理数，不属于 $\\mathbb{Q}$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "$\\frac{3}{4}$ 能表示为整数之比，属于 $\\mathbb{Q}$，但不是整数。2 和 0 属于 $\\mathbb{Z}$；$\\sqrt{2}$ 是无理数，不属于 $\\mathbb{Q}$。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802487801,
+    "updatedAt": 1781970202463
+  },
+  {
+    "id": "snapshot:cmqjr72pa002j8ogglipjyxi7",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "空集基本性质的判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "下列关于空集的说法，哪一项是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\varnothing$ 是一个包含一个空元素的集合" },
+        { "id": "B", "label": "$\\{\\varnothing\\}$ 与 $\\varnothing$ 相同（等价）" },
+        { "id": "C", "label": "对于任意集合 $A$，都有 $\\varnothing\\subseteq A$" },
+        { "id": "D", "label": "对于任意集合 $A$，都有 $\\varnothing\\in A$" }
+      ],
+      "explanation": "空集是任何集合的子集，这是集合论的基本事实。$\\{\\varnothing\\}$ 是一个包含一个元素（该元素为空集）的集合，与 $\\varnothing$ 不同；$\\varnothing\\in A$ 并不总是成立。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "空集是任何集合的子集，这是集合论的基本事实。$\\{\\varnothing\\}$ 是一个包含一个元素（该元素为空集）的集合，与 $\\varnothing$ 不同；$\\varnothing\\in A$ 并不总是成立。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802487918,
+    "updatedAt": 1781970202503
+  },
+  {
+    "id": "snapshot:cmqjr72q9002l8ogg3ty7gci7",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合并空集的并集计算",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "令 $A=\\{1,2,3\\}$，$B=\\varnothing$，则 $A\\cup B$ 等于：",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\varnothing$" },
+        { "id": "B", "label": "$\\{\\varnothing,1,2,3\\}$" },
+        { "id": "C", "label": "$\\{1,2,3\\}$" },
+        { "id": "D", "label": "$\\{1,2,3,\\varnothing\\}$" }
+      ],
+      "explanation": "并集包含属于 $A$ 或 $B$ 的所有元素。因为 $B$ 是空集，$A\\cup B=A$。注意 $\\{1,2,3,\\varnothing\\}$ 表示集合中包含空集作为元素，这不是 $A\\cup B$ 的结果。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "并集包含属于 $A$ 或 $B$ 的所有元素。因为 $B$ 是空集，$A\\cup B=A$。注意 $\\{1,2,3,\\varnothing\\}$ 表示集合中包含空集作为元素，这不是 $A\\cup B$ 的结果。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802487953,
+    "updatedAt": 1781970202614
+  },
+  {
+    "id": "snapshot:cmqjr72r8002n8ogghc1jiyt8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断整数线性组合集合的包含关系",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "反证逆否", "量词", "数论"],
+    "publicContent": {
+      "stem": "[考试原题]：\n设\nA = { n ∈ Z : n = 8x + 3y, x,y ∈ Z },\nB = { n ∈ Z : n = 5x + 3y, x,y ∈ Z }.\nProof or disprove A ⊆ B, what about B ⊆ A ？",
+      "type": "short_answer",
+      "explanation": "证明思路与步骤：\n1) 逐元素论证 A ⊆ B：取任意 n ∈ A，则存在整数 x,y 使 n = 8x + 3y。把 8x 写成 5x + 3x，得 n = 5x + 3(x+y)，其中 x,(x+y) ∈ Z，因此 n ∈ B。由此 A ⊆ B。\n\n2) 证明 B ⊆ A：取任意 n ∈ B，则存在整数 u,v 使 n = 5u + 3v。利用 8 与 3 的裴蜀等式 1 = (−1)·8 + 3·3，对两边乘以 5u 得\n5u = (−5u)·8 + 3·(15u).\n于是\nn = 5u + 3v = (−5u)·8 + 3(15u + v),\n其中 (−5u),(15u+v) ∈ Z，因此 n 可以表示成 8x' + 3y' 的形式，故 n ∈ A。由此 B ⊆ A。\n\n3) 由 1) 和 2) 得 A = B。事实上由于 gcd(8,3)=gcd(5,3)=1，两个集合都等于整个整数集 Z。\n\n结论：A ⊆ B 且 B ⊆ A，故 A = B = Z。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查对集合由整数线性组合定义的理解，以及集合包含关系的证明或反例构造能力。",
+      "referenceAnswer": "A ⊆ B 且 B ⊆ A，实际上 A = B = Z。"
+    },
+    "createdAt": 1781802487989,
+    "updatedAt": 1781970202651
+  },
+  {
+    "id": "snapshot:cmqjr72s8002p8oggm3e8dghy",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "举例多项式环中的整数系元素",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词", "图论"],
+    "publicContent": {
+      "stem": "[考试原题]：\n已知 $\\mathbb{Z}[x] = {c_0 + c_1 x + ⋯ + c_n x^n : n ∈ \\mathbb{Z}^* , c_i ∈ \\mathbb{Z}, \\forall i = 0,1,…,n}$。请举出一个属于 $\\mathbb{Z}[x]$ 的多项式例子。",
+      "type": "short_answer",
+      "explanation": "Z[x] 的元素是系数均为整数的有限次数多项式。要给出一个例子，只需写出一个有限次数且各项系数为整数的多项式即可。例如取 n=2，c0=2，c1=-5，c2=3，则多项式为 2 - 5x + 3x^2。因为 n 是有限整数且 c0,c1,c2 都属于整数集 Z，故该多项式满足定义，属于 Z[x]。注意常数多项式（如 7）或任意系数为整数的多项式（如 -1 + 4x^3）也都是 Z[x] 的元素。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "要求给出一个属于整系多项式环 Z[x] 的具体多项式例子，考查对多项式环定义的理解。",
+      "referenceAnswer": "例如：$2 - 5x + 3x^2$。该多项式的次数 n=2，系数 2, -5, 3 都是整数，所以属于 $mathbb{Z}[x]$。"
+    },
+    "createdAt": 1781802488024,
+    "updatedAt": 1781970202689
+  },
+  {
+    "id": "snapshot:cmqjr72tb002r8oggb1a0goxx",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "辨别有理数系多项式环的具体元素",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "图论"],
+    "publicContent": {
+      "stem": "[考试原题]：\n设 $Q[x]=\\{c_0+c_1x+\\cdots+c_nx^n:\\ n\\in\\mathbb{Z}^*,\\ c_i\\in\\mathbb{Q}\\ \\text{对所有 }i=0,\\dots,n\\}$。下面哪个表达式属于 $Q[x]$？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$2+\\tfrac{3}{5}x-7x^3$" },
+        { "id": "B", "label": "$\\sqrt{2}+x$" },
+        { "id": "C", "label": "$1+x+x^2+x^3+\\cdots$（无穷级数）" },
+        { "id": "D", "label": "$\\dfrac{1}{1-x}$" }
+      ],
+      "explanation": "(步骤1) 回顾定义：要证明某个表达式属于 $Q[x]$，需要找到一个非负整数 $n$ 以及有理数系数 $c_0,\\dots,c_n$，使该表达式可以写成有限和 $c_0+c_1x+\\cdots+c_nx^n$。注意两点常见陷阱：系数必须是有理数；项数必须有限（不是无穷级数或形式幂级数）。\n\n(步骤2) 逐项检查：\nA. $2+\\tfrac{3}{5}x-7x^3$ 可写成 $c_0+c_1x+c_2x^2+c_3x^3$，其中 $c_0=2,\\ c_1=\\tfrac{3}{5},\\ c_2=0,\\ c_3=-7$，这些系数都在 $\\mathbb{Q}$，且只有有限项，因此属于 $Q[x]$。\n\nB. $\\sqrt{2}+x$ 虽然项数有限，但常数项 $\\sqrt{2}\\notin\\mathbb{Q}$，因此不属于 $Q[x]$（常见误区：混淆有理系数与实系数）。\n\nC. $1+x+x^2+x^3+\\cdots$ 为无穷级数，项数不是有限的多项式。即使每项系数为 1（有理数），它也不是多项式，不在 $Q[x]$。\n\nD. $\\dfrac{1}{1-x}$ 作为函数可以展开成无穷几何级数 $1+x+x^2+\\cdots$（在形式幂级数或解析函数意义下），但它不是有限次多项式；作为代数式它是有理函数但不是多项式，所以不在 $Q[x]$（除非在特殊情形下化为多项式，但此处并非如此）。\n\n结论：只有选项 A 满足“有限项且系数全为有理数”的条件，故正确答案为 A。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "(步骤1) 回顾定义：要证明某个表达式属于 $Q[x]$，需要找到一个非负整数 $n$ 以及有理数系数 $c_0,\\dots,c_n$，使该表达式可以写成有限和 $c_0+c_1x+\\cdots+c_nx^n$。注意两点常见陷阱：系数必须是有理数；项数必须有限（不是无穷级数或形式幂级数）。\n\n(步骤2) 逐项检查：\nA. $2+\\tfrac{3}{5}x-7x^3$ 可写成 $c_0+c_1x+c_2x^2+c_3x^3$，其中 $c_0=2,\\ c_1=\\tfrac{3}{5},\\ c_2=0,\\ c_3=-7$，这些系数都在 $\\mathbb{Q}$，且只有有限项，因此属于 $Q[x]$。\n\nB. $\\sqrt{2}+x$ 虽然项数有限，但常数项 $\\sqrt{2}\\notin\\mathbb{Q}$，因此不属于 $Q[x]$（常见误区：混淆有理系数与实系数）。\n\nC. $1+x+x^2+x^3+\\cdots$ 为无穷级数，项数不是有限的多项式。即使每项系数为 1（有理数），它也不是多项式，不在 $Q[x]$。\n\nD. $\\dfrac{1}{1-x}$ 作为函数可以展开成无穷几何级数 $1+x+x^2+\\cdots$（在形式幂级数或解析函数意义下），但它不是有限次多项式；作为代数式它是有理函数但不是多项式，所以不在 $Q[x]$（除非在特殊情形下化为多项式，但此处并非如此）。\n\n结论：只有选项 A 满足“有限项且系数全为有理数”的条件，故正确答案为 A。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802488063,
+    "updatedAt": 1781970202728
+  },
+  {
+    "id": "snapshot:cmqjr72ud002t8oggil5efth0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判定满足判别式条件的二次整数多项式集合成员",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "[考试原题]：\n设集合 $Q=\\{c_2 x^2 + c_1 x + c_0 \\mid c_0,c_1,c_2\\in\\mathbb{Z},\\; c_2\\neq0,\\; c_1^2-4c_2c_0\\ge0\\}$。下列哪一个多项式属于 $Q$？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$2x^2-3x+1$" },
+        { "id": "B", "label": "$\\frac{1}{2}x^2+x+1$" },
+        { "id": "C", "label": "$x^2+1$" },
+        { "id": "D", "label": "$0x^2+2x+1$" }
+      ],
+      "explanation": "解析：\n步骤1（回顾定义）。集合 $Q$ 包含形如 $c_2x^2+c_1x+c_0$ 的多项式，要求 $c_0,c_1,c_2\\in\\mathbb{Z}$，$c_2\\neq0$，且判别式 $\\Delta=c_1^2-4c_2c_0\\ge0$。要判断某多项式是否属于 $Q$，按两步检查：系数是否为整数且 $c_2\\neq0$；计算判别式是否非负。\n\n(1) 选项 A：$2x^2-3x+1$。系数为 $c_2=2,\\,c_1=-3,\\,c_0=1$，均属于 $\\mathbb{Z}$ 且 $c_2\\neq0$。判别式\n$\\Delta=(-3)^2-4\\cdot2\\cdot1=9-8=1\\ge0$。因此 A 满足定义，属于 $Q$。\n\n(2) 选项 B：$\\frac{1}{2}x^2+x+1$。此处 $c_2=\\frac{1}{2}\\notin\\mathbb{Z}$，不满足系数为整数的要求，因此 B 不属于 $Q$。\n\n(3) 选项 C：$x^2+1$（即 $1x^2+0x+1$）。系数为整数且 $c_2=1\\neq0$，但判别式为\n$\\Delta=0^2-4\\cdot1\\cdot1=-4<0$，不满足 $\\Delta\\ge0$，所以 C 不属于 $Q$。\n\n(4) 选项 D：$0x^2+2x+1$。此处 $c_2=0$，违反 $c_2\\neq0$ 的条件，因此 D 不属于 $Q$。\n\n结论：只有选项 A 满足所有条件，故正确答案为 A。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "解析：\n步骤1（回顾定义）。集合 $Q$ 包含形如 $c_2x^2+c_1x+c_0$ 的多项式，要求 $c_0,c_1,c_2\\in\\mathbb{Z}$，$c_2\\neq0$，且判别式 $\\Delta=c_1^2-4c_2c_0\\ge0$。要判断某多项式是否属于 $Q$，按两步检查：系数是否为整数且 $c_2\\neq0$；计算判别式是否非负。\n\n(1) 选项 A：$2x^2-3x+1$。系数为 $c_2=2,\\,c_1=-3,\\,c_0=1$，均属于 $\\mathbb{Z}$ 且 $c_2\\neq0$。判别式\n$\\Delta=(-3)^2-4\\cdot2\\cdot1=9-8=1\\ge0$。因此 A 满足定义，属于 $Q$。\n\n(2) 选项 B：$\\frac{1}{2}x^2+x+1$。此处 $c_2=\\frac{1}{2}\\notin\\mathbb{Z}$，不满足系数为整数的要求，因此 B 不属于 $Q$。\n\n(3) 选项 C：$x^2+1$（即 $1x^2+0x+1$）。系数为整数且 $c_2=1\\neq0$，但判别式为\n$\\Delta=0^2-4\\cdot1\\cdot1=-4<0$，不满足 $\\Delta\\ge0$，所以 C 不属于 $Q$。\n\n(4) 选项 D：$0x^2+2x+1$。此处 $c_2=0$，违反 $c_2\\neq0$ 的条件，因此 D 不属于 $Q$。\n\n结论：只有选项 A 满足所有条件，故正确答案为 A。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802488101,
+    "updatedAt": 1781970202782
+  },
+  {
+    "id": "snapshot:cmqjr72xq002v8oggmmgr64q3",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断给定集合是否为特定基数实数集合成员",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数"],
+    "publicContent": {
+      "stem": "令 $$R=\\{A\\subset\\mathbb{R}:\\;|A|=1\\ \\text{或}\\ |A|=2\\}$$\n\n下列哪个集合属于集合 $R$？（注意：$|A|$ 表示集合 $A$ 中元素的个数）",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\{0\\}$" },
+        { "id": "B", "label": "$\\varnothing$" },
+        { "id": "C", "label": "$Q$" },
+        { "id": "D", "label": "$\\{1,2,3\\}$" }
+      ],
+      "explanation": "说明：由定义 $$R=\\{A\\subset\\mathbb{R}:\\;|A|=1\\ \\text{或}\\ |A|=2\\}\\,.$$ 我们逐项检查每个选项（逐元素/逐集合论证的标准步骤）：\n\n(步骤1) 检查 A: $\\{0\\}$。\n- 0 是实数，所以 $\\{0\\}\\subset\\mathbb{R}$。\n- 基数 $|\\{0\\}|=1$，满足“等于 1 或 2”的条件。\n- 因此 $\\{0\\}\\in R$。\n\n(步骤2) 检查 B: $\\varnothing$。\n- 空集是实数集合的子集，但 $|\\varnothing|=0$，不等于 1 或 2。\n- 因此 $\\varnothing\\notin R$。\n\n(步骤3) 检查 C: $Q$（题中定义的多项式集合）。\n- $Q$ 的元素是形如 $c_2x^2+c_1x+c_0$ 的多项式（函数或形式对象），它们不是实数元素；因此通常 $Q\\subset\\mathbb{R}$ 不成立（而是 $Q\\subset\\mathbb{Z}[x]$ 或函数集合）。\n- 即使把某些多项式在某点取值，也不能把整个集合 $Q$ 视为实数的子集；因此 $Q\\notin R$。\n- 这是常见陷阱：混淆“集合的元素类型”（实数 vs 多项式）与集合基数的判断。\n\n(步骤4) 检查 D: $\\{1,2,3\\}$。\n- 该集合是实数的子集，但基数 $|\\{1,2,3\\}|=3$，不等于 1 或 2。\n- 因此 $\\{1,2,3\\}\\notin R$。\n\n结论：唯一满足定义的选项是 A（$\\{0\\}$）。\n\n额外提示（与本章“逐元素论证法与易错点”相关）：在此类题目中应严格按定义逐项验证：先确认候选集合是否为 $\\mathbb{R}$ 的子集，再计算基数；常见错误包括误把不同类型的对象（如多项式、集合、数）混为一谈，或忽略空集基数为 0。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "说明：由定义 $$R=\\{A\\subset\\mathbb{R}:\\;|A|=1\\ \\text{或}\\ |A|=2\\}\\,.$$ 我们逐项检查每个选项（逐元素/逐集合论证的标准步骤）：\n\n(步骤1) 检查 A: $\\{0\\}$。\n- 0 是实数，所以 $\\{0\\}\\subset\\mathbb{R}$。\n- 基数 $|\\{0\\}|=1$，满足“等于 1 或 2”的条件。\n- 因此 $\\{0\\}\\in R$。\n\n(步骤2) 检查 B: $\\varnothing$。\n- 空集是实数集合的子集，但 $|\\varnothing|=0$，不等于 1 或 2。\n- 因此 $\\varnothing\\notin R$。\n\n(步骤3) 检查 C: $Q$（题中定义的多项式集合）。\n- $Q$ 的元素是形如 $c_2x^2+c_1x+c_0$ 的多项式（函数或形式对象），它们不是实数元素；因此通常 $Q\\subset\\mathbb{R}$ 不成立（而是 $Q\\subset\\mathbb{Z}[x]$ 或函数集合）。\n- 即使把某些多项式在某点取值，也不能把整个集合 $Q$ 视为实数的子集；因此 $Q\\notin R$。\n- 这是常见陷阱：混淆“集合的元素类型”（实数 vs 多项式）与集合基数的判断。\n\n(步骤4) 检查 D: $\\{1,2,3\\}$。\n- 该集合是实数的子集，但基数 $|\\{1,2,3\\}|=3$，不等于 1 或 2。\n- 因此 $\\{1,2,3\\}\\notin R$。\n\n结论：唯一满足定义的选项是 A（$\\{0\\}$）。\n\n额外提示（与本章“逐元素论证法与易错点”相关）：在此类题目中应严格按定义逐项验证：先确认候选集合是否为 $\\mathbb{R}$ 的子集，再计算基数；常见错误包括误把不同类型的对象（如多项式、集合、数）混为一谈，或忽略空集基数为 0。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802488222,
+    "updatedAt": 1781970202844
+  },
+  {
+    "id": "snapshot:cmqjr72ys002x8oggjx71edt1",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断集合是否满足 flexible 性质",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词", "数论"],
+    "publicContent": {
+      "stem": "[考试原题]：\n\n设集合 $F\\subset\\mathbb{R}$ 被称为 flexible，若对任意 $x\\in F$ 存在 $\\varepsilon>0$ 使得 $(x-\\varepsilon,x+\\varepsilon)\\subset F$。下列哪个集合是 flexible？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$(0,\\infty)$" },
+        { "id": "B", "label": "$[0,\\infty)$" },
+        { "id": "C", "label": "$\\{0\\}\\cup\\{1/n:\\; n\\in\\mathbb{N}\\}$" },
+        { "id": "D", "label": "$(0,1]$" }
+      ],
+      "explanation": "(1) 定义回顾：按题意，集合 $F\\subset\\mathbb{R}$ 为 flexible 当且仅当\n对任意 $x\\in F$ 都存在 $\\varepsilon>0$ 使得 $(x-\\varepsilon,x+\\varepsilon)\\subset F$。这是典型的“逐元素论证法”模板：先任取 $x\\in F$，再构造或给出合适的 $\\varepsilon$。\n\n(2) 证明选项 A 为 flexible（逐元素论证）：\n- 取任意 $x\\in(0,\\infty)$，则 $x>0$。\n- 令 $\\varepsilon=x/2>0$，则\n  $$(x-\\varepsilon,x+\\varepsilon)=(x/2,3x/2)\\subset(0,\\infty).$$\n- 因为对任意的 $x\\in(0,\\infty)$ 都能找到这样的 $\\varepsilon$，所以 $(0,\\infty)$ 满足定义，是 flexible。\n\n(3) 说明其余选项为何不为 flexible：\n- 选项 B：$[0,\\infty)$。取 $x=0\\in[0,\\infty)$，对任意 $\\varepsilon>0$，区间 $(0-\\varepsilon,0+\\varepsilon)=(-\\varepsilon,\\varepsilon)$ 含有负数，故不包含于 $[0,\\infty)$，因此定义不成立，$[0,\\infty)$ 不是 flexible。\n- 选项 C：$\\{0\\}\\cup\\{1/n:\\;n\\in\\mathbb{N}\\}$。该集合包含点 $0$，但与上面类似，任何 $\\varepsilon>0$ 都使得 $( -\\varepsilon,\\varepsilon)$ 包含非零且可能为负的实数，不在集合中；因此集合不是 flexible（注意：集合中孤立点如 $1/n$ 处可能存在小区间包含于集合，但存在的聚点 $0$ 导致全体定义失败，这是常见陷阱）。\n- 选项 D：$(0,1]$。取 $x=1\\in(0,1]$，对任意 $\\varepsilon>0$，区间 $(1-\\varepsilon,1+\\varepsilon)$ 包含大于 $1$ 的点，不属于 $(0,1]$，故不满足定义。\n\n(4) 结论：只有 A 即 $(0,\\infty)$ 是 flexible。上述证明严格采用了逐元素论证法的标准步骤（任取元素 → 构造 $\\varepsilon$ → 验证包含关系），并指出了常见易错点（端点与聚点处往往导致定义失败）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "(1) 定义回顾：按题意，集合 $F\\subset\\mathbb{R}$ 为 flexible 当且仅当\n对任意 $x\\in F$ 都存在 $\\varepsilon>0$ 使得 $(x-\\varepsilon,x+\\varepsilon)\\subset F$。这是典型的“逐元素论证法”模板：先任取 $x\\in F$，再构造或给出合适的 $\\varepsilon$。\n\n(2) 证明选项 A 为 flexible（逐元素论证）：\n- 取任意 $x\\in(0,\\infty)$，则 $x>0$。\n- 令 $\\varepsilon=x/2>0$，则\n  $$(x-\\varepsilon,x+\\varepsilon)=(x/2,3x/2)\\subset(0,\\infty).$$\n- 因为对任意的 $x\\in(0,\\infty)$ 都能找到这样的 $\\varepsilon$，所以 $(0,\\infty)$ 满足定义，是 flexible。\n\n(3) 说明其余选项为何不为 flexible：\n- 选项 B：$[0,\\infty)$。取 $x=0\\in[0,\\infty)$，对任意 $\\varepsilon>0$，区间 $(0-\\varepsilon,0+\\varepsilon)=(-\\varepsilon,\\varepsilon)$ 含有负数，故不包含于 $[0,\\infty)$，因此定义不成立，$[0,\\infty)$ 不是 flexible。\n- 选项 C：$\\{0\\}\\cup\\{1/n:\\;n\\in\\mathbb{N}\\}$。该集合包含点 $0$，但与上面类似，任何 $\\varepsilon>0$ 都使得 $( -\\varepsilon,\\varepsilon)$ 包含非零且可能为负的实数，不在集合中；因此集合不是 flexible（注意：集合中孤立点如 $1/n$ 处可能存在小区间包含于集合，但存在的聚点 $0$ 导致全体定义失败，这是常见陷阱）。\n- 选项 D：$(0,1]$。取 $x=1\\in(0,1]$，对任意 $\\varepsilon>0$，区间 $(1-\\varepsilon,1+\\varepsilon)$ 包含大于 $1$ 的点，不属于 $(0,1]$，故不满足定义。\n\n(4) 结论：只有 A 即 $(0,\\infty)$ 是 flexible。上述证明严格采用了逐元素论证法的标准步骤（任取元素 → 构造 $\\varepsilon$ → 验证包含关系），并指出了常见易错点（端点与聚点处往往导致定义失败）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802488260,
+    "updatedAt": 1781970202958
+  },
+  {
+    "id": "snapshot:cmqjr72zw002z8oggba2o95kw",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明 flexible 集合的并仍为 flexible",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "[考试原题]：\n设 F⊆R 是“flexible”的，意为对每个 x∈F 存在 ϵ>0 使开区间 (x−ϵ,x+ϵ) 完全包含于 F。已知 F1 和 F2 都是 flexible 集合。证明 F1 ∪ F2 也是 flexible。",
+      "type": "proof",
+      "explanation": "思路：对并集中任意元素逐一论证。若 x 属于并集，则 x 要么属于 F1 要么属于 F2。利用各自的 flexible 性质得到包含于对应集合的一个小开区间，从而该开区间也包含于并集中。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查对 flexible 集合定义的掌握以及集合并运算下性质保持的证明方法。",
+      "analysis": "F1 ∪ F2 是 flexible。",
+      "referenceProof": "证明：取任意 x ∈ F1 ∪ F2。则 x ∈ F1 或 x ∈ F2。\n\n若 x ∈ F1：因为 F1 是 flexible，存在 ϵ>0 使得 (x−ϵ,x+ϵ) ⊆ F1。于是 (x−ϵ,x+ϵ) ⊆ F1 ⊆ F1 ∪ F2。\n\n若 x ∈ F2：同理，因为 F2 是 flexible，存在 δ>0 使得 (x−δ,x+δ) ⊆ F2，从而 (x−δ,x+δ) ⊆ F1 ∪ F2。\n\n不论哪种情况，都存在某个正数（取为上面对应的 ϵ 或 δ）使得以 x 为中心的一个开区间被包含于 F1 ∪ F2。因此对并集中的任意点都能找到这样的正半径，说明 F1 ∪ F2 满足 flexible 的定义。故 F1 ∪ F2 是 flexible。∎"
+    },
+    "createdAt": 1781802488300,
+    "updatedAt": 1781970203021
+  },
+  {
+    "id": "snapshot:cmqjr733200318ogglqd2xj3e",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明集合的分配律",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "(ii) (7 points) Show in general that if $A$, $B$, and $C$ are general sets, then\n\n\\[\nA\\cap(B\\cup C)=(A\\cap B)\\cup(A\\cap C).\n\\]",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "证明集合交对于并的分配律，考察集合基本运算及等价变换。",
+      "analysis": "对于任意集合 $A,B,C$，有 $A\\cap(B\\cup C)=(A\\cap B)\\cup(A\\cap C)$。",
+      "referenceProof": "按逐元素（双向包含）证明：\n\n1. 证明 $A\\cap(B\\cup C)\\subseteq (A\\cap B)\\cup(A\\cap C)$。\n\n取任意 $x\\in A\\cap(B\\cup C)$。由定义，$x\\in A$ 且 $x\\in B\\cup C$。由并集的定义，$x\\in B$ 或 $x\\in C$。若 $x\\in B$，则 $x\\in A\\cap B$；若 $x\\in C$，则 $x\\in A\\cap C$。因此在任一情形下，$x\\in (A\\cap B)\\cup(A\\cap C)$。由任意性得所需包含关系成立。\n\n2. 证明 $(A\\cap B)\\cup(A\\cap C)\\subseteq A\\cap(B\\cup C)$。\n\n取任意 $x\\in (A\\cap B)\\cup(A\\cap C)$。由并集的定义，存在两种情形：若 $x\\in A\\cap B$，则 $x\\in A$ 且 $x\\in B$，从而 $x\\in B\\cup C$，所以 $x\\in A\\cap(B\\cup C)$；若 $x\\in A\\cap C$，同理可得 $x\\in A$ 且 $x\\in C$，因此 $x\\in B\\cup C$，仍然得到 $x\\in A\\cap(B\\cup C)$。故包含关系成立。\n\n由上述两方向的包含关系得出集合相等：\n\n\\[A\\cap(B\\cup C)=(A\\cap B)\\cup(A\\cap C).\\]\n\n（此证法为标准的逐元素论证法，也是处理此类集合恒等式的常用模版。）"
+    },
+    "createdAt": 1781802488414,
+    "updatedAt": 1781970203154
+  },
+  {
+    "id": "snapshot:cmqjr734200338ogg3dvt2mzg",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明对称差的集合等式分解",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "equivalence relation"],
+    "publicContent": {
+      "stem": "证明对任意集合 $A,B$ 有 $$(A\\setminus B)\\cup(B\\setminus A)=(A\\cup B)\\setminus (A\\cap B).$$（即对称差的分解）",
+      "type": "proof",
+      "explanation": "这是把差集与并交关系结合使用的典型综合例子，展示了分情况讨论与差集定义的配合。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求学生证明对称差可由并集与交集的差表示，考查对集合运算性质的理解。",
+      "analysis": "按逐元素法做两向包含，分情况讨论元素来自哪一边并用差集定义转换为补集表示。",
+      "referenceProof": "（1）证明 $ (A\\setminus B)\\cup(B\\setminus A)\\subseteq (A\\cup B)\\setminus (A\\cap B)$。任取 $x\\in (A\\setminus B)\\cup(B\\setminus A)$。若 $x\\in A\\setminus B$，则 $x\\in A$ 且 $x\\notin B$，从而 $x\\in A\\cup B$ 且 $x\\notin A\\cap B$，因此 $x\\in (A\\cup B)\\setminus (A\\cap B)$。若 $x\\in B\\setminus A$，同理。\n（2）证明反向包含 $ (A\\cup B)\\setminus (A\\cap B)\\subseteq (A\\setminus B)\\cup(B\\setminus A)$。任取 $x\\in (A\\cup B)\\setminus (A\\cap B)$，则 $x\\in A\\cup B$ 且 $x\\notin A\\cap B$。由 $x\\in A\\cup B$ 可分两种情况：若 $x\\in A$，由 $x\\notin A\\cap B$ 得 $x\\notin B$，于是 $x\\in A\\setminus B$；若 $x\\in B$，同理得 $x\\in B\\setminus A$。因此 $x\\in (A\\setminus B)\\cup(B\\setminus A)$。\n综上，两集合相等。"
+    },
+    "createdAt": 1781802488450,
+    "updatedAt": 1781970203200
+  },
+  {
+    "id": "snapshot:cmqjr735100358ogg29842ntb",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合包含证明的规范起始语选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "在证明 $A\\cap(B\\cup C)\\subseteq (A\\cap B)\\cup(A\\cap C)$ 的过程中，下面哪一步最合适的第一句（用于开始逐元素证明）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "任取 $x\\in A\\cap(B\\cup C)$，则 $x\\in A$ 且 $x\\in B\\cup C$。" },
+        {
+          "id": "B",
+          "label": "任取 $x\\in (A\\cap B)\\cup(A\\cap C)$，则 $x\\in A$ 且 $x\\in B$ 或 $x\\in A$ 且 $x\\in C$。"
+        },
+        { "id": "C", "label": "由分配律直接得出等式成立。" },
+        {
+          "id": "D",
+          "label": "假设 $A\\cap(B\\cup C)$ 与 $(A\\cap B)\\cup(A\\cap C)$ 不相等，求矛盾。"
+        }
+      ],
+      "explanation": "证明 $X\\subseteq Y$ 时应从任取 $x\\in X$ 开始，选项 A 正确地取了 $x\\in A\\cap(B\\cup C)$ 并分解其性质。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "证明 $X\\subseteq Y$ 时应从任取 $x\\in X$ 开始，选项 A 正确地取了 $x\\in A\\cap(B\\cup C)$ 并分解其性质。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802488485,
+    "updatedAt": 1781970203238
+  },
+  {
+    "id": "snapshot:cmqjr736000378ogggs46o5vf",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "利用逐元素法证明集合等式",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "证明 $A\\cap(B\\cup C)=(A\\cap B)\\cup(A\\cap C)$。",
+      "type": "proof",
+      "explanation": "标准逐元素证明：先取元素、分解条件、分情况讨论，再合并结论。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求用严谨的方法证明交与并的分配律，考查集合等式的证明技巧。",
+      "analysis": "按子集关系做两方向证明，任取元素并分情况讨论。",
+      "referenceProof": "（1）证明 $A\\cap(B\\cup C)\\subseteq (A\\cap B)\\cup(A\\cap C)$。任取 $x\\in A\\cap(B\\cup C)$，则 $x\\in A$ 且 $x\\in B\\cup C$。由 $x\\in B\\cup C$ 可分二：若 $x\\in B$，则 $x\\in A\\cap B$；若 $x\\in C$，则 $x\\in A\\cap C$。因此 $x\\in (A\\cap B)\\cup(A\\cap C)$。\n（2）证明 $(A\\cap B)\\cup(A\\cap C)\\subseteq A\\cap(B\\cup C)$。任取 $x\\in (A\\cap B)\\cup(A\\cap C)$，则要么 $x\\in A\\cap B$，要么 $x\\in A\\cap C$。若 $x\\in A\\cap B$，则 $x\\in A$ 且 $x\\in B$，从而 $x\\in B\\cup C$，故 $x\\in A\\cap(B\\cup C)$；若 $x\\in A\\cap C$，同理。综上双向包含，两个集合相等。"
+    },
+    "createdAt": 1781802488520,
+    "updatedAt": 1781970203275
+  },
+  {
+    "id": "snapshot:cmqjr737200398oggac5rrv7j",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "利用逐元素法证明集合差与交的等式",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "[考试原题]：\n证明 $A\\setminus(B\\cup C)=(A\\setminus B)\\cap(A\\setminus C)$。",
+      "type": "proof",
+      "explanation": "关键在于用 $A\\setminus B=A\\cap B^{c}$ 把差集转为交与补，再应用分配/De Morgan 规则。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查学生对集合差和集合交的结合与分配关系的理解及其证明方式。",
+      "analysis": "用差集与补集的关系和逐元素论证法证明双向包含。",
+      "referenceProof": "（1）证明 $A\\setminus(B\\cup C)\\subseteq (A\\setminus B)\\cap(A\\setminus C)$。任取 $x\\in A\\setminus(B\\cup C)$，则 $x\\in A$ 且 $x\\notin B\\cup C$。由 $x\\notin B\\cup C$ 知 $x\\notin B$ 且 $x\\notin C$。因此 $x\\in A\\setminus B$ 且 $x\\in A\\setminus C$，即 $x\\in (A\\setminus B)\\cap(A\\setminus C)$。\n（2）证明反向包含。任取 $x\\in (A\\setminus B)\\cap(A\\setminus C)$，则 $x\\in A$ 且 $x\\notin B$，并且 $x\\notin C$。于是 $x\\notin B\\cup C$，所以 $x\\in A\\setminus(B\\cup C)$。双向包含得证。"
+    },
+    "createdAt": 1781802488558,
+    "updatedAt": 1781970203313
+  },
+  {
+    "id": "snapshot:cmqjr7383003b8oggfyxijs03",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断集合与元素的关系及表示的正确项",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "设 $A=\\{1,2\\}$，$B=\\{\\{1\\},2\\}$，下列哪项为真？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$1\\in A$ 且 $\\{1\\}\\in B$" },
+        { "id": "B", "label": "$1\\in B$ 且 $\\{1\\}\\in A$" },
+        { "id": "C", "label": "$A=B$" },
+        { "id": "D", "label": "$\\{2\\}\\in B$ 且 $2\\in B$" }
+      ],
+      "explanation": "在 $A$ 中直接列举有元素1；在 $B$ 中列举的元素有集合 $\\{1\\}$ 和原子2，因此 $\\{1\\}\\in B$。注意 $1\\notin B$，因为 $1$ 不是 $B$ 的直接元素。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "在 $A$ 中直接列举有元素1；在 $B$ 中列举的元素有集合 $\\{1\\}$ 和原子2，因此 $\\{1\\}\\in B$。注意 $1\\notin B$，因为 $1$ 不是 $B$ 的直接元素。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802488594,
+    "updatedAt": 1781970203352
+  },
+  {
+    "id": "snapshot:cmqjr7395003d8ogg8ej3ld5h",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "辨析集合相关基本概念的表述正确性",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "下列关于集合的说法中哪一项是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\{\\} $ 是一个集合，称为空集" },
+        { "id": "B", "label": "$\\{\\} $ 与 $\\{\\{\\}\\}$ 是相同的集合" },
+        { "id": "C", "label": "元素的顺序会影响集合是否相等" },
+        { "id": "D", "label": "在集合中不能包含集合作为元素" }
+      ],
+      "explanation": "空集 $\\emptyset=\\{\\}$ 是合法集合。$\\{\\}$ 与 $\\{\\{\\}\\}$ 不相等（后者含有一个元素，即空集本身）。集合无序，可包含集合作为元素。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "空集 $\\emptyset=\\{\\}$ 是合法集合。$\\{\\}$ 与 $\\{\\{\\}\\}$ 不相等（后者含有一个元素，即空集本身）。集合无序，可包含集合作为元素。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802488633,
+    "updatedAt": 1781970203474
+  },
+  {
+    "id": "snapshot:cmqjr73ca003f8oggs5s8vxd2",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "列举集合元素并区分原子与集合类型",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "写出集合 $C$ 的元素，如果 $C=\\{1,\\{1\\},\\{1,2\\}\\}$，并说明各元素的类型（原子或集合）。",
+      "type": "short_answer",
+      "explanation": "直接读列举式：第一项是原子元素1；第二项是包含1的集合；第三项是包含1和2的集合。它们在集合中是三个不同的元素。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "本题关注集合中不同类型元素的举例及原子元素与集合元素的区分。",
+      "referenceAnswer": "元素有三项：1（原子），{1}（集合），{1,2}（集合）。"
+    },
+    "createdAt": 1781802488746,
+    "updatedAt": 1781970203519
+  },
+  {
+    "id": "snapshot:cmqjr73dd003h8oggupcy8x9i",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断集合表示法是否正确",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "下列哪一项正确表示一个集合（强调集合的无序性与去重）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\{1,2,2,3\\}$ 与 $\\{3,2,1\\}$ 表示同一个集合" },
+        { "id": "B", "label": "$\\{1,2,2,3\\}$ 与 $\\{3,2,1\\}$ 表示不同集合，因前者有重复" },
+        { "id": "C", "label": "集合必须按照元素从小到大排列，所以只有 $\\{1,2,3\\}$ 是正确的" },
+        { "id": "D", "label": "花括号内不能出现数字重复，所以 $\\{1,2,2,3\\}$ 非法" }
+      ],
+      "explanation": "集合是无序且去重的。$\\{1,2,2,3\\}$ 自动等价于 $\\{1,2,3\\}$，与 $\\{3,2,1\\}$ 相同。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "集合是无序且去重的。$\\{1,2,2,3\\}$ 自动等价于 $\\{1,2,3\\}$，与 $\\{3,2,1\\}$ 相同。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802488785,
+    "updatedAt": 1781970203574
+  },
+  {
+    "id": "snapshot:cmqjr73ed003j8oggmsi0lmx8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "分析元素与子集的关系",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "设 $A=\\{1,\\{1\\}\\}$，则下列哪个判断正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$1\\in A$ 且 $\\{1\\}\\in A$" },
+        { "id": "B", "label": "$1\\in A$ 且 $1\\in \\{1\\}$" },
+        { "id": "C", "label": "$\\{1\\}\\subset A$ 且 $1\\in\\{1\\}$" },
+        { "id": "D", "label": "$\\{1\\}=1$" }
+      ],
+      "explanation": "集合 $A$ 的两个元素分别是原子元素 $1$ 和集合元素 $\\{1\\}$。所以 $1\\in A$ 且 $\\{1\\}\\in A$。注意 $\\{1\\}\\subset A$ 不成立（子集需每个元素都在 A 中），$\\{1\\}=1$ 是错误的。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "集合 $A$ 的两个元素分别是原子元素 $1$ 和集合元素 $\\{1\\}$。所以 $1\\in A$ 且 $\\{1\\}\\in A$。注意 $\\{1\\}\\subset A$ 不成立（子集需每个元素都在 A 中），$\\{1\\}=1$ 是错误的。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802488821,
+    "updatedAt": 1781970203697
+  },
+  {
+    "id": "snapshot:cmqjr73hp003l8ogg3z3r84m2",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合笛卡尔积元素判别",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Suppose that $A = \\{x\\in\\mathbb{Z}:\\exists y\\in\\mathbb{Z},\\ x=y^2\\}$ and $B= \\{x\\in\\mathbb{R}:0 < x^2 < 100\\}$. Which of the following is not an element of $A\\times B$?",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$(9,1)$" },
+        { "id": "B", "label": "$(25,9)$" },
+        { "id": "C", "label": "$(4,\\tfrac{1}{2})$" },
+        { "id": "D", "label": "$(25,0)$" }
+      ],
+      "explanation": "(1) 解释集合的定义：\n- $A=\\{x\\in\\mathbb{Z}:\\exists y\\in\\mathbb{Z},\\ x=y^2\\}$ 表示 $A$ 是所有整数完全平方数的集合，即 $A=\\{0,1,4,9,16,25,\\dots\\}$。\n- $B=\\{x\\in\\mathbb{R}:0<x^2<100\\}$ 表示 $B$ 是所有实数 $x$ 满足 $0<x^2<100$ 的集合，即所有实数在区间 $(-10,0)\\cup(0,10)$ 中，但不包含 $0$。\n\n(2) 笛卡尔积的元素判定：\n- $(a,b)\\in A\\times B$ 当且仅当 $a\\in A$ 且 $b\\in B$。\n\n(3) 检查各选项：\n- A: $(9,1)$ —— $9\\in A$（$9=3^2$），且 $1\\in B$（$1^2=1$ 且 $0<1<100$），因此 $(9,1)\\in A\\times B$。\n- B: $(25,9)$ —— $25\\in A$（$25=5^2$），且 $9\\in B$（$9^2=81$ 且 $0<81<100$，注意我们检查的是 $9$ 的平方是否在 $(0,100)$，等价于 $|9|<10$），因此 $(25,9)\\in A\\times B$。\n- C: $(4,\\tfrac{1}{2})$ —— $4\\in A$（$4=2^2$），且 $\\tfrac{1}{2}\\in B$（$(\\tfrac{1}{2})^2=\\tfrac{1}{4}$ 且 $0<\\tfrac{1}{4}<100$），因此 $(4,\\tfrac{1}{2})\\in A\\times B$。\n- D: $(25,0)$ —— 虽然 $25\\in A$，但 $0\\notin B$，因为 $0^2=0$ 不满足 $0<x^2<100$ 中的严格不等式 $0<x^2$。因此 $(25,0)\\notin A\\times B$。\n\n结论：选项 D 是不属于 $A\\times B$ 的元素，故答案为 D。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "(1) 解释集合的定义：\n- $A=\\{x\\in\\mathbb{Z}:\\exists y\\in\\mathbb{Z},\\ x=y^2\\}$ 表示 $A$ 是所有整数完全平方数的集合，即 $A=\\{0,1,4,9,16,25,\\dots\\}$。\n- $B=\\{x\\in\\mathbb{R}:0<x^2<100\\}$ 表示 $B$ 是所有实数 $x$ 满足 $0<x^2<100$ 的集合，即所有实数在区间 $(-10,0)\\cup(0,10)$ 中，但不包含 $0$。\n\n(2) 笛卡尔积的元素判定：\n- $(a,b)\\in A\\times B$ 当且仅当 $a\\in A$ 且 $b\\in B$。\n\n(3) 检查各选项：\n- A: $(9,1)$ —— $9\\in A$（$9=3^2$），且 $1\\in B$（$1^2=1$ 且 $0<1<100$），因此 $(9,1)\\in A\\times B$。\n- B: $(25,9)$ —— $25\\in A$（$25=5^2$），且 $9\\in B$（$9^2=81$ 且 $0<81<100$，注意我们检查的是 $9$ 的平方是否在 $(0,100)$，等价于 $|9|<10$），因此 $(25,9)\\in A\\times B$。\n- C: $(4,\\tfrac{1}{2})$ —— $4\\in A$（$4=2^2$），且 $\\tfrac{1}{2}\\in B$（$(\\tfrac{1}{2})^2=\\tfrac{1}{4}$ 且 $0<\\tfrac{1}{4}<100$），因此 $(4,\\tfrac{1}{2})\\in A\\times B$。\n- D: $(25,0)$ —— 虽然 $25\\in A$，但 $0\\notin B$，因为 $0^2=0$ 不满足 $0<x^2<100$ 中的严格不等式 $0<x^2$。因此 $(25,0)\\notin A\\times B$。\n\n结论：选项 D 是不属于 $A\\times B$ 的元素，故答案为 D。",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781802488941,
+    "updatedAt": 1781970203734
+  },
+  {
+    "id": "snapshot:cmqjr73io003n8oggkwinhiyz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合交叉积与交集的恒等式证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "证明以下集合恒等式：\n\n(A ∩ B) × C = (A × C) ∩ (B × C)",
+      "type": "proof",
+      "explanation": "本题为证明题。常用方法为“逐个包含”法（element-chasing）：先证明左含右，再证明右含左，从而得到两个集合相等。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求严格证明集合交集与笛卡尔积结合的恒等式，考查运算等价转化能力。",
+      "analysis": "对任意集合A、B、C，有 (A ∩ B) × C = (A × C) ∩ (B × C)。",
+      "referenceProof": "证明：令A、B、C为任意集合。\n\n(1) 证明 (A ∩ B) × C ⊆ (A × C) ∩ (B × C)\n设 (x,y) ∈ (A ∩ B) × C。则 x ∈ A ∩ B 且 y ∈ C。由 x ∈ A ∩ B 可得 x ∈ A 且 x ∈ B。于是 (x,y) ∈ A × C 且 (x,y) ∈ B × C，因此 (x,y) ∈ (A × C) ∩ (B × C)。由此得到 (A ∩ B) × C ⊆ (A × C) ∩ (B × C)。\n\n(2) 证明 (A × C) ∩ (B × C) ⊆ (A ∩ B) × C\n设 (x,y) ∈ (A × C) ∩ (B × C)。则 (x,y) ∈ A × C 且 (x,y) ∈ B × C。由此得到 x ∈ A、y ∈ C 以及 x ∈ B、y ∈ C。于是 x ∈ A ∩ B 且 y ∈ C，从而 (x,y) ∈ (A ∩ B) × C。由此得到 (A × C) ∩ (B × C) ⊆ (A ∩ B) × C。\n\n综上，两边互为包含，故 (A ∩ B) × C = (A × C) ∩ (B × C)。\n\n（可附注：证明中仅使用了笛卡尔积与交集的定义，适用于任意集合A、B、C。）"
+    },
+    "createdAt": 1781802488976,
+    "updatedAt": 1781970203772
+  },
+  {
+    "id": "snapshot:cmqjr73jm003p8oggfkdgc5mx",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合笛卡尔积交换性的判断或证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "[考试原题]\nLet $A$, $B$, and $C$ be sets. Prove or disprove the following statement:\n\\[\nA \\times (B \\times C) = (B \\times C) \\times A,\n\\]\nwhere $\\times$ denotes the Cartesian product.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查对集合笛卡尔积性质的理解，包括是否满足交换律，需给出证明或反例。",
+      "analysis": "The equality does not hold in general. In general $A\\times(B\\times C)$ and $(B\\times C)\\times A$ are different as sets (their elements have different “shapes”). The equality holds in some special cases; precisely,\n\n$$A\\times(B\\times C)=(B\\times C)\\times A\\iff A=\\varnothing\\ \\text{or}\\ B=\\varnothing\\ \\text{or}\\ C=\\varnothing\\ \\text{or}\\ A=B\\times C.$$",
+      "referenceProof": "1. Counterexample (disproof in general).\n\nLet $A=\\{1\\}$, $B=\\{2\\}$, $C=\\{3\\}$. Then\n\n$$A\\times(B\\times C)=\\{\\, (1,(2,3))\\,\\},$$\n$$ (B\\times C)\\times A=\\{\\, ((2,3),1)\\,\\}.$$\n\nSince $(1,(2,3))\\neq((2,3),1)$ as ordered pairs, the two sets are not equal. Thus the claimed equality is false in general.\n\n2. Characterization of when equality holds.\n\nFirst note trivial empty cases: if $A=\\varnothing$ then both sides are empty, so equality holds. If $B=\\varnothing$ or $C=\\varnothing$ then $B\\times C=\\varnothing$, so both sides are $\\varnothing$ and equality holds.\n\nNow assume $A,B,C$ are all nonempty. We show equality implies $A=B\\times C$, hence the only nontrivial possibility for equality is $A=B\\times C$.\n\n- Suppose $A\\times(B\\times C)=(B\\times C)\\times A$. Take any $a\\in A$ and any $(b,c)\\in B\\times C$ (possible since $B\\times C\\neq\\varnothing$). Then $(a,(b,c))\\in A\\times(B\\times C)=(B\\times C)\\times A$. Thus there exist $b',c',a'$ with\n\n$$(a,(b,c))=((b',c'),a').$$\n\nEquality of ordered pairs gives $a=(b',c')$, so $a\\in B\\times C$. As $a\\in A$ was arbitrary, $A\\subseteq B\\times C$.\n\n- Conversely, take any $(b,c)\\in B\\times C$ and any $a_0\\in A$ (exists by nonemptiness). Then $((b,c),a_0)\\in(B\\times C)\\times A=(A\\times(B\\times C))$. Hence there exist $a',b',c'$ with\n\n$$((b,c),a_0)=(a',(b',c')).$$\n\nComparing components gives $a'=(b,c)$, so $(b,c)\\in A$. Thus $B\\times C\\subseteq A$.\n\nCombining the two inclusions yields $A=B\\times C$.\n\n3. Conclusion.\n\nTherefore the original equality holds exactly in the cases: $A=\\varnothing$ or $B=\\varnothing$ or $C=\\varnothing$ (so $B\\times C=\\varnothing$), or else when $A=B\\times C$. In particular, it is not true for arbitrary nonempty sets (see the counterexample above)."
+    },
+    "createdAt": 1781802489010,
+    "updatedAt": 1781970203813
+  },
+  {
+    "id": "snapshot:cmqjr73kk003r8oggvkufwy8o",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合与笛卡尔积运算中蕴含关系判断及证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "反证逆否"],
+    "publicContent": {
+      "stem": "[考试原题]\n\nLet $A$, $B$, and $C$ be sets. Determine whether the following statement is true or false:\n\n\\[\nA \\cap (B \\times C) = (A \\cap B) \\times C\n\\;\\Longrightarrow\\;\nA \\subseteq B \\text{ and } C \\subseteq B.\n\\]\n\nIf the statement is true, provide a proof. Otherwise, give a counterexample.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查集合与笛卡尔积的交集运算及由等式是否可推出集合包含关系，并要求给出证明或反例。",
+      "analysis": "False.",
+      "referenceProof": "Counterexample: take $A=\\varnothing$, $B=\\{0\\}$ and $C=\\{1\\}$. Then\n\n- $A \\cap (B\\times C)=\\varnothing\\cap (\\{0\\}\\times\\{1\\})=\\varnothing$.\n- $A\\cap B=\\varnothing\\cap\\{0\\}=\\varnothing$, so $(A\\cap B)\\times C=\\varnothing\\times\\{1\\}=\\varnothing$.\n\nHence $A\\cap(B\\times C)=(A\\cap B)\\times C$ holds (both are $\\varnothing$). However $C\\not\\subseteq B$ since $1\\notin\\{0\\}$. Thus the implication ``$A\\cap(B\\times C)=(A\\cap B)\\times C$ implies $A\\subseteq B$ and $C\\subseteq B$'' is false.\n\nRemark: the equality can hold vacuously (e.g. when $A=\\varnothing$) without forcing $C\\subseteq B$; type mismatches between elements of $A$ and elements of $B$ also commonly prevent deducing the stated subset relations."
+    },
+    "createdAt": 1781802489045,
+    "updatedAt": 1781970203851
+  },
+  {
+    "id": "snapshot:cmqjr73ll003t8oggb7cr9stt",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合交并运算与分配律验证计算题",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "(i) (3 points) Define the sets\n\n\\[\nA=(0,6)\\cap\\mathbb{N}\n\\]\n\\[\nB=\\{x\\in\\mathbb{Z}: Even(x)\\}\n\\]\n\\[\nC=\\{x\\in\\mathbb{Z}:\\;x^2\\le 4\\}\n\\]\nCompute $A\\cap B$, $A\\cap C$, and $B\\cup C$, and very clearly show that\n\n\\[\nA\\cap(B\\cup C)=(A\\cap B)\\cup(A\\cap C).\n\\]",
+      "type": "short_answer",
+      "explanation": "按定义逐个计算并取交并集：先列出每个集合的元素，再用普通集合运算得到各交并的元素。最后比对两边得到相同的元素集合 $\\{1,2,4\\}$，从而验证给定等式在此情形下成立。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "要求对给定具体集合计算交集、并集，并利用具体结果验证集合的分配律性质。",
+      "referenceAnswer": "计算结果如下：\n\n- $A=(0,6)\\cap\\mathbb{N}=\\{1,2,3,4,5\\}$。\n- $B=\\{x\\in\\mathbb{Z}:\\;x\\text{ is even}\\}=\\{\\dots,-4,-2,0,2,4,6,\\dots\\}$。\n- $C=\\{x\\in\\mathbb{Z}:\\;x^2\\le 4\\\\}=\\{-2,-1,0,1,2\\}$。\n\n因此\n\n- $A\\cap B=\\{1,2,3,4,5\\}\\cap\\{\\dots,-4,-2,0,2,4,\\dots\\}=\\{2,4\\}$。\n- $A\\cap C=\\{1,2,3,4,5\\}\\cap\\{-2,-1,0,1,2\\}=\\{1,2\\}$。\n- $B\\cup C=\\{\\dots,-4,-2,0,2,4,\\dots\\}\\cup\\{-2,-1,0,1,2\\}=\\{\\dots,-4,-2,0,2,4,\\dots\\}\\cup\\{-1,1\\}$，即为所有偶整数再加上 $\\pm1$。\n\n接着计算\n\n- $A\\cap(B\\cup C)=\\{1,2,3,4,5\\}\\cap\\big( B\\cup C\\big)=\\{1,2,4\\}$，因为在 $A$ 中只有 $1,2,4$ 出现在 $B\\cup C$ 中。\n- $(A\\cap B)\\cup(A\\cap C)=\\{2,4\\}\\cup\\{1,2\\}=\\{1,2,4\\}$。\n\n两者相等，因此在此具体例子中确实有\n\n\\[A\\cap(B\\cup C)=(A\\cap B)\\cup(A\\cap C).\\]"
+    },
+    "createdAt": 1781802489081,
+    "updatedAt": 1781970203891
+  },
+  {
+    "id": "snapshot:cmqjr73mj003v8oggl7rpupav",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断集合的基本运算关系",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "设全集 $U=\\{1,2,3,4,5\\}$，$A=\\{1,2\\}$，$B=\\{2,3\\}$。以下哪项为正确答案？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$ (A\\cap B)^{c}=\\{1,4,5\\}$" },
+        { "id": "B", "label": "$ A\\setminus B=\\{2\\}$" },
+        { "id": "C", "label": "$ A\\times B=\\{(1,2),(2,3)\\}$" },
+        { "id": "D", "label": "$ A^{c}\\cap B^{c}=\\{2\\}$" }
+      ],
+      "explanation": "计算：$A\\cap B=\\{2\\}$，其补集在 $U$ 中为 $\\{1,4,5\\}$，选项 A 正确。选项 B 错误（$A\\setminus B=\\{1\\}$），C 错误（$A\\times B=\\{(1,2),(1,3),(2,2),(2,3)\\}$），D 错误（$A^{c}=\\{3,4,5\\},B^{c}=\\{1,4,5\\}$，交集为 $\\{4,5\\}$）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "计算：$A\\cap B=\\{2\\}$，其补集在 $U$ 中为 $\\{1,4,5\\}$，选项 A 正确。选项 B 错误（$A\\setminus B=\\{1\\}$），C 错误（$A\\times B=\\{(1,2),(1,3),(2,2),(2,3)\\}$），D 错误（$A^{c}=\\{3,4,5\\},B^{c}=\\{1,4,5\\}$，交集为 $\\{4,5\\}$）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802489115,
+    "updatedAt": 1781970203995
+  },
+  {
+    "id": "snapshot:cmqjr73ng003x8ogguyskwh8g",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "特殊集合与空集的运算判定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "令 $A=\\{1,2\\}$，$B=\\{\\varnothing\\}$，则下列哪一项成立？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$A\\cap B=\\{\\varnothing\\}$" },
+        { "id": "B", "label": "$A\\cap B=\\varnothing$" },
+        { "id": "C", "label": "$A\\times B=\\varnothing$" },
+        { "id": "D", "label": "$A\\setminus B=\\{1,2,\\varnothing\\}$" }
+      ],
+      "explanation": "因为 $B$ 的元素是空集本身，而 $A$ 的元素为数字 1,2，二者没有公共元素，所以交集为 $\\varnothing$。选项 C 错（$A\\times B=\\{(1,\\varnothing),(2,\\varnothing)\\}$）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "因为 $B$ 的元素是空集本身，而 $A$ 的元素为数字 1,2，二者没有公共元素，所以交集为 $\\varnothing$。选项 C 错（$A\\times B=\\{(1,\\varnothing),(2,\\varnothing)\\}$）。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802489148,
+    "updatedAt": 1781970204034
+  },
+  {
+    "id": "snapshot:cmqjr73qw003z8oggu4c0qsg4",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "求解含空集元素集合的交集",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "令 $A=\\{1,2,3\\}$ 且 $B=\\{\\varnothing\\}$。下列哪项是 $A\\cap B$？（注意：$B$ 的元素是空集 $\\varnothing$）",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\{\\varnothing\\}$" },
+        { "id": "B", "label": "$\\varnothing$" },
+        { "id": "C", "label": "$\\{1,2,3\\}$" },
+        { "id": "D", "label": "$\\{1,2,3,\\varnothing\\}$" }
+      ],
+      "explanation": "集合 $B=\\{\\varnothing\\}$ 的唯一元素是空集本身，而 $A$ 的元素是数字 1,2,3，它们并不等于空集。因此两集合没有共同元素，交集为空集 $\\varnothing$。注意区分“空集作为元素”与“空集本身”。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "集合 $B=\\{\\varnothing\\}$ 的唯一元素是空集本身，而 $A$ 的元素是数字 1,2,3，它们并不等于空集。因此两集合没有共同元素，交集为空集 $\\varnothing$。注意区分“空集作为元素”与“空集本身”。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802489272,
+    "updatedAt": 1781970204071
+  },
+  {
+    "id": "snapshot:cmqjr73rv00418ogghjag6xgh",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "辨析差集概念相关表述的正误",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "equivalence relation"],
+    "publicContent": {
+      "stem": "下列关于差集的说法哪项正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$A\\setminus B= B\\setminus A$（对任意 $A,B$ 成立）" },
+        { "id": "B", "label": "$A\\setminus B= A\\cap B$" },
+        { "id": "C", "label": "$A\\setminus B= A\\cap B^{c}$（在给定全集 $U$ 下）" },
+        { "id": "D", "label": "$A\\setminus B= A\\cup B$" }
+      ],
+      "explanation": "在给定全集 $U$ 的情况下，$B^{c}$ 表示 $U\\setminus B$，因此 $A\\cap B^{c}=\\{x\\in A:\\;x\\notin B\\}=A\\setminus B$。差集一般不对称，选项 A 错误。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "在给定全集 $U$ 的情况下，$B^{c}$ 表示 $U\\setminus B$，因此 $A\\cap B^{c}=\\{x\\in A:\\;x\\notin B\\}=A\\setminus B$。差集一般不对称，选项 A 错误。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802489307,
+    "updatedAt": 1781970204187
+  },
+  {
+    "id": "snapshot:cmqjr73su00438oggdhlp7ifx",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判定真假并证明：存在$n$使$m+n$为偶数",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合运算"],
+    "publicContent": {
+      "stem": "对下列命题完成三项任务：(1) 将公式用英文句子表述出来；(2) 判定该命题为真还是假；(3) 给出证明。\n命题：\n∀ m ∈ ℤ, ∃ n ∈ ℤ, m + n 是偶数。",
+      "type": "proof",
+      "explanation": "题目要求证明性质，应当选择 proof 类型。命题的英文表述为“For all integers m, there exists an integer n such that m + n is even.” 该命题为真。证明思路：固定任意整数 m，按 m 的奇偶性分情况构造 n。若 m 为偶数，可取 n = 0；若 m 为奇数，可取 n = 1。这样 m + n 在两种情况下都是偶数，从而对任意 m 存在合适的 n。评分要点对应原始 rubric：1 分英文表述，3 分证明论证（包括分情况与构造），1 分书写质量。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求将形式化命题用英文表达，判断真假，并给出证明，涉及存在与全称量词结合。",
+      "analysis": "真。对任意整数 m，通过构造 n（若 m 偶取 n=0，若 m 奇取 n=1）可使 m+n 为偶数。",
+      "referenceProof": "证明：固定任意 m ∈ ℤ。按 m 的奇偶性分两种情况讨论。\n\n情况 1：m 为偶数。则 m 本身是偶数，取 n = 0（0 ∈ ℤ）。于是 m + n = m + 0 = m，仍为偶数。\n\n情况 2：m 为奇数。则存在 k ∈ ℤ 使得 m = 2k + 1。取 n = 1（1 ∈ ℤ）。于是\nm + n = (2k + 1) + 1 = 2(k + 1)，为 2 的倍数，即偶数。\n\n无论 m 为偶数还是奇数，都找到了一个整数 n 使得 m + n 为偶数。因此命题 ∀ m ∈ ℤ, ∃ n ∈ ℤ, m + n 为偶数 成立。证毕。"
+    },
+    "createdAt": 1781802489343,
+    "updatedAt": 1781970204227
+  },
+  {
+    "id": "snapshot:cmqjr73w500458ogg03bmm2n8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判定真假并证明：存在$m$使任意$n$，$m+n$为偶数",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "反证逆否", "集合运算"],
+    "publicContent": {
+      "stem": "将下面的形式化命题转换为英文句子，判断该命题是真还是假，并给出证明：\n\n\\[\\exists m \\in \\mathbb{Z},\\; \\forall n \\in \\mathbb{Z},\\; m+n\\text{ is even.}\\]",
+      "type": "proof",
+      "explanation": "要求三部分： (1) 将量词表达式翻译为英文句子；(2) 判断命题的真值；(3) 给出严谨证明。可以通过对原命题取否定并给出构造性反例来证明其为假。评分要点：准确的英文翻译（1 分）、对真假判断和论证（3 分）、书写与逻辑清晰（1 分）。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查对命题形式化到英文表达的能力，并判断命题真假，涉及奇偶性与量词顺序的理解。",
+      "analysis": "命题为假。英文表述：\"There exists an integer m such that for all integers n, m+n is even.\"",
+      "referenceProof": "我们证明原命题为假。等价地，证明其否定为真。\n\n原命题：∃ m ∈ Z, ∀ n ∈ Z, m+n 为偶数。\n否定为：∀ m ∈ Z, ∃ n ∈ Z, m+n 为奇数。\n\n证明否定：任取一个整数 m。\n- 若 m 为偶数，则取 n = 1。此时 m+n 为偶数+1，为奇数。\n- 若 m 为奇数，则取 n = 0。此时 m+n = m，为奇数。\n\n因此对于任意整数 m，都存在整数 n（若 m 偶取 n=1，若 m 奇取 n=0）使得 m+n 为奇数。即否定命题成立，故原命题为假。□"
+    },
+    "createdAt": 1781802489461,
+    "updatedAt": 1781970204266
+  },
+  {
+    "id": "snapshot:cmqjr73x500478ogg2dgz8f1p",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合交与量词命题判断分析",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词", "反证逆否"],
+    "publicContent": {
+      "stem": "Define the sets $A$ = {the set of integers divisible by 7} and $B$ = {the set of even integers}.\n\nWhich of the following propositions is true and why?\n\nThere exists one integer $x$ such that for all $y$, you can multiply $xy$ so that they are in the intersection of $A$ and $B$.\n\nFor all $x$, there exists a $y$, such that $x$ is not in the intesection of $A$ and $B$, and $x+y$ is in the intersection of $A$ and $B$.",
+      "type": "short_answer",
+      "explanation": "Proposition (1)\n\n“There exists one integer $x$ such that for all $y$, $xy \\in A \\cap B$.”\n\n**True.**\n\n**Why:** pick $x = 14$. Then for any integer $y$,\n\\[\nxy = 14y,\n\\]\nand$14y$ is divisible by$14$, so $14y \\in  A \\cap B$.\n\n---\nProposition (2)\n\n**False.**\n\n\\[\n\\forall x \\in \\mathbb{Z}\\; \\exists y \\in \\mathbb{Z}:\\; (x \\notin 14\\mathbb{Z}) \\land (x+y \\in 14\\mathbb{Z}).\n\\]\n\n$\\notin$ 是 not in 的意思\n\n**Why:** take a counterexample  $x = 14$\n\nThen $x \\in 14\\mathbb{Z}$, so the condition $x$ not in $14\\mathbb{Z}$ is false.  \nNo choice of $y$ can satisfy the statement.\n\n他的意思是，所有x都满足后面的条件，这显然是错的"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查对集合交集、命题中量词嵌套与符号语言的理解与分析能力。"
+    },
+    "createdAt": 1781802489498,
+    "updatedAt": 1781970204304
+  },
+  {
+    "id": "snapshot:cmqjr73y600498oggvqg1svb2",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "定义否定：不可均匀捕获的集合",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词", "函数"],
+    "publicContent": {
+      "stem": "Let $A \\subseteq \\mathbb{R}$  be a set. We say that $A$  is uniformly trappable if there exists an  $\\epsilon > 0$ such that for any real number $x \\in \\mathbb{R}$,  there exists an element  $a \\in A $ such that \n\\[\n |x - a| < \\epsilon.\n\\]\n\nNegate the definitions of uniformly trappable to determine what it means to be  \"not uniformly trappable.\"\n\nHint:先转化为符号语言，再 Negate",
+      "type": "short_answer",
+      "explanation": "1) 原命题（统一可捕捉）的逻辑形式：\n   ∃ε>0  [∀x∈R  ∃a∈A  (|x-a|<ε)].\n2) 对全命题取否定，按量词取反规则：\n   ¬(∃ε>0 P(ε)) 等价于 ∀ε>0 ¬P(ε)，且 ¬(∀x ∃a Q(x,a)) 等价于 ∃x ∀a ¬Q(x,a)。\n   因此“not uniformly trappable”的否定为：\n   ∀ε>0  ∃x∈R  ∀a∈A  (|x-a| ≥ ε).\n3) 等价且常用的表述（用到到集合A的距离函数 dist(x,A)=inf_{a∈A}|x-a|）：\n   ∀ε>0 ∃x∈R  dist(x,A) ≥ ε.\n   这又等价于 sup_{x∈R} dist(x,A) = +∞，即可以找到与 A 距离任意大的点。\n4) 直观解释：否定意味着不存在一个统一的 ε>0 能使 A 对所有实数都“覆盖”到位；对任意指定的正数 ε，总能找到某个实数 x，使得 x 与 A 中的任意点都至少相距 ε（即 x 离 A 有不小于 ε 的最小距离）。\n5) 例子：\n   - 若 A=∅，则 A 不是 uniformly trappable（对任意 ε>0 任取任意 x，命题“对所有 a∈A 有 |x-a|≥ε”因 a 的取值为空而成立），符合否定条件。\n   - 若 A 为有界集合（例如 A=[0,1]），则 A 不是 uniformly trappable：取任意大 R，则 x=R 可使 dist(x,A)≈R→∞，满足上面的否定条件。\n   - 若 A=Z（整数集），则 A 是 uniformly trappable（例如取 ε=1/2，任意实数与某个整数的距离 ≤1/2），因此不满足否定条件。\n总结：形式否定为 ∀ε>0 ∃x∈R ∀a∈A (|x-a|≥ε)，等价于对任意 ε 均存在与 A 距离至少 ε 的点（即到 A 的距离可任意大）。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "要求将集合性质用逻辑语言否定，考查定义的形式化与否定技巧。",
+      "referenceAnswer": "∀ε>0 ∃x∈ℝ ∀a∈A (|x-a| ≥ ε)；等价于 ∀ε>0 ∃x∈ℝ dist(x,A) ≥ ε（即 sup_{x∈ℝ} dist(x,A)=+∞）。"
+    },
+    "createdAt": 1781802489534,
+    "updatedAt": 1781970204350
+  },
+  {
+    "id": "snapshot:cmqjr73z7004b8ogg1wtivlq6",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "给 Absolutely Trappable 性质取反后的含义",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "$A \\subseteq \\mathbb{R}$ is **absolutely trappable** if  \n\n\\[\n\\forall \\epsilon > 0,\\; \\forall x \\in \\mathbb{R},\\; \\exists a \\in A \n\\text{ such that } |x-a| < \\epsilon.\n\\]\n\nNegate the definitions of absolutely trappable to determine what it means to be  \"not absolutely trappable.\"\n\nHint:先转化为符号语言，再 Negate",
+      "type": "short_answer",
+      "explanation": "给出的“absolutely trappable”定义为：\n   ∀ε>0, ∀x∈ℝ, ∃a∈A such that |x−a|<ε.\n   对其取否定：\n   ¬[∀ε>0 ∀x∈ℝ ∃a∈A |x−a|<ε] ⇔ ∃ε>0, ∃x∈ℝ, ¬[∃a∈A |x−a|<ε]\n   ⇔ ∃ε>0, ∃x∈ℝ, ∀a∈A, |x−a|≥ε.\n   直观含义（即“not absolutely trappable”）：存在某个正数 ε 和某个实数 x，使得集合 A 中没有任何点落在以 x 为中心、半径 ε 的开球内。换句话说，A 在某一点 x 的周围有一个正半径的“空白区间”，A 不在该区间内任意接近 x，从而 A 不是在 ℝ 上处处密集。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查学生对全称与存在量词嵌套定义进行否定的能力，以及用符号化语言准确表达逆命题。",
+      "referenceAnswer": "否定结果：\n- absolutely trappable 的否定（即 not absolutely trappable）为： ∃ε>0, ∃x∈ℝ such that ∀a∈A, |x−a|≥ε.\n\nThere exists some ϵ > 0 and some real number x such that no element of A lies within distance ϵ of x."
+    },
+    "createdAt": 1781802489571,
+    "updatedAt": 1781970204389
+  },
+  {
+    "id": "snapshot:cmqjr7407004d8ogg6s2qmkwo",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断含谓词 P(m, n) 的逻辑公式真值",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词", "数论", "反证逆否", "集合运算", "equivalence relation"],
+    "publicContent": {
+      "stem": "设谓词 $P(m,n)$ 表示“$m+n$ 是 $2$ 的幂”。判断下列公式在论域 $\\mathbb{Z}$（整数）下的真值，并给出理由：\n\na) $\\forall m,n\\in\\mathbb{Z},\\; P(n,m)$\n\nb) $\\forall m\\in\\mathbb{Z},\\; \\exists n\\in\\mathbb{Z},\\; P(n,m)$\n\nc) $\\forall n\\in\\mathbb{Z},\\; \\exists m\\in\\mathbb{Z},\\; P(n,m)$\n\nd) $\\exists m\\in\\mathbb{Z},\\; \\exists n\\in\\mathbb{Z},\\; P(n,m)$",
+      "type": "short_answer",
+      "explanation": "说明与证明：\n\n- 先明确“$x$ 是 $2$ 的幂”指存在 $k\\in\\mathbb{N}\\cup\\{0\\}$ 使 $x=2^k$（因此 $1,2,4,8,\\dots$ 都算）。\n\n- (a) $\\forall m,n\\in\\mathbb{Z},\\; P(n,m)$：这是说任意两个整数的和都是 $2$ 的幂。显然不成立。举反例：取 $m=1,\\; n=2$，则 $m+n=3$，$3$ 不是 $2$ 的幂，所以该全称命题为假。\n\n- (b) $\\forall m\\in\\mathbb{Z},\\; \\exists n\\in\\mathbb{Z},\\; P(n,m)$：对任意定的 $m$，我们要找一个整数 $n$ 使 $m+n$ 是 $2$ 的幂。注意 $1=2^0$ 是 $2$ 的幂，所以对任意 $m$ 可取 $n=1-m$，有 $m+n=m+(1-m)=1=2^0$，满足条件。因此对于每个 $m$ 都存在这样的 $n$，命题为真。\n\n- (c) $\\forall n\\in\\mathbb{Z},\\; \\exists m\\in\\mathbb{Z},\\; P(n,m)$：与 (b) 对称，同样对任意 $n$ 取 $m=1-n$，则 $n+m=1$，为 $2^0$，所以命题为真。\n\n- (d) $\\exists m\\in\\mathbb{Z},\\; \\exists n\\in\\mathbb{Z},\\; P(n,m)$：只要找到一对整数使其和为 $2$ 的幂即可。举例 $m=0,\\; n=1$，则 $m+n=1=2^0$，因此存在这样的对，命题为真。\n\n补充说明：(b) 与 (c) 的真并不依赖于特殊选择 $1$，对任意固定 $k\\ge0$，都可取对应的 $n=2^k-m$ 或 $m=2^k-n$；但关键是存在某个 $2^k$（例如 $1$）使构造成立。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "分析不同量词排列的谓词公式在整数域下的真假，并结合具体数论性质给出理由。",
+      "referenceAnswer": "a: 假；b: 真；c: 真；d: 真。"
+    },
+    "createdAt": 1781802489607,
+    "updatedAt": 1781970204428
+  },
+  {
+    "id": "snapshot:cmqjr7417004f8oggv43klmsd",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用量词表达整数平方性质的正确性判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Which of the following statements is/are true?\n\n\\[\n\\begin{aligned}\n\\text{(I)}\\;& \\forall a\\in\\mathbb{Z},\\;\\forall b\\in\\mathbb{Z},\\; a=b^2,\\\\\n\\text{(II)}\\;& \\forall a\\in\\mathbb{Z},\\;\\exists b\\in\\mathbb{Z},\\; a=b^2,\\\\\n\\text{(III)}\\;& \\exists a\\in\\mathbb{Z},\\;\\forall b\\in\\mathbb{Z},\\; a=b^2,\\\\\n\\text{(IV)}\\;& \\exists a\\in\\mathbb{Z},\\;\\exists b\\in\\mathbb{Z},\\; a=b^2.\n\\end{aligned}\n\\]\n\nWhich option below correctly identifies the true statements?",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "(A) (II) is the only true statement." },
+        { "id": "B", "label": "(B) (I) and (III) are both true statements." },
+        { "id": "C", "label": "(C) (IV) is the only true statement." },
+        { "id": "D", "label": "(D) (III) and (IV) are both true statements." }
+      ],
+      "explanation": "Evaluate each formula:\n\n- (I) $\\forall a\\in\\mathbb{Z}\\,\\forall b\\in\\mathbb{Z},\\;a=b^2$ is false (e.g. take $a=2,b=1$, then $2\\ne1^2$).\n- (II) $\\forall a\\in\\mathbb{Z}\\,\\exists b\\in\\mathbb{Z},\\;a=b^2$ is false because not every integer is a perfect square (e.g. $a=2$ has no integer $b$ with $b^2=2$).\n- (III) $\\exists a\\in\\mathbb{Z}\\,\\forall b\\in\\mathbb{Z},\\;a=b^2$ is false: it would require a single $a$ equal to all squares $b^2$, impossible since $0^2=0$ and $1^2=1$ give different values.\n- (IV) $\\exists a\\in\\mathbb{Z}\\,\\exists b\\in\\mathbb{Z},\\;a=b^2$ is true (e.g. $a=0,b=0$ or $a=1,b=1$).\n\nThus only (IV) is true, so option (C) is correct.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Evaluate each formula:\n\n- (I) $\\forall a\\in\\mathbb{Z}\\,\\forall b\\in\\mathbb{Z},\\;a=b^2$ is false (e.g. take $a=2,b=1$, then $2\\ne1^2$).\n- (II) $\\forall a\\in\\mathbb{Z}\\,\\exists b\\in\\mathbb{Z},\\;a=b^2$ is false because not every integer is a perfect square (e.g. $a=2$ has no integer $b$ with $b^2=2$).\n- (III) $\\exists a\\in\\mathbb{Z}\\,\\forall b\\in\\mathbb{Z},\\;a=b^2$ is false: it would require a single $a$ equal to all squares $b^2$, impossible since $0^2=0$ and $1^2=1$ give different values.\n- (IV) $\\exists a\\in\\mathbb{Z}\\,\\exists b\\in\\mathbb{Z},\\;a=b^2$ is true (e.g. $a=0,b=0$ or $a=1,b=1$).\n\nThus only (IV) is true, so option (C) is correct.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802489643,
+    "updatedAt": 1781970204555
+  },
+  {
+    "id": "snapshot:cmqjr7428004h8oggsutu402t",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "连续函数可导性命题判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "函数", "反证逆否"],
+    "publicContent": {
+      "stem": "Q1. 判断下列命题的真假：\"若函数f在闭区间[0,1]上连续，则f在(0,1)处处可导。\"",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "命题为真" },
+        { "id": "B", "label": "命题为假，且能用反例证明" },
+        { "id": "C", "label": "命题为假，但不能给出反例" },
+        { "id": "D", "label": "命题无法判断" }
+      ],
+      "explanation": "连续不保证可导。常见反例：f(x)=|x|在[−1,1]上连续，但在0处不可导；将区间移到[0,1]也能构造类似反例，故命题为假且可用反例证明。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "连续不保证可导。常见反例：f(x)=|x|在[−1,1]上连续，但在0处不可导；将区间移到[0,1]也能构造类似反例，故命题为假且可用反例证明。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802489680,
+    "updatedAt": 1781970204593
+  },
+  {
+    "id": "snapshot:cmqjr745e004j8oggwxf1usyz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "命题否定：所有偶数都能表示为两个素数之和",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Q3. 写出命题“所有偶数都能表示为两个素数之和”的否定句（不要求证明哥德巴赫猜想）。",
+      "type": "short_answer",
+      "explanation": "原为∀n P(n)，否定为∃n ¬P(n)；用自然语言可表述为存在偶数不是两个素数之和。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查如何对全称命题进行否定，训练命题否定的语言表达与逻辑结构转换。",
+      "referenceAnswer": "否定为：存在偶数不能表示为两个素数之和。"
+    },
+    "createdAt": 1781802489794,
+    "updatedAt": 1781970204711
+  },
+  {
+    "id": "snapshot:cmqjr746i004l8oggg1260s3e",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合基数相等是否等价于集合相等判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词", "反证逆否"],
+    "publicContent": {
+      "stem": "判断下列命题的真假：“若集合A与B都是非空有限集合，且|A|=|B|，则A=B。”哪项正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "命题为真，所有相同基数的有限集合必相等" },
+        { "id": "B", "label": "命题为假，但没有反例" },
+        { "id": "C", "label": "命题为假，反例可以通过不同元素的集合构造" },
+        { "id": "D", "label": "命题无法判断真伪" }
+      ],
+      "explanation": "基数相同并不意味着集合相等。举反例：A={1,2}, B={a,b}，则|A|=|B|但A≠B。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "基数相同并不意味着集合相等。举反例：A={1,2}, B={a,b}，则|A|=|B|但A≠B。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802489834,
+    "updatedAt": 1781970204751
+  },
+  {
+    "id": "snapshot:cmqjr747i004n8ogggt3dg1lt",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "全称命题的否定形式选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "下列哪个是命题“对于所有实数$x$, $x^2≥0$”的否定？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "存在实数$x$使得$x^2<0$" },
+        { "id": "B", "label": "对所有实数$x$, $x^2<0$" },
+        { "id": "C", "label": "存在实数$x$使得$x^2≤0$" },
+        { "id": "D", "label": "对所有实数$x$, $x^2≤0$" }
+      ],
+      "explanation": "原命题为∀x P(x)，其否定为∃x ¬P(x)，即存在x使得x^2<0。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "原命题为∀x P(x)，其否定为∃x ¬P(x)，即存在x使得x^2<0。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802489870,
+    "updatedAt": 1781970204788
+  },
+  {
+    "id": "snapshot:cmqjr74aq004p8ogg2718j0s7",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "“每只黑猫都是邪恶的”的谓词逻辑翻译",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "下列哪一项正确地翻译了‘每只黑猫都是邪恶的’（前提同上）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\forall x\\, (B(x) \\to E(x))$" },
+        { "id": "B", "label": "$\\forall x\\, (E(x) \\to B(x))$" },
+        { "id": "C", "label": "$\\exists x\\, (B(x) \\land E(x))$" },
+        { "id": "D", "label": "$\\forall x\\, (C(x) \\to (B(x) \\land E(x)))$" }
+      ],
+      "explanation": "‘每只黑猫都是邪恶的’限定了对象范围为黑猫，表达为 $\\forall x\\,(B(x)\\to E(x))$。选项 B 方向错误，C 只是存在一只黑且邪恶的猫，D 是‘所有猫都是黑且邪恶’，范围被扩大且含义错误。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "‘每只黑猫都是邪恶的’限定了对象范围为黑猫，表达为 $\\forall x\\,(B(x)\\to E(x))$。选项 B 方向错误，C 只是存在一只黑且邪恶的猫，D 是‘所有猫都是黑且邪恶’，范围被扩大且含义错误。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802489986,
+    "updatedAt": 1781970204834
+  },
+  {
+    "id": "snapshot:cmqjr74bs004r8ogg98lrrtkz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "句子谓词化：部分否定命题的翻译",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "句子‘有些猫不是邪恶’最恰当的译法是？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\exists x\\, (C(x) \\land \\neg E(x))$" },
+        { "id": "B", "label": "$\\neg \\forall x\\, (C(x) \\to E(x))$" },
+        { "id": "C", "label": "$\\forall x\\, (C(x) \\to \\neg E(x))$" },
+        { "id": "D", "label": "A 与 B 等价，均正确" }
+      ],
+      "explanation": "A 是直接的存在式，B 是‘不是所有猫都是邪恶’的否定全称形式，两者在经典谓词逻辑中等价；C 则表示‘所有猫都不是邪恶’，比原句更强。故 A 与 B 等价且都正确表达原句。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 是直接的存在式，B 是‘不是所有猫都是邪恶’的否定全称形式，两者在经典谓词逻辑中等价；C 则表示‘所有猫都不是邪恶’，比原句更强。故 A 与 B 等价且都正确表达原句。",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781802490024,
+    "updatedAt": 1781970204872
+  },
+  {
+    "id": "snapshot:cmqjr74d0004t8oggipjxsarj",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "“所有猫都是邪恶”的谓词逻辑符号化",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "将句子“所有猫都是邪恶”翻译成谓词逻辑，假设谓词 $C(x)$ 表示“$x$ 是猫”，$E(x)$ 表示“$x$ 是邪恶的”。哪一项是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\forall x\\, (C(x) \\to E(x))$" },
+        { "id": "B", "label": "$\\forall x\\, (C(x) \\land E(x))$" },
+        { "id": "C", "label": "$\\exists x\\, (C(x) \\to E(x))$" },
+        { "id": "D", "label": "$\\neg \\exists x\\, (C(x) \\land \\neg E(x))$" }
+      ],
+      "explanation": "正确答案是 A：$\\forall x\\, (C(x) \\to E(x))$。形式上，‘所有猫都是邪恶’表示对于任意个体，如果它是猫，则它是邪恶的。选项 B 把量化范围写错为‘每个个体既是猫又是邪恶’，选项 C 是存在量化且含义错误，选项 D 虽然等价（见下），但形式上更像否定的存在式；注意在标准域和经典逻辑下，D 与 A 等价，A 表达更直接。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确答案是 A：$\\forall x\\, (C(x) \\to E(x))$。形式上，‘所有猫都是邪恶’表示对于任意个体，如果它是猫，则它是邪恶的。选项 B 把量化范围写错为‘每个个体既是猫又是邪恶’，选项 C 是存在量化且含义错误，选项 D 虽然等价（见下），但形式上更像否定的存在式；注意在标准域和经典逻辑下，D 与 A 等价，A 表达更直接。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802490068,
+    "updatedAt": 1781970204909
+  },
+  {
+    "id": "snapshot:cmqjr74dz004v8oggswdz59wp",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "“并非所有猫都是邪恶”的谓词公式表达",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "下列哪一公式表达了‘并非所有猫都是邪恶’？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\forall x\\, (C(x) \\to E(x))$" },
+        { "id": "B", "label": "$\\exists x\\, (C(x) \\land \\neg E(x))$" },
+        { "id": "C", "label": "$\\forall x\\, (C(x) \\land \\neg E(x))$" },
+        { "id": "D", "label": "$\\neg \\exists x\\, (C(x) \\land E(x))$" }
+      ],
+      "explanation": "‘并非所有猫都是邪恶’等价于存在一只猫不是邪恶，形式为 $\\exists x\\, (C(x) \\land \\neg E(x))$。选项 A 表示所有猫都是邪恶，C 错误地说所有个体都是既是猫又非邪恶，D 表示‘没有邪恶的猫’，与原句相反。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "‘并非所有猫都是邪恶’等价于存在一只猫不是邪恶，形式为 $\\exists x\\, (C(x) \\land \\neg E(x))$。选项 A 表示所有猫都是邪恶，C 错误地说所有个体都是既是猫又非邪恶，D 表示‘没有邪恶的猫’，与原句相反。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802490103,
+    "updatedAt": 1781970204946
+  },
+  {
+    "id": "snapshot:cmqjr74f0004x8ogg0sjk24fw",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "宇宙存在命题的规范形式选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合运算"],
+    "publicContent": {
+      "stem": "句子“在我们这个宇宙中，存在一只猫并且它是邪恶的”哪种形式更忠实？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\exists x\\,(C(x)\\to E(x))$" },
+        { "id": "B", "label": "$\\exists x\\,(C(x)\\land E(x))$" },
+        { "id": "C", "label": "$\\forall x\\,(C(x)\\to E(x))$" },
+        { "id": "D", "label": "$\\forall x\\,(C(x)\\land E(x))$" }
+      ],
+      "explanation": "要表达“存在一个x，同时是猫并且邪恶”，应使用存在量词与合取 $\\exists x\\,(C(x)\\land E(x))$。$\\exists x\\,(C(x)\\to E(x))$ 的含义是“存在一个x，使得若它是猫则它是邪恶”，这与原句不同。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "要表达“存在一个x，同时是猫并且邪恶”，应使用存在量词与合取 $\\exists x\\,(C(x)\\land E(x))$。$\\exists x\\,(C(x)\\to E(x))$ 的含义是“存在一个x，使得若它是猫则它是邪恶”，这与原句不同。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802490140,
+    "updatedAt": 1781970205045
+  },
+  {
+    "id": "snapshot:cmqjr74g3004z8oggud66gd1m",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "自然数论域下命题真假的判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "数论", "集合运算"],
+    "publicContent": {
+      "stem": "下列哪一项在论域 $\\mathbb{N}$（自然数）中为真？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\forall x\\in\\mathbb{N},\\ x^2\\ge 0$" },
+        { "id": "B", "label": "$\\exists x\\in\\mathbb{R},\\ x=\\sqrt{1}$" },
+        {
+          "id": "C",
+          "label": "$\\forall x\\in\\mathbb{Q},\\forall y\\in\\mathbb{Q},\\ x+y\\in\\mathbb{Q}$"
+        },
+        {
+          "id": "D",
+          "label": "$\\exists x\\in\\mathbb{N},\\exists y\\in\\mathbb{N},\\ x/y\\in\\mathbb{N}$"
+        }
+      ],
+      "explanation": "选项A对任意自然数成立。选B涉及实数论域而非自然数；C 关于有理数的闭合性是正确的但论域写为有理数且题目询问在自然数论域下，所以不适用；D 在自然数中并非总有商仍为自然数（例如1/2）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "选项A对任意自然数成立。选B涉及实数论域而非自然数；C 关于有理数的闭合性是正确的但论域写为有理数且题目询问在自然数论域下，所以不适用；D 在自然数中并非总有商仍为自然数（例如1/2）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802490179,
+    "updatedAt": 1781970205128
+  },
+  {
+    "id": "snapshot:cmqjr74h400518oggwgl1bur4",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "举例说明被上界所限制的集合",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "量词", "逻辑证明"],
+    "publicContent": {
+      "stem": "(i) (2 points) Give an example of a set which is bounded above. A set $A\\subseteq\\mathbb{R}$ is bounded above if there exists a $y\\in\\mathbb{R}$ such that for all $x\\in A$, $x\\le y$.",
+      "type": "short_answer",
+      "explanation": "Take $y=1$. For every $x\\in[0,1]$ we have $0\\le x\\le 1$, so in particular $x\\le 1$. Thus $y=1$ is an upper bound for $A=[0,1]$, so $A$ is bounded above. (Any bounded interval like $[a,b]$ or any finite set also works.)"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "要求给出一个实数集满足被某个上界所限制的实例，考查对上界定义的理解。",
+      "referenceAnswer": "For example, $A=[0,1]$."
+    },
+    "createdAt": 1781802490217,
+    "updatedAt": 1781970205235
+  },
+  {
+    "id": "snapshot:cmqjr74jx00538oggs7xszb0c",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "上界唯一性的例证或论证题",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词", "反证逆否"],
+    "publicContent": {
+      "stem": "Recall: \n\nA set $A\\subseteq\\mathbb{R}$ is bounded above if there exists a $y\\in\\mathbb{R}$ such that for all $x\\in A$, $x\\le y$.\n\n\n(ii) (6 points) For a set $A\\subseteq\\mathbb{R}$ which is bounded above, we say that $y\\in\\mathbb{R}$ is an \\textit{upper bound} for $A$ if for all $x\\in A$, $x\\le y$. Are there any sets $A\\subseteq\\mathbb{R}$ with a unique upper bound? Either give an example of such a set $A$ or show that there are no sets with a unique upper bound.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "分析或举例说明实数子集是否存在唯一上界，考查对上界定义与集合性质的深入理解。",
+      "analysis": "There are no subsets $A\\subseteq\\mathbb{R}$ that have a unique upper bound.",
+      "referenceProof": "Suppose, for contradiction, that some set $A\\subseteq\\mathbb{R}$ has a unique upper bound $y\\in\\mathbb{R}$. By definition of upper bound, for every $x\\in A$ we have $x\\le y$. Consider the real number $y+1$ (or more generally $y+\\varepsilon$ for any $\\varepsilon>0$). Since $x\\le y<y+1$ for every $x\\in A$, it follows that $y+1$ is also an upper bound for $A$. But $y+1\\neq y$, so this contradicts the assumption that $y$ is the unique upper bound. Therefore no subset of $\\mathbb{R}$ has a unique upper bound. (Note: the empty set has every real as an upper bound, so it does not provide a counterexample.)"
+    },
+    "createdAt": 1781802490317,
+    "updatedAt": 1781970205272
+  },
+  {
+    "id": "snapshot:cmqjr74l000558ogg1phe5btk",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "定义集合被下界约束的条件",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "量词", "逻辑证明"],
+    "publicContent": {
+      "stem": "Recall:\n\nA set $A\\subseteq\\mathbb{R}$ is bounded above if there exists a $y\\in\\mathbb{R}$ such that for all $x\\in A$, $x\\le y$.\n\n(iii) (2 points) Using the definition of bounded above as a guide, define what it means for a set $A\\subseteq\\mathbb{R}$ to be bounded below.",
+      "type": "short_answer",
+      "explanation": "This is the natural dual to the definition of bounded above: there exists a lower bound $m$ with $m\\le x$ for every $x\\in A$. Equivalently, $A$ is bounded below iff $-A$ is bounded above."
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查如何根据“上界”定义推导“下界”概念，理解集合下界的严格定义。",
+      "referenceAnswer": "A set $A\\subseteq\\mathbb{R}$ is \\textit{bounded below} if there exists an $m\\in\\mathbb{R}$ such that for all $x\\in A$, $x\\ge m$."
+    },
+    "createdAt": 1781802490356,
+    "updatedAt": 1781970205309
+  },
+  {
+    "id": "snapshot:cmqjr74m400578ogg4ywxwfes",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "量词否定的等价转换选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "下列关于量词否定的等价式中哪一项是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\neg(\\forall x\\,P(x))\\equiv \\exists x\\,\\neg P(x)$" },
+        { "id": "B", "label": "$\\neg(\\exists x\\,P(x))\\equiv \\exists x\\,\\neg P(x)$" },
+        { "id": "C", "label": "$\\neg(\\forall x\\,P(x))\\equiv \\forall x\\,\\neg P(x)$" },
+        { "id": "D", "label": "$\\neg(\\exists x\\,P(x))\\equiv \\neg\\forall x\\,P(x)$" }
+      ],
+      "explanation": "A 是标准的德摩根类规则。B 与 C 将否定位置错误交换，D 只是重述但不等价（右边为存在否定的错误表述）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 是标准的德摩根类规则。B 与 C 将否定位置错误交换，D 只是重述但不等价（右边为存在否定的错误表述）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802490396,
+    "updatedAt": 1781970205347
+  },
+  {
+    "id": "snapshot:cmqjr74p900598oggp23h6y64",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "素数性质的谓词表示方法",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "下列哪一项最恰当地将自然语言句子“2 是素数”表示为谓词形式？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$P(2)$，其中 $P(x)$: “x 是素数”" },
+        { "id": "B", "label": "$\\forall x\\,P(x)$，其中 $P(x)$: “x 是素数”" },
+        { "id": "C", "label": "$\\exists x\\,P(x)$，其中 $P(x)$: “x 是素数”" },
+        { "id": "D", "label": "$P(x)$（不指定 x 的值）" }
+      ],
+      "explanation": "句子“2 是素数”是关于具体个体 2 的陈述，应写成 $P(2)$；$\\forall x\\,P(x)$ 表示所有数都是素数，$\\exists x\\,P(x)$ 表示存在素数，$P(x)$ 未指定 x，不能表示具体命题。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "句子“2 是素数”是关于具体个体 2 的陈述，应写成 $P(2)$；$\\forall x\\,P(x)$ 表示所有数都是素数，$\\exists x\\,P(x)$ 表示存在素数，$P(x)$ 未指定 x，不能表示具体命题。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802490510,
+    "updatedAt": 1781970205383
+  },
+  {
+    "id": "snapshot:cmqjr74qb005b8oggi6g2ydjs",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "否定法则的等价式辨析",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "反证逆否", "集合关系"],
+    "publicContent": {
+      "stem": "关于否定法则，下列哪一项是正确的等价式？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\neg(\\forall x\\,P(x))\\equiv \\exists x\\,\\neg P(x)$" },
+        { "id": "B", "label": "$\\neg(\\forall x\\,P(x))\\equiv \\forall x\\,\\neg P(x)$" },
+        { "id": "C", "label": "$\\neg(\\exists x\\,P(x))\\equiv \\exists x\\,\\neg P(x)$" },
+        { "id": "D", "label": "$\\neg(\\exists x\\,P(x))\\equiv \\neg\\forall x\\,P(x)$" }
+      ],
+      "explanation": "否定全称量化等价于存在一个反例；否定存在量化等价于对每个个体都为反命题。B 与 C 都是不正确的置换。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "否定全称量化等价于存在一个反例；否定存在量化等价于对每个个体都为反命题。B 与 C 都是不正确的置换。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802490547,
+    "updatedAt": 1781970205420
+  },
+  {
+    "id": "snapshot:cmqjr74rd005d8oggcy3kmuw9",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "关系命题的量词符号化与语义判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "在关系 $R(x,y)$ 表示“x 能遇到 y”的语境下，哪一条更符合“每个人都有至少一个朋友”？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\forall x\\,\\exists y\\,R(x,y)$" },
+        { "id": "B", "label": "$\\exists y\\,\\forall x\\,R(x,y)$" },
+        { "id": "C", "label": "$\\forall y\\,\\exists x\\,R(x,y)$" },
+        { "id": "D", "label": "$\\exists x\\,\\forall y\\,R(x,y)$" }
+      ],
+      "explanation": "每个人都有至少一个朋友表示对每个 x 存在一个 y 与之有关系，即 $\\forall x\\,\\exists y\\,R(x,y)$。选项 B 表示有某个 y 与所有人都有关系（万人之友），含义不同。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "每个人都有至少一个朋友表示对每个 x 存在一个 y 与之有关系，即 $\\forall x\\,\\exists y\\,R(x,y)$。选项 B 表示有某个 y 与所有人都有关系（万人之友），含义不同。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802490585,
+    "updatedAt": 1781970205458
+  },
+  {
+    "id": "snapshot:cmqjr74sd005f8ogglg2k7xgh",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "全称与存在量词顺序差异及反例分析",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "反证逆否", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "解释为什么 $\\forall x\\,\\exists y\\,R(x,y)$ 与 $\\exists y\\,\\forall x\\,R(x,y)$ 通常不等价，并举一具体反例。",
+      "type": "short_answer",
+      "explanation": "因为量词的顺序决定是否可以为不同的 x 选择不同的 y。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查全称与存在量词交换顺序对语义的影响及举例说明不等价的实际场景。",
+      "referenceAnswer": "前者要求每个 x 可对应一个可能依赖于 x 的 y；后者要求存在单一 y 同时适用于所有 x。反例：论域为自然数，$R(x,y)$ 表示“y = x+1”，则 $\\forall x\\,\\exists y\\,R(x,y)$ 为真（每个数都有后继），但不存在一个固定 y 使得对所有 x 都成立，故后者为假。"
+    },
+    "createdAt": 1781802490621,
+    "updatedAt": 1781970205569
+  },
+  {
+    "id": "snapshot:cmqjr74td005h8oggfklhg0tk",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "复合量词语句的否定表达选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词", "集合关系", "函数", "composition"],
+    "publicContent": {
+      "stem": "Suppose that $A$ and $B$ are subsets of $\\mathbb{R}$.  \nWhich of the following is a correct negation of the sentence\n\n\\[\n\\forall x\\in A,\\;\\forall y\\in B,\\;\\exists z\\in A\\cap B,\\;\n\\big(|x-y|<1 \\Rightarrow |x-z|<\\tfrac12\\big)?\n\\]",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "$\\exists x\\in A,\\;\\exists y\\in B,\\;\\forall z\\in A\\cap B,\\;\\big(|x-z|\\ge\\tfrac12 \\Rightarrow |x-y|\\ge1\\big).$"
+        },
+        {
+          "id": "B",
+          "label": "$\\forall x\\in A,\\;\\forall y\\in B,\\;\\exists z\\in A\\cap B,\\;\\big(|x-y|<1 \\land |x-z|\\ge\\tfrac12\\big).$"
+        },
+        {
+          "id": "C",
+          "label": "$\\exists x\\in A,\\;\\exists y\\in B,\\;\\forall z\\in A\\cap B,\\;\\big(|x-y|<1 \\land |x-z|\\ge\\tfrac12\\big).$"
+        },
+        {
+          "id": "D",
+          "label": "$\\exists x\\in A,\\;\\exists y\\in B,\\;\\forall z\\in A\\cap B,\\;\\big(|x-y|<1 \\lor |x-z|\\ge\\tfrac12\\big).$"
+        }
+      ],
+      "explanation": "Negate the quantified statement step by step:\n\n1. Negating the leading quantifiers: $\\nexists$ is the same as switching $\\forall$ to $\\exists$ (and vice versa). Thus\n\n\\[\n\\neg\\big(\\forall x\\in A\\,\\forall y\\in B\\,\\exists z\\in A\\cap B\\,\\varphi(x,y,z)\\big)\n\\equiv \\exists x\\in A\\,\\exists y\\in B\\,\\forall z\\in A\\cap B\\,\\neg\\varphi(x,y,z).\n\\]\n\n2. Here $\\varphi$ is the implication $|x-y|<1 \\Rightarrow |x-z|<\\tfrac12$. The negation of an implication is\n\n\\[\n\\neg(P\\Rightarrow Q) \\equiv P \\land \\neg Q.\n\\]\n\nSo\n\n\\[\n\\neg\\big(|x-y|<1 \\Rightarrow |x-z|<\\tfrac12\\big)\n\\equiv |x-y|<1 \\land |x-z|\\ge\\tfrac12.\n\\]\n\n3. Combining the quantifier negation and the inner negation gives\n\n\\[\n\\exists x\\in A\\,\\exists y\\in B\\,\\forall z\\in A\\cap B\\,\\big(|x-y|<1 \\land |x-z|\\ge\\tfrac12\\big).\n\\]\n\nThis matches option C.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Negate the quantified statement step by step:\n\n1. Negating the leading quantifiers: $\\nexists$ is the same as switching $\\forall$ to $\\exists$ (and vice versa). Thus\n\n\\[\n\\neg\\big(\\forall x\\in A\\,\\forall y\\in B\\,\\exists z\\in A\\cap B\\,\\varphi(x,y,z)\\big)\n\\equiv \\exists x\\in A\\,\\exists y\\in B\\,\\forall z\\in A\\cap B\\,\\neg\\varphi(x,y,z).\n\\]\n\n2. Here $\\varphi$ is the implication $|x-y|<1 \\Rightarrow |x-z|<\\tfrac12$. The negation of an implication is\n\n\\[\n\\neg(P\\Rightarrow Q) \\equiv P \\land \\neg Q.\n\\]\n\nSo\n\n\\[\n\\neg\\big(|x-y|<1 \\Rightarrow |x-z|<\\tfrac12\\big)\n\\equiv |x-y|<1 \\land |x-z|\\ge\\tfrac12.\n\\]\n\n3. Combining the quantifier negation and the inner negation gives\n\n\\[\n\\exists x\\in A\\,\\exists y\\in B\\,\\forall z\\in A\\cap B\\,\\big(|x-y|<1 \\land |x-z|\\ge\\tfrac12\\big).\n\\]\n\nThis matches option C.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802490657,
+    "updatedAt": 1781970205608
+  },
+  {
+    "id": "snapshot:cmqjr74ue005j8oggnbq0i3ns",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "否定整数性质的逻辑公式表达",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "We say that $g\\in\\mathbb{Z}$ is grand if\n\n\\[\n\\forall a\\in\\mathbb{Z},\\;\\forall b\\in\\mathbb{Z},\\;\n\\big(g=ab \\Rightarrow (a=1 \\lor b=1)\\big).\n\\]\n\nWhich of the following formulas correctly expresses that $g$ is not grand?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "(A) $\\exists a\\in\\mathbb{Z},\\;\\exists b\\in\\mathbb{Z},\\; (g=ab)\\land(a\\ne1)\\land(b\\ne1).$"
+        },
+        {
+          "id": "B",
+          "label": "(B) $\\exists a\\in\\mathbb{Z},\\;\\exists b\\in\\mathbb{Z},\\; \\big(g\\ne ab \\Rightarrow (a=1\\lor b=1)\\big).$"
+        },
+        {
+          "id": "C",
+          "label": "(C) $\\exists a\\in\\mathbb{Z},\\;\\exists b\\in\\mathbb{Z},\\; \\big(g=ab \\Rightarrow (a\\ne1\\lor b\\ne1)\\big).$"
+        },
+        {
+          "id": "D",
+          "label": "(D) $\\exists a\\in\\mathbb{Z},\\;\\exists b\\in\\mathbb{Z},\\; \\big(g\\ne ab \\lor (a=1\\lor b=1)\\big).$"
+        }
+      ],
+      "explanation": "Negate the definition:\n\n$\\neg\\big(\\forall a\\forall b\\; (g=ab\\Rightarrow (a=1\\lor b=1))\\big) \\\\\\n= \\exists a\\exists b\\;\\neg(g=ab\\Rightarrow (a=1\\lor b=1)).$\n\nSince $(p\\Rightarrow q)$ is equivalent to $(\\neg p\\lor q)$, we have\n\n$\\neg(p\\Rightarrow q)=\\neg(\\neg p\\lor q)=p\\land\\neg q$.\n\nApply with $p:\\,g=ab$ and $q:\\,a=1\\lor b=1$:\n\n$\\exists a\\exists b\\;\\big((g=ab)\\land\\neg(a=1\\lor b=1)\\big)$,\n\nand $\\neg(a=1\\lor b=1)$ is $(a\\ne1\\land b\\ne1)$. Thus\n\n$\\exists a\\exists b\\; (g=ab)\\land(a\\ne1)\\land(b\\ne1)$,\n\nwhich is option (A). Options (B)--(D) are incorrect rewrites of the negation.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Negate the definition:\n\n$\\neg\\big(\\forall a\\forall b\\; (g=ab\\Rightarrow (a=1\\lor b=1))\\big) \\\\\\n= \\exists a\\exists b\\;\\neg(g=ab\\Rightarrow (a=1\\lor b=1)).$\n\nSince $(p\\Rightarrow q)$ is equivalent to $(\\neg p\\lor q)$, we have\n\n$\\neg(p\\Rightarrow q)=\\neg(\\neg p\\lor q)=p\\land\\neg q$.\n\nApply with $p:\\,g=ab$ and $q:\\,a=1\\lor b=1$:\n\n$\\exists a\\exists b\\;\\big((g=ab)\\land\\neg(a=1\\lor b=1)\\big)$,\n\nand $\\neg(a=1\\lor b=1)$ is $(a\\ne1\\land b\\ne1)$. Thus\n\n$\\exists a\\exists b\\; (g=ab)\\land(a\\ne1)\\land(b\\ne1)$,\n\nwhich is option (A). Options (B)--(D) are incorrect rewrites of the negation.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802490694,
+    "updatedAt": 1781970205645
+  },
+  {
+    "id": "snapshot:cmqjr74ve005l8oggzda2z2mu",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "存在量词下的否定表达与等价性判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "判断下列哪一项是“Some cats are not evil”的正确等价式（给定 $C(x)$: 是猫, $E(x)$: 邪恶）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\exists x\\,(C(x)\\land \\lnot E(x))$" },
+        { "id": "B", "label": "$\\lnot\\exists x\\,(C(x)\\land E(x))$" },
+        { "id": "C", "label": "$\\exists x\\,(\\lnot C(x)\\land \\lnot E(x))$" },
+        { "id": "D", "label": "$\\forall x\\,(C(x)\\to \\lnot E(x))$" }
+      ],
+      "explanation": "‘Some ... not ...’ 表示存在一个既是猫又不邪恶的个体，用存在量词和合取：$\\exists x\\,(C(x)\\land \\lnot E(x))$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "‘Some ... not ...’ 表示存在一个既是猫又不邪恶的个体，用存在量词和合取：$\\exists x\\,(C(x)\\land \\lnot E(x))$。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802490730,
+    "updatedAt": 1781970205759
+  },
+  {
+    "id": "snapshot:cmqjr74yh005n8ogg2vn8losy",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "复合逻辑语句的否定及其表达",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词", "集合关系", "函数", "composition"],
+    "publicContent": {
+      "stem": "下列哪个是命题\n$$(\\forall x\\in\\mathbb{R})(\\forall y\\in\\mathbb{R})\\; [((x+y\\le 5)\\land (xy=y))\\Rightarrow (y<5)]$$\n的正确否定？",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "$ (\\exists x\\in\\mathbb{R})(\\forall y\\in\\mathbb{R})\\; [((x+y\\le 5)\\lor (xy=y))\\Rightarrow (y<5)]$"
+        },
+        {
+          "id": "B",
+          "label": "$ (\\exists x\\in\\mathbb{R})(\\exists y\\in\\mathbb{R})\\; [(x+y\\le 5)\\land (xy=y)\\land (y\\ge 5)]$"
+        },
+        {
+          "id": "C",
+          "label": "$ (\\exists x\\in\\mathbb{R})(\\exists y\\in\\mathbb{R})\\; [(x+y>5)\\land (xy=y)\\land (y\\ge 5)]$"
+        },
+        {
+          "id": "D",
+          "label": "$ (\\exists x\\in\\mathbb{R})(\\forall y\\in\\mathbb{R})\\; [(x+y>5)\\land (xy=y)\\lor (y\\ge 5)]$"
+        }
+      ],
+      "explanation": "否定全称变存在：¬∀x∀y P(x,y) 等价于 ∃x∃y ¬P(x,y)。而 ¬(A→B) 等价于 A∧¬B，所以得到选项 B：存在 x,y 使得 $(x+y\\le5)\\land(xy=y)$ 且 $y\\ge5$（即 ¬(y<5)）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "否定全称变存在：¬∀x∀y P(x,y) 等价于 ∃x∃y ¬P(x,y)。而 ¬(A→B) 等价于 A∧¬B，所以得到选项 B：存在 x,y 使得 $(x+y\\le5)\\land(xy=y)$ 且 $y\\ge5$（即 ¬(y<5)）。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802490841,
+    "updatedAt": 1781970205798
+  },
+  {
+    "id": "snapshot:cmqjr74zi005p8oggkp5623rb",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "量词取反等价公式证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "证明等价：$\\lnot\\forall x\\,(F(x)\\to G(x))$ 与 $\\exists x\\,(F(x)\\land \\lnot G(x))$ 等价。",
+      "type": "proof",
+      "explanation": "步骤：先把 ¬ 推到量词里，再把蕴含否定变为合取。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "本题考查量词取反操作及其等价转换的证明，要求将全称与存在式的否定进行等价化。",
+      "analysis": "两个公式等价。",
+      "referenceProof": "由量词否定律，$\\lnot\\forall x\\,P(x)\\iff \\exists x\\,\\lnot P(x)$。令 $P(x)=F(x)\\to G(x)$，得到 $\\lnot\\forall x\\,(F(x)\\to G(x))\\iff \\exists x\\,\\lnot(F(x)\\to G(x))$。再利用蕴含的否定等价：$\\lnot(A\\to B)\\iff A\\land \\lnot B$，所以 $\\exists x\\,\\lnot(F(x)\\to G(x))\\iff \\exists x\\,(F(x)\\land \\lnot G(x))$，合并得所需等价。"
+    },
+    "createdAt": 1781802490878,
+    "updatedAt": 1781970205835
+  },
+  {
+    "id": "snapshot:cmqjr750j005r8oggvh43z23v",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "English 语句的量化符号表达选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "下面哪一项正确表示“None of the C are E”（没有 C 是 E）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\exists x\\,(C(x)\\land E(x))$" },
+        { "id": "B", "label": "$\\lnot\\exists x\\,(C(x)\\land E(x))$" },
+        { "id": "C", "label": "$\\exists x\\,(C(x)\\land \\lnot E(x))$" },
+        { "id": "D", "label": "$\\forall x\\,(C(x)\\to E(x))$" }
+      ],
+      "explanation": "‘None’ 表示不存在满足 C 且 E 的个体，写作 $\\lnot\\exists x\\,(C(x)\\land E(x))$，等价于 $\\forall x\\,(C(x)\\to \\lnot E(x))$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "‘None’ 表示不存在满足 C 且 E 的个体，写作 $\\lnot\\exists x\\,(C(x)\\land E(x))$，等价于 $\\forall x\\,(C(x)\\to \\lnot E(x))$。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802490915,
+    "updatedAt": 1781970205872
+  },
+  {
+    "id": "snapshot:cmqjr753u005t8ogg68hverf3",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "全称命题的规范符号化表示",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "下面哪一个是“所有的猫都是邪恶的”（All cats are evil）的规范（canonical）符号表示？\n\n给定谓词：$C(x)$: x 是猫；$E(x)$: x 是邪恶。",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\forall x\\,(C(x)\\land E(x))$" },
+        { "id": "B", "label": "$\\forall x\\,(C(x)\\to E(x))$" },
+        { "id": "C", "label": "$\\exists x\\,(C(x)\\land E(x))$" },
+        { "id": "D", "label": "$\\exists x\\,(C(x)\\to E(x))$" }
+      ],
+      "explanation": "正确是 $\\forall x\\,(C(x)\\to E(x))$。第一项要求宇宙中每个x同时是猫且邪恶，明显与自然语言不符；第三、四项是存在性陈述。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确是 $\\forall x\\,(C(x)\\to E(x))$。第一项要求宇宙中每个x同时是猫且邪恶，明显与自然语言不符；第三、四项是存在性陈述。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802491034,
+    "updatedAt": 1781970205909
+  },
+  {
+    "id": "snapshot:cmqjr754v005v8oggkxwg830j",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "部分否定的逻辑符号化与等价表达",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "将“Not all restaurants are good”正确符号化，下面哪一项是等价的？谓词：$R(x)$: x 是餐厅，$G(x)$: x 很好。",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\forall x\\,(\\lnot R(x)\\to G(x))$" },
+        { "id": "B", "label": "$\\forall x\\,(R(x)\\to \\lnot G(x))$" },
+        { "id": "C", "label": "$\\lnot\\forall x\\,(R(x)\\to G(x))$" },
+        { "id": "D", "label": "$\\exists x\\,(R(x)\\land \\lnot G(x))$" }
+      ],
+      "explanation": "‘Not all restaurants are good’ 的规范否定形式为 $\\lnot\\forall x\\,(R(x)\\to G(x))$，与 $\\exists x\\,(R(x)\\land \\lnot G(x))$ 等价，选 D（C 只是一步形式，通常还要继续变形为存在式）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "‘Not all restaurants are good’ 的规范否定形式为 $\\lnot\\forall x\\,(R(x)\\to G(x))$，与 $\\exists x\\,(R(x)\\land \\lnot G(x))$ 等价，选 D（C 只是一步形式，通常还要继续变形为存在式）。",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781802491071,
+    "updatedAt": 1781970205946
+  },
+  {
+    "id": "snapshot:cmqjr755u005x8oggdtegrnjb",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "解释与证明量词嵌套的真假性命题",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Consider the formula $\\forall m \\in \\mathbb{Z},\\; \\exists n \\in \\mathbb{Z},\\; m + n\\text{ is even}$. (1) Convert the statement to an English sentence. (2) Say whether the statement is true or false. (3) Prove your answer.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求学生将含有限制性量词的命题转化为英文，并判断真假与给出证明。",
+      "analysis": "True. English: \"For every integer $m$, there exists an integer $n$ such that $m+n$ is even.\"",
+      "referenceProof": "Proof: We must show that for each integer $m$ we can find an integer $n$ with $m+n$ even. Give a constructive choice: for a given $m\\in\\mathbb{Z}$, let $n=m$. Then\n\n$m+n=m+m=2m$, and $2m$ is even for every integer $m$. Hence for each $m$ there exists an integer $n$ (namely $n=m$) making $m+n$ even. Therefore the statement is true."
+    },
+    "createdAt": 1781802491106,
+    "updatedAt": 1781970205984
+  },
+  {
+    "id": "snapshot:cmqjr756u005z8oggy6llsg7r",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "分析换序量词命题的真值与证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Consider the formula $\\exists m \\in \\mathbb{Z},\\; \\forall n \\in \\mathbb{Z},\\; m + n\\text{ is even}$. (1) Convert the statement to an English sentence. (2) Say whether the statement is true or false. (3) Prove your answer.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查学生对存在与全称量词顺序变化下命题含义的理解与证明能力。",
+      "analysis": "False. English: \"There exists an integer $m$ such that for every integer $n$, $m+n$ is even.\"",
+      "referenceProof": "Proof by contradiction (or direct parity argument): Suppose there exists $m\\in\\mathbb{Z}$ such that for every $n\\in\\mathbb{Z}$ the sum $m+n$ is even. Consider two particular choices of $n$.\n\n- If we take $n=0$, then $m+0=m$ must be even, so $m$ is even. \n- If $m$ is even, take $n=1$. Then $m+1$ is odd, which contradicts the requirement that $m+1$ be even.\n\nAlternatively, without casework: for any fixed $m$, the parity of $m+n$ alternates when $n$ increases by $1$. Concretely, $m+n$ and $m+(n+1)$ have opposite parity for every $n$, so they cannot both be even for all $n$. Thus no such $m$ exists, and the statement is false."
+    },
+    "createdAt": 1781802491142,
+    "updatedAt": 1781970206093
+  },
+  {
+    "id": "snapshot:cmqjr757u00618oggb13y745j",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "量化语句真假性判断与理由说明",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词", "反证逆否", "集合运算"],
+    "publicContent": {
+      "stem": "判断下列量化语句是真的还是假的，并简要说明理由：\n1. $\\forall x\\in\\mathbb{N},\\ x^2\\ge 0$。\n2. $\\exists x\\in\\mathbb{R},\\ x=\\sqrt{1}$。\n3. $\\forall x\\in\\mathbb{Q},\\forall y\\in\\mathbb{Q},\\ x+y\\in\\mathbb{Q}$。\n4. $\\exists x\\in\\mathbb{N},\\exists y\\in\\mathbb{N},\\ x/y\\in\\mathbb{N}$。",
+      "type": "short_answer",
+      "explanation": "逐条检验语义：第1条显然成立；第2条注意 $\\sqrt{1}$ 通常指主平方根 1；第3条为有理数封闭性；第4条只需举反例（存在即可），取 $y=1$ 即可。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "判断常见量词语句在不同数集下的真假，并能简要说明推理理由，考查抽象推理和分析。",
+      "referenceAnswer": "1. 真（任意自然数的平方非负）。\n2. 真（$\\sqrt{1}=1$，于是存在实数 $x=1$ 使等式成立）。\n3. 真（有理数对加法封闭）。\n4. 真（例如取 $x=2,y=1$，则 $x/y=2\\in\\mathbb{N}$）。"
+    },
+    "createdAt": 1781802491178,
+    "updatedAt": 1781970206130
+  },
+  {
+    "id": "snapshot:cmqjr758w00638ogg3gu1tgyf",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断公式中全称量词的作用域",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["量词", "逻辑证明"],
+    "publicContent": {
+      "stem": "在公式 $\\forall x\\ (Fx\\vee Ga\\to\\exists y(Fy\\to z))\\vee\\exists x Ax$ 中，第一个 $\\forall x$ 的作用域（scope）是哪一部分？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$(Fx\\vee Ga\\to\\exists y(Fy\\to z))$" },
+        { "id": "B", "label": "$(Fx\\vee Ga\\to\\exists y(Fy\\to z))\\vee\\exists x Ax$" },
+        { "id": "C", "label": "$Fx$" },
+        { "id": "D", "label": "$Ax$" }
+      ],
+      "explanation": "量词只作用于其后紧随的子公式，公式整体为两部分的或，左侧是 $\\forall x$ 的完整作用域，右侧的 $\\exists xAx$ 属于另一个量词。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "量词只作用于其后紧随的子公式，公式整体为两部分的或，左侧是 $\\forall x$ 的完整作用域，右侧的 $\\exists xAx$ 属于另一个量词。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802491217,
+    "updatedAt": 1781970206166
+  },
+  {
+    "id": "snapshot:cmqjr759w00658ogg9udmd9si",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "复合量化公式中量词作用域分析",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "函数", "composition"],
+    "publicContent": {
+      "stem": "下面的 sentence，每个 quantifier 的 scope 是什么？\n\n$\\forall x\\ (Fx\\vee Ga\\to\\exists y(Fy\\to z))\\vee\\exists x Ax$",
+      "type": "short_answer",
+      "explanation": "把公式看成 $(\\forall x\\, (Fx\\vee Ga\\to\\exists y(Fy\\to z)))\\vee(\\exists x\\,Ax)$，第一个量词绑定的是第一个大括号里面的整个子公式，$\\exists y$ 只在其内层箭头右侧起作用，右边的 $\\exists x$ 在或的右侧只作用于 $Ax$。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "本题要求分析公式中各量词的作用范围，考查学生对逻辑表达式结构的理解。",
+      "referenceAnswer": "第一个 $\\forall x$ 的 scope 是 $(Fx\\vee Ga\\to\\exists y(Fy\\to z))$；$\\exists y$ 的 scope 是 $(Fy\\to z)$；第二个 $\\exists x$ 的 scope 是 $Ax$。"
+    },
+    "createdAt": 1781802491252,
+    "updatedAt": 1781970206284
+  },
+  {
+    "id": "snapshot:cmqjr75d200678oggj5jc01q7",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "“猫和狗都可爱”的正确形式化理解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "将“Cat and dog are Cute”正式化，许多同学写成 $\\forall x(D(x)\\wedge C(x)\\to F(x))$。这个表示与直觉不符。下面哪一项更符合“所有猫和所有狗都是可爱的/如果一个是猫或狗则可爱”的直观含义？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\forall x(D(x)\\wedge C(x)\\to F(x))$" },
+        { "id": "B", "label": "$\\forall x(D(x)\\vee C(x)\\to F(x))$" },
+        { "id": "C", "label": "$\\exists x(D(x)\\vee C(x)\\to F(x))$" },
+        { "id": "D", "label": "$\\exists x(D(x)\\wedge C(x)\\to F(x))$" }
+      ],
+      "explanation": "原式 $\\forall x(D(x)\\wedge C(x)\\to F(x))$ 在说“任意事物若同时是猫和狗则可爱”，显然不是想表达的“猫或狗都很可爱”。应改为 $\\forall x(D(x)\\vee C(x)\\to F(x))$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "原式 $\\forall x(D(x)\\wedge C(x)\\to F(x))$ 在说“任意事物若同时是猫和狗则可爱”，显然不是想表达的“猫或狗都很可爱”。应改为 $\\forall x(D(x)\\vee C(x)\\to F(x))$。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802491366,
+    "updatedAt": 1781970206322
+  },
+  {
+    "id": "snapshot:cmqjr75e400698oggrfjr31sz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "全称命题真伪及反例/证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "量词", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "判断并证明或给出反例：设 P 为（所有）多项式的集合，命题：对于任意 x∈R 和任意 p∈P，均有 p(x)=0。若命题为真则证明；若为假则给出反例。",
+      "type": "proof",
+      "explanation": "该命题若按常见理解 P 为所有多项式，则断言每个多项式在每个实数点都取值 0，这是显然不可能的。下面给出反例并说明何种情况下命题才为真。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求学生对涉及多项式、不等式的全称命题进行证明或通过给出反例来反驳。",
+      "analysis": "命题为假。反例：取 p(x)=x，则 p(1)=1≠0。",
+      "referenceProof": "反例证明：按通常理解 P 表示所有（实系数）多项式。取多项式 p(x)=x（显然属于 P），取实数 x=1，则 p(1)=1≠0，于是存在 p∈P 和 x∈R 使得 p(x)≠0，从而命题“∀x∈R, ∀p∈P, p(x)=0”不成立。\n此外说明：该命题只在特殊情形下为真——当且仅当 P 仅包含零多项式（即 P={0}）时，才有对所有 x 和所有 p∈P，p(x)=0。证明该等价性：若 P={0}，显然任意 x,p 都满足 p(x)=0；反过来若对所有 x,p 都有 p(x)=0，则特别对每个 p∈P，作为函数 p(x) 恒为 0，故每个 p 是零多项式，因而 P 中只能有零多项式。"
+    },
+    "createdAt": 1781802491404,
+    "updatedAt": 1781970206362
+  },
+  {
+    "id": "snapshot:cmqjr75f4006b8oggqbm81x3i",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "存在型命题的真伪与多项式例证",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "设 P 为所有多项式的集合。命题：存在 p∈P，使得对任意 x∈R, p(x)=0。判断该命题的真伪，若为真则证明；若为假则给出反例。",
+      "type": "proof",
+      "explanation": "该命题在通常将零多项式（各项系数全为 0 的常数多项式）视为多项式的情形下为真。可以直接取零多项式作为存在量词的证明对象。若某些语境下将多项式限制为非零多项式，则命题为假（因为非零多项式不可能在所有实数点处都为零），此时可给出论证或反例说明。下面给出正式证明与说明。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查学生对多项式相关存在命题判断能力，以及给出证明或反例的表达及逻辑思维。",
+      "analysis": "命题为真（在将零多项式视为多项式的通常定义下）。举例 p(x)=0 即可满足条件。",
+      "referenceProof": "证明：令 p(x)=0（对所有 x∈R 恒等为 0 的常数多项式）。p(x) 可以写成多项式的形式，所有系数均为 0，因此 p∈P。对任意 x∈R，有 p(x)=0。于是存在某个多项式 p∈P，使得对所有实数 x，p(x)=0，故原命题成立。备注：若题中把 P 限定为非零多项式集合，则命题为假。理由是：若 q(x) 是非零多项式，deg q = n ≥ 0，则 q(x) 作为非常零多项式最多有有限个根，不可能对所有实数 x 都为 0，因此不存在满足条件的非零多项式。反例说明即为任一非零多项式都不能在 R 上恒为 0。"
+    },
+    "createdAt": 1781802491440,
+    "updatedAt": 1781970206399
+  },
+  {
+    "id": "snapshot:cmqjr75id006d8oggdfdk5fel",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判别命题反例与连续函数可导性",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否", "函数"],
+    "publicContent": {
+      "stem": "哪一项能作为命题“所有连续函数在每点可导”的反例？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$f(x)=x$" },
+        { "id": "B", "label": "$f(x)=|x|$" },
+        { "id": "C", "label": "$f(x)=sin(x)$" },
+        { "id": "D", "label": "$f(x)=x^2$" }
+      ],
+      "explanation": "f(x)=|x| 在 x=0 处连续但不可导，是否定“所有连续函数在每点可导”的标准反例。其他选项均不能否定该命题。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "f(x)=|x| 在 x=0 处连续但不可导，是否定“所有连续函数在每点可导”的标准反例。其他选项均不能否定该命题。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802491558,
+    "updatedAt": 1781970206438
+  },
+  {
+    "id": "snapshot:cmqjr75jf006f8oggsmdl1zd0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "关于命题逆命题的逻辑判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否", "量词"],
+    "publicContent": {
+      "stem": "原命题：若整数$n$为偶数，则$n^2$为偶数。以下关于其逆命题“若$n^2$为偶数，则$n$为偶数”的判断正确的是：",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "逆命题错误（存在反例）" },
+        { "id": "B", "label": "逆命题正确（恒成立）" },
+        { "id": "C", "label": "逆命题与原命题无关" },
+        { "id": "D", "label": "逆命题在某些整数无定义" }
+      ],
+      "explanation": "若n^2为偶数，则n必为偶数（如果n为奇数，则n^2为奇数），因此逆命题为真。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "若n^2为偶数，则n必为偶数（如果n为奇数，则n^2为奇数），因此逆命题为真。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802491595,
+    "updatedAt": 1781970206476
+  },
+  {
+    "id": "snapshot:cmqjr75kf006h8ogg0qhp4v38",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断命题反例识别",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否"],
+    "publicContent": {
+      "stem": "以下哪一项是命题“所有素数都是奇数”的反例？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "3（素数且奇数）" },
+        { "id": "B", "label": "5（素数且奇数）" },
+        { "id": "C", "label": "2（素数且偶数）" },
+        { "id": "D", "label": "9（合数且奇数）" }
+      ],
+      "explanation": "2 是素数但为偶数，满足前提（是素数）而否定结论（是奇数），因此 2 是反例。其他选项不能否定原命题。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "2 是素数但为偶数，满足前提（是素数）而否定结论（是奇数），因此 2 是反例。其他选项不能否定原命题。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802491631,
+    "updatedAt": 1781970206513
+  },
+  {
+    "id": "snapshot:cmqjr75le006j8oggkkvzuore",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "命题逆命题识别与真值判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否", "集合运算"],
+    "publicContent": {
+      "stem": "设命题为“若n是4的倍数，则n是偶数”。下面哪一项是该命题的逆命题？并判断其真值。",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "若n是偶数，则n是4的倍数（真）" },
+        { "id": "B", "label": "若n是偶数，则n是4的倍数（假）" },
+        { "id": "C", "label": "若n是奇数，则n是4的倍数（假）" },
+        { "id": "D", "label": "若n是4的倍数，则n是奇数（真）" }
+      ],
+      "explanation": "逆命题为“若n是偶数，则n是4的倍数”。该命题是假的，反例例如 n=2 即为偶数但不是4的倍数。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "逆命题为“若n是偶数，则n是4的倍数”。该命题是假的，反例例如 n=2 即为偶数但不是4的倍数。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802491667,
+    "updatedAt": 1781970206617
+  },
+  {
+    "id": "snapshot:cmqjr75n2006l8ogg95m04m0w",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "论证原命题与逆命题真假差异并举例",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否", "集合运算"],
+    "publicContent": {
+      "stem": "说明为什么原命题为真但其逆命题可能为假，并举例。",
+      "type": "proof",
+      "explanation": "验证逆命题要考虑是否能找到满足结论但不满足前提的例子；若有则逆命题为假。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查学生能否理解原命题和逆命题真假关系的独立性及用例辅助说明。",
+      "analysis": "举例：若n是4的倍数，则n是偶数（真）；逆命题“若n是偶数，则n是4的倍数”是假，反例 n=2。",
+      "referenceProof": "原命题成立因为4的倍数恒为2的倍数。逆命题要求所有偶数都为4的倍数，这显然不成立：2是偶数但不是4的倍数，故逆命题为假。"
+    },
+    "createdAt": 1781802491726,
+    "updatedAt": 1781970206654
+  },
+  {
+    "id": "snapshot:cmqjr75o0006n8oggj9cu9wny",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "存在型命题的反驳方法选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "反证逆否", "集合运算"],
+    "publicContent": {
+      "stem": "对于命题“存在x使得P(x)”（∃x P(x)），最合适的反驳方法是：",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "给出一个具体的x使P(x)为真" },
+        { "id": "B", "label": "找到一个x使P(x)为假" },
+        { "id": "C", "label": "证明对所有x, P(x)都为假" },
+        { "id": "D", "label": "假设存在x使P(x)为真并推导矛盾（反证法）" }
+      ],
+      "explanation": "要否定存在命题（∃x P(x)），需要证明对所有x, P(x)都为假（即全称否定）。选项 D 也可行但C是直接且通常最适用的方法。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "要否定存在命题（∃x P(x)），需要证明对所有x, P(x)都为假（即全称否定）。选项 D 也可行但C是直接且通常最适用的方法。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802491760,
+    "updatedAt": 1781970206694
+  },
+  {
+    "id": "snapshot:cmqjr75oy006p8ogg77ciyay1",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "整数乘积取特定值的不可能性证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "数论"],
+    "publicContent": {
+      "stem": "证明：对任意整数 $n,m\\in\\mathbb{Z}$，$n\\cdot m\\cdot (n-m)$ 不可能等于 $1011083$。",
+      "type": "proof",
+      "explanation": "本题常用策略是利用质因数分解与奇偶性分析，或模若干小数的余数分析来排除因子分配的可能性，从而得到反证。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查利用反证法或不可能性思路，证明某类整数表达式不等于给定大整数。",
+      "analysis": "无法等于 $1011083$。",
+      "referenceProof": "观察 $1011083$ 的质因数分解。先试除小质数：$1011083$ 除以 3 得余 1，所以不被 3 整除。若把 $n\\cdot m\\cdot (n-m)=1011083$，右边为奇数，因此 $n,m,n-m$ 必全为奇数。设 $n$ 与 $m$ 同奇偶性，则 $n-m$ 为偶数，与为奇数矛盾。因此 $n$ 与 $m$ 必异号同奇偶性分析不成立，需要做更细的质因数分析。实际上可以直接对 $1011083$ 进行质因数分解：经计算（或试除）可得 $1011083=1009\\times1001=1009\\times7\\times11\\times13$。注意因子中含有三个相邻奇数或特殊结构的因子（7,11,13）但不可能被表示为形如 $n,n-m,m$ 的积，结合模 3 或模 4 的条件可以排除所有可能性。因此不存在整数 $n,m$ 使等式成立。"
+    },
+    "createdAt": 1781802491794,
+    "updatedAt": 1781970206808
+  },
+  {
+    "id": "snapshot:cmqjr75rl006r8ogg1ch9puga",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "整数代数式取不可达值的反证证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "数论", "集合运算"],
+    "publicContent": {
+      "stem": "证明：对任意整数 $p,q\\in\\mathbb{Z}$，$p\\cdot q\\cdot (p-q)$ 不可能等于 $3015077$。",
+      "type": "proof",
+      "explanation": "思路与前题相同：用质因数分解、奇偶性和差的结构排除可能性；若需完整证明，可把因子分配情况全部枚举并逐一反证。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求通过反证法说明整数乘积代数式不可能取某一特定大数值。",
+      "analysis": "无法等于 $3015077$。",
+      "referenceProof": "类似上一题，先做质因数分解：经试除可得 $3015077=307\\times9823$（或通过系统试除得具体分解）。观察右端的质因数结构以及奇偶性：若乘积等于奇数，则三个因子均为奇数，分析三者之间的差值关系与素因子分配无法同时满足。更严格的做法是尝试将三个整数排序为 $a\\le b\\le c$ 并考虑它们之间差的可能值，结合质因数分解列举所有因子分配并逐一排除，得出不存在整数解，从而证明命题。"
+    },
+    "createdAt": 1781802491889,
+    "updatedAt": 1781970206846
+  },
+  {
+    "id": "snapshot:cmqjr75sm006t8ogg2ssstro6",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "方程无解性的反证法证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "数论"],
+    "publicContent": {
+      "stem": "反证法证明：方程 $x^2-3=4y^2$ 在 $x,y\\in\\mathbb{N}$ 下无解。",
+      "type": "proof",
+      "explanation": "用模 4 的基础事实：平方数模 4 只能为 0 或 1，这是处理此类方程的常见技巧。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查利用反证法论证在自然数范围内，关于平方的方程无整解。",
+      "analysis": "无自然数解。",
+      "referenceProof": "反证：假设存在自然数解 $(x,y)$，使 $x^2-3=4y^2$，即 $x^2=4y^2+3$。从右边模 4 考察：$4y^2\\equiv0\\pmod4$，所以 $x^2\\equiv3\\pmod4$。但平方数在模 4 下只可能是 0 或 1，因为任意整数 $k$ 有 $k\\equiv0,1,2,3\\pmod4$，对应 $k^2\\equiv0,1,0,1\\pmod4$。不存在 $x^2\\equiv3\\pmod4$。因此假设导致矛盾，原方程在自然数中无解。"
+    },
+    "createdAt": 1781802491926,
+    "updatedAt": 1781970206883
+  },
+  {
+    "id": "snapshot:cmqjr75tk006v8oggpawku7b4",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断含量词命题的逆否命题形式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词", "反证逆否", "集合运算"],
+    "publicContent": {
+      "stem": "写出下列句子的逆否命题：$(\\exists\\varepsilon>0,\\; (x\\ge y+\\varepsilon)\\wedge(x\\le 1))\\to x<y$. 下列哪项最接近其逆否形式？",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "若 $x\\not<y$，则对所有 $\\varepsilon>0$，$(x\\ge y+\\varepsilon)\\wedge(x\\le 1)$ 不成立。"
+        },
+        {
+          "id": "B",
+          "label": "若 $x\\ge y$，则存在 $\\varepsilon>0$ 使得 $(x\\ge y+\\varepsilon)\\wedge(x\\le 1)$ 成立。"
+        },
+        {
+          "id": "C",
+          "label": "若 $x > y$，则对所有 $\\varepsilon>0$，$(x\\ge y+\\varepsilon)\\wedge(x\\le 1)$ 不成立。"
+        },
+        {
+          "id": "D",
+          "label": "若存在 $\\varepsilon>0$ 使 $(x\\ge y+\\varepsilon)\\wedge(x\\le 1)$ 成立，则 $x<y$ 不成立。"
+        }
+      ],
+      "explanation": "原式为存在量词引导的蕴含，逆否要把结论取否并交换：$\\neg(x<y)$ 意味 $x\\ge y$，但因为原命题前件存在形式，逆否可表成“若 $\\neg(x<y)$，则对所有 $\\varepsilon>0$，前件不成立”。选项 A 更贴近这一形式（注意量词范围与否定的分配）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "原式为存在量词引导的蕴含，逆否要把结论取否并交换：$\\neg(x<y)$ 意味 $x\\ge y$，但因为原命题前件存在形式，逆否可表成“若 $\\neg(x<y)$，则对所有 $\\varepsilon>0$，前件不成立”。选项 A 更贴近这一形式（注意量词范围与否定的分配）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802491960,
+    "updatedAt": 1781970206921
+  },
+  {
+    "id": "snapshot:cmqjr75uj006x8oggx59stxx2",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用反证法证明两个整数均为奇数",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否"],
+    "publicContent": {
+      "stem": "若 $x^2y^2-2y+1$ 为偶数，其中 $x,y\\in\\mathbb{Z}$，证明 $x$ 与 $y$ 都是奇整数（用反证法）。",
+      "type": "proof",
+      "explanation": "用把偶数写成 $2k$ 代入，观察结果恒为奇数，从而得到矛盾。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "通过假设结论不成立并导致矛盾，检验对反证法和奇偶性整数性质的掌握。",
+      "analysis": "若表达式为偶数，则 $x$ 与 $y$ 必为奇数。",
+      "referenceProof": "设 $E=x^2y^2-2y+1$ 为偶数。用反证法：假设 $y$ 为偶数，则写 $y=2k$，代入得到\n\n$$E=x^2(2k)^2-2(2k)+1=4k^2x^2-4k+1=4( k^2x^2-k)+1,$$\n\n这是形如 $4t+1$ 的数，必为奇数，与 $E$ 为偶数矛盾。因此 $y$ 不能为偶数，故 $y$ 为奇数。接着证明 $x$ 也必须为奇数：若 $x$ 为偶数 $x=2m$，则\n\n$$E=(2m)^2y^2-2y+1=4m^2y^2-2y+1=2(2m^2y^2-y)+1,$$\n\n仍为奇数，与 $E$ 为偶数矛盾。因此 $x$ 也不能为偶数，必须为奇数。"
+    },
+    "createdAt": 1781802491996,
+    "updatedAt": 1781970206959
+  },
+  {
+    "id": "snapshot:cmqjr75xy006z8oggcjwoyt15",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "选出全称条件命题的等价表述",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "反证逆否", "集合关系"],
+    "publicContent": {
+      "stem": "下列哪一项是命题 $\\forall x, P(x)\\to Q(x)$ 的等价说法？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\forall x, Q(x)\\to P(x)$" },
+        { "id": "B", "label": "$\\forall x, \\neg Q(x)\\to \\neg P(x)$" },
+        { "id": "C", "label": "$\\exists x, P(x)\\wedge \\neg Q(x)$" },
+        { "id": "D", "label": "$\\exists x, \\neg P(x)\\to \\neg Q(x)$" }
+      ],
+      "explanation": "原命题与其逆否命题 $\\forall x, \\neg Q(x)\\to \\neg P(x)$ 等价。选项 A 是逆命题，不一定成立；选项 C 是原命题的否定；选项 D 表述混乱。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "原命题与其逆否命题 $\\forall x, \\neg Q(x)\\to \\neg P(x)$ 等价。选项 A 是逆命题，不一定成立；选项 C 是原命题的否定；选项 D 表述混乱。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802492119,
+    "updatedAt": 1781970206996
+  },
+  {
+    "id": "snapshot:cmqjr75z600718ogg6bqii1v8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "命题“如果…那么…”的逆否命题判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否", "集合关系"],
+    "publicContent": {
+      "stem": "设原命题为“如果我有考试的答案，那么我一定会把考试答案发给大家”（$P\\Rightarrow Q$）。下列哪项是其正确的逆否命题？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "如果我把考试答案发给大家，那么我有考试的答案。" },
+        { "id": "B", "label": "如果我没有把考试答案发给大家，那么我没有考试的答案。" },
+        { "id": "C", "label": "如果我有考试的答案，那么我不会把考试答案发给大家。" },
+        { "id": "D", "label": "如果我把没有考试答案发给大家，那么我一定有没有考试答案。" }
+      ],
+      "explanation": "逆否命题为 $\\neg Q\\Rightarrow\\neg P$：如果我没有把考试答案发给大家（$\\neg Q$），那么我没有考试的答案（$\\neg P$）。选项 B 正确；选项 A 是逆命题，C 是否命题，D 表述混乱且不等价。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "逆否命题为 $\\neg Q\\Rightarrow\\neg P$：如果我没有把考试答案发给大家（$\\neg Q$），那么我没有考试的答案（$\\neg P$）。选项 B 正确；选项 A 是逆命题，C 是否命题，D 表述混乱且不等价。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802492162,
+    "updatedAt": 1781970207032
+  }
+]

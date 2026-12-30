@@ -1,0 +1,48 @@
+{
+  "course": "CSC 148",
+  "normalizedCourseCode": "CSC148",
+  "sourceApi": "https://teachingplatform-production.up.railway.app/api",
+  "sourceFile": "queue/production-full-csc148-questions.json",
+  "stats": {
+    "total": 302,
+    "byType": { "choice": 94, "code_tracing": 133, "short_answer": 14, "code": 61 },
+    "byDifficulty": { "easy": 236, "exam": 59, "medium": 6, "hard": 1 },
+    "byNotebook": {
+      "1. Python内存模型与对象管理详解": 34,
+      "2. Python 函数设计流程与类型注解详解": 24,
+      "3. 类与对象(Class and Object)": 42,
+      "4. Python 继承": 42,
+      "5. 抽象数据类型（ADT）、栈与队列": 36,
+      "6. Python 异常处理与抛出": 27,
+      "7. Linked List": 33,
+      "8. 递归学习笔记": 26,
+      "9. 树（Trees）学习笔记": 38
+    },
+    "byCategory": {
+      "1. Python内存模型与对象管理详解": 34,
+      "2. Python 函数设计流程与类型注解详解": 24,
+      "3. 类与对象(Class and Object)": 42,
+      "4. Python 继承": 42,
+      "5. 抽象数据类型（ADT）、栈与队列": 36,
+      "6. Python 异常处理与抛出": 27,
+      "7. Linked List": 33,
+      "8. 递归学习笔记": 26,
+      "9. 树（Trees）学习笔记": 38
+    },
+    "sourceStats": {
+      "total": 302,
+      "multipleChoice": 94,
+      "withOptions": 225,
+      "multipleChoiceWithOptions": 94,
+      "withCorrectAnswer": 225,
+      "multipleChoiceWithCorrectAnswer": 94,
+      "withAnswer": 13,
+      "withExplanation": 268
+    },
+    "missingUploadedAssets": [
+      "/api/uploads/images/image-1769621839152-781098238.png",
+      "/api/uploads/images/image-1769622195441-376080958.png",
+      "/api/uploads/images/image-1769622471788-461139295.png"
+    ]
+  }
+}

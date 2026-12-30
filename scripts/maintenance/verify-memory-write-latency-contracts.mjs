@@ -41,7 +41,7 @@ const indexMemory = functionText(
   'indexStudyMemoryRecord',
 );
 const memoryWriteRoute = read('app/api/memory/write/route.ts');
-const learnPage = read('components/learn/learn-page-client.tsx');
+const actions = read('components/learn/workspace/use-learning-actions.ts');
 
 for (const source of [createMemory, updateMemory, deleteMemory, indexMemory]) {
   assert.doesNotMatch(
@@ -66,7 +66,7 @@ assert.match(memoryWriteRoute, /after\(async \(\) => \{[\s\S]*indexStudyMemoryRe
 assert.match(memoryWriteRoute, /indexingScheduled:\s*memoriesToIndex\.length/);
 
 const memoryActionBranch =
-  learnPage.match(
+  actions.match(
     /if \(action\.kind === 'memory\.propose_write'\) \{([\s\S]*?)\n\s{8}\}\n\s{6}\} catch/,
   )?.[1] || '';
 assert.ok(memoryActionBranch, 'Unable to locate the memory confirmation action branch.');

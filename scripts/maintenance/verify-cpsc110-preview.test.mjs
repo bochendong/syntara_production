@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createJiti } from 'jiti';
 import katex from 'katex';
@@ -12,12 +11,17 @@ const { getLocalizedProblemContent, hasProblemTranslation } = await jiti.import(
   '../../lib/problem-bank/i18n.ts',
 );
 const { localizeProblem } = await jiti.import('../../apps/native/src/lib/problem-language.ts');
-const { problems } = JSON.parse(
-  readFileSync(
-    new URL('../../apps/native/src/qa/cpsc110-staging-data.json', import.meta.url),
-    'utf8',
-  ),
+const { chapters, problems } = await jiti.import(
+  '../../apps/native/src/qa/cpsc110-staging-data/index.ts',
 );
+
+test('preview exam sets have distinct question IDs and refer to the shared chapters', () => {
+  const chapterNames = new Map(chapters.map((chapter) => [chapter.id, chapter.name]));
+  assert.equal(new Set(problems.map((problem) => problem.id)).size, problems.length);
+  for (const problem of problems) {
+    assert.equal(chapterNames.get(problem.chapterId), problem.chapterName, problem.id);
+  }
+});
 
 test('all 145 supported questions have valid Chinese content and preserve code, tests, grading and identities across languages', () => {
   assert.equal(problems.length, 145);

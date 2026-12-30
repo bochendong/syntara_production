@@ -3,6 +3,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const chatFooter = read('components/learn/workspace/chat-footer.tsx');
 const onlineTeacherStudio = read('lib/teacher/online-course-studio.ts');
 const teacherSourceUploadBlock = onlineTeacherStudio.slice(
   onlineTeacherStudio.indexOf('export async function uploadOnlineTeacherSources'),
@@ -124,12 +125,8 @@ const checks = [
       read('components/learn/learn-page-client.tsx').includes(
         'const canUploadCourseContentFromChat = false;',
       ) &&
-      !read('components/learn/learn-page-client.tsx')
-        .slice(
-          read('components/learn/learn-page-client.tsx').indexOf('<footer'),
-          read('components/learn/learn-page-client.tsx').indexOf('</footer>'),
-        )
-        .includes('上传为课程资料'),
+      chatFooter.includes('<footer') &&
+      !chatFooter.includes('上传为课程资料'),
   },
 ];
 

@@ -35,7 +35,7 @@ const notebookRepositoryPath = 'lib/server/repositories/notebook-repository.ts';
 const safetyPath = 'scripts/maintenance/course-knowledge-migration-safety.mjs';
 const backfillPath = 'scripts/maintenance/backfill-course-source-knowledge.mjs';
 const reindexPath = 'scripts/maintenance/reindex-course-knowledge-chunks.mjs';
-const learnPagePath = 'components/learn/learn-page-client.tsx';
+const sourceUploadsPath = 'components/learn/workspace/source-uploads.ts';
 
 requireText(schemaPath, /\bmodel CourseSource\s*\{/, 'CourseSource model is missing');
 requireText(
@@ -446,16 +446,20 @@ requireText(
   'embedding maintenance must preserve denormalized course and document scope',
 );
 
-requireText(learnPagePath, /AI 索引中/, 'indexing state is not visible');
-requireText(learnPagePath, /AI 索引失败/, 'index error state is not visible');
-requireText(learnPagePath, /retryCourseSourceIndex\(/, 'index retry is not wired');
+requireText(sourceUploadsPath, /AI 索引中/, 'indexing state is not visible');
+requireText(sourceUploadsPath, /AI 索引失败/, 'index error state is not visible');
 requireText(
-  learnPagePath,
+  'components/learn/workspace/use-source-library.ts',
+  /retryCourseSourceIndex\(/,
+  'index retry is not wired',
+);
+requireText(
+  sourceUploadsPath,
   /COURSE_SOURCE_PROCESSING_SLOW_MS\s*=\s*3 \* 60_000[\s\S]*COURSE_SOURCE_PROCESSING_HARD_TIMEOUT_MS\s*=\s*15 \* 60_000/,
   'slow processing must remain distinct from a real hard timeout',
 );
 requireText(
-  learnPagePath,
+  'components/learn/workspace/use-source-uploads.ts',
   /timeoutMs:\s*COURSE_SOURCE_UPLOAD_TIMEOUT_MS/,
   'source upload requests must have a bounded client timeout',
 );

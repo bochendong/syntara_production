@@ -1000,7 +1000,15 @@ function validateConversationMergeContracts(require) {
   ];
 }
 
+function readWorkspaceModule(file) {
+  return fs.readFileSync(path.join(ROOT, 'components', 'learn', 'workspace', file), 'utf8');
+}
+
 function validateConversationRevisionSourceContract() {
+  const sessionNavigation = readWorkspaceModule('use-session-navigation.ts');
+  const conversation = readWorkspaceModule('conversation.ts');
+  const conversationSync = readWorkspaceModule('use-conversation-sync.ts');
+  const learningActions = readWorkspaceModule('use-learning-actions.ts');
   const failures = [];
   const routeSource = fs.readFileSync(
     path.join(ROOT, 'app', 'api', 'learn', 'conversations', 'route.ts'),
@@ -1020,10 +1028,7 @@ function validateConversationRevisionSourceContract() {
     path.join(ROOT, 'features', 'learn-conversations', 'client', 'remote-conversation-api.ts'),
     'utf8',
   );
-  const pageSource = fs.readFileSync(
-    path.join(ROOT, 'components', 'learn', 'learn-page-client.tsx'),
-    'utf8',
-  );
+  const timeline = readWorkspaceModule('chat-timeline.tsx');
   const localCacheSource = fs.readFileSync(
     path.join(ROOT, 'features', 'learn-conversations', 'client', 'local-session-cache.ts'),
     'utf8',
@@ -1083,21 +1088,21 @@ function validateConversationRevisionSourceContract() {
     ['client base revision write', clientSource, /baseRevision: baseSnapshot\.revision/],
     ['queued desired snapshot rebase', clientSource, /callBaseSnapshot/],
     ['per-tab persisted merge base', localCacheSource, /sessionStorage\.setItem/],
-    ['explicit message tombstones', pageSource, /rememberDeletedLearnMessageId/],
-    ['persisted cache does not imply deletion', pageSource, /inferLocalDeletions: false/],
+    ['explicit message tombstones', sessionNavigation, /rememberDeletedLearnMessageId/],
+    ['persisted cache does not imply deletion', conversation, /inferLocalDeletions: false/],
     [
       'untrusted persisted cache cannot overwrite same-id remote state',
-      pageSource,
+      conversationSync,
       /: mergeRemoteAuthoritativeLearnMessages\(remoteMessages, latestLocalMessages\)/,
     ],
     [
       'message actions stay disabled until the local session is restored',
-      pageSource,
+      timeline,
       /disabled=\{!conversationInteractive\}/,
     ],
     [
       'learning action handler rechecks visible-session ownership',
-      pageSource,
+      learningActions,
       /activeMessageStoreKeyRef\.current === actionStoreKey/,
     ],
     ['session owner scoping', clientSource, /ownerScope/],
@@ -1119,6 +1124,8 @@ function validateConversationRevisionSourceContract() {
 }
 
 function validateCourseResourceTruthSourceContract() {
+  const memoryActivity = readWorkspaceModule('use-memory-activity.ts');
+  const notebookPreview = readWorkspaceModule('notebook-preview.ts');
   const failures = [];
   const promptSource = fs.readFileSync(
     path.join(ROOT, 'lib', 'orchestration', 'prompt-builder.ts'),
@@ -1159,7 +1166,7 @@ function validateCourseResourceTruthSourceContract() {
     ['source text learning materials', pageSource, /sourceUploadsToLearningMaterials/],
     ['resource library source text request', resourceLibrarySource, /includeText:\s*true/],
     ['resource library source text rendering', resourceLibrarySource, /upload\.textSections/],
-    ['course-scoped memory history', pageSource, /taskHistoryBelongsToCourse/],
+    ['course-scoped memory history', memoryActivity, /taskHistoryBelongsToCourse/],
   ]) {
     if (!pattern.test(source)) failures.push(`missing ${label}`);
   }
@@ -1167,7 +1174,7 @@ function validateCourseResourceTruthSourceContract() {
     ['course chat notebook-list request', contextSource, /listStagesByCourseOrThrow/],
     ['course chat notebook-content request', contextSource, /loadStageDataOrThrow/],
     ['learn page notebook-list request', pageSource, /listStagesByCourseOrThrow/],
-    ['learn page notebook-content endpoint', pageSource, /\/api\/notebooks\//],
+    ['learn page notebook-content endpoint', notebookPreview, /\/api\/notebooks\//],
     ['resource library notebook-list request', resourceLibrarySource, /listStagesByCourse/],
     ['resource library notebook tab', resourceLibrarySource, /TabsTrigger value=["']notebooks["']/],
   ]) {
@@ -1217,6 +1224,12 @@ function validateLearnTurnTransportSchemaContract(require) {
 }
 
 function validateCourseChatFirstBatchSourceContract() {
+  const timeline = readWorkspaceModule('chat-timeline.tsx');
+  const footer = readWorkspaceModule('chat-footer.tsx');
+  const sessionNavigation = readWorkspaceModule('use-session-navigation.ts');
+  const conversation = readWorkspaceModule('conversation.ts');
+  const chatResponse = readWorkspaceModule('chat-response.ts');
+  const sendHook = readWorkspaceModule('use-send-message.ts');
   const failures = [];
   const pageSource = fs.readFileSync(
     path.join(ROOT, 'components', 'learn', 'learn-page-client.tsx'),
@@ -1244,12 +1257,12 @@ function validateCourseChatFirstBatchSourceContract() {
     ? fs.readFileSync(attachmentStorePath, 'utf8')
     : '';
   const sendSource = sourceWindow(
-    pageSource,
+    sendHook,
     'const sendMessage = useCallback',
-    'const sourceBackedNotebookIds',
+    'const handleProblemChatHandoff',
   );
   const plannerSource = sourceWindow(
-    pageSource,
+    sendHook,
     'async function planLearnTurn',
     'function classifyLearnTurnPlannerError',
   );
@@ -1329,7 +1342,7 @@ function validateCourseChatFirstBatchSourceContract() {
   );
   requirePattern(
     'learn-message to course-answerer conversation adapter',
-    pageSource,
+    chatResponse,
     /function\s+learnMessagesForCourseAnswerer\s*\(/,
   );
   requirePattern(
@@ -1353,15 +1366,15 @@ function validateCourseChatFirstBatchSourceContract() {
   );
   requirePattern('transient pending message state', sendSource, /transient\s*:\s*true/);
 
-  requirePattern('stopSending callback', pageSource, /const\s+stopSending\s*=\s*useCallback/);
-  const stopSource = sourceWindow(pageSource, 'const stopSending', 'const sendMessage', 4_000);
+  requirePattern('stopSending callback', sendHook, /const\s+stopSending\s*=\s*useCallback/);
+  const stopSource = sourceWindow(sendHook, 'const stopSending', 'const sendMessage', 4_000);
   requirePattern(
     'user stop aborts active controller',
     stopSource,
     /sendRequestRef\.current[\s\S]*?controller\.abort/,
   );
   requirePattern('user stop state', stopSource, /stoppedByUser/);
-  requirePattern('visible stop action', pageSource, /停止生成/);
+  requirePattern('visible stop action', footer, /停止生成/);
   requirePattern(
     'active SSE reader abort cancellation',
     courseChatLoopSource,
@@ -1377,7 +1390,7 @@ function validateCourseChatFirstBatchSourceContract() {
     sendSource,
     /async\s*\(\s*textOverride\?\s*:\s*string\s*,\s*attachmentOverride\?/,
   );
-  requirePattern('visible retry action', pageSource, /重新发送上一条/);
+  requirePattern('visible retry action', footer, /重新发送上一条/);
   requirePattern(
     'empty terminal route remains visible and retryable',
     sendSource,
@@ -1385,7 +1398,7 @@ function validateCourseChatFirstBatchSourceContract() {
   );
   requirePattern(
     'retry reuses prior text and attachment references',
-    pageSource,
+    footer,
     /sendMessage\s*\(\s*[\s\S]{0,120}?\.text\s*,\s*[\s\S]{0,120}?\.attachments\s*\)/,
   );
 
@@ -1421,7 +1434,7 @@ function validateCourseChatFirstBatchSourceContract() {
   }
 
   const serializableSource = sourceWindow(
-    pageSource,
+    conversation,
     'function serializableLearnMessages',
     'function writeLearnSessionMessages',
     4_000,
@@ -1435,7 +1448,7 @@ function validateCourseChatFirstBatchSourceContract() {
     /attachments\s*:\s*message\.attachments\?\.map\(learnAttachmentReference\)/,
   );
   const remoteRestoreSource = sourceWindow(
-    pageSource,
+    conversation,
     'function remoteMessageToLearnMessage',
     'function learnMessageToRemotePayload',
     6_000,
@@ -1446,7 +1459,7 @@ function validateCourseChatFirstBatchSourceContract() {
     /attachments\s*:\s*message\.attachments/,
   );
   const remotePayloadSource = sourceWindow(
-    pageSource,
+    conversation,
     'function learnMessageToRemotePayload',
     'async function hydrateLearnMessageAttachments',
     6_000,
@@ -1458,17 +1471,17 @@ function validateCourseChatFirstBatchSourceContract() {
   );
   requirePattern(
     'attachment save integration',
-    pageSource,
+    sendHook,
     /\bsaveLearnChatAttachment(?:DataUrl)?\s*\(/,
   );
   requirePattern(
     'attachment hydration integration',
-    pageSource,
+    conversation,
     /\breadLearnChatAttachment\s*\(|\bhydrateLearnChat\w*\s*\(/,
   );
   requirePattern(
     'attachment deletion cleanup integration',
-    pageSource,
+    sessionNavigation,
     /\bclearLearnChatMessageAttachments\s*\(|\bclearLearnChatSessionAttachments\s*\(/,
   );
   requirePattern(
@@ -1493,7 +1506,7 @@ function validateCourseChatFirstBatchSourceContract() {
   );
   requirePattern(
     'course id forwarded to evidence cards',
-    pageSource,
+    timeline,
     /<LearnArtifactCards[\s\S]{0,300}?courseId=\{activeCourse\?\.id\}/,
   );
 

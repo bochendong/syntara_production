@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { readLearnPageSources } from '../learn/learn-page-sources.mjs';
 
 const root = process.cwd();
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const agent = read('features/chat/server/teacher-course-agent.ts');
 const stateless = read('features/chat/server/stateless-chat.ts');
-const learn = read('components/learn/learn-page-client.tsx');
+const sources = readLearnPageSources();
+const learn = [...sources.values()].join('\n');
+const send = sources.get('components/learn/workspace/use-send-message.ts');
+const actions = sources.get('components/learn/workspace/use-learning-actions.ts');
 const loop = read('lib/chat/run-course-side-chat-loop.ts');
 const scenarios = JSON.parse(read('scripts/maintenance/course-chat-unified-scenarios.json'));
 
@@ -58,12 +62,9 @@ assert.doesNotMatch(learn, /['"]\/api\/learn\/turn/);
 assert.doesNotMatch(learn, /learner_progress\.request_confirmation/);
 assert.doesNotMatch(learn, /practice\.propose_generation/);
 assert.doesNotMatch(learn, /image\.propose_generation/);
-assert.match(
-  learn,
-  /surface: isTeacherCourseChat \? 'teacher-course-chat' : 'student-course-chat'/,
-);
-assert.match(learn, /CONFIRMABLE_COURSE_CHAT_ACTIONS\.has\(action\.kind\)/);
-assert.match(learn, /当前聊天只允许确认日历变更/);
+assert.match(send, /surface: isTeacherCourseChat \? 'teacher-course-chat' : 'student-course-chat'/);
+assert.match(actions, /CONFIRMABLE_COURSE_CHAT_ACTIONS\.has\(action\.kind\)/);
+assert.match(actions, /当前聊天只允许确认日历变更/);
 
 const acceptedActions = loop.match(
   /const LEARNING_ACTION_KINDS = new Set<LearningActionKind>\(\[([\s\S]*?)\]\);/,

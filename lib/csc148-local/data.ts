@@ -1,6 +1,6 @@
 import courseJson from '@/data/csc148/course.json';
 import memoriesJson from '@/data/csc148/memories.json';
-import problemBankJson from '@/data/csc148/problem-bank.json';
+import problemBankJson from '@/data/csc148/problem-bank/index.mjs';
 import type {
   Csc148LocalDataset,
   Csc148LocalMemory,

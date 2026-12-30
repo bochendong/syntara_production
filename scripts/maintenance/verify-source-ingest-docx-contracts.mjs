@@ -6,7 +6,7 @@ import { parseDocxBuffer } from '../../lib/docx/parse-docx-buffer.ts';
 const paths = {
   parser: 'lib/docx/parse-docx-buffer.ts',
   route: 'app/api/courses/[id]/source-ingest/route.ts',
-  uploadIngestion: 'features/memory/server/source-upload-ingestion.ts',
+  sourcePacket: 'features/memory/server/source-packet.ts',
   memoryIngestion: 'features/memory/server/source-ingestion.ts',
   memoryPlanRoute: 'app/api/memory/ingest/plan/route.ts',
   learn: 'components/learn/learn-page-client.tsx',
@@ -75,7 +75,7 @@ assert(
   'source-ingest route must validate, infer, parse, and label DOCX uploads.',
 );
 assert(
-  /\|\s*'docx'/.test(source.uploadIngestion) &&
+  /\|\s*'docx'/.test(source.sourcePacket) &&
     /sourceKind\?:[^\n]*'pptx'[^\n]*'docx'/.test(source.memoryIngestion) &&
     /enum\(\[[^\]]*'pptx'[^\]]*'docx'/.test(source.memoryPlanRoute),
   'DOCX source identity must survive upload and memory planning.',

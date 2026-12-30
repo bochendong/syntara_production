@@ -111,7 +111,7 @@ function buildPromptParts(args: {
       content: `
 本次运行是 /test/end-to-end-learning-loop/chat 的 CSC148 闭环测试。
 - 课程内容来自 data/csc148/course.json。
-- 题库来自 data/csc148/problem-bank.json。
+- 题库来自 data/csc148/problem-bank/index.mjs。
 - 不调用数据库、不调用正式聊天 API、不调用 LLM provider。
 - 当前 normalized query: ${args.normalizedQuery}
       `.trim(),
@@ -223,7 +223,7 @@ export function buildCsc148LocalAgentRun(userMessage: string): Csc148LocalAgentR
     {
       id: 'load-local-data',
       label: '3. 读取本地课程包',
-      input: 'data/csc148/course.json + data/csc148/problem-bank.json',
+      input: 'data/csc148/course.json + data/csc148/problem-bank/index.mjs',
       output: `${dataset.course.notebookCount} notebooks / ${dataset.course.sectionCount} sections / ${dataset.memories.length} memories / ${dataset.problemBank.stats.total} problems`,
       detail: '只读取 repo 本地 JSON，不访问 Prisma、IndexedDB、远端 API 或 LLM。',
     },

@@ -1,17 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createJiti } from 'jiti';
 const jiti = createJiti(import.meta.url);
 const { racketTableAnswerSource, parseRacketTableAnswer, checkRacketTemplate, readRacketForms } =
   await jiti.import('../../lib/problem-bank/racket-answer.ts');
 const { gradeNativeTable } = await jiti.import('../../apps/native/src/data/table-grading.ts');
-const { problems } = JSON.parse(
-  readFileSync(
-    new URL('../../apps/native/src/qa/cpsc110-staging-data.json', import.meta.url),
-    'utf8',
-  ),
-);
+const { problems } = await jiti.import('../../apps/native/src/qa/cpsc110-staging-data/index.ts');
 
 test('all 46 structured tables accept reference code and reject wrong, incomplete and malformed answers', async () => {
   const tables = problems.filter((p) => p.type === 'table');

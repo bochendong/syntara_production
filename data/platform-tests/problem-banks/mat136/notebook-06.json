@@ -1,0 +1,326 @@
+[
+  {
+    "id": "cmpwoeb6w00498onoz477n942",
+    "sourceId": "cmpwoeb6w00498onoz477n942",
+    "order": 80,
+    "title": "Convergence of Integrals",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p5", "反常积分", "convergence", "integrals"],
+    "question": "Determine, with justification, if the following integrals converge or diverge: (a) $$ \\int_0^{\\infty} \\sin x \\, dx $$ (b) $$ \\int_1^{\\infty} \\frac{\\sqrt{dx}}{x^3 + 1} \\, dx $$ (c) $$ \\int_0^{\\infty} (x^2 - 3x + 2) \\, dx $$ (d) $$ \\int_1^{\\infty} \\frac{\\sqrt{x + 5}}{x^5 - x^3} \\, dx $$ (e) $$ \\int_1^{\\infty} \\frac{1 + e^{-x}}{\\sqrt{x}} \\, dx $$ (f) $$ \\int_1^{\\infty} \\frac{e^{-x}}{\\sqrt{x}} \\, dx $$ (g) $$ \\int_{-\\infty}^{\\infty} \\frac{1}{(x^2 + x + 1)^2} \\, dx $$ (h) $$ \\int_0^{\\infty} \\frac{x^2 + 1}{x^4 + 1} \\, dx $$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Determine, with justification, if the following integrals converge or diverge: (a) $$ \\int_0^{\\infty} \\sin x \\, dx $$ (b) $$ \\int_1^{\\infty} \\frac{\\sqrt{dx}}{x^3 + 1} \\, dx $$ (c) $$ \\int_0^{\\infty} (x^2 - 3x + 2) \\, dx $$ (d) $$ \\int_1^{\\infty} \\frac{\\sqrt{x + 5}}{x^5 - x^3} \\, dx $$ (e) $$ \\int_1^{\\infty} \\frac{1 + e^{-x}}{\\sqrt{x}} \\, dx $$ (f) $$ \\int_1^{\\infty} \\frac{e^{-x}}{\\sqrt{x}} \\, dx $$ (g) $$ \\int_{-\\infty}^{\\infty} \\frac{1}{(x^2 + x + 1)^2} \\, dx $$ (h) $$ \\int_0^{\\infty} \\frac{x^2 + 1}{x^4 + 1} \\, dx $$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeb7x004b8onogu4da36r",
+    "sourceId": "cmpwoeb7x004b8onogu4da36r",
+    "order": 81,
+    "title": "Values of $p$ for Convergence",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p5", "反常积分", "convergence", "integrals"],
+    "question": "For what values of $p$ does the following integral converge? $$\\int_0^{\\infty} \\frac{\\sqrt{x^p}}{x^2 - 2x + 1} \\, dx$$ (a) and $$\\int_0^{1} \\frac{\\sqrt{x}}{1 - x^4} \\, dx$$ (b)",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For what values of $p$ does the following integral converge? $$\\int_0^{\\infty} \\frac{\\sqrt{x^p}}{x^2 - 2x + 1} \\, dx$$ (a) and $$\\int_0^{1} \\frac{\\sqrt{x}}{1 - x^4} \\, dx$$ (b)"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeb8y004d8onodgpd74fg",
+    "sourceId": "cmpwoeb8y004d8onodgpd74fg",
+    "order": 82,
+    "title": "Evaluate Integrals",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "proof",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p5", "反常积分", "convergence", "evaluation"],
+    "question": "Determine if the following integrals converge or diverge. If they diverge, explain why. If they converge, evaluate them: (a) $$ \\int_4^{\\infty} e^{-\\sqrt{x}} \\, dx $$ (b) $$ \\int_{-2}^{2} \\frac{6x^2 + 8}{-2x^3 + 4x} \\, dx $$ (c) $$ \\int_0^{\\infty} \\frac{1}{x^{1/2} + x^{3/2}} \\, dx $$ (d) $$ \\int_2^{\\infty} \\ln x \\, dx $$",
+    "publicContent": {
+      "type": "proof",
+      "stem": "Determine if the following integrals converge or diverge. If they diverge, explain why. If they converge, evaluate them: (a) $$ \\int_4^{\\infty} e^{-\\sqrt{x}} \\, dx $$ (b) $$ \\int_{-2}^{2} \\frac{6x^2 + 8}{-2x^3 + 4x} \\, dx $$ (c) $$ \\int_0^{\\infty} \\frac{1}{x^{1/2} + x^{3/2}} \\, dx $$ (d) $$ \\int_2^{\\infty} \\ln x \\, dx $$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeba0004f8ono17x3kn1v",
+    "sourceId": "cmpwoeba0004f8ono17x3kn1v",
+    "order": 83,
+    "title": "Evaluate Integral Using Given Fact",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p5", "反常积分", "evaluation", "integrals"],
+    "question": "You are given the fact that $$ \\int_0^{\\infty} e^{-x} \\, dx = 2 $$ . Use it to evaluate $$ \\int_2^{\\infty} (x - 2)^3 e^{-\\frac{x}{5}} \\, dx $$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "You are given the fact that $$ \\int_0^{\\infty} e^{-x} \\, dx = 2 $$ . Use it to evaluate $$ \\int_2^{\\infty} (x - 2)^3 e^{-\\frac{x}{5}} \\, dx $$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoebb2004h8onog3ilsoix",
+    "sourceId": "cmpwoebb2004h8onog3ilsoix",
+    "order": 84,
+    "title": "Determine PDF Values",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p5", "反常积分", "probability", "PDF", "CDF"],
+    "question": "For each function below, determine the value of $A$ so that it is the PDF of a random variable: (a) $f_X(x) = Ae^{-\\lambda x}$ (b) $f_X(x) = \\sigma x^2 e^{Ax}$ (c) $f_X(x) = A \\frac{(x/\\alpha)^{\\beta - 1}}{(1 + (x/\\alpha)^{\\beta})^2}$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For each function below, determine the value of $A$ so that it is the PDF of a random variable: (a) $f_X(x) = Ae^{-\\lambda x}$ (b) $f_X(x) = \\sigma x^2 e^{Ax}$ (c) $f_X(x) = A \\frac{(x/\\alpha)^{\\beta - 1}}{(1 + (x/\\alpha)^{\\beta})^2}$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoebc3004j8onofw0evxce",
+    "sourceId": "cmpwoebc3004j8onofw0evxce",
+    "order": 85,
+    "title": "Calculate Expected Value",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p5", "反常积分", "expected value", "PDF"],
+    "question": "For each PDF of a random variable below, calculate the expected value of $X$: (a) $f_X(x) = \\alpha \\lambda (1 + \\lambda x)^{-\\alpha - 1}$ (b) $f_X(x) = \\frac{\\sigma}{\\sqrt{2\\pi}} e^{-\\frac{x^2}{2\\sigma^2}}$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For each PDF of a random variable below, calculate the expected value of $X$: (a) $f_X(x) = \\alpha \\lambda (1 + \\lambda x)^{-\\alpha - 1}$ (b) $f_X(x) = \\frac{\\sigma}{\\sqrt{2\\pi}} e^{-\\frac{x^2}{2\\sigma^2}}$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoebd3004l8ononkv597sq",
+    "sourceId": "cmpwoebd3004l8ononkv597sq",
+    "order": 86,
+    "title": "Find Divergence Values",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p5", "反常积分", "divergence", "integrals"],
+    "question": "For each function below, find a value of $a$ so that the resulting integral diverges: (a) $$ \\int_{-1}^{1} \\frac{ax^2 + x}{2x^2 - 4x + 2} \\, dx $$ (b) $$ \\int_0^{10} \\frac{1}{\\sqrt{x(x^2 - 2ax + a^2)}} \\, dx $$ (c) $$ \\int_1^{\\infty} e^{-(a^2 - a)x^2} \\sin(ax) \\, dx $$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For each function below, find a value of $a$ so that the resulting integral diverges: (a) $$ \\int_{-1}^{1} \\frac{ax^2 + x}{2x^2 - 4x + 2} \\, dx $$ (b) $$ \\int_0^{10} \\frac{1}{\\sqrt{x(x^2 - 2ax + a^2)}} \\, dx $$ (c) $$ \\int_1^{\\infty} e^{-(a^2 - a)x^2} \\sin(ax) \\, dx $$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoebe7004n8onotvf779pt",
+    "sourceId": "cmpwoebe7004n8onotvf779pt",
+    "order": 87,
+    "title": "Convergence of Sine Integrals",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p5", "反常积分", "convergence", "sine"],
+    "question": "Determine the convergence of the following integrals: (a) $$ \\int_0^{\\infty} \\frac{\\sin x}{x} \\, dx $$ (b) $$ \\int_0^{\\infty} \\frac{\\sin x}{x^2} \\, dx $$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Determine the convergence of the following integrals: (a) $$ \\int_0^{\\infty} \\frac{\\sin x}{x} \\, dx $$ (b) $$ \\int_0^{\\infty} \\frac{\\sin x}{x^2} \\, dx $$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeczm005r8ono8ekdtfe6",
+    "sourceId": "cmpwoeczm005r8ono8ekdtfe6",
+    "order": 107,
+    "title": "Improper Integral",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136UTSG_TT2_2024", "反常积分", "improper integral"],
+    "question": "What is the largest finite value of $b$ for which the following integral is improper? $$I = \\frac{1}{I} \\frac{2 + \\\\sin(x)}{(x + 1)^2} \\, \\, dx$$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "What is the largest finite value of $b$ for which the following integral is improper? $$I = \\frac{1}{I} \\frac{2 + \\\\sin(x)}{(x + 1)^2} \\, \\, dx$$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeee0007b8onoroa4rb0d",
+    "sourceId": "cmpwoeee0007b8onoroa4rb0d",
+    "order": 135,
+    "title": "Convergence of Improper Integrals",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week5_solutions", "反常积分", "improper integrals"],
+    "question": "Explain whether or not the following statement is true: if $f$ is a continuous function and $\\int_0^a f(x) \\, dx$ converges, then so does $\\int_0^{\\infty} f(x) \\, dx$ for all positive $a > 0$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Explain whether or not the following statement is true: if $f$ is a continuous function and $\\int_0^a f(x) \\, dx$ converges, then so does $\\int_0^{\\infty} f(x) \\, dx$ for all positive $a > 0$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeef1007d8onolb8tsvdl",
+    "sourceId": "cmpwoeef1007d8onolb8tsvdl",
+    "order": 136,
+    "title": "Convergence of Improper Integrals",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week5_solutions", "反常积分", "improper integrals"],
+    "question": "Explain whether or not the following statement is true: if $f$ is continuous and positive with $\\lim_{x \\to \\infty} f(x) = 0$, then $\\int_0^{\\infty} f(x) \\, dx < \\infty$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Explain whether or not the following statement is true: if $f$ is continuous and positive with $\\lim_{x \\to \\infty} f(x) = 0$, then $\\int_0^{\\infty} f(x) \\, dx < \\infty$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeeg2007f8onoqi551lfw",
+    "sourceId": "cmpwoeeg2007f8onoqi551lfw",
+    "order": 137,
+    "title": "Evaluate Improper Integral",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week5_solutions", "反常积分", "improper integrals"],
+    "question": "Compute $$\\int_1^{\\infty} \\frac{z}{(1 + z^2)^3} \\, dz$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Compute $$\\int_1^{\\infty} \\frac{z}{(1 + z^2)^3} \\, dz$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeeh5007h8onob6w7o775",
+    "sourceId": "cmpwoeeh5007h8onob6w7o775",
+    "order": 138,
+    "title": "Evaluate Improper Integral",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week5_solutions", "反常积分", "improper integrals"],
+    "question": "Compute $\\int_0^1 \\frac{\\ln(x)}{x} \\, dx$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Compute $\\int_0^1 \\frac{\\ln(x)}{x} \\, dx$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeei6007j8onoct88o1yy",
+    "sourceId": "cmpwoeei6007j8onoct88o1yy",
+    "order": 139,
+    "title": "Evaluate Improper Integral",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week5_solutions", "反常积分", "improper integrals"],
+    "question": "Compute $$\\int_3^{\\infty} \\frac{1}{x(\\ln(x))^2} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Compute $$\\int_3^{\\infty} \\frac{1}{x(\\ln(x))^2} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeej8007l8onoa136r4m0",
+    "sourceId": "cmpwoeej8007l8onoa136r4m0",
+    "order": 140,
+    "title": "Convergence of Improper Integrals",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week5_solutions", "反常积分", "improper integrals"],
+    "question": "If $\\int_a^{\\infty} f(x) \\, dx$ converges, what can you say about $\\int_a^{\\infty} g(x) \\, dx$?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "If $\\int_a^{\\infty} f(x) \\, dx$ converges, what can you say about $\\int_a^{\\infty} g(x) \\, dx$?"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeekb007n8onoi8zsxsca",
+    "sourceId": "cmpwoeekb007n8onoi8zsxsca",
+    "order": 141,
+    "title": "Convergence of Improper Integral",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week5_solutions", "反常积分", "improper integrals"],
+    "question": "Study the convergence of the improper integral $$\\int_1^{\\infty} \\frac{1}{1+x} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Study the convergence of the improper integral $$\\int_1^{\\infty} \\frac{1}{1+x} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeelc007p8onoozkexs43",
+    "sourceId": "cmpwoeelc007p8onoozkexs43",
+    "order": 142,
+    "title": "Convergence of Improper Integral",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week5_solutions", "反常积分", "improper integrals"],
+    "question": "Study the convergence of the improper integral $$\\int_1^{\\infty} \\frac{1}{u + u^2} \\, du$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Study the convergence of the improper integral $$\\int_1^{\\infty} \\frac{1}{u + u^2} \\, du$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeemd007r8onok7wq01va",
+    "sourceId": "cmpwoeemd007r8onok7wq01va",
+    "order": 143,
+    "title": "Convergence of Planck’s Radiation Law Integral",
+    "notebookId": "queue-mat136-08-improper-integrals",
+    "notebookTitle": "08 - 反常积分：从极限定义到比较判别",
+    "type": "proof",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week5_solutions", "反常积分", "improper integrals"],
+    "question": "In Planck’s Radiation Law, we encounter the integral $$\\int_1^{\\infty} \\frac{1}{x^5 (e^{1/x} - 1)} \\, dx$$. Argue that $1 + t \\leq e^t$ for $t \\geq 0$, and deduce that this integral converges.",
+    "publicContent": {
+      "type": "proof",
+      "stem": "In Planck’s Radiation Law, we encounter the integral $$\\int_1^{\\infty} \\frac{1}{x^5 (e^{1/x} - 1)} \\, dx$$. Argue that $1 + t \\leq e^t$ for $t \\geq 0$, and deduce that this integral converges."
+    },
+    "source": "database_snapshot"
+  }
+]

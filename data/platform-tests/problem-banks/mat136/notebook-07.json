@@ -1,0 +1,109 @@
+[
+  {
+    "id": "cmpwoecxk005n8ono7o5vd5xj",
+    "sourceId": "cmpwoecxk005n8ono7o5vd5xj",
+    "order": 105,
+    "title": "Tangent Line to a Function",
+    "notebookId": "queue-mat136-11-taylor-series",
+    "notebookTitle": "11 - 泰勒级数：从导数拼出函数",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 2,
+    "tags": ["MAT136", "题库", "MAT136UTSG_TT2_2024", "泰勒级数", "Taylor series", "tangent line"],
+    "question": "Let $P(x) = -2 + 5(x - 3) + 3(x - 3)^2$ be the degree-2 Taylor polynomial of $y = f(x)$ centered at $x = 3$. Find the equation of the tangent line to $y = f(x)$ at the point $(3, f(3))$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Let $P(x) = -2 + 5(x - 3) + 3(x - 3)^2$ be the degree-2 Taylor polynomial of $y = f(x)$ centered at $x = 3$. Find the equation of the tangent line to $y = f(x)$ at the point $(3, f(3))$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoecyl005p8onolz8sq9bk",
+    "sourceId": "cmpwoecyl005p8onolz8sq9bk",
+    "order": 106,
+    "title": "Degree-3 Taylor Polynomial",
+    "notebookId": "queue-mat136-11-taylor-series",
+    "notebookTitle": "11 - 泰勒级数：从导数拼出函数",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 2,
+    "tags": ["MAT136", "题库", "MAT136UTSG_TT2_2024", "泰勒级数", "Taylor series"],
+    "question": "Let $f(x)$ be a function with the following properties: $f(4) = 3$, $f'(4) = -1$, $f''(4) = 6$, $f'''(4) = -5$. Write the degree-3 Taylor polynomial of $f(x)$ centered at $x = 4$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Let $f(x)$ be a function with the following properties: $f(4) = 3$, $f'(4) = -1$, $f''(4) = 6$, $f'''(4) = -5$. Write the degree-3 Taylor polynomial of $f(x)$ centered at $x = 4$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoed6p00658onot9srtk3z",
+    "sourceId": "cmpwoed6p00658onot9srtk3z",
+    "order": 114,
+    "title": "Taylor Polynomial Approximation",
+    "notebookId": "queue-mat136-11-taylor-series",
+    "notebookTitle": "11 - 泰勒级数：从导数拼出函数",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 3,
+    "tags": [
+      "MAT136",
+      "题库",
+      "MAT136UTSG_TT2_2024",
+      "泰勒级数",
+      "Taylor series",
+      "differential equations"
+    ],
+    "question": "Use your answers to parts (a) and (b) of this question to calculate a Taylor polynomial of degree 2 for the solution of the differential equation $y$, centered at $x = 2$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Use your answers to parts (a) and (b) of this question to calculate a Taylor polynomial of degree 2 for the solution of the differential equation $y$, centered at $x = 2$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoed7p00678onok6bgs0mk",
+    "sourceId": "cmpwoed7p00678onok6bgs0mk",
+    "order": 115,
+    "title": "Estimated Value Expression",
+    "notebookId": "queue-mat136-11-taylor-series",
+    "notebookTitle": "11 - 泰勒级数：从导数拼出函数",
+    "type": "short_answer",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136UTSG_TT2_2024", "泰勒级数", "differential equations"],
+    "question": "Use your approximation to write an expression that is equal to an estimated value of $y(2.25)$. You do not have to simplify this expression.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Use your approximation to write an expression that is equal to an estimated value of $y(2.25)$. You do not have to simplify this expression."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoegqo009h8onoouorrsqb",
+    "sourceId": "cmpwoegqo009h8onoouorrsqb",
+    "order": 174,
+    "title": "Taylor Series of a Function",
+    "notebookId": "queue-mat136-11-taylor-series",
+    "notebookTitle": "11 - 泰勒级数：从导数拼出函数",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 4,
+    "tags": ["MAT136", "题库", "mat136-w22-final-exam", "泰勒级数", "Taylor series"],
+    "question": "Consider the following function: $f(x) = \\int_0^x \\frac{\\sin(t)}{t} \\, dt$. Which of the following options is the Taylor series of $f(x)$$ centered at 0?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "Consider the following function: $f(x) = \\int_0^x \\frac{\\sin(t)}{t} \\, dt$. Which of the following options is the Taylor series of $f(x)$$ centered at 0?",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "$\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n+1}}{(2n + 1)!}$" },
+        {
+          "id": "B",
+          "label": "$\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n+1}}{(2n + 1)! (n + 1)}$"
+        },
+        { "id": "C", "label": "$\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n}}{(2n + 1)!}$" },
+        { "id": "D", "label": "$\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n}}{(2n + 1)!}$" }
+      ]
+    },
+    "source": "database_snapshot"
+  }
+]

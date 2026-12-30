@@ -22,7 +22,12 @@ function loadSource(path, mocks) {
   }).outputText;
   const loaded = { exports: {} };
   new Function('require', 'module', 'exports', output)(
-    (id) => mocks[id] ?? {},
+    (id) => {
+      if (id === './problem-access' || id === './problem-rows') {
+        return loadSource(`lib/server/notebook-problems/${id.slice(2)}.ts`, mocks);
+      }
+      return mocks[id] ?? {};
+    },
     loaded,
     loaded.exports,
   );

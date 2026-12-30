@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { readLearnPageSources } from '../learn/learn-page-sources.mjs';
 
 const [headerSource, learnSource, resourcePageSource, resourceClientSource, teacherStudioSource] =
   await Promise.all([
@@ -26,7 +27,7 @@ assert.match(
   'learning-progress notebook action must preserve the selected notebook',
 );
 assert.doesNotMatch(
-  learnSource,
+  [...readLearnPageSources().values()].join('\n'),
   /<span>打开资料库<\/span>/,
   'the duplicate right-rail resource card must be removed',
 );

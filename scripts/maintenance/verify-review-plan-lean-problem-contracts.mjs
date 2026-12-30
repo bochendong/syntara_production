@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const servicePath = 'lib/server/notebook-problems/service.ts';
+const servicePath = 'lib/server/notebook-problems/review-problem-queries.ts';
 const reviewPlanPath = 'features/teaching-orchestrator/server/review-plan.ts';
 const [serviceSource, reviewPlanSource] = await Promise.all([
   readFile(servicePath, 'utf8'),
@@ -13,6 +13,7 @@ const [serviceSource, reviewPlanSource] = await Promise.all([
 function section(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
   assert.notEqual(start, -1, `missing start marker: ${startMarker}`);
+  if (!endMarker) return source.slice(start);
   const end = source.indexOf(endMarker, start + startMarker.length);
   assert.notEqual(end, -1, `missing end marker: ${endMarker}`);
   return source.slice(start, end);
@@ -91,7 +92,6 @@ assert.match(
 const detailSection = section(
   serviceSource,
   'export async function listReviewProblemDetailsByIdsForUser',
-  'export async function listCourseProblemSummariesForUser',
 );
 assert.match(
   detailSection,

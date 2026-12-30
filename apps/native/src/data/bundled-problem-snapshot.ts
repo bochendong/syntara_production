@@ -1,4 +1,5 @@
-import snapshotJson from './snapshots/production-problem-bank.v1.json' with { type: 'json' };
+import { problems } from './snapshots/production-problem-bank.v1/problems';
+import manifest from './snapshots/production-problem-bank.v1.json' with { type: 'json' };
 import type { LocalCourse, LocalProblem } from '../domain/models';
 
 type SnapshotCourse = LocalCourse & {
@@ -20,7 +21,7 @@ type ProblemSnapshot = {
   problems: LocalProblem[];
 };
 
-const snapshot = snapshotJson as ProblemSnapshot;
+const snapshot = { ...manifest, problems } as ProblemSnapshot;
 
 if (
   snapshot.format !== 'syntara-native-problem-snapshot' ||

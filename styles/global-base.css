@@ -1,0 +1,381 @@
+/* Shared dependencies of the routes exposed by staging middleware. */
+@source "../components/{admin,ai-elements,brand,course-space,courses,generation,home,notifications,problem-bank,slide-renderer,store,teacher,ui}/**/*.{js,ts,tsx,jsx}";
+@source "../components/*.{ts,tsx}";
+@source "../configs";
+@source "../lib";
+@source "../features";
+@source "../node_modules/streamdown/dist/*.js";
+@source "../node_modules/@streamdown/code/dist/*.js";
+
+/* Streamdown reserves 200px for every off-screen code block by default. Keep
+ * that optimization, but use the compact one-line block height as its estimate
+ * so code-heavy lessons do not become artificially tall while scrolling. */
+[data-streamdown='code-block'] {
+  contain-intrinsic-size: auto 80px !important;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-brand-50: var(--syntara-color-brand-50);
+  --color-brand-100: var(--syntara-color-brand-100);
+  --color-brand-200: var(--syntara-color-brand-200);
+  --color-brand-300: var(--syntara-color-brand-300);
+  --color-brand-400: var(--syntara-color-brand-400);
+  --color-brand-500: var(--syntara-color-brand-500);
+  --color-brand-600: var(--syntara-color-brand-600);
+  --color-brand-700: var(--syntara-color-brand-700);
+  --color-brand-800: var(--syntara-color-brand-800);
+  --color-brand-900: var(--syntara-color-brand-900);
+  --color-brand-950: var(--syntara-color-brand-950);
+  --color-ink-50: var(--syntara-color-ink-50);
+  --color-ink-100: var(--syntara-color-ink-100);
+  --color-ink-200: var(--syntara-color-ink-200);
+  --color-ink-300: var(--syntara-color-ink-300);
+  --color-ink-400: var(--syntara-color-ink-400);
+  --color-ink-500: var(--syntara-color-ink-500);
+  --color-ink-600: var(--syntara-color-ink-600);
+  --color-ink-700: var(--syntara-color-ink-700);
+  --color-ink-800: var(--syntara-color-ink-800);
+  --color-ink-900: var(--syntara-color-ink-900);
+  --color-ink-950: var(--syntara-color-ink-950);
+  --color-gold-50: var(--syntara-color-gold-50);
+  --color-gold-100: var(--syntara-color-gold-100);
+  --color-gold-200: var(--syntara-color-gold-200);
+  --color-gold-300: var(--syntara-color-gold-300);
+  --color-gold-400: var(--syntara-color-gold-400);
+  --color-gold-500: var(--syntara-color-gold-500);
+  --color-gold-600: var(--syntara-color-gold-600);
+  --color-gold-700: var(--syntara-color-gold-700);
+  --color-gold-800: var(--syntara-color-gold-800);
+  --color-gold-900: var(--syntara-color-gold-900);
+  --color-gold-950: var(--syntara-color-gold-950);
+
+  /* Compatibility bridge: legacy purple utilities now render in the logo's
+   * teal family while components migrate toward semantic brand tokens. */
+  --color-violet-50: var(--color-brand-50);
+  --color-violet-100: var(--color-brand-100);
+  --color-violet-200: var(--color-brand-200);
+  --color-violet-300: var(--color-brand-300);
+  --color-violet-400: var(--color-brand-400);
+  --color-violet-500: var(--color-brand-500);
+  --color-violet-600: var(--color-brand-600);
+  --color-violet-700: var(--color-brand-700);
+  --color-violet-800: var(--color-brand-800);
+  --color-violet-900: var(--color-brand-900);
+  --color-violet-950: var(--color-brand-950);
+  --color-purple-50: var(--color-brand-50);
+  --color-purple-100: var(--color-brand-100);
+  --color-purple-200: var(--color-brand-200);
+  --color-purple-300: var(--color-brand-300);
+  --color-purple-400: var(--color-brand-400);
+  --color-purple-500: var(--color-brand-500);
+  --color-purple-600: var(--color-brand-600);
+  --color-purple-700: var(--color-brand-700);
+  --color-purple-800: var(--color-brand-800);
+  --color-purple-900: var(--color-brand-900);
+  --color-purple-950: var(--color-brand-950);
+}
+
+:root {
+  --background: #f7fafc;
+  --foreground: #061b33;
+  --card: #ffffff;
+  --card-foreground: #061b33;
+  --popover: #ffffff;
+  --popover-foreground: #061b33;
+  --primary: #087f8c;
+  --primary-foreground: #ffffff;
+  --secondary: #edf4f7;
+  --secondary-foreground: #17334f;
+  --muted: #f0f5f7;
+  --muted-foreground: #5b7085;
+  --accent: #e9f8fa;
+  --accent-foreground: #07515b;
+  --destructive: oklch(0.58 0.22 27);
+  --border: #dbe5eb;
+  --input: #cedce4;
+  --ring: #03a0af;
+  --chart-1: #087f8c;
+  --chart-2: #011e46;
+  --chart-3: #fab206;
+  --chart-4: #e97817;
+  --chart-5: #5fcfd8;
+  --radius: 0.625rem;
+  --sidebar: #f2f7f9;
+  --sidebar-foreground: #102c47;
+  --sidebar-primary: #011e46;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e4f4f6;
+  --sidebar-accent-foreground: #07515b;
+  --sidebar-border: #d7e3e9;
+  --sidebar-ring: #03a0af;
+}
+
+.dark {
+  --background: #061422;
+  --foreground: #eef9fb;
+  --card: #0b1c2d;
+  --card-foreground: #eef9fb;
+  --popover: #0b1c2d;
+  --popover-foreground: #eef9fb;
+  --primary: #22c7d3;
+  --primary-foreground: #031a1f;
+  --secondary: #122737;
+  --secondary-foreground: #e5f2f5;
+  --muted: #122737;
+  --muted-foreground: #9bb0bf;
+  --accent: #10323b;
+  --accent-foreground: #b7f2f5;
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: rgb(151 197 207 / 16%);
+  --input: rgb(151 197 207 / 22%);
+  --ring: #22c7d3;
+  --chart-1: #22c7d3;
+  --chart-2: #83b4e5;
+  --chart-3: #f9ca10;
+  --chart-4: #fb923c;
+  --chart-5: #70dce3;
+  --sidebar: #081827;
+  --sidebar-foreground: #e7f4f6;
+  --sidebar-primary: #22c7d3;
+  --sidebar-primary-foreground: #031a1f;
+  --sidebar-accent: #102b35;
+  --sidebar-accent-foreground: #b7f2f5;
+  --sidebar-border: rgb(151 197 207 / 14%);
+  --sidebar-ring: #22c7d3;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+/* ProseMirror Editor Styles */
+.prosemirror-editor {
+  cursor: text;
+}
+
+/* Slide inspector: comfortable fixed typography while editing; slide canvas still uses stored HTML styles */
+.prosemirror-editor.prosemirror-editor--inspector-surface .ProseMirror,
+.prosemirror-editor.prosemirror-editor--inspector-surface .ProseMirror * {
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    'Noto Sans',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif !important;
+}
+
+.prosemirror-editor.format-painter {
+  cursor:
+    url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjYiIGhlaWdodD0iMTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTcuMzUuMDEybC0uMDY2Ljk5OGE1LjI3MSA1LjI3MSAwIDAwLTEuMTg0LjA2IDMuOCAzLjggMCAwMC0uOTMzLjQ3MmMtLjQ0LjM1Ni0uNzgzLjgxMS0uOTk4IDEuMzI0bC4wMTgtLjAzNnY1LjEySDEuMDR2Ljk4aC0xLjA0bC0uMDAyIDQuMTVjLjE4Ny40MjYuNDYuODEuNzkxIDEuMTE3bC4xNzUuMTUyYy4yOTMuMjA4LjYxNS4zNzMuODkuNDcyLjQxLjA4Mi44My4xMTIgMS4yNDkuMDlsLjA1Ny45OTlhNi4wNjMgNi4wNjMgMCAwMS0xLjU4OC0uMTI5IDQuODM2IDQuODM2IDAgMDEtMS4yNS0uNjQ3IDQuNDYzIDQuNDYzIDAgMDEtLjgzOC0uODgzYy0uMjI0LjMzMi0uNS42NDItLjgyNC45MjdhNC4xMSA0LjExIDAgMDEtMS4zMDUuNjMzQTYuMTI2IDYuMTI2IDAgMDEwIDE1LjkwOWwuMDY4LS45OTdjLjQyNC4wMjYuODUtLjAwMSAxLjIxNy0uMDcuMzM2LS4wOTkuNjUxLS4yNTQuODk0LS40My40My0uMzguNzY1LS44NDcuOTgyLTEuMzY4bC0uMDA1LjAxNFY4LjkzSDIuMTE1di0uOThoMS4wNFYyLjg2MmEzLjc3IDMuNzcgMCAwMC0uNzc0LTEuMTY3bC0uMTY1LS4xNTZhMy4wNjQgMy4wNjQgMCAwMC0uODgtLjQ0OEE1LjA2MiA1LjA2MiAwIDAwLjA2NyAxLjAxTDAgLjAxMmE2LjE0IDYuMTQgMCAwMTEuNTkyLjExYy40NTMuMTM1Ljg3Ny4zNDUgMS4yOS42NS4zLjI2NS41NjUuNTY0Ljc4Ny44OS4yMzMtLjMzMS41Mi0uNjM0Ljg1My0uOTA0YTQuODM1IDQuODM1IDAgMDExLjMtLjY0OEE2LjE1NSA2LjE1NSAwIDAxNy4zNS4wMTJ6IiBmaWxsPSIjMEQwRDBEIi8+PHBhdGggZD0iTTE3LjM1IDE0LjVsNC41LTQuNS02LTZjLTIgMi0zIDItNS41IDIuNS40IDMuMiA0LjgzMyA2LjY2NyA3IDh6bTQuNTg4LTQuNDkzYS4zLjMgMCAwMC40MjQgMGwuNjgtLjY4YTEuNSAxLjUgMCAwMDAtMi4xMjJMMjEuNjkgNS44NTNsMi4wMjUtMS41ODNhMS42MjkgMS42MjkgMCAxMC0yLjI3OS0yLjI5NmwtMS42MDMgMi4wMjItMS4zNTctMS4zNTdhMS41IDEuNSAwIDAwLTIuMTIxIDBsLS42OC42OGEuMy4zIDAgMDAwIC40MjVsNi4yNjMgNi4yNjN6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTE1Ljg5MiAzLjk2MnMtMS4wMyAxLjIwMi0yLjQ5NCAxLjg5Yy0xLjAwNi40NzQtMi4xOC41ODYtMi43MzQuNjI3LS4yLjAxNS0uMzQ0LjIxLS4yNzYuMzk5LjI5Mi44MiAxLjExMiAyLjggMi42NTggNC4zNDYgMi4xMjYgMi4xMjcgMy42NTggMi45NjggNC4xNDIgMy4yMDMuMS4wNDguMjE0LjAzLjI5OC0uMDQyLjM4Ni0uMzI1IDEuNS0xLjI3NyAyLjIxLTEuOTg2Ljg5Mi0uODg5IDIuMTg3LTIuNDQ3IDIuMTg3LTIuNDQ3bS40NzkuMDU1YS4zLjMgMCAwMS0uNDI0IDBsLTYuMjY0LTYuMjYzYS4zLjMgMCAwMTAtLjQyNWwuNjgtLjY4YTEuNSAxLjUgMCAwMTIuMTIyIDBsMS4zNTcgMS4zNTcgMS42MDMtMi4wMjJhMS42MjkgMS42MjkgMCAxMTIuMjggMi4yOTZMMjEuNjkgNS44NTNsMS4zNTIgMS4zNTJhMS41IDEuNSAwIDAxMCAyLjEyMmwtLjY4LjY4eiIgc3Ryb2tlPSIjMzMzIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+')
+      2 5,
+    default !important;
+}
+
+/* Setup-needed indicator animations */
+@keyframes setup-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(139, 92, 246, 0.4),
+      0 0 8px rgba(139, 92, 246, 0.15);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px rgba(139, 92, 246, 0),
+      0 0 16px rgba(59, 130, 246, 0.2);
+  }
+}
+
+@keyframes setup-ping {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  75%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes setup-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.animate-setup-glow {
+  animation: setup-glow 2.5s ease-in-out infinite;
+}
+
+.animate-setup-ping {
+  animation: setup-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-setup-float {
+  animation: setup-float 3s ease-in-out infinite;
+}
+
+@keyframes setup-border-breathe {
+  0%,
+  100% {
+    border-color: rgba(139, 92, 246, 0.25) !important;
+    box-shadow:
+      0 0 0 0 rgba(139, 92, 246, 0.05),
+      inset 0 0 0 0 rgba(139, 92, 246, 0);
+  }
+  50% {
+    border-color: rgba(139, 92, 246, 0.7) !important;
+    box-shadow:
+      0 0 16px 0 rgba(139, 92, 246, 0.1),
+      inset 0 0 12px 0 rgba(139, 92, 246, 0.03);
+  }
+}
+
+.animate-setup-border {
+  animation: setup-border-breathe 2.5s ease-in-out infinite;
+  border-style: solid !important;
+}
+
+/* Animation for audio visualizer */
+@keyframes wave {
+  0%,
+  100% {
+    height: 30%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+
+/* Hide scrollbar by default, show on hover */
+@utility scrollbar-hide {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Shimmer sweep for skeleton loading */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes generation-process-frame-cycle {
+  0%,
+  19% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  24%,
+  100% {
+    opacity: 0;
+    transform: scale(0.985) translateY(2px);
+  }
+}
+
+@keyframes generation-process-sweep {
+  0% {
+    transform: translateX(-70%) rotate(12deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  46% {
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(340%) rotate(12deg);
+    opacity: 0;
+  }
+}
+
+.generation-process-frame {
+  opacity: 0;
+  animation: generation-process-frame-cycle 5.6s ease-in-out infinite;
+}
+
+.generation-process-sweep {
+  animation: generation-process-sweep 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .generation-process-frame {
+    animation: none;
+    opacity: 0;
+  }
+
+  .generation-process-frame:first-child {
+    opacity: 1;
+  }
+
+  .generation-process-sweep {
+    display: none;
+  }
+}

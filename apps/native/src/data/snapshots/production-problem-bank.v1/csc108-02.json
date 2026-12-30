@@ -1,0 +1,2230 @@
+[
+  {
+    "id": "snapshot:cmqc6o1l2002v8o4lxkjba9wp",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Extract Dates",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["搜索复杂度", "Regex DFA", "字符串", "类型", "函数与控制", "return"],
+    "publicContent": {
+      "stem": "Given a string <s>,\nreturn all dates formatted as YYYY-MM-DD, and separate them into groups.\n\nA valid date format is defined as:\n    - Year:  4 digits        (Group 1)\n    - Month: 2 digits (01-12) (Group 2)\n    - Day:   2 digits (01-31) (Group 3)\nThe final matched strings must follow the exact structure:\n    YYYY-MM-DD\n\nReturn format:\n    For each date, return a tuple:\n        (year, month, day)\n\nExamples of valid matches:\n    2024-01-15\n    2023-12-31\n    2025-03-05",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        {
+          "input": "extract_dates(\"The event is on 2024-01-15 and ends on 2024-12-31.\")",
+          "output": "[('2024', '01', '15'), ('2024', '12', '31')]"
+        },
+        { "input": "extract_dates(\"No dates here.\")", "output": "[]" }
+      ],
+      "constraints": [
+        "0 <= len(s) <= 10^4",
+        "Date format is YYYY-MM-DD.",
+        "01 <= month <= 12",
+        "01 <= day <= 31",
+        "Return (year, month, day) tuples."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_multiple_dates",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"测试：多个日期\\\"\\\"\\\"\\nresult = extract_dates(\\\"The event is on 2024-01-15 and ends on 2024-12-31.\\\")\\nexpected = [('2024', '01', '15'), ('2024', '12', '31')]\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "测试：多个日期"
+        },
+        {
+          "id": "public_02_test_single_date",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"测试：单个日期\\\"\\\"\\\"\\nresult = extract_dates(\\\"Today is 2023-03-05.\\\")\\nexpected = [('2023', '03', '05')]\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "测试：单个日期"
+        },
+        {
+          "id": "public_03_test_no_dates",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"测试：没有日期\\\"\\\"\\\"\\nresult = extract_dates(\\\"No dates here.\\\")\\nexpected = []\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "测试：没有日期"
+        }
+      ],
+      "starterCode": "import re\nfrom typing import List, Tuple\n\ndef extract_dates(s: str) -> List[Tuple[str, str, str]]:\n    \"\"\"\n    Given a string <s>,\n    return all dates formatted as YYYY-MM-DD, and separate them into groups.\n    \n    A valid date format is defined as:\n        - Year:  4 digits        (Group 1)\n        - Month: 2 digits (01-12) (Group 2)\n        - Day:   2 digits (01-31) (Group 3)\n    The final matched strings must follow the exact structure:\n        YYYY-MM-DD\n    \n    Return format:\n        For each date, return a tuple:\n            (year, month, day)\n    \n    Examples of valid matches:\n        2024-01-15\n        2023-12-31\n        2025-03-05\n    \"\"\"\n    pass\n",
+      "functionSignature": "def extract_dates(s: str) -> List[Tuple[str, str, str]]:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "import re\nfrom typing import List, Tuple\n\ndef extract_dates(s: str) -> List[Tuple[str, str, str]]:\n    \"\"\"\n    Given a string <s>,\n    return all dates formatted as YYYY-MM-DD, and separate them into groups.\n\n    A valid date format is defined as:\n        - Year:  4 digits        (Group 1)\n        - Month: 2 digits (01-12) (Group 2)\n        - Day:   2 digits (01-31) (Group 3)\n    The final matched strings must follow the exact structure:\n        YYYY-MM-DD\n\n    Return format:\n        For each date, return a tuple:\n            (year, month, day)\n\n    Examples of valid matches:\n        2024-01-15\n        2023-12-31\n        2025-03-05\n\n    >>> extract_dates(\"The event is on 2024-01-15 and ends on 2024-12-31.\")\n    [('2024', '01', '15'), ('2024', '12', '31')]\n    >>> extract_dates(\"No dates here.\")\n    []\n    \"\"\"\n    return re.findall(r'\\b(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])\\b', s)",
+      "referenceAnswer": "import re\nfrom typing import List, Tuple\n\ndef extract_dates(s: str) -> List[Tuple[str, str, str]]:\n    \"\"\"\n    Given a string <s>,\n    return all dates formatted as YYYY-MM-DD, and separate them into groups.\n\n    A valid date format is defined as:\n        - Year:  4 digits        (Group 1)\n        - Month: 2 digits (01-12) (Group 2)\n        - Day:   2 digits (01-31) (Group 3)\n    The final matched strings must follow the exact structure:\n        YYYY-MM-DD\n\n    Return format:\n        For each date, return a tuple:\n            (year, month, day)\n\n    Examples of valid matches:\n        2024-01-15\n        2023-12-31\n        2025-03-05\n\n    >>> extract_dates(\"The event is on 2024-01-15 and ends on 2024-12-31.\")\n    [('2024', '01', '15'), ('2024', '12', '31')]\n    >>> extract_dates(\"No dates here.\")\n    []\n    \"\"\"\n    return re.findall(r'\\b(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])\\b', s)",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344744454,
+    "updatedAt": 1781970171491
+  },
+  {
+    "id": "snapshot:cmqc6o1n5002x8o4lqtdrxjmu",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Triangle String",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write a function is_triangle_string that determines if a string is a\ntriangle string. A triangle string consists of three different characters,\nwhere the count of each character can represent the sides of a valid\ntriangle. You must use a helper function exists_triangle to verify if\nthe three counts form a valid triangle.\nPrecondition: string contains exactly three different characters, with\nexactly two positions where adjacent characters differ.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "is_triangle_string(\"aaabbbccc\")", "output": "True" },
+        { "input": "is_triangle_string(\"aabccc\")", "output": "False" },
+        { "input": "is_triangle_string(\"xxxYYZZZZ\")", "output": "True" }
+      ],
+      "constraints": [
+        "1 <= len(string) <= 10^4",
+        "string contains exactly three different characters.",
+        "Exactly two adjacent positions contain different characters.",
+        "Use exists_triangle() as a helper."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_equal_sides",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"等边三角形\\\"\\\"\\\"\\nresult = is_triangle_string(\\\"aaabbbccc\\\")\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "等边三角形"
+        },
+        {
+          "id": "public_02_test_invalid_triangle",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无效三角形\\\"\\\"\\\"\\nresult = is_triangle_string(\\\"aabccc\\\")\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无效三角形"
+        },
+        {
+          "id": "public_03_test_mixed_case",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"混合大小写字符\\\"\\\"\\\"\\nresult = is_triangle_string(\\\"xxxYYZZZZ\\\")\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "混合大小写字符"
+        }
+      ],
+      "starterCode": "def is_triangle_string(string: str) -> bool:\n    \"\"\"\n    Write a function is_triangle_string that determines if a string is a\n    triangle string. A triangle string consists of three different characters,\n    where the count of each character can represent the sides of a valid\n    triangle. You must use a helper function exists_triangle to verify if\n    the three counts form a valid triangle.\n    Precondition: string contains exactly three different characters, with\n    exactly two positions where adjacent characters differ.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def is_triangle_string(string: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def exists_triangle(a: int, b: int, c: int) -> bool:\n    return a + b > c and a + c > b and b + c > a\n\ndef is_triangle_string(string: str) -> bool:\n    \"\"\"\n    Write a function is_triangle_string that determines if a string is a\n    triangle string. A triangle string consists of three different characters,\n    where the count of each character can represent the sides of a valid\n    triangle. You must use a helper function exists_triangle to verify if\n    the three counts form a valid triangle.\n    Precondition: string contains exactly three different characters, with\n    exactly two positions where adjacent characters differ.\n    >>> is_triangle_string(\"aaabbbccc\")\n    True\n    >>> is_triangle_string(\"aabccc\")\n    False\n    >>> is_triangle_string(\"xxxYYZZZZ\")\n    True\n    \"\"\"\n    counts = {}\n    for char in string:\n        counts[char] = counts.get(char, 0) + 1\n    if len(counts) != 3:\n        return False\n    sides = list(counts.values())\n    return exists_triangle(sides[0], sides[1], sides[2])",
+      "referenceAnswer": "def exists_triangle(a: int, b: int, c: int) -> bool:\n    return a + b > c and a + c > b and b + c > a\n\ndef is_triangle_string(string: str) -> bool:\n    \"\"\"\n    Write a function is_triangle_string that determines if a string is a\n    triangle string. A triangle string consists of three different characters,\n    where the count of each character can represent the sides of a valid\n    triangle. You must use a helper function exists_triangle to verify if\n    the three counts form a valid triangle.\n    Precondition: string contains exactly three different characters, with\n    exactly two positions where adjacent characters differ.\n    >>> is_triangle_string(\"aaabbbccc\")\n    True\n    >>> is_triangle_string(\"aabccc\")\n    False\n    >>> is_triangle_string(\"xxxYYZZZZ\")\n    True\n    \"\"\"\n    counts = {}\n    for char in string:\n        counts[char] = counts.get(char, 0) + 1\n    if len(counts) != 3:\n        return False\n    sides = list(counts.values())\n    return exists_triangle(sides[0], sides[1], sides[2])",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344744529,
+    "updatedAt": 1781970171531
+  },
+  {
+    "id": "snapshot:cmqc6o1p2002z8o4l2pv1d7r4",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Implement Find",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write a function my_find that finds the first occurrence of substring\nin s, similar to Python's find() method. Returns -1 if not found.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "my_find(\"hello world\", \"world\")", "output": "6" },
+        { "input": "my_find(\"hello world\", \"o\")", "output": "4" },
+        { "input": "my_find(\"hello world\", \"xyz\")", "output": "-1" },
+        { "input": "my_find(\"\", \"a\")", "output": "-1" }
+      ],
+      "constraints": ["0 <= len(s) <= 10^4", "0 <= len(substring) <= 10^4"],
+      "publicTests": [
+        {
+          "id": "public_01_test_find_word",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"找到单词\\\"\\\"\\\"\\nresult = my_find(\\\"hello world\\\", \\\"world\\\")\\nexpected = 6\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "找到单词"
+        },
+        {
+          "id": "public_02_test_find_char",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"找到字符\\\"\\\"\\\"\\nresult = my_find(\\\"hello world\\\", \\\"o\\\")\\nexpected = 4\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "找到字符"
+        },
+        {
+          "id": "public_03_test_not_found",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"未找到\\\"\\\"\\\"\\nresult = my_find(\\\"hello world\\\", \\\"xyz\\\")\\nexpected = -1\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "未找到"
+        }
+      ],
+      "starterCode": "def my_find(s: str, substring: str) -> int:\n    \"\"\"\n    Write a function my_find that finds the first occurrence of substring\n    in s, similar to Python's find() method. Returns -1 if not found.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def my_find(s: str, substring: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def my_find(s: str, substring: str) -> int:\n    \"\"\"\n    Write a function my_find that finds the first occurrence of substring\n    in s, similar to Python's find() method. Returns -1 if not found.\n    >>> my_find(\"hello world\", \"world\")\n    6\n    >>> my_find(\"hello world\", \"o\")\n    4\n    >>> my_find(\"hello world\", \"xyz\")\n    -1\n    >>> my_find(\"\", \"a\")\n    -1\n    \"\"\"\n    return s.find(substring)",
+      "referenceAnswer": "def my_find(s: str, substring: str) -> int:\n    \"\"\"\n    Write a function my_find that finds the first occurrence of substring\n    in s, similar to Python's find() method. Returns -1 if not found.\n    >>> my_find(\"hello world\", \"world\")\n    6\n    >>> my_find(\"hello world\", \"o\")\n    4\n    >>> my_find(\"hello world\", \"xyz\")\n    -1\n    >>> my_find(\"\", \"a\")\n    -1\n    \"\"\"\n    return s.find(substring)",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344744598,
+    "updatedAt": 1781970171572
+  },
+  {
+    "id": "snapshot:cmqc6o1r400318o4lj6pctlq9",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Implement Split",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "Boolean", "循环列表", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write a function my_split that splits a string by delimiter, similar to\nPython's split() method.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        {
+          "input": "my_split(\"hello world python\", \" \")",
+          "output": "['hello', 'world', 'python']"
+        },
+        { "input": "my_split(\"a,b,c\", \",\")", "output": "['a', 'b', 'c']" },
+        { "input": "my_split(\"hello\", \"l\")", "output": "['he', '', 'o']" },
+        { "input": "my_split(\"\", \" \")", "output": "['']" }
+      ],
+      "constraints": ["0 <= len(s) <= 10^4", "1 <= len(delimiter) <= 10^4"],
+      "publicTests": [
+        {
+          "id": "public_01_test_split_by_space",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"按空格分割\\\"\\\"\\\"\\nresult = my_split(\\\"hello world python\\\", \\\" \\\")\\nexpected = ['hello', 'world', 'python']\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "按空格分割"
+        },
+        {
+          "id": "public_02_test_split_by_comma",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"按逗号分割\\\"\\\"\\\"\\nresult = my_split(\\\"a,b,c\\\", \\\",\\\")\\nexpected = ['a', 'b', 'c']\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "按逗号分割"
+        },
+        {
+          "id": "public_03_test_consecutive_delimiters",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"连续分隔符\\\"\\\"\\\"\\nresult = my_split(\\\"hello\\\", \\\"l\\\")\\nexpected = ['he', '', 'o']\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "连续分隔符"
+        }
+      ],
+      "starterCode": "def my_split(s: str, delimiter: str) -> list[str]:\n    \"\"\"\n    Write a function my_split that splits a string by delimiter, similar to\n    Python's split() method.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def my_split(s: str, delimiter: str) -> list[str]:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def my_split(s: str, delimiter: str) -> list[str]:\n    \"\"\"\n    Write a function my_split that splits a string by delimiter, similar to\n    Python's split() method.\n    >>> my_split(\"hello world python\", \" \")\n    ['hello', 'world', 'python']\n    >>> my_split(\"a,b,c\", \",\")\n    ['a', 'b', 'c']\n    >>> my_split(\"hello\", \"l\")\n    ['he', '', 'o']\n    >>> my_split(\"\", \" \")\n    ['']\n    \"\"\"\n    return s.split(delimiter)",
+      "referenceAnswer": "def my_split(s: str, delimiter: str) -> list[str]:\n    \"\"\"\n    Write a function my_split that splits a string by delimiter, similar to\n    Python's split() method.\n    >>> my_split(\"hello world python\", \" \")\n    ['hello', 'world', 'python']\n    >>> my_split(\"a,b,c\", \",\")\n    ['a', 'b', 'c']\n    >>> my_split(\"hello\", \"l\")\n    ['he', '', 'o']\n    >>> my_split(\"\", \" \")\n    ['']\n    \"\"\"\n    return s.split(delimiter)",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344744673,
+    "updatedAt": 1781970171611
+  },
+  {
+    "id": "snapshot:cmqc6o1t200338o4lclek1r5g",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Extract Flyer Number",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write a function get_flyer_info that extracts and returns the flyer\nnumber from an airplane ticket string. If there is no flyer number,\nreturn an empty string.\n\nTicket format: YYYYMMDDFFFTTTSSFNNNN\n- YYYY: year, MM: month, DD: day\n- FFF: from airport (3 letters)\n- TTT: to airport (3 letters)\n- SS: seat row (2 digits)\n- F: seat letter (1 letter)\n- NNNN: flyer number (4 digits, optional, starts at index 17)",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "get_flyer_info('20230915YYZYEG12F')", "output": "''" },
+        { "input": "get_flyer_info('20230915YYZYEG12F1236')", "output": "'1236'" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "Ticket format is YYYYMMDDFFFTTTSSFNNNN.",
+        "Flyer number NNNN is optional and starts at index 17."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_no_flyer_number",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无乘客编号\\\"\\\"\\\"\\nresult = get_flyer_info('20230915YYZYEG12F')\\nexpected = ''\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无乘客编号"
+        },
+        {
+          "id": "public_02_test_with_flyer_number",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"有乘客编号\\\"\\\"\\\"\\nresult = get_flyer_info('20230915YYZYEG12F1236')\\nexpected = '1236'\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "有乘客编号"
+        }
+      ],
+      "starterCode": "def get_flyer_info(ticket: str) -> str:\n    \"\"\"\n    Write a function get_flyer_info that extracts and returns the flyer\n    number from an airplane ticket string. If there is no flyer number,\n    return an empty string.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - YYYY: year, MM: month, DD: day\n    - FFF: from airport (3 letters)\n    - TTT: to airport (3 letters)\n    - SS: seat row (2 digits)\n    - F: seat letter (1 letter)\n    - NNNN: flyer number (4 digits, optional, starts at index 17)\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def get_flyer_info(ticket: str) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def get_flyer_info(ticket: str) -> str:\n    \"\"\"\n    Write a function get_flyer_info that extracts and returns the flyer\n    number from an airplane ticket string. If there is no flyer number,\n    return an empty string.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - YYYY: year, MM: month, DD: day\n    - FFF: from airport (3 letters)\n    - TTT: to airport (3 letters)\n    - SS: seat row (2 digits)\n    - F: seat letter (1 letter)\n    - NNNN: flyer number (4 digits, optional, starts at index 17)\n    \n    >>> get_flyer_info('20230915YYZYEG12F')\n    ''\n    >>> get_flyer_info('20230915YYZYEG12F1236')\n    '1236'\n    \"\"\"\n    if len(ticket) <= 17:\n        return ''\n    return ticket[17:]",
+      "referenceAnswer": "def get_flyer_info(ticket: str) -> str:\n    \"\"\"\n    Write a function get_flyer_info that extracts and returns the flyer\n    number from an airplane ticket string. If there is no flyer number,\n    return an empty string.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - YYYY: year, MM: month, DD: day\n    - FFF: from airport (3 letters)\n    - TTT: to airport (3 letters)\n    - SS: seat row (2 digits)\n    - F: seat letter (1 letter)\n    - NNNN: flyer number (4 digits, optional, starts at index 17)\n    \n    >>> get_flyer_info('20230915YYZYEG12F')\n    ''\n    >>> get_flyer_info('20230915YYZYEG12F1236')\n    '1236'\n    \"\"\"\n    if len(ticket) <= 17:\n        return ''\n    return ticket[17:]",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344744743,
+    "updatedAt": 1781970171649
+  },
+  {
+    "id": "snapshot:cmqc6o1uy00358o4l6mc4yss6",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Check Ticket Airport Visit",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write a function visits_airport that returns True if the given airport\ncode appears as either the departure (From) or arrival (To) airport on\nthe ticket. This function is case-sensitive.\n\nTicket format: YYYYMMDDFFFTTTSSFNNNN\n- FFF: from airport (index 8-10, 3 letters)\n- TTT: to airport (index 11-13, 3 letters)",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "visits_airport('20230915YYZYEG12F1236', 'YYZ')", "output": "True" },
+        { "input": "visits_airport('20230915YYZYEG12F1236', 'LAX')", "output": "False" },
+        { "input": "visits_airport('20230915YYZYEG12F1236', 'YEG')", "output": "True" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "len(airport) == 3",
+        "Airport matching is case-sensitive."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_from_airport",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"起始机场匹配\\\"\\\"\\\"\\nresult = visits_airport('20230915YYZYEG12F1236', 'YYZ')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "起始机场匹配"
+        },
+        {
+          "id": "public_02_test_to_airport",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"目的地机场匹配\\\"\\\"\\\"\\nresult = visits_airport('20230915YYZYEG12F1236', 'YEG')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "目的地机场匹配"
+        },
+        {
+          "id": "public_03_test_no_match",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"不匹配\\\"\\\"\\\"\\nresult = visits_airport('20230915YYZYEG12F1236', 'LAX')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "不匹配"
+        }
+      ],
+      "starterCode": "def visits_airport(ticket: str, airport: str) -> bool:\n    \"\"\"\n    Write a function visits_airport that returns True if the given airport\n    code appears as either the departure (From) or arrival (To) airport on\n    the ticket. This function is case-sensitive.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - FFF: from airport (index 8-10, 3 letters)\n    - TTT: to airport (index 11-13, 3 letters)\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def visits_airport(ticket: str, airport: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def visits_airport(ticket: str, airport: str) -> bool:\n    \"\"\"\n    Write a function visits_airport that returns True if the given airport\n    code appears as either the departure (From) or arrival (To) airport on\n    the ticket. This function is case-sensitive.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - FFF: from airport (index 8-10, 3 letters)\n    - TTT: to airport (index 11-13, 3 letters)\n    \n    >>> visits_airport('20230915YYZYEG12F1236', 'YYZ')\n    True\n    >>> visits_airport('20230915YYZYEG12F1236', 'LAX')\n    False\n    >>> visits_airport('20230915YYZYEG12F1236', 'YEG')\n    True\n    \"\"\"\n    return ticket[8:11] == airport or ticket[11:14] == airport",
+      "referenceAnswer": "def visits_airport(ticket: str, airport: str) -> bool:\n    \"\"\"\n    Write a function visits_airport that returns True if the given airport\n    code appears as either the departure (From) or arrival (To) airport on\n    the ticket. This function is case-sensitive.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - FFF: from airport (index 8-10, 3 letters)\n    - TTT: to airport (index 11-13, 3 letters)\n    \n    >>> visits_airport('20230915YYZYEG12F1236', 'YYZ')\n    True\n    >>> visits_airport('20230915YYZYEG12F1236', 'LAX')\n    False\n    >>> visits_airport('20230915YYZYEG12F1236', 'YEG')\n    True\n    \"\"\"\n    return ticket[8:11] == airport or ticket[11:14] == airport",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344744811,
+    "updatedAt": 1781970171688
+  },
+  {
+    "id": "snapshot:cmqc6o1wy00378o4lqreucpa7",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Seat Type",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write a function get_seat_type that returns the seat type based on the\nseat letter in the ticket. Returns 'window', 'aisle', 'middle', or empty\nstring for invalid seats.\n\nSeat letter positions (index 16):\n- 'A', 'F': window seats\n- 'C', 'D': aisle seats\n- 'B', 'E': middle seats\n- Other letters: invalid (return '')",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "get_seat_type('20230915YYZYEG12F')", "output": "'window'" },
+        { "input": "get_seat_type('20230915YYZYEG12C')", "output": "'aisle'" },
+        { "input": "get_seat_type('20230915YYZYEG12Z')", "output": "''" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "Seat letter is ticket[16].",
+        "Valid seat letters are 'A' through 'F'."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_window_seat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"靠窗座位\\\"\\\"\\\"\\nresult = get_seat_type('20230915YYZYEG12F')\\nexpected = 'window'\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "靠窗座位"
+        },
+        {
+          "id": "public_02_test_aisle_seat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"过道座位\\\"\\\"\\\"\\nresult = get_seat_type('20230915YYZYEG12C')\\nexpected = 'aisle'\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "过道座位"
+        },
+        {
+          "id": "public_03_test_invalid_seat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无效座位\\\"\\\"\\\"\\nresult = get_seat_type('20230915YYZYEG12Z')\\nexpected = ''\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无效座位"
+        }
+      ],
+      "starterCode": "def get_seat_type(ticket: str) -> str:\n    \"\"\"\n    Write a function get_seat_type that returns the seat type based on the\n    seat letter in the ticket. Returns 'window', 'aisle', 'middle', or empty\n    string for invalid seats.\n    \n    Seat letter positions (index 16):\n    - 'A', 'F': window seats\n    - 'C', 'D': aisle seats\n    - 'B', 'E': middle seats\n    - Other letters: invalid (return '')\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def get_seat_type(ticket: str) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def get_seat_type(ticket: str) -> str:\n    \"\"\"\n    Write a function get_seat_type that returns the seat type based on the\n    seat letter in the ticket. Returns 'window', 'aisle', 'middle', or empty\n    string for invalid seats.\n    \n    Seat letter positions (index 16):\n    - 'A', 'F': window seats\n    - 'C', 'D': aisle seats\n    - 'B', 'E': middle seats\n    - Other letters: invalid (return '')\n    \n    >>> get_seat_type('20230915YYZYEG12F')\n    'window'\n    >>> get_seat_type('20230915YYZYEG12C')\n    'aisle'\n    >>> get_seat_type('20230915YYZYEG12Z')\n    ''\n    \"\"\"\n    if len(ticket) <= 16:\n        return ''\n    seat = ticket[16]\n    if seat in 'AF':\n        return 'window'\n    if seat in 'CD':\n        return 'aisle'\n    if seat in 'BE':\n        return 'middle'\n    return ''",
+      "referenceAnswer": "def get_seat_type(ticket: str) -> str:\n    \"\"\"\n    Write a function get_seat_type that returns the seat type based on the\n    seat letter in the ticket. Returns 'window', 'aisle', 'middle', or empty\n    string for invalid seats.\n    \n    Seat letter positions (index 16):\n    - 'A', 'F': window seats\n    - 'C', 'D': aisle seats\n    - 'B', 'E': middle seats\n    - Other letters: invalid (return '')\n    \n    >>> get_seat_type('20230915YYZYEG12F')\n    'window'\n    >>> get_seat_type('20230915YYZYEG12C')\n    'aisle'\n    >>> get_seat_type('20230915YYZYEG12Z')\n    ''\n    \"\"\"\n    if len(ticket) <= 16:\n        return ''\n    seat = ticket[16]\n    if seat in 'AF':\n        return 'window'\n    if seat in 'CD':\n        return 'aisle'\n    if seat in 'BE':\n        return 'middle'\n    return ''",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344744882,
+    "updatedAt": 1781970171728
+  },
+  {
+    "id": "snapshot:cmqc6o1zb00398o4ljs4u3wk4",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Valid Seat",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write a function is_valid_seat that validates if the seat on the ticket\nis valid. A valid seat has:\n- Row number between 1 and 30 (index 14-15, 2 digits)\n- Seat letter is one of: A, B, C, D, E, F (index 16)",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "is_valid_seat('20230915YYZYEG12F')", "output": "True" },
+        { "input": "is_valid_seat('20230915YYZYEG99Z')", "output": "False" },
+        { "input": "is_valid_seat('20230915YYZYEG00A')", "output": "False" },
+        { "input": "is_valid_seat('20230915YYZYEG31A')", "output": "False" }
+      ],
+      "constraints": [
+        "len(ticket) >= 17",
+        "1 <= row <= 30",
+        "seat letter is one of 'A', 'B', 'C', 'D', 'E', 'F'"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_valid_seat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"有效座位\\\"\\\"\\\"\\nresult = is_valid_seat('20230915YYZYEG12F')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "有效座位"
+        },
+        {
+          "id": "public_02_test_invalid_row_too_high",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"行号太大\\\"\\\"\\\"\\nresult = is_valid_seat('20230915YYZYEG99Z')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "行号太大"
+        },
+        {
+          "id": "public_03_test_invalid_row_zero",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"行号为0\\\"\\\"\\\"\\nresult = is_valid_seat('20230915YYZYEG00A')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "行号为0"
+        }
+      ],
+      "starterCode": "def is_valid_seat(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_seat that validates if the seat on the ticket\n    is valid. A valid seat has:\n    - Row number between 1 and 30 (index 14-15, 2 digits)\n    - Seat letter is one of: A, B, C, D, E, F (index 16)\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def is_valid_seat(ticket: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def is_valid_seat(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_seat that validates if the seat on the ticket\n    is valid. A valid seat has:\n    - Row number between 1 and 30 (index 14-15, 2 digits)\n    - Seat letter is one of: A, B, C, D, E, F (index 16)\n    \n    >>> is_valid_seat('20230915YYZYEG12F')\n    True\n    >>> is_valid_seat('20230915YYZYEG99Z')\n    False\n    >>> is_valid_seat('20230915YYZYEG00A')\n    False\n    >>> is_valid_seat('20230915YYZYEG31A')\n    False\n    \"\"\"\n    if len(ticket) <= 16 or not ticket[14:16].isdigit():\n        return False\n    row = int(ticket[14:16])\n    return 1 <= row <= 30 and ticket[16] in 'ABCDEF'",
+      "referenceAnswer": "def is_valid_seat(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_seat that validates if the seat on the ticket\n    is valid. A valid seat has:\n    - Row number between 1 and 30 (index 14-15, 2 digits)\n    - Seat letter is one of: A, B, C, D, E, F (index 16)\n    \n    >>> is_valid_seat('20230915YYZYEG12F')\n    True\n    >>> is_valid_seat('20230915YYZYEG99Z')\n    False\n    >>> is_valid_seat('20230915YYZYEG00A')\n    False\n    >>> is_valid_seat('20230915YYZYEG31A')\n    False\n    \"\"\"\n    if len(ticket) <= 16 or not ticket[14:16].isdigit():\n        return False\n    row = int(ticket[14:16])\n    return 1 <= row <= 30 and ticket[16] in 'ABCDEF'",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344744967,
+    "updatedAt": 1781970171768
+  },
+  {
+    "id": "snapshot:cmqc6o21d003b8o4ljbfptzqm",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Valid Flyer Number",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write a function is_valid_flyer that validates the flyer number on a\nticket. A flyer number is valid if:\n- It's empty (no flyer number), OR\n- It's exactly 4 digits AND the check digit is correct\n\nCheck digit rule: (digit1 + digit2 + digit3) % 10 == digit4",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "is_valid_flyer('20230915YYZYEG12F1236')", "output": "True" },
+        { "input": "is_valid_flyer('20230915YYZYEG12F1235')", "output": "False" },
+        { "input": "is_valid_flyer('20230915YYZYEG12F')", "output": "True" },
+        { "input": "is_valid_flyer('20230915YYZYEG12F0000')", "output": "True" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "Flyer number is empty or exactly 4 digits.",
+        "(digit1 + digit2 + digit3) % 10 == digit4"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_valid_flyer",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"有效乘客编号 (1+2+3)%10=6\\\"\\\"\\\"\\nresult = is_valid_flyer('20230915YYZYEG12F1236')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "有效乘客编号 (1+2+3)%10=6"
+        },
+        {
+          "id": "public_02_test_invalid_flyer",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无效乘客编号 (1+2+3)%10!=5\\\"\\\"\\\"\\nresult = is_valid_flyer('20230915YYZYEG12F1235')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无效乘客编号 (1+2+3)%10!=5"
+        },
+        {
+          "id": "public_03_test_no_flyer",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无乘客编号（有效）\\\"\\\"\\\"\\nresult = is_valid_flyer('20230915YYZYEG12F')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无乘客编号（有效）"
+        }
+      ],
+      "starterCode": "def is_valid_flyer(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_flyer that validates the flyer number on a\n    ticket. A flyer number is valid if:\n    - It's empty (no flyer number), OR\n    - It's exactly 4 digits AND the check digit is correct\n    \n    Check digit rule: (digit1 + digit2 + digit3) % 10 == digit4\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def is_valid_flyer(ticket: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def is_valid_flyer(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_flyer that validates the flyer number on a\n    ticket. A flyer number is valid if:\n    - It's empty (no flyer number), OR\n    - It's exactly 4 digits AND the check digit is correct\n    \n    Check digit rule: (digit1 + digit2 + digit3) % 10 == digit4\n    \n    >>> is_valid_flyer('20230915YYZYEG12F1236')\n    True\n    >>> is_valid_flyer('20230915YYZYEG12F1235')\n    False\n    >>> is_valid_flyer('20230915YYZYEG12F')\n    True\n    >>> is_valid_flyer('20230915YYZYEG12F0000')\n    True\n    \"\"\"\n    flyer = ticket[17:]\n    if flyer == '':\n        return True\n    if len(flyer) != 4 or not flyer.isdigit():\n        return False\n    return (int(flyer[0]) + int(flyer[1]) + int(flyer[2])) % 10 == int(flyer[3])",
+      "referenceAnswer": "def is_valid_flyer(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_flyer that validates the flyer number on a\n    ticket. A flyer number is valid if:\n    - It's empty (no flyer number), OR\n    - It's exactly 4 digits AND the check digit is correct\n    \n    Check digit rule: (digit1 + digit2 + digit3) % 10 == digit4\n    \n    >>> is_valid_flyer('20230915YYZYEG12F1236')\n    True\n    >>> is_valid_flyer('20230915YYZYEG12F1235')\n    False\n    >>> is_valid_flyer('20230915YYZYEG12F')\n    True\n    >>> is_valid_flyer('20230915YYZYEG12F0000')\n    True\n    \"\"\"\n    flyer = ticket[17:]\n    if flyer == '':\n        return True\n    if len(flyer) != 4 or not flyer.isdigit():\n        return False\n    return (int(flyer[0]) + int(flyer[1]) + int(flyer[2])) % 10 == int(flyer[3])",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745041,
+    "updatedAt": 1781970171808
+  },
+  {
+    "id": "snapshot:cmqc6o23f003d8o4lquedclpx",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Valid Ticket",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "Class OOP", "类型", "函数与控制", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write a function is_valid_ticket that validates an entire ticket. A\nticket is valid if ALL of the following conditions are met:\n- The seat is valid (use is_valid_seat helper)\n- The flyer number is valid (use is_valid_flyer helper)\n- The From and To airports are different\n\nYou must use the helper functions is_valid_seat and is_valid_flyer.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "is_valid_ticket('20230915YYZYEG12F1236')", "output": "True" },
+        { "input": "is_valid_ticket('20230915YYZYEG12F1235')", "output": "False" },
+        { "input": "is_valid_ticket('20230915YYZYYZ12F1236')", "output": "False" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "Seat must be valid.",
+        "Flyer number must be valid.",
+        "From and To airports must be different."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_valid_ticket",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"完全有效的机票\\\"\\\"\\\"\\nresult = is_valid_ticket('20230915YYZYEG12F1236')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "完全有效的机票"
+        },
+        {
+          "id": "public_02_test_invalid_flyer",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无效乘客编号\\\"\\\"\\\"\\nresult = is_valid_ticket('20230915YYZYEG12F1235')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无效乘客编号"
+        },
+        {
+          "id": "public_03_test_same_airports",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"起始和目的地机场相同\\\"\\\"\\\"\\nresult = is_valid_ticket('20230915YYZYYZ12F1236')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "起始和目的地机场相同"
+        }
+      ],
+      "starterCode": "def is_valid_ticket(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_ticket that validates an entire ticket. A\n    ticket is valid if ALL of the following conditions are met:\n    - The seat is valid (use is_valid_seat helper)\n    - The flyer number is valid (use is_valid_flyer helper)\n    - The From and To airports are different\n    \n    You must use the helper functions is_valid_seat and is_valid_flyer.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def is_valid_ticket(ticket: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def is_valid_ticket(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_ticket that validates an entire ticket. A\n    ticket is valid if ALL of the following conditions are met:\n    - The seat is valid (use is_valid_seat helper)\n    - The flyer number is valid (use is_valid_flyer helper)\n    - The From and To airports are different\n    \n    You must use the helper functions is_valid_seat and is_valid_flyer.\n    \n    >>> is_valid_ticket('20230915YYZYEG12F1236')\n    True\n    >>> is_valid_ticket('20230915YYZYEG12F1235')\n    False\n    >>> is_valid_ticket('20230915YYZYYZ12F1236')\n    False\n    \"\"\"\n    def seat_is_valid(ticket_value: str) -> bool:\n        if len(ticket_value) <= 16 or not ticket_value[14:16].isdigit():\n            return False\n        row = int(ticket_value[14:16])\n        return 1 <= row <= 30 and ticket_value[16] in 'ABCDEF'\n\n    def flyer_is_valid(ticket_value: str) -> bool:\n        flyer = ticket_value[17:]\n        if flyer == '':\n            return True\n        if len(flyer) != 4 or not flyer.isdigit():\n            return False\n        return (int(flyer[0]) + int(flyer[1]) + int(flyer[2])) % 10 == int(flyer[3])\n\n    return (\n        seat_is_valid(ticket)\n        and flyer_is_valid(ticket)\n        and ticket[8:11] != ticket[11:14]\n    )",
+      "referenceAnswer": "def is_valid_ticket(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_ticket that validates an entire ticket. A\n    ticket is valid if ALL of the following conditions are met:\n    - The seat is valid (use is_valid_seat helper)\n    - The flyer number is valid (use is_valid_flyer helper)\n    - The From and To airports are different\n    \n    You must use the helper functions is_valid_seat and is_valid_flyer.\n    \n    >>> is_valid_ticket('20230915YYZYEG12F1236')\n    True\n    >>> is_valid_ticket('20230915YYZYEG12F1235')\n    False\n    >>> is_valid_ticket('20230915YYZYYZ12F1236')\n    False\n    \"\"\"\n    def seat_is_valid(ticket_value: str) -> bool:\n        if len(ticket_value) <= 16 or not ticket_value[14:16].isdigit():\n            return False\n        row = int(ticket_value[14:16])\n        return 1 <= row <= 30 and ticket_value[16] in 'ABCDEF'\n\n    def flyer_is_valid(ticket_value: str) -> bool:\n        flyer = ticket_value[17:]\n        if flyer == '':\n            return True\n        if len(flyer) != 4 or not flyer.isdigit():\n            return False\n        return (int(flyer[0]) + int(flyer[1]) + int(flyer[2])) % 10 == int(flyer[3])\n\n    return (\n        seat_is_valid(ticket)\n        and flyer_is_valid(ticket)\n        and ticket[8:11] != ticket[11:14]\n    )",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745115,
+    "updatedAt": 1781970171852
+  },
+  {
+    "id": "snapshot:cmqc6o25d003f8o4lku10o9ts",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Days Until Flight",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "Python 基础", "表达式", "类型", "函数与控制", "return"],
+    "publicContent": {
+      "stem": "Write a function days_until that calculates the number of days between\nthe flight date (from ticket) and the current date. Returns a positive\nnumber if the flight is in the future, negative if in the past, or 0 if\nthe same day.\n\nTicket format: YYYYMMDDFFFTTTSSFNNNN\nCurrent date format: YYYYMMDD\n\nNote: This uses a simplified calculation (1 year = 365 days, 1 month = 30 days).",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "days_until('20230908YYZYEG12F', '20230901')", "output": "7" },
+        { "input": "days_until('20240430YYZYEG12F', '20230901')", "output": "244" },
+        { "input": "days_until('20220101YYZYEG12F', '20230901')", "output": "-605" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "len(current_date) == 8",
+        "Dates use YYYYMMDD.",
+        "Each year has 365 days and each month has 30 days.",
+        "Days greater than 30 are treated as day 30."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_future_7_days",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"未来7天\\\"\\\"\\\"\\nresult = days_until('20230908YYZYEG12F', '20230901')\\nexpected = 7\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "未来7天"
+        },
+        {
+          "id": "public_02_test_future_244_days",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"未来244天\\\"\\\"\\\"\\nresult = days_until('20240430YYZYEG12F', '20230901')\\nexpected = 244\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "未来244天"
+        },
+        {
+          "id": "public_03_test_past",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"过去的日期\\\"\\\"\\\"\\nresult = days_until('20220101YYZYEG12F', '20230901')\\nexpected = -605\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "过去的日期"
+        }
+      ],
+      "starterCode": "def days_until(ticket: str, current_date: str) -> int:\n    \"\"\"\n    Write a function days_until that calculates the number of days between\n    the flight date (from ticket) and the current date. Returns a positive\n    number if the flight is in the future, negative if in the past, or 0 if\n    the same day.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    Current date format: YYYYMMDD\n    \n    Note: This uses a simplified calculation (1 year = 365 days, 1 month = 30 days).\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def days_until(ticket: str, current_date: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def days_until(ticket: str, current_date: str) -> int:\n    \"\"\"\n    Write a function days_until that calculates the number of days between\n    the flight date (from ticket) and the current date. Returns a positive\n    number if the flight is in the future, negative if in the past, or 0 if\n    the same day.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    Current date format: YYYYMMDD\n    \n    Note: This uses a simplified calculation (1 year = 365 days, 1 month = 30 days).\n    \n    >>> days_until('20230908YYZYEG12F', '20230901')\n    7\n    >>> days_until('20240430YYZYEG12F', '20230901')\n    244\n    >>> days_until('20220101YYZYEG12F', '20230901')\n    -605\n    \"\"\"\n    def date_to_days(date: str) -> int:\n        year = int(date[:4])\n        month = int(date[4:6])\n        day = min(int(date[6:8]), 30)\n        return year * 365 + (month - 1) * 30 + day\n\n    flight_date = ticket[:8]\n    return date_to_days(flight_date) - date_to_days(current_date)",
+      "referenceAnswer": "def days_until(ticket: str, current_date: str) -> int:\n    \"\"\"\n    Write a function days_until that calculates the number of days between\n    the flight date (from ticket) and the current date. Returns a positive\n    number if the flight is in the future, negative if in the past, or 0 if\n    the same day.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    Current date format: YYYYMMDD\n    \n    Note: This uses a simplified calculation (1 year = 365 days, 1 month = 30 days).\n    \n    >>> days_until('20230908YYZYEG12F', '20230901')\n    7\n    >>> days_until('20240430YYZYEG12F', '20230901')\n    244\n    >>> days_until('20220101YYZYEG12F', '20230901')\n    -605\n    \"\"\"\n    def date_to_days(date: str) -> int:\n        year = int(date[:4])\n        month = int(date[4:6])\n        day = min(int(date[6:8]), 30)\n        return year * 365 + (month - 1) * 30 + day\n\n    flight_date = ticket[:8]\n    return date_to_days(flight_date) - date_to_days(current_date)",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745185,
+    "updatedAt": 1781970171891
+  },
+  {
+    "id": "snapshot:cmqc6o27c003h8o4lhbg1f02l",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Word Pattern",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "Boolean", "循环列表", "accumulator"],
+    "publicContent": {
+      "stem": "Given a pattern and a word list, determine if the word list follows\nthe same pattern. That is to say, ensure that\n\npattern[j] == pattern[k] only when words[j] == words[k]\nand\npattern[j] != pattern[k] means words[j] != words[k]\n\nPrecondition: Assume pattern is all lowercase letters.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "word_pattern('aaaa', ['cat', 'cat', 'cat', 'cat'])", "output": "True" },
+        { "input": "word_pattern('yoox', ['dog', 'cat', 'cat', 'fish'])", "output": "True" },
+        { "input": "word_pattern('xy', ['cat', 'cat'])", "output": "False" },
+        { "input": "word_pattern('xoox', ['dog', 'cat', 'cat', 'fish'])", "output": "False" }
+      ],
+      "constraints": [
+        "1 <= len(pattern) <= 10^4",
+        "len(words) == len(pattern)",
+        "pattern contains lowercase letters.",
+        "Each pattern character maps to exactly one word."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_all_same_pattern",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"所有字符相同，所有单词相同\\\"\\\"\\\"\\nresult = word_pattern('aaaa', ['cat', 'cat', 'cat', 'cat'])\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "所有字符相同，所有单词相同"
+        },
+        {
+          "id": "public_02_test_valid_pattern",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"有效模式：不同字符对应不同单词，相同字符对应相同单词\\\"\\\"\\\"\\nresult = word_pattern('yoox', ['dog', 'cat', 'cat', 'fish'])\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "有效模式：不同字符对应不同单词，相同字符对应相同单词"
+        },
+        {
+          "id": "public_03_test_same_pattern_different_words",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"相同模式字符对应不同单词（无效）\\\"\\\"\\\"\\nresult = word_pattern('xy', ['cat', 'cat'])\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "相同模式字符对应不同单词（无效）"
+        },
+        {
+          "id": "public_04_test_different_pattern_same_words",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"不同模式字符对应相同单词（无效）\\\"\\\"\\\"\\nresult = word_pattern('xoox', ['dog', 'cat', 'cat', 'fish'])\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "不同模式字符对应相同单词（无效）"
+        }
+      ],
+      "starterCode": "from typing import List\n\ndef word_pattern(pattern: str, words: List[str]) -> bool:\n    \"\"\"\n    Given a pattern and a word list, determine if the word list follows\n    the same pattern. That is to say, ensure that\n    \n    pattern[j] == pattern[k] only when words[j] == words[k]\n    and\n    pattern[j] != pattern[k] means words[j] != words[k]\n    \n    Precondition: Assume pattern is all lowercase letters.\n    \"\"\"\n    pass\n",
+      "functionSignature": "def word_pattern(pattern: str, words: List[str]) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "from typing import List\n\ndef word_pattern(pattern: str, words: List[str]) -> bool:\n    \"\"\"\n    Given a pattern and a word list, determine if the word list follows\n    the same pattern. That is to say, ensure that\n\n    pattern[j] == pattern[k] only when words[j] == words[k]\n    and\n    pattern[j] != pattern[k] means words[j] != words[k]\n\n    Precondition: Assume pattern is all lowercase letters.\n\n    >>> word_pattern('aaaa', ['cat', 'cat', 'cat', 'cat'])\n    True\n    >>> word_pattern('yoox', ['dog', 'cat', 'cat', 'fish'])\n    True\n    >>> word_pattern('xy', ['cat', 'cat'])\n    False\n    >>> word_pattern('xoox', ['dog', 'cat', 'cat', 'fish'])\n    False\n    \"\"\"\n    if len(pattern) != len(words):\n        return False\n\n    char_to_word = {}\n    word_to_char = {}\n    for char, word in zip(pattern, words):\n        if char in char_to_word and char_to_word[char] != word:\n            return False\n        if word in word_to_char and word_to_char[word] != char:\n            return False\n        char_to_word[char] = word\n        word_to_char[word] = char\n    return True",
+      "referenceAnswer": "from typing import List\n\ndef word_pattern(pattern: str, words: List[str]) -> bool:\n    \"\"\"\n    Given a pattern and a word list, determine if the word list follows\n    the same pattern. That is to say, ensure that\n\n    pattern[j] == pattern[k] only when words[j] == words[k]\n    and\n    pattern[j] != pattern[k] means words[j] != words[k]\n\n    Precondition: Assume pattern is all lowercase letters.\n\n    >>> word_pattern('aaaa', ['cat', 'cat', 'cat', 'cat'])\n    True\n    >>> word_pattern('yoox', ['dog', 'cat', 'cat', 'fish'])\n    True\n    >>> word_pattern('xy', ['cat', 'cat'])\n    False\n    >>> word_pattern('xoox', ['dog', 'cat', 'cat', 'fish'])\n    False\n    \"\"\"\n    if len(pattern) != len(words):\n        return False\n\n    char_to_word = {}\n    word_to_char = {}\n    for char, word in zip(pattern, words):\n        if char in char_to_word and char_to_word[char] != word:\n            return False\n        if word in word_to_char and word_to_char[word] != char:\n            return False\n        char_to_word[char] = word\n        word_to_char[word] = char\n    return True",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745256,
+    "updatedAt": 1781970172036
+  },
+  {
+    "id": "snapshot:cmqc6o29i003j8o4luaukbweo",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Palindrome String",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "Python 基础", "类型", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Write a function is_palindrome that returns True if the given string is\na palindrome (ignoring spaces and capitalization), False otherwise.\nA palindrome reads the same forwards and backwards after removing spaces\nand converting to lowercase.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "is_palindrome(\"Racecar\")", "output": "True" },
+        { "input": "is_palindrome(\"ab ba\")", "output": "True" },
+        { "input": "is_palindrome(\"a  b c\")", "output": "False" }
+      ],
+      "constraints": ["0 <= len(string) <= 10^4"],
+      "publicTests": [
+        {
+          "id": "public_01_test_basic_palindrome",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"基本回文测试\\\"\\\"\\\"\\nresult = is_palindrome(\\\"Racecar\\\")\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "基本回文测试"
+        },
+        {
+          "id": "public_02_test_with_spaces",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"包含空格的回文\\\"\\\"\\\"\\nresult = is_palindrome(\\\"ab ba\\\")\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "包含空格的回文"
+        },
+        {
+          "id": "public_03_test_not_palindrome",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"非回文\\\"\\\"\\\"\\nresult = is_palindrome(\\\"a  b c\\\")\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "非回文"
+        }
+      ],
+      "starterCode": "def is_palindrome(string: str) -> bool:\n    \"\"\"\n    Write a function is_palindrome that returns True if the given string is\n    a palindrome (ignoring spaces and capitalization), False otherwise.\n    A palindrome reads the same forwards and backwards after removing spaces\n    and converting to lowercase.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def is_palindrome(string: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def is_palindrome(string: str) -> bool:\n    \"\"\"\n    Write a function is_palindrome that returns True if the given string is\n    a palindrome (ignoring spaces and capitalization), False otherwise.\n    A palindrome reads the same forwards and backwards after removing spaces\n    and converting to lowercase.\n    >>> is_palindrome(\"Racecar\")\n    True\n    >>> is_palindrome(\"ab ba\")\n    True\n    >>> is_palindrome(\"a  b c\")\n    False\n    \"\"\"\n    cleaned = string.replace(' ', '').lower()\n    return cleaned == cleaned[::-1]",
+      "referenceAnswer": "def is_palindrome(string: str) -> bool:\n    \"\"\"\n    Write a function is_palindrome that returns True if the given string is\n    a palindrome (ignoring spaces and capitalization), False otherwise.\n    A palindrome reads the same forwards and backwards after removing spaces\n    and converting to lowercase.\n    >>> is_palindrome(\"Racecar\")\n    True\n    >>> is_palindrome(\"ab ba\")\n    True\n    >>> is_palindrome(\"a  b c\")\n    False\n    \"\"\"\n    cleaned = string.replace(' ', '').lower()\n    return cleaned == cleaned[::-1]",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745334,
+    "updatedAt": 1781970172077
+  },
+  {
+    "id": "snapshot:cmqc6o2bh003l8o4lrawji78w",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Triple String",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write a function is_triple_string that returns True if the given string\nconsists of a substring repeated exactly three times, False otherwise.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "is_triple_string(\"111\")", "output": "True" },
+        { "input": "is_triple_string(\"ababab\")", "output": "True" },
+        { "input": "is_triple_string(\"abcab\")", "output": "False" },
+        { "input": "is_triple_string(\"aaaaaa\")", "output": "True" }
+      ],
+      "constraints": ["0 <= len(string) <= 10^4"],
+      "publicTests": [
+        {
+          "id": "public_01_test_single_char",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"单字符重复三次\\\"\\\"\\\"\\nresult = is_triple_string(\\\"111\\\")\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "单字符重复三次"
+        },
+        {
+          "id": "public_02_test_two_chars",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"两字符重复三次\\\"\\\"\\\"\\nresult = is_triple_string(\\\"ababab\\\")\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "两字符重复三次"
+        },
+        {
+          "id": "public_03_test_not_triple",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"非三倍字符串\\\"\\\"\\\"\\nresult = is_triple_string(\\\"abcab\\\")\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "非三倍字符串"
+        }
+      ],
+      "starterCode": "def is_triple_string(string: str) -> bool:\n    \"\"\"\n    Write a function is_triple_string that returns True if the given string\n    consists of a substring repeated exactly three times, False otherwise.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def is_triple_string(string: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def is_triple_string(string: str) -> bool:\n    \"\"\"\n    Write a function is_triple_string that returns True if the given string\n    consists of a substring repeated exactly three times, False otherwise.\n    >>> is_triple_string(\"111\")\n    True\n    >>> is_triple_string(\"ababab\")\n    True\n    >>> is_triple_string(\"abcab\")\n    False\n    >>> is_triple_string(\"aaaaaa\")\n    True\n    \"\"\"\n    if len(string) == 0 or len(string) % 3 != 0:\n        return False\n    piece_length = len(string) // 3\n    piece = string[:piece_length]\n    return piece * 3 == string",
+      "referenceAnswer": "def is_triple_string(string: str) -> bool:\n    \"\"\"\n    Write a function is_triple_string that returns True if the given string\n    consists of a substring repeated exactly three times, False otherwise.\n    >>> is_triple_string(\"111\")\n    True\n    >>> is_triple_string(\"ababab\")\n    True\n    >>> is_triple_string(\"abcab\")\n    False\n    >>> is_triple_string(\"aaaaaa\")\n    True\n    \"\"\"\n    if len(string) == 0 or len(string) % 3 != 0:\n        return False\n    piece_length = len(string) // 3\n    piece = string[:piece_length]\n    return piece * 3 == string",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745405,
+    "updatedAt": 1781970172124
+  },
+  {
+    "id": "snapshot:cmqc6o2dh003n8o4lejnbgctu",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Count Vowels",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "Python 基础", "类型", "函数与控制", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write a function count_vowels that counts the number of vowels in a\nstring using only string methods.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "count_vowels(\"hello\")", "output": "2" },
+        { "input": "count_vowels(\"AEIOU\")", "output": "5" },
+        { "input": "count_vowels(\"xyz\")", "output": "0" }
+      ],
+      "constraints": ["0 <= len(s) <= 10^4"],
+      "publicTests": [
+        {
+          "id": "public_01_test_basic",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"基本测试\\\"\\\"\\\"\\nresult = count_vowels(\\\"hello\\\")\\nexpected = 2\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "基本测试"
+        },
+        {
+          "id": "public_02_test_all_vowels",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"全部元音字母\\\"\\\"\\\"\\nresult = count_vowels(\\\"AEIOU\\\")\\nexpected = 5\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "全部元音字母"
+        },
+        {
+          "id": "public_03_test_no_vowels",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无元音字母\\\"\\\"\\\"\\nresult = count_vowels(\\\"xyz\\\")\\nexpected = 0\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无元音字母"
+        }
+      ],
+      "starterCode": "def count_vowels(s: str) -> int:\n    \"\"\"\n    Write a function count_vowels that counts the number of vowels in a\n    string using only string methods.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def count_vowels(s: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def count_vowels(s: str) -> int:\n    \"\"\"\n    Write a function count_vowels that counts the number of vowels in a\n    string using only string methods.\n    >>> count_vowels(\"hello\")\n    2\n    >>> count_vowels(\"AEIOU\")\n    5\n    >>> count_vowels(\"xyz\")\n    0\n    \"\"\"\n    count = 0\n    for vowel in 'aeiou':\n        count += s.lower().count(vowel)\n    return count",
+      "referenceAnswer": "def count_vowels(s: str) -> int:\n    \"\"\"\n    Write a function count_vowels that counts the number of vowels in a\n    string using only string methods.\n    >>> count_vowels(\"hello\")\n    2\n    >>> count_vowels(\"AEIOU\")\n    5\n    >>> count_vowels(\"xyz\")\n    0\n    \"\"\"\n    count = 0\n    for vowel in 'aeiou':\n        count += s.lower().count(vowel)\n    return count",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745477,
+    "updatedAt": 1781970172164
+  },
+  {
+    "id": "snapshot:cmqc6o2fg003p8o4l49necjnh",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Canadian Postal Code",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write a function is_postal_code that checks if a string is a valid\nCanadian postal code. Format: A1A 1A1 (letter, digit, letter, space,\ndigit, letter, digit).",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "is_postal_code(\"K1A 0A6\")", "output": "True" },
+        { "input": "is_postal_code(\"M5V 3A8\")", "output": "True" },
+        { "input": "is_postal_code(\"invalid\")", "output": "False" },
+        { "input": "is_postal_code(\"K1A0A6\")", "output": "False" }
+      ],
+      "constraints": [
+        "len(s) == 7",
+        "Format is 'A1A 1A1'.",
+        "Letters are A-Z or a-z.",
+        "Digits are 0-9."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_valid_postal_code_1",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"有效邮编1\\\"\\\"\\\"\\nresult = is_postal_code(\\\"K1A 0A6\\\")\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "有效邮编1"
+        },
+        {
+          "id": "public_02_test_valid_postal_code_2",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"有效邮编2\\\"\\\"\\\"\\nresult = is_postal_code(\\\"M5V 3A8\\\")\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "有效邮编2"
+        },
+        {
+          "id": "public_03_test_invalid_string",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无效字符串\\\"\\\"\\\"\\nresult = is_postal_code(\\\"invalid\\\")\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无效字符串"
+        },
+        {
+          "id": "public_04_test_no_space",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"缺少空格\\\"\\\"\\\"\\nresult = is_postal_code(\\\"K1A0A6\\\")\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "缺少空格"
+        }
+      ],
+      "starterCode": "def is_postal_code(s: str) -> bool:\n    \"\"\"\n    Write a function is_postal_code that checks if a string is a valid\n    Canadian postal code. Format: A1A 1A1 (letter, digit, letter, space,\n    digit, letter, digit).\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def is_postal_code(s: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def is_postal_code(s: str) -> bool:\n    \"\"\"\n    Write a function is_postal_code that checks if a string is a valid\n    Canadian postal code. Format: A1A 1A1 (letter, digit, letter, space,\n    digit, letter, digit).\n    >>> is_postal_code(\"K1A 0A6\")\n    True\n    >>> is_postal_code(\"M5V 3A8\")\n    True\n    >>> is_postal_code(\"invalid\")\n    False\n    >>> is_postal_code(\"K1A0A6\")\n    False\n    \"\"\"\n    if len(s) != 7 or s[3] != ' ':\n        return False\n    return (\n        s[0].isalpha()\n        and s[1].isdigit()\n        and s[2].isalpha()\n        and s[4].isdigit()\n        and s[5].isalpha()\n        and s[6].isdigit()\n    )",
+      "referenceAnswer": "def is_postal_code(s: str) -> bool:\n    \"\"\"\n    Write a function is_postal_code that checks if a string is a valid\n    Canadian postal code. Format: A1A 1A1 (letter, digit, letter, space,\n    digit, letter, digit).\n    >>> is_postal_code(\"K1A 0A6\")\n    True\n    >>> is_postal_code(\"M5V 3A8\")\n    True\n    >>> is_postal_code(\"invalid\")\n    False\n    >>> is_postal_code(\"K1A0A6\")\n    False\n    \"\"\"\n    if len(s) != 7 or s[3] != ' ':\n        return False\n    return (\n        s[0].isalpha()\n        and s[1].isdigit()\n        and s[2].isalpha()\n        and s[4].isdigit()\n        and s[5].isalpha()\n        and s[6].isdigit()\n    )",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745548,
+    "updatedAt": 1781970172202
+  },
+  {
+    "id": "snapshot:cmqc6o2hf003r8o4ljc4p1hdb",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Three Consecutive Letters",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write a function has_3_consecutive_letters that checks if a string\ncontains 3 consecutive letters (in alphabetical order).",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "has_3_consecutive_letters(\"abc\")", "output": "True" },
+        { "input": "has_3_consecutive_letters(\"xyz\")", "output": "True" },
+        { "input": "has_3_consecutive_letters(\"ab\")", "output": "False" },
+        { "input": "has_3_consecutive_letters(\"a1b2c\")", "output": "False" },
+        { "input": "has_3_consecutive_letters(\"hello\")", "output": "False" }
+      ],
+      "constraints": ["0 <= len(s) <= 10^4", "Consecutive letters are checked alphabetically."],
+      "publicTests": [
+        {
+          "id": "public_01_test_abc",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"连续abc\\\"\\\"\\\"\\nresult = has_3_consecutive_letters(\\\"abc\\\")\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "连续abc"
+        },
+        {
+          "id": "public_02_test_xyz",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"连续xyz\\\"\\\"\\\"\\nresult = has_3_consecutive_letters(\\\"xyz\\\")\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "连续xyz"
+        },
+        {
+          "id": "public_03_test_too_short",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"字符串太短\\\"\\\"\\\"\\nresult = has_3_consecutive_letters(\\\"ab\\\")\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "字符串太短"
+        },
+        {
+          "id": "public_04_test_interrupted",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"被打断的字符\\\"\\\"\\\"\\nresult = has_3_consecutive_letters(\\\"a1b2c\\\")\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "被打断的字符"
+        }
+      ],
+      "starterCode": "def has_3_consecutive_letters(s: str) -> bool:\n    \"\"\"\n    Write a function has_3_consecutive_letters that checks if a string\n    contains 3 consecutive letters (in alphabetical order).\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def has_3_consecutive_letters(s: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def has_3_consecutive_letters(s: str) -> bool:\n    \"\"\"\n    Write a function has_3_consecutive_letters that checks if a string\n    contains 3 consecutive letters (in alphabetical order).\n    >>> has_3_consecutive_letters(\"abc\")\n    True\n    >>> has_3_consecutive_letters(\"xyz\")\n    True\n    >>> has_3_consecutive_letters(\"ab\")\n    False\n    >>> has_3_consecutive_letters(\"a1b2c\")\n    False\n    >>> has_3_consecutive_letters(\"hello\")\n    False\n    \"\"\"\n    lower_s = s.lower()\n    for index in range(len(lower_s) - 2):\n        first = lower_s[index]\n        second = lower_s[index + 1]\n        third = lower_s[index + 2]\n        if (\n            first.isalpha()\n            and second.isalpha()\n            and third.isalpha()\n            and ord(second) == ord(first) + 1\n            and ord(third) == ord(second) + 1\n        ):\n            return True\n    return False",
+      "referenceAnswer": "def has_3_consecutive_letters(s: str) -> bool:\n    \"\"\"\n    Write a function has_3_consecutive_letters that checks if a string\n    contains 3 consecutive letters (in alphabetical order).\n    >>> has_3_consecutive_letters(\"abc\")\n    True\n    >>> has_3_consecutive_letters(\"xyz\")\n    True\n    >>> has_3_consecutive_letters(\"ab\")\n    False\n    >>> has_3_consecutive_letters(\"a1b2c\")\n    False\n    >>> has_3_consecutive_letters(\"hello\")\n    False\n    \"\"\"\n    lower_s = s.lower()\n    for index in range(len(lower_s) - 2):\n        first = lower_s[index]\n        second = lower_s[index + 1]\n        third = lower_s[index + 2]\n        if (\n            first.isalpha()\n            and second.isalpha()\n            and third.isalpha()\n            and ord(second) == ord(first) + 1\n            and ord(third) == ord(second) + 1\n        ):\n            return True\n    return False",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745619,
+    "updatedAt": 1781970172240
+  },
+  {
+    "id": "snapshot:cmqc6o2jj003t8o4li70h652d",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "First Uppercase Letter",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write a function find_first_uppercase that finds the index of the first\nuppercase letter in a string. Returns -1 if no uppercase letter is found.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "find_first_uppercase(\"hello\")", "output": "-1" },
+        { "input": "find_first_uppercase(\"Hello\")", "output": "0" },
+        { "input": "find_first_uppercase(\"hello World\")", "output": "6" },
+        { "input": "find_first_uppercase(\"123ABC\")", "output": "3" },
+        { "input": "find_first_uppercase(\"\")", "output": "-1" }
+      ],
+      "constraints": ["0 <= len(s) <= 10^4"],
+      "publicTests": [
+        {
+          "id": "public_01_test_no_uppercase",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无大写字母\\\"\\\"\\\"\\nresult = find_first_uppercase(\\\"hello\\\")\\nexpected = -1\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无大写字母"
+        },
+        {
+          "id": "public_02_test_first_position",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"第一个位置\\\"\\\"\\\"\\nresult = find_first_uppercase(\\\"Hello\\\")\\nexpected = 0\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "第一个位置"
+        },
+        {
+          "id": "public_03_test_middle_position",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"中间位置\\\"\\\"\\\"\\nresult = find_first_uppercase(\\\"hello World\\\")\\nexpected = 6\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "中间位置"
+        },
+        {
+          "id": "public_04_test_with_numbers",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"包含数字\\\"\\\"\\\"\\nresult = find_first_uppercase(\\\"123ABC\\\")\\nexpected = 3\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "包含数字"
+        }
+      ],
+      "starterCode": "def find_first_uppercase(s: str) -> int:\n    \"\"\"\n    Write a function find_first_uppercase that finds the index of the first\n    uppercase letter in a string. Returns -1 if no uppercase letter is found.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def find_first_uppercase(s: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def find_first_uppercase(s: str) -> int:\n    \"\"\"\n    Write a function find_first_uppercase that finds the index of the first\n    uppercase letter in a string. Returns -1 if no uppercase letter is found.\n    >>> find_first_uppercase(\"hello\")\n    -1\n    >>> find_first_uppercase(\"Hello\")\n    0\n    >>> find_first_uppercase(\"hello World\")\n    6\n    >>> find_first_uppercase(\"123ABC\")\n    3\n    >>> find_first_uppercase(\"\")\n    -1\n    \"\"\"\n    for index in range(len(s)):\n        if s[index].isupper():\n            return index\n    return -1",
+      "referenceAnswer": "def find_first_uppercase(s: str) -> int:\n    \"\"\"\n    Write a function find_first_uppercase that finds the index of the first\n    uppercase letter in a string. Returns -1 if no uppercase letter is found.\n    >>> find_first_uppercase(\"hello\")\n    -1\n    >>> find_first_uppercase(\"Hello\")\n    0\n    >>> find_first_uppercase(\"hello World\")\n    6\n    >>> find_first_uppercase(\"123ABC\")\n    3\n    >>> find_first_uppercase(\"\")\n    -1\n    \"\"\"\n    for index in range(len(s)):\n        if s[index].isupper():\n            return index\n    return -1",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745695,
+    "updatedAt": 1781970172279
+  },
+  {
+    "id": "snapshot:cmqc6o2ll003v8o4lqiqh7ok8",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Letters Before Digits",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "Boolean", "循环列表", "range"],
+    "publicContent": {
+      "stem": "Write a function letters_first_digits_last that rearranges a string to\nput all letters first, then all digits, ignoring other characters.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "letters_first_digits_last(\"a1b2c3\")", "output": "'abc123'" },
+        { "input": "letters_first_digits_last(\"Hello123World\")", "output": "'HelloWorld123'" },
+        { "input": "letters_first_digits_last(\"123abc\")", "output": "'abc123'" },
+        { "input": "letters_first_digits_last(\"a@1#b$2%c^3\")", "output": "'abc123'" },
+        { "input": "letters_first_digits_last(\"\")", "output": "''" },
+        { "input": "letters_first_digits_last(\"!@#$%\")", "output": "''" }
+      ],
+      "constraints": [
+        "0 <= len(s) <= 10^4",
+        "Ignore characters that are neither letters nor digits."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_mixed",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"混合字母数字\\\"\\\"\\\"\\nresult = letters_first_digits_last(\\\"a1b2c3\\\")\\nexpected = \\\"abc123\\\"\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "混合字母数字"
+        },
+        {
+          "id": "public_02_test_with_uppercase",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"包含大写字母\\\"\\\"\\\"\\nresult = letters_first_digits_last(\\\"Hello123World\\\")\\nexpected = \\\"HelloWorld123\\\"\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "包含大写字母"
+        },
+        {
+          "id": "public_03_test_digits_first",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"数字在前\\\"\\\"\\\"\\nresult = letters_first_digits_last(\\\"123abc\\\")\\nexpected = \\\"abc123\\\"\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "数字在前"
+        }
+      ],
+      "starterCode": "def letters_first_digits_last(s: str) -> str:\n    \"\"\"\n    Write a function letters_first_digits_last that rearranges a string to\n    put all letters first, then all digits, ignoring other characters.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def letters_first_digits_last(s: str) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def letters_first_digits_last(s: str) -> str:\n    \"\"\"\n    Write a function letters_first_digits_last that rearranges a string to\n    put all letters first, then all digits, ignoring other characters.\n    >>> letters_first_digits_last(\"a1b2c3\")\n    'abc123'\n    >>> letters_first_digits_last(\"Hello123World\")\n    'HelloWorld123'\n    >>> letters_first_digits_last(\"123abc\")\n    'abc123'\n    >>> letters_first_digits_last(\"a@1#b$2%c^3\")\n    'abc123'\n    >>> letters_first_digits_last(\"\")\n    ''\n    >>> letters_first_digits_last(\"!@#$%\")\n    ''\n    \"\"\"\n    letters = ''\n    digits = ''\n    for char in s:\n        if char.isalpha():\n            letters += char\n        elif char.isdigit():\n            digits += char\n    return letters + digits",
+      "referenceAnswer": "def letters_first_digits_last(s: str) -> str:\n    \"\"\"\n    Write a function letters_first_digits_last that rearranges a string to\n    put all letters first, then all digits, ignoring other characters.\n    >>> letters_first_digits_last(\"a1b2c3\")\n    'abc123'\n    >>> letters_first_digits_last(\"Hello123World\")\n    'HelloWorld123'\n    >>> letters_first_digits_last(\"123abc\")\n    'abc123'\n    >>> letters_first_digits_last(\"a@1#b$2%c^3\")\n    'abc123'\n    >>> letters_first_digits_last(\"\")\n    ''\n    >>> letters_first_digits_last(\"!@#$%\")\n    ''\n    \"\"\"\n    letters = ''\n    digits = ''\n    for char in s:\n        if char.isalpha():\n            letters += char\n        elif char.isdigit():\n            digits += char\n    return letters + digits",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745769,
+    "updatedAt": 1781970172318
+  },
+  {
+    "id": "snapshot:cmqc6o2ns003x8o4lsnuid6j2",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Count Palindrome Words",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write a function find_palindrome_words that counts the number of\npalindrome words in a string. Words are separated by spaces.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "find_palindrome_words(\"racecar level hello\")", "output": "2" },
+        { "input": "find_palindrome_words(\"abc def ghi\")", "output": "0" },
+        { "input": "find_palindrome_words(\"a level racecar\")", "output": "3" }
+      ],
+      "constraints": ["0 <= len(s) <= 10^4", "Words are separated by spaces."],
+      "publicTests": [
+        {
+          "id": "public_01_test_two_palindromes",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"两个回文单词\\\"\\\"\\\"\\nresult = find_palindrome_words(\\\"racecar level hello\\\")\\nexpected = 2\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "两个回文单词"
+        },
+        {
+          "id": "public_02_test_no_palindromes",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无回文单词\\\"\\\"\\\"\\nresult = find_palindrome_words(\\\"abc def ghi\\\")\\nexpected = 0\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无回文单词"
+        },
+        {
+          "id": "public_03_test_three_palindromes",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"三个回文单词（包括单字母）\\\"\\\"\\\"\\nresult = find_palindrome_words(\\\"a level racecar\\\")\\nexpected = 3\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "三个回文单词（包括单字母）"
+        }
+      ],
+      "starterCode": "def find_palindrome_words(s: str) -> int:\n    \"\"\"\n    Write a function find_palindrome_words that counts the number of\n    palindrome words in a string. Words are separated by spaces.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def find_palindrome_words(s: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def find_palindrome_words(s: str) -> int:\n    \"\"\"\n    Write a function find_palindrome_words that counts the number of\n    palindrome words in a string. Words are separated by spaces.\n    >>> find_palindrome_words(\"racecar level hello\")\n    2\n    >>> find_palindrome_words(\"abc def ghi\")\n    0\n    >>> find_palindrome_words(\"a level racecar\")\n    3\n    \"\"\"\n    count = 0\n    for word in s.split():\n        lower_word = word.lower()\n        if lower_word == lower_word[::-1]:\n            count += 1\n    return count",
+      "referenceAnswer": "def find_palindrome_words(s: str) -> int:\n    \"\"\"\n    Write a function find_palindrome_words that counts the number of\n    palindrome words in a string. Words are separated by spaces.\n    >>> find_palindrome_words(\"racecar level hello\")\n    2\n    >>> find_palindrome_words(\"abc def ghi\")\n    0\n    >>> find_palindrome_words(\"a level racecar\")\n    3\n    \"\"\"\n    count = 0\n    for word in s.split():\n        lower_word = word.lower()\n        if lower_word == lower_word[::-1]:\n            count += 1\n    return count",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745848,
+    "updatedAt": 1781970172357
+  },
+  {
+    "id": "snapshot:cmqc6o2ps003z8o4lg1zi4jr6",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Extract Flyer Number",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "字符串", "类型", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Write a function get_flyer_info that extracts and returns the flyer\nnumber from an airplane ticket string. If there is no flyer number,\nreturn an empty string.\n\nTicket format: YYYYMMDDFFFTTTSSFNNNN\n- YYYY: year, MM: month, DD: day\n- FFF: from airport (3 letters)\n- TTT: to airport (3 letters)\n- SS: seat row (2 digits)\n- F: seat letter (1 letter)\n- NNNN: flyer number (4 digits, optional, starts at index 17)",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "get_flyer_info('20230915YYZYEG12F')", "output": "''" },
+        { "input": "get_flyer_info('20230915YYZYEG12F1236')", "output": "'1236'" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "Ticket format is YYYYMMDDFFFTTTSSFNNNN.",
+        "Flyer number NNNN is optional and starts at index 17."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_no_flyer_number",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无乘客编号\\\"\\\"\\\"\\nresult = get_flyer_info('20230915YYZYEG12F')\\nexpected = ''\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无乘客编号"
+        },
+        {
+          "id": "public_02_test_with_flyer_number",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"有乘客编号\\\"\\\"\\\"\\nresult = get_flyer_info('20230915YYZYEG12F1236')\\nexpected = '1236'\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "有乘客编号"
+        }
+      ],
+      "starterCode": "def get_flyer_info(ticket: str) -> str:\n    \"\"\"\n    Write a function get_flyer_info that extracts and returns the flyer\n    number from an airplane ticket string. If there is no flyer number,\n    return an empty string.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - YYYY: year, MM: month, DD: day\n    - FFF: from airport (3 letters)\n    - TTT: to airport (3 letters)\n    - SS: seat row (2 digits)\n    - F: seat letter (1 letter)\n    - NNNN: flyer number (4 digits, optional, starts at index 17)\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def get_flyer_info(ticket: str) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def get_flyer_info(ticket: str) -> str:\n    \"\"\"\n    Write a function get_flyer_info that extracts and returns the flyer\n    number from an airplane ticket string. If there is no flyer number,\n    return an empty string.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - YYYY: year, MM: month, DD: day\n    - FFF: from airport (3 letters)\n    - TTT: to airport (3 letters)\n    - SS: seat row (2 digits)\n    - F: seat letter (1 letter)\n    - NNNN: flyer number (4 digits, optional, starts at index 17)\n    \n    >>> get_flyer_info('20230915YYZYEG12F')\n    ''\n    >>> get_flyer_info('20230915YYZYEG12F1236')\n    '1236'\n    \"\"\"\n    if len(ticket) <= 17:\n        return ''\n    return ticket[17:]",
+      "referenceAnswer": "def get_flyer_info(ticket: str) -> str:\n    \"\"\"\n    Write a function get_flyer_info that extracts and returns the flyer\n    number from an airplane ticket string. If there is no flyer number,\n    return an empty string.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - YYYY: year, MM: month, DD: day\n    - FFF: from airport (3 letters)\n    - TTT: to airport (3 letters)\n    - SS: seat row (2 digits)\n    - F: seat letter (1 letter)\n    - NNNN: flyer number (4 digits, optional, starts at index 17)\n    \n    >>> get_flyer_info('20230915YYZYEG12F')\n    ''\n    >>> get_flyer_info('20230915YYZYEG12F1236')\n    '1236'\n    \"\"\"\n    if len(ticket) <= 17:\n        return ''\n    return ticket[17:]",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745920,
+    "updatedAt": 1781970172396
+  },
+  {
+    "id": "snapshot:cmqc6o2ro00418o4lz852lr5w",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Check Ticket Airport Visit",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "字符串", "类型", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Write a function visits_airport that returns True if the given airport\ncode appears as either the departure (From) or arrival (To) airport on\nthe ticket. This function is case-sensitive.\n\nTicket format: YYYYMMDDFFFTTTSSFNNNN\n- FFF: from airport (index 8-10, 3 letters)\n- TTT: to airport (index 11-13, 3 letters)",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "visits_airport('20230915YYZYEG12F1236', 'YYZ')", "output": "True" },
+        { "input": "visits_airport('20230915YYZYEG12F1236', 'LAX')", "output": "False" },
+        { "input": "visits_airport('20230915YYZYEG12F1236', 'YEG')", "output": "True" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "len(airport) == 3",
+        "Airport matching is case-sensitive."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_from_airport",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"起始机场匹配\\\"\\\"\\\"\\nresult = visits_airport('20230915YYZYEG12F1236', 'YYZ')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "起始机场匹配"
+        },
+        {
+          "id": "public_02_test_to_airport",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"目的地机场匹配\\\"\\\"\\\"\\nresult = visits_airport('20230915YYZYEG12F1236', 'YEG')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "目的地机场匹配"
+        },
+        {
+          "id": "public_03_test_no_match",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"不匹配\\\"\\\"\\\"\\nresult = visits_airport('20230915YYZYEG12F1236', 'LAX')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "不匹配"
+        }
+      ],
+      "starterCode": "def visits_airport(ticket: str, airport: str) -> bool:\n    \"\"\"\n    Write a function visits_airport that returns True if the given airport\n    code appears as either the departure (From) or arrival (To) airport on\n    the ticket. This function is case-sensitive.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - FFF: from airport (index 8-10, 3 letters)\n    - TTT: to airport (index 11-13, 3 letters)\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def visits_airport(ticket: str, airport: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def visits_airport(ticket: str, airport: str) -> bool:\n    \"\"\"\n    Write a function visits_airport that returns True if the given airport\n    code appears as either the departure (From) or arrival (To) airport on\n    the ticket. This function is case-sensitive.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - FFF: from airport (index 8-10, 3 letters)\n    - TTT: to airport (index 11-13, 3 letters)\n    \n    >>> visits_airport('20230915YYZYEG12F1236', 'YYZ')\n    True\n    >>> visits_airport('20230915YYZYEG12F1236', 'LAX')\n    False\n    >>> visits_airport('20230915YYZYEG12F1236', 'YEG')\n    True\n    \"\"\"\n    return ticket[8:11] == airport or ticket[11:14] == airport",
+      "referenceAnswer": "def visits_airport(ticket: str, airport: str) -> bool:\n    \"\"\"\n    Write a function visits_airport that returns True if the given airport\n    code appears as either the departure (From) or arrival (To) airport on\n    the ticket. This function is case-sensitive.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    - FFF: from airport (index 8-10, 3 letters)\n    - TTT: to airport (index 11-13, 3 letters)\n    \n    >>> visits_airport('20230915YYZYEG12F1236', 'YYZ')\n    True\n    >>> visits_airport('20230915YYZYEG12F1236', 'LAX')\n    False\n    >>> visits_airport('20230915YYZYEG12F1236', 'YEG')\n    True\n    \"\"\"\n    return ticket[8:11] == airport or ticket[11:14] == airport",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344745988,
+    "updatedAt": 1781970172433
+  },
+  {
+    "id": "snapshot:cmqc6o2ti00438o4ls7krgml3",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Seat Type",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "字符串", "类型", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Write a function get_seat_type that returns the seat type based on the\nseat letter in the ticket. Returns 'window', 'aisle', 'middle', or empty\nstring for invalid seats.\n\nSeat letter positions (index 16):\n- 'A', 'F': window seats\n- 'C', 'D': aisle seats\n- 'B', 'E': middle seats\n- Other letters: invalid (return '')",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "get_seat_type('20230915YYZYEG12F')", "output": "'window'" },
+        { "input": "get_seat_type('20230915YYZYEG12C')", "output": "'aisle'" },
+        { "input": "get_seat_type('20230915YYZYEG12Z')", "output": "''" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "Seat letter is ticket[16].",
+        "Valid seat letters are 'A' through 'F'."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_window_seat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"靠窗座位\\\"\\\"\\\"\\nresult = get_seat_type('20230915YYZYEG12F')\\nexpected = 'window'\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "靠窗座位"
+        },
+        {
+          "id": "public_02_test_aisle_seat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"过道座位\\\"\\\"\\\"\\nresult = get_seat_type('20230915YYZYEG12C')\\nexpected = 'aisle'\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "过道座位"
+        },
+        {
+          "id": "public_03_test_invalid_seat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无效座位\\\"\\\"\\\"\\nresult = get_seat_type('20230915YYZYEG12Z')\\nexpected = ''\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无效座位"
+        }
+      ],
+      "starterCode": "def get_seat_type(ticket: str) -> str:\n    \"\"\"\n    Write a function get_seat_type that returns the seat type based on the\n    seat letter in the ticket. Returns 'window', 'aisle', 'middle', or empty\n    string for invalid seats.\n    \n    Seat letter positions (index 16):\n    - 'A', 'F': window seats\n    - 'C', 'D': aisle seats\n    - 'B', 'E': middle seats\n    - Other letters: invalid (return '')\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def get_seat_type(ticket: str) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def get_seat_type(ticket: str) -> str:\n    \"\"\"\n    Write a function get_seat_type that returns the seat type based on the\n    seat letter in the ticket. Returns 'window', 'aisle', 'middle', or empty\n    string for invalid seats.\n    \n    Seat letter positions (index 16):\n    - 'A', 'F': window seats\n    - 'C', 'D': aisle seats\n    - 'B', 'E': middle seats\n    - Other letters: invalid (return '')\n    \n    >>> get_seat_type('20230915YYZYEG12F')\n    'window'\n    >>> get_seat_type('20230915YYZYEG12C')\n    'aisle'\n    >>> get_seat_type('20230915YYZYEG12Z')\n    ''\n    \"\"\"\n    if len(ticket) <= 16:\n        return ''\n    seat = ticket[16]\n    if seat in 'AF':\n        return 'window'\n    if seat in 'CD':\n        return 'aisle'\n    if seat in 'BE':\n        return 'middle'\n    return ''",
+      "referenceAnswer": "def get_seat_type(ticket: str) -> str:\n    \"\"\"\n    Write a function get_seat_type that returns the seat type based on the\n    seat letter in the ticket. Returns 'window', 'aisle', 'middle', or empty\n    string for invalid seats.\n    \n    Seat letter positions (index 16):\n    - 'A', 'F': window seats\n    - 'C', 'D': aisle seats\n    - 'B', 'E': middle seats\n    - Other letters: invalid (return '')\n    \n    >>> get_seat_type('20230915YYZYEG12F')\n    'window'\n    >>> get_seat_type('20230915YYZYEG12C')\n    'aisle'\n    >>> get_seat_type('20230915YYZYEG12Z')\n    ''\n    \"\"\"\n    if len(ticket) <= 16:\n        return ''\n    seat = ticket[16]\n    if seat in 'AF':\n        return 'window'\n    if seat in 'CD':\n        return 'aisle'\n    if seat in 'BE':\n        return 'middle'\n    return ''",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344746054,
+    "updatedAt": 1781970172543
+  },
+  {
+    "id": "snapshot:cmqc6o2vf00458o4l4enlzor0",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Valid Seat",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "字符串", "类型", "函数与控制", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write a function is_valid_seat that validates if the seat on the ticket\nis valid. A valid seat has:\n- Row number between 1 and 30 (index 14-15, 2 digits)\n- Seat letter is one of: A, B, C, D, E, F (index 16)",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "is_valid_seat('20230915YYZYEG12F')", "output": "True" },
+        { "input": "is_valid_seat('20230915YYZYEG99Z')", "output": "False" },
+        { "input": "is_valid_seat('20230915YYZYEG00A')", "output": "False" },
+        { "input": "is_valid_seat('20230915YYZYEG31A')", "output": "False" }
+      ],
+      "constraints": [
+        "len(ticket) >= 17",
+        "1 <= row <= 30",
+        "seat letter is one of 'A', 'B', 'C', 'D', 'E', 'F'"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_valid_seat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"有效座位\\\"\\\"\\\"\\nresult = is_valid_seat('20230915YYZYEG12F')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "有效座位"
+        },
+        {
+          "id": "public_02_test_invalid_row_too_high",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"行号太大\\\"\\\"\\\"\\nresult = is_valid_seat('20230915YYZYEG99Z')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "行号太大"
+        },
+        {
+          "id": "public_03_test_invalid_row_zero",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"行号为0\\\"\\\"\\\"\\nresult = is_valid_seat('20230915YYZYEG00A')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "行号为0"
+        }
+      ],
+      "starterCode": "def is_valid_seat(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_seat that validates if the seat on the ticket\n    is valid. A valid seat has:\n    - Row number between 1 and 30 (index 14-15, 2 digits)\n    - Seat letter is one of: A, B, C, D, E, F (index 16)\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def is_valid_seat(ticket: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def is_valid_seat(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_seat that validates if the seat on the ticket\n    is valid. A valid seat has:\n    - Row number between 1 and 30 (index 14-15, 2 digits)\n    - Seat letter is one of: A, B, C, D, E, F (index 16)\n    \n    >>> is_valid_seat('20230915YYZYEG12F')\n    True\n    >>> is_valid_seat('20230915YYZYEG99Z')\n    False\n    >>> is_valid_seat('20230915YYZYEG00A')\n    False\n    >>> is_valid_seat('20230915YYZYEG31A')\n    False\n    \"\"\"\n    if len(ticket) <= 16 or not ticket[14:16].isdigit():\n        return False\n    row = int(ticket[14:16])\n    return 1 <= row <= 30 and ticket[16] in 'ABCDEF'",
+      "referenceAnswer": "def is_valid_seat(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_seat that validates if the seat on the ticket\n    is valid. A valid seat has:\n    - Row number between 1 and 30 (index 14-15, 2 digits)\n    - Seat letter is one of: A, B, C, D, E, F (index 16)\n    \n    >>> is_valid_seat('20230915YYZYEG12F')\n    True\n    >>> is_valid_seat('20230915YYZYEG99Z')\n    False\n    >>> is_valid_seat('20230915YYZYEG00A')\n    False\n    >>> is_valid_seat('20230915YYZYEG31A')\n    False\n    \"\"\"\n    if len(ticket) <= 16 or not ticket[14:16].isdigit():\n        return False\n    row = int(ticket[14:16])\n    return 1 <= row <= 30 and ticket[16] in 'ABCDEF'",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344746124,
+    "updatedAt": 1781970172582
+  },
+  {
+    "id": "snapshot:cmqc6o2xf00478o4l8haixurj",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Valid Flyer Number",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "类型", "函数与控制", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write a function is_valid_flyer that validates the flyer number on a\nticket. A flyer number is valid if:\n- It's empty (no flyer number), OR\n- It's exactly 4 digits AND the check digit is correct\n\nCheck digit rule: (digit1 + digit2 + digit3) % 10 == digit4",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "is_valid_flyer('20230915YYZYEG12F1236')", "output": "True" },
+        { "input": "is_valid_flyer('20230915YYZYEG12F1235')", "output": "False" },
+        { "input": "is_valid_flyer('20230915YYZYEG12F')", "output": "True" },
+        { "input": "is_valid_flyer('20230915YYZYEG12F0000')", "output": "True" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "Flyer number is empty or exactly 4 digits.",
+        "(digit1 + digit2 + digit3) % 10 == digit4"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_valid_flyer",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"有效乘客编号 (1+2+3)%10=6\\\"\\\"\\\"\\nresult = is_valid_flyer('20230915YYZYEG12F1236')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "有效乘客编号 (1+2+3)%10=6"
+        },
+        {
+          "id": "public_02_test_invalid_flyer",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无效乘客编号 (1+2+3)%10!=5\\\"\\\"\\\"\\nresult = is_valid_flyer('20230915YYZYEG12F1235')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无效乘客编号 (1+2+3)%10!=5"
+        },
+        {
+          "id": "public_03_test_no_flyer",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无乘客编号（有效）\\\"\\\"\\\"\\nresult = is_valid_flyer('20230915YYZYEG12F')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无乘客编号（有效）"
+        }
+      ],
+      "starterCode": "def is_valid_flyer(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_flyer that validates the flyer number on a\n    ticket. A flyer number is valid if:\n    - It's empty (no flyer number), OR\n    - It's exactly 4 digits AND the check digit is correct\n    \n    Check digit rule: (digit1 + digit2 + digit3) % 10 == digit4\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def is_valid_flyer(ticket: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def is_valid_flyer(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_flyer that validates the flyer number on a\n    ticket. A flyer number is valid if:\n    - It's empty (no flyer number), OR\n    - It's exactly 4 digits AND the check digit is correct\n    \n    Check digit rule: (digit1 + digit2 + digit3) % 10 == digit4\n    \n    >>> is_valid_flyer('20230915YYZYEG12F1236')\n    True\n    >>> is_valid_flyer('20230915YYZYEG12F1235')\n    False\n    >>> is_valid_flyer('20230915YYZYEG12F')\n    True\n    >>> is_valid_flyer('20230915YYZYEG12F0000')\n    True\n    \"\"\"\n    flyer = ticket[17:]\n    if flyer == '':\n        return True\n    if len(flyer) != 4 or not flyer.isdigit():\n        return False\n    return (int(flyer[0]) + int(flyer[1]) + int(flyer[2])) % 10 == int(flyer[3])",
+      "referenceAnswer": "def is_valid_flyer(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_flyer that validates the flyer number on a\n    ticket. A flyer number is valid if:\n    - It's empty (no flyer number), OR\n    - It's exactly 4 digits AND the check digit is correct\n    \n    Check digit rule: (digit1 + digit2 + digit3) % 10 == digit4\n    \n    >>> is_valid_flyer('20230915YYZYEG12F1236')\n    True\n    >>> is_valid_flyer('20230915YYZYEG12F1235')\n    False\n    >>> is_valid_flyer('20230915YYZYEG12F')\n    True\n    >>> is_valid_flyer('20230915YYZYEG12F0000')\n    True\n    \"\"\"\n    flyer = ticket[17:]\n    if flyer == '':\n        return True\n    if len(flyer) != 4 or not flyer.isdigit():\n        return False\n    return (int(flyer[0]) + int(flyer[1]) + int(flyer[2])) % 10 == int(flyer[3])",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344746195,
+    "updatedAt": 1781970172621
+  },
+  {
+    "id": "snapshot:cmqc6o2ze00498o4lrci3a69w",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Valid Ticket",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "类型", "函数与控制", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write a function is_valid_ticket that validates an entire ticket. A\nticket is valid if ALL of the following conditions are met:\n- The seat is valid (use is_valid_seat helper)\n- The flyer number is valid (use is_valid_flyer helper)\n- The From and To airports are different\n\nYou must use the helper functions is_valid_seat and is_valid_flyer.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "is_valid_ticket('20230915YYZYEG12F1236')", "output": "True" },
+        { "input": "is_valid_ticket('20230915YYZYEG12F1235')", "output": "False" },
+        { "input": "is_valid_ticket('20230915YYZYYZ12F1236')", "output": "False" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "Seat must be valid.",
+        "Flyer number must be valid.",
+        "From and To airports must be different."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_valid_ticket",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"完全有效的机票\\\"\\\"\\\"\\nresult = is_valid_ticket('20230915YYZYEG12F1236')\\nexpected = True\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "完全有效的机票"
+        },
+        {
+          "id": "public_02_test_invalid_flyer",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"无效乘客编号\\\"\\\"\\\"\\nresult = is_valid_ticket('20230915YYZYEG12F1235')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "无效乘客编号"
+        },
+        {
+          "id": "public_03_test_same_airports",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"起始和目的地机场相同\\\"\\\"\\\"\\nresult = is_valid_ticket('20230915YYZYYZ12F1236')\\nexpected = False\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "起始和目的地机场相同"
+        }
+      ],
+      "starterCode": "def is_valid_ticket(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_ticket that validates an entire ticket. A\n    ticket is valid if ALL of the following conditions are met:\n    - The seat is valid (use is_valid_seat helper)\n    - The flyer number is valid (use is_valid_flyer helper)\n    - The From and To airports are different\n    \n    You must use the helper functions is_valid_seat and is_valid_flyer.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def is_valid_ticket(ticket: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def is_valid_ticket(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_ticket that validates an entire ticket. A\n    ticket is valid if ALL of the following conditions are met:\n    - The seat is valid (use is_valid_seat helper)\n    - The flyer number is valid (use is_valid_flyer helper)\n    - The From and To airports are different\n    \n    You must use the helper functions is_valid_seat and is_valid_flyer.\n    \n    >>> is_valid_ticket('20230915YYZYEG12F1236')\n    True\n    >>> is_valid_ticket('20230915YYZYEG12F1235')\n    False\n    >>> is_valid_ticket('20230915YYZYYZ12F1236')\n    False\n    \"\"\"\n    def seat_is_valid(ticket_value: str) -> bool:\n        if len(ticket_value) <= 16 or not ticket_value[14:16].isdigit():\n            return False\n        row = int(ticket_value[14:16])\n        return 1 <= row <= 30 and ticket_value[16] in 'ABCDEF'\n\n    def flyer_is_valid(ticket_value: str) -> bool:\n        flyer = ticket_value[17:]\n        if flyer == '':\n            return True\n        if len(flyer) != 4 or not flyer.isdigit():\n            return False\n        return (int(flyer[0]) + int(flyer[1]) + int(flyer[2])) % 10 == int(flyer[3])\n\n    return (\n        seat_is_valid(ticket)\n        and flyer_is_valid(ticket)\n        and ticket[8:11] != ticket[11:14]\n    )",
+      "referenceAnswer": "def is_valid_ticket(ticket: str) -> bool:\n    \"\"\"\n    Write a function is_valid_ticket that validates an entire ticket. A\n    ticket is valid if ALL of the following conditions are met:\n    - The seat is valid (use is_valid_seat helper)\n    - The flyer number is valid (use is_valid_flyer helper)\n    - The From and To airports are different\n    \n    You must use the helper functions is_valid_seat and is_valid_flyer.\n    \n    >>> is_valid_ticket('20230915YYZYEG12F1236')\n    True\n    >>> is_valid_ticket('20230915YYZYEG12F1235')\n    False\n    >>> is_valid_ticket('20230915YYZYYZ12F1236')\n    False\n    \"\"\"\n    def seat_is_valid(ticket_value: str) -> bool:\n        if len(ticket_value) <= 16 or not ticket_value[14:16].isdigit():\n            return False\n        row = int(ticket_value[14:16])\n        return 1 <= row <= 30 and ticket_value[16] in 'ABCDEF'\n\n    def flyer_is_valid(ticket_value: str) -> bool:\n        flyer = ticket_value[17:]\n        if flyer == '':\n            return True\n        if len(flyer) != 4 or not flyer.isdigit():\n            return False\n        return (int(flyer[0]) + int(flyer[1]) + int(flyer[2])) % 10 == int(flyer[3])\n\n    return (\n        seat_is_valid(ticket)\n        and flyer_is_valid(ticket)\n        and ticket[8:11] != ticket[11:14]\n    )",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344746266,
+    "updatedAt": 1781970172660
+  },
+  {
+    "id": "snapshot:cmqc6o31e004b8o4llul7ywlu",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Days Until Flight",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Python 基础", "表达式", "类型", "函数与控制", "return"],
+    "publicContent": {
+      "stem": "Write a function days_until that calculates the number of days between\nthe flight date (from ticket) and the current date. Returns a positive\nnumber if the flight is in the future, negative if in the past, or 0 if\nthe same day.\n\nTicket format: YYYYMMDDFFFTTTSSFNNNN\nCurrent date format: YYYYMMDD\n\nNote: This uses a simplified calculation (1 year = 365 days, 1 month = 30 days).\nIf a date has a day number greater than 30 (e.g., 31), it should be treated\nas day 30 of that month. For example, 20230831 should be treated as 20230830.\nWhen calculating days between dates, each month is treated as having exactly 30 days.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "days_until('20230908YYZYEG12F', '20230901')", "output": "7" },
+        { "input": "days_until('20240430YYZYEG12F', '20230901')", "output": "244" },
+        { "input": "days_until('20220101YYZYEG12F', '20230901')", "output": "-605" }
+      ],
+      "constraints": [
+        "len(ticket) is 17 or 21",
+        "len(current_date) == 8",
+        "Dates use YYYYMMDD.",
+        "Each year has 365 days and each month has 30 days.",
+        "Days greater than 30 are treated as day 30."
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_future_7_days",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"未来7天\\\"\\\"\\\"\\nresult = days_until('20230908YYZYEG12F', '20230901')\\nexpected = 7\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "未来7天"
+        },
+        {
+          "id": "public_02_test_future_244_days",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"未来244天\\\"\\\"\\\"\\nresult = days_until('20240430YYZYEG12F', '20230901')\\nexpected = 244\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "未来244天"
+        },
+        {
+          "id": "public_03_test_past",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\\"\\\"\\\"过去的日期\\\"\\\"\\\"\\nresult = days_until('20220101YYZYEG12F', '20230901')\\nexpected = -605\\nself.assertEqual(result, expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "过去的日期"
+        }
+      ],
+      "starterCode": "def days_until(ticket: str, current_date: str) -> int:\n    \"\"\"\n    Write a function days_until that calculates the number of days between\n    the flight date (from ticket) and the current date. Returns a positive\n    number if the flight is in the future, negative if in the past, or 0 if\n    the same day.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    Current date format: YYYYMMDD\n    \n    Note: This uses a simplified calculation (1 year = 365 days, 1 month = 30 days).\n    If a date has a day number greater than 30 (e.g., 31), it should be treated\n    as day 30 of that month. For example, 20230831 should be treated as 20230830.\n    When calculating days between dates, each month is treated as having exactly 30 days.\n    \"\"\"\n    pass\n\n",
+      "functionSignature": "def days_until(ticket: str, current_date: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def days_until(ticket: str, current_date: str) -> int:\n    \"\"\"\n    Write a function days_until that calculates the number of days between\n    the flight date (from ticket) and the current date. Returns a positive\n    number if the flight is in the future, negative if in the past, or 0 if\n    the same day.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    Current date format: YYYYMMDD\n    \n    Note: This uses a simplified calculation (1 year = 365 days, 1 month = 30 days).\n    If a date has a day number greater than 30 (e.g., 31), it should be treated\n    as day 30 of that month. For example, 20230831 should be treated as 20230830.\n    When calculating days between dates, each month is treated as having exactly 30 days.\n    \n    >>> days_until('20230908YYZYEG12F', '20230901')\n    7\n    >>> days_until('20240430YYZYEG12F', '20230901')\n    244\n    >>> days_until('20220101YYZYEG12F', '20230901')\n    -605\n    \"\"\"\n    def date_to_days(date: str) -> int:\n        year = int(date[:4])\n        month = int(date[4:6])\n        day = min(int(date[6:8]), 30)\n        return year * 365 + (month - 1) * 30 + day\n\n    flight_date = ticket[:8]\n    return date_to_days(flight_date) - date_to_days(current_date)",
+      "referenceAnswer": "def days_until(ticket: str, current_date: str) -> int:\n    \"\"\"\n    Write a function days_until that calculates the number of days between\n    the flight date (from ticket) and the current date. Returns a positive\n    number if the flight is in the future, negative if in the past, or 0 if\n    the same day.\n    \n    Ticket format: YYYYMMDDFFFTTTSSFNNNN\n    Current date format: YYYYMMDD\n    \n    Note: This uses a simplified calculation (1 year = 365 days, 1 month = 30 days).\n    If a date has a day number greater than 30 (e.g., 31), it should be treated\n    as day 30 of that month. For example, 20230831 should be treated as 20230830.\n    When calculating days between dates, each month is treated as having exactly 30 days.\n    \n    >>> days_until('20230908YYZYEG12F', '20230901')\n    7\n    >>> days_until('20240430YYZYEG12F', '20230901')\n    244\n    >>> days_until('20220101YYZYEG12F', '20230901')\n    -605\n    \"\"\"\n    def date_to_days(date: str) -> int:\n        year = int(date[:4])\n        month = int(date[4:6])\n        day = min(int(date[6:8]), 30)\n        return year * 365 + (month - 1) * 30 + day\n\n    flight_date = ticket[:8]\n    return date_to_days(flight_date) - date_to_days(current_date)",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781344746337,
+    "updatedAt": 1781970172701
+  },
+  {
+    "id": "snapshot:cmqc9eod600038ojohq47okhu",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Function Calls and Parameters",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["类型", "函数与控制", "docstring", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which call matches this function's header?\n\n```python\ndef g(s: str, n: int) -> str:\n    ...\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "g(2, \"hi\")" },
+        { "id": "B", "label": "g(\"hi\")" },
+        { "id": "C", "label": "g(\"hi\", 3)" },
+        { "id": "D", "label": "g()" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the function calls and parameters concept tested by the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781349346267,
+    "updatedAt": 1781970172740
+  },
+  {
+    "id": "snapshot:cmqc9eof900058ojo9x6k45e5",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Operators and Types",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "表达式", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the value of `7 // 3` in Python?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "2.333..." },
+        { "id": "B", "label": "2" },
+        { "id": "C", "label": "3" },
+        { "id": "D", "label": "1" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the integer floor division concept tested by the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781349346341,
+    "updatedAt": 1781970172778
+  },
+  {
+    "id": "snapshot:cmqc9eogb00078ojofmq5sgr3",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Lists and Accumulators",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "accumulator", "mutation", "Class OOP"],
+    "publicContent": {
+      "stem": "Which method removes the last item from the list `lst`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "lst.append(x)" },
+        { "id": "B", "label": "lst.remove(x)" },
+        { "id": "C", "label": "lst.pop()" },
+        { "id": "D", "label": "lst[-1]" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the list methods concept tested by the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781349346380,
+    "updatedAt": 1781970172815
+  },
+  {
+    "id": "snapshot:cmqc9eohb00098ojocuvullj9",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Conditionals and Variables",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["变量绑定", "函数与控制", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "What happens if you use a variable directly in a conditional before assigning it a value?\n\n```python\nif y > 0:\n    print(\"positive\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "It prints \"positive\" by default." },
+        { "id": "B", "label": "It treats y as 0." },
+        { "id": "C", "label": "It skips the conditional without error." },
+        { "id": "D", "label": "It prints nothing." },
+        { "id": "E", "label": "It raises a NameError because y is not defined." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the undefined variables concept tested by the source PDF.",
+      "correctOptionIds": ["E"]
+    },
+    "createdAt": 1781349346415,
+    "updatedAt": 1781970172853
+  },
+  {
+    "id": "snapshot:cmqc9eoie000b8ojomii8pu41",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Loops and Range",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "range", "accumulator", "Class OOP"],
+    "publicContent": {
+      "stem": "Given:\n\n```python\ns = 0\nfor i in range(4):\n    s += i\n```\n\nWhat does `s` equal after the code above is run?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Sum of 0 through 3" },
+        { "id": "B", "label": "Sum of 1 through 4" },
+        { "id": "C", "label": "0 + 1 + 2 + 3 + 4" },
+        { "id": "D", "label": "Infinite loop" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the range and accumulation concept tested by the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781349346454,
+    "updatedAt": 1781970172890
+  },
+  {
+    "id": "snapshot:cmqc9eojd000d8ojohsq59qqv",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Booleans and DeMorgan's Law",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "表达式", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which expression is equivalent to `not (x and y)`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "not x and not y" },
+        { "id": "B", "label": "not x or not y" },
+        { "id": "C", "label": "x or y" },
+        { "id": "D", "label": "not x or y" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the DeMorgan's Law concept tested by the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781349346489,
+    "updatedAt": 1781970172929
+  },
+  {
+    "id": "snapshot:cmqc9eokc000f8ojofl38zwl4",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Lists and Accumulators",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "accumulator"],
+    "publicContent": {
+      "stem": "Given:\n\n```python\nlst = [10, 20, 30]\nprint(lst[1:])\n```\n\nWhat is the output?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[10]" },
+        { "id": "B", "label": "[20, 30]" },
+        { "id": "C", "label": "[10, 20]" },
+        { "id": "D", "label": "Error" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the list slicing concept tested by the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781349346525,
+    "updatedAt": 1781970172967
+  },
+  {
+    "id": "snapshot:cmqc9eolc000h8ojodxvg938v",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Function Calls and Parameters",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数与控制", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "Given:\n\n```python\ndef f(x, y=2):\n    return x * y\nanswer = f(3)\n```\n\nWhat is the value of `answer` after the code above is executed?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "3" },
+        { "id": "B", "label": "6" },
+        { "id": "C", "label": "Error (missing parameter)" },
+        { "id": "D", "label": "[3,2]" },
+        { "id": "E", "label": "None" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the default parameters concept tested by the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781349346561,
+    "updatedAt": 1781970173066
+  },
+  {
+    "id": "snapshot:cmqc9eomc000j8ojondrx9dw5",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Strings vs Lists and Mutation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "Which statement causes an error?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "s = \"cat\"; s[0] = \"b\"" },
+        { "id": "B", "label": "lst = [1, 2, 3]; lst[0] = 9" },
+        { "id": "C", "label": "s = \"cat\"; s = \"bat\"" },
+        { "id": "D", "label": "lst = [1, 2]; lst.append(3)" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the string immutability concept tested by the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781349346596,
+    "updatedAt": 1781970173104
+  },
+  {
+    "id": "snapshot:cmqc9eone000l8ojonoz2z8lx",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Conditionals and Refactoring",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Given:\n\n```python\nx = 4\nif x > 5:\n    print(\"big\")\nelif x == 4:\n    print(\"equal\")\nelse:\n    print(\"small\")\n```\n\nWhat is printed?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "big" },
+        { "id": "B", "label": "equal" },
+        { "id": "C", "label": "small" },
+        { "id": "D", "label": "nothing" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the if/elif/else flow concept tested by the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781349346634,
+    "updatedAt": 1781970173142
+  },
+  {
+    "id": "snapshot:cmqc9eood000n8ojow6tas2im",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Operators and Types",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "表达式", "类型", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Suppose `x = 7.0` and `y = 3`. What is the type of `x // y`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "int" },
+        { "id": "B", "label": "float" },
+        { "id": "C", "label": "str" },
+        { "id": "D", "label": "bool" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the numeric operator result types concept tested by the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781349346670,
+    "updatedAt": 1781970173179
+  },
+  {
+    "id": "snapshot:cmqc9eopd000p8ojoogv1m76v",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Booleans and DeMorgan's Law",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Given the following valid fragment of code:\n\n```python\nif not (n > 0 or n < 0):\n```\n\nWhich conditional is equivalent to it?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "if n == 0:" },
+        { "id": "B", "label": "if n != 0:" },
+        { "id": "C", "label": "if not n:" },
+        { "id": "D", "label": "if n > 0 and n < 0:" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the DeMorgan's Law concept tested by the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781349346706,
+    "updatedAt": 1781970173216
+  },
+  {
+    "id": "snapshot:cmqc9eoqe000r8ojos0y3ct3y",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Lists and Accumulators",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "accumulator"],
+    "publicContent": {
+      "stem": "Given:\n\n```python\nnums = [1, 2, 3]\ns = 0\nfor n in nums:\n    s += n\nprint(s)\n```\n\nWhat is the output of this code?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "0" },
+        { "id": "B", "label": "3" },
+        { "id": "C", "label": "6" },
+        { "id": "D", "label": "Error" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the for loops and accumulation concept tested by the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781349346742,
+    "updatedAt": 1781970173253
+  },
+  {
+    "id": "snapshot:cmqc9eorc000t8ojogcc6zdyh",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Loops and Range",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "range", "Class OOP"],
+    "publicContent": {
+      "stem": "Given:\n\n```python\ns = \"abc\"\nfor ch in s:\n    print(ch.upper(), end=\"\")\n```\n\nWhat is the output of this code?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "abc" },
+        { "id": "B", "label": "ABC" },
+        { "id": "C", "label": "a b c" },
+        { "id": "D", "label": "Error" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the string iteration concept tested by the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781349346777,
+    "updatedAt": 1781970173291
+  },
+  {
+    "id": "snapshot:cmqc9eosd000v8ojo0ny7u4ud",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Operators and Types",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "表达式", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which expression evaluates to `True`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "5 % 2 == 2.5" },
+        { "id": "B", "label": "10 / 3 == 3.333" },
+        { "id": "C", "label": "4 // 2 == 2" },
+        { "id": "D", "label": "7 / 2 == 3" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the operators and equality concept tested by the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781349346813,
+    "updatedAt": 1781970173329
+  },
+  {
+    "id": "snapshot:cmqc9eotb000x8ojohcrc9591",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Conditionals and Refactoring",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which of the following is equivalent to:\n\n```python\nif grade >= 90:\n    letter = \"A\"\nelse:\n    if grade >= 80:\n        letter = \"B\"\n    else:\n        letter = \"C\"\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "```python\nif grade >= 90:\n    letter = \"A\"\nelif grade >= 80:\n    letter = \"B\"\nelse:\n    letter = \"C\"\n```"
+        },
+        {
+          "id": "B",
+          "label": "```python\nif grade >= 80:\n    letter = \"B\"\nelif grade >= 90:\n    letter = \"A\"\nelse:\n    letter = \"C\"\n```"
+        },
+        { "id": "C", "label": "Both A. and B." },
+        { "id": "D", "label": "Neither A. nor B." },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the conditional refactoring concept tested by the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781349346847,
+    "updatedAt": 1781970173366
+  },
+  {
+    "id": "snapshot:cmqc9eoud000z8ojom3eq46jq",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Booleans and DeMorgan's Law",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "表达式", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "If `x` is an integer, which boolean expression is always `False`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "x < 5 or x >= 5" },
+        { "id": "B", "label": "x < 5 and x >= 5" },
+        { "id": "C", "label": "x == 5 or x == 6" },
+        { "id": "D", "label": "not(x < 0 and x > 0)" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the boolean contradictions concept tested by the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781349346885,
+    "updatedAt": 1781970173404
+  },
+  {
+    "id": "snapshot:cmqc9eovc00118ojozov6m398",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Strings vs Lists and Mutation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "Given:\n\n```python\nlst = [1, 2, 3]\nlst2 = lst\nlst2[0] = 9\nprint(lst)\n```\n\nWhat is the output of this code?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[1, 2, 3]" },
+        { "id": "B", "label": "[9, 2, 3]" },
+        { "id": "C", "label": "[1, 9, 3]" },
+        { "id": "D", "label": "Error" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the list aliasing and mutation concept tested by the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781349346920,
+    "updatedAt": 1781970173441
+  },
+  {
+    "id": "snapshot:cmqc9eowd00138ojoq4bj61kc",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Loops and Range",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["类型", "return", "Boolean", "循环列表", "range", "Class OOP"],
+    "publicContent": {
+      "stem": "Given:\n\n```python\nfor i in range(2, 7, 2):\n    print(str(i) + \" \")\n```\n\nWhat is the output of this code?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "2 3 4 5 6" },
+        { "id": "B", "label": "2 4 6" },
+        { "id": "C", "label": "2 4" },
+        { "id": "D", "label": "3 5" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the range start stop step concept tested by the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781349346957,
+    "updatedAt": 1781970173479
+  },
+  {
+    "id": "snapshot:cmqc9eoxc00158ojo6r7912ld",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Function Calls and Parameters",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数与控制", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "Given:\n\n```python\ndef f(x, y=2):\n    print(x * y)\nanswer = f(2, 4)\n```\n\nWhat is the value of `answer` after the code above is executed?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "4" },
+        { "id": "B", "label": "8" },
+        { "id": "C", "label": "Error (missing parameter)" },
+        { "id": "D", "label": "[2,4]" },
+        { "id": "E", "label": "None" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the print return value concept tested by the source PDF.",
+      "correctOptionIds": ["E"]
+    },
+    "createdAt": 1781349346992,
+    "updatedAt": 1781970173588
+  },
+  {
+    "id": "snapshot:cmqc9eoye00178ojo0bz6bngx",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Strings vs Lists and Mutation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "Given:\n\n```python\ns = \"hello\"\nprint(s.replace(\"l\", \"x\", 1))\nprint(s)\n```\n\nWhat is the output of this code?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "hexxo then hexxo" },
+        { "id": "B", "label": "hexlo then hexlo" },
+        { "id": "C", "label": "hexlo then hello" },
+        { "id": "D", "label": "hello then hello" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the string replace and immutability concept tested by the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781349347030,
+    "updatedAt": 1781970173629
+  },
+  {
+    "id": "snapshot:cmqc9ep0e001b8ojo3ajv43m1",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Boolean Refactoring",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Python 基础", "表达式", "函数与控制", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "stem": "Rewrite the following statement without using the `or` operator:\n\n```python\nif (x > 5 or y <= 0):\n    print(\"Valid\")\n```\n\nComplete:\n\n```python\nif ____:\n    print(\"Valid\")\n```"
+    },
+    "grading": {
+      "type": "short_answer",
+      "referenceAnswer": "not (x <= 5 and y > 0)",
+      "analysis": "Answer inferred from the boolean refactoring concept tested by the source PDF."
+    },
+    "createdAt": 1781349347102,
+    "updatedAt": 1781970173669
+  },
+  {
+    "id": "snapshot:cmqc9ep1f001d8ojol447ytyj",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Conditional Simplification",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Python 基础", "表达式", "函数与控制", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "stem": "The code below is too long:\n\n```python\nif n % 2 == 0:\n    even = True\nelse:\n    even = False\n```\n\nRefactor the code. Rewrite it on one line below. You must use a boolean expression.\n\n```python\neven = ____\n```"
+    },
+    "grading": {
+      "type": "short_answer",
+      "referenceAnswer": "n % 2 == 0",
+      "analysis": "Answer inferred from the conditional simplification concept tested by the source PDF."
+    },
+    "createdAt": 1781349347140,
+    "updatedAt": 1781970173706
+  }
+]

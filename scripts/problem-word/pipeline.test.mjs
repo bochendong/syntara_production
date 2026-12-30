@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import JSZip from 'jszip';
-import { runBatch, select, readJSON, pendingJobs } from './batch.mjs';
+import { readProblemSnapshot } from '../maintenance/native-problem-snapshot.mjs';
+import { runBatch, select, pendingJobs } from './batch.mjs';
 import { processProblem } from './worker.mjs';
 import { reviewWithModel, checkVerdict, platform, Stop } from './review.mjs';
 
@@ -80,12 +81,7 @@ test('only full inputs with unique IDs and valid integrity are accepted', async 
   assert.throws(() => select({ ...sync([]), complete: false }));
   assert.throws(() => select({ ...sync([question('x')]), problemIds: ['y'] }));
   assert.throws(() => select(sync([question('x')]), { ids: ['y'] }));
-  const source = await readJSON(
-    new URL(
-      '../../apps/native/src/data/snapshots/production-problem-bank.v1.json',
-      import.meta.url,
-    ),
-  );
+  const source = await readProblemSnapshot();
   assert.equal(select(source).jobs.length, source.problems.length);
   source.problems[0].title += 'changed';
   assert.throws(() => select(source));

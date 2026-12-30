@@ -1,0 +1,2229 @@
+[
+  {
+    "id": "snapshot:cmpwkrty500017zcjf7vs190g",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Hypothesis Identification",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Suppose that $A$, $B$, and $C$ are sets. Identify the hypothesis of the following theorem: “If $A \\setminus B \\subseteq C$, then $A \\setminus C \\subseteq B$.”",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$A \\subseteq C$." },
+        { "id": "B", "label": "$A \\setminus C \\subseteq B$." },
+        {
+          "id": "C",
+          "label": "If $A \\setminus B \\subseteq C$, then $A \\setminus C \\subseteq B$."
+        },
+        { "id": "D", "label": "$A \\setminus B \\subseteq C$." },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["D"] },
+    "createdAt": 1780400976988,
+    "updatedAt": 1781970195848
+  },
+  {
+    "id": "snapshot:cmpwkru0k00037zcj2vejqkk7",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Set of Positive Integers",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Which of the following describes the set of positive integers that are a power of two? [For this question, you may assume that $0 \\in \\mathbb{N}$.]",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "$\\{n \\in \\mathbb{R}: \\exists k \\in \\mathbb{Z},\\ n = 2^k\\}$"
+        },
+        {
+          "id": "B",
+          "label": "$\\{n \\in \\mathbb{N}: \\exists k \\in \\mathbb{N},\\ n = 2^k\\}$"
+        },
+        {
+          "id": "C",
+          "label": "$\\{n \\in \\mathbb{Z}: \\exists k \\in \\mathbb{N},\\ n = k^2\\}$"
+        },
+        {
+          "id": "D",
+          "label": "$\\{n \\in \\mathbb{Z}: \\forall k \\in \\mathbb{Z},\\ n = 2^k\\}$"
+        },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["B"] },
+    "createdAt": 1780400977076,
+    "updatedAt": 1781970195889
+  },
+  {
+    "id": "snapshot:cmpwkru1p00057zcjwl4r5e7u",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Element of Cartesian Product",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Suppose that $A = \\{x \\in \\mathbb{Z}: \\exists y \\in \\mathbb{Z},\\ x = y^2\\}$ and $B = \\{x \\in \\mathbb{R}: 0 < x^2 < 100\\}$. Which of the following is not an element of $A \\times B$?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$(9, 1)$" },
+        { "id": "B", "label": "$(25, 9)$" },
+        { "id": "C", "label": "$(4, 21)$" },
+        { "id": "D", "label": "$(25, 0)$" },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["D"] },
+    "createdAt": 1780400977117,
+    "updatedAt": 1781970195926
+  },
+  {
+    "id": "snapshot:cmpwkru2u00077zcjsjpzi44e",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Negation of a Statement",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "Suppose that $A$ and $B$ are subsets of $\\mathbb{R}$. Which of the following is a correct negation of the sentence: “$\\forall x \\in A,\\ \\forall y \\in B,\\ \\exists z \\in A \\cap B,\\ |x-y| < 1 \\implies |x-z| < \\frac{1}{2}$”",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "$\\exists x \\in A,\\ \\exists y \\in B,\\ \\forall z \\in A \\cap B,\\ |x-z| \\ge \\frac{1}{2} \\implies |x-y| \\ge 1$"
+        },
+        {
+          "id": "B",
+          "label": "$\\forall x \\in A,\\ \\forall y \\in B,\\ \\exists z \\in A \\cap B,\\ |x-y| < 1 \\wedge |x-z| \\ge \\frac{1}{2}$"
+        },
+        {
+          "id": "C",
+          "label": "$\\exists x \\in A,\\ \\exists y \\in B,\\ \\forall z \\in A \\cap B,\\ |x-y| < 1 \\wedge |x-z| \\ge \\frac{1}{2}$"
+        },
+        {
+          "id": "D",
+          "label": "$\\exists x \\in A,\\ \\exists y \\in B,\\ \\forall z \\in A \\cap B,\\ |x-y| < 1 \\vee |x-z| \\ge \\frac{1}{2}$"
+        },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["C"] },
+    "createdAt": 1780400977158,
+    "updatedAt": 1781970195964
+  },
+  {
+    "id": "snapshot:cmpwkru3z00097zcjickwroz0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Error in Proof",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Consider the statement “If $m+n$ is odd, then either $m$ or $n$ is odd.” A student gives the following proof: (L1) If $m$ is odd then we’re done, so assume that $m$ is even. (L2) Since $m$ is even, there is an integer $k$ such that $m = 2k$. (L3) Now also assume that $n$ is odd, so that $n = 2\\ell + 1$ for some integer $\\ell$. (L4) Then $m+n = (2k) + (2\\ell + 1) = 2(k + \\ell) + 1 = 2n + 1$, where $n = k + \\ell$. (L5) And this shows that $m+n$ is odd, since we’ve written it as $2n+1$. Which line introduces an error into the proof?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "L1" },
+        { "id": "B", "label": "L2" },
+        { "id": "C", "label": "L3" },
+        { "id": "D", "label": "L4" },
+        { "id": "E", "label": "The proof is correct." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["C"] },
+    "createdAt": 1780400977199,
+    "updatedAt": 1781970196006
+  },
+  {
+    "id": "snapshot:cmpwkru53000b7zcjvn9z3nje",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Counter-Example to a Statement",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Consider the statement “Studying hard for a test will result in a good grade.” Which of the following is a counter-example to this statement?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "A test for which you do not study hard and you get a poor grade." },
+        { "id": "B", "label": "A test for which you do not study hard and get a good grade." },
+        { "id": "C", "label": "A test for which you study hard and get a poor grade." },
+        { "id": "D", "label": "A test for which you study hard and get a good grade." },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["C"] },
+    "createdAt": 1780400977239,
+    "updatedAt": 1781970196131
+  },
+  {
+    "id": "snapshot:cmpwkru67000d7zcjx8k86ekk",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Plain English Description",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Which of the following is a plain English description of the following sentence? “$\\forall x \\in \\mathbb{R},\\ \\forall r > 0,\\ \\exists q \\in \\mathbb{Q},\\ q \\in (x-r, x+r)$.”",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "There is a rational number in any open interval around a real number."
+        },
+        { "id": "B", "label": "There is a rational number between any two real numbers." },
+        {
+          "id": "C",
+          "label": "There is a real number in any open interval around a rational number."
+        },
+        {
+          "id": "D",
+          "label": "For any real number, there is a rational number that is in every open interval around the real number."
+        },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["A"] },
+    "createdAt": 1780400977279,
+    "updatedAt": 1781970196179
+  },
+  {
+    "id": "snapshot:cmpwkru7c000f7zcjz68n0p7f",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Truth Values of Logical Statement",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "For which of the following values of $P$, $Q$, and $R$ is the statement $(P \\wedge Q) \\Longleftrightarrow (R \\wedge \\neg R)$ false?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$P$ is true, $Q$ is true, and $R$ is true." },
+        { "id": "B", "label": "$P$ is false, $Q$ is true, and $R$ is false." },
+        { "id": "C", "label": "$P$ is true, $Q$ is false, and $R$ is true." },
+        { "id": "D", "label": "$P$ is false, $Q$ is false, and $R$ is false." },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["A"] },
+    "createdAt": 1780400977320,
+    "updatedAt": 1781970196247
+  },
+  {
+    "id": "snapshot:cmpwkru8g000h7zcjo8c5ff71",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Contrapositive of a Statement",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "量词", "反证逆否"],
+    "publicContent": {
+      "stem": "What is the contrapositive of the following statement: “Let $n$ be an integer. For every $k \\in \\mathbb{N}$, if $nk$ is odd then $n$ is odd.”",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "For every $k \\in \\mathbb{N}$, if $n$ is odd then $nk$ is odd." },
+        { "id": "B", "label": "For every $k \\in \\mathbb{N}$, if $n$ is even then $nk$ is odd." },
+        { "id": "C", "label": "For every $k \\in \\mathbb{N}$, if $nk$ is even then $n$ is even." },
+        { "id": "D", "label": "For every $k \\in \\mathbb{N}$, if $n$ is even then $nk$ is even." },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["D"] },
+    "createdAt": 1780400977360,
+    "updatedAt": 1781970196286
+  },
+  {
+    "id": "snapshot:cmpwkru9j000j7zcjghrgqckn",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Contrapositive of a Statement with Real Numbers",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "量词", "反证逆否"],
+    "publicContent": {
+      "stem": "What is the contrapositive of the following statement: “Let $x$ and $y$ be real numbers. If $x < y + \\epsilon$ for all $\\epsilon > 0$, then $x \\le y$.”",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "If $x > y$ then for all $\\epsilon > 0$ we have $x < y + \\epsilon$."
+        },
+        {
+          "id": "B",
+          "label": "If $x > y$, then there is an $\\epsilon > 0$ such that $x \\ge y + \\epsilon$."
+        },
+        { "id": "C", "label": "If $x \\ge y + \\epsilon$ for some $\\epsilon > 0$, then $x > y$." },
+        { "id": "D", "label": "If $x \\le y$, then $x < y + \\epsilon$ for all $\\epsilon > 0$." },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["B"] },
+    "createdAt": 1780400977399,
+    "updatedAt": 1781970196324
+  },
+  {
+    "id": "snapshot:cmpwkrujr000l7zcjwgw1ijwo",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Bounded Above Sets",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "Give an example of a set which is bounded above.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780400977767,
+    "updatedAt": 1781970196361
+  },
+  {
+    "id": "snapshot:cmpwkrukt000n7zcj3up1x2t7",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Unique Upper Bound",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "For a set $A \\subset \\mathbb{R}$ which is bounded above, we say that $y \\in \\mathbb{R}$ is an upper bound for $A$ if for all $x \\in A$, $x \\le y$. Are there any sets $A \\subset \\mathbb{R}$ with a unique upper bound? Either give an example of such a set $A$ or show that there are no sets with a unique upper bound.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400977806,
+    "updatedAt": 1781970196401
+  },
+  {
+    "id": "snapshot:cmpwkrulu000p7zcjitrnt7vr",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Bounded Below Definition",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "Using the definition of bounded above as a guide, define what it means for a set $A \\subset \\mathbb{R}$ to be bounded below.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780400977843,
+    "updatedAt": 1781970196438
+  },
+  {
+    "id": "snapshot:cmpwkrumw000r7zcjssl58vcr",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Set Operations",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "Define the sets $A = (0, 6) \\cap \\mathbb{N}$, $B = \\{x \\in \\mathbb{Z}: x \\text{ is even}\\}$, and $C = \\{x \\in \\mathbb{Z}: x^2 \\le 4\\}$. Compute $A \\cap B$, $A \\cap C$, and $B \\cup C$, and very clearly show that $A \\cap (B \\cup C) = (A \\cap B) \\cup (A \\cap C)$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400977880,
+    "updatedAt": 1781970196475
+  },
+  {
+    "id": "snapshot:cmpwkruny000t7zcjo4i8k7qz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "General Set Intersection",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "Show in general that if $A$, $B$, and $C$ are general sets, then $A \\cap (B \\cup C) = (A \\cap B) \\cup (A \\cap C)$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400977918,
+    "updatedAt": 1781970196514
+  },
+  {
+    "id": "snapshot:cmpwkrup1000v7zcjntpueaoq",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Universal Quantifier Statement",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "For each of the below statements: (1) convert the statement to an English sentence, (2) say whether the statement is true or false, and (3) prove your answer. (i) $\\forall m \\in \\mathbb{Z},\\ \\exists n \\in \\mathbb{Z},\\ m+n$ is even.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400977957,
+    "updatedAt": 1781970196553
+  },
+  {
+    "id": "snapshot:cmpwkruq5000x7zcjmbrhlnz3",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Existential Quantifier Statement",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "For each of the below statements: (1) convert the statement to an English sentence, (2) say whether the statement is true or false, and (3) prove your answer. (ii) $\\exists m \\in \\mathbb{Z},\\ \\forall n \\in \\mathbb{Z},\\ m+n$ is even.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400977997,
+    "updatedAt": 1781970196657
+  },
+  {
+    "id": "snapshot:cmpwkruyp000z7zcjc3euvjbp",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "No Positive Integer Solutions",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Show that there are no positive integers $x, y$ such that $x^2 = 8y^2$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400978305,
+    "updatedAt": 1781970196703
+  },
+  {
+    "id": "snapshot:cmpwkruzr00117zcjnax7g6ej",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Solutions to Linear Diophantine Equation",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数论"],
+    "publicContent": {
+      "stem": "Find all of the solutions to the linear Diophantine equation $125x + 90y = 20$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780400978343,
+    "updatedAt": 1781970196743
+  },
+  {
+    "id": "snapshot:cmpwkrv0v00137zcjp2lmnxg9",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Equivalence Relation",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Consider the relation $\\sim$ on $\\mathbb{N} \\times \\mathbb{N}$ given by $(a, b) \\sim (m, n)$ if $a + n = m + b$. Determine whether $\\sim$ is an equivalence relation.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400978383,
+    "updatedAt": 1781970196846
+  },
+  {
+    "id": "snapshot:cmpwkrv1y00157zcja1nv7sju",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Quadratic Congruence Modulo Prime",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数论", "逻辑证明", "modular arithmetic"],
+    "publicContent": {
+      "stem": "Suppose that $p$ is a prime number. Show that $x^2 \\equiv y^2 \\pmod{p}$ if and only if $x \\equiv y \\pmod{p}$ or $x \\equiv -y \\pmod{p}$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400978422,
+    "updatedAt": 1781970196884
+  },
+  {
+    "id": "snapshot:cmpwkrv3200177zcj99j6wee0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Counterexample for Non-Prime Modulus",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "逻辑证明", "反证逆否", "modular arithmetic"],
+    "publicContent": {
+      "stem": "The previous statement was: if $p$ is prime, then $x^2 \\equiv y^2 \\pmod p$ if and only if $x \\equiv y \\pmod p$ or $x \\equiv -y \\pmod p$. Give an explicit counterexample showing that this statement can fail when the modulus is not prime.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400978462,
+    "updatedAt": 1781970196922
+  },
+  {
+    "id": "snapshot:cmpwkrvbu00197zcj5gb3w4y8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Set Relations",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "Define the sets $A = \\{n \\in \\mathbb{Z}: n = k^2 \\text{ for some } k \\in \\mathbb{Z}\\}$ and $B = \\{n \\in \\mathbb{Z}: n = k^4 \\text{ for some } k \\in \\mathbb{Z}\\}$. Which of the following statements is correct?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$A \\subsetneq B$" },
+        { "id": "B", "label": "$B \\subsetneq A$" },
+        { "id": "C", "label": "$A = B$" },
+        { "id": "D", "label": "$A \\cap B = \\varnothing$" },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["B"] },
+    "createdAt": 1780400978778,
+    "updatedAt": 1781970196959
+  },
+  {
+    "id": "snapshot:cmpwkrvcy001b7zcj8c0zjar8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Definition of Grand",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "量词", "数论"],
+    "publicContent": {
+      "stem": "We say that $g \\in \\mathbb{Z}$ is grand if $\\forall a \\in \\mathbb{Z},\\ \\forall b \\in \\mathbb{Z},\\ [g = a \\cdot b \\implies (a = 1 \\vee b = 1)]$. Which of the following defines what it means for $g$ to not be grand?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "$\\exists a \\in \\mathbb{Z},\\ \\exists b \\in \\mathbb{Z},\\ (g = a \\cdot b) \\wedge (a \\ne 1) \\wedge (b \\ne 1)$."
+        },
+        {
+          "id": "B",
+          "label": "$\\exists a \\in \\mathbb{Z},\\ \\exists b \\in \\mathbb{Z},\\ [g \\ne a \\cdot b \\implies (a = 1 \\vee b = 1)]$."
+        },
+        {
+          "id": "C",
+          "label": "$\\exists a \\in \\mathbb{Z},\\ \\exists b \\in \\mathbb{Z},\\ [g = a \\cdot b \\implies (a \\ne 1 \\vee b \\ne 1)]$."
+        },
+        {
+          "id": "D",
+          "label": "$\\exists a \\in \\mathbb{Z},\\ \\exists b \\in \\mathbb{Z},\\ [g \\ne a \\cdot b \\vee (a = 1 \\vee b = 1)]$."
+        },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["A"] },
+    "createdAt": 1780400978818,
+    "updatedAt": 1781970196997
+  },
+  {
+    "id": "snapshot:cmpwkrve2001d7zcjx96nre81",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Truth Statements",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "量词"],
+    "publicContent": {
+      "stem": "Which of the following statements is/are true?\n(I) $\\forall a \\in \\mathbb{Z},\\ \\forall b \\in \\mathbb{Z},\\ a = b^2$\n(II) $\\forall a \\in \\mathbb{Z},\\ \\exists b \\in \\mathbb{Z},\\ a = b^2$\n(III) $\\exists a \\in \\mathbb{Z},\\ \\forall b \\in \\mathbb{Z},\\ a = b^2$\n(IV) $\\exists a \\in \\mathbb{Z},\\ \\exists b \\in \\mathbb{Z},\\ a = b^2$.",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "(II) is the only true statement." },
+        { "id": "B", "label": "(I) and (III) are both true statements." },
+        { "id": "C", "label": "(IV) is the only true statement." },
+        { "id": "D", "label": "(III) and (IV) are both true statements." },
+        { "id": "E", "label": "All of the statements are true." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["C"] },
+    "createdAt": 1780400978858,
+    "updatedAt": 1781970197034
+  },
+  {
+    "id": "snapshot:cmpwkrvf5001f7zcjpa1v1bfy",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Relation Properties",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Define a relation $\\sim$ on $\\mathbb{Z}^+$ by saying that $a \\sim b$ if they share at least one digit in common. Which of the following statements is correct?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$\\sim$ is reflexive, symmetric, and transitive." },
+        { "id": "B", "label": "$\\sim$ is reflexive and symmetric, but not transitive." },
+        { "id": "C", "label": "$\\sim$ is symmetric and transitive, but not reflexive." },
+        { "id": "D", "label": "$\\sim$ is reflexive and transitive, but not symmetric." },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["B"] },
+    "createdAt": 1780400978897,
+    "updatedAt": 1781970197074
+  },
+  {
+    "id": "snapshot:cmpwkrvga001h7zcj73f4dgm2",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Minimal Elements in Partial Order",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系"],
+    "publicContent": {
+      "stem": "Recall the following weak partial order on $\\mathbb{Z} \\times \\mathbb{Z}$, defined in Assignment 1: We say that $(a,b) \\preceq (c,d)$ if $a \\le c$ and $b \\le d$. Define $S = \\{(m,n) \\in \\mathbb{Z} \\times \\mathbb{Z}: n \\ge 0 \\text{ and } -2 \\le m \\le -1\\}$ and $T = \\{(m,n) \\in \\mathbb{Z} \\times \\mathbb{Z}: n \\ge 0 \\text{ and } 1 \\le m \\le 2\\}$. What is/are the minimal element(s) of $S \\cup T$?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Both $(-2,0)$ and $(1,0)$ are minimal." },
+        { "id": "B", "label": "$(-2,0)$ is the only minimal point." },
+        { "id": "C", "label": "$(1,0)$ is the only minimal point." },
+        { "id": "D", "label": "$(0,0)$ is the only minimal point." },
+        { "id": "E", "label": "There are no minimal points." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["B"] },
+    "createdAt": 1780400978938,
+    "updatedAt": 1781970197178
+  },
+  {
+    "id": "snapshot:cmpwkrvhd001j7zcjgc9nni9p",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Infimum of a Set",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数论", "集合关系"],
+    "publicContent": {
+      "stem": "Define an order relation on $\\mathbb{Z}$ by saying that $a \\preceq b$ if $a \\mid b$. If $S = \\{8, 12, 36\\}$, what is $\\inf(S)$? (Recall that $a \\mid b$ if there is an $n \\in \\mathbb{Z}$ such that $an = b$.)",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$\\inf(S)=1$" },
+        { "id": "B", "label": "$\\inf(S)=8$" },
+        { "id": "C", "label": "$\\inf(S)=72$" },
+        { "id": "D", "label": "$\\inf(S)$ does not exist." },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["E"] },
+    "createdAt": 1780400978977,
+    "updatedAt": 1781970197222
+  },
+  {
+    "id": "snapshot:cmpwkrvig001l7zcjg802fnb5",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Transitivity of Relation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Define a relation $\\sim$ on $\\mathbb{Z}^* \\times \\mathbb{Z}^*$ by saying that $(a,b) \\sim (m,n)$ if $a + m = b + n$. Giovanni wants to prove that $\\sim$ is transitive. His proof is given below. On what line, if any, is the first error in his proof?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "We want to show that if $(a,b) \\sim (b,c)$ and $(b,c) \\sim (a,c)$ then $(a,b) \\sim (a,c)$."
+        },
+        {
+          "id": "B",
+          "label": "By definition, we know that since $(a,b) \\sim (b,c)$ then $a+b=b+c$."
+        },
+        { "id": "C", "label": "Similarly, since $(b,c) \\sim (a,c)$ then $b+c=a+c$." },
+        {
+          "id": "D",
+          "label": "Combining the previous two facts, we get that $a+b=b+c=a+c$, which in turn implies $(a,b) \\sim (a,c)$, as required."
+        },
+        { "id": "E", "label": "There is no error. The proof is correct." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["A"] },
+    "createdAt": 1780400979016,
+    "updatedAt": 1781970197259
+  },
+  {
+    "id": "snapshot:cmpwkrvjl001n7zcj1stgn4r1",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Function and Preimage",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "函数", "集合关系"],
+    "publicContent": {
+      "stem": "Suppose that $f: A \\to B$ is a function and $U \\subseteq B$. Which of the following statements is correct?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$U = f(f^{-1}(U))$" },
+        { "id": "B", "label": "$U \\subseteq f(f^{-1}(U))$" },
+        { "id": "C", "label": "$U \\supseteq f(f^{-1}(U))$" },
+        { "id": "D", "label": "$U \\cap f(f^{-1}(U)) = \\varnothing$." },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["C"] },
+    "createdAt": 1780400979057,
+    "updatedAt": 1781970197372
+  },
+  {
+    "id": "snapshot:cmpwkrvsi001p7zcjat2nxv31",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Set Inclusion",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "量词"],
+    "publicContent": {
+      "stem": "Show that $A \\subseteq B$ where $A = \\{f: \\mathbb{N} \\to \\mathbb{N}: \\exists N \\in \\mathbb{N},\\ \\forall n \\ge N,\\ f(n)=0\\}$ and $B = \\{f: \\mathbb{N} \\to \\mathbb{N}: \\forall N \\in \\mathbb{N},\\ \\exists n \\ge N,\\ f(n)=0\\}$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400979378,
+    "updatedAt": 1781970197411
+  },
+  {
+    "id": "snapshot:cmpwkrvtl001r7zcj6bf0bbw0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Strict Inclusion of Sets",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "量词"],
+    "publicContent": {
+      "stem": "Let $A = \\{f : \\mathbb{N} \\to \\mathbb{N} : \\exists N \\in \\mathbb{N}, \\forall n \\ge N, f(n)=0\\}$ and $B = \\{f : \\mathbb{N} \\to \\mathbb{N} : \\forall N \\in \\mathbb{N}, \\exists n \\ge N, f(n)=0\\}$. Show that the inclusion $A \\subseteq B$ is strict; namely, show that $A \\ne B$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400979417,
+    "updatedAt": 1781970197449
+  },
+  {
+    "id": "snapshot:cmpwkrvuu001t7zcjunm4qcf5",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Closure Under Addition",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "量词"],
+    "publicContent": {
+      "stem": "Let $A = \\{f : \\mathbb{N} \\to \\mathbb{N} : \\exists N \\in \\mathbb{N}, \\forall n \\ge N, f(n)=0\\}$ and $B = \\{f : \\mathbb{N} \\to \\mathbb{N} : \\forall N \\in \\mathbb{N}, \\exists n \\ge N, f(n)=0\\}$. If $f,g : \\mathbb{N} \\to \\mathbb{N}$ are functions, define $(f+g)(n)=f(n)+g(n)$ for all $n \\in \\mathbb{N}$. Show that $A$ is closed under addition: if $f,g \\in A$, then $f+g \\in A$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400979462,
+    "updatedAt": 1781970197488
+  },
+  {
+    "id": "snapshot:cmpwkrvvy001v7zcjcuy8n919",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Closure of Set B Under Addition",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "量词"],
+    "publicContent": {
+      "stem": "Let $A = \\{f : \\mathbb{N} \\to \\mathbb{N} : \\exists N \\in \\mathbb{N}, \\forall n \\ge N, f(n)=0\\}$ and $B = \\{f : \\mathbb{N} \\to \\mathbb{N} : \\forall N \\in \\mathbb{N}, \\exists n \\ge N, f(n)=0\\}$. With addition defined by $(f+g)(n)=f(n)+g(n)$, determine whether $B$ is closed under addition. Justify your answer.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400979502,
+    "updatedAt": 1781970197526
+  },
+  {
+    "id": "snapshot:cmpwkrvz900217zcjmmvjuldo",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Prime Field Inverse Condition",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数论", "逻辑证明", "函数", "modular arithmetic"],
+    "publicContent": {
+      "stem": "For this problem, let $p$ be prime and work in the field $\\mathbb{Z}_p$. If $[a] \\in \\mathbb{Z}_p$, show that $[a]=[a]^{-1}$ if and only if $[a]=[1]$ or $[a]=[p-1]$. Hint: $[a]=[a]^{-1}$ if and only if $a^2 \\equiv 1 \\pmod p$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400979621,
+    "updatedAt": 1781970197704
+  },
+  {
+    "id": "snapshot:cmpwkrw0c00237zcjyy4xwobw",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Factorial in Prime Field",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数论", "逻辑证明", "函数", "modular arithmetic"],
+    "publicContent": {
+      "stem": "Let $p$ be prime and work in the field $\\mathbb{Z}_p$. Show that $[(p-1)!]=[p-1]$. Hint: if $[a]$ and $[b]$ are multiplicative inverses, then $[a][b]=[1]$; use that $\\mathbb{Z}_p$ is a field and that the only self-inverse nonzero classes are $[1]$ and $[p-1]$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400979660,
+    "updatedAt": 1781970197743
+  },
+  {
+    "id": "snapshot:cmpwkrw1f00257zcjhrmhsvwd",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Symmetry and Reflexivity of Relation",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Show that for any set $A$, the relation $\\sim$ defined by $a \\sim b$ if and only if $a \\mid b$ or $b \\mid a$ is symmetric and reflexive.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400979699,
+    "updatedAt": 1781970197780
+  },
+  {
+    "id": "snapshot:cmpwkrw2g00277zcj0ciuccpj",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Equivalence Relation on N",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Suppose $A \\subseteq \\mathbb{N}$ is non-empty and define a relation $\\sim$ on $A$ by $a \\sim b$ if and only if $a \\mid b$ or $b \\mid a$. Determine whether $\\sim$ is an equivalence relation on $A=\\mathbb{N}$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780400979736,
+    "updatedAt": 1781970197896
+  },
+  {
+    "id": "snapshot:cmpwkrw3h00297zcj7j5n7w07",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Equivalence Relation on Even Numbers",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Suppose $A \\subseteq \\mathbb{N}$ is non-empty and define a relation $\\sim$ on $A$ by $a \\sim b$ if and only if $a \\mid b$ or $b \\mid a$. Determine whether $\\sim$ is an equivalence relation on $A=\\{2^n : n \\in \\mathbb{N}\\}$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780400979773,
+    "updatedAt": 1781970197944
+  },
+  {
+    "id": "snapshot:cmpwkrw4h002b7zcjqtboxe9g",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Injectivity and Bijectivity",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "函数", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "Suppose $S$ is a set. For a function $f:S\\to S$ and positive integer $n$, define $f^{\\circ n}=f\\circ f\\circ \\cdots \\circ f$ ($n$ times). Suppose $f^{\\circ n}=f$ for some integer $n\\ge 2$. Show that $f$ is injective if and only if it is bijective. Is the same statement true if we replace \"injective\" with \"surjective\"?",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400979809,
+    "updatedAt": 1781970197982
+  },
+  {
+    "id": "snapshot:cmpwkrw5n002d7zcj49uodr55",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Set Cardinality Inequality",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "双射"],
+    "publicContent": {
+      "stem": "For any sets $S$ and $T$, define $|S|+|T|=|S\\times\\{0\\}\\cup T\\times\\{1\\}|$. Show that $|S|+|T|\\ge |S\\cup T|$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400979851,
+    "updatedAt": 1781970198023
+  },
+  {
+    "id": "snapshot:cmpwkrw6n002f7zcj5nts8ar7",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Intersection of Finite Sets",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "双射"],
+    "publicContent": {
+      "stem": "For finite sets $S$ and $T$, define $|S|+|T|=|S\\times\\{0\\}\\cup T\\times\\{1\\}|$. Suppose $|S|+|T|>|S\\cup T|$. Show that $S\\cap T\\ne \\emptyset$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400979887,
+    "updatedAt": 1781970198062
+  },
+  {
+    "id": "snapshot:cmpwkrw7p002h7zcjph8ukyuc",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Sum of Elements in Set A",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "双射"],
+    "publicContent": {
+      "stem": "Suppose $n\\ge 2$ is a positive integer and $A\\subseteq \\{1,2,\\ldots,n-1\\}$ satisfies $|A|\\ge n/2$. Show that there exist $a_1,a_2\\in A$ such that $a_1+a_2=n$. Hint: use the finite-set fact that if $|S|+|T|>|S\\cup T|$, then $S\\cap T\\ne\\emptyset$, with one set $T=\\{n-a:a\\in A\\}$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400979925,
+    "updatedAt": 1781970198105
+  },
+  {
+    "id": "snapshot:cmpwkrwg0002j7zcj5nbk88n6",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Relation on Subsets of R",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "量词", "equivalence relation"],
+    "publicContent": {
+      "stem": "Define a relation on subsets of $\\mathbb{R}$ by saying $A \\preceq B$ if for every $x\\in A$ there exists $y\\in B$ such that $x\\le y$. Answer all parts and justify your answers: (i) let $A=\\mathbb{Z}$. Find a set $B\\subseteq\\mathbb{R}$ such that $A\\preceq B$, or argue that no such set exists. (ii) Determine whether $\\preceq$ is transitive. (iii) Determine whether $\\preceq$ is left-total.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400980224,
+    "updatedAt": 1781970198228
+  },
+  {
+    "id": "snapshot:cmpwkrwh0002l7zcjwyonf489",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Function Properties",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["函数", "数论", "逻辑证明", "modular arithmetic"],
+    "publicContent": {
+      "stem": "Define a function $f: \\mathbb{Z}_{2025} \\to \\mathbb{Z}_{2025}$ by $f([x]_{2025}) = [2x]_{2025}$. You may assume, without proof, that this function is well-defined. Determine whether $f$ is injective, surjective, both, or neither.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400980261,
+    "updatedAt": 1781970198265
+  },
+  {
+    "id": "snapshot:cmpwkrwi2002n7zcjshnetgta",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Divisibility of Odd Integers",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Show that for all odd positive integers $n$, $8 \\mid (n^2 - 1)$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400980299,
+    "updatedAt": 1781970198308
+  },
+  {
+    "id": "snapshot:cmpwkrwj3002p7zcj5k5u8d2q",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Countability of Subsets Summing to n",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "双射"],
+    "publicContent": {
+      "stem": "For each $n \\in \\mathbb{Z}^*$, define the set $A_n$ to be the set of all subsets of $\\mathbb{Z}^+$ whose elements sum up to $n$. Argue that $A_n$ is finite. Hint: Show that $A_n \\subseteq \\mathcal{P}(\\{1, 2, \\ldots, n\\})$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400980336,
+    "updatedAt": 1781970198420
+  },
+  {
+    "id": "snapshot:cmpwkrwk3002r7zcjxcudyccr",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Union of Finite Sets",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "双射"],
+    "publicContent": {
+      "stem": "For each $n\\in \\mathbb{Z}_{\\ge 0}$, let $A_n$ be the set of all subsets of $\\mathbb{Z}^+$ whose elements sum to $n$; the empty sum is $0$. If $F=\\{A\\subseteq \\mathbb{Z}^+ : A\\text{ is finite}\\}$, show that $F=\\bigcup_{n=0}^{\\infty} A_n$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400980372,
+    "updatedAt": 1781970198458
+  },
+  {
+    "id": "snapshot:cmpwkrwl6002t7zcjacn7bf7r",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Countability of F",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "双射"],
+    "publicContent": {
+      "stem": "For each $n\\in \\mathbb{Z}_{\\ge 0}$, let $A_n$ be the set of all subsets of $\\mathbb{Z}^+$ whose elements sum to $n$, and let $F=\\{A\\subseteq \\mathbb{Z}^+ : A\\text{ is finite}\\}$. Using $F=\\bigcup_{n=0}^{\\infty} A_n$ and the finiteness of each $A_n$, conclude that $F$ is countable.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400980410,
+    "updatedAt": 1781970198495
+  },
+  {
+    "id": "snapshot:cmpwkrwuo002x7zcjujf2z6vq",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Properties of Prime Numbers",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数论", "逻辑证明", "modular arithmetic"],
+    "publicContent": {
+      "stem": "Suppose that $p$ is a prime number with $p \\geq 5$. Show that $p \\equiv 1 \\pmod{6}$ or $p \\equiv 5 \\pmod{6}$. Show that $p! + 2$ cannot be prime.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400980752,
+    "updatedAt": 1781970198571
+  },
+  {
+    "id": "snapshot:cmpwkrwvp002z7zcj64ts87md",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Divisibility and GCD",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Suppose $x,y,d\\in\\mathbb{Z}$ with $d\\ne 0$. Prove the following statements. (i) If $dx\\mid dy$, then $x\\mid y$. (ii) If $a,b,d\\in\\mathbb{Z}$ and $d=\\gcd(a,b)$, then $\\gcd(a/d,b/d)=1$. (iii) If $a,b,c,n\\in\\mathbb{Z}$ and $ca\\equiv cb\\pmod n$, show that $a\\equiv b\\pmod{n/d}$, where $d=\\gcd(c,n)$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400980790,
+    "updatedAt": 1781970198610
+  },
+  {
+    "id": "snapshot:cmpwkrwwr00317zcju21rbkiv",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Bijection and Power Set",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "双射"],
+    "publicContent": {
+      "stem": "Let $S=\\{A\\subseteq \\mathbb{Z}:2\\in A\\}$, and let $\\mathcal{P}(\\mathbb{Z}\\setminus\\{2\\})$ denote the power set of $\\mathbb{Z}\\setminus\\{2\\}$. Show that the map $f:\\mathcal{P}(\\mathbb{Z}\\setminus\\{2\\})\\to S$ defined by $f(A)=A\\cup\\{2\\}$ is a bijection. Then show that $S$ is uncountable. You may assume $\\mathbb{Z}\\setminus\\{2\\}$ is countably infinite without proof.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400980828,
+    "updatedAt": 1781970198647
+  },
+  {
+    "id": "snapshot:cmpwkrx5400337zcjz97tcq2c",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Injective Function",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数"],
+    "publicContent": {
+      "stem": "Suppose that $f: X \\to Y$ is an injective function. If $A, B \\subseteq X$ and $f(A) = f(B)$, show that $A = B$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981128,
+    "updatedAt": 1781970198793
+  },
+  {
+    "id": "snapshot:cmpwkrx6500357zcjvhcdm34u",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Set Cardinality",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数", "双射"],
+    "publicContent": {
+      "stem": "Suppose that $A$, $B$, and $C$ are sets such that $|A| = |B|$ and $|B| \\le |C|$. Prove that $|A| \\le |C|$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981166,
+    "updatedAt": 1781970198830
+  },
+  {
+    "id": "snapshot:cmpwkrx8700397zcjbrohte75",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Divisibility in Factorials",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数论", "集合关系"],
+    "publicContent": {
+      "stem": "Let $p$ and $q$ be distinct prime numbers, and set $d = pq$. Find the smallest $n$ such that $d \\mid n!$.",
+      "type": "calculation",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "calculation", "acceptedForms": [] },
+    "createdAt": 1780400981240,
+    "updatedAt": 1781970198983
+  },
+  {
+    "id": "snapshot:cmpwkrx98003b7zcjw4ncsbuy",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Remainder of Factorial Division",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数论", "modular arithmetic"],
+    "publicContent": {
+      "stem": "Determine the remainder when $15!$ is divided by $17$.",
+      "type": "calculation",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "calculation", "acceptedForms": [] },
+    "createdAt": 1780400981277,
+    "updatedAt": 1781970199019
+  },
+  {
+    "id": "snapshot:cmpwkrxaa003d7zcjb83zjisq",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Strict Partial Order",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Let $E\\subseteq(0,\\infty)$ be nonempty and satisfy: (E1) $1\\notin E$; (E2) if $u,v\\in E$, then both $uv\\in E$ and $u/v\\in E$; (E3) for every real $t>0$ with $t\\ne1$, exactly one of $t\\in E$ or $1/t\\in E$ holds, but not both. Define $x\\triangleright y$ on $(0,\\infty)$ by $x\\triangleright y$ if and only if $y/x\\in E$. Prove that $\\triangleright$ is a strict partial order: irreflexive, transitive, and anti-symmetric.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981314,
+    "updatedAt": 1781970199057
+  },
+  {
+    "id": "snapshot:cmpwkrxbb003f7zcjwcdz1wep",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Order Preservation",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "集合关系"],
+    "publicContent": {
+      "stem": "Let $E\\subseteq(0,\\infty)$ be nonempty and satisfy: (E1) $1\\notin E$; (E2) if $u,v\\in E$, then both $uv\\in E$ and $u/v\\in E$; (E3) for every real $t>0$ with $t\\ne1$, exactly one of $t\\in E$ or $1/t\\in E$ holds, but not both. Define $x\\triangleright y$ on $(0,\\infty)$ by $x\\triangleright y$ if and only if $y/x\\in E$. Prove that if $x\\triangleright y$ and $r>1$, then $x^r\\triangleright y^r$. Hint: break into the cases $r\\in E$ and $1/r\\in E$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981351,
+    "updatedAt": 1781970199100
+  },
+  {
+    "id": "snapshot:cmpwkrxcc003h7zcjeq78u3it",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Abelian Group Condition",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["群论", "逻辑证明", "图论"],
+    "publicContent": {
+      "stem": "Suppose that $G$ is a group in which $(ab)^2 = a^2b^2$ for all $a, b \\in G$. Show that $G$ is abelian.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981388,
+    "updatedAt": 1781970199137
+  },
+  {
+    "id": "snapshot:cmpwkrxdc003j7zcjkutvaphz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Kernel of Homomorphism",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["群论", "逻辑证明", "homomorphism"],
+    "publicContent": {
+      "stem": "Let $G$ and $H$ be groups and let $\\phi:G\\to H$ be a group homomorphism. Prove that $\\ker(\\phi)\\le G$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981424,
+    "updatedAt": 1781970199177
+  },
+  {
+    "id": "snapshot:cmpwkrxed003l7zcjcxnh55gs",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Normal Subgroup Condition",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["群论", "逻辑证明", "homomorphism"],
+    "publicContent": {
+      "stem": "Let $G$ and $H$ be groups and let $\\phi:G\\to H$ be a group homomorphism. A subgroup $N\\le G$ is normal if $gng^{-1}\\in N$ for all $g\\in G$ and $n\\in N$. Show that $\\ker(\\phi)$ is a normal subgroup of $G$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981461,
+    "updatedAt": 1781970199276
+  },
+  {
+    "id": "snapshot:cmpwkrxmk003n7zcjx3dmvms8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Symmetric Difference and Set Relations",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "equivalence relation"],
+    "publicContent": {
+      "stem": "For any two subsets $A$ and $B$ of $\\mathbb{Z}$, we define their symmetric difference as $A \\triangle B = (A \\setminus B) \\cup (B \\setminus A)$. Show that if $A$, $B$, and $C$ are sets, then $A \\triangle C \\subseteq (A \\triangle B) \\cup (B \\triangle C)$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981757,
+    "updatedAt": 1781970199313
+  },
+  {
+    "id": "snapshot:cmpwkrxnl003p7zcj13f3mvw3",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Equivalence Relation on Power Set",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "equivalence relation"],
+    "publicContent": {
+      "stem": "Define a relation on $\\mathcal{P}(\\mathbb{Z})$ by saying that $A \\sim B$ if and only if $|A \\triangle B|$ is finite. Show that $\\sim$ is an equivalence relation.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981793,
+    "updatedAt": 1781970199352
+  },
+  {
+    "id": "snapshot:cmpwkrxom003r7zcjp9e2h6rj",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Surjectivity of Map E",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "函数", "集合关系"],
+    "publicContent": {
+      "stem": "Recall that $B^A = \\{f: A \\to B\\}$. If $A$, $B$, and $C$ are non-empty sets, define the map $E: B^A \\times A \\to B$ by $E(f,x) = f(x)$. Show that $E$ is always surjective.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981830,
+    "updatedAt": 1781970199469
+  },
+  {
+    "id": "snapshot:cmpwkrxpn003t7zcj6e8m2q5p",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Non-injectivity of Map E",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "函数", "集合关系"],
+    "publicContent": {
+      "stem": "Recall that $B^A=\\{f:A\\to B\\}$. If $A,B,C$ are non-empty sets, define $E:B^A\\times A\\to B$ by $E(f,x)=f(x)$. Show that if $|A|>1$, then $E$ is not injective.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981867,
+    "updatedAt": 1781970199507
+  },
+  {
+    "id": "snapshot:cmpwkrxqn003v7zcjuq7j12ie",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Injectivity of Map E for Singleton Set",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "函数", "集合关系"],
+    "publicContent": {
+      "stem": "Recall that $B^A=\\{f:A\\to B\\}$. If $A,B,C$ are non-empty sets, define $E:B^A\\times A\\to B$ by $E(f,x)=f(x)$. Show that if $|A|=1$, then $E$ is injective.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981903,
+    "updatedAt": 1781970199549
+  },
+  {
+    "id": "snapshot:cmpwkrxro003x7zcjz579iy03",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Prime Number Inequality",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Let $p_n$ denote the $n$th prime, in the usual order. Argue that $p_{n+1} \\le p_1 \\cdots p_n + 1$ for all $n \\in \\mathbb{Z}^+$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400981941,
+    "updatedAt": 1781970199588
+  },
+  {
+    "id": "snapshot:cmpwkrxtp00417zcjxip5mkcm",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Upper Bound for Prime Numbers",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数论", "逻辑证明"],
+    "publicContent": {
+      "stem": "Let $p_n$ denote the $n$th prime in the usual order. Show that $p_n\\le 2^{2^{n-1}}$ for all $n\\in\\mathbb{Z}^+$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400982014,
+    "updatedAt": 1781970199691
+  },
+  {
+    "id": "snapshot:cmpwkrxur00437zcj2q5444vk",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "GCD and Congruence Relation",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数论", "逻辑证明", "集合关系", "modular arithmetic"],
+    "publicContent": {
+      "stem": "Suppose $a,b,n\\in\\mathbb{Z}^+$ and $a\\equiv b\\pmod n$. Show that $\\gcd(a,n)=\\gcd(b,n)$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400982052,
+    "updatedAt": 1781970199804
+  },
+  {
+    "id": "snapshot:cmpwkry3400457zcj942yxrke",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Properties of a Relation",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Define a relation $\\sim$ on $\\mathbb{R}$ as $x \\sim y$ if $|x-y|=1$. For each property below, check the given box to indicate whether $\\sim$ possesses that property or not. Justify your answer by giving a brief proof or a counter-example. (i) Left-Total (ii) Symmetric (iii) Reflexive (iv) Transitive",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400982352,
+    "updatedAt": 1781970199844
+  },
+  {
+    "id": "snapshot:cmpwkry4500477zcj1rmtawpg",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Inverse Image of Intersection",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数"],
+    "publicContent": {
+      "stem": "Suppose that A and B are sets with $f : A \\to B$. If $U, V \\subseteq B$, show that $f^{-1}(U \\cap V) = f^{-1}(U) \\cap f^{-1}(V)$.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400982389,
+    "updatedAt": 1781970199886
+  },
+  {
+    "id": "snapshot:cmpwkry5500497zcjxa55pdss",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Injectivity of g",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "函数"],
+    "publicContent": {
+      "stem": "Let $f : A \\to B$ and $g : B \\to C$ be two functions. Show that if $f$ is surjective and $g \\circ f$ is injective, then $g$ is injective.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400982425,
+    "updatedAt": 1781970200007
+  },
+  {
+    "id": "snapshot:cmpwkry65004b7zcjkrutns4o",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Definition of Maximum",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "Given a set $A \\subseteq \\mathbb{R}$, we say that $A$ has a maximum if there is an element $M \\in A$ such that $x \\leq M$ for all $x \\in A$. Give the definition for 'A does not have a maximum.' No justification is necessary.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780400982461,
+    "updatedAt": 1781970200076
+  },
+  {
+    "id": "snapshot:cmpwkry76004d7zcj8ie1swku",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Pudgy Set Definition",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明"],
+    "publicContent": {
+      "stem": "The set $A$ is said to be pudgy if for every $x \\in A$ there is a real number $r > 0$ such that $(x, x + r) \\subseteq A$. Show that if $A$ is pudgy, then $A$ does not have a maximum.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780400982498,
+    "updatedAt": 1781970200117
+  },
+  {
+    "id": "snapshot:cmqjr70q200038oggeubor07x",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断条件句的符号化方式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "句子 'I have a ticket, provided I can enter the concert.' 应如何符号化？（T: I have a ticket, E: I can enter the concert）",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$E\\to T$" },
+        { "id": "B", "label": "$T\\to E$" },
+        { "id": "C", "label": "$T\\land E$" },
+        { "id": "D", "label": "$T\\lor E$" }
+      ],
+      "explanation": "'Provided' 相当于 'If'（在……条件下），句意为：在我能进场的前提下我有票，即如果能进入（E）则我有票（T），写作 $E\\to T$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "'Provided' 相当于 'If'（在……条件下），句意为：在我能进场的前提下我有票，即如果能进入（E）则我有票（T），写作 $E\\to T$。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802485354,
+    "updatedAt": 1781970200154
+  },
+  {
+    "id": "snapshot:cmqjr70s400058oggompcbc4v",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明合取与析取的分配律",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "证明：$P\\land(Q\\lor R)=(P\\land Q)\\lor(P\\land R)$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求通过逻辑演算证明合取对析取的分配律，即公式的等值转换。",
+      "analysis": "用真值表验证或代数推导，结论两边在所有赋值下相同，故等值成立。",
+      "referenceProof": "方法一（真值表）：列出P,Q,R的8种组合并计算左右两边的真值，逐行对照可见完全相同。\n方法二（代数）：当$P$为真时，两边都等于$Q\\lor R$；当$P$为假时，两边都为假。故左右两边在任意情形下相等，因此成立。"
+    },
+    "createdAt": 1781802485428,
+    "updatedAt": 1781970200190
+  },
+  {
+    "id": "snapshot:cmqjr70x000078oggks8qv3gd",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用逻辑表达式描述开关与灯的关系",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "集合关系", "数论"],
+    "publicContent": {
+      "stem": "考试题：假设有三个开关 P,Q,R 控制一个灯。三个开关全部闭合（False）时灯关闭，当任意拨动一个开关时灯状态都会改变。请用逻辑表达式描述灯的亮（L）与开关状态之间的关系（用 True 表示开关被拨动后的位置，False 表示闭合）。简要说明。",
+      "type": "short_answer",
+      "explanation": "题意描述当任意一个开关改变时灯状态变更，且初始全为 False 时灯为关，拨动一次（一个True）灯亮；两次则灭，以此类推。这是奇偶性问题，用异或运算表达：奇数个True时灯亮，偶数个True时灯灭。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查奇偶性与逻辑表达式建模，描述多开关控制下灯状态的变化。",
+      "referenceAnswer": "灯的亮灭可以用异或的链式表达：$L = P\\oplus Q\\oplus R$（奇数个开关为True时灯亮）。"
+    },
+    "createdAt": 1781802485604,
+    "updatedAt": 1781970200233
+  },
+  {
+    "id": "snapshot:cmqjr70y300098ogg9mql94da",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "“虽然…但…”句型的逻辑符号化判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "Which formalization corresponds to “Although he is tired, he continues working.”（虽然他很累，但他继续工作）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$T \\land W$ （T: 他很累, W: 他继续工作）" },
+        { "id": "B", "label": "$T \\to W$" },
+        { "id": "C", "label": "$\\neg T \\land W$" },
+        { "id": "D", "label": "$T \\lor W$" }
+      ],
+      "explanation": "句子是并列的事实：他很累，并且他继续工作。直接用并且 $T\\land W$。若句意为“尽管……但……”也常用并列来表达事实并存，而非条件。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "句子是并列的事实：他很累，并且他继续工作。直接用并且 $T\\land W$。若句意为“尽管……但……”也常用并列来表达事实并存，而非条件。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802485644,
+    "updatedAt": 1781970200326
+  },
+  {
+    "id": "snapshot:cmqjr70z3000b8oggetkoaha0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "必要条件陈述的逻辑符号化与方向判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合运算"],
+    "publicContent": {
+      "stem": "翻译并判断方向：'Oxygen is necessary for fire.'（氧气对火是必要的）哪种符号化正确？（O: 有氧气, F: 有火）",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$O\\to F$" },
+        { "id": "B", "label": "$F\\to O$" },
+        { "id": "C", "label": "$\\neg O \\to \\neg F$" },
+        { "id": "D", "label": "$O\\leftrightarrow F$" }
+      ],
+      "explanation": "必要条件的意思是：如果有火（F），那么一定有氧气（O），即 $F\\to O$。直接把中文 '必要' 记为后项推前项。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "必要条件的意思是：如果有火（F），那么一定有氧气（O），即 $F\\to O$。直接把中文 '必要' 记为后项推前项。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802485679,
+    "updatedAt": 1781970200366
+  },
+  {
+    "id": "snapshot:cmqjr710n000d8ogghlumfugy",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "分配律的逻辑恒等式证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "证明分配律：$P\\land(Q\\lor R)=(P\\land Q)\\lor(P\\land R)$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "本题要求证明逻辑合取与析取间的分配律恒等式，考查学生对基本逻辑等价关系和证明方法的掌握。",
+      "analysis": "通过真值表对所有可能的P,Q,R赋值比较两边，发现相同；因此等值成立。",
+      "referenceProof": "逐行列出P,Q,R的8种组合，计算左边 $P\\land(Q\\lor R)$ 与右边 $(P\\land Q)\\lor(P\\land R)$ 的真值。对每一行，两边结果相同（若P为真，则两边等于$Q\\lor R$；若P为假，则两边均为假），所以两式等价。"
+    },
+    "createdAt": 1781802485735,
+    "updatedAt": 1781970200411
+  },
+  {
+    "id": "snapshot:cmqjr711o000f8oggf179z29l",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断排他性“要么…要么…”的逻辑连词",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "在下面的连词中，哪一个最常用于表示排他性较强的 \"要么...要么...\"？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "Either ... or ..." },
+        { "id": "B", "label": "And" },
+        { "id": "C", "label": "Although" },
+        { "id": "D", "label": "Not" }
+      ],
+      "explanation": "Either ... or ... 常用于表达要么一者要么另一者的选择，语境中常带有排他性（但是否排他取决于具体上下文）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Either ... or ... 常用于表达要么一者要么另一者的选择，语境中常带有排他性（但是否排他取决于具体上下文）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802485772,
+    "updatedAt": 1781970200523
+  },
+  {
+    "id": "snapshot:cmqjr712n000h8oggucbqmxik",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用符号化表达“要么 A，要么（并且）B”",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合运算"],
+    "publicContent": {
+      "stem": "下面哪一项最能表达“要么 A，要么（可能并且）B”的逻辑形式？（A: Alice 来，B: Bob 来）",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "Alice 来或 Bob 来（A ∨ B，至少一人来）" },
+        { "id": "B", "label": "Alice 来并且 Bob 来（A ∧ B）" },
+        { "id": "C", "label": "非（Alice 来）（¬A）" },
+        { "id": "D", "label": "如果 Alice 来，则 Bob 不来（A → ¬B）" }
+      ],
+      "explanation": "A 使用析取（∨）表示至少一人到场，符合“要么 A，要么 B”在自然语言中常见的 inclusive 解释。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 使用析取（∨）表示至少一人到场，符合“要么 A，要么 B”在自然语言中常见的 inclusive 解释。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802485807,
+    "updatedAt": 1781970200570
+  },
+  {
+    "id": "snapshot:cmqjr714g000j8oggr3tm5d86",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "辨析生活语句中的合取结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "下面哪一句最明显地使用了合取（并列）结构？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "Although he is tired, he continues working." },
+        { "id": "B", "label": "If it rains, we will cancel." },
+        { "id": "C", "label": "Either tea or coffee is fine." },
+        { "id": "D", "label": "He doesn’t like apples." }
+      ],
+      "explanation": "A 中的 although 引出让步，从语法上是并列/连接两个分句，句子表达两个事实并存：他很累，同时仍继续工作，属于合取语义的自然语言实例。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 中的 although 引出让步，从语法上是并列/连接两个分句，句子表达两个事实并存：他很累，同时仍继续工作，属于合取语义的自然语言实例。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802485872,
+    "updatedAt": 1781970200609
+  },
+  {
+    "id": "snapshot:cmqjr71bi000l8ogglg0bi2ij",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "根据因果关系符号化中文句子",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "把句子 “Although he is tired, he continues working.” 用中文写出对应意义并给出符号化（用 P 表示 “他很累”，Q 表示 “他继续工作”）。",
+      "type": "short_answer",
+      "explanation": "虽然在语法上 although 是让步连词，但句子的语义是两个命题同时为真，适合用合取来表示。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查学生将英语让步句用中文表达并进行适当逻辑符号化的能力。",
+      "referenceAnswer": "中文：虽然他很累，但他继续工作。符号化：P ∧ Q（在这里表达 P 与 Q 同时成立的事实，though/although 强调让步并不否定两个事实并存）。"
+    },
+    "createdAt": 1781802486126,
+    "updatedAt": 1781970200646
+  },
+  {
+    "id": "snapshot:cmqjr71ck000n8oggo3p2nd09",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断自然语言中析取（或）的表达",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "下列句子哪个最好地表示析取（inclusive or）的常见自然语言例子？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "You can have tea or coffee." },
+        { "id": "B", "label": "He is both tall and strong." },
+        { "id": "C", "label": "She didn’t come." },
+        { "id": "D", "label": "Although it is cold, we go out." }
+      ],
+      "explanation": "A 表达“你可以要茶或咖啡”，通常解读为至少可以选择其中之一（可能也可两者都要，语境决定是否为排他性），符合析取的基本语义。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 表达“你可以要茶或咖啡”，通常解读为至少可以选择其中之一（可能也可两者都要，语境决定是否为排他性），符合析取的基本语义。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802486165,
+    "updatedAt": 1781970200683
+  },
+  {
+    "id": "snapshot:cmqjr71dk000p8ogg0kn5pcvz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "逻辑否定在自然语言中的对应表达",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "下面哪个表达最直接对应逻辑否定（negation）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "It is not the case that she arrived on time." },
+        { "id": "B", "label": "She arrived on time and left early." },
+        { "id": "C", "label": "Either she arrived or she didn’t." },
+        { "id": "D", "label": "She both cooks and cleans." }
+      ],
+      "explanation": "A 明确使用 'it is not the case that'，直接对应逻辑否定 $\\lnot P$ 的形式。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 明确使用 'it is not the case that'，直接对应逻辑否定 $\\lnot P$ 的形式。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802486200,
+    "updatedAt": 1781970200721
+  },
+  {
+    "id": "snapshot:cmqjr71et000r8oggw4ab4new",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "识别等值逻辑公式的标准方法",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "下列哪一对公式是等值的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$P\\wedge(Q\\vee R)$ 与 $(P\\wedge Q)\\vee(P\\wedge R)$" },
+        { "id": "B", "label": "$P\\wedge(Q\\vee R)$ 与 $(P\\vee Q)\\wedge(P\\vee R)$" },
+        { "id": "C", "label": "$P\\vee(Q\\wedge R)$ 与 $P\\wedge(Q\\vee R)$" },
+        { "id": "D", "label": "$(P\\vee Q)\\wedge(P\\vee R)$ 与 $(P\\wedge Q)\\vee(P\\wedge R)$" }
+      ],
+      "explanation": "第一对是合取对析取的标准分配律，等值成立；其他选项为错误配对或不同类型的表达式。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "第一对是合取对析取的标准分配律，等值成立；其他选项为错误配对或不同类型的表达式。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802486245,
+    "updatedAt": 1781970200761
+  },
+  {
+    "id": "snapshot:cmqjr71ft000t8oggy2ncd0b7",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断公式等值的真值表比较方法",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "下列关于真值表与逐行比较的说法中，哪项正确反映两公式等值的判定？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "只需比较当 $P=True$ 时的行即可判断等值" },
+        { "id": "B", "label": "若每一行的真值都相同，则两公式等值" },
+        { "id": "C", "label": "若有一行真值相同，则两公式等值" },
+        { "id": "D", "label": "只比较公式中最外层运算符的真值即可" }
+      ],
+      "explanation": "两公式等值当且仅当对所有可能赋值二者真值一致；只比较部分行或部分子公式不足以证明等值。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "两公式等值当且仅当对所有可能赋值二者真值一致；只比较部分行或部分子公式不足以证明等值。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802486281,
+    "updatedAt": 1781970200885
+  },
+  {
+    "id": "snapshot:cmqjr71gs000v8oggnp8pm2o4",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "分配律应用错误的直接影响分析",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "常见错误：将 $P\\wedge(Q\\vee R)$ 误写为 $(P\\wedge Q)\\wedge(P\\wedge R)$ 的直接后果是：",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "两式仍然等值" },
+        { "id": "B", "label": "得到的右式与原式优先级一致但冗余" },
+        { "id": "C", "label": "右式比原式强（即更不容易为真），可能造成错误结论" },
+        { "id": "D", "label": "右式比原式弱（即更容易为真），不会影响结果" }
+      ],
+      "explanation": "将析取改为合取会使右式同时要求两个条件成立，变得更强（更不容易为真），因此通常会导致错误的推导或丢失一些满足原式的赋值。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "将析取改为合取会使右式同时要求两个条件成立，变得更强（更不容易为真），因此通常会导致错误的推导或丢失一些满足原式的赋值。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802486316,
+    "updatedAt": 1781970200921
+  },
+  {
+    "id": "snapshot:cmqjr71hs000x8ogg3k2pu1xh",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断合取对析取的分配律表达式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "下列哪一项正确地表示合取对析取的分配律？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$P\\wedge(Q\\vee R) \\equiv (P\\wedge Q)\\vee(P\\wedge R)$" },
+        { "id": "B", "label": "$P\\wedge(Q\\vee R) \\equiv (P\\vee Q)\\wedge(P\\vee R)$" },
+        { "id": "C", "label": "$P\\vee(Q\\wedge R) \\equiv (P\\wedge Q)\\vee(P\\wedge R)$" },
+        { "id": "D", "label": "$P\\vee(Q\\wedge R) \\equiv (P\\vee Q)\\vee(P\\vee R)$" }
+      ],
+      "explanation": "合取对析取正确的分配形式是将 $P\\wedge$ 分配到括号内的两个项，得到 $(P\\wedge Q)\\vee(P\\wedge R)$。其他选项是将运算混淆或错误分配。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "合取对析取正确的分配形式是将 $P\\wedge$ 分配到括号内的两个项，得到 $(P\\wedge Q)\\vee(P\\wedge R)$。其他选项是将运算混淆或错误分配。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802486352,
+    "updatedAt": 1781970201041
+  },
+  {
+    "id": "snapshot:cmqjr71ir000z8oggzxq4mops",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "计算三个命题真值表需要的行数",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "对于三个原子命题 $P,Q,R$，构造真值表需要多少行？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "6 行" },
+        { "id": "B", "label": "7 行" },
+        { "id": "C", "label": "8 行" },
+        { "id": "D", "label": "9 行" }
+      ],
+      "explanation": "每个原子命题有 2 个取值，总行数为 $2^3=8$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "每个原子命题有 2 个取值，总行数为 $2^3=8$。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802486387,
+    "updatedAt": 1781970201079
+  },
+  {
+    "id": "snapshot:cmqjr71jp00118oggqrhn72ij",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "论证有效性的判断与分析",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词", "反证逆否", "集合运算"],
+    "publicContent": {
+      "stem": "判断以下论证是否有效：当前两个式子为真时，结论是否必定为真？\n\n前提：\n1. $\\lnot(P\\leftrightarrow\\lnot Q)$\n2. $S\\lor(\\lnot W\\to(R\\land P))$\n结论：\n$\\therefore\\;\\lnot R\\to(P\\lor S)$",
+      "type": "short_answer",
+      "explanation": "取一个反例赋值：\n\n令 $P=\\text{F},\\;Q=\\text{F},\\;R=\\text{F},\\;S=\\text{F},\\;W=\\text{T}$。\n\n逐步检验前提与结论：\n\n- 前提1：$P\\leftrightarrow\\lnot Q$ 在此赋值下为 $\\text{F}\\leftrightarrow\\text{T}$，值为假，故 $\\lnot(P\\leftrightarrow\\lnot Q)$ 为真。\n\n- 前提2：$S\\lor(\\lnot W\\to(R\\land P))$。由于 $S=\\text{F}$，需要看 $\\lnot W\\to(R\\land P)$ 的值。此处 $\\lnot W=\\text{F}$，而 $R\\land P=\\text{F}\\land\\text{F}=\\text{F}$。命题 $\\text{F}\\to\\text{F}$ 为真（物质蕴含在前件为假时为真），所以整个析取为真。\n\n因此两个前提在该赋值下都为真。\n\n- 结论：$\\lnot R\\to(P\\lor S)$。由于 $R=\\text{F}$，得 $\\lnot R=\\text{T}$；而 $P\\lor S=\\text{F}\\lor\\text{F}=\\text{F}$，所以 $\\text{T}\\to\\text{F}$ 为假。\n\n因此存在使所有前提为真而结论为假的情形，说明结论并非必然由前提推出，论证无效。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "要求判断一个逻辑论证在给定前提下能否必然推出结论，涉及有效性分析。",
+      "referenceAnswer": "结论不一定为真（论证无效）。"
+    },
+    "createdAt": 1781802486421,
+    "updatedAt": 1781970201117
+  },
+  {
+    "id": "snapshot:cmqjr71ld00138oggn87fn4bu",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "条件句否定的等价式与含义说明",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "反证逆否", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "写出 $\\lnot(p\\to q)$ 的等价式，并简要说明其含义。",
+      "type": "short_answer",
+      "explanation": "该等价式表示\"不是 (如果 p 则 q)\" 等于\"p 为真且 q 为假\"，通常用于构造使蕴含为假的反例。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "要求写出条件句否定的等价形式，并解释这一变形的逻辑意义。",
+      "referenceAnswer": "$\\lnot(p\\to q)\\equiv p\\land\\lnot q$。"
+    },
+    "createdAt": 1781802486481,
+    "updatedAt": 1781970201155
+  },
+  {
+    "id": "snapshot:cmqjr71q800158oggdnybbz57",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "条件句否定等价关系的证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "证明否定公式：$$\\lnot(p\\to q)\\equiv p\\land\\lnot q.$$",
+      "type": "proof",
+      "explanation": "这是直接应用已知等价和德摩根律的标准推导。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查否定条件句的等价公式并要求进行严密的逻辑证明过程。",
+      "analysis": "由 $p\\to q\\equiv\\lnot p\\lor q$，对两边取否并运用德摩根律即可得到结论。",
+      "referenceProof": "从等价 $p\\to q\\equiv\\lnot p\\lor q$ 开始，对两边取否：\n\n$$\\lnot(p\\to q)\\equiv\\lnot(\\lnot p\\lor q).$$\n\n应用德摩根律：\n\n$$\\lnot(\\lnot p\\lor q)\\equiv \\lnot\\lnot p\\land\\lnot q\\equiv p\\land\\lnot q.$$\n\n因此得证。"
+    },
+    "createdAt": 1781802486656,
+    "updatedAt": 1781970201192
+  },
+  {
+    "id": "snapshot:cmqjr71r900178ogg5pisrwzd",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "列举条件句真值表及虚假前提含义",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合运算"],
+    "publicContent": {
+      "stem": "写出 $p\\to q$ 的真值表，并说明为何 $p$ 为假时 $p\\to q$ 总为真。",
+      "type": "short_answer",
+      "explanation": "把 $p\\to q$ 改写为 $\\lnot p\\lor q$ 后，可以直观看到当 $p$ 为假时左项为真，或式子整体为真，这就是所谓\"物质蕴含\"（material implication）的常见解释。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "要求书写蕴含命题的真值表，并解释前件为假时蕴含命题为何为真。",
+      "referenceAnswer": "真值表：当 $(p,q)=(T,T),(F,T),(F,F)$ 时 $p\\to q$ 为真；当 $(p,q)=(T,F)$ 时为假。原因是 $p\\to q\\equiv\\lnot p\\lor q$，若 $p$ 为假，则 $\\lnot p$ 为真，整个析取为真，因此 $p$ 为假时 $p\\to q$ 总为真。"
+    },
+    "createdAt": 1781802486693,
+    "updatedAt": 1781970201228
+  },
+  {
+    "id": "snapshot:cmqjr71sn00198oggmga669ij",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明条件句与析取命题的等价关系",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "证明 $p\\to q$ 与 $\\lnot p\\lor q$ 等价。",
+      "type": "proof",
+      "explanation": "真值表是最直接的验证方式；等价变换依赖于物质蕴含的定义。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "本题要求证明蕴含命题 $p \\to q$ 与析取命题 $\\lnot p \\lor q$ 在形式逻辑中的等价性。",
+      "analysis": "构造真值表或用逻辑等价变换。两种方法均可。",
+      "referenceProof": "方法一：真值表法。列出 $p,q$ 的四种组合并计算 $p\\to q$ 与 $\\lnot p\\lor q$ 的真值，四行完全相同，故等价。\n\n方法二：等价变换。由定义可直接将 $p\\to q$ 视为若 $p$ 为真则 $q$ 必为真，否则条件被认为成立，形式上等同于 $\\lnot p\\lor q$。从逻辑算子代数角度，两者满足相同的真值情况，因此等价。"
+    },
+    "createdAt": 1781802486743,
+    "updatedAt": 1781970201265
+  },
+  {
+    "id": "snapshot:cmqjr71tm001b8oggudy0fiel",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "票据与入场条件句的符号化与前件判定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明"],
+    "publicContent": {
+      "stem": "句子“Provided you have a ticket, you can enter the concert.” 在逻辑符号中如何表示？哪个是 antecedent？",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "$\\text{You can enter}\\to\\text{you have a ticket}$，antecedent 是 you can enter"
+        },
+        {
+          "id": "B",
+          "label": "$\\text{you have a ticket}\\to\\text{you can enter}$，antecedent 是 you have a ticket"
+        },
+        {
+          "id": "C",
+          "label": "$\\text{you can enter}\\leftrightarrow\\text{you have a ticket}$，两者互为前后件"
+        },
+        { "id": "D", "label": "无法符号化" }
+      ],
+      "explanation": "句子“If provided you have a ticket, you can enter” 表示“如果你有票，那么你可以进入”，因此 antecedent 是 you have a ticket，对应公式为 $\\text{you have a ticket}\\to\\text{you can enter}$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "句子“If provided you have a ticket, you can enter” 表示“如果你有票，那么你可以进入”，因此 antecedent 是 you have a ticket，对应公式为 $\\text{you have a ticket}\\to\\text{you can enter}$。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802486778,
+    "updatedAt": 1781970201375
+  },
+  {
+    "id": "snapshot:cmqjr71ul001d8oggz7sx2xo9",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "必要条件命题的正确符号化选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合运算"],
+    "publicContent": {
+      "stem": "关于 Oxygen 与 Fire，下列哪项正确地把\"Oxygen is necessary for Fire\" 符号化？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\text{Oxygen}\\to\\text{Fire}$" },
+        { "id": "B", "label": "$\\text{Fire}\\to\\text{Oxygen}$" },
+        { "id": "C", "label": "$\\text{Oxygen}\\leftrightarrow\\text{Fire}$" },
+        { "id": "D", "label": "无法用蕴含表示" }
+      ],
+      "explanation": "\"Oxygen is necessary for Fire\" 表示有火必定有氧气，形式为 $\\text{Fire}\\to\\text{Oxygen}$。有氧气并不必然有火，所以不是 $\\text{Oxygen}\\to\\text{Fire}$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "\"Oxygen is necessary for Fire\" 表示有火必定有氧气，形式为 $\\text{Fire}\\to\\text{Oxygen}$。有氧气并不必然有火，所以不是 $\\text{Oxygen}\\to\\text{Fire}$。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802486813,
+    "updatedAt": 1781970201412
+  },
+  {
+    "id": "snapshot:cmqjr71vq001f8oggt2lsppp0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "充分条件句的符号化及与必要条件的比较",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合运算"],
+    "publicContent": {
+      "stem": "解释\"Sleeping is sufficient for feeling rested\" 的符号化，并比较 necessary 与 sufficient 的方向。",
+      "type": "short_answer",
+      "explanation": "记住记号方向：'sufficient' 正向（P->Q），'necessary' 反向（Q->P）。举例有助于理解。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "要求符号化“充分条件”句子，并说明其与“必要条件”符号化方向的区别。",
+      "referenceAnswer": "\"Sleeping is sufficient for feeling rested\" 符号化为 $\\text{Sleeping}\\to\\text{FeelingRested}$。必要条件方向为后项指向前项（$Q\\to P$），充分条件方向为前项指向后项（$P\\to Q$）。"
+    },
+    "createdAt": 1781802486854,
+    "updatedAt": 1781970201449
+  },
+  {
+    "id": "snapshot:cmqjr71ws001h8oggaxxny79t",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "Only if 条件句的符号化及误区说明",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合运算"],
+    "publicContent": {
+      "stem": "句子“Only if I see a puppy, then I am happy.” 如何符号化？并说明为什么不是 $P\\to Q$。",
+      "type": "short_answer",
+      "explanation": "Only if 强调的是后项发生时前项必然发生（$Q\\to P$），常被误读为 if。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "分析“Only if”条件句如何正确符号化，并解释为什么该句不同于简单的蕴含。",
+      "referenceAnswer": "设 $P$ 表示 \"I see a puppy\", $Q$ 表示 \"I am happy\"。句子表达的是“我只有在看到小狗时才开心”，即如果我开心，那么我一定看到了小狗，形式为 $Q\\to P$。这不是 $P\\to Q$，因为 $P\\to Q$ 表示见到小狗必然开心，但原句并没有宣称见到小狗是唯一能让我开心的原因，而是说开心的情况只会出现在见到小狗时。"
+    },
+    "createdAt": 1781802486892,
+    "updatedAt": 1781970201566
+  }
+]

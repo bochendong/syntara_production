@@ -1,0 +1,208 @@
+[
+  {
+    "id": "cmpwoed1p005v8ono5gfpq7cx",
+    "sourceId": "cmpwoed1p005v8ono5gfpq7cx",
+    "order": 109,
+    "title": "Integral Comparison",
+    "notebookId": "queue-mat136-09-series",
+    "notebookTitle": "09 - 级数：从部分和到判别法",
+    "type": "proof",
+    "difficulty": "medium",
+    "points": 2,
+    "tags": ["MAT136", "题库", "MAT136UTSG_TT2_2024", "级数", "comparison test"],
+    "question": "Write an integral of the form $$I = \\frac{1}{x + 3} \\, \\, dx$$ that can be compared to $$I = \\frac{e^{-x}}{\\sqrt(x + 3)} \\, \\, dx$$ in order to explain why your solution to part (a) is correct.",
+    "publicContent": {
+      "type": "proof",
+      "stem": "Write an integral of the form $$I = \\frac{1}{x + 3} \\, \\, dx$$ that can be compared to $$I = \\frac{e^{-x}}{\\sqrt(x + 3)} \\, \\, dx$$ in order to explain why your solution to part (a) is correct."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoed2q005x8onofo9as935",
+    "sourceId": "cmpwoed2q005x8onofo9as935",
+    "order": 110,
+    "title": "Explanation of Comparison",
+    "notebookId": "queue-mat136-09-series",
+    "notebookTitle": "09 - 级数：从部分和到判别法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 3,
+    "tags": ["MAT136", "题库", "MAT136UTSG_TT2_2024", "级数", "comparison test"],
+    "question": "Explain in 1-5 sentences how your answer from part (b) can be compared to $$I = I \\frac{1}{x + 3}$$ to conclude your answer from (a).",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Explain in 1-5 sentences how your answer from part (b) can be compared to $$I = I \\frac{1}{x + 3}$$ to conclude your answer from (a)."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoefkn008f8onolea3ntxe",
+    "sourceId": "cmpwoefkn008f8onolea3ntxe",
+    "order": 155,
+    "title": "Sum of Series",
+    "notebookId": "queue-mat136-09-series",
+    "notebookTitle": "09 - 级数：从部分和到判别法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week10_solutions", "级数", "series", "summation"],
+    "question": "Compute $\\sum_{n=1}^{\\infty} \\frac{1}{n(n + 1)}$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Compute $\\sum_{n=1}^{\\infty} \\frac{1}{n(n + 1)}$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeflq008h8onou4ywvyge",
+    "sourceId": "cmpwoeflq008h8onou4ywvyge",
+    "order": 156,
+    "title": "Geometric Series",
+    "notebookId": "queue-mat136-09-series",
+    "notebookTitle": "09 - 级数：从部分和到判别法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week10_solutions", "级数", "series", "geometric"],
+    "question": "Find the closed-form for the following geometric series and determine for which values of $x$ they converge: (a) $\\sum_{n=0}^{\\infty} (5x)^n$ (b) $\\sum_{n=0}^{\\infty} (1 - x)^n$ (c) $\\sum_{n=2}^{\\infty} (1 - x)^n$ (d) $\\sum_{n=0}^{\\infty} (1 - \\frac{x}{2})^n$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Find the closed-form for the following geometric series and determine for which values of $x$ they converge: (a) $\\sum_{n=0}^{\\infty} (5x)^n$ (b) $\\sum_{n=0}^{\\infty} (1 - x)^n$ (c) $\\sum_{n=2}^{\\infty} (1 - x)^n$ (d) $\\sum_{n=0}^{\\infty} (1 - \\frac{x}{2})^n$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoefmt008j8onoubt91rip",
+    "sourceId": "cmpwoefmt008j8onoubt91rip",
+    "order": 157,
+    "title": "Future Value of Investment",
+    "notebookId": "queue-mat136-09-series",
+    "notebookTitle": "09 - 级数：从部分和到判别法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week10_solutions", "级数", "finance", "investment"],
+    "question": "Bob invests \\$200 at the start of each month for $24\\,\\mathrm{months}$, starting now. If the investment yields $0.5\\%$ per month, compounded monthly, what is its value at the end of the $24\\,\\mathrm{months}$?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Bob invests \\$200 at the start of each month for $24\\,\\mathrm{months}$, starting now. If the investment yields $0.5\\%$ per month, compounded monthly, what is its value at the end of the $24\\,\\mathrm{months}$?"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoefv7008l8onosyuqtbt6",
+    "sourceId": "cmpwoefv7008l8onosyuqtbt6",
+    "order": 158,
+    "title": "Convergence of Series 1",
+    "notebookId": "queue-mat136-09-series",
+    "notebookTitle": "09 - 级数：从部分和到判别法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week11_solutions", "级数", "series", "convergence"],
+    "question": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{n + 2n}{n^2} $$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{n + 2n}{n^2} $$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoefwa008n8ono6s31sitw",
+    "sourceId": "cmpwoefwa008n8ono6s31sitw",
+    "order": 159,
+    "title": "Convergence of Series 2",
+    "notebookId": "queue-mat136-09-series",
+    "notebookTitle": "09 - 级数：从部分和到判别法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week11_solutions", "级数", "series", "convergence"],
+    "question": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{1}{e^n} $$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{1}{e^n} $$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoefxc008p8onobrb2vt5d",
+    "sourceId": "cmpwoefxc008p8onobrb2vt5d",
+    "order": 160,
+    "title": "Convergence of Series 3",
+    "notebookId": "queue-mat136-09-series",
+    "notebookTitle": "09 - 级数：从部分和到判别法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week11_solutions", "级数", "series", "convergence"],
+    "question": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{n+1}{2n + 3} $$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{n+1}{2n + 3} $$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoefye008r8onoibssjyy7",
+    "sourceId": "cmpwoefye008r8onoibssjyy7",
+    "order": 161,
+    "title": "Convergence of Series 4",
+    "notebookId": "queue-mat136-09-series",
+    "notebookTitle": "09 - 级数：从部分和到判别法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week11_solutions", "级数", "series", "convergence"],
+    "question": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{10n}{n^5} $$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{10n}{n^5} $$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoefzg008t8onoqv4gwmb3",
+    "sourceId": "cmpwoefzg008t8onoqv4gwmb3",
+    "order": 162,
+    "title": "Convergence of Series 5",
+    "notebookId": "queue-mat136-09-series",
+    "notebookTitle": "09 - 级数：从部分和到判别法",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week11_solutions", "级数", "series", "convergence"],
+    "question": "Study the convergence of the series $$ \\sum_{n=2}^{\\infty} \\frac{(2n-1)!}{n^2 2^n} $$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Study the convergence of the series $$ \\sum_{n=2}^{\\infty} \\frac{(2n-1)!}{n^2 2^n} $$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoegpl009f8onotux8eab1",
+    "sourceId": "cmpwoegpl009f8onotux8eab1",
+    "order": 173,
+    "title": "Convergence of a Series",
+    "notebookId": "queue-mat136-09-series",
+    "notebookTitle": "09 - 级数：从部分和到判别法",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 4,
+    "tags": ["MAT136", "题库", "mat136-w22-final-exam", "级数", "series", "convergence"],
+    "question": "Consider a series $\\sum_{n=0}^{\\infty} c_n (x - 2)^n$, which converges when $x = 3$, but diverges when $x = -3$. Which of the following statements MUST be true?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "Consider a series $\\sum_{n=0}^{\\infty} c_n (x - 2)^n$, which converges when $x = 3$, but diverges when $x = -3$. Which of the following statements MUST be true?",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "It converges when $x = 0.$" },
+        { "id": "B", "label": "It converges when $x = 1.$" },
+        { "id": "C", "label": "It converges when $x = -2.$" },
+        { "id": "D", "label": "It converges when $x = -4.$" },
+        { "id": "E", "label": "None of the above." }
+      ]
+    },
+    "source": "database_snapshot"
+  }
+]

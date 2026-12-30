@@ -14,8 +14,8 @@ const repository = fs.readFileSync(
   path.join(root, 'features/learn-conversations/server/course-conversation-repository.ts'),
   'utf8',
 );
-const learnPage = fs.readFileSync(
-  path.join(root, 'components/learn/learn-page-client.tsx'),
+const sessionNavigation = fs.readFileSync(
+  path.join(root, 'components/learn/workspace/use-session-navigation.ts'),
   'utf8',
 );
 
@@ -102,7 +102,7 @@ assert.match(
   'Detail must require an explicit sessionId and return before metadata listing.',
 );
 assert.match(
-  learnPage,
+  sessionNavigation,
   /totalCount:\s*Math\.max\(page\.totalCount,\s*mergedSessions\.length\)/,
   'Load-more must preserve the exact server count while including unsynced local drafts.',
 );

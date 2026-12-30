@@ -20,7 +20,7 @@ const PROBLEM_SCENARIO = 'memory-problem-writeback';
 const QUESTION_SCENARIO = 'memory-question-writeback';
 const PROBLEM_CASES_PATH = path.join(
   REPOSITORY_ROOT,
-  'features/qa/test-center/memory/local-memory-test-store.ts',
+  'features/qa/test-center/memory/local-memory-test-fixtures.ts',
 );
 const QUESTION_CASES_PATH = path.join(
   REPOSITORY_ROOT,

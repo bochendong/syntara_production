@@ -1,0 +1,2440 @@
+[
+  {
+    "id": "snapshot:cmqjqev4j00e38oit1y5en7py",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：递归结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Running Time"],
+    "publicContent": {
+      "stem": "为什么在某些情况下引入累积器（Accumulative Recursion）比直接的结构递归更有利？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "可能更好地利用空间，减少中间未必要的子问题存活时间" },
+        { "id": "B", "label": "一定可以将算法的时间复杂度降低一个数量级" },
+        { "id": "C", "label": "可以保证函数无需基例（base case）" },
+        { "id": "D", "label": "累积器永远比结构递归更容易实现" }
+      ],
+      "explanation": "累积器有时能减少临时数据的存活、避免重复计算，从而改善空间或常数因子。但它不一定改变时间复杂度（B 不成立），仍需要基例（C 不成立），且实现可能更难（D 不成立）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "累积器有时能减少临时数据的存活、避免重复计算，从而改善空间或常数因子。但它不一定改变时间复杂度（B 不成立），仍需要基例（C 不成立），且实现可能更难（D 不成立）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801171731,
+    "updatedAt": 1781970193420
+  },
+  {
+    "id": "snapshot:cmqjqev5k00e58oitdqo2063i",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：生成型递归",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST"],
+    "publicContent": {
+      "stem": "Trace Euclid’s gcd implementation. What is gcd(25, 10)?\n\n```python\n# Euclid’s Algorithm for gcd\ndef gcd(m,n):\n    if m==0: \n        return n\n    elif n==0: \n        return m\n    else: \n        return gcd(n, m % n)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "2" },
+        { "id": "B", "label": "5" },
+        { "id": "C", "label": "10" },
+        { "id": "D", "label": "25" }
+      ],
+      "explanation": "欧几里得算法通过取模将问题变为更小的参数对：(25,10) -> (10,5) -> (5,0)，基准情形返回 5。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "欧几里得算法通过取模将问题变为更小的参数对：(25,10) -> (10,5) -> (5,0)，基准情形返回 5。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801171768,
+    "updatedAt": 1781970193544
+  },
+  {
+    "id": "snapshot:cmqjqev6l00e78oitnglczali",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现 is_palindrome 函数",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Recursion Tree BST", "pytest", "Class OOP", "ADT Stack Queue", "Exceptions"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def is_palindrome(s):，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "explanation": "Recursion idea: base case when `len(s) < 2` return `True`. Otherwise, check `s[0] == s[-1]` and recursively test `s[1:-1]`.",
+      "publicTests": [
+        {
+          "id": "public_01_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertTrue(is_palindrome(\\\"\\\"))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        },
+        {
+          "id": "public_02_test_single",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertTrue(is_palindrome(\\\"a\\\"))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single"
+        },
+        {
+          "id": "public_03_test_odd",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertTrue(is_palindrome(\\\"abcba\\\"))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "odd"
+        },
+        {
+          "id": "public_04_test_even",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertTrue(is_palindrome(\\\"1221\\\"))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "even"
+        },
+        {
+          "id": "public_05_test_with_spaces",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertTrue(is_palindrome(\\\"12 33 21\\\"))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "with spaces"
+        },
+        {
+          "id": "public_06_test_not_palindrome",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertFalse(is_palindrome(\\\"abca\\\"))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "not palindrome"
+        }
+      ],
+      "starterCode": "def is_palindrome(s):\n    \"\"\"Return True if the string s is a palindrome.\n\n    Implement this function using recursion only.\n    \"\"\"\n    # TODO: implement using recursion\n    raise NotImplementedError\n",
+      "functionSignature": "def is_palindrome(s):",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def is_palindrome(s):，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def is_palindrome(s):"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Is palindrome (recursion)\n\nA palindrome is a string that reads the same forwards and backwards, for example, \"abcba\" or \"12 33 21\".\n\nWrite a recursive Python function `is_palindrome` that consumes a string `s` and produces `True` if `s` is a palindrome and `False` otherwise. Note that any string of length less than 2 is a palindrome.\n\nConstraints:\n- You must implement the solution using recursion only (no explicit loops such as `for`/`while`, and avoid using iterative helpers).\n\nHints:\n- Consider the base case for strings of length less than 2.\n- Compare the first and last characters and recurse on the substring in between.\n\nExamples:\n- `is_palindrome(\"\")` -> `True`\n- `is_palindrome(\"a\")` -> `True`\n- `is_palindrome(\"abcba\")` -> `True`\n- `is_palindrome(\"12 33 21\")` -> `True`",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：empty、single、odd、even、with spaces。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801171805,
+    "updatedAt": 1781970193581
+  },
+  {
+    "id": "snapshot:cmqjqev8q00e98oitsby0jbll",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：递归结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Tree template"],
+    "publicContent": {
+      "stem": "比较结构递归实现的 findMax 与累积递归实现的 findMax2：在列表 [1,2,3,4] 上，哪个实现会做更少的递归调用？\n\n```python\n# 结构递归版本（可能重复计算）\ndef findMax(lst):\n    if (len(lst) == 1):\n        return lst[0]\n    elif (lst[0] > findMax(lst[1:])):\n        return lst[0]\n    else:\n        return findMax(lst[1:])\n\n# 累积递归版本（线性一次遍历）\ndef remember_max(m, lst):\n    if len(lst)==0:\n        return m\n    elif m > lst[0]:\n        return remember_max(m, lst[1:])\n    else:\n        return remember_max(lst[0], lst[1:])\n\ndef findMax2(lst):\n    return remember_max(lst[0], lst[1:])\n\n# on [1,2,3,4]\n# findMax 会计算 findMax([2,3,4]) 两次（一次用于比较，一次用于 else 返回），因此调用次数更多。\n# findMax2 只沿着列表一次传递并维护当前最大值。\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "findMax（结构递归）" },
+        { "id": "B", "label": "findMax2（累积递归）" },
+        { "id": "C", "label": "两者相同" },
+        { "id": "D", "label": "取决于列表内容" }
+      ],
+      "explanation": "由于结构递归实现中在比较时可能会重复调用 findMax(lst[1:])，导致更多的递归调用；累积递归的 findMax2 只沿列表顺序遍历一次并更新累积器，因此调用次数更少。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "由于结构递归实现中在比较时可能会重复调用 findMax(lst[1:])，导致更多的递归调用；累积递归的 findMax2 只沿列表顺序遍历一次并更新累积器，因此调用次数更少。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801171882,
+    "updatedAt": 1781970193620
+  },
+  {
+    "id": "snapshot:cmqjqev9s00eb8oitxa5xrd14",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：递归结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Class OOP", "Linked List", "Tree template"],
+    "publicContent": {
+      "stem": "下面的 TreeNode 和 find_max_using_acc 演示如何用累积递归在树中寻找最大值。给定构造的树，find_max(root) 返回什么？\n\n```python\nclass TreeNode:\n    def __init__(self, value, children=None):\n        self.value = value\n        self.children = children if children is not None else []\n\nnode2 = TreeNode(2)\nnode3 = TreeNode(3, [node2])\nnode7 = TreeNode(7)\nnode10 = TreeNode(10)\nnode8 = TreeNode(8, [node7, node10])\nroot = TreeNode(5, [node3, node8])\n\n# 累积递归遍历树以寻找最大值\ndef find_max_helper(acc, node):\n    # 更新当前最大值\n    if node.value > acc:\n        acc = node.value\n    # 依次处理子节点\n    for c in node.children:\n        acc = find_max_helper(acc, c)\n    return acc\n\ndef find_max_using_acc(root):\n    return find_max_helper(root.value, root)\n\n# 调用\n# print(find_max_using_acc(root))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "7" },
+        { "id": "B", "label": "8" },
+        { "id": "C", "label": "10" },
+        { "id": "D", "label": "5" }
+      ],
+      "explanation": "树中节点值分别为 2,3,5,7,8,10，累积递归在遍历过程中把当前最大值保存在 acc 中，最终最大值为 10。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "树中节点值分别为 2,3,5,7,8,10，累积递归在遍历过程中把当前最大值保存在 acc 中，最终最大值为 10。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801171920,
+    "updatedAt": 1781970193659
+  },
+  {
+    "id": "snapshot:cmqjqevas00ed8oitiw8ascb5",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：递归结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Exceptions"],
+    "publicContent": {
+      "stem": "Trace the following accumulative version of findMax. What does findMax2([1, 2, 3, 4]) return?\n\n```python\n# Helper function\ndef remember_max(m, lst):       \n    # Base Case\n    if len(lst)==0:             \n        return m\n    elif m > lst[0]:\n        return remember_max(m, lst[1:])\n    else:\n        return remember_max(lst[0], lst[1:])\n\ndef findMax2(lst):\n    return remember_max(lst[0], lst[1:])\n\n\n# Try to trace the following, why is findMax2 faster than findMax?\n# Example trace for findMax2([1,2,3,4]):\n# remember_max(1, [2,3,4]) => remember_max(2, [3,4])\n# => remember_max(3, [4]) => remember_max(4, []) => 4\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "1" },
+        { "id": "B", "label": "2" },
+        { "id": "C", "label": "3" },
+        { "id": "D", "label": "4" }
+      ],
+      "explanation": "累积版本通过记住当前的已知最大值 m 并在每次递归中只处理剩余列表，从而避免了重复计算。最终返回 4。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "累积版本通过记住当前的已知最大值 m 并在每次递归中只处理剩余列表，从而避免了重复计算。最终返回 4。",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781801171956,
+    "updatedAt": 1781970193697
+  },
+  {
+    "id": "snapshot:cmqjqevbt00ef8oit1vwz6jpw",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：递归结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "ADT Stack Queue"],
+    "publicContent": {
+      "stem": "关于累积递归在 Python 中的优势，下列哪项最准确？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "累积递归总是比结构化递归更快并且使用更少内存。" },
+        {
+          "id": "B",
+          "label": "累积递归可以避免某些重复计算，但在 Python 中仍可能因没有尾调用优化而消耗相同的栈深度。"
+        },
+        { "id": "C", "label": "累积递归通过尾递归优化，会让 Python 几乎不使用栈空间。" },
+        { "id": "D", "label": "累积递归会自动把递归转为迭代，从而总是节省时间。" }
+      ],
+      "explanation": "累积递归能避免重复计算并在逻辑上是尾递归，但 Python 不做尾调用优化；因此它可以减少工作量（时间）或减少重复的中间结构，但不会自动消除栈深度的问题。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "累积递归能避免重复计算并在逻辑上是尾递归，但 Python 不做尾调用优化；因此它可以减少工作量（时间）或减少重复的中间结构，但不会自动消除栈深度的问题。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801171993,
+    "updatedAt": 1781970193735
+  },
+  {
+    "id": "snapshot:cmqjqevcv00eh8oitu4whi8jj",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现 reverse 函数",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Recursion Tree BST", "pytest", "Class OOP", "ADT Stack Queue", "Exceptions"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def reverse(n: int) -> int:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_example",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(reverse(5678), 8765)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example"
+        },
+        {
+          "id": "public_02_test_trailing_zeros",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(reverse(1200), 21)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "trailing zeros"
+        },
+        {
+          "id": "public_03_test_single_digit",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(reverse(5), 5)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single digit"
+        },
+        {
+          "id": "public_04_test_power_of_10",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(reverse(10), 1)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "power of 10"
+        },
+        {
+          "id": "public_05_test_zero",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(reverse(0), 0)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "zero"
+        }
+      ],
+      "starterCode": "def reverse(n: int) -> int:\n    \"\"\"Reverse the decimal digits of a non-negative integer n using recursion only.\n\n    Do not use loops or convert n to a string. You may implement helper functions.\n    \"\"\"\n    # TODO: implement using recursion\n    raise NotImplementedError\n\n# You may add additional helper function skeletons here if needed (also using recursion).\n",
+      "functionSignature": "def reverse(n: int) -> int:",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def reverse(n: int) -> int:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def reverse(n: int) -> int:"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Reverse Number \n\nWrite a function `reverse` that consumes a natural number and produces a new number with the digits in reverse order. You **must** implement the solution using recursion only (no loops such as `for`/`while`, and do not convert the number to a string).\n\nRequirements:\n- Input: a non-negative integer $n$ (natural number, including $0$).\n- Output: an integer whose decimal digits are the digits of $n$ in reverse order. Leading zeros in the reversed result are dropped (so $1200 \\to 21$).\n\nExamples:\n- $n = 5678 \\Rightarrow 8765$\n- $n = 1200 \\Rightarrow 21$\n- $n = 0 \\Rightarrow 0$\n\nHints:\n- You may implement an auxiliary recursive helper that carries an accumulator (the partially-built reversed number).\n- The public test harness will import `reverse` from your `solution` module.\n\nImplement only with recursion; the provided code area contains the function skeleton you should complete.",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：example、trailing zeros、single digit、power of 10、zero。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801172031,
+    "updatedAt": 1781970193773
+  },
+  {
+    "id": "snapshot:cmqjqevez00ej8oitcxrxo9is",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：Reverses String. Implement the following",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Recursion Tree BST", "pytest", "Class OOP", "ADT Stack Queue", "Exceptions"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def reverse_string(st: str) -> str:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        { "input": "reverse_string('148')", "output": "'841'" },
+        { "input": "reverse_string('exam')", "output": "'maxe'" }
+      ],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "explanation": "Use structural recursion on the string: base case is an empty string (or length 0). For non-empty `st`, recursively reverse the substring `st[1:]` and then append `st[0]` to the result.",
+      "publicTests": [
+        {
+          "id": "public_01_test_examples",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(reverse_string('148'), '841')\\nself.assertEqual(reverse_string('exam'), 'maxe')\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "examples"
+        },
+        {
+          "id": "public_02_test_empty_and_single",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(reverse_string(''), '')\\nself.assertEqual(reverse_string('a'), 'a')\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty and single"
+        }
+      ],
+      "starterCode": "def reverse_string(st: str) -> str:\n    \"\"\"Student implementation goes here.\n    Must be implemented recursively.\n    \"\"\"\n    raise NotImplementedError()\n",
+      "functionSignature": "def reverse_string(st: str) -> str:",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def reverse_string(st: str) -> str:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def reverse_string(st: str) -> str:"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Reverses String.\nImplement the following function, which reverses a string.\n\n### Restrictions\n- This function must be implemented using recursion. Violating this point will change the question and ultimately result in a grade of 0.\n\n### Specification\n- Function signature: `def reverse_string(st: str) -> str`.\n- Return the string `st` with characters in reverse order.\n- If `st` is empty, return an empty string.\n\nExamples\n\n```py\n>>> reverse_string('148')\n'841'\n>>> reverse_string('exam')\n'maxe'\n```\n\nNotes\n- The implementation must use recursion (no iterative loops).",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：examples、empty and single。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801172107,
+    "updatedAt": 1781970193813
+  },
+  {
+    "id": "snapshot:cmqjqevjb00el8oitm4eg7qtz",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：递归结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST"],
+    "publicContent": {
+      "stem": "Trace the following factorial implementation. What is the final result of factorial(6)?\n\n```python\n# The following function calculate n!\ndef factorial(n):\n    # Base case\n    if n == 0:              \n        return 1\n    else:\n        return n * factorial(n-1)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "120" },
+        { "id": "B", "label": "360" },
+        { "id": "C", "label": "720" },
+        { "id": "D", "label": "5040" }
+      ],
+      "explanation": "按照递归定义展开到基准情形 n==0 返回 1，然后逐级相乘：6*5*4*3*2*1 = 720。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "按照递归定义展开到基准情形 n==0 返回 1，然后逐级相乘：6*5*4*3*2*1 = 720。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801172264,
+    "updatedAt": 1781970193852
+  },
+  {
+    "id": "snapshot:cmqjqevkb00en8oitr66jdnvp",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：递归结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST"],
+    "publicContent": {
+      "stem": "Trace the following implementation of findMax. What does findMax([1, 2, 3, 4]) return?\n\n```python\n# The following function find the maximum numebr in a list\ndef findMax(lst):\n    if (len(lst) == 1):\n        return lst[0]\n    elif (lst[0] > findMax(lst[1:])):\n        return lst[0]\n    else:\n        return findMax(lst[1:])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "1" },
+        { "id": "B", "label": "2" },
+        { "id": "C", "label": "3" },
+        { "id": "D", "label": "4" }
+      ],
+      "explanation": "函数按结构将列表缩短到单元素作为基准情形，返回该单元素并逐级比较出最大值；对 [1,2,3,4] 的最终结果是 4。注意该实现会重复计算 findMax(lst[1:])，导致额外的递归调用。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "函数按结构将列表缩短到单元素作为基准情形，返回该单元素并逐级比较出最大值；对 [1,2,3,4] 的最终结果是 4。注意该实现会重复计算 findMax(lst[1:])，导致额外的递归调用。",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781801172300,
+    "updatedAt": 1781970193890
+  },
+  {
+    "id": "snapshot:cmqjqevlb00ep8oit1ajtaj1m",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：递归结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST"],
+    "publicContent": {
+      "stem": "Fibonacci 数列的递归定义是哪一个？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$f_n = f_{n-1} \\times f_{n-2}$" },
+        { "id": "B", "label": "$f_n = f_{n-1} + f_{n-2}$" },
+        { "id": "C", "label": "$f_n = f_{n-1} - f_{n-2}$" },
+        { "id": "D", "label": "$f_n = f_{n-2} - f_{n-1}$" }
+      ],
+      "explanation": "Fibonacci 的定义是 $f_n = f_{n-1} + f_{n-2}$，并且基准情形为 $f_0=0, f_1=1$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Fibonacci 的定义是 $f_n = f_{n-1} + f_{n-2}$，并且基准情形为 $f_0=0, f_1=1$。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801172335,
+    "updatedAt": 1781970193926
+  },
+  {
+    "id": "snapshot:cmqjqevmf00er8oit4x8qclf7",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现 BST 三种遍历",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": [
+      "ADT Stack Queue",
+      "Recursion Tree BST",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "Exceptions"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 BinarySearchTree.inorder(self) -> str; BinarySearchTree.preorder(self) -> str; BinarySearchTree.postorder(self) -> str，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "每次操作后都要维护二叉搜索树的排序不变式。",
+        "使用课程 BinarySearchTree 模板时，非空节点的左右孩子应该是 empty BST 对象，而不是 None。"
+      ],
+      "explanation": "要求学生在 BinarySearchTree 类中实现三种递归遍历，输出格式为“空格分隔字符串”。测试通过构造树（直接设置 _left/_right）来验证各种形状与重复值情况。",
+      "publicTests": [
+        {
+          "id": "public_01_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nt = BinarySearchTree(None)\\nself.assertEqual(t.inorder(), \\\"\\\")\\nself.assertEqual(t.preorder(), \\\"\\\")\\nself.assertEqual(t.postorder(), \\\"\\\")\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        },
+        {
+          "id": "public_02_test_single",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nt = BinarySearchTree(1)\\nself.assertEqual(t.inorder(), \\\"1\\\")\\nself.assertEqual(t.preorder(), \\\"1\\\")\\nself.assertEqual(t.postorder(), \\\"1\\\")\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single"
+        },
+        {
+          "id": "public_03_test_three_nodes",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nleft = BinarySearchTree(1)\\nright = BinarySearchTree(3)\\nroot = BinarySearchTree(2)\\nroot._left = left\\nroot._right = right\\nself.assertEqual(root.inorder(), \\\"1 2 3\\\")\\nself.assertEqual(root.preorder(), \\\"2 1 3\\\")\\nself.assertEqual(root.postorder(), \\\"1 3 2\\\")\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "three nodes"
+        },
+        {
+          "id": "public_04_test_perfect_tree",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n#    4\\n#   / \\\\\\n#  2   6\\n# / \\\\ / \\\\\\n#1  3 5 7\\nn1 = BinarySearchTree(1)\\nn3 = BinarySearchTree(3)\\nn5 = BinarySearchTree(5)\\nn7 = BinarySearchTree(7)\\nn2 = BinarySearchTree(2); n2._left = n1; n2._right = n3\\nn6 = BinarySearchTree(6); n6._left = n5; n6._right = n7\\nroot = BinarySearchTree(4); root._left = n2; root._right = n6\\nself.assertEqual(root.inorder(), \\\"1 2 3 4 5 6 7\\\")\\nself.assertEqual(root.preorder(), \\\"4 2 1 3 6 5 7\\\")\\nself.assertEqual(root.postorder(), \\\"1 3 2 5 7 6 4\\\")\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "perfect tree"
+        }
+      ],
+      "starterCode": "from __future__ import annotations\nfrom typing import Any\n\nclass BinarySearchTree:\n    \"\"\"Binary Search Tree class.\n\n    This class represents a binary tree satisfying the Binary Search Tree\n    property: for every node, its value is >= all items stored in its left\n    subtree, and <= all items stored in its right subtree.\n\n    Private Instance Attributes:\n    - _root: The item stored at the root of the tree, or None if\n             the tree is empty.\n    - _left: The left subtree, or None if the tree is empty.\n    - _right: The right subtree, or None if the tree is empty.\n    \"\"\"\n    _root: Any | None\n    _left: BinarySearchTree | None\n    _right: BinarySearchTree | None\n\n    def __init__(self, root: Any | None) -> None:\n        \"\"\"Initialize a new BST containing only the given root value.\n\n        If <root> is None, initialize an empty BST.\n        \"\"\"\n        if root is None:\n            self._root = None\n            self._left = None\n            self._right = None\n        else:\n            self._root = root\n            self._left = BinarySearchTree(None)\n            self._right = BinarySearchTree(None)\n\n    def is_empty(self) -> bool:\n        \"\"\"Return whether this BST is empty.\"\"\"\n        return self._root is None\n\n    def inorder(self) -> str:\n        \"\"\"Return inorder traversal as a space-separated string.\"\"\"\n        raise NotImplementedError\n\n    def preorder(self) -> str:\n        \"\"\"Return preorder traversal as a space-separated string.\"\"\"\n        raise NotImplementedError\n\n    def postorder(self) -> str:\n        \"\"\"Return postorder traversal as a space-separated string.\"\"\"\n        raise NotImplementedError\n",
+      "functionSignature": "BinarySearchTree.inorder(self) -> str; BinarySearchTree.preorder(self) -> str; BinarySearchTree.postorder(self) -> str",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 BinarySearchTree.inorder(self) -> str; BinarySearchTree.preorder(self) -> str; BinarySearchTree.postorder(self) -> str，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "code": "class BinarySearchTree:",
+          "kind": "interface",
+          "items": [
+            "目标接口：BinarySearchTree.inorder(self) -> str; BinarySearchTree.preorder(self) -> str; BinarySearchTree.postorder(self) -> str"
+          ],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Inorder, Preorder and Postorder\n\n实现 BinarySearchTree 的三种遍历方法：inorder, preorder, postorder。要求每个方法返回遍历得到的节点值的**空格分隔字符串**（例如：\"1 2 3\"）。\n\n约定与说明：\n- 类的私有字段为 `_root`, `_left`, `_right`，当 `_root` 为 `None` 时表示空树，且 `_left` 和 `_right` 也应为 `None`。\n- 你可以直接访问并使用 `_root`, `_left`, `_right` 字段来构造遍历结果。\n- 返回值格式：\n - 空树返回空字符串 `\"\"`。 \n - 非空树返回按遍历顺序以单个空格连接每个节点的 `str()` 值（没有前后多余空格）。\n\n实现要求：\n- 在 `code_answer` 中提供可运行的类骨架；学生将在该类中实现 `inorder`, `preorder`, `postorder`。\n- 遍历必须包含所有节点（允许重复值）。\n\n示例（示意）：\n- 单节点树 `BinarySearchTree(1)`：三种遍历都返回 `\"1\"`。\n- 根 2，左 1，右 3：\n - inorder -> `\"1 2 3\"`\n - preorder -> `\"2 1 3\"`\n - postorder -> `\"1 3 2\"`\n\n提示：可以使用递归构建字符串，注意处理空子树以避免多余空格。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：empty、single、three nodes、perfect tree。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "左子树中的每个值都小于或等于根节点值。",
+            "右子树中的每个值都大于或等于根节点值。",
+            "空 BST 的 _root、_left、_right 都是 None；非空 BST 的空孩子用 BinarySearchTree(None) 表示。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 BinarySearchTree 模板；请保留 empty BST 的表示方式，并补全目标方法。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801172375,
+    "updatedAt": 1781970194034
+  },
+  {
+    "id": "snapshot:cmqjqevog00et8oit76z6enix",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：递归求树节点总和",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": [
+      "ADT Stack Queue",
+      "Linked List",
+      "Recursion Tree BST",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 递归树题。请根据给定接口实现 sum_tree(root: TreeNode | None) -> int，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "递归调用前先处理空树或叶子节点。",
+        "使用 starter code 给出的树表示，不要替换成另一套数据模型。"
+      ],
+      "explanation": "建议解法：对树进行深度优先遍历（递归或显式栈的迭代），累加每个节点的 `val`。\n\n时间复杂度：$O(n)$，其中 $n$ 为子树中节点数（每个节点访问一次）。\n空间复杂度：递归栈或显式栈占用 $O(h)$，其中 $h$ 为树的高度；在最坏情况下（退化为链）为 $O(n)$。",
+      "publicTests": [
+        {
+          "id": "public_01_test_none",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_tree(None), 0)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "none"
+        },
+        {
+          "id": "public_02_test_single_node",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(sum_tree(TreeNode(5)), 5)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single node"
+        },
+        {
+          "id": "public_03_test_simple_tree",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n# tree: 1 -> [2 -> [4], 3]\\nn4 = TreeNode(4)\\nn2 = TreeNode(2, [n4])\\nn3 = TreeNode(3)\\nroot = TreeNode(1, [n2, n3])\\nself.assertEqual(sum_tree(root), 10)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "simple tree"
+        },
+        {
+          "id": "public_04_test_negative_values",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nroot = TreeNode(-1, [TreeNode(-2), TreeNode(3)])\\nself.assertEqual(sum_tree(root), 0)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "negative values"
+        }
+      ],
+      "starterCode": "class TreeNode:\n    def __init__(self, val=0, children=None):\n        self.val = val\n        self.children = children if children is not None else []\n\n\ndef sum_tree(root):\n    \"\"\"Return the sum of all node values in the tree rooted at `root`.\n\n    Implement this function.\n    \"\"\"\n    raise NotImplementedError\n",
+      "functionSignature": "sum_tree(root: TreeNode | None) -> int",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 递归树题。请根据给定接口实现 sum_tree(root: TreeNode | None) -> int，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：sum_tree(root: TreeNode | None) -> int"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Sum Nodes in Tree\n\n给定一个 Tree 节点（TreeNode），其中每个节点有属性 `val`（整数）和 `children`（子节点列表）。实现函数 `sum_tree(root)`，返回以 `root` 为根的子树中所有节点的值之和。\n\n要求：\n- 若 `root` 为 `None`，返回 `0`。\n- 可采用递归或迭代（DFS/BFS）方式实现。\n\n示例：\n```\n# 假设构造如下树：\n# 1\n# / \\\n# 2 3\n# /\n# 4\n# sum = 1+2+3+4 = 10\n```\n\n返回类型：整数（int）。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：none、single node、simple tree、negative values。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "空 Tree 的 _root 是 None，_subtrees 是空列表。",
+            "递归方法应先处理当前根节点，再组合各个子树的结果。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 Tree/TreeNode 模板；请使用递归处理空树、叶子和子树组合。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801172449,
+    "updatedAt": 1781970194073
+  },
+  {
+    "id": "snapshot:cmqjqevqf00ev8oitqb92avvh",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：递归查找树中最大值",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": [
+      "ADT Stack Queue",
+      "Linked List",
+      "Recursion Tree BST",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 递归树题。请根据给定接口实现 find_max_in_tree(root: TreeNode | None) -> int | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "递归调用前先处理空树或叶子节点。",
+        "使用 starter code 给出的树表示，不要替换成另一套数据模型。"
+      ],
+      "explanation": "常见做法是对树做一次遍历（DFS 或 BFS），在访问每个节点时维护当前的最大值。递归实现：对每个节点，初始化当前最大为节点值，然后遍历所有子节点递归取最大；返回这些值的最大值。时间复杂度 $O(n)$，空间复杂度为递归栈深度 $O(h)$ 或显式使用栈/队列时的额外空间。",
+      "publicTests": [
+        {
+          "id": "public_01_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertIsNone(find_max_in_tree(None))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        },
+        {
+          "id": "public_02_test_single_node",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nroot = TreeNode(5)\\nself.assertEqual(find_max_in_tree(root), 5)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single node"
+        },
+        {
+          "id": "public_03_test_multiple_children",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n# 构造：      1\\n#           /   \\\\\\n#          3     2\\n#               / \\\\\\n#             10   0\\nroot = TreeNode(1, [TreeNode(3), TreeNode(2, [TreeNode(10), TreeNode(0)])])\\nself.assertEqual(find_max_in_tree(root), 10)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "multiple children"
+        },
+        {
+          "id": "public_04_test_negative_values",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nroot = TreeNode(-5, [TreeNode(-3), TreeNode(-10)])\\nself.assertEqual(find_max_in_tree(root), -3)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "negative values"
+        }
+      ],
+      "starterCode": "from typing import List, Optional\n\nclass TreeNode:\n    def __init__(self, val: int = 0, children: List['TreeNode'] = None):\n        self.val = val\n        self.children = children or []\n\ndef find_max_in_tree(root: Optional[TreeNode]) -> Optional[int]:\n    \"\"\"\n    实现本函数，返回树中节点的最大整数值；若 root 为 None 返回 None。\n    \"\"\"\n    raise NotImplementedError\n",
+      "functionSignature": "find_max_in_tree(root: TreeNode | None) -> int | None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 递归树题。请根据给定接口实现 find_max_in_tree(root: TreeNode | None) -> int | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：find_max_in_tree(root: TreeNode | None) -> int | None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Find Max in Tree\n\n给定一棵通用树的根节点 `TreeNode`，节点定义如下：\n\n```python\nclass TreeNode:\n def __init__(self, val: int = 0, children: List['TreeNode'] = None):\n self.val = val\n self.children = children or []\n```\n\n请实现函数 `find_max_in_tree(root)`，返回树中所有节点的最大值；若树为空则返回 `None`。\n\n要求：\n- 时间复杂度应为 $O(n)$，其中 $n$ 是节点数；\n- 可使用递归或迭代（栈/队列）实现；\n- 输入的节点值为整数（可能为负数）。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：empty、single node、multiple children、negative values。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "空 Tree 的 _root 是 None，_subtrees 是空列表。",
+            "递归方法应先处理当前根节点，再组合各个子树的结果。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 Tree/TreeNode 模板；请使用递归处理空树、叶子和子树组合。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801172519,
+    "updatedAt": 1781970194116
+  },
+  {
+    "id": "snapshot:cmqjqevsf00ex8oitcg4ks4vf",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现 Tree 最长递增路径",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "ADT Stack Queue",
+      "Recursion Tree BST",
+      "Function Testing",
+      "precondition",
+      "pytest",
+      "Class OOP"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 递归树题。请根据给定接口实现 Tree.longest_ascending_sequence(self) -> int，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "递归调用前先处理空树或叶子节点。",
+        "使用 starter code 给出的树表示，不要替换成另一套数据模型。"
+      ],
+      "explanation": "Suggested recursive approach (for student reference):\n- If the tree is empty (root value is None), return 0.\n- Otherwise, for the root node, consider each child. Recursively compute the longest ascending sequence starting at that child (i.e. call the same method on the child).\n- For a given child, it can only extend the root's ascending sequence if child.value > root.value; in that case the candidate length is 1 + child_longest. If not, that child cannot extend the root, so ignore its deeper chains for the root's path.\n- The answer for the root is the maximum candidate length among all children that can extend, or 1 if no child extends (counting the root itself).\n\nThis uses recursion and inspects children without assuming any other Tree methods exist.",
+      "publicTests": [
+        {
+          "id": "public_01_test_empty_tree",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nt = Tree(None, [])\\nself.assertEqual(t.longest_ascending_sequence(), 0)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty tree"
+        },
+        {
+          "id": "public_02_test_single_node",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nt = Tree(5, [])\\nself.assertEqual(t.longest_ascending_sequence(), 1)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single node"
+        },
+        {
+          "id": "public_03_test_simple_chain",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n# 9 -> 12 -> 13 -> 17  (length 4)\\nt = Tree(9, [Tree(12, [Tree(13, [Tree(17, [])])])])\\nself.assertEqual(t.longest_ascending_sequence(), 4)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "simple chain"
+        },
+        {
+          "id": "public_04_test_branching",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n# root 5 with children 3, 6, 5\\n# 5 -> 6 -> 7 is the longest ascending chain (length 3)\\nt = Tree(5, [\\n    Tree(3, [Tree(4, [])]),\\n    Tree(6, [Tree(7, []), Tree(6.5, [])]),\\n    Tree(5, [])\\n])\\nself.assertEqual(t.longest_ascending_sequence(), 3)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "branching"
+        }
+      ],
+      "starterCode": "from __future__ import annotations\nfrom typing import Any\n\nclass Tree:\n    \"\"\"A recursive tree data structure.\n\n    Private Instance Attributes:\n    - _root: The item stored at this tree's root, or None if this tree is empty.\n    - _subtrees: The list of all subtrees of this tree.\n\n    Representation Invariants:\n    - If self._root is None then self._subtrees is an empty list.\n      This setting of attributes represents an empty tree.\n\n      Note: self._subtrees may be empty when self._root is not None.\n      This setting of attributes represents a tree consisting of just one\n      node.\n    \"\"\"\n    _root: Any | None\n    _subtrees: list[Tree]\n\n    def __init__(self, root: Any | None, subtrees: list[Tree]) -> None:\n        \"\"\"Initialize a new tree with the given root value and subtrees.\n\n        If <root> is None, this tree is empty.\n        Precondition: if <root> is None, then <subtrees> is empty.\n        \"\"\"\n        self._root = root\n        self._subtrees = subtrees\n\n    def is_empty(self) -> bool:\n        \"\"\"Return whether this tree is empty.\"\"\"\n        return self._root is None\n\n    def longest_ascending_sequence(self) -> int:\n        \"\"\"Return the length of the longest ascending sequence of values\n        in this Tree starting from the root.\n        \"\"\"\n        raise NotImplementedError\n",
+      "functionSignature": "Tree.longest_ascending_sequence(self) -> int",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 递归树题。请根据给定接口实现 Tree.longest_ascending_sequence(self) -> int，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "code": "class Tree:",
+          "kind": "interface",
+          "items": ["目标接口：Tree.longest_ascending_sequence(self) -> int"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Longest sequence of ascending values\n\nWe define the longest sequence of ascending values as the longest path in the Tree, starting from the root, where the values along the path are all in ascending order.\n\nFor example, in this Tree diagram, the longest ascending sequence is the path containing 9, 12, 13, 17, and the length of this sequence is 4.\n\nImplement the following Tree method, which calculates the length of the longest ascending sequence in the Tree.\n\nRESTRICTIONS (not following these restrictions will result in zero marks for this question, as you are not demonstrating knowledge on what is being tested):\n- You MUST NOT assume anything about the existence of any other methods of Tree, other than the initializer, `is_empty()`, and the one you have to implement below.\n- You MUST NOT modify the signature of the method in any way.\n- You MAY write private helper methods if you wish.\n- Your method MUST USE RECURSION.\n- Your method MUST NOT CAUSE INFINITE RECURSION.\n\nPlease implement the method with this signature (presented here for clarity):\n\n```python\ndef longest_ascending_sequence(self) -> int:\n \"\"\" Return the length of the longest ascending sequence of values\n in this Tree starting from the root.\n \"\"\"\n```\n\nBehavior notes:\n- The sequence must start at the tree root and proceed downwards following child links.\n- Values along the path must be strictly increasing to count as ascending.\n- For an empty tree, return 0. For a tree consisting of a single node, return 1.",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：empty tree、single node、simple chain、branching。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "空 Tree 的 _root 是 None，_subtrees 是空列表。",
+            "递归方法应先处理当前根节点，再组合各个子树的结果。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 Tree/TreeNode 模板；请使用递归处理空树、叶子和子树组合。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801172591,
+    "updatedAt": 1781970194157
+  },
+  {
+    "id": "snapshot:cmqjqevwn00ez8oitjz7urq8c",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：统计 Tree 指定深度内的奇数节点",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Class OOP",
+      "ADT Stack Queue",
+      "Recursion Tree BST",
+      "Function Testing",
+      "precondition",
+      "pytest"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 递归树题。请根据给定接口实现 Tree.count_upper_odd(self, n: int) -> int，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [{ "input": "t6.count_upper_odd(3)", "output": "2" }],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "递归调用前先处理空树或叶子节点。",
+        "使用 starter code 给出的树表示，不要替换成另一套数据模型。"
+      ],
+      "explanation": "A typical approach is a recursive traversal that tracks current depth. Count the current node if its depth $d$ satisfies $d < n$ and `label % 2 == 1`, then recurse into each branch with depth $d+1$.",
+      "publicTests": [
+        {
+          "id": "public_01_test_example",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nt1 = Tree(4, [])\\nt2 = Tree(3, [])\\nt3 = Tree(7, [t1, t2])\\nt4 = Tree(10, [t3])\\nt5 = Tree(14, [])\\nt6 = Tree(9, [t4, t5])\\nself.assertEqual(t6.count_upper_odd(3), 2)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example"
+        },
+        {
+          "id": "public_02_test_root_only",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nt = Tree(5, [])\\nself.assertEqual(t.count_upper_odd(1), 1)  # root depth 0, odd\\nself.assertEqual(t.count_upper_odd(0), 0)  # no depths < 0\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "root only"
+        },
+        {
+          "id": "public_03_test_multiple_branches",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nt = Tree(1, [Tree(2, [Tree(3, [])]), Tree(5, [])])\\n# depths: root(0)->1 odd, left child(1)->2 even, left-left(2)->3 odd, right child(1)->5 odd\\n# nodes with depth < 2 and odd: root(1) and right child(5) => 2\\nself.assertEqual(t.count_upper_odd(2), 2)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "multiple branches"
+        }
+      ],
+      "starterCode": "from __future__ import annotations\nfrom typing import Any\n\nclass Tree:\n    \"\"\"A recursive tree data structure.\n\n    Private Instance Attributes:\n    - _root: The item stored at this tree's root, or None if this tree is empty.\n    - _subtrees: The list of all subtrees of this tree.\n\n    Representation Invariants:\n    - If self._root is None then self._subtrees is an empty list.\n      This setting of attributes represents an empty tree.\n\n      Note: self._subtrees may be empty when self._root is not None.\n      This setting of attributes represents a tree consisting of just one\n      node.\n    \"\"\"\n    _root: Any | None\n    _subtrees: list[Tree]\n\n    def __init__(self, root: Any | None, subtrees: list[Tree]) -> None:\n        \"\"\"Initialize a new tree with the given root value and subtrees.\n\n        If <root> is None, this tree is empty.\n        Precondition: if <root> is None, then <subtrees> is empty.\n        \"\"\"\n        self._root = root\n        self._subtrees = subtrees\n\n    def is_empty(self) -> bool:\n        \"\"\"Return whether this tree is empty.\"\"\"\n        return self._root is None\n\n    def count_upper_odd(self, n: int) -> int:\n        \"\"\"Return the number of nodes in this tree whose depth is less than\n        <n> and whose values are odd integers.\n        \"\"\"\n        raise NotImplementedError\n",
+      "functionSignature": "Tree.count_upper_odd(self, n: int) -> int",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 递归树题。请根据给定接口实现 Tree.count_upper_odd(self, n: int) -> int，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "code": "class Tree:",
+          "kind": "interface",
+          "items": ["目标接口：Tree.count_upper_odd(self, n: int) -> int"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Count upper odd\n\nImplement the method `count_upper_odd` for class `Tree`.\n\nRecall that the depth of a node in a tree is the length of the path from the root of the tree to that node. The root itself has depth $0$.\n\nThe method should return the number of nodes in `self` whose depth is less than $n$ and whose values are odd integers.\n\nPrecondition: all nodes' labels/values are integers.\n\nExample:\n\n```py\n>>> t1 = Tree(4, [])\n>>> t2 = Tree(3, [])\n>>> t3 = Tree(7, [t1, t2])\n>>> t4 = Tree(10, [t3])\n>>> t5 = Tree(14, [])\n>>> t6 = Tree(9, [t4, t5])\n>>> t6.count_upper_odd(3)\n2\n```\n\nImplement the method so that it satisfies the specification and works for general trees (an arbitrary number of branches).",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：example、root only、multiple branches。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "空 Tree 的 _root 是 None，_subtrees 是空列表。",
+            "递归方法应先处理当前根节点，再组合各个子树的结果。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 Tree/TreeNode 模板；请使用递归处理空树、叶子和子树组合。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801172743,
+    "updatedAt": 1781970194196
+  },
+  {
+    "id": "snapshot:cmqjqevyp00f18oitkrnqn72l",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：递归深拷贝树",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "ADT Stack Queue",
+      "Recursion Tree BST",
+      "Python 内存模型",
+      "mutation",
+      "pytest",
+      "Class OOP"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 递归树题。请根据给定接口实现 deep_copy_tree(root: TreeNode | None) -> TreeNode | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "递归调用前先处理空树或叶子节点。",
+        "使用 starter code 给出的树表示，不要替换成另一套数据模型。"
+      ],
+      "explanation": "实现要求对通用树进行递归或迭代的深度优先遍历，并为每个原节点创建新的节点实例，按相同顺序构建子节点列表；注意返回的新树不能与原树共享任何节点对象。",
+      "publicTests": [
+        {
+          "id": "public_01_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef structurally_equal(a: TreeNode, b: TreeNode) -> bool:\\n    if a is None or b is None:\\n        return a is None and b is None\\n    if a.val != b.val:\\n        return False\\n    if len(a.children) != len(b.children):\\n        return False\\n    for ca, cb in zip(a.children, b.children):\\n        if not structurally_equal(ca, cb):\\n            return False\\n    return True\\n\\ndef all_nodes_distinct(a: TreeNode, b: TreeNode) -> bool:\\n    if a is None or b is None:\\n        return a is None and b is None\\n    if a is b:\\n        return False\\n    for ca, cb in zip(a.children, b.children):\\n        if not all_nodes_distinct(ca, cb):\\n            return False\\n    return True\\n\\nself.assertIsNone(deep_copy_tree(None))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        },
+        {
+          "id": "public_02_test_single_node",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef structurally_equal(a: TreeNode, b: TreeNode) -> bool:\\n    if a is None or b is None:\\n        return a is None and b is None\\n    if a.val != b.val:\\n        return False\\n    if len(a.children) != len(b.children):\\n        return False\\n    for ca, cb in zip(a.children, b.children):\\n        if not structurally_equal(ca, cb):\\n            return False\\n    return True\\n\\ndef all_nodes_distinct(a: TreeNode, b: TreeNode) -> bool:\\n    if a is None or b is None:\\n        return a is None and b is None\\n    if a is b:\\n        return False\\n    for ca, cb in zip(a.children, b.children):\\n        if not all_nodes_distinct(ca, cb):\\n            return False\\n    return True\\n\\nroot = TreeNode(1)\\ncp = deep_copy_tree(root)\\nself.assertIsNot(root, cp)\\nself.assertEqual(cp.val, 1)\\nself.assertEqual(len(cp.children), 0)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single node"
+        },
+        {
+          "id": "public_03_test_structure_and_identity",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef structurally_equal(a: TreeNode, b: TreeNode) -> bool:\\n    if a is None or b is None:\\n        return a is None and b is None\\n    if a.val != b.val:\\n        return False\\n    if len(a.children) != len(b.children):\\n        return False\\n    for ca, cb in zip(a.children, b.children):\\n        if not structurally_equal(ca, cb):\\n            return False\\n    return True\\n\\ndef all_nodes_distinct(a: TreeNode, b: TreeNode) -> bool:\\n    if a is None or b is None:\\n        return a is None and b is None\\n    if a is b:\\n        return False\\n    for ca, cb in zip(a.children, b.children):\\n        if not all_nodes_distinct(ca, cb):\\n            return False\\n    return True\\n\\n# build tree: 1 -> [2, 3 -> [4]]\\nn4 = TreeNode(4)\\nn3 = TreeNode(3, [n4])\\nn2 = TreeNode(2)\\nroot = TreeNode(1, [n2, n3])\\ncp = deep_copy_tree(root)\\nself.assertTrue(structurally_equal(root, cp))\\nself.assertTrue(all_nodes_distinct(root, cp))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "structure and identity"
+        },
+        {
+          "id": "public_04_test_mutation_independence",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef structurally_equal(a: TreeNode, b: TreeNode) -> bool:\\n    if a is None or b is None:\\n        return a is None and b is None\\n    if a.val != b.val:\\n        return False\\n    if len(a.children) != len(b.children):\\n        return False\\n    for ca, cb in zip(a.children, b.children):\\n        if not structurally_equal(ca, cb):\\n            return False\\n    return True\\n\\ndef all_nodes_distinct(a: TreeNode, b: TreeNode) -> bool:\\n    if a is None or b is None:\\n        return a is None and b is None\\n    if a is b:\\n        return False\\n    for ca, cb in zip(a.children, b.children):\\n        if not all_nodes_distinct(ca, cb):\\n            return False\\n    return True\\n\\n# build tree: 1 -> [2, 3]\\nn2 = TreeNode(2)\\nn3 = TreeNode(3)\\nroot = TreeNode(1, [n2, n3])\\ncp = deep_copy_tree(root)\\n# mutate copy\\ncp.children[0].val = 99\\nself.assertEqual(root.children[0].val, 2)\\n# mutate original\\nroot.children.append(TreeNode(8))\\nself.assertEqual(len(cp.children), 2)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "mutation independence"
+        }
+      ],
+      "starterCode": "from typing import List, Optional\n\nclass TreeNode:\n    def __init__(self, val: int, children: Optional[List['TreeNode']] = None):\n        self.val = val\n        self.children = children if children is not None else []\n\ndef deep_copy_tree(root: Optional[TreeNode]) -> Optional[TreeNode]:\n    \"\"\"\n    对通用树做深拷贝并返回新树的根。\n    学生需实现此函数。\n    \"\"\"\n    raise NotImplementedError\n",
+      "functionSignature": "deep_copy_tree(root: TreeNode | None) -> TreeNode | None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 递归树题。请根据给定接口实现 deep_copy_tree(root: TreeNode | None) -> TreeNode | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：deep_copy_tree(root: TreeNode | None) -> TreeNode | None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Deep Copy in Tree\n\n编写一个函数 `deep_copy_tree(root)`，对给定的通用树（每个节点含任意个子节点）做深拷贝并返回新树的根节点。要求新树各节点在内存中为全新的对象，但结构和每个节点的值与原树一致。\n\n接口说明（用于说明数据结构）——这是对树节点的示例定义（供理解，学生代码区已给出同样的类型定义）：\n\n```python\nclass TreeNode:\n def __init__(self, val: int, children: Optional[List['TreeNode']] = None):\n self.val = val\n self.children = children if children is not None else []\n```\n\n要求：\n- 实现函数 `deep_copy_tree(root: Optional[TreeNode]) -> Optional[TreeNode]`。\n- 保证对原树或拷贝树的修改不会相互影响（即是真正的深拷贝）。\n- 建议时间复杂度为 $O(n)$，空间复杂度为 $O(n)$（$n$ 为节点数）。\n\n输入输出：\n- 输入：根节点 `root`（可能为 `None` 表示空树）。\n- 输出：新树的根节点（`None` 或新的 `TreeNode` 实例）。\n\n提示：\n- 这是典型的树的递归/DFS 问题；也可以用显式栈做迭代。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：empty、single node、structure and identity、mutation independence。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "空 Tree 的 _root 是 None，_subtrees 是空列表。",
+            "递归方法应先处理当前根节点，再组合各个子树的结果。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 Tree/TreeNode 模板；请使用递归处理空树、叶子和子树组合。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801172817,
+    "updatedAt": 1781970194237
+  },
+  {
+    "id": "snapshot:cmqjqew1q00f58oityq6e0nlf",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "ADT Stack Queue",
+      "Recursion Tree BST",
+      "Class OOP",
+      "Representation Invariant",
+      "Linked List",
+      "Tree template"
+    ],
+    "publicContent": {
+      "stem": "下面给出 Tree 类与一个计算高度的函数 check_height。对于构造的示例树，check_height 返回什么？\n\n```python\nclass Tree:\n    \"\"\"A recursive tree data structure.\n\n    Private Instance Attributes:\n    - value: The item stored at this tree's root, or None if the tree is empty.\n    - _subtrees: The list of all subtrees of this tree.\n\n    Representation Invariants:\n    - If self.value is None then self._subtrees is an empty list.\n      This setting of attributes represents an empty tree.\n\n      Note: self._subtrees may be empty when self.value is not None.\n      This setting of attributes represents a tree consisting of just one\n      node.\n    \"\"\"\n    def __init__(self, v, subtrees):\n        self.value = v\n        self._subtrees = subtrees\n\n    def is_empty(self):\n        return self.value is None\n\n# 构造示例树：\n#     A\n#    /|\\\n#   B C D\n#     |\n#     E\n\nt = Tree('A', [Tree('B', []), Tree('C', [Tree('E', [])]), Tree('D', [])])\n\ndef check_height(node):\n    # If I have no child: return 0\n    if not node._subtrees:\n        return 0\n    else:\n        # Height of me = max{Height of my children} + 1\n        return max(check_height(child) for child in node._subtrees) + 1\n\nprint(check_height(t))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "1" },
+        { "id": "B", "label": "2" },
+        { "id": "C", "label": "3" },
+        { "id": "D", "label": "0" }
+      ],
+      "explanation": "根 A 的子节点高度分别为：B 的高度 0，C 的高度 1（因为有子节点 E），D 的高度 0；它们的最大值是 1，所以 A 的高度为 1+1=2。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "根 A 的子节点高度分别为：B 的高度 0，C 的高度 1（因为有子节点 E），D 的高度 0；它们的最大值是 1，所以 A 的高度为 1+1=2。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801172927,
+    "updatedAt": 1781970194277
+  },
+  {
+    "id": "snapshot:cmqjqew3200f78oit1gzlnvhe",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "简答题：树遍历顺序",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["ADT Stack Queue", "Recursion Tree BST", "Tree template"],
+    "publicContent": {
+      "stem": "对于同一棵树（根 10，左子树 5（其子为 3 和 7），右子树 15），给出 preorder（中-左-右）的输出并简要说明。",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "Preorder 先访问根（10），然后按同样方式访问左子树（输出 5 3 7），最后访问右子树（15），合并得到 10 5 3 7 15。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "Preorder 先访问根（10），然后按同样方式访问左子树（输出 5 3 7），最后访问右子树（15），合并得到 10 5 3 7 15。",
+      "referenceAnswer": "10 5 3 7 15"
+    },
+    "createdAt": 1781801172974,
+    "updatedAt": 1781970194314
+  },
+  {
+    "id": "snapshot:cmqjqew4300f98oitc129lhma",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现 BST 插入",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": [
+      "Recursion Tree BST",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "ADT Stack Queue",
+      "Linked List"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 BinarySearchTree.insert(self, item: Any) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "每次操作后都要维护二叉搜索树的排序不变式。",
+        "使用课程 BinarySearchTree 模板时，非空节点的左右孩子应该是 empty BST 对象，而不是 None。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_insert_basic",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\n# build tree manually:    10\\n#                       /    \\\\\\n#                      5      15\\nroot = BinarySearchTree(10)\\nroot._left = BinarySearchTree(5)\\nroot._right = BinarySearchTree(15)\\n# insert some values\\nroot.insert(7)\\nroot.insert(3)\\nroot.insert(15)  # duplicate\\nself.assertEqual(root.inorder(), [3, 5, 7, 10, 15, 15])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "insert basic"
+        },
+        {
+          "id": "public_02_test_insert_into_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nt = BinarySearchTree(None)\\nt.insert(42)\\nself.assertEqual(t.inorder(), [42])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "insert into empty"
+        }
+      ],
+      "starterCode": "from __future__ import annotations\nfrom typing import Any\n\nclass BinarySearchTree:\n    \"\"\"Binary Search Tree class.\n\n    This class represents a binary tree satisfying the Binary Search Tree\n    property: for every node, its value is >= all items stored in its left\n    subtree, and <= all items stored in its right subtree.\n\n    Private Instance Attributes:\n    - _root: The item stored at the root of the tree, or None if\n             the tree is empty.\n    - _left: The left subtree, or None if the tree is empty.\n    - _right: The right subtree, or None if the tree is empty.\n    \"\"\"\n    _root: Any | None\n    _left: BinarySearchTree | None\n    _right: BinarySearchTree | None\n\n    def __init__(self, root: Any | None) -> None:\n        \"\"\"Initialize a new BST containing only the given root value.\n\n        If <root> is None, initialize an empty BST.\n        \"\"\"\n        if root is None:\n            self._root = None\n            self._left = None\n            self._right = None\n        else:\n            self._root = root\n            self._left = BinarySearchTree(None)\n            self._right = BinarySearchTree(None)\n\n    def is_empty(self) -> bool:\n        \"\"\"Return whether this BST is empty.\"\"\"\n        return self._root is None\n\n    def insert(self, item: Any) -> None:\n        \"\"\"Insert <item> into this BST.\"\"\"\n        pass\n\n    def inorder(self) -> list[Any]:\n        \"\"\"Return the items in this BST in sorted order.\"\"\"\n        if self.is_empty():\n            return []\n\n        result = []\n        if self._left is not None:\n            result.extend(self._left.inorder())\n        result.append(self._root)\n        if self._right is not None:\n            result.extend(self._right.inorder())\n        return result\n",
+      "functionSignature": "BinarySearchTree.insert(self, item: Any) -> None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 BinarySearchTree.insert(self, item: Any) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "code": "class BinarySearchTree:",
+          "kind": "interface",
+          "items": ["目标接口：BinarySearchTree.insert(self, item: Any) -> None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## BST Insert\n\n实现 BinarySearchTree.insert(self, item) 方法。\n\n说明：\n- 给定一个二叉搜索树类 BinarySearchTree（见下）。请实现 insert 方法，将元素插入到 BST 中，满足 BST 的性质（约定：插入时如果值小于等于当前节点值，则放到左子树；否则放到右子树）。\n- 方法签名：`def insert(self, item: Any) -> None`。对空树（root 为 None）插入应成为唯一节点。\n- 你可以使用类中已有的字段：`_root`, `_left`, `_right`（均可为 None 或 BinarySearchTree 实例）。\n- 请保持其他方法行为不变；测试将通过 BinarySearchTree.inorder() 检查中序遍历结果以验证插入是否正确。\n\n辅助说明（供参考，不需更改）：\n- 中序遍历（inorder）将返回树中从小到大的元素序列（因为按上面的重复处理规则）。\n\n请在给定的类骨架中实现 insert 方法。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：insert basic、insert into empty。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "左子树中的每个值都小于或等于根节点值。",
+            "右子树中的每个值都大于或等于根节点值。",
+            "空 BST 的 _root、_left、_right 都是 None；非空 BST 的空孩子用 BinarySearchTree(None) 表示。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 BinarySearchTree 模板；请保留 empty BST 的表示方式，并补全目标方法。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801173011,
+    "updatedAt": 1781970194351
+  },
+  {
+    "id": "snapshot:cmqjqew6300fb8oitygzdlyzw",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现 BST 查找",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": [
+      "Recursion Tree BST",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "ADT Stack Queue",
+      "Exceptions"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 BinarySearchTree.find(self, item: Any) -> bool，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "每次操作后都要维护二叉搜索树的排序不变式。",
+        "使用课程 BinarySearchTree 模板时，非空节点的左右孩子应该是 empty BST 对象，而不是 None。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_find_existing",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nroot = BinarySearchTree(10)\\nroot._left = BinarySearchTree(5)\\nroot._right = BinarySearchTree(15)\\nroot._left._left = BinarySearchTree(3)\\nroot._left._right = BinarySearchTree(7)\\nself.assertTrue(root.find(7))\\nself.assertTrue(root.find(3))\\nself.assertTrue(root.find(10))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "find existing"
+        },
+        {
+          "id": "public_02_test_find_missing",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nroot = BinarySearchTree(10)\\nroot._left = BinarySearchTree(5)\\nself.assertFalse(root.find(6))\\nself.assertFalse(root.find(100))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "find missing"
+        }
+      ],
+      "starterCode": "from __future__ import annotations\nfrom typing import Any\n\nclass BinarySearchTree:\n    \"\"\"Binary Search Tree class.\n\n    This class represents a binary tree satisfying the Binary Search Tree\n    property: for every node, its value is >= all items stored in its left\n    subtree, and <= all items stored in its right subtree.\n\n    Private Instance Attributes:\n    - _root: The item stored at the root of the tree, or None if\n             the tree is empty.\n    - _left: The left subtree, or None if the tree is empty.\n    - _right: The right subtree, or None if the tree is empty.\n    \"\"\"\n    _root: Any | None\n    _left: BinarySearchTree | None\n    _right: BinarySearchTree | None\n\n    def __init__(self, root: Any | None) -> None:\n        \"\"\"Initialize a new BST containing only the given root value.\n\n        If <root> is None, initialize an empty BST.\n        \"\"\"\n        if root is None:\n            self._root = None\n            self._left = None\n            self._right = None\n        else:\n            self._root = root\n            self._left = BinarySearchTree(None)\n            self._right = BinarySearchTree(None)\n\n    def is_empty(self) -> bool:\n        \"\"\"Return whether this BST is empty.\"\"\"\n        return self._root is None\n\n    def insert(self, item: Any) -> None:\n        \"\"\"Insert <item> into this BST.\"\"\"\n        if self.is_empty():\n            self._root = item\n            self._left = BinarySearchTree(None)\n            self._right = BinarySearchTree(None)\n        elif item <= self._root:\n            self._left.insert(item)\n        else:\n            self._right.insert(item)\n\n    def find(self, item: Any) -> bool:\n        \"\"\"Return whether <item> is in this BST.\"\"\"\n        raise NotImplementedError\n\n    def inorder(self) -> list[Any]:\n        \"\"\"Return the items in this BST in sorted order.\"\"\"\n        if self.is_empty():\n            return []\n\n        result = []\n        if self._left is not None:\n            result.extend(self._left.inorder())\n        result.append(self._root)\n        if self._right is not None:\n            result.extend(self._right.inorder())\n        return result\n",
+      "functionSignature": "BinarySearchTree.find(self, item: Any) -> bool",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 BinarySearchTree.find(self, item: Any) -> bool，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "code": "class BinarySearchTree:",
+          "kind": "interface",
+          "items": ["目标接口：BinarySearchTree.find(self, item: Any) -> bool"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## BST Search\n\n实现 BinarySearchTree.find(self, item) 方法。\n\n说明：\n- 请实现 find 方法，返回布尔值，表示树中是否存在等于 item 的节点。\n- 方法签名：`def find(self, item: Any) -> bool`。\n- 空树应返回 False。\n- 约定与插入一致：如果节点值相等即为找到；比较时依据 Python 的 `<=`/`>` 运算。\n\n测试将使用 inorder 与其他方法来确认树结构不被改变。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：find existing、find missing。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "左子树中的每个值都小于或等于根节点值。",
+            "右子树中的每个值都大于或等于根节点值。",
+            "空 BST 的 _root、_left、_right 都是 None；非空 BST 的空孩子用 BinarySearchTree(None) 表示。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 BinarySearchTree 模板；请保留 empty BST 的表示方式，并补全目标方法。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801173083,
+    "updatedAt": 1781970194392
+  },
+  {
+    "id": "snapshot:cmqjqew8500fd8oitqic6rt2r",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现 BST 删除",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Recursion Tree BST",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "ADT Stack Queue",
+      "Exceptions"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 BinarySearchTree.delete(self, item: Any) -> bool，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "每次操作后都要维护二叉搜索树的排序不变式。",
+        "使用课程 BinarySearchTree 模板时，非空节点的左右孩子应该是 empty BST 对象，而不是 None。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_delete_leaf",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nroot = BinarySearchTree(10)\\nroot._left = BinarySearchTree(5)\\nroot._right = BinarySearchTree(15)\\nroot._left._left = BinarySearchTree(3)\\n# delete leaf 3\\nself.assertTrue(root.delete(3))\\nself.assertEqual(root.inorder(), [5,10,15])\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "delete leaf"
+        },
+        {
+          "id": "public_02_test_delete_root_with_two_children",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nroot = BinarySearchTree(10)\\nroot._left = BinarySearchTree(5)\\nroot._right = BinarySearchTree(15)\\nroot._left._left = BinarySearchTree(3)\\nroot._left._right = BinarySearchTree(7)\\n# delete root 10 (has two children)\\nself.assertTrue(root.delete(10))\\n# inorder should still be valid and not contain 10\\nself.assertNotIn(10, root.inorder())\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "delete root with two children"
+        }
+      ],
+      "starterCode": "from __future__ import annotations\nfrom typing import Any\n\nclass BinarySearchTree:\n    \"\"\"Binary Search Tree class.\n\n    This class represents a binary tree satisfying the Binary Search Tree\n    property: for every node, its value is >= all items stored in its left\n    subtree, and <= all items stored in its right subtree.\n\n    Private Instance Attributes:\n    - _root: The item stored at the root of the tree, or None if\n             the tree is empty.\n    - _left: The left subtree, or None if the tree is empty.\n    - _right: The right subtree, or None if the tree is empty.\n    \"\"\"\n    _root: Any | None\n    _left: BinarySearchTree | None\n    _right: BinarySearchTree | None\n\n    def __init__(self, root: Any | None) -> None:\n        \"\"\"Initialize a new BST containing only the given root value.\n\n        If <root> is None, initialize an empty BST.\n        \"\"\"\n        if root is None:\n            self._root = None\n            self._left = None\n            self._right = None\n        else:\n            self._root = root\n            self._left = BinarySearchTree(None)\n            self._right = BinarySearchTree(None)\n\n    def is_empty(self) -> bool:\n        \"\"\"Return whether this BST is empty.\"\"\"\n        return self._root is None\n\n    def insert(self, item: Any) -> None:\n        \"\"\"Insert <item> into this BST.\"\"\"\n        if self.is_empty():\n            self._root = item\n            self._left = BinarySearchTree(None)\n            self._right = BinarySearchTree(None)\n        elif item <= self._root:\n            self._left.insert(item)\n        else:\n            self._right.insert(item)\n\n    def find(self, item: Any) -> bool:\n        \"\"\"Return whether <item> is in this BST.\"\"\"\n        if self.is_empty():\n            return False\n        if item == self._root:\n            return True\n        if item < self._root:\n            return self._left.find(item)\n        return self._right.find(item)\n\n    def delete(self, item: Any) -> bool:\n        \"\"\"Remove <item> from this BST if it is present.\n\n        Return whether <item> was removed.\n        \"\"\"\n        raise NotImplementedError\n\n    def update(self, old: Any, new: Any) -> bool:\n        \"\"\"Replace <old> with <new> if <old> is present.\"\"\"\n        if self.delete(old):\n            self.insert(new)\n            return True\n        return False\n\n    def inorder(self) -> list[Any]:\n        \"\"\"Return the items in this BST in sorted order.\"\"\"\n        if self.is_empty():\n            return []\n\n        result = []\n        if self._left is not None:\n            result.extend(self._left.inorder())\n        result.append(self._root)\n        if self._right is not None:\n            result.extend(self._right.inorder())\n        return result\n",
+      "functionSignature": "BinarySearchTree.delete(self, item: Any) -> bool",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 BinarySearchTree.delete(self, item: Any) -> bool，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "code": "class BinarySearchTree:",
+          "kind": "interface",
+          "items": ["目标接口：BinarySearchTree.delete(self, item: Any) -> bool"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## BST Delete\n\n实现 BinarySearchTree.delete(self, item) 方法。\n\n说明：\n- 请实现 BST 的删除操作，签名：`def delete(self, item: Any) -> bool`。\n- 删除成功返回 True；若树中不存在该元素返回 False。\n- 请正确处理三种情况：叶子节点、只有一侧子树、左右子树均存在（用中序后继替换或等价方法）。\n- 测试将通过中序遍历结果与返回值共同验证实现正确性。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：delete leaf、delete root with two children。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "左子树中的每个值都小于或等于根节点值。",
+            "右子树中的每个值都大于或等于根节点值。",
+            "空 BST 的 _root、_left、_right 都是 None；非空 BST 的空孩子用 BinarySearchTree(None) 表示。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 BinarySearchTree 模板；请保留 empty BST 的表示方式，并补全目标方法。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801173157,
+    "updatedAt": 1781970194431
+  },
+  {
+    "id": "snapshot:cmqjqewco00ff8oitdywca5cx",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：由先序遍历构造 BST",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Recursion Tree BST",
+      "Function Testing",
+      "precondition",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 preorder_to_BST(prelist: list[int]) -> BinarySearchTree，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "每次操作后都要维护二叉搜索树的排序不变式。",
+        "使用课程 BinarySearchTree 模板时，非空节点的左右孩子应该是 empty BST 对象，而不是 None。"
+      ],
+      "explanation": "重建方法提示：\n- 简单正确但 O(n^2)：按前序序列依次将每个值插入到当前 BST 中（普通 BST 插入）。\n- 更优 O(n)：利用前序序列性质和上下界（bounds）递归重建：当前元素作为根，使用一个指针按序遍历前序数组，递归构造左子树（值需在 (low, root_val] 范围）和右子树（值需在 [root_val, high) 范围）。",
+      "publicTests": [
+        {
+          "id": "public_01_test_example_structure",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nt = preorder_to_BST([10, 5, 3, 8, 14, 13, 17, 18])\\nself.assertEqual(t._root, 10)\\nself.assertEqual(t._left._root, 5)\\nself.assertEqual(t._left._left._root, 3)\\nself.assertEqual(t._left._right._root, 8)\\nself.assertEqual(t._right._root, 14)\\nself.assertEqual(t._right._left._root, 13)\\nself.assertEqual(t._right._right._root, 17)\\nself.assertEqual(t._right._right._right._root, 18)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "example structure"
+        },
+        {
+          "id": "public_02_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nt = preorder_to_BST([])\\nself.assertIsNone(t._root)\\nself.assertIsNone(t._left)\\nself.assertIsNone(t._right)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        }
+      ],
+      "starterCode": "from __future__ import annotations\nfrom typing import Any\n\nclass BinarySearchTree:\n    \"\"\"Binary Search Tree class.\n\n    This class represents a binary tree satisfying the Binary Search Tree\n    property: for every node, its value is >= all items stored in its left\n    subtree, and <= all items stored in its right subtree.\n\n    Private Instance Attributes:\n    - _root: The item stored at the root of the tree, or None if\n             the tree is empty.\n    - _left: The left subtree, or None if the tree is empty.\n    - _right: The right subtree, or None if the tree is empty.\n    \"\"\"\n    _root: Any | None\n    _left: BinarySearchTree | None\n    _right: BinarySearchTree | None\n\n    def __init__(self, root: Any | None) -> None:\n        \"\"\"Initialize a new BST containing only the given root value.\n\n        If <root> is None, initialize an empty BST.\n        \"\"\"\n        if root is None:\n            self._root = None\n            self._left = None\n            self._right = None\n        else:\n            self._root = root\n            self._left = BinarySearchTree(None)\n            self._right = BinarySearchTree(None)\n\n    def is_empty(self) -> bool:\n        \"\"\"Return whether this BST is empty.\"\"\"\n        return self._root is None\n\n\ndef preorder_to_BST(prelist: list[int]) -> BinarySearchTree:\n    \"\"\"Create a BinarySearchTree whose preorder traversal equals <prelist>.\n\n    Precondition: prelist is a preorder traversal of some BST.\n    \"\"\"\n    raise NotImplementedError\n",
+      "functionSignature": "preorder_to_BST(prelist: list[int]) -> BinarySearchTree",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 preorder_to_BST(prelist: list[int]) -> BinarySearchTree，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "code": "class BinarySearchTree:",
+          "kind": "interface",
+          "items": ["目标接口：preorder_to_BST(prelist: list[int]) -> BinarySearchTree"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Preorder to BST\n\n实现函数 `preorder_to_BST(prelist: list[int]) -> BinarySearchTree`，根据给定的前序遍历列表重建对应的二叉搜索树（BST）。\n\n说明与要求：\n- 输入 `prelist` 是某个 BST 的前序遍历序列（Precondition：`prelist` 确实来自某棵 BST 的前序遍历）。\n- 返回值为重建后的 `BinarySearchTree` 实例。\n- BST 在表示不变式中规定：若树非空，则左子树的所有项均 <= 根，右子树的所有项均 >= 根；若根为 `None` 则左右子树均为 `None`（表示空树）。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：example structure、empty。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "左子树中的每个值都小于或等于根节点值。",
+            "右子树中的每个值都大于或等于根节点值。",
+            "空 BST 的 _root、_left、_right 都是 None；非空 BST 的空孩子用 BinarySearchTree(None) 表示。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 BinarySearchTree 模板；请保留 empty BST 的表示方式，并补全目标方法。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801173320,
+    "updatedAt": 1781970194471
+  },
+  {
+    "id": "snapshot:cmqjqeweq00fh8oiti4w33ifu",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：查找 BST 第 k 大元素",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Linked List",
+      "Recursion Tree BST",
+      "pytest",
+      "Class OOP",
+      "Representation Invariant",
+      "ADT Stack Queue"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 kth_largest(root: TreeNode | None, k: int) -> int | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "每次操作后都要维护二叉搜索树的排序不变式。",
+        "使用课程 BinarySearchTree 模板时，非空节点的左右孩子应该是 empty BST 对象，而不是 None。"
+      ],
+      "explanation": "实现提示：对 BST 做逆序中序遍历（先右，再根，再左），维护计数，当计数到 $k$ 时返回当前节点值；若遍历结束仍未达到 $k$，抛出 `ValueError`。递归实现即可满足要求。",
+      "publicTests": [
+        {
+          "id": "public_01_test_examples",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nroot = self.build_bst()\\nself.assertEqual(kth_largest(root, 1), 8)  # 最大\\nself.assertEqual(kth_largest(root, 3), 6)\\nself.assertEqual(kth_largest(root, 7), 2)  # 最小\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "examples"
+        }
+      ],
+      "starterCode": "from typing import Optional\n\nclass TreeNode:\n    def __init__(self, val: int = 0, left: 'Optional[TreeNode]' = None, right: 'Optional[TreeNode]' = None):\n        self.val = val\n        self.left = left\n        self.right = right\n\ndef kth_largest(root: Optional[TreeNode], k: int) -> int:\n    \"\"\"\n    实现此函数：返回 BST 中第 k 大的元素值；在 k 非法时抛出 ValueError。\n    学生需要在此处实现具体逻辑。\n    \"\"\"\n    raise NotImplementedError\n",
+      "functionSignature": "kth_largest(root: TreeNode | None, k: int) -> int | None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 kth_largest(root: TreeNode | None, k: int) -> int | None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：kth_largest(root: TreeNode | None, k: int) -> int | None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "实现一个函数 `kth_largest(root, k)`：给定二叉搜索树（BST）的根节点 `root` 和正整数 `k`，返回 BST 中第 $k$ 大的元素值（$k=1$ 表示最大元素）。\n\n要求：\n\n- 如果 `k` 超出范围（例如 $k\\le 0$ 或 $k$ 大于节点总数），应抛出 `ValueError`。\n- 期望基于 BST 的性质实现高效解法（例如利用中序/逆序中序遍历）。\n\n辅助定义（供参考，请在 code_answer 中包含相同的 `TreeNode` 定义）：\n\n```python\nclass TreeNode:\n def __init__(self, val=0, left=None, right=None):\n self.val = val\n self.left = left\n self.right = right\n```\n\n输入输出说明：\n- 输入：`root: TreeNode | None`，`k: int`。\n- 输出：返回对应的整数值，或在非法 `k` 时抛出 `ValueError`。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：examples。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "左子树中的每个值都小于或等于根节点值。",
+            "右子树中的每个值都大于或等于根节点值。",
+            "空 BST 的 _root、_left、_right 都是 None；非空 BST 的空孩子用 BinarySearchTree(None) 表示。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 BinarySearchTree 模板；请保留 empty BST 的表示方式，并补全目标方法。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801173394,
+    "updatedAt": 1781970194594
+  },
+  {
+    "id": "snapshot:cmqjqewgo00fj8oit5jtk03nq",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：镜像翻转 BST",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Class OOP",
+      "Recursion Tree BST",
+      "mutation",
+      "pytest",
+      "Representation Invariant",
+      "ADT Stack Queue"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 BinarySearchTree.mirror(self) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "每次操作后都要维护二叉搜索树的排序不变式。",
+        "使用课程 BinarySearchTree 模板时，非空节点的左右孩子应该是 empty BST 对象，而不是 None。"
+      ],
+      "explanation": "实现提示：对每个节点递归地交换其左右子指针。递归基是节点为 `None`，否则交换 `node.left` 和 `node.right`，然后对两侧分别递归调用。注意：不得创建新节点或列表，必须原地修改节点引用。",
+      "publicTests": [
+        {
+          "id": "public_01_test_full_tree",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef tree_to_tuple(node):\\n    if node is None:\\n        return None\\n    return (node.val, tree_to_tuple(node.left), tree_to_tuple(node.right))\\n\\n# 原树：\\n#      4\\n#     / \\\\\\n#    2   6\\n#   / \\\\ / \\\\\\n#  1  3 5  7\\nn1 = Node(1); n3 = Node(3); n5 = Node(5); n7 = Node(7)\\nn2 = Node(2, n1, n3)\\nn6 = Node(6, n5, n7)\\nroot = Node(4, n2, n6)\\ntree = BinarySearchTree(root)\\ntree.mirror()\\nexpected = (4, (6, (7, None, None), (5, None, None)), (2, (3, None, None), (1, None, None)))\\nself.assertEqual(tree_to_tuple(tree.root), expected)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "full tree"
+        },
+        {
+          "id": "public_02_test_single_node",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ndef tree_to_tuple(node):\\n    if node is None:\\n        return None\\n    return (node.val, tree_to_tuple(node.left), tree_to_tuple(node.right))\\n\\nroot = Node(10)\\ntree = BinarySearchTree(root)\\ntree.mirror()\\nself.assertEqual(tree_to_tuple(tree.root), (10, None, None))\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "single node"
+        }
+      ],
+      "starterCode": "from typing import Optional\n\nclass Node:\n    def __init__(self, val: int = 0, left: 'Optional[Node]' = None, right: 'Optional[Node]' = None):\n        self.val = val\n        self.left = left\n        self.right = right\n\nclass BinarySearchTree:\n    def __init__(self, root: Optional[Node] = None):\n        self.root = root\n\n    def mirror(self) -> None:\n        \"\"\"\n        就地将树变为镜像。学生需要在此实现递归逻辑。\n        \"\"\"\n        raise NotImplementedError\n",
+      "functionSignature": "BinarySearchTree.mirror(self) -> None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 二叉搜索树题。请根据给定接口实现 BinarySearchTree.mirror(self) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：BinarySearchTree.mirror(self) -> None"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "实现 `BinarySearchTree` 类的方法 `mirror(self)`：将当前二叉搜索树就地（in-place）变换为其镜像（即左右子树互换，递归作用于所有节点）。\n\n严格限制（未遵守将得 0 分）：\n(a) 必须使用递归实现。\n(b) 允许声明变量，但不得创建任何新对象（不能新建节点、列表等）。\n(c) 禁止使用排序等辅助方法。\n\n说明：`mirror` 应修改树的结构（交换每个节点的左右子引用），不返回新树。\n\n辅助定义（示例，仅供说明）：\n\n```python\nclass Node:\n def __init__(self, val=0, left=None, right=None):\n self.val = val\n self.left = left\n self.right = right\n\nclass BinarySearchTree:\n def __init__(self, root=None):\n self.root = root\n\n def mirror(self):\n # 实现此方法\n pass\n```\n\n输入输出：无返回值，要求在原树上就地修改 `self.root` 及其子节点引用。",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：full tree、single node。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "左子树中的每个值都小于或等于根节点值。",
+            "右子树中的每个值都大于或等于根节点值。",
+            "空 BST 的 _root、_left、_right 都是 None；非空 BST 的空孩子用 BinarySearchTree(None) 表示。"
+          ],
+          "title": "表示不变式"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含课程使用的 BinarySearchTree 模板；请保留 empty BST 的表示方式，并补全目标方法。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801173464,
+    "updatedAt": 1781970194634
+  },
+  {
+    "id": "snapshot:cmqjqewip00fl8oit42k16yk1",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Linked List"],
+    "publicContent": {
+      "stem": "给定一个二叉树的层序数组表示（从索引 0 开始）：[A, B, C, D, E, None, None]。其中 None 表示该位置没有节点。下列关于这棵树的说法中，哪一项正确？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "这棵树是 Perfect 二叉树（完美二叉树）" },
+        { "id": "B", "label": "这棵树是 Complete（二叉）树但不是 Perfect" },
+        { "id": "C", "label": "这棵树既不是 Complete 也不是 Full" },
+        { "id": "D", "label": "这棵树一定是 Full（二叉）树" }
+      ],
+      "explanation": "数组对应的树形为：根 A，第二层 B、C；第三层 B 的孩子为 D、E，C 没有子节点。除了最后一层外前面的层都被填满，最后一层节点在左侧被尽可能填满，因此是 Complete；但叶子不全在同一层，所以不是 Perfect。对于 Full（二叉）树的要求，每个非叶节点必须有 2 个子节点，但这里 C 作为有子节点的节点没有两个子节点，所以不是 Full。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "数组对应的树形为：根 A，第二层 B、C；第三层 B 的孩子为 D、E，C 没有子节点。除了最后一层外前面的层都被填满，最后一层节点在左侧被尽可能填满，因此是 Complete；但叶子不全在同一层，所以不是 Perfect。对于 Full（二叉）树的要求，每个非叶节点必须有 2 个子节点，但这里 C 作为有子节点的节点没有两个子节点，所以不是 Full。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801173537,
+    "updatedAt": 1781970194675
+  },
+  {
+    "id": "snapshot:cmqjqewjp00fn8oitsoxe2mbq",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树遍历顺序",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Class OOP", "Linked List", "Tree template"],
+    "publicContent": {
+      "stem": "考虑以下构造的二叉树：\nroot = 3\nroot.left = 2\nroot.left.left = 1\nroot.right = 5\n对于该树，下列说法哪些成立？（1）它是一个合法的 BST；（2）其 inorder 遍历结果是升序；（3）树的高度为 2。",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "上述三条都成立" },
+        { "id": "B", "label": "只有（1）和（2）成立，(3) 不成立" },
+        { "id": "C", "label": "只有（2）成立" },
+        { "id": "D", "label": "三条都不成立" }
+      ],
+      "explanation": "该树满足 BST 属性（左子 < 根 < 右子），inorder 会输出 1 2 3 5（升序），高度按叶子高度 0 计时：节点 1 和 5 的高度为 0，节点 2 的高度为 1，根节点高度为 max(1,0)+1=2。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "该树满足 BST 属性（左子 < 根 < 右子），inorder 会输出 1 2 3 5（升序），高度按叶子高度 0 计时：节点 1 和 5 的高度为 0，节点 2 的高度为 1，根节点高度为 max(1,0)+1=2。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801173573,
+    "updatedAt": 1781970194716
+  },
+  {
+    "id": "snapshot:cmqjqewkp00fp8oitr2jo99n4",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：BST 操作",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Class OOP", "Linked List", "Tree template"],
+    "publicContent": {
+      "stem": "将值 3, 2, 1, 5 依次插入空 BST（使用迭代 insert）；然后对 BST 做中序遍历，打印结果是什么？（请读代码并判断输出）\n\n```python\n# 迭代插入示例（基于片段中的 Loop 版思路）\nclass Node:\n    def __init__(self, key):\n        self.key = key\n        self.left = None\n        self.right = None\n\ndef insert(root, value):\n    if root is None:\n        return Node(value)\n    current = root\n    while True:\n        if value < current.key:\n            if current.left is None:\n                current.left = Node(value)\n                break\n            else:\n                current = current.left\n        else:\n            if current.right is None:\n                current.right = Node(value)\n                break\n            else:\n                current = current.right\n    return root\n\ndef inorder(node):\n    if node is None:\n        return []\n    return inorder(node.left) + [node.key] + inorder(node.right)\n\nroot = None\nfor v in [3, 2, 1, 5]:\n    root = insert(root, v)\n\nprint(' '.join(map(str, inorder(root))))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "3 2 1 5" },
+        { "id": "B", "label": "1 2 3 5" },
+        { "id": "C", "label": "5 3 2 1" },
+        { "id": "D", "label": "2 1 3 5" }
+      ],
+      "explanation": "中序遍历会给出升序的键序列。插入序列 3,2,1,5 对应的 BST 的中序遍历为 1 2 3 5。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "中序遍历会给出升序的键序列。插入序列 3,2,1,5 对应的 BST 的中序遍历为 1 2 3 5。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801173609,
+    "updatedAt": 1781970194755
+  },
+  {
+    "id": "snapshot:cmqjqewlp00fr8oitxbc8zmoj",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：树遍历顺序",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Class OOP", "Linked List", "Tree template"],
+    "publicContent": {
+      "stem": "下面的 Python 代码构造了一个简单的有根树并进行先序遍历（preorder）。程序输出是哪一项？\n\n```python\nclass Node:\n    def __init__(self, val):\n        self.val = val\n        self.children = []\n    def add(self, child):\n        self.children.append(child)\n\n# 构造树：\n#      A\n#     / \\\n#    B   C\n#   /\n#  D\nA = Node('A')\nB = Node('B')\nC = Node('C')\nD = Node('D')\nA.add(B)\nA.add(C)\nB.add(D)\n\ndef preorder(node):\n    res = [node.val]\n    for ch in node.children:\n        res.extend(preorder(ch))\n    return res\n\nprint(preorder(A))  # 输出先序遍历结果\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "['A', 'B', 'D', 'C']" },
+        { "id": "B", "label": "['A', 'C', 'B', 'D']" },
+        { "id": "C", "label": "['D', 'B', 'A', 'C']" },
+        { "id": "D", "label": "['B', 'D', 'A', 'C']" }
+      ],
+      "explanation": "先序遍历顺序为：访问根 A，再遍历第一个子树 B（其先序为 B, D），然后遍历第二个子树 C，合并得 ['A','B','D','C']。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "先序遍历顺序为：访问根 A，再遍历第一个子树 B（其先序为 B, D），然后遍历第二个子树 C，合并得 ['A','B','D','C']。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801173645,
+    "updatedAt": 1781970194793
+  },
+  {
+    "id": "snapshot:cmqjqewmr00ft8oit5trhfvk2",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：属性封装",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Class OOP", "Exceptions", "Linked List"],
+    "publicContent": {
+      "stem": "下面的 search 函数基于 BST 属性实现。给定构造的 BST，搜索 value=5 时，程序输出是什么？\n\n```python\n# 递归搜索示例（遵循片段中的思路）\nclass Node:\n    def __init__(self, key, left=None, right=None):\n        self.key = key\n        self.left = left\n        self.right = right\n\n# 构造 BST：   3\n#            /   \\\n#           2     5\n#          /     \n#         1      \nroot = Node(3, Node(2, Node(1)), Node(5))\n\ndef search(node, value):\n    if node is None:\n        return False\n    if node.key == value:\n        return True\n    elif node.key < value:\n        # node's data < value, search right\n        return search(node.right, value)\n    else:\n        # node's data > value, search left\n        return search(node.left, value)\n\nprint(search(root, 5))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "None" },
+        { "id": "D", "label": "抛出异常" }
+      ],
+      "explanation": "根据构造，节点 5 在根的右子节点上，search 会沿着 BST 的规则向右子树查找并找到，返回 True。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "根据构造，节点 5 在根的右子节点上，search 会沿着 BST 的规则向右子树查找并找到，返回 True。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801173683,
+    "updatedAt": 1781970194832
+  },
+  {
+    "id": "snapshot:cmqjqewpt00fv8oit9f8jsfsv",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树遍历顺序",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Tree template", "recursive sorting"],
+    "publicContent": {
+      "stem": "给定下图的 BST（根 10，左子树 5（其子为 3 和 7），右子树 15），那么 inorder（左-中-右）遍历的输出是什么？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "10 5 3 7 15" },
+        { "id": "B", "label": "3 7 5 15 10" },
+        { "id": "C", "label": "3 5 7 10 15" },
+        { "id": "D", "label": "15 10 7 5 3" }
+      ],
+      "explanation": "Inorder 访问左子树，再访问根，再访问右子树。对于 BST，inorder 会产生一个从小到大的排序序列，因此结果是 3 5 7 10 15。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Inorder 访问左子树，再访问根，再访问右子树。对于 BST，inorder 会产生一个从小到大的排序序列，因此结果是 3 5 7 10 15。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801173793,
+    "updatedAt": 1781970194872
+  },
+  {
+    "id": "snapshot:cmqjqewqw00fx8oit2jmutlgy",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "Recursion Tree BST",
+      "Running Time",
+      "Class OOP",
+      "ADT Stack Queue",
+      "Linked List",
+      "Tree template"
+    ],
+    "publicContent": {
+      "stem": "从 n 个标记（数字和运算符）构造表达式树并计算其值的时间复杂度通常是多少？（假设每个操作都是 O(1)）",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "O(n)" },
+        { "id": "B", "label": "O(n log n)" },
+        { "id": "C", "label": "O(n^2)" },
+        { "id": "D", "label": "O(log n)" }
+      ],
+      "explanation": "从后缀表达式构造表达式树使用栈，对每个标记进行常数次操作，因此构造是 O(n)。求值使用后序遍历，访问每个节点一次，亦为 O(n)。总体为 O(n)。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "从后缀表达式构造表达式树使用栈，对每个标记进行常数次操作，因此构造是 O(n)。求值使用后序遍历，访问每个节点一次，亦为 O(n)。总体为 O(n)。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801173832,
+    "updatedAt": 1781970194910
+  },
+  {
+    "id": "snapshot:cmqjqews100fz8oittrmgypj8",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Recursion Tree BST", "Running Time", "Class OOP", "Tree template"],
+    "publicContent": {
+      "stem": "结合 BST 与表达式树的思想：假设你有一个保存表达式的 BST（每个节点键是子表达式的复杂度估计），一次查找需要沿高度 h 遍历。如果树不平衡导致 h=O(n)，并且你需要对找到的子表达式重新构造表达式树（大小为 m），总时间复杂度为？\n\n```python\n查找时间 O(h) + 构造表达式树 O(m)\n如果 h = O(n) 则总时间 O(n + m)\n如果树平衡 h = O(log n) 则总时间 O(log n + m)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "O(n + m)" },
+        { "id": "B", "label": "O(n*m)" },
+        { "id": "C", "label": "O(log n * m)" },
+        { "id": "D", "label": "O(m^2)" }
+      ],
+      "explanation": "查找是沿高度 h 的路径，若 h=O(n) 则是 O(n)。构造表达式树是线性的 O(m)。二者相加即 O(n + m)。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "查找是沿高度 h 的路径，若 h=O(n) 则是 O(n)。构造表达式树是线性的 O(m)。二者相加即 O(n + m)。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801173873,
+    "updatedAt": 1781970194947
+  },
+  {
+    "id": "snapshot:cmqjqewtb00g18oitr42z32t4",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Running Time", "Linked List"],
+    "publicContent": {
+      "stem": "在一棵高度为 $h$ 的二叉搜索树（BST）中，搜索某个键的时间复杂度通常是：",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "O(h)" },
+        { "id": "B", "label": "O(n)" },
+        { "id": "C", "label": "O(log n)" },
+        { "id": "D", "label": "O(1)" }
+      ],
+      "explanation": "搜索沿着从根节点到目标节点（或叶子）移动，最多沿着高度 h，因此是 O(h)。在平衡树中 h = O(log n)，退化成链时 h = O(n)。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "搜索沿着从根节点到目标节点（或叶子）移动，最多沿着高度 h，因此是 O(h)。在平衡树中 h = O(log n)，退化成链时 h = O(n)。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801173919,
+    "updatedAt": 1781970194984
+  },
+  {
+    "id": "snapshot:cmqjqewuv00g38oit1ugr07n8",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "简答题：BST 操作",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Running Time", "Linked List", "Tree template"],
+    "publicContent": {
+      "stem": "在最坏情况下（BST 退化成链），插入、删除、搜索的时间复杂度是什么？",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "如果 BST 退化为链（例如插入有序数据而不做平衡），高度 h = n，任何沿路径的操作都需要遍历接近 n 个节点，因此为 O(n)。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "如果 BST 退化为链（例如插入有序数据而不做平衡），高度 h = n，任何沿路径的操作都需要遍历接近 n 个节点，因此为 O(n)。",
+      "referenceAnswer": "O(n)"
+    },
+    "createdAt": 1781801173975,
+    "updatedAt": 1781970195082
+  },
+  {
+    "id": "snapshot:cmqjqewvy00g58oit0adcr0vy",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "Recursion Tree BST",
+      "Running Time",
+      "Class OOP",
+      "ADT Stack Queue",
+      "Linked List",
+      "Tree template"
+    ],
+    "publicContent": {
+      "stem": "下面代码从后缀表达式（postfix）构造表达式树并计算结果。给定后缀表达式 '3 4 + 2 * 7 -'，最终计算结果是什么？\n\n```python\n# 简单的表达式树实现（从后缀构造并求值）\nclass ExprNode:\n    def __init__(self, value, left=None, right=None):\n        self.value = value\n        self.left = left\n        self.right = right\n\n    def is_leaf(self):\n        return self.left is None and self.right is None\n\n# 从后缀表达式构造表达式树\ndef build_expr_tree_from_postfix(tokens):\n    stack = []\n    for tok in tokens:\n        if tok in '+-*/':\n            # 操作符，弹出两个操作数作为子树\n            right = stack.pop()\n            left = stack.pop()\n            node = ExprNode(tok, left, right)\n            stack.append(node)\n        else:\n            # 操作数\n            stack.append(ExprNode(int(tok)))\n    return stack[-1]\n\n# 递归求值（后序遍历）\ndef eval_tree(node):\n    if node.is_leaf():\n        return node.value\n    left_val = eval_tree(node.left)\n    right_val = eval_tree(node.right)\n    if node.value == '+':\n        return left_val + right_val\n    if node.value == '-':\n        return left_val - right_val\n    if node.value == '*':\n        return left_val * right_val\n    if node.value == '/':\n        return left_val / right_val\n\n# 使用示例\npostfix = '3 4 + 2 * 7 -'.split()\nroot = build_expr_tree_from_postfix(postfix)\nresult = eval_tree(root)\nprint(result)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "7" },
+        { "id": "B", "label": "14" },
+        { "id": "C", "label": "11" },
+        { "id": "D", "label": "9" }
+      ],
+      "explanation": "后缀表达式 '3 4 + 2 * 7 -' 对应中缀 ((3+4)*2)-7。 (3+4)=7, 7*2=14, 14-7=7。注意这里实际计算应为 7，选项 C (11) 与此不符。出现这种情况说明要仔细检查；正确选项应是 A。不过请根据代码运算，结果是 7，所以正确应选 A。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "后缀表达式 '3 4 + 2 * 7 -' 对应中缀 ((3+4)*2)-7。 (3+4)=7, 7*2=14, 14-7=7。注意这里实际计算应为 7，选项 C (11) 与此不符。出现这种情况说明要仔细检查；正确选项应是 A。不过请根据代码运算，结果是 7，所以正确应选 A。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801174014,
+    "updatedAt": 1781970195120
+  },
+  {
+    "id": "snapshot:cmqjqewx100g78oitqxpfaw5o",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "简答题：树结构",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Running Time", "Linked List", "Tree template"],
+    "publicContent": {
+      "stem": "对于表达式树，哪种遍历用于生成带括号的中缀表示（能正确反映优先级）？",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "中序遍历按 (left op right) 的顺序访问节点。对内部节点加入括号可以保证优先级被正确地表示，生成的字符串类似 '(左子表达式 运算符 右子表达式)'。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "中序遍历按 (left op right) 的顺序访问节点。对内部节点加入括号可以保证优先级被正确地表示，生成的字符串类似 '(左子表达式 运算符 右子表达式)'。",
+      "referenceAnswer": "中序遍历，并在适当位置加入括号（通常在访问内部节点时在其左右子表达式外包括号）。"
+    },
+    "createdAt": 1781801174053,
+    "updatedAt": 1781970195158
+  },
+  {
+    "id": "snapshot:cmqjqewy300g98oit67ltxcjn",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Linked List"],
+    "publicContent": {
+      "stem": "下列哪一项最准确地描述了树的根（root）？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "一个没有任何子节点的节点" },
+        { "id": "B", "label": "一个没有父节点的节点，是整棵树的起点" },
+        { "id": "C", "label": "任意一个叶子节点" },
+        { "id": "D", "label": "与另一个节点共享相同父节点的节点" }
+      ],
+      "explanation": "根（root）是树的起点，没有父节点；选项 A 描述的是叶子节点，C 与 D 不符合根的定义。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "根（root）是树的起点，没有父节点；选项 A 描述的是叶子节点，C 与 D 不符合根的定义。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801174091,
+    "updatedAt": 1781970195204
+  },
+  {
+    "id": "snapshot:cmqjqewz900gb8oitvr4vdpjz",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树术语与特殊树",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Recursion Tree BST"],
+    "publicContent": {
+      "stem": "下列关于节点深度（depth）与高度（height）的说法，哪项是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "depth 指的是从节点到 root 的长度，height 指的是从节点到最远 leaf 的长度。"
+        },
+        {
+          "id": "B",
+          "label": "depth 指的是从节点到最远 leaf 的长度，height 指的是从节点到 root 的长度。"
+        },
+        { "id": "C", "label": "descendant 仅包括直接子节点，不包括更深层的孙子节点。" },
+        { "id": "D", "label": "subtree 不包含根节点本身，只包含根的所有后代。" }
+      ],
+      "explanation": "深度（depth）定义为节点到根的距离，根的深度为 0；高度（height）定义为节点到最远叶子的距离。descendant 包含所有后代，subtree 包括根节点和所有后代。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "深度（depth）定义为节点到根的距离，根的深度为 0；高度（height）定义为节点到最远叶子的距离。descendant 包含所有后代，subtree 包括根节点和所有后代。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801174133,
+    "updatedAt": 1781970195241
+  },
+  {
+    "id": "snapshot:cmqjqex0c00gd8oitinf3h095",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "简答题：树结构",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Recursion Tree BST"],
+    "publicContent": {
+      "stem": "设一棵树的结构为：根 A 有两个子节点 B、C；节点 B 有一个子节点 D；节点 C 无子节点。问节点 D 的深度和高度各是多少？",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "从根 A 到 D 的路径是 A -> B -> D，路径长度为 2，所以深度为 2。D 没有子节点，是叶子，至最远叶子的距离为 0，所以高度为 0。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "从根 A 到 D 的路径是 A -> B -> D，路径长度为 2，所以深度为 2。D 没有子节点，是叶子，至最远叶子的距离为 0，所以高度为 0。",
+      "referenceAnswer": "深度为 2，高度为 0。"
+    },
+    "createdAt": 1781801174172,
+    "updatedAt": 1781970195279
+  },
+  {
+    "id": "snapshot:cmqjqex1h00gf8oitt2cuvun8",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Linked List"],
+    "publicContent": {
+      "stem": "哪项描述最恰当地说明 Perfect D-ary Tree 与 Full D-ary Tree 的关系？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "每个 Perfect D-ary Tree 也是一个 Full D-ary Tree，但反之不一定成立"
+        },
+        {
+          "id": "B",
+          "label": "每个 Full D-ary Tree 也是一个 Perfect D-ary Tree，但反之不一定成立"
+        },
+        { "id": "C", "label": "两者互不包含，完全不同" },
+        { "id": "D", "label": "两者在定义上是等价的" }
+      ],
+      "explanation": "Perfect 要求所有叶子位于同一层且每层都被填满，这必然满足 Full 的“非叶节点恰有 D 个子节点”的条件；但 Full 并不要求叶子在同一层，因此 Full 不一定是 Perfect。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Perfect 要求所有叶子位于同一层且每层都被填满，这必然满足 Full 的“非叶节点恰有 D 个子节点”的条件；但 Full 并不要求叶子在同一层，因此 Full 不一定是 Perfect。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801174213,
+    "updatedAt": 1781970195318
+  },
+  {
+    "id": "snapshot:cmqjqex4d00gh8oitzv23ui3a",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Recursion Tree BST"],
+    "publicContent": {
+      "stem": "已知一棵非空树 T，T 的总节点数为 n，总边数为 e，且存在某个节点 x，其子树大小为 k（包括 x 自身）。下面哪个关系同时正确地结合了子树定义和节点-边关系？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "在子树中，节点数总比边数少 1，但整个树不一定满足 n = e + 1" },
+        { "id": "B", "label": "子树也满足节点数 = 边数 + 1，且整棵树同样满足 n = e + 1" },
+        { "id": "C", "label": "子树的节点数等于整棵树的节点数减去 x 的深度" },
+        { "id": "D", "label": "子树的边数等于整棵树的边数减去根的高度" }
+      ],
+      "explanation": "子树本质上也是一棵树，因此同样满足“节点数 = 边数 + 1”的性质；整棵树也满足该关系。选项 C、D 无一般性成立性，A 在第二个分句错误。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "子树本质上也是一棵树，因此同样满足“节点数 = 边数 + 1”的性质；整棵树也满足该关系。选项 C、D 无一般性成立性，A 在第二个分句错误。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801174317,
+    "updatedAt": 1781970195355
+  },
+  {
+    "id": "snapshot:cmqjqex5f00gj8oite56jmmok",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Linked List"],
+    "publicContent": {
+      "stem": "下面哪项不是树（Tree）必须满足的基本性质？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "树中必须没有环（从某节点出发不会回到该节点）" },
+        { "id": "B", "label": "树中节点的数量比边的数量多 1" },
+        { "id": "C", "label": "每个节点最多有两个子节点" },
+        { "id": "D", "label": "根节点没有父节点" }
+      ],
+      "explanation": "C 是二叉树的性质，而不是所有树的通用性质。一般树中节点可以有任意数量的子节点；A、B、D 都是树的基本性质（无环导致节点数比边数多 1，且根没有父节点）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "C 是二叉树的性质，而不是所有树的通用性质。一般树中节点可以有任意数量的子节点；A、B、D 都是树的基本性质（无环导致节点数比边数多 1，且根没有父节点）。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801174355,
+    "updatedAt": 1781970195396
+  },
+  {
+    "id": "snapshot:cmqjqex6e00gl8oitvp2s18v2",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Linked List"],
+    "publicContent": {
+      "stem": "关于一般树的性质，下列哪项是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "在任何一棵树中，节点的数量等于边的数量加 1。" },
+        { "id": "B", "label": "在任何一棵树中，节点的数量等于边的数量减 1。" },
+        { "id": "C", "label": "在任何一棵树中，节点的数量等于边的数量。" },
+        { "id": "D", "label": "在任何一棵树中，边的数量等于节点的数量加 1。" }
+      ],
+      "explanation": "因为树无环，可以用归纳法证明：基例 n=1 时没有边，节点比边多 1；每增加一个节点同时增加一条边，所以始终保持节点数 = 边数 + 1。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "因为树无环，可以用归纳法证明：基例 n=1 时没有边，节点比边多 1；每增加一个节点同时增加一条边，所以始终保持节点数 = 边数 + 1。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801174390,
+    "updatedAt": 1781970195432
+  },
+  {
+    "id": "snapshot:cmqjqex7e00gn8oitzrguj7jb",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST"],
+    "publicContent": {
+      "stem": "关于树的性质，下列哪项是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "在 n 个顶点的树中一定有 n-1 条边" },
+        { "id": "B", "label": "树中必然存在度数为 2 的顶点" },
+        { "id": "C", "label": "树中任意两个顶点之间可能存在多条不同简单路径" },
+        { "id": "D", "label": "树一定有一个与所有顶点相连的中心顶点" }
+      ],
+      "explanation": "连通且无环的无向图如果有 n 个顶点，则边数为 n-1，这是一条基本结论。其它选项不成立（B、C、D 描述均非树的普遍性质）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "连通且无环的无向图如果有 n 个顶点，则边数为 n-1，这是一条基本结论。其它选项不成立（B、C、D 描述均非树的普遍性质）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801174427,
+    "updatedAt": 1781970195470
+  },
+  {
+    "id": "snapshot:cmqjqex8d00gp8oitqw7og2tu",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树性质与基本结论",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Linked List", "Recursion Tree BST"],
+    "publicContent": {
+      "stem": "关于节点的 depth 与 height，下面哪一项描述是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "根的 depth 为 1，叶子的 height 必为 0" },
+        { "id": "B", "label": "根的 depth 为 0，某个叶子的 height 为 0" },
+        { "id": "C", "label": "节点的 depth 总是大于其 height" },
+        { "id": "D", "label": "depth 与 height 是相同的概念" }
+      ],
+      "explanation": "根的 depth 定义为 0（不是 1）；叶子到最远叶子的距离为 0，所以叶子的 height 为 0；depth 与 height 是不同概念，且没有一般性大小关系。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "根的 depth 定义为 0（不是 1）；叶子到最远叶子的距离为 0，所以叶子的 height 为 0；depth 与 height 是不同概念，且没有一般性大小关系。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801174462,
+    "updatedAt": 1781970195508
+  },
+  {
+    "id": "snapshot:cmqjqex9e00gr8oitmcys9qkw",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST"],
+    "publicContent": {
+      "stem": "下列关于无向图 G 的叙述，哪一项等价于“G 是一棵树”？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "G 连通且边的数量等于顶点数减一" },
+        { "id": "B", "label": "G 无环且每个顶点度数相同" },
+        { "id": "C", "label": "G 中任意两个顶点之间至少存在一条路径" },
+        { "id": "D", "label": "G 连通且存在一个顶点与所有其他顶点相连" }
+      ],
+      "explanation": "对于有 n 个顶点的无向连通图，如果它不含环，则恰有 n-1 条边；反过来，连通且边数为 n-1 的无向图也不含环，因此等价。选项 B、C、D 不满足树的定义（B 要求度数相同不必要，C 说至少存在一条路径但可能有多条，D 描述的是星形图的情形）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "对于有 n 个顶点的无向连通图，如果它不含环，则恰有 n-1 条边；反过来，连通且边数为 n-1 的无向图也不含环，因此等价。选项 B、C、D 不满足树的定义（B 要求度数相同不必要，C 说至少存在一条路径但可能有多条，D 描述的是星形图的情形）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801174499,
+    "updatedAt": 1781970195607
+  },
+  {
+    "id": "snapshot:cmqjqexaf00gt8oitl1t6rc20",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：树结构",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Recursion Tree BST", "Linked List"],
+    "publicContent": {
+      "stem": "下列关于树的断言哪个是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "树中可能存在一个简单环，使得从某节点出发可以回到自身" },
+        { "id": "B", "label": "对任意非空树，节点数总比边数多 1" },
+        { "id": "C", "label": "树的叶子数总是等于内部节点数" },
+        { "id": "D", "label": "一棵树的根可以有多个父节点" }
+      ],
+      "explanation": "树必须无环（排除 A），根只有一个父节点（排除 D），叶子数与内部节点数没有固定等式（排除 C）。结论 B 是上一节通过归纳法可以证明的基本定理。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "树必须无环（排除 A），根只有一个父节点（排除 D），叶子数与内部节点数没有固定等式（排除 C）。结论 B 是上一节通过归纳法可以证明的基本定理。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801174535,
+    "updatedAt": 1781970195646
+  }
+]

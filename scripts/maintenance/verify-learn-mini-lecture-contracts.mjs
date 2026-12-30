@@ -1,32 +1,27 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import { createJiti } from 'jiti';
 
-const require = createRequire(import.meta.url);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const promptPath = resolve(root, 'features/learn-core/client-mini-lecture.ts');
-const promptSource = readFileSync(promptPath, 'utf8');
-const clientSource = readFileSync(resolve(root, 'components/learn/learn-page-client.tsx'), 'utf8');
-const compiled = ts.transpileModule(promptSource, {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-  },
-  fileName: promptPath,
-});
-const localModule = { exports: {} };
-new Function('require', 'module', 'exports', compiled.outputText)(
-  require,
-  localModule,
-  localModule.exports,
+const jiti = createJiti(import.meta.url, { alias: { '@': root }, jsx: { runtime: 'automatic' } });
+const { buildMiniLecturePrompt } = await jiti.import(
+  '../../features/learn-core/client-mini-lecture.ts',
 );
-
-const { buildMiniLecturePrompt } = localModule.exports;
+const { miniLecturePromptForMessage: infer } = await jiti.import(
+  '../../components/learn/workspace/mini-lecture.tsx',
+);
+const clientSource = readFileSync(
+  resolve(root, 'components/learn/workspace/chat-timeline.tsx'),
+  'utf8',
+);
+const lectureHook = readFileSync(
+  resolve(root, 'components/learn/workspace/use-mini-lectures.ts'),
+  'utf8',
+);
 const shortExplanation =
   '机会成本是指为了获得一个选择而放弃的最佳替代选择的价值。例如选择读书而放弃兼职，放弃的工资就是机会成本的一部分。';
 for (const question of [
@@ -63,30 +58,6 @@ assert.equal(
 );
 
 // Run the actual message selector, including reload and streaming states.
-const ast = ts.createSourceFile(
-  'learn.tsx',
-  clientSource,
-  ts.ScriptTarget.Latest,
-  true,
-  ts.ScriptKind.TSX,
-);
-const selectedFunctions = ['isProblemSelectionPlan', 'miniLecturePromptForMessage']
-  .map((name) => {
-    const node = ast.statements.find(
-      (item) => ts.isFunctionDeclaration(item) && item.name?.text === name,
-    );
-    assert.ok(node, name);
-    return node.getText(ast);
-  })
-  .join('\n');
-const helperSource = ts.transpileModule(selectedFunctions, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const infer = new Function(
-  'buildMiniLecturePrompt',
-  'PRACTICE_PROBLEM_SELECTION_DECISION_ID',
-  `${helperSource}\nreturn miniLecturePromptForMessage;`,
-)(buildMiniLecturePrompt, 'learn-practice-problem-selection');
 const restoredMessages = JSON.parse(
   JSON.stringify([
     { id: 'q1', role: 'user', text: '请讲解机会成本', createdAt: 1 },
@@ -129,9 +100,8 @@ assert.equal(
   undefined,
   'Progress questions must not offer a classroom card.',
 );
-assert.match(clientSource, /function miniLecturePromptForMessage\(/);
 assert.match(
-  clientSource,
+  lectureHook,
   /const prompt = miniLecturePromptForMessage\([\s\S]{0,220}if \(!prompt\) return/,
   'Clicking a recovered card must use the same inferred prompt as rendering.',
 );

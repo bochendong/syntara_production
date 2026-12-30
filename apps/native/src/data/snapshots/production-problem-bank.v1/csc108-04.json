@@ -1,0 +1,1949 @@
+[
+  {
+    "id": "snapshot:cmqca3rc4002d8oxd1j6v7lpp",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Identify Parameters",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["类型", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which line contains parameters?\n\n```python\n1  def f(s: str, target: str) -> int:\n2      \"\"\"\n3      Return the number of times target appears in s.\n4\n5      >>> f('banana', 'a')\n6      3\n7      >>> f('banana', 'na')\n8      2\n9      >>> f('banana', 'x')\n10     0\n11     \"\"\"\n12     count = 0\n13     for char in s:\n14         if char.lower() == target:\n15             count += 1\n16     return count\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Line 12" },
+        { "id": "B", "label": "Lines 5, 7, and 9" },
+        { "id": "C", "label": "Line 1" },
+        { "id": "D", "label": "Line 14" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the Identify Parameters material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350516516,
+    "updatedAt": 1781970175918
+  },
+  {
+    "id": "snapshot:cmqca3rd7002f8oxdd9fr9nu4",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Identify Function Calls",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["类型", "函数与控制", "docstring", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which lines contain function calls in the doctests?\n\n```python\n1  def f(s: str, target: str) -> int:\n2      \"\"\"\n3      Return the number of times target appears in s.\n4\n5      >>> f('banana', 'a')\n6      3\n7      >>> f('banana', 'na')\n8      2\n9      >>> f('banana', 'x')\n10     0\n11     \"\"\"\n12     count = 0\n13     for char in s:\n14         if char.lower() == target:\n15             count += 1\n16     return count\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Line 16" },
+        { "id": "B", "label": "Line 1" },
+        { "id": "C", "label": "Line 12" },
+        { "id": "D", "label": "Lines 5, 7, and 9" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the Identify Function Calls material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350516555,
+    "updatedAt": 1781970175955
+  },
+  {
+    "id": "snapshot:cmqca3re8002h8oxdpktnxwz3",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Identify String Literals",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "docstring", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which lines contain string literals used as doctest arguments?\n\n```python\n1  def f(s: str, target: str) -> int:\n2      \"\"\"\n3      Return the number of times target appears in s.\n4\n5      >>> f('banana', 'a')\n6      3\n7      >>> f('banana', 'na')\n8      2\n9      >>> f('banana', 'x')\n10     0\n11     \"\"\"\n12     count = 0\n13     for char in s:\n14         if char.lower() == target:\n15             count += 1\n16     return count\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Lines 5, 7, and 9" },
+        { "id": "B", "label": "Line 1 only" },
+        { "id": "C", "label": "Line 12 only" },
+        { "id": "D", "label": "Line 16 only" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the Identify String Literals material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350516592,
+    "updatedAt": 1781970175992
+  },
+  {
+    "id": "snapshot:cmqca3rf9002j8oxdexpo7xww",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Identify Method Call",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "Class OOP", "self"],
+    "publicContent": {
+      "stem": "Which line contains a method call?\n\n```python\n1  def f(s: str, target: str) -> int:\n2      \"\"\"\n3      Return the number of times target appears in s.\n4\n5      >>> f('banana', 'a')\n6      3\n7      >>> f('banana', 'na')\n8      2\n9      >>> f('banana', 'x')\n10     0\n11     \"\"\"\n12     count = 0\n13     for char in s:\n14         if char.lower() == target:\n15             count += 1\n16     return count\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Line 1" },
+        { "id": "B", "label": "Line 14" },
+        { "id": "C", "label": "Line 12" },
+        { "id": "D", "label": "Line 16" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the Identify Method Call material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350516629,
+    "updatedAt": 1781970176030
+  },
+  {
+    "id": "snapshot:cmqca3rgb002l8oxd399nt1ee",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Identify Type Contract",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["变量绑定", "类型", "函数与控制", "docstring", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which part of the code is the type contract?\n\n```python\n1  def f(s: str, target: str) -> int:\n2      \"\"\"\n3      Return the number of times target appears in s.\n4\n5      >>> f('banana', 'a')\n6      3\n7      >>> f('banana', 'na')\n8      2\n9      >>> f('banana', 'x')\n10     0\n11     \"\"\"\n12     count = 0\n13     for char in s:\n14         if char.lower() == target:\n15             count += 1\n16     return count\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "The return statement on line 16" },
+        { "id": "B", "label": "The assignment on line 12" },
+        { "id": "C", "label": "`s: str, target: str) -> int` on line 1" },
+        { "id": "D", "label": "The doctest output on line 6" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the Identify Type Contract material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350516668,
+    "updatedAt": 1781970176068
+  },
+  {
+    "id": "snapshot:cmqca3rhe002n8oxd2lob65h5",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Identify Assignment Operation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["变量绑定", "类型", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which line shows an assignment operation?\n\n```python\n1  def f(s: str, target: str) -> int:\n2      \"\"\"\n3      Return the number of times target appears in s.\n4\n5      >>> f('banana', 'a')\n6      3\n7      >>> f('banana', 'na')\n8      2\n9      >>> f('banana', 'x')\n10     0\n11     \"\"\"\n12     count = 0\n13     for char in s:\n14         if char.lower() == target:\n15             count += 1\n16     return count\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Line 16" },
+        { "id": "B", "label": "Line 1" },
+        { "id": "C", "label": "Line 14" },
+        { "id": "D", "label": "Line 12" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the Identify Assignment Operation material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350516706,
+    "updatedAt": 1781970176107
+  },
+  {
+    "id": "snapshot:cmqca3rig002p8oxda0yltwot",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Identify Description",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "类型", "函数与控制", "docstring", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Which line is the description inside the docstring?\n\n```python\n1  def f(s: str, target: str) -> int:\n2      \"\"\"\n3      Return the number of times target appears in s.\n4\n5      >>> f('banana', 'a')\n6      3\n7      >>> f('banana', 'na')\n8      2\n9      >>> f('banana', 'x')\n10     0\n11     \"\"\"\n12     count = 0\n13     for char in s:\n14         if char.lower() == target:\n15             count += 1\n16     return count\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Line 3" },
+        { "id": "B", "label": "Line 1" },
+        { "id": "C", "label": "Line 12" },
+        { "id": "D", "label": "Line 16" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the Identify Description material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350516744,
+    "updatedAt": 1781970176209
+  },
+  {
+    "id": "snapshot:cmqca3rji002r8oxd1se4ovwb",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Trace a and b Values",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["变量绑定", "类型", "函数与控制", "return", "Boolean", "Dictionary"],
+    "publicContent": {
+      "stem": "Circle all code snippets that result in variable `a` referring to the int value `8` and variable `b` referring to the int value `8`.\n\nA.\n```python\na = 6\nb = 14\nb -= a\na += 2\n```\n\nB.\n```python\na = 16\nb = 16\na = b / 2\nb = a\n```\n\nC.\n```python\na = 4\nb = 4\nif a > 2:\n    a *= 2\nelif b > 2:\n    b *= 2\nprint(a, b)\n```\n\nD.\n```python\na = 4\nb = 4\nif a > 2:\n    a *= 2\nif b > 2:\n    b *= 2\nprint(a, b)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Snippet A" },
+        { "id": "B", "label": "Snippet B" },
+        { "id": "C", "label": "Snippet C" },
+        { "id": "D", "label": "Snippet D" }
+      ],
+      "selectionMode": "multiple"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the variable tracing material in the source PDF.",
+      "correctOptionIds": ["A", "D"]
+    },
+    "createdAt": 1781350516782,
+    "updatedAt": 1781970176246
+  },
+  {
+    "id": "snapshot:cmqca3rki002t8oxdccv6htu4",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "List Mutation Trace",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nfrom typing import List\n\ndef increase(x: int) -> None:\n    x = x + 1\n\ndef func(lst: List[int]) -> List[int]:\n    increase(lst[0])\n    lst[1] += 1\n    lst = []\n    lst.append(12)\n    return lst\n\nlst = []\nx = 2\nlst.append(x)\nlst.append(7)\nlst.append(x)\nprint(lst)\nprint(func(lst))\nprint(lst)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "```text\n[2, 7, 2]\n[12]\n[2, 7, 2]\n```" },
+        { "id": "C", "label": "```text\n[2, 7, 2]\n[12]\n[2, 8, 2]\n```" },
+        { "id": "D", "label": "```text\n[12]\n[2, 8, 2]\n```" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350516819,
+    "updatedAt": 1781970176283
+  },
+  {
+    "id": "snapshot:cmqca3rlk002v8oxd31iu8gub",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Function Alias Trace",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数与控制", "return", "Boolean", "循环列表", "mutation", "aliasing"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\ndef mystery(nums, extra):\n    print(\"start :\", nums)\n    nums.append(len(nums))\n    nums = nums + extra\n    extra_value = nums.append(42)\n    extra.append(extra_value)\n    print(\"inside:\", nums)\n    return nums\n\na = [1, 2]\nb = [10, 20]\nc = mystery(a, b)\nprint(\"after :\", a)\nprint(\"result:\", c)\nprint(\"extra :\", b)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "No output" },
+        {
+          "id": "B",
+          "label": "```text\nstart : [1, 2]\ninside: [1, 2, 10, 20, 42]\nafter : [1, 2]\nresult: [1, 2, 10, 20, 42]\nextra : [10, 20]\n```"
+        },
+        { "id": "C", "label": "Error" },
+        {
+          "id": "D",
+          "label": "```text\nstart : [1, 2]\ninside: [1, 2, 2, 10, 20, 42]\nafter : [1, 2, 2]\nresult: [1, 2, 2, 10, 20, 42]\nextra : [10, 20, None]\n```"
+        }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350516857,
+    "updatedAt": 1781970176322
+  },
+  {
+    "id": "snapshot:cmqca3rmk002x8oxdrk0aqt0x",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Fix has_uppercase",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Repair the function so it returns `True` if `s` contains at least one uppercase letter, and `False` otherwise. The PDF version returns too early for some inputs.\n\nStarter code from the handout:\n\n```python\ndef has_uppercase(s: str) -> bool:\n    for char in s:\n        if char.isupper():\n            return True\n        else:\n            return False\n```",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "False",
+          "expression": "has_uppercase(\"a\")",
+          "description": "No uppercase letters"
+        },
+        {
+          "id": "public-2",
+          "expected": "True",
+          "expression": "has_uppercase(\"A\")",
+          "description": "Single uppercase letter"
+        },
+        {
+          "id": "public-3",
+          "expected": "True",
+          "expression": "has_uppercase(\"abCdef\")",
+          "description": "Uppercase after lowercase letters"
+        }
+      ],
+      "starterCode": "def has_uppercase(s: str) -> bool:\n    for char in s:\n        if char.isupper():\n            return True\n        else:\n            return False\n",
+      "functionSignature": "def has_uppercase(s: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def has_uppercase(s: str) -> bool:\n    for char in s:\n        if char.isupper():\n            return True\n    return False",
+      "referenceAnswer": "def has_uppercase(s: str) -> bool:\n    for char in s:\n        if char.isupper():\n            return True\n    return False",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350516892,
+    "updatedAt": 1781970176360
+  },
+  {
+    "id": "snapshot:cmqca3rpm002z8oxdj70rtt0p",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Fix lower_count",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "accumulator"],
+    "publicContent": {
+      "stem": "Repair the function so it returns the number of lowercase letters in `s`. The accumulator must not reset during each loop iteration.\n\nStarter code from the handout:\n\n```python\ndef lower_count(s: str) -> int:\n    for char in s:\n        acc = 0\n        if char.islower():\n            acc += 1\n    return acc\n```",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "6",
+          "expression": "lower_count(\"banana\")",
+          "description": "All lowercase"
+        },
+        {
+          "id": "public-2",
+          "expected": "5",
+          "expression": "lower_count(\"Banana\")",
+          "description": "One uppercase letter"
+        },
+        {
+          "id": "public-3",
+          "expected": "0",
+          "expression": "lower_count(\"BANANA\")",
+          "description": "All uppercase"
+        }
+      ],
+      "starterCode": "def lower_count(s: str) -> int:\n    for char in s:\n        acc = 0\n        if char.islower():\n            acc += 1\n    return acc\n",
+      "functionSignature": "def lower_count(s: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def lower_count(s: str) -> int:\n    acc = 0\n    for char in s:\n        if char.islower():\n            acc += 1\n    return acc",
+      "referenceAnswer": "def lower_count(s: str) -> int:\n    acc = 0\n    for char in s:\n        if char.islower():\n            acc += 1\n    return acc",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350517003,
+    "updatedAt": 1781970176397
+  },
+  {
+    "id": "snapshot:cmqca3rrt00318oxdejg9o5db",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Fix upper_count",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "Class OOP"],
+    "publicContent": {
+      "stem": "Repair the function so it returns the number of uppercase letters in `s`. The return statement must happen after the loop has checked all characters.\n\nStarter code from the handout:\n\n```python\ndef upper_count(s: str) -> int:\n    acc = 0\n    for c in s:\n        if c.isupper():\n            acc += 1\n            return acc\n```",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "1",
+          "expression": "upper_count(\"Hello\")",
+          "description": "One uppercase"
+        },
+        {
+          "id": "public-2",
+          "expected": "5",
+          "expression": "upper_count(\"HELLO\")",
+          "description": "All uppercase"
+        },
+        {
+          "id": "public-3",
+          "expected": "0",
+          "expression": "upper_count(\"hello\")",
+          "description": "No uppercase"
+        }
+      ],
+      "starterCode": "def upper_count(s: str) -> int:\n    acc = 0\n    for c in s:\n        if c.isupper():\n            acc += 1\n            return acc\n",
+      "functionSignature": "def upper_count(s: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def upper_count(s: str) -> int:\n    acc = 0\n    for c in s:\n        if c.isupper():\n            acc += 1\n    return acc",
+      "referenceAnswer": "def upper_count(s: str) -> int:\n    acc = 0\n    for c in s:\n        if c.isupper():\n            acc += 1\n    return acc",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350517082,
+    "updatedAt": 1781970176434
+  },
+  {
+    "id": "snapshot:cmqca3rtz00338oxdd8u3ip9c",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Fix in_order",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Repair the function so it returns `True` when `i`, `j`, and `k` are in nondecreasing or nonincreasing order. Equal adjacent numbers count as in order.\n\nStarter code from the handout:\n\n```python\ndef in_order(i: int, j: int, k: int) -> bool:\n    if i <= j:\n        if j <= k:\n            return True\n    else:\n        return False\n```",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "True",
+          "expression": "in_order(1, 2, 3)",
+          "description": "Increasing"
+        },
+        {
+          "id": "public-2",
+          "expected": "True",
+          "expression": "in_order(3, 2, 1)",
+          "description": "Decreasing"
+        },
+        {
+          "id": "public-3",
+          "expected": "False",
+          "expression": "in_order(1, 3, 2)",
+          "description": "Not in order"
+        }
+      ],
+      "starterCode": "def in_order(i: int, j: int, k: int) -> bool:\n    if i <= j:\n        if j <= k:\n            return True\n    else:\n        return False\n",
+      "functionSignature": "def in_order(i: int, j: int, k: int) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def in_order(i: int, j: int, k: int) -> bool:\n    return (i <= j <= k) or (i >= j >= k)",
+      "referenceAnswer": "def in_order(i: int, j: int, k: int) -> bool:\n    return (i <= j <= k) or (i >= j >= k)",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350517160,
+    "updatedAt": 1781970176471
+  },
+  {
+    "id": "snapshot:cmqca3rw200358oxdm8o4ompm",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Build String Plus Reverse",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "mutation"],
+    "publicContent": {
+      "stem": "Implement `mystery_fun` so it returns the original string followed by the reverse of the string.\n\nStarter code from the handout:\n\n```python\ndef mystery_fun(s: str) -> str:\n    pass\n```",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "\"speeddeeps\"",
+          "expression": "mystery_fun(\"speed\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "\"abccba\"",
+          "expression": "mystery_fun(\"abc\")",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def mystery_fun(s: str) -> str:\n    pass\n",
+      "functionSignature": "def mystery_fun(s: str) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def mystery_fun(s: str) -> str:\n    return s + s[::-1]",
+      "referenceAnswer": "def mystery_fun(s: str) -> str:\n    return s + s[::-1]",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350517235,
+    "updatedAt": 1781970176509
+  },
+  {
+    "id": "snapshot:cmqca3ry500378oxdkr7e97d0",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Fix findmax",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "range"],
+    "publicContent": {
+      "stem": "Repair `findmax` so it returns the largest value in a non-empty list, including lists where all values are negative.\n\nStarter code from the handout:\n\n```python\ndef findmax(lst: list[int]) -> int:\n    max_val = 0\n    for i in range(len(lst)):\n        if lst[i] > max_val:\n            max_val = lst[i]\n    return max_val\n```",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "5",
+          "expression": "findmax([1, 5, 3])",
+          "description": "Positive values"
+        },
+        {
+          "id": "public-2",
+          "expected": "-2",
+          "expression": "findmax([-5, -2, -9])",
+          "description": "Negative values"
+        }
+      ],
+      "starterCode": "def findmax(lst: list[int]) -> int:\n    max_val = 0\n    for i in range(len(lst)):\n        if lst[i] > max_val:\n            max_val = lst[i]\n    return max_val\n",
+      "functionSignature": "def findmax(lst: list[int]) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def findmax(lst: list[int]) -> int:\n    max_val = lst[0]\n    for i in range(1, len(lst)):\n        if lst[i] > max_val:\n            max_val = lst[i]\n    return max_val",
+      "referenceAnswer": "def findmax(lst: list[int]) -> int:\n    max_val = lst[0]\n    for i in range(1, len(lst)):\n        if lst[i] > max_val:\n            max_val = lst[i]\n    return max_val",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350517309,
+    "updatedAt": 1781970176546
+  },
+  {
+    "id": "snapshot:cmqca3s0c00398oxd6a6zk0an",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Fix reverselist",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "range"],
+    "publicContent": {
+      "stem": "Repair `reverselist` so it reverses the elements of `lst` in place and returns the same list.\n\nStarter code from the handout:\n\n```python\ndef reverselist(lst: list[int]) -> list[int]:\n    for i in range(len(lst)):\n        lst[i] = lst[len(lst) - 1 - i]\n        lst[len(lst) - 1 - i] = lst[i]\n    return lst\n```",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "[[5, 4, 3, 2, 1], [5, 4, 3, 2, 1]]",
+          "expression": "((lambda data: (reverselist(data), data))([1, 2, 3, 4, 5]))",
+          "description": "Odd length list"
+        },
+        {
+          "id": "public-2",
+          "expected": "[[4, 3, 2, 1], [4, 3, 2, 1]]",
+          "expression": "((lambda data: (reverselist(data), data))([1, 2, 3, 4]))",
+          "description": "Even length list"
+        }
+      ],
+      "starterCode": "def reverselist(lst: list[int]) -> list[int]:\n    for i in range(len(lst)):\n        lst[i] = lst[len(lst) - 1 - i]\n        lst[len(lst) - 1 - i] = lst[i]\n    return lst\n",
+      "functionSignature": "def reverselist(lst: list[int]) -> list[int]:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def reverselist(lst: list[int]) -> list[int]:\n    for i in range(len(lst) // 2):\n        opposite = len(lst) - 1 - i\n        lst[i], lst[opposite] = lst[opposite], lst[i]\n    return lst",
+      "referenceAnswer": "def reverselist(lst: list[int]) -> list[int]:\n    for i in range(len(lst) // 2):\n        opposite = len(lst) - 1 - i\n        lst[i], lst[opposite] = lst[opposite], lst[i]\n    return lst",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350517389,
+    "updatedAt": 1781970176587
+  },
+  {
+    "id": "snapshot:cmqca3s2h003b8oxd4id8vo09",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "findmax Empty List Bug",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "range"],
+    "publicContent": {
+      "stem": "After changing `max_val = 0` to `max_val = lst[0]`, which input still causes an error?\n\n```python\ndef findmax(lst):\n    max_val = lst[0]\n    for i in range(1, len(lst)):\n        if lst[i] > max_val:\n            max_val = lst[i]\n    return max_val\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "A list with duplicate values" },
+        { "id": "B", "label": "A list with negative values" },
+        { "id": "C", "label": "A list with one positive value" },
+        { "id": "D", "label": "An empty list, `[]`" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the findmax Empty List Bug material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350517465,
+    "updatedAt": 1781970176625
+  },
+  {
+    "id": "snapshot:cmqca3s3h003d8oxdiftxjpfo",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "write Consecutive Strings",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "字符串", "Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nf = open('a.txt', 'w')\nf.write('final')\nf.write('is')\nf.write('coming')\nf.close()\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "The file contains `finaliscoming`." },
+        { "id": "B", "label": "The file contains `final is coming`." },
+        { "id": "C", "label": "Error" },
+        { "id": "D", "label": "The file is empty." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350517501,
+    "updatedAt": 1781970176733
+  },
+  {
+    "id": "snapshot:cmqca3s4h003f8oxd3mg7lcga",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "join Then write",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "字符串", "Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nf = open('a.txt', 'w')\nf.write(''.join(['final', 'is', 'coming']))\nf.close()\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "The file contains `final is coming`." },
+        { "id": "B", "label": "The file contains `finaliscoming`." },
+        { "id": "C", "label": "Error" },
+        { "id": "D", "label": "The file is empty." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350517537,
+    "updatedAt": 1781970176774
+  },
+  {
+    "id": "snapshot:cmqca3s5g003h8oxdpboa102z",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "writelines With String",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "字符串", "Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nf = open('a.txt', 'w')\nf.writelines('a\\nb\\nc\\n')\nf.close()\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "The file contains `abc` on one line." },
+        { "id": "B", "label": "Error" },
+        { "id": "C", "label": "The file contains three lines: `a`, `b`, and `c`." },
+        { "id": "D", "label": "The file is empty." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350517572,
+    "updatedAt": 1781970176811
+  },
+  {
+    "id": "snapshot:cmqca3s6h003j8oxd3d75n3to",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "writelines With Integers",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nf = open('a.txt', 'w')\nL = [1, 2, 3]\nf.writelines(L)\nf.close()\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "The file is empty." },
+        { "id": "B", "label": "The file contains `123`." },
+        { "id": "C", "label": "The file contains three lines." },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350517609,
+    "updatedAt": 1781970176849
+  },
+  {
+    "id": "snapshot:cmqca3s7j003l8oxdgbiy2lno",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "with open and Undefined Variable",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "变量绑定", "return", "Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nwith open(\"a.txt\", \"w\") as file:\n    file.writelines([\"Line 1\", \"Line 2\", \"Line 3\"])\n    print(content)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "The file receives `Line 1Line 2Line 3`, then a NameError is raised."
+        },
+        { "id": "B", "label": "The file remains empty." },
+        { "id": "C", "label": "The code prints `Line 1Line 2Line 3`." },
+        { "id": "D", "label": "No error occurs." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350517647,
+    "updatedAt": 1781970176886
+  },
+  {
+    "id": "snapshot:cmqca3s8k003n8oxdf6dzexlh",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "readlines After readline",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "函数与控制", "return", "Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nf.readline()\nprint(f.readlines())\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "It prints `['Da\\\\n', 'Yi\\\\n', 'Le']`." },
+        {
+          "id": "B",
+          "label": "If the file contains `Da\\nYi\\nLe`, it prints `['Yi\\\\n', 'Le']`."
+        },
+        { "id": "C", "label": "It prints `Da`." },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350517684,
+    "updatedAt": 1781970176932
+  },
+  {
+    "id": "snapshot:cmqca3s9l003p8oxd74srzn9k",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Loop Over readlines",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "字符串", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nfor line in f.readlines():\n    line = line.strip()\n    print(line)\n    f.readline()\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "It prints no lines." },
+        { "id": "B", "label": "It prints every other line." },
+        {
+          "id": "C",
+          "label": "Because `readlines()` reads the remaining lines at once, the loop prints every line from that returned list."
+        },
+        { "id": "D", "label": "It raises an error before printing." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350517722,
+    "updatedAt": 1781970176969
+  },
+  {
+    "id": "snapshot:cmqca3sao003r8oxdyal386ug",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Loop Over read String",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "字符串", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nfor line in f.read():\n    line = line.strip()\n    print(line)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Error" },
+        { "id": "B", "label": "It prints `speed` on one line." },
+        { "id": "C", "label": "It prints one word per line." },
+        { "id": "D", "label": "If the file contains `speed`, it prints one character per line." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350517761,
+    "updatedAt": 1781970177006
+  },
+  {
+    "id": "snapshot:cmqca3sbq003t8oxdu3jun7p6",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Printing Lines With Existing Newlines",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "return", "Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nf = open(\"a.txt\", \"w\")\nf.writelines([\"Line 1\\n\", \"Line 2\\n\", \"Line 3\\n\"])\nf.close()\n\nf = open(\"a.txt\", \"r\")\nfor line in f.readlines():\n    print(line)\n    f.readline()\nf.close()\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "It prints the three written lines, with extra blank lines because each `line` already contains `\\n`."
+        },
+        { "id": "B", "label": "It prints every other line only." },
+        { "id": "C", "label": "It prints no lines." },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350517799,
+    "updatedAt": 1781970177043
+  },
+  {
+    "id": "snapshot:cmqca3scr003v8oxdl3mensxk",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Open Mode Without Existing File",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "函数与控制", "Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nopen(\"new_file.txt\", MODE)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Only `r` can create the file." },
+        { "id": "B", "label": "`w` or `a` can create the file if it does not exist." },
+        { "id": "C", "label": "`readline` creates the file." },
+        { "id": "D", "label": "No mode can create a file." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781350517836,
+    "updatedAt": 1781970177080
+  },
+  {
+    "id": "snapshot:cmqca3sds003x8oxd9hqyfu95",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "readline Newline Character",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "字符串", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nline = f.readline()\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`readline()` returns a list." },
+        { "id": "B", "label": "`readline()` always strips `\\n`." },
+        {
+          "id": "C",
+          "label": "`readline()` keeps the trailing `\\n` unless it reads the final line without one."
+        },
+        { "id": "D", "label": "`readline()` skips blank lines." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781350517873,
+    "updatedAt": 1781970177118
+  },
+  {
+    "id": "snapshot:cmqca3ses003z8oxdit45vee9",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Detecting EOF With readline",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "字符串", "函数与控制", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\nline = f.readline()\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "End of file returns `False`." },
+        { "id": "B", "label": "End of file is reached when it returns `None`." },
+        { "id": "C", "label": "End of file raises TypeError." },
+        {
+          "id": "D",
+          "label": "End of file is reached when `readline()` returns the empty string `\"\"`."
+        }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781350517909,
+    "updatedAt": 1781970177155
+  },
+  {
+    "id": "snapshot:cmqca3sfu00418oxd9lqlgt37",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Reading First Line of a Huge File",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["File IO", "Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "What is the output, value, or cause of error for this code?\n\n```python\n# book.txt is 100GB; the laptop has 16GB RAM\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "Use `readline()` or iterate over the file so the whole file is not loaded into memory."
+        },
+        { "id": "B", "label": "Use `read()` to load the whole file." },
+        { "id": "C", "label": "Use `readlines()` to load all lines." },
+        { "id": "D", "label": "Open the file in write mode." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Answer inferred from the code tracing material in the source PDF.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781350517946,
+    "updatedAt": 1781970177257
+  },
+  {
+    "id": "snapshot:cmqca3sgt00438oxd6fx71dbh",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "count_vowels",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["字符串", "类型", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write `count_vowels(s: str) -> int` to count the number of vowels in a string. Count both lowercase and uppercase vowels.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "2",
+          "expression": "count_vowels(\"hello\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "5",
+          "expression": "count_vowels(\"AEIOU\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-3",
+          "expected": "0",
+          "expression": "count_vowels(\"xyz\")",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def count_vowels(s: str) -> int:\n    pass\n",
+      "functionSignature": "def count_vowels(s: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def count_vowels(s: str) -> int:\n    count = 0\n    for char in s:\n        if char.lower() in 'aeiou':\n            count += 1\n    return count",
+      "referenceAnswer": "def count_vowels(s: str) -> int:\n    count = 0\n    for char in s:\n        if char.lower() in 'aeiou':\n            count += 1\n    return count",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350517982,
+    "updatedAt": 1781970177294
+  },
+  {
+    "id": "snapshot:cmqca3siv00458oxd59p1mz4x",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "is_postal_code",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write `is_postal_code(s: str) -> bool` to check whether `s` has Canadian postal-code format `A1A 1A1`: letter, digit, letter, space, digit, letter, digit.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "True",
+          "expression": "is_postal_code(\"K1A 0A6\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "True",
+          "expression": "is_postal_code(\"M5V 3A8\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-3",
+          "expected": "False",
+          "expression": "is_postal_code(\"invalid\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-4",
+          "expected": "False",
+          "expression": "is_postal_code(\"K1A0A6\")",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def is_postal_code(s: str) -> bool:\n    pass\n",
+      "functionSignature": "def is_postal_code(s: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def is_postal_code(s: str) -> bool:\n    if len(s) != 7:\n        return False\n    return (\n        s[0].isalpha()\n        and s[1].isdigit()\n        and s[2].isalpha()\n        and s[3] == ' '\n        and s[4].isdigit()\n        and s[5].isalpha()\n        and s[6].isdigit()\n    )",
+      "referenceAnswer": "def is_postal_code(s: str) -> bool:\n    if len(s) != 7:\n        return False\n    return (\n        s[0].isalpha()\n        and s[1].isdigit()\n        and s[2].isalpha()\n        and s[3] == ' '\n        and s[4].isdigit()\n        and s[5].isalpha()\n        and s[6].isdigit()\n    )",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518055,
+    "updatedAt": 1781970177331
+  },
+  {
+    "id": "snapshot:cmqca3skx00478oxddbnvitd1",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "has_3_consecutive_letters",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write `has_3_consecutive_letters(s: str) -> bool` to check whether `s` contains at least three adjacent alphabetic characters.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "True",
+          "expression": "has_3_consecutive_letters(\"abc\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "True",
+          "expression": "has_3_consecutive_letters(\"xyz\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-3",
+          "expected": "False",
+          "expression": "has_3_consecutive_letters(\"ab\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-4",
+          "expected": "False",
+          "expression": "has_3_consecutive_letters(\"a1b2c\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-5",
+          "expected": "True",
+          "expression": "has_3_consecutive_letters(\"hello\")",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def has_3_consecutive_letters(s: str) -> bool:\n    pass\n",
+      "functionSignature": "def has_3_consecutive_letters(s: str) -> bool:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def has_3_consecutive_letters(s: str) -> bool:\n    run = 0\n    for char in s:\n        if char.isalpha():\n            run += 1\n            if run >= 3:\n                return True\n        else:\n            run = 0\n    return False",
+      "referenceAnswer": "def has_3_consecutive_letters(s: str) -> bool:\n    run = 0\n    for char in s:\n        if char.isalpha():\n            run += 1\n            if run >= 3:\n                return True\n        else:\n            run = 0\n    return False",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518129,
+    "updatedAt": 1781970177369
+  },
+  {
+    "id": "snapshot:cmqca3smz00498oxdgyrnrc8x",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "find_first_uppercase",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write `find_first_uppercase(s: str) -> int` to return the index of the first uppercase letter, or `-1` if none exists.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "-1",
+          "expression": "find_first_uppercase(\"hello\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "0",
+          "expression": "find_first_uppercase(\"Hello\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-3",
+          "expected": "6",
+          "expression": "find_first_uppercase(\"hello World\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-4",
+          "expected": "3",
+          "expression": "find_first_uppercase(\"123ABC\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-5",
+          "expected": "-1",
+          "expression": "find_first_uppercase(\"\")",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def find_first_uppercase(s: str) -> int:\n    pass\n",
+      "functionSignature": "def find_first_uppercase(s: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def find_first_uppercase(s: str) -> int:\n    for i in range(len(s)):\n        if s[i].isupper():\n            return i\n    return -1",
+      "referenceAnswer": "def find_first_uppercase(s: str) -> int:\n    for i in range(len(s)):\n        if s[i].isupper():\n            return i\n    return -1",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518204,
+    "updatedAt": 1781970177407
+  },
+  {
+    "id": "snapshot:cmqca3sp4004b8oxdfedk23as",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "letters_first_digits_last",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write `letters_first_digits_last(s: str) -> str` to return a new string with all letters first, then all digits, ignoring other characters.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "\"abc123\"",
+          "expression": "letters_first_digits_last(\"a1b2c3\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "\"HelloWorld123\"",
+          "expression": "letters_first_digits_last(\"Hello123World\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-3",
+          "expected": "\"abc123\"",
+          "expression": "letters_first_digits_last(\"123abc\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-4",
+          "expected": "\"abc123\"",
+          "expression": "letters_first_digits_last(\"a@1#b$2%c^3\")",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def letters_first_digits_last(s: str) -> str:\n    pass\n",
+      "functionSignature": "def letters_first_digits_last(s: str) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def letters_first_digits_last(s: str) -> str:\n    letters = ''\n    digits = ''\n    for char in s:\n        if char.isalpha():\n            letters = letters + char\n        elif char.isdigit():\n            digits = digits + char\n    return letters + digits",
+      "referenceAnswer": "def letters_first_digits_last(s: str) -> str:\n    letters = ''\n    digits = ''\n    for char in s:\n        if char.isalpha():\n            letters = letters + char\n        elif char.isdigit():\n            digits = digits + char\n    return letters + digits",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518281,
+    "updatedAt": 1781970177450
+  },
+  {
+    "id": "snapshot:cmqca3sr7004d8oxdnzgbaw9o",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "find_palindrome_words",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write `find_palindrome_words(s: str) -> int` to count the number of palindrome words. Words are separated by spaces.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "2",
+          "expression": "find_palindrome_words(\"racecar level hello\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "0",
+          "expression": "find_palindrome_words(\"abc def ghi\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-3",
+          "expected": "3",
+          "expression": "find_palindrome_words(\"a level racecar\")",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def find_palindrome_words(s: str) -> int:\n    pass\n",
+      "functionSignature": "def find_palindrome_words(s: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def find_palindrome_words(s: str) -> int:\n    count = 0\n    for word in s.split():\n        if word == word[::-1]:\n            count += 1\n    return count",
+      "referenceAnswer": "def find_palindrome_words(s: str) -> int:\n    count = 0\n    for word in s.split():\n        if word == word[::-1]:\n            count += 1\n    return count",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518356,
+    "updatedAt": 1781970177491
+  },
+  {
+    "id": "snapshot:cmqca3stc004f8oxdld67z1t6",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "create_pattern_string",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["字符串", "类型", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write `create_pattern_string(base: str, length: int) -> str` to create a forward/backward repeating pattern and truncate it to `length` characters.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "\"abcbabc\"",
+          "expression": "create_pattern_string(\"abc\", 7)",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "\"xyxyx\"",
+          "expression": "create_pattern_string(\"xy\", 5)",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-3",
+          "expected": "\"aaa\"",
+          "expression": "create_pattern_string(\"a\", 3)",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def create_pattern_string(base: str, length: int) -> str:\n    pass\n",
+      "functionSignature": "def create_pattern_string(base: str, length: int) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def create_pattern_string(base: str, length: int) -> str:\n    if length <= 0 or base == '':\n        return ''\n    if len(base) <= 2:\n        pattern = base\n    else:\n        pattern = base + base[-2:0:-1]\n\n    result = ''\n    while len(result) < length:\n        result = result + pattern\n    return result[:length]",
+      "referenceAnswer": "def create_pattern_string(base: str, length: int) -> str:\n    if length <= 0 or base == '':\n        return ''\n    if len(base) <= 2:\n        pattern = base\n    else:\n        pattern = base + base[-2:0:-1]\n\n    result = ''\n    while len(result) < length:\n        result = result + pattern\n    return result[:length]",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518432,
+    "updatedAt": 1781970177528
+  },
+  {
+    "id": "snapshot:cmqca3svg004h8oxd9ae6nqbb",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "my_find",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["字符串", "类型", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write `my_find(s: str, substring: str) -> int` to find the first occurrence of `substring` in `s`, similar to `str.find`.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "6",
+          "expression": "my_find(\"hello world\", \"world\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "4",
+          "expression": "my_find(\"hello world\", \"o\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-3",
+          "expected": "-1",
+          "expression": "my_find(\"hello world\", \"xyz\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-4",
+          "expected": "-1",
+          "expression": "my_find(\"\", \"a\")",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def my_find(s: str, substring: str) -> int:\n    pass\n",
+      "functionSignature": "def my_find(s: str, substring: str) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def my_find(s: str, substring: str) -> int:\n    if substring == '':\n        return 0\n\n    for i in range(len(s) - len(substring) + 1):\n        if s[i:i + len(substring)] == substring:\n            return i\n    return -1",
+      "referenceAnswer": "def my_find(s: str, substring: str) -> int:\n    if substring == '':\n        return 0\n\n    for i in range(len(s) - len(substring) + 1):\n        if s[i:i + len(substring)] == substring:\n            return i\n    return -1",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518508,
+    "updatedAt": 1781970177564
+  },
+  {
+    "id": "snapshot:cmqca3sxm004j8oxd0zexz42v",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "my_split",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["字符串", "类型", "Boolean", "循环列表", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write `my_split(s: str, delimiter: str) -> list[str]` to split a string by `delimiter`, similar to `str.split`.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "[\"hello\", \"world\", \"python\"]",
+          "expression": "my_split(\"hello world python\", \" \")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "[\"a\", \"b\", \"c\"]",
+          "expression": "my_split(\"a,b,c\", \",\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-3",
+          "expected": "[\"he\", \"\", \"o\"]",
+          "expression": "my_split(\"hello\", \"l\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-4",
+          "expected": "[\"\"]",
+          "expression": "my_split(\"\", \" \")",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def my_split(s: str, delimiter: str) -> list[str]:\n    pass\n",
+      "functionSignature": "def my_split(s: str, delimiter: str) -> list[str]:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def my_split(s: str, delimiter: str) -> list[str]:\n    if delimiter == '':\n        return [s]\n\n    result = []\n    start = 0\n\n    while True:\n        split_at = -1\n        for i in range(start, len(s) - len(delimiter) + 1):\n            if s[i:i + len(delimiter)] == delimiter:\n                split_at = i\n                break\n\n        if split_at == -1:\n            break\n\n        result.append(s[start:split_at])\n        start = split_at + len(delimiter)\n\n    result.append(s[start:])\n    return result",
+      "referenceAnswer": "def my_split(s: str, delimiter: str) -> list[str]:\n    if delimiter == '':\n        return [s]\n\n    result = []\n    start = 0\n\n    while True:\n        split_at = -1\n        for i in range(start, len(s) - len(delimiter) + 1):\n            if s[i:i + len(delimiter)] == delimiter:\n                split_at = i\n                break\n\n        if split_at == -1:\n            break\n\n        result.append(s[start:split_at])\n        start = split_at + len(delimiter)\n\n    result.append(s[start:])\n    return result",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518586,
+    "updatedAt": 1781970177601
+  },
+  {
+    "id": "snapshot:cmqca3szo004l8oxd1x1g7lu4",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "get_all_substrings",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Write `get_all_substrings(s: str) -> list` to return all non-empty substrings of `s` in start-index order.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "[\"a\", \"ab\", \"abc\", \"b\", \"bc\", \"c\"]",
+          "expression": "get_all_substrings(\"abc\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "[\"x\", \"xy\", \"y\"]",
+          "expression": "get_all_substrings(\"xy\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-3",
+          "expected": "[]",
+          "expression": "get_all_substrings(\"\")",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-4",
+          "expected": "[\"a\"]",
+          "expression": "get_all_substrings(\"a\")",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def get_all_substrings(s: str) -> list:\n    pass\n",
+      "functionSignature": "def get_all_substrings(s: str) -> list:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def get_all_substrings(s: str) -> list:\n    result = []\n    for start in range(len(s)):\n        for end in range(start + 1, len(s) + 1):\n            result.append(s[start:end])\n    return result",
+      "referenceAnswer": "def get_all_substrings(s: str) -> list:\n    result = []\n    for start in range(len(s)):\n        for end in range(start + 1, len(s) + 1):\n            result.append(s[start:end])\n    return result",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518660,
+    "updatedAt": 1781970177640
+  },
+  {
+    "id": "snapshot:cmqca3t1p004n8oxd1iil85lu",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "time_on_task",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "Boolean", "循环列表", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write `time_on_task(total: int, chores: list[int]) -> int` to determine the largest number of chores that can be completed without exceeding `total`. Chores can be done in any order.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "2",
+          "expression": "time_on_task(6, [3, 3, 6, 3])",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-2",
+          "expected": "3",
+          "expression": "time_on_task(6, [5, 5, 4, 3, 2, 1])",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-3",
+          "expected": "4",
+          "expression": "time_on_task(10, [1, 2, 3, 4, 5])",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-4",
+          "expected": "0",
+          "expression": "time_on_task(5, [6, 7, 8])",
+          "description": "PDF example"
+        },
+        {
+          "id": "public-5",
+          "expected": "3",
+          "expression": "time_on_task(7, [2, 2, 2, 2])",
+          "description": "PDF example"
+        }
+      ],
+      "starterCode": "def time_on_task(total: int, chores: list[int]) -> int:\n    pass\n",
+      "functionSignature": "def time_on_task(total: int, chores: list[int]) -> int:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def time_on_task(total: int, chores: list[int]) -> int:\n    elapsed = 0\n    count = 0\n    for chore in sorted(chores):\n        if elapsed + chore <= total:\n            elapsed += chore\n            count += 1\n    return count",
+      "referenceAnswer": "def time_on_task(total: int, chores: list[int]) -> int:\n    elapsed = 0\n    count = 0\n    for chore in sorted(chores):\n        if elapsed + chore <= total:\n            elapsed += chore\n            count += 1\n    return count",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518734,
+    "updatedAt": 1781970177677
+  },
+  {
+    "id": "snapshot:cmqca3t3s004p8oxd6l0sm4nx",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Rovarspraket Translator",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "函数与控制", "Boolean", "文件与数据结构", "File IO", "Class OOP"],
+    "publicContent": {
+      "stem": "Write `rovarspraket(word: str) -> str` to translate a lower-case English word into the CSC version of Rovarspraket. Vowels `a`, `e`, `i`, `o`, `u` remain unchanged. Every consonant becomes the consonant itself, then the closest vowel in the alphabet, then the next consonant. If tied between vowels, choose the earlier vowel. If the consonant is `z`, the next consonant is `z`.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "\"jikoyuz\"",
+          "expression": "rovarspraket(\"joy\")",
+          "description": "Sample 1"
+        },
+        {
+          "id": "public-2",
+          "expected": "\"hijamon\"",
+          "expression": "rovarspraket(\"ham\")",
+          "description": "Sample 2"
+        }
+      ],
+      "starterCode": "def rovarspraket(word: str) -> str:\n    pass\n",
+      "functionSignature": "def rovarspraket(word: str) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def rovarspraket(word: str) -> str:\n    vowels = 'aeiou'\n    alphabet = 'abcdefghijklmnopqrstuvwxyz'\n    result = ''\n\n    for char in word:\n        if char in vowels:\n            result = result + char\n        else:\n            closest = vowels[0]\n            for vowel in vowels:\n                if abs(alphabet.index(vowel) - alphabet.index(char)) < abs(\n                    alphabet.index(closest) - alphabet.index(char)\n                ):\n                    closest = vowel\n\n            if char == 'z':\n                next_consonant = 'z'\n            else:\n                next_index = alphabet.index(char) + 1\n                while alphabet[next_index] in vowels:\n                    next_index += 1\n                next_consonant = alphabet[next_index]\n\n            result = result + char + closest + next_consonant\n\n    return result",
+      "referenceAnswer": "def rovarspraket(word: str) -> str:\n    vowels = 'aeiou'\n    alphabet = 'abcdefghijklmnopqrstuvwxyz'\n    result = ''\n\n    for char in word:\n        if char in vowels:\n            result = result + char\n        else:\n            closest = vowels[0]\n            for vowel in vowels:\n                if abs(alphabet.index(vowel) - alphabet.index(char)) < abs(\n                    alphabet.index(closest) - alphabet.index(char)\n                ):\n                    closest = vowel\n\n            if char == 'z':\n                next_consonant = 'z'\n            else:\n                next_index = alphabet.index(char) + 1\n                while alphabet[next_index] in vowels:\n                    next_index += 1\n                next_consonant = alphabet[next_index]\n\n            result = result + char + closest + next_consonant\n\n    return result",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518809,
+    "updatedAt": 1781970177782
+  },
+  {
+    "id": "snapshot:cmqca3t5x004r8oxdcxu87gsw",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Flipping Grid",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write `flip_grid(flips: str) -> str` for the 2x2 grid initially shown as `1 2` / `3 4`. Each `H` flips horizontally, each `V` flips vertically. Return the final grid as two lines with one space between numbers.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "\"4 3\\n2 1\"",
+          "expression": "flip_grid(\"HV\")",
+          "description": "PDF sample"
+        }
+      ],
+      "starterCode": "def flip_grid(flips: str) -> str:\n    pass\n",
+      "functionSignature": "def flip_grid(flips: str) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def flip_grid(flips: str) -> str:\n    grid = [[1, 2], [3, 4]]\n\n    for flip in flips:\n        if flip == 'H':\n            grid = [grid[1], grid[0]]\n        elif flip == 'V':\n            grid = [[row[1], row[0]] for row in grid]\n\n    return f'{grid[0][0]} {grid[0][1]}\\n{grid[1][0]} {grid[1][1]}'",
+      "referenceAnswer": "def flip_grid(flips: str) -> str:\n    grid = [[1, 2], [3, 4]]\n\n    for flip in flips:\n        if flip == 'H':\n            grid = [grid[1], grid[0]]\n        elif flip == 'V':\n            grid = [[row[1], row[0]] for row in grid]\n\n    return f'{grid[0][0]} {grid[0][1]}\\n{grid[1][0]} {grid[1][1]}'",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518885,
+    "updatedAt": 1781970177822
+  },
+  {
+    "id": "snapshot:cmqca3t82004t8oxdv3w2szmk",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Fiona Commute Arrival Time",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Write `arrival_time(departure: str) -> str`. Fiona normally needs 2 hours of travel. During rush hour, 07:00-10:00 and 15:00-19:00, her speed is half. Given a departure time `HH:MM`, return the arrival time `HH:MM` using a 24-hour clock.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "\"07:00\"",
+          "expression": "arrival_time(\"05:00\")",
+          "description": "Sample 1"
+        },
+        {
+          "id": "public-2",
+          "expected": "\"10:30\"",
+          "expression": "arrival_time(\"07:00\")",
+          "description": "Sample 2"
+        },
+        {
+          "id": "public-3",
+          "expected": "\"01:20\"",
+          "expression": "arrival_time(\"23:20\")",
+          "description": "Sample 3"
+        }
+      ],
+      "starterCode": "def arrival_time(departure: str) -> str:\n    pass\n",
+      "functionSignature": "def arrival_time(departure: str) -> str:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def arrival_time(departure: str) -> str:\n    hour = int(departure[:2])\n    minute = int(departure[3:])\n    current = hour * 60 + minute\n    remaining = 240\n\n    while remaining > 0:\n        time_of_day = current % (24 * 60)\n        in_rush_hour = (7 * 60 <= time_of_day < 10 * 60) or (\n            15 * 60 <= time_of_day < 19 * 60\n        )\n        if in_rush_hour:\n            remaining -= 1\n        else:\n            remaining -= 2\n        current += 1\n\n    current = current % (24 * 60)\n    return f'{current // 60:02d}:{current % 60:02d}'",
+      "referenceAnswer": "def arrival_time(departure: str) -> str:\n    hour = int(departure[:2])\n    minute = int(departure[3:])\n    current = hour * 60 + minute\n    remaining = 240\n\n    while remaining > 0:\n        time_of_day = current % (24 * 60)\n        in_rush_hour = (7 * 60 <= time_of_day < 10 * 60) or (\n            15 * 60 <= time_of_day < 19 * 60\n        )\n        if in_rush_hour:\n            remaining -= 1\n        else:\n            remaining -= 2\n        current += 1\n\n    current = current % (24 * 60)\n    return f'{current // 60:02d}:{current % 60:02d}'",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350518962,
+    "updatedAt": 1781970177860
+  },
+  {
+    "id": "snapshot:cmqca3ta5004v8oxd4gvmzd4y",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Sunflower Rotation",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Write `restore_sunflowers(grid: list[list[int]]) -> list[list[int]]`. The original sunflower table has rows and columns increasing from top-left to bottom-right. The input may have been rotated by a multiple of 90 degrees. Return the original orientation.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public-1",
+          "expected": "[[1, 3], [2, 9]]",
+          "expression": "restore_sunflowers([[1, 3], [2, 9]])",
+          "description": "Sample 1"
+        },
+        {
+          "id": "public-2",
+          "expected": "[[1, 2, 3], [3, 5, 7], [4, 6, 9]]",
+          "expression": "restore_sunflowers([[4, 3, 1], [6, 5, 2], [9, 7, 3]])",
+          "description": "Sample 2"
+        },
+        {
+          "id": "public-3",
+          "expected": "[[1, 2, 3], [3, 5, 7], [4, 6, 9]]",
+          "expression": "restore_sunflowers([[3, 7, 9], [2, 5, 6], [1, 3, 4]])",
+          "description": "Sample 3"
+        }
+      ],
+      "starterCode": "def restore_sunflowers(grid: list[list[int]]) -> list[list[int]]:\n    pass\n",
+      "functionSignature": "def restore_sunflowers(grid: list[list[int]]) -> list[list[int]]:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "solutionCode": "def restore_sunflowers(grid: list[list[int]]) -> list[list[int]]:\n    def is_restored(table: list[list[int]]) -> bool:\n        for row in table:\n            if row != sorted(row):\n                return False\n        for col in range(len(table[0])):\n            values = []\n            for row in range(len(table)):\n                values.append(table[row][col])\n            if values != sorted(values):\n                return False\n        return True\n\n    def rotate_clockwise(table: list[list[int]]) -> list[list[int]]:\n        rotated = []\n        for col in range(len(table[0])):\n            row = []\n            for old_row in range(len(table) - 1, -1, -1):\n                row.append(table[old_row][col])\n            rotated.append(row)\n        return rotated\n\n    for _ in range(4):\n        if is_restored(grid):\n            return grid\n        grid = rotate_clockwise(grid)\n    return grid",
+      "referenceAnswer": "def restore_sunflowers(grid: list[list[int]]) -> list[list[int]]:\n    def is_restored(table: list[list[int]]) -> bool:\n        for row in table:\n            if row != sorted(row):\n                return False\n        for col in range(len(table[0])):\n            values = []\n            for row in range(len(table)):\n                values.append(table[row][col])\n            if values != sorted(values):\n                return False\n        return True\n\n    def rotate_clockwise(table: list[list[int]]) -> list[list[int]]:\n        rotated = []\n        for col in range(len(table[0])):\n            row = []\n            for old_row in range(len(table) - 1, -1, -1):\n                row.append(table[old_row][col])\n            rotated.append(row)\n        return rotated\n\n    for _ in range(4):\n        if is_restored(grid):\n            return grid\n        grid = rotate_clockwise(grid)\n    return grid",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781350519037,
+    "updatedAt": 1781970177898
+  },
+  {
+    "id": "snapshot:cmqcqs24t00038orr5ep8imc5",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: List Equality vs Dictionary Equality",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["return", "Boolean", "循环列表", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "What is printed by this code?\n\n```python\nlst1 = [1, 2]\nlst2 = [2, 1]\nprint(lst1 == lst2)\n\nd1 = {'a': 1, 'b': 2}\nd2 = {'b': 2, 'a': 1}\nprint(d1 == d2)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "False, then True" },
+        { "id": "B", "label": "True, then False" },
+        { "id": "C", "label": "True, then True" },
+        { "id": "D", "label": "False, then False" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary equality material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378524109,
+    "updatedAt": 1781970177941
+  },
+  {
+    "id": "snapshot:cmqcqs26y00058orrt2311zwn",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Duplicate Dictionary Key",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["return", "Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "What is printed by this code?\n\n```python\nmy_dict = {'a': 1, 'b': 2, 'a': 3}\nprint(my_dict)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "{'a': 1, 'b': 2}" },
+        { "id": "B", "label": "{'a': 3, 'b': 2}" },
+        { "id": "C", "label": "{'a': [1, 3], 'b': 2}" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary duplicate keys material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378524185,
+    "updatedAt": 1781970177979
+  },
+  {
+    "id": "snapshot:cmqcqs28100078orrjhjmk4ye",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Dictionary Lookup",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "accumulator", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nd = {'a': 5, 'b': 3, 'e': 8}\n```\n\nWhat is the value of `d['b']`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "5" },
+        { "id": "B", "label": "3" },
+        { "id": "C", "label": "8" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary lookup material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378524225,
+    "updatedAt": 1781970178017
+  },
+  {
+    "id": "snapshot:cmqcqs29600098orr4yt77vdx",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Dictionary Addition",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["函数与控制", "return", "Boolean", "accumulator", "mutation", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nd = {'a': 5, 'b': 3, 'e': 8}\n```\n\nWhat happens when evaluating `d + {'f': 2}`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "It returns {'a': 5, 'b': 3, 'e': 8, 'f': 2}." },
+        { "id": "B", "label": "It mutates d to include key 'f'." },
+        { "id": "C", "label": "It raises an error." },
+        { "id": "D", "label": "It returns {'f': 2}." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary operations material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378524266,
+    "updatedAt": 1781970178056
+  }
+]

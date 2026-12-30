@@ -1,0 +1,1677 @@
+[
+  {
+    "id": "snapshot:cmqjqel7400038oitim6jre5o",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：对象三要素与变量绑定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型"],
+    "publicContent": {
+      "stem": "关于 Python 对象的“三要素”（id、类型、值）和变量的关系，下列哪一项描述是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "变量直接保存对象的具体数据（值），不是对对象的引用" },
+        {
+          "id": "B",
+          "label": "内置函数 `id()` 返回对象的唯一标识符（在对象生命周期内唯一，通常对应内存地址）"
+        },
+        {
+          "id": "C",
+          "label": "可以通过给变量重新赋值直接改变某个对象的类型（即对象的 type 会改变）"
+        },
+        { "id": "D", "label": "如果两个对象的值相同，则它们的 id 必然相同" }
+      ],
+      "explanation": "正确答案是 B。解释：\n\n- 选项 B：`id()` 返回对象的唯一标识符，在对象存活期间该标识符唯一（CPython 中通常实现为内存地址），因此该描述正确。\n\n- 选项 A 错误：变量不直接保存对象的值，而是名为引用（或指针）的标签，指向存放数据的对象；同一个对象可有多个变量引用。\n\n- 选项 C 错误：对象的类型（`type(obj)`）由对象本身决定，不能通过给某个变量重新赋值来改变已存在对象的类型；赋值只是让变量引用另一个（可能不同类型的）对象。\n\n- 选项 D 错误：相同的值不保证相同的 id。对于不可变小对象（如小整数、短字符串）解释器可能会重用对象，但这属于实现优化；一般不能假定值相同就 id 相同。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确答案是 B。解释：\n\n- 选项 B：`id()` 返回对象的唯一标识符，在对象存活期间该标识符唯一（CPython 中通常实现为内存地址），因此该描述正确。\n\n- 选项 A 错误：变量不直接保存对象的值，而是名为引用（或指针）的标签，指向存放数据的对象；同一个对象可有多个变量引用。\n\n- 选项 C 错误：对象的类型（`type(obj)`）由对象本身决定，不能通过给某个变量重新赋值来改变已存在对象的类型；赋值只是让变量引用另一个（可能不同类型的）对象。\n\n- 选项 D 错误：相同的值不保证相同的 id。对于不可变小对象（如小整数、短字符串）解释器可能会重用对象，但这属于实现优化；一般不能假定值相同就 id 相同。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801158865,
+    "updatedAt": 1781970182221
+  },
+  {
+    "id": "snapshot:cmqjqel9700058oitzn5kxe5r",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：对象三要素与变量绑定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "Class OOP"],
+    "publicContent": {
+      "stem": "运行下面代码，输出结果是什么？（注意每一行的输出顺序和格式）\n\n```python\na = [1, 2]\nb = a\nc = a[:]\nprint(a, b, c)\nprint(a is b, a is c)\na[0] = 9\nprint(a, b, c)\nprint(id(a) == id(b), id(a) == id(c))\nprint(type(a), type(c))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "```python\n[1, 2] [1, 2] [1, 2]\nTrue False\n[9, 2] [9, 2] [1, 2]\nTrue False\n<class 'list'> <class 'list'>\n```"
+        },
+        {
+          "id": "B",
+          "label": "```python\n[1, 2] [1, 2] [1, 2]\nFalse False\n[9, 2] [9, 2] [9, 2]\nFalse False\n<class 'list'> <class 'list'>\n```"
+        },
+        {
+          "id": "C",
+          "label": "```python\n[1, 2] [1, 2] [1, 2]\nTrue True\n[9, 2] [9, 2] [9, 2]\nTrue True\n<class 'list'> <class 'list'>\n```"
+        },
+        {
+          "id": "D",
+          "label": "```python\n[1, 2] [1, 2] [1, 2]\nTrue False\n[9, 2] [1, 2] [1, 2]\nTrue False\n<class 'list'> <class 'tuple'>\n```"
+        }
+      ],
+      "explanation": "b 是对 a 的引用，c 是 a 的浅拷贝。因此 a is b 为 True，a is c 为 False。修改 a 会影响 b（同一对象），但不影响 c（副本）。id(a)==id(b) 与 a is b 等价；type(a) 与 type(c) 都是 list。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "b 是对 a 的引用，c 是 a 的浅拷贝。因此 a is b 为 True，a is c 为 False。修改 a 会影响 b（同一对象），但不影响 c（副本）。id(a)==id(b) 与 a is b 等价；type(a) 与 type(c) 都是 list。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801158940,
+    "updatedAt": 1781970182259
+  },
+  {
+    "id": "snapshot:cmqjqela600078oit6b5jj8yu",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：对象三要素与变量绑定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "Class OOP"],
+    "publicContent": {
+      "stem": "关于 Python 对象的基本模型，下列哪项描述是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "变量只是引用（指向）对象，而不是存储对象的具体数据本身。" },
+        { "id": "B", "label": "变量直接在内存中保存对象的值，因此没有引用的概念。" },
+        { "id": "C", "label": "内置函数 id() 返回对象的类型信息。" },
+        { "id": "D", "label": "内置函数 type() 返回对象在内存中的唯一标识符（id）。" }
+      ],
+      "explanation": "正确选项 A：在 Python 中，变量名本质上是指向对象的引用（或标签），对象包含三要素：id（身份标识）、类型（决定行为）和值（数据）。变量不直接保存对象的数据，只保存对对象的引用。\n\n选项 B 错误：Python 有引用语义，变量不直接存放对象的数据值；多个变量可以引用同一个对象。\n\n选项 C 错误：id() 返回对象的唯一标识（在对象生命期内唯一且通常对应内存地址），而不是类型信息；类型信息由 type() 提供。\n\n选项 D 错误：type() 返回对象的类型（class 或内建类型），并不返回对象的唯一标识符（id）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确选项 A：在 Python 中，变量名本质上是指向对象的引用（或标签），对象包含三要素：id（身份标识）、类型（决定行为）和值（数据）。变量不直接保存对象的数据，只保存对对象的引用。\n\n选项 B 错误：Python 有引用语义，变量不直接存放对象的数据值；多个变量可以引用同一个对象。\n\n选项 C 错误：id() 返回对象的唯一标识（在对象生命期内唯一且通常对应内存地址），而不是类型信息；类型信息由 type() 提供。\n\n选项 D 错误：type() 返回对象的类型（class 或内建类型），并不返回对象的唯一标识符（id）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801158974,
+    "updatedAt": 1781970182298
+  },
+  {
+    "id": "snapshot:cmqjqelb600098oit3z7hh2mn",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：对象三要素与变量绑定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "Class OOP"],
+    "publicContent": {
+      "stem": "下列关于 Python 对象三要素的描述中，哪一项是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "id 决定对象的行为（例如支持哪些方法）" },
+        { "id": "B", "label": "type 决定对象的行为和允许的操作" },
+        { "id": "C", "label": "值（value）就是变量本身" },
+        { "id": "D", "label": "变量总是直接存储对象的值" }
+      ],
+      "explanation": "type 决定对象的行为和允许的操作。id 是对象的唯一标识，value 是对象表示的数据；变量是名字或引用，不直接等同于值。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "type 决定对象的行为和允许的操作。id 是对象的唯一标识，value 是对象表示的数据；变量是名字或引用，不直接等同于值。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801159010,
+    "updatedAt": 1781970182336
+  },
+  {
+    "id": "snapshot:cmqjqele4000b8oitdv75ny4e",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：对象三要素与变量绑定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "Class OOP"],
+    "publicContent": {
+      "stem": "观察下面代码的输出，判断哪项描述正确：\n\n```python\nx = 3\nprint(type(x))\nprint(id(x))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "type(x) 返回对象的值 3" },
+        { "id": "B", "label": "id(x) 总是比 id(3) 大" },
+        {
+          "id": "C",
+          "label": "type(x) 返回对象的类型（如 <class 'int'>），id(x) 返回对象的唯一标识"
+        },
+        { "id": "D", "label": "id(x) 和 type(x) 返回相同的信息" }
+      ],
+      "explanation": "type(x) 返回对象类型（如 <class 'int'>），id(x) 返回对象的唯一标识符（整数，具体值依实现而异）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "type(x) 返回对象类型（如 <class 'int'>），id(x) 返回对象的唯一标识符（整数，具体值依实现而异）。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801159116,
+    "updatedAt": 1781970182376
+  },
+  {
+    "id": "snapshot:cmqjqelf3000d8oit2tv22m8k",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：对象身份比较输出",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "mutation"],
+    "publicContent": {
+      "stem": "下面代码段的输出中哪项描述正确？\n\n```python\nprint(id(3))\nprint(id(3))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "两次 id(3) 的值必然不同" },
+        { "id": "B", "label": "两次 id(3) 的值在多数实现中相同，因为小整数会被缓存" },
+        { "id": "C", "label": "id(3) 的返回值表示整数 3 的数值" },
+        { "id": "D", "label": "id(3) 会在每次调用时创建新对象，因此 id 不可预测" }
+      ],
+      "explanation": "在常见实现（如 CPython）中，小整数会被缓存并复用，因此多次对常驻的小整数对象取 id 会得到相同值。但这属于实现细节，不应作为语言语义的依赖。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "在常见实现（如 CPython）中，小整数会被缓存并复用，因此多次对常驻的小整数对象取 id 会得到相同值。但这属于实现细节，不应作为语言语义的依赖。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801159151,
+    "updatedAt": 1781970182500
+  },
+  {
+    "id": "snapshot:cmqjqelg1000f8oit623luozs",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：对象三要素与变量绑定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "Exceptions"],
+    "publicContent": {
+      "stem": "观察下面代码并判断最终输出：\n\n```python\nx = [0]\ny = x\nx = x + [1]\nprint(y)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[0, 1]，因为 x 与 y 仍指向同一对象" },
+        { "id": "B", "label": "[0]，因为 x + [1] 创建了新对象并重新绑定 x，y 不受影响" },
+        { "id": "C", "label": "抛出异常，因为不能对列表做加法" },
+        { "id": "D", "label": "[0, 1] 或 [0] 都有可能，取决于实现" }
+      ],
+      "explanation": "x + [1] 返回新列表并赋值给 x，原来的对象仍由 y 引用，不受影响。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "x + [1] 返回新列表并赋值给 x，原来的对象仍由 y 引用，不受影响。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801159185,
+    "updatedAt": 1781970182538
+  },
+  {
+    "id": "snapshot:cmqjqeli2000j8oita79yslry",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "简答题：列表别名与可变对象输出",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Python 内存模型", "aliasing", "mutation"],
+    "publicContent": {
+      "stem": "[考试原题]\n\n下列代码的结果是什么\n\n```python\nlst_1 = [[1, 2], [2 ,3] , [3, 4]]\n\narr = [ele for ele in lst_1] \n\narr[0][0] = 100\n\nprint(lst_1)\nprint(arr)\n```",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "[[100, 2], [2, 3], [3, 4]]\n\n[[100, 2], [2, 3], [3, 4]]"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查通过列表推导赋值，浅拷贝与可变对象内部元素联动修改后，原始列表与新列表的变化关系。"
+    },
+    "createdAt": 1781801159258,
+    "updatedAt": 1781970182576
+  },
+  {
+    "id": "snapshot:cmqjqelj4000l8oitdqg874st",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "简答题：拷贝与别名输出",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Python 内存模型", "aliasing", "mutation"],
+    "publicContent": {
+      "stem": "[考试原题]\n下列代码的结果是什么\n```python\nlst_1 = [[1, 2], [2 ,3] , [3, 4]]\n\narr = [ele.copy() for ele in lst_1] \n\narr[0][0] = 100\n\nprint(lst_1)\nprint(arr)\n```",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "[[1, 2], [2, 3], [3, 4]]\n\n[[100, 2], [2, 3], [3, 4]]"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查使用列表推导配合 copy 方法实现的深一层拷贝对原列表和新列表间影响的区别。"
+    },
+    "createdAt": 1781801159296,
+    "updatedAt": 1781970182614
+  },
+  {
+    "id": "snapshot:cmqjqelk4000n8oithoy0gw27",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "简答题：浅拷贝别名断言",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Python 内存模型", "aliasing", "mutation"],
+    "publicContent": {
+      "stem": "[考试原题]\n在下面空白处写入两行代码，使得所有断言通过：\n\n```python\na = [[5, 6, 7], [3, 4, 1]]\n\n# 在此处补两行代码\n\nassert a[0] is b[0]\nassert a[1] is not b[1]\nassert a[1] == b[1]\nassert a is not b\nassert c is a\n```",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "解析：\n要求同时满足五个断言：\n1) a[0] is b[0]：b 的第 0 个元素必须与 a 的第 0 个元素引用同一个对象（即同一个列表）。\n2) a[1] is not b[1]：b 的第 1 个元素必须是与 a 的第 1 个元素相等但不是同一对象（即拷贝）。\n3) a[1] == b[1]：第 1 个元素在值上相等。\n4) a is not b：b 必须是一个新的顶层列表对象，而不是直接引用 a。\n5) c is a：c 必须与 a 引用同一个对象。\n\n满足这些条件的简单方案是：\n- 用一个新的列表 b，其中第 0 个元素直接引用 a[0]（保证 is 相同），第 1 个元素使用切片或拷贝（如 a[1][:]）来得到一个值相等但不同的列表对象。\n- 令 c = a，使 c 与 a 引用相同对象。\n\n因此可写两行：\nb = [a[0], a[1][:]]\nc = a\n\n验证：\n- b 是新列表（所以 a is not b 成立）；\n- b[0] 引用 a[0]（所以 a[0] is b[0] 成立）；\n- b[1] 是 a[1] 的浅拷贝（所以 a[1] == b[1] 成立且 a[1] is not b[1] 成立）；\n- c 与 a 相同引用（所以 c is a 成立）。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查列表赋值、引用、深浅拷贝以及对象身份、值相等等相关断言的实现思路。",
+      "referenceAnswer": "b = [a[0], a[1][:]]\nc = a"
+    },
+    "createdAt": 1781801159332,
+    "updatedAt": 1781970182652
+  },
+  {
+    "id": "snapshot:cmqjqeln0000t8oitd2l11min",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "简答题：类对象内存状态",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Python 内存模型",
+      "aliasing",
+      "mutation",
+      "Class OOP",
+      "inheritance polymorphism",
+      "Recursion Tree BST"
+    ],
+    "publicContent": {
+      "stem": "[考试原题]\n\nConsider the following class implementations. \n```python\nclass A:\n    def __init__(self, count: int, n: int, is_sub_class: bool) -> None:\n        self.count = count\n        self.n = n\n        self.some = None\n        if n > 1 and not is_sub_class:\n            self.some = A(self.count + 1, self.n - 1, is_sub_class)\n\n    def mystery_method(self) -> int:\n        if self.some is not None:\n            return self.n + self.some.mystery_method()\n        return self.n\n\nclass B(A):\n    def __init__(self, n: int) -> None:\n        A.__init__(self, 0, n, True)\n\n    def mystery_method(self) -> int:\n        return (self.count * (self.count + 1)) // 2\nif __name__ == '__main__':\n    some = A(0, 3, False) # Line 1\n    some_sub = B(2) # Line 2\n    print(some.mystery_method()) # Line 3\n    print(some_sub.mystery_method()) # Line 4\n    print(A.mystery_method(some_sub)) # Line 5\n```\n\nDraw a diagram that shows the state of memory after the second line of the main function (highlighted in comments by Line 2) is executed.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查构造方法递归、对象引用关系、继承中的初始化，以及实例化对象后内存中的关联结构。",
+      "referenceAnswer": "画图"
+    },
+    "createdAt": 1781801159437,
+    "updatedAt": 1781970182691
+  },
+  {
+    "id": "snapshot:cmqjqelo0000v8oitgyjrv253",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：可变对象与内存状态",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "aliasing", "mutation"],
+    "publicContent": {
+      "stem": "考虑以下 Python 代码：\n\n```python\na = [1, 2, 3]\nb = a\na.append(4)\n```\n\n下面哪一项是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "`b` 的值变为 `[1, 2, 3, 4]`，且 `id(b)` 与 `id(a)` 相同（因为列表是可变对象，append 在原地修改）。"
+        },
+        {
+          "id": "B",
+          "label": "`b` 的值仍然是 `[1, 2, 3]`，但 `id(b)` 与 `id(a)` 相同（赋值不会改变对象的 id，但 append 创建了新对象）。"
+        },
+        {
+          "id": "C",
+          "label": "`b` 的值变为 `[1, 2, 3, 4]`，但 `id(b)` 与 `id(a)` 不同（append 创建了一个新列表并赋给 `a`）。"
+        },
+        {
+          "id": "D",
+          "label": "`b` 的值仍然是 `[1, 2, 3]`，且 `id(b)` 与 `id(a)` 不同（`b = a` 产生了两个独立对象）。"
+        }
+      ],
+      "explanation": "正确答案是 A。\n\n解释：列表在 Python 中是可变对象。(1) `b = a` 使 `b` 与 `a` 引用同一个列表对象，二者的 `id` 相同。(2) `a.append(4)` 是在原地修改该列表（就地操作），并不会创建新对象，因此此后该对象的内容变为 `[1, 2, 3, 4]`，`a` 和 `b` 都可见该变化，`id(a)` 与 `id(b)` 保持不变。\n\n为什么其他选项错：\n- B 错在说 \"append 创建了新对象\"，但 append 是原地修改，不会产生新对象；因此 `b` 不会保持为 `[1,2,3]`。\n- C 错在说 `id` 不同，因为 append 并不创建新列表；`id(a)` 与 `id(b)` 仍相同。\n- D 错在说 `b = a` 产生两个独立对象；实际上 `b = a` 使两个名称引用同一对象，且 append 会影响该共享对象。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确答案是 A。\n\n解释：列表在 Python 中是可变对象。(1) `b = a` 使 `b` 与 `a` 引用同一个列表对象，二者的 `id` 相同。(2) `a.append(4)` 是在原地修改该列表（就地操作），并不会创建新对象，因此此后该对象的内容变为 `[1, 2, 3, 4]`，`a` 和 `b` 都可见该变化，`id(a)` 与 `id(b)` 保持不变。\n\n为什么其他选项错：\n- B 错在说 \"append 创建了新对象\"，但 append 是原地修改，不会产生新对象；因此 `b` 不会保持为 `[1,2,3]`。\n- C 错在说 `id` 不同，因为 append 并不创建新列表；`id(a)` 与 `id(b)` 仍相同。\n- D 错在说 `b = a` 产生两个独立对象；实际上 `b = a` 使两个名称引用同一对象，且 append 会影响该共享对象。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801159472,
+    "updatedAt": 1781970182730
+  },
+  {
+    "id": "snapshot:cmqjqeloy000x8oitumgnf5ag",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：可变对象与内存状态",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "aliasing", "mutation", "Class OOP"],
+    "publicContent": {
+      "stem": "运行以下代码，按顺序写出每个 print 的输出（每行一个输出）：\n\n```python\na = 256\nb = 256\nprint(a is b)\nprint(id(a) == id(b))\na += 1\nprint(a, b)\nprint(a is b)\n\ns1 = \"hello\"\ns2 = \"hello\"\nprint(s1 is s2)\n\nlst1 = [1, 2]\nlst2 = lst1\nprint(id(lst1) == id(lst2))\nlst1.append(3)\nprint(lst2)\n\nlst1 = lst1 + [4]\nprint(lst1, lst2)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "```python\nTrue\nTrue\n257 256\nFalse\nTrue\nTrue\n[1, 2, 3]\n[1, 2, 3, 4] [1, 2, 3]\n```"
+        },
+        {
+          "id": "B",
+          "label": "```python\nTrue\nTrue\n257 256\nTrue\nTrue\nTrue\n[1, 2, 3]\n[1, 2, 3, 4] [1, 2, 3]\n```"
+        },
+        {
+          "id": "C",
+          "label": "```python\nFalse\nTrue\n257 256\nFalse\nTrue\nTrue\n[1, 2, 3]\n[1, 2, 3, 4] [1, 2, 3]\n```"
+        },
+        {
+          "id": "D",
+          "label": "```python\nTrue\nTrue\n257 256\nFalse\nFalse\nTrue\n[1, 2, 3]\n[1, 2, 3, 4] [1, 2, 3]\n```"
+        }
+      ],
+      "explanation": "Small-integer and string interning: a and b (256) reference same int object (True). a += 1 creates a new int 257, so a and b differ. s1 and s2 interned to same string. lst2 references same list as lst1 (ids equal); append mutates in place so lst2 shows [1,2,3]. lst1 = lst1 + [4] creates a new list, so lst1 becomes [1,2,3,4] while lst2 remains [1,2,3].",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Small-integer and string interning: a and b (256) reference same int object (True). a += 1 creates a new int 257, so a and b differ. s1 and s2 interned to same string. lst2 references same list as lst1 (ids equal); append mutates in place so lst2 shows [1,2,3]. lst1 = lst1 + [4] creates a new list, so lst1 becomes [1,2,3,4] while lst2 remains [1,2,3].",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801159506,
+    "updatedAt": 1781970182767
+  },
+  {
+    "id": "snapshot:cmqjqelpy000z8oitp9bsvsy1",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：小整数缓存与对象身份",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "aliasing", "mutation"],
+    "publicContent": {
+      "stem": "在 Python 中，关于下面代码片段的描述，哪一项是正确的？\n\n```python\na = 256\nb = 256\nc = 257\nd = 257\n\nlst1 = [1, 2, 3]\nlst2 = lst1\nlst1.append(4)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "id(a) == id(b) 为 True，因为 Python 会缓存小整数 256；id(c) == id(d) 也为 True，因为整数字面量相同；lst2 在 lst1.append(4) 后的值仍为 [1, 2, 3]，因为赋值只是绑定名字。"
+        },
+        {
+          "id": "B",
+          "label": "id(a) == id(b) 为 True；id(c) != id(d) 为 True；lst2 在 lst1.append(4) 后的值变为 [1, 2, 3, 4]，因为 lst2 和 lst1 引用同一可变对象（所以 lst2 也能看到修改）。"
+        },
+        {
+          "id": "C",
+          "label": "id(a) != id(b) 为 True，因为每次赋值都会创建新整数对象；id(c) == id(d) 为 True，因为 Python 对较大整数也会缓存以优化性能；lst2 不会受 lst1.append(4) 影响，因为赋值复制了列表内容。"
+        },
+        {
+          "id": "D",
+          "label": "id(a) == id(b) 为 True；id(c) != id(d) 为 True；lst2 在 lst1.append(4) 后仍为 [1, 2, 3]，因为 append 创建了新列表并把 lst1 指向新对象。"
+        }
+      ],
+      "explanation": "正确答案 B。\n\n(1) 关于整数缓存：Python 对小整数（通常是范围 -5 到 256）做了缓存，所以对 a = 256 和 b = 256，id(a) == id(b) 为 True。对于 c = 257 和 d = 257，257 不在该小整数缓存范围内（默认 CPython 实现），因此通常会创建不同的整数对象，id(c) != id(d)。因此选项中关于整数部分只有 A 和 B 的前半段正确，C 与 D 的整数描述有错误。\n\n(2) 关于列表可变性：lst1 = [1,2,3]; lst2 = lst1 会使两个名字引用同一可变列表对象。调用 lst1.append(4) 会在原地修改该列表，因此 lst2 也能看到修改，变为 [1,2,3,4]。这与选项 B 的后半段一致。选项 A 和 D 错在断言 append 后 lst2 不变；选项 C 错在断言赋值复制列表内容以及对大整数缓存的错误断言。\n\n所以综合来看，B 完整且正确地描述了小整数缓存与可变对象（列表）在赋值与原地修改时的行为。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确答案 B。\n\n(1) 关于整数缓存：Python 对小整数（通常是范围 -5 到 256）做了缓存，所以对 a = 256 和 b = 256，id(a) == id(b) 为 True。对于 c = 257 和 d = 257，257 不在该小整数缓存范围内（默认 CPython 实现），因此通常会创建不同的整数对象，id(c) != id(d)。因此选项中关于整数部分只有 A 和 B 的前半段正确，C 与 D 的整数描述有错误。\n\n(2) 关于列表可变性：lst1 = [1,2,3]; lst2 = lst1 会使两个名字引用同一可变列表对象。调用 lst1.append(4) 会在原地修改该列表，因此 lst2 也能看到修改，变为 [1,2,3,4]。这与选项 B 的后半段一致。选项 A 和 D 错在断言 append 后 lst2 不变；选项 C 错在断言赋值复制列表内容以及对大整数缓存的错误断言。\n\n所以综合来看，B 完整且正确地描述了小整数缓存与可变对象（列表）在赋值与原地修改时的行为。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801159542,
+    "updatedAt": 1781970182805
+  },
+  {
+    "id": "snapshot:cmqjqelsl00118oitn6w5nvor",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：可变对象与内存状态",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "mutation"],
+    "publicContent": {
+      "stem": "下面代码的输出是？\n\n```python\na = 10\nb = 10\nprint(a is b)\na = a + 1\nprint(a is b)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\nTrue\nTrue\n```" },
+        { "id": "B", "label": "```python\nTrue\nFalse\n```" },
+        { "id": "C", "label": "```python\nFalse\nFalse\n```" },
+        { "id": "D", "label": "```python\nFalse\nTrue\n```" }
+      ],
+      "explanation": "整数是不可变的；第一次绑定时 a 和 b 绑定到同一个整数对象（小整数会被重用），所以第一个打印通常为 True。a = a + 1 会创建一个新整数并让 a 指向新对象，此时 a 与 b 不再相同，第二个打印为 False。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "整数是不可变的；第一次绑定时 a 和 b 绑定到同一个整数对象（小整数会被重用），所以第一个打印通常为 True。a = a + 1 会创建一个新整数并让 a 指向新对象，此时 a 与 b 不再相同，第二个打印为 False。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801159637,
+    "updatedAt": 1781970182845
+  },
+  {
+    "id": "snapshot:cmqjqelto00138oit8cvb6813",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：可变对象与内存状态",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "mutation"],
+    "publicContent": {
+      "stem": "下面代码的输出是？\n\n```python\na = [1, [2, 3]]\nb = a\nc = a.copy()  # 浅拷贝\nb.append(4)\nprint(a)\nprint(c)\na[1].append(5)\nprint(a)\nprint(c)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "```python\n[1, [2, 3], 4]\n[1, [2, 3]]\n[1, [2, 3], 4]\n[1, [2, 3, 5]]\n```"
+        },
+        {
+          "id": "B",
+          "label": "```python\n[1, [2, 3], 4]\n[1, [2, 3]]\n[1, [2, 3, 5], 4]\n[1, [2, 3, 5]]\n```"
+        },
+        {
+          "id": "C",
+          "label": "```python\n[1, [2, 3], 4]\n[1, [2, 3], 4]\n[1, [2, 3, 5], 4]\n[1, [2, 3, 5], 4]\n```"
+        },
+        {
+          "id": "D",
+          "label": "```python\n[1, [2, 3], 4]\n[1, [2, 3]]\n[1, [2, 3], 4]\n[1, [2, 3]]\n```"
+        }
+      ],
+      "explanation": "b = a 只是绑定，同一对象；c = a.copy() 是浅拷贝，拷贝了外层列表对象但内层列表的引用仍然共享。b.append(4) 修改外层列表，所以 a 变并且 c 不受影响。对内层列表的修改（a[1].append(5)）会在 a 和 c 共享的内层对象上生效，因此 c 也看到内层的变化。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "b = a 只是绑定，同一对象；c = a.copy() 是浅拷贝，拷贝了外层列表对象但内层列表的引用仍然共享。b.append(4) 修改外层列表，所以 a 变并且 c 不受影响。对内层列表的修改（a[1].append(5)）会在 a 和 c 共享的内层对象上生效，因此 c 也看到内层的变化。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801159676,
+    "updatedAt": 1781970182883
+  },
+  {
+    "id": "snapshot:cmqjqelur00158oitxwxa0yu1",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：浅拷贝与深拷贝",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "aliasing", "mutation", "Recursion Tree BST"],
+    "publicContent": {
+      "stem": "下面关于浅拷贝的说法，哪项正确？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "浅拷贝会递归复制所有嵌套对象。" },
+        { "id": "B", "label": "浅拷贝只复制顶层容器对象，内部引用仍指向原来的子对象。" },
+        { "id": "C", "label": "浅拷贝和深拷贝没有区别。" },
+        { "id": "D", "label": "浅拷贝会使原对象变为只读。" }
+      ],
+      "explanation": "浅拷贝复制外层容器对象，但不会递归复制容器内部的可变子对象，这些子对象仍由新旧容器共享。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "浅拷贝复制外层容器对象，但不会递归复制容器内部的可变子对象，这些子对象仍由新旧容器共享。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801159714,
+    "updatedAt": 1781970182925
+  },
+  {
+    "id": "snapshot:cmqjqelvr00178oitw8hukynd",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：可变对象与内存状态",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "aliasing", "mutation"],
+    "publicContent": {
+      "stem": "下面代码的输出是？（假设在 Python 中运行）\n\n```python\ns = 'a'\nprint(id(s))\ns += 'b'\nprint(id(s))\nL = [1]\nprint(id(L))\nL += [2]\nprint(id(L))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "两个 s 的 id 相等；两个 L 的 id 相等" },
+        { "id": "B", "label": "两个 s 的 id 不等；两个 L 的 id 不等" },
+        { "id": "C", "label": "两个 s 的 id 不等；两个 L 的 id 相等" },
+        { "id": "D", "label": "两个 s 的 id 相等；两个 L 的 id 不等" }
+      ],
+      "explanation": "字符串是不可变的，`s += 'b'` 会创建新字符串并让 s 指向它，所以 s 的 id 变化。列表实现了 `__iadd__` 进行原地扩展，`L += [2]` 通常会在原对象上修改，因此 L 的 id 保持不变。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "字符串是不可变的，`s += 'b'` 会创建新字符串并让 s 指向它，所以 s 的 id 变化。列表实现了 `__iadd__` 进行原地扩展，`L += [2]` 通常会在原对象上修改，因此 L 的 id 保持不变。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801159752,
+    "updatedAt": 1781970183025
+  },
+  {
+    "id": "snapshot:cmqjqelws00198oittkl8t1wg",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：浅拷贝与深拷贝",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Python 内存模型", "aliasing", "Recursion Tree BST"],
+    "publicContent": {
+      "stem": "阅读下面代码：\n\n```python\nimport copy\na = [[1, 2], [3, 4]]\nb = a[:]\nc = copy.copy(a)\nd = copy.deepcopy(a)\n```\n下面哪个选项是正确的（True）？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`a is b` 且 `a[0] is b[0]`" },
+        { "id": "B", "label": "`a is b` 为 False，且 `a[0] is b[0]` 为 True" },
+        { "id": "C", "label": "`d[0] is a[0]`" },
+        { "id": "D", "label": "`c is a`" }
+      ],
+      "explanation": "列表切片 `a[:]` 与 `copy.copy(a)` 都只复制最外层容器，所以 `a` 与 `b`（或 `c`）不是同一对象（`a is b` 为 False），但它们的内层子列表仍然是原来的对象（`a[0] is b[0]` 为 True）。`deepcopy` 递归地复制所有层次，所以 `d[0]` 与 `a[0]` 不是同一对象（`d[0] is a[0]` 为 False）。`c is a` 也是 False。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "列表切片 `a[:]` 与 `copy.copy(a)` 都只复制最外层容器，所以 `a` 与 `b`（或 `c`）不是同一对象（`a is b` 为 False），但它们的内层子列表仍然是原来的对象（`a[0] is b[0]` 为 True）。`deepcopy` 递归地复制所有层次，所以 `d[0]` 与 `a[0]` 不是同一对象（`d[0] is a[0]` 为 False）。`c is a` 也是 False。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801159788,
+    "updatedAt": 1781970183064
+  },
+  {
+    "id": "snapshot:cmqjqelxt001b8oitqggsbalf",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：浅拷贝与深拷贝",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Python 内存模型", "aliasing"],
+    "publicContent": {
+      "stem": "考虑下面代码：\n\n```python\nlst = [1]\nd1 = {'x': lst}\nd2 = {'x': lst.copy()}\nd3 = {'x': lst}\n```\n下列哪一项为真？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`d1['x'] is d2['x']`" },
+        { "id": "B", "label": "`d1['x'] is d3['x']`" },
+        { "id": "C", "label": "`d2['x'] is lst`" },
+        { "id": "D", "label": "`d3['x'] is not lst`" }
+      ],
+      "explanation": "`d1['x']` 与 `d3['x']` 都直接引用同一个 `lst` 对象，因此 `d1['x'] is d3['x']` 为 True。`d2['x']` 使用 `lst.copy()` 创建了一个新的列表对象，所以 `d1['x'] is d2['x']` 为 False，`d2['x'] is lst` 也为 False。`d3['x'] is not lst` 为 False，因为 `d3['x']` 实际上就是 `lst`。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "`d1['x']` 与 `d3['x']` 都直接引用同一个 `lst` 对象，因此 `d1['x'] is d3['x']` 为 True。`d2['x']` 使用 `lst.copy()` 创建了一个新的列表对象，所以 `d1['x'] is d2['x']` 为 False，`d2['x'] is lst` 也为 False。`d3['x'] is not lst` 为 False，因为 `d3['x']` 实际上就是 `lst`。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801159825,
+    "updatedAt": 1781970183106
+  },
+  {
+    "id": "snapshot:cmqjqelyt001d8oitwy3jyilc",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：对象别名与副作用",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Python 内存模型", "aliasing", "mutation", "Class OOP"],
+    "publicContent": {
+      "stem": "What does the following code fragment print?\n\n```python\nfrom typing import List\n\ndef increase(x: int) -> None:\n    x = x + 1\n\ndef func(lst: List[int]) -> List[int]:\n    increase(lst[0])\n    lst[1] += 1\n    lst = []\n    lst.append(12)\n    return lst\n\nlst = []\nx = 2\nlst.append(x)\nlst.append(7)\nlst.append(x)\nprint(lst)\nprint(func(lst))\nprint(lst)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\n[2, 7, 2]\n[12]\n[2, 8, 2]\n```" },
+        { "id": "B", "label": "```python\n[2, 7, 2]\n[12]\n[2, 7, 2]\n```" },
+        { "id": "C", "label": "```python\n[2, 7, 2]\n[2, 7, 2]\n[2, 7, 2]\n```" },
+        { "id": "D", "label": "```python\n[2, 7, 2]\n[12, 8]\n[2, 8, 2]\n```" }
+      ],
+      "explanation": "执行步骤：\n1. 初始构造列表：先 append(x) 得到 [2]，append(7) 得到 [2, 7]，再 append(x) 得到 [2, 7, 2]，因此第一个 print 输出 [2, 7, 2]。\n2. 调用 func(lst)：\n   - increase(lst[0]) 将整数 2 传入，函数内部的 x 是局部变量，x = x + 1 仅重绑定局部变量，不改变原列表（整数是不可变的）。\n   - lst[1] += 1 对列表的第二个元素就地修改，等价于对容器执行赋值操作，使原列表变为 [2, 8, 2]（这是对可变对象的副作用）。\n   - 接着 lst = [] 将函数内的参数名 lst 重绑定到一个新列表，这不会影响外部的列表对象；随后在该局部列表上 append(12) 并返回，因此函数返回 [12]，第二个 print 输出 [12]。\n3. 函数返回后，外部的原列表保留了在函数中发生的就地修改（lst[1] += 1），所以第三个 print 输出 [2, 8, 2]。\n综上，输出为：\n[2, 7, 2]\n[12]\n[2, 8, 2]。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "执行步骤：\n1. 初始构造列表：先 append(x) 得到 [2]，append(7) 得到 [2, 7]，再 append(x) 得到 [2, 7, 2]，因此第一个 print 输出 [2, 7, 2]。\n2. 调用 func(lst)：\n   - increase(lst[0]) 将整数 2 传入，函数内部的 x 是局部变量，x = x + 1 仅重绑定局部变量，不改变原列表（整数是不可变的）。\n   - lst[1] += 1 对列表的第二个元素就地修改，等价于对容器执行赋值操作，使原列表变为 [2, 8, 2]（这是对可变对象的副作用）。\n   - 接着 lst = [] 将函数内的参数名 lst 重绑定到一个新列表，这不会影响外部的列表对象；随后在该局部列表上 append(12) 并返回，因此函数返回 [12]，第二个 print 输出 [12]。\n3. 函数返回后，外部的原列表保留了在函数中发生的就地修改（lst[1] += 1），所以第三个 print 输出 [2, 8, 2]。\n综上，输出为：\n[2, 7, 2]\n[12]\n[2, 8, 2]。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801159862,
+    "updatedAt": 1781970183147
+  },
+  {
+    "id": "snapshot:cmqjqelzt001f8oitpmg9z0s0",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：对象别名与副作用",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Python 内存模型", "aliasing"],
+    "publicContent": {
+      "stem": "下面代码片段的输出是哪一个？\n\n```python\ndef mystery(nums, extra):\n    print(\"start :\", nums)\n\n    nums.append(len(nums))\n\n    nums = nums + extra\n    extra_value = nums.append(42)\n    extra.append(extra_value)\n\n    print(\"inside:\", nums)\n    return nums\n\na = [1, 2]\nb = [10, 20]\n\nc = mystery(a, b)\n\nprint(\"after :\", a)\nprint(\"result:\", c)\nprint(\"extra :\", b)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "```python\nstart : [1, 2]\ninside: [1, 2, 2, 10, 20, 42]\nafter : [1, 2, 2]\nresult: [1, 2, 2, 10, 20, 42]\nextra : [10, 20, None]\n```"
+        },
+        {
+          "id": "B",
+          "label": "```python\nstart : [1, 2]\ninside: [1, 2, 2, 10, 20, 42]\nafter : [1, 2, 2]\nresult: [1, 2, 2, 10, 20, 42]\nextra : [10, 20, 42]\n```"
+        },
+        {
+          "id": "C",
+          "label": "```python\nstart : [1, 2]\ninside: [1, 2, 2, 10, 20, 42]\nafter : [1, 2, 2, 10, 20, 42]\nresult: [1, 2, 2, 10, 20, 42]\nextra : [10, 20, None]\n```"
+        },
+        {
+          "id": "D",
+          "label": "```python\nstart : [1, 2]\ninside: [1, 2, 2, 10, 20]\nafter : [1, 2, 2]\nresult: [1, 2, 2, 10, 20]\nextra : [10, 20, None]\n```"
+        }
+      ],
+      "explanation": "关键点：\n\n- `nums.append(len(nums))` 会修改传入的列表对象，因此 `a`（别名 `nums`）从 `[1,2]` 变为 `[1,2,2]`。\n- `nums = nums + extra` 使用 `+` 创建并绑定一个**新列表** 到局部变量 `nums`，因此后续对 `nums` 的修改不再影响原来的 `a`。\n- `nums.append(42)` 会把 42 加到局部 `nums`（新列表）上，但 `list.append()` 返回 `None`，所以 `extra_value` 为 `None`。\n- `extra.append(extra_value)` 即 `b.append(None)`，因此 `b` 变为 `[10, 20, None]`。\n\n由此输出：\n```\nstart : [1, 2]\ninside: [1, 2, 2, 10, 20, 42]\nafter : [1, 2, 2]\nresult: [1, 2, 2, 10, 20, 42]\nextra : [10, 20, None]\n```\n因此选 A。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "关键点：\n\n- `nums.append(len(nums))` 会修改传入的列表对象，因此 `a`（别名 `nums`）从 `[1,2]` 变为 `[1,2,2]`。\n- `nums = nums + extra` 使用 `+` 创建并绑定一个**新列表** 到局部变量 `nums`，因此后续对 `nums` 的修改不再影响原来的 `a`。\n- `nums.append(42)` 会把 42 加到局部 `nums`（新列表）上，但 `list.append()` 返回 `None`，所以 `extra_value` 为 `None`。\n- `extra.append(extra_value)` 即 `b.append(None)`，因此 `b` 变为 `[10, 20, None]`。\n\n由此输出：\n```\nstart : [1, 2]\ninside: [1, 2, 2, 10, 20, 42]\nafter : [1, 2, 2]\nresult: [1, 2, 2, 10, 20, 42]\nextra : [10, 20, None]\n```\n因此选 A。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801159897,
+    "updatedAt": 1781970183191
+  },
+  {
+    "id": "snapshot:cmqjqem0w001h8oitqaxz2m68",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：对象别名与副作用",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "aliasing"],
+    "publicContent": {
+      "stem": "下面代码的输出是哪一项？\n\n```python\na = [1, 2]\nb = a\nprint(a is b)\nprint(id(a) == id(b))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\nTrue\nTrue\n```" },
+        { "id": "B", "label": "```python\nTrue\nFalse\n```" },
+        { "id": "C", "label": "```python\nFalse\nTrue\n```" },
+        { "id": "D", "label": "```python\nFalse\nFalse\n```" }
+      ],
+      "explanation": "变量 `b` 被赋值为 `a`，二者引用完全相同的列表对象，因此 `a is b` 为 True，且 `id(a)` 与 `id(b)` 相等。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "变量 `b` 被赋值为 `a`，二者引用完全相同的列表对象，因此 `a is b` 为 True，且 `id(a)` 与 `id(b)` 相等。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801159936,
+    "updatedAt": 1781970183232
+  },
+  {
+    "id": "snapshot:cmqjqem1v001j8oitg7oa1060",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：对象别名与副作用",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "aliasing"],
+    "publicContent": {
+      "stem": "下面哪项关于 `id` 的说法是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "若 `id(x) == id(y)`，则 `x is y` 成立（它们是同一个对象）" },
+        {
+          "id": "B",
+          "label": "若 `id(x) != id(y)`，则 `x` 与 `y` 的值一定不相等（`x == y` 为 False）"
+        },
+        { "id": "C", "label": "`id` 会在所有 Python 实现中返回相同的固定整数" },
+        { "id": "D", "label": "可以通过改变 `id` 来改变对象的身份" }
+      ],
+      "explanation": "`id` 标识对象身份，若相等说明引用同一对象。B 错：不同 `id` 仍可能 `==` 相等（比如两个内容相同但不同对象的列表）。C、D 都不成立。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "`id` 标识对象身份，若相等说明引用同一对象。B 错：不同 `id` 仍可能 `==` 相等（比如两个内容相同但不同对象的列表）。C、D 都不成立。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801159972,
+    "updatedAt": 1781970183270
+  },
+  {
+    "id": "snapshot:cmqjqem2u001l8oit4ywts0zg",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：对象别名与副作用",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "aliasing", "mutation", "Exceptions"],
+    "publicContent": {
+      "stem": "下面函数调用后 `lst` 的值是什么？\n\n```python\ndef f(x):\n    x.append(4)\n\nlst = [1, 2, 3]\nf(lst)\nprint(lst)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[1, 2, 3]" },
+        { "id": "B", "label": "[1, 2, 3, 4]" },
+        { "id": "C", "label": "[4, 1, 2, 3]" },
+        { "id": "D", "label": "抛出异常" }
+      ],
+      "explanation": "函数 `f` 对传入的列表执行了原地 `append`，因此这是一个副作用，调用后 `lst` 包含新增元素 4。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "函数 `f` 对传入的列表执行了原地 `append`，因此这是一个副作用，调用后 `lst` 包含新增元素 4。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801160006,
+    "updatedAt": 1781970183307
+  },
+  {
+    "id": "snapshot:cmqjqem3v001n8oitzggm1799",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：可变对象与不可变对象",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "aliasing", "mutation"],
+    "publicContent": {
+      "stem": "下面关于可变/不可变对象的说法中，哪一项正确？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "元组（tuple）是可变的" },
+        { "id": "B", "label": "字符串（str）是不可变的" },
+        { "id": "C", "label": "列表（list）是不可变的" },
+        { "id": "D", "label": "所有内置对象都是不可变的" }
+      ],
+      "explanation": "字符串是不可变类型；元组是不可变类型；列表是可变类型；并非所有内置对象都不可变。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "字符串是不可变类型；元组是不可变类型；列表是可变类型；并非所有内置对象都不可变。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801160043,
+    "updatedAt": 1781970183345
+  },
+  {
+    "id": "snapshot:cmqjqem75001p8oitfe3kuqna",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：对象别名与副作用",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "aliasing"],
+    "publicContent": {
+      "stem": "在调试时若需要判断两个变量是否引用同一个对象，应使用下列哪种方式？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`==`" },
+        { "id": "B", "label": "`is` 或 `id()`" },
+        { "id": "C", "label": "比较 `repr()`" },
+        { "id": "D", "label": "比较 `str()`" }
+      ],
+      "explanation": "`is` 或比较 `id()` 用于判断对象身份（是否为同一对象）；`==` 判断值相等。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "`is` 或比较 `id()` 用于判断对象身份（是否为同一对象）；`==` 判断值相等。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801160161,
+    "updatedAt": 1781970183382
+  },
+  {
+    "id": "snapshot:cmqjqem84001r8oite66gxmpb",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现 safe_binary_op 类型安全二元运算",
+    "type": "code",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": [
+      "Python 内存模型",
+      "Exceptions",
+      "pytest",
+      "Class OOP",
+      "inheritance polymorphism",
+      "ADT Stack Queue"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def safe_binary_op(a: object, b: object, op: str) -> object:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_int_add",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(safe_binary_op(10, 5, '+'), 15)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "int add"
+        },
+        {
+          "id": "public_02_test_float_mul",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(safe_binary_op(2.0, 3.5, '*'), 7.0)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "float mul"
+        },
+        {
+          "id": "public_03_test_str_concat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(safe_binary_op('foo', 'bar', '+'), 'foobar')\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "str concat"
+        },
+        {
+          "id": "public_04_test_str_repeat",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(safe_binary_op('x', 4, '*'), 'xxxx')\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "str repeat"
+        },
+        {
+          "id": "public_05_test_invalid_op",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nwith self.assertRaises(TypeError):\\n    safe_binary_op(1, 2, '-')\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "invalid op"
+        }
+      ],
+      "starterCode": "def safe_binary_op(a: object, b: object, op: str) -> object:\n    \"\"\"\n    Perform a binary operation on a and b with strict type checks driven by type(a) and type(b).\n\n    Rules (enforced using type() comparisons, not isinstance):\n    - For op == '+': allow\n      * two ints -> int addition\n      * two floats -> float addition\n      * two strings -> concatenation\n    - For op == '*': allow\n      * two ints -> int multiplication\n      * int * float or float * int -> float multiplication\n      * float * float -> float multiplication\n      * string * int (and int * string) -> repeated concatenation\n    - For other ops: raise TypeError\n    - If types are not exactly the allowed ones (type(a) is not exactly type(b) where required), raise TypeError.\n\n    Important: type compatibility is determined by type(...), not by equality (==) nor by subclass relationships.\n    For example, bool is a subclass of int in Python, but type(True) is not type(1), so operations mixing bool and int should be rejected.\n\n    >>> safe_binary_op(1, 2, '+')\n    3\n    >>> safe_binary_op('ab', 'cd', '+')\n    'abcd'\n    >>> safe_binary_op('hi', 3, '*')\n    'hihihi'\n    \"\"\"\n    pass\n",
+      "functionSignature": "def safe_binary_op(a: object, b: object, op: str) -> object:",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def safe_binary_op(a: object, b: object, op: str) -> object:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def safe_binary_op(a: object, b: object, op: str) -> object:"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "Safely perform a binary operation ('+' or '*') on two operands with strict type checking.\n\nThis function only allows specific combinations of operand types and operations.\nType compatibility is determined using type(a) and type(b) exactly (not isinstance),\nso subclass relationships (e.g., bool vs int) are not permitted.\n\nIf the operator is unsupported or the operand types do not exactly match the allowed\nrules for that operator, a TypeError is raised.",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：int add、float mul、str concat、str repeat、invalid op。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801160197,
+    "updatedAt": 1781970183419
+  },
+  {
+    "id": "snapshot:cmqjqemb6001t8oittwvu1pzv",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：相等性与类型机制",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "Class OOP", "Exceptions"],
+    "publicContent": {
+      "stem": "在 Python 中，关于值相等（==）、身份相等（is）与类型机制，下列哪一项描述是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "`==` 比较对象的值（可由 `__eq__` 重载），`is` 比较对象身份（是否为同一对象）；类型机制决定某些操作是否可用，类型不兼容时会在运行时报 `TypeError`。"
+        },
+        {
+          "id": "B",
+          "label": "`==` 总是比较对象的值且不可重载，`is` 比较两个对象的类型；类型机制只在静态检查时生效，运行时不会抛出 `TypeError`。"
+        },
+        {
+          "id": "C",
+          "label": "`==` 与 `is` 的行为相同，都是比较对象是否指向同一内存地址；类型机制允许任何类型之间的操作，若不兼容结果为 `False` 而非异常。"
+        },
+        {
+          "id": "D",
+          "label": "`==` 比较对象的类型是否相同，`is` 比较对象的哈希值；类型不兼容时 Python 会自动进行隐式转换以避免 `TypeError`。"
+        }
+      ],
+      "explanation": "正确答案是 A。\n\n解释：\n(1) `==`：比较值相等性，实质调用对象的 `__eq__`（或其他富比较方法），因此可由类重载来自定义“值相等”的含义；并非不可重载，故 B 错误。\n(2) `is`：比较对象身份（是否是同一对象，通常对应内存地址），用于判断对象是否为同一实例；因此 C 与 D 中关于 `is` 的说法错误。\n(3) 类型机制：决定哪些操作（比如算术、索引、属性访问等）对于某类型是可用的；当执行不被支持的操作或两种类型不兼容时，Python 在运行时会抛出 `TypeError`，说明类型不兼容会引发异常，故 B 和 C 的相关断言错误。\n(4) 反驳错误选项要点：\n  - B 错误地声称 `==` 不可重载且 `is` 比较类型；\n  - C 错误地认为 `==` 与 `is` 相同且不抛异常；\n  - D 错误地说 `==` 比较类型、`is` 比较哈希值，并且错误地断言 Python 会自动隐式转换以避免 `TypeError`（自动隐式转换仅在极少数情形由特定实现的魔法方法处理，不是通用行为）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确答案是 A。\n\n解释：\n(1) `==`：比较值相等性，实质调用对象的 `__eq__`（或其他富比较方法），因此可由类重载来自定义“值相等”的含义；并非不可重载，故 B 错误。\n(2) `is`：比较对象身份（是否是同一对象，通常对应内存地址），用于判断对象是否为同一实例；因此 C 与 D 中关于 `is` 的说法错误。\n(3) 类型机制：决定哪些操作（比如算术、索引、属性访问等）对于某类型是可用的；当执行不被支持的操作或两种类型不兼容时，Python 在运行时会抛出 `TypeError`，说明类型不兼容会引发异常，故 B 和 C 的相关断言错误。\n(4) 反驳错误选项要点：\n  - B 错误地声称 `==` 不可重载且 `is` 比较类型；\n  - C 错误地认为 `==` 与 `is` 相同且不抛异常；\n  - D 错误地说 `==` 比较类型、`is` 比较哈希值，并且错误地断言 Python 会自动隐式转换以避免 `TypeError`（自动隐式转换仅在极少数情形由特定实现的魔法方法处理，不是通用行为）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801160307,
+    "updatedAt": 1781970183457
+  },
+  {
+    "id": "snapshot:cmqjqemc7001v8oit63xvjrso",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：相等性与类型机制",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型"],
+    "publicContent": {
+      "stem": "关于 id 的下列说法哪项正确？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "id 在整个程序运行期间对每个对象都是唯一且不变的（不会重用）。" },
+        { "id": "B", "label": "id 只在对象存在期间唯一，已销毁对象的 id 可能被重用。" },
+        { "id": "C", "label": "id 与对象的值相关，相同值的对象总是有相同的 id。" },
+        { "id": "D", "label": "id 是对象的可变属性，可以通过赋值修改。" }
+      ],
+      "explanation": "id 的唯一性只在对象存活期间成立；垃圾回收后该数值可以被重用给新对象。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "id 的唯一性只在对象存活期间成立；垃圾回收后该数值可以被重用给新对象。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801160344,
+    "updatedAt": 1781970183586
+  },
+  {
+    "id": "snapshot:cmqjqemd8001x8oitzlx7861k",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：相等性与类型机制",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 内存模型", "inheritance polymorphism"],
+    "publicContent": {
+      "stem": "下面代码的输出是什么？\n\n```python\nprint(type(3) is int)\nprint(isinstance(3, int))\nprint(type(True) is int)\nprint(isinstance(True, int))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\nTrue\nTrue\nTrue\nTrue\n```" },
+        { "id": "B", "label": "```python\nTrue\nTrue\nFalse\nTrue\n```" },
+        { "id": "C", "label": "```python\nTrue\nTrue\nFalse\nFalse\n```" },
+        { "id": "D", "label": "```python\nFalse\nTrue\nFalse\nTrue\n```" }
+      ],
+      "explanation": "type(3) 是 int；isinstance(3, int) 是 True。对于布尔值，type(True) 不是 int（是 bool），但在 CPython 中 bool 是 int 的子类，因此 isinstance(True, int) 为 True。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "type(3) 是 int；isinstance(3, int) 是 True。对于布尔值，type(True) 不是 int（是 bool），但在 CPython 中 bool 是 int 的子类，因此 isinstance(True, int) 为 True。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801160380,
+    "updatedAt": 1781970183661
+  },
+  {
+    "id": "snapshot:cmqjqeme8001z8oit4orgizvh",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：参数与返回值类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing", "aliasing"],
+    "publicContent": {
+      "stem": "下面哪个函数注解正确地表示函数接收一个字符串参数 name 并且没有返回值（返回 None）？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "def greet(name: str) -> None: ..." },
+        { "id": "B", "label": "def greet(name: str) -> none: ..." },
+        { "id": "C", "label": "def greet(name) -> None: ..." },
+        { "id": "D", "label": "def greet(name: String) -> None: ..." }
+      ],
+      "explanation": "A 正确：参数使用 `name: str` 注明类型，返回类型用 `-> None` 表示函数不返回值（或返回 None）。B 错误：`none` 是大小写错误，Python 类型注解中的 None 必须大写。C 错误：虽然返回类型注解正确，但参数缺少类型注解，不符合题目要求。D 错误：`String` 不是内置的 Python 类型名，正确的是小写 `str`（或从 typing 导入的别名），因此注解无效。类型注解在默认情况下仅用于静态检查和可读性，运行时并不会强制执行类型。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 正确：参数使用 `name: str` 注明类型，返回类型用 `-> None` 表示函数不返回值（或返回 None）。B 错误：`none` 是大小写错误，Python 类型注解中的 None 必须大写。C 错误：虽然返回类型注解正确，但参数缺少类型注解，不符合题目要求。D 错误：`String` 不是内置的 Python 类型名，正确的是小写 `str`（或从 typing 导入的别名），因此注解无效。类型注解在默认情况下仅用于静态检查和可读性，运行时并不会强制执行类型。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801160417,
+    "updatedAt": 1781970183699
+  },
+  {
+    "id": "snapshot:cmqjqemf700218oituujxrtq2",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：参数与返回值类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "在 Python 3.8 中，下面哪种写法是正确且推荐的方式，用来注解变量 `names` 为字符串列表？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`from typing import List` 然后 `names: List[str]`" },
+        { "id": "B", "label": "`names: list[str]`" },
+        { "id": "C", "label": "`names: List`（不带类型参数）" },
+        { "id": "D", "label": "`from typing import List` 然后 `names: List`" }
+      ],
+      "explanation": "正确答案 A：在 Python 3.8 中，应从 `typing` 模块导入 `List`，并写成 `names: List[str]` 来指定元素类型。选项 B 在 Python 3.9+ 支持原生的 `list[str]` 语法，3.8 中会导致类型注解不兼容或需要 `from __future__ import annotations` 并仍非推荐做法。选项 C 缺少类型参数，未指明列表中元素的类型，只写 `List` 不能表达 `List[str]` 的语义（虽然运行时允许，但对静态类型检查器无效）。选项 D 虽导入了 `List`，但仍缺少类型参数，与 C 的问题相同，不能准确描述元素类型。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确答案 A：在 Python 3.8 中，应从 `typing` 模块导入 `List`，并写成 `names: List[str]` 来指定元素类型。选项 B 在 Python 3.9+ 支持原生的 `list[str]` 语法，3.8 中会导致类型注解不兼容或需要 `from __future__ import annotations` 并仍非推荐做法。选项 C 缺少类型参数，未指明列表中元素的类型，只写 `List` 不能表达 `List[str]` 的语义（虽然运行时允许，但对静态类型检查器无效）。选项 D 虽导入了 `List`，但仍缺少类型参数，与 C 的问题相同，不能准确描述元素类型。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801160452,
+    "updatedAt": 1781970183736
+  },
+  {
+    "id": "snapshot:cmqjqemg600238oit2j5p03po",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：函数命名与参数语义",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing", "Python 内存模型"],
+    "publicContent": {
+      "stem": "你要为将用户资料写入数据库且不需要返回值的函数设计函数头。以下哪一个函数头最能体现清晰的函数名、合适的参数命名以及正确的类型契约（以 Python 注释风格）？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "def save_user_profile(user_id: int, profile: dict) -> None:" },
+        { "id": "B", "label": "def process(x, y):" },
+        { "id": "C", "label": "def save(data: dict) -> bool:" },
+        { "id": "D", "label": "def write_to_db(user_id, profile) -> None:" }
+      ],
+      "explanation": "选项 A 是正确答案：函数名 save_user_profile 使用动词短语明确表示动作和对象，参数名 user_id 与 profile 清晰表意，类型注释 user_id: int 和 profile: dict 明确输入类型，并且 -> None 正确表明函数不返回有意义值，符合章节关于函数头、参数命名和类型契约的要点。\n\n选项 B 错误：process、x、y 都过于模糊，缺乏语义信息且没有类型注释，违反参数命名和类型契约原则。\n\n选项 C 错误：虽然有类型注释 data: dict，但函数名 save 太笼统，无法表达具体意图；而且 -> bool 表示返回布尔值，与题目“无需返回值”不符。\n\n选项 D 错误：虽然意图接近，但参数缺少类型注释（user_id, profile 未标注类型），不满足章节强调的类型注释实践。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "选项 A 是正确答案：函数名 save_user_profile 使用动词短语明确表示动作和对象，参数名 user_id 与 profile 清晰表意，类型注释 user_id: int 和 profile: dict 明确输入类型，并且 -> None 正确表明函数不返回有意义值，符合章节关于函数头、参数命名和类型契约的要点。\n\n选项 B 错误：process、x、y 都过于模糊，缺乏语义信息且没有类型注释，违反参数命名和类型契约原则。\n\n选项 C 错误：虽然有类型注释 data: dict，但函数名 save 太笼统，无法表达具体意图；而且 -> bool 表示返回布尔值，与题目“无需返回值”不符。\n\n选项 D 错误：虽然意图接近，但参数缺少类型注释（user_id, profile 未标注类型），不满足章节强调的类型注释实践。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801160487,
+    "updatedAt": 1781970183776
+  },
+  {
+    "id": "snapshot:cmqjqemh500258oit6cfyrvpn",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：函数命名与参数语义",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "在下面四个函数名中，哪一个最清楚地表明函数的用途是计算一组商品价格的总和？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "calculate_total_price" },
+        { "id": "B", "label": "total" },
+        { "id": "C", "label": "do_it" },
+        { "id": "D", "label": "price_sum_maybe" }
+      ],
+      "explanation": "`calculate_total_price` 使用动词开头并明确说明操作（计算）与对象（总价），比单词过短或含糊的名字更可读和自解释。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "`calculate_total_price` 使用动词开头并明确说明操作（计算）与对象（总价），比单词过短或含糊的名字更可读和自解释。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801160521,
+    "updatedAt": 1781970183813
+  },
+  {
+    "id": "snapshot:cmqjqemi300278oit3owutrpl",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：函数命名与参数语义",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "下面哪个名字最不合适用作‘发送电子邮件’功能的函数名？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "send_email" },
+        { "id": "B", "label": "email_send" },
+        { "id": "C", "label": "do_it" },
+        { "id": "D", "label": "notify_user_via_email" }
+      ],
+      "explanation": "`do_it` 太模糊，不能传达函数意图；其余选项虽有风格差异，但都能传达发送邮件的含义。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "`do_it` 太模糊，不能传达函数意图；其余选项虽有风格差异，但都能传达发送邮件的含义。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801160555,
+    "updatedAt": 1781970183851
+  },
+  {
+    "id": "snapshot:cmqjqemj100298oit132zafqg",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：函数命名与参数语义",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "下面哪个参数名最适合表示以毫秒为单位的超时时间？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "timeout_ms" },
+        { "id": "B", "label": "ms" },
+        { "id": "C", "label": "t" },
+        { "id": "D", "label": "time" }
+      ],
+      "explanation": "`timeout_ms` 同时表达了语义（超时）和单位（毫秒），比单个缩写或模糊名字更清楚。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "`timeout_ms` 同时表达了语义（超时）和单位（毫秒），比单个缩写或模糊名字更清楚。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801160589,
+    "updatedAt": 1781970183889
+  },
+  {
+    "id": "snapshot:cmqjqemlr002b8oitf6wzwu58",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：函数命名与参数语义",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "关于布尔参数命名，哪项说法正确？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "布尔参数应使用前缀 is_/has_ 更易读" },
+        { "id": "B", "label": "布尔参数应避免 is_ 前缀，使用简短名更好" },
+        { "id": "C", "label": "布尔参数总是用大写 TRUE/FALSE 命名" },
+        { "id": "D", "label": "布尔参数命名无要求" }
+      ],
+      "explanation": "使用 `is_` 或 `has_` 前缀可以让调用处更易于理解布尔含义，例如 `is_cached=True`。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "使用 `is_` 或 `has_` 前缀可以让调用处更易于理解布尔含义，例如 `is_cached=True`。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801160687,
+    "updatedAt": 1781970183927
+  },
+  {
+    "id": "snapshot:cmqjqemms002d8oit7sbj1bu8",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：函数头与类型契约",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Function Testing", "pytest"],
+    "publicContent": {
+      "stem": "类型注释在 Python 中主要用于什么目的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "在运行时自动强制类型检查" },
+        { "id": "B", "label": "作为文档和供静态类型检查工具使用" },
+        { "id": "C", "label": "提升程序执行速度" },
+        { "id": "D", "label": "替代单元测试" }
+      ],
+      "explanation": "Python 的类型注释旨在为开发者和静态分析工具（如 mypy）提供类型信息，本身不会在运行时强制检查类型。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Python 的类型注释旨在为开发者和静态分析工具（如 mypy）提供类型信息，本身不会在运行时强制检查类型。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801160724,
+    "updatedAt": 1781970183963
+  },
+  {
+    "id": "snapshot:cmqjqemnr002f8oittpwwluhp",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：参数返回类型契约",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing", "Running Time"],
+    "publicContent": {
+      "stem": "下面哪项属于类型契约的内容？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "参数的期望类型" },
+        { "id": "B", "label": "函数内部实现细节如何缓存数据" },
+        { "id": "C", "label": "代码的时间复杂度如何优化" },
+        { "id": "D", "label": "版本控制的提交历史" }
+      ],
+      "explanation": "类型契约关注函数的输入输出类型与相关条件，参数的期望类型是其核心组成部分。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "类型契约关注函数的输入输出类型与相关条件，参数的期望类型是其核心组成部分。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801160760,
+    "updatedAt": 1781970184074
+  },
+  {
+    "id": "snapshot:cmqjqemor002h8oit49dvyyxz",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：参数返回类型契约",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "下面哪种写法是合法的参数和返回类型注释？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "def f(x int) -> int: ..." },
+        { "id": "B", "label": "def f(x: int) -> int: ..." },
+        { "id": "C", "label": "def f(x: int) -> : ..." },
+        { "id": "D", "label": "def f(x) -> int: ..." }
+      ],
+      "explanation": "正确语法为在参数名后加冒号再写类型，返回类型写在括号后并以 `->` 标注。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确语法为在参数名后加冒号再写类型，返回类型写在括号后并以 `->` 标注。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801160795,
+    "updatedAt": 1781970184113
+  },
+  {
+    "id": "snapshot:cmqjqempr002j8oityryzefwz",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：函数头与类型契约",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "一个函数在某些情况下返回一个整数，在其他情况下返回 `None`，下列哪种注解最合适？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "def f() -> int: ..." },
+        { "id": "B", "label": "def f() -> Optional[int]: ..." },
+        { "id": "C", "label": "def f() -> None: ..." },
+        { "id": "D", "label": "def f() -> int | str: ..." }
+      ],
+      "explanation": "`Optional[int]`（或 `int | None`）表示返回值要么是 `int`，要么是 `None`，恰好符合题意。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "`Optional[int]`（或 `int | None`）表示返回值要么是 `int`，要么是 `None`，恰好符合题意。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801160831,
+    "updatedAt": 1781970184151
+  },
+  {
+    "id": "snapshot:cmqjqemqr002l8oiti1r4nuuv",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：Docstring 与 doctest",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing", "pytest"],
+    "publicContent": {
+      "stem": "在为函数编写 docstring 中的 doctest 示例时，哪种做法最符合本章关于示例选择与呈现的最佳实践？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "在 docstring 中提供 2–3 个可执行且确定性的示例，涵盖正常用例、边界情况与错误情形，以便可读且可用作 doctest"
+        },
+        {
+          "id": "B",
+          "label": "只写一段自然语言的使用说明，省略可执行示例，因为示例会增加维护成本且可能因实现变化而失效"
+        },
+        {
+          "id": "C",
+          "label": "在 docstring 中包含完整的实现细节与内部变量输出，确保调用者能完全复现函数内部状态"
+        },
+        {
+          "id": "D",
+          "label": "把复杂的交互式或长时间运行的示例放入 docstring，以展示所有高级用法和性能特性"
+        }
+      ],
+      "explanation": "正确答案是 A。章节强调示例要“既可读又可跑”，并建议每个函数写 2–3 个示例（正常、边界、错误情况），这些示例应是确定性的、可执行的并可作为 doctest 使用。B 不正确，因为仅有文字说明无法作为可执行测试，且不满足章节中把示例当作可检验文档的目的；C 不正确，因为 docstring 不应泄露实现细节或内部状态——文档应关注外部行为与契约，泄露实现会增加耦合和维护成本；D 不正确，因为复杂或长时间运行的示例不适合放在 docstring（会降低可执行性、增加测试开销），而本章建议选择简洁、代表性且稳定的示例。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确答案是 A。章节强调示例要“既可读又可跑”，并建议每个函数写 2–3 个示例（正常、边界、错误情况），这些示例应是确定性的、可执行的并可作为 doctest 使用。B 不正确，因为仅有文字说明无法作为可执行测试，且不满足章节中把示例当作可检验文档的目的；C 不正确，因为 docstring 不应泄露实现细节或内部状态——文档应关注外部行为与契约，泄露实现会增加耦合和维护成本；D 不正确，因为复杂或长时间运行的示例不适合放在 docstring（会降低可执行性、增加测试开销），而本章建议选择简洁、代表性且稳定的示例。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801160867,
+    "updatedAt": 1781970184189
+  },
+  {
+    "id": "snapshot:cmqjqemrq002n8oitcmjkmi2f",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：Docstring 与 doctest",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing", "pytest", "inheritance polymorphism", "Exceptions"],
+    "publicContent": {
+      "stem": "在为一个新的函数编写 docstring 并包含 doctest 示例时，以下哪种示例组合最符合本章关于示例选择的原则（可读且可跑、覆盖典型用法与边界与错误）？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "只给出一个典型的正常用例，保持简洁，其他情况留给单元测试覆盖" },
+        {
+          "id": "B",
+          "label": "给出正常用例、一个边界条件用例和一个错误/异常用例（共 3 个示例），每个示例都可以直接在 doctest 中运行"
+        },
+        {
+          "id": "C",
+          "label": "给出多个复杂的业务场景示例（4–6 个），展示函数在真实项目中的多种链式调用，但不必包含异常示例"
+        },
+        {
+          "id": "D",
+          "label": "什么示例都不写，只在 docstring 中用自然语言描述参数和返回值，示例会造成文档冗长"
+        }
+      ],
+      "explanation": "正确答案是 B，因为本章强调示例应既可读又可跑，并且建议为每个函数提供 2–3 个示例：正常、边界和错误情况，这些示例可作为 doctest 直接执行以减少歧义并提高可维护性。A 错误：仅给出典型用例会遗漏边界和异常行为，不利于快速验证和防错。C 错误：过多复杂业务场景会使 docstring 冗长且不易维护；并且缺少异常示例违背了覆盖错误情况的建议。D 错误：仅用自然语言描述不提供可执行示例，会降低示例的可检验性与实际示范效果。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确答案是 B，因为本章强调示例应既可读又可跑，并且建议为每个函数提供 2–3 个示例：正常、边界和错误情况，这些示例可作为 doctest 直接执行以减少歧义并提高可维护性。A 错误：仅给出典型用例会遗漏边界和异常行为，不利于快速验证和防错。C 错误：过多复杂业务场景会使 docstring 冗长且不易维护；并且缺少异常示例违背了覆盖错误情况的建议。D 错误：仅用自然语言描述不提供可执行示例，会降低示例的可检验性与实际示范效果。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801160902,
+    "updatedAt": 1781970184232
+  },
+  {
+    "id": "snapshot:cmqjqemsq002p8oit394elk9r",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：Docstring 与 doctest",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing", "pytest", "inheritance polymorphism", "Exceptions"],
+    "publicContent": {
+      "stem": "在为一个函数编写 docstring 并添加 doctest 示例时，哪一种示例组合最符合本章提出的“示例要既可读又可跑”的原则？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "只给出一个典型的正常用例示例，简短明了，避免展示边界或错误情况以防示例过长。"
+        },
+        {
+          "id": "B",
+          "label": "给出正常用例、一个边界（极值）用例和一个会触发明确异常的用例，示例输入/输出稳定且可作为测试运行。"
+        },
+        {
+          "id": "C",
+          "label": "给出多个复杂的真实场景示例（5 个以上），展示各种业务逻辑分支，即使这些示例依赖外部状态或随机性。"
+        },
+        {
+          "id": "D",
+          "label": "只列出函数签名和参数说明，不提供任何可执行示例，以免示例随实现变化而失效。"
+        }
+      ],
+      "explanation": "正确答案是 B。章节强调 doctest 示例既要可读又要可跑，最佳实践是为每个函数提供 2–3 个示例：典型（正常）用例、边界（极值或特殊边界）用例以及一个错误/异常用例，这样既能说明用法也能作为稳定的测试。A 错误，因为仅有一个正常用例不能覆盖边界和异常行为，降低文档和测试价值；C 错误，因为过多复杂示例且依赖外部状态或随机性会导致示例不可重复、不可运行，不利于 doctest；D 错误，因为缺乏可执行示例失去 doctest 的检验作用，也不利于读者快速理解函数实际行为。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确答案是 B。章节强调 doctest 示例既要可读又要可跑，最佳实践是为每个函数提供 2–3 个示例：典型（正常）用例、边界（极值或特殊边界）用例以及一个错误/异常用例，这样既能说明用法也能作为稳定的测试。A 错误，因为仅有一个正常用例不能覆盖边界和异常行为，降低文档和测试价值；C 错误，因为过多复杂示例且依赖外部状态或随机性会导致示例不可重复、不可运行，不利于 doctest；D 错误，因为缺乏可执行示例失去 doctest 的检验作用，也不利于读者快速理解函数实际行为。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801160938,
+    "updatedAt": 1781970184274
+  },
+  {
+    "id": "snapshot:cmqjqemts002r8oitoy7cprf2",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "简答题：Docstring 与 doctest",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing", "pytest"],
+    "publicContent": {
+      "stem": "在函数 docstring 中通常应包含哪些标准部分？请列出每一部分的名称并简要说明其作用；然后为下面的函数给出一个完整的示例 docstring（含 1 个正常用例、1 个边界用例、1 个错误用例的 doctest）。函数：\n\n```python\ndef clamp(x, low, high):\n    \"\"\"将 x 限制在 [low, high] 范围内（示例函数）。\n    \"\"\"\n```",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "要求考查：1) 对标准 docstring 部分的理解（名称与用途）；2) 能用清晰、可执行的 doctest 编写示例（正常/边界/错误情况）；3) 理解示例选择要兼顾可读性与可运行性。回答应包含各部分说明以及包含三个 doctest 用例的完整 docstring 示例。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查对 docstring 标准结构、各部分作用的理解，以及如何为函数设计符合要求的完整文档字符串和 doctest。",
+      "referenceAnswer": "标准部分（常见且推荐）：\n\n1. 简要说明（短描述）：一句话概括函数做什么，放在 docstring 第一行。帮助快速理解函数目的。\n2. 详细描述（可选）：扩展说明实现细节、副作用或特殊行为，必要时放在短描述之后的空行后。\n3. 参数（Parameters / Args）：列出每个参数名、类型说明及含义、取值约束或默认值。\n4. 返回值（Returns / Yields）：说明返回类型及含义，若返回结构复杂需说明各字段语义。\n5. 异常（Raises）：列出并说明可能抛出的异常及触发条件。\n6. 示例（Examples / Doctest）：给出可运行的示例（通常包含正常、边界、错误示例），便于阅读并可作为 doctest 运行。\n7. 备注/参见（Notes / See Also，视需要）：补充实现细节或引用相关函数。\n\n下面给出 `clamp` 的完整 docstring 示例（包含 1 个正常用例、1 个边界用例、1 个错误用例的 doctest）：\n\n```python\ndef clamp(x, low, high):\n    \"\"\"Return x limited to the inclusive range [low, high].\n\n    Short description:\n    将输入值 x 限制在闭区间 [low, high] 内。\n\n    Parameters\n    ----------\n    x : number\n        要被限制的值。\n    low : number\n        下界（包含）。\n    high : number\n        上界（包含）。\n\n    Returns\n    -------\n    number\n        若 x < low 则返回 low；若 x > high 则返回 high；否则返回 x 本身。\n\n    Raises\n    ------\n    ValueError\n        当 low > high 时抛出此异常，表示区间无效。\n\n    Examples\n    --------\n    正常用例：\n    >>> clamp(5, 0, 10)\n    5\n\n    边界用例（等于下界 / 等于上界）：\n    >>> clamp(0, 0, 10)\n    0\n    >>> clamp(10, 0, 10)\n    10\n\n    错误用例（无效区间）：\n    >>> clamp(3, 5, 2)\n    Traceback (most recent call last):\n    ...\n    ValueError: low must not be greater than high\n    \"\"\"\n    if low > high:\n        raise ValueError(\"low must not be greater than high\")\n    return max(low, min(x, high))\n```"
+    },
+    "createdAt": 1781801160976,
+    "updatedAt": 1781970184311
+  },
+  {
+    "id": "snapshot:cmqjqemuv002t8oitrnklzdeq",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：参数返回类型契约",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "你要为下面的函数添加类型注解：\n\n```python\ndef process(x, cb):\n    \"\"\"x 可以是 int 或 None；cb 是一个接收 int 并返回 str 的可调用对象；\n         process 返回可能为 str 或 None 的值。\"\"\"\n    ...\n```\n哪一组注解最恰当？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "`def process(x: Optional[int], cb: Callable[[int], str]) -> Optional[str]:`"
+        },
+        {
+          "id": "B",
+          "label": "`def process(x: Union[int, str], cb: Callable[[int], str]) -> Union[str, None]:`"
+        },
+        { "id": "C", "label": "`def process(x: Any, cb: Callable[..., str]) -> Any:`" },
+        {
+          "id": "D",
+          "label": "`def process(x: Optional[int], cb: Callable[[int], Any]) -> Optional[str]:`"
+        }
+      ],
+      "explanation": "A 正确：x 使用 Optional[int]（等价于 Union[int, None]）准确表示“int 或 None”；cb 使用 Callable[[int], str] 明确表示接收 int 并返回 str；返回类型 Optional[str] 表示可能返回 str 或 None。 B 错误：x 被注为 Union[int, str] 与题意不符（应允许 None 而非 str）；返回类型 Union[str, None] 虽然等价于 Optional[str]，但 x 错误使选项整体不恰当。 C 错误：使用 Any 丢失了对 x 和返回值的具体类型约束（滥用 Any），且 cb 用 Callable[..., str] 太宽松（允许任意参数），不符合“接收 int”的要求。 D 错误：虽然 x 注解正确，但 cb 标注为 Callable[[int], Any] 表示回调可能返回任意类型，这与题目要求“回调返回 str”不符；因此返回 Optional[str] 的前提被破坏。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 正确：x 使用 Optional[int]（等价于 Union[int, None]）准确表示“int 或 None”；cb 使用 Callable[[int], str] 明确表示接收 int 并返回 str；返回类型 Optional[str] 表示可能返回 str 或 None。 B 错误：x 被注为 Union[int, str] 与题意不符（应允许 None 而非 str）；返回类型 Union[str, None] 虽然等价于 Optional[str]，但 x 错误使选项整体不恰当。 C 错误：使用 Any 丢失了对 x 和返回值的具体类型约束（滥用 Any），且 cb 用 Callable[..., str] 太宽松（允许任意参数），不符合“接收 int”的要求。 D 错误：虽然 x 注解正确，但 cb 标注为 Callable[[int], Any] 表示回调可能返回任意类型，这与题目要求“回调返回 str”不符；因此返回 Optional[str] 的前提被破坏。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161015,
+    "updatedAt": 1781970184352
+  },
+  {
+    "id": "snapshot:cmqjqemvu002v8oit3gze3j3k",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：函数类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "在为函数参数添加类型注解时，下面哪个注解最恰当地表示参数既可以是 int，也可以是 None（且通常将默认值设为 None）？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Optional[int]" },
+        { "id": "B", "label": "Any" },
+        { "id": "C", "label": "int | None" },
+        { "id": "D", "label": "Union[Any, int]" }
+      ],
+      "explanation": "正确答案是 A。Optional[int] 等价于 Union[int, None]，是表达“int 或 None”并配合默认值 None 的推荐写法（在 Python 3.10+ 也可用符号化的写法 int | None，但 Optional 更具可读性且在文档中常用）。选项 B（Any）表示任意类型，过于宽泛，不能体现参数期望为 int 或 None 的语义；选项 C（int | None）在 Python 3.10+ 是语法正确且语义等价的替代写法，但题目要求“最恰当”并且与章节重点（Optional 与 Union 的关系）强关联，因此 A 更符合教学意图；选项 D（Union[Any, int]）等价于 Any（因为 Union 中包含 Any 会扩展为 Any），同样过于宽泛且不表示仅允许 None 或 int。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确答案是 A。Optional[int] 等价于 Union[int, None]，是表达“int 或 None”并配合默认值 None 的推荐写法（在 Python 3.10+ 也可用符号化的写法 int | None，但 Optional 更具可读性且在文档中常用）。选项 B（Any）表示任意类型，过于宽泛，不能体现参数期望为 int 或 None 的语义；选项 C（int | None）在 Python 3.10+ 是语法正确且语义等价的替代写法，但题目要求“最恰当”并且与章节重点（Optional 与 Union 的关系）强关联，因此 A 更符合教学意图；选项 D（Union[Any, int]）等价于 Any（因为 Union 中包含 Any 会扩展为 Any），同样过于宽泛且不表示仅允许 None 或 int。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161050,
+    "updatedAt": 1781970184389
+  },
+  {
+    "id": "snapshot:cmqjqemws002x8oita286v08c",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：参数与返回值类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "在 `typing` 中，哪种注解最准确地表示一个接收一个整数和一个字符串参数并返回布尔值的可调用对象？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`Callable[[int, str], bool]`" },
+        { "id": "B", "label": "`Callable[..., bool]`" },
+        { "id": "C", "label": "`Callable[[int], Callable[[str], bool]]`" },
+        { "id": "D", "label": "`Callable[[int | str], bool]`" }
+      ],
+      "explanation": "正确答案是 A。`Callable[[int, str], bool]` 明确指定了可调用对象接收两个位置参数：第一个为 `int`，第二个为 `str`，并返回 `bool`。\n\n选项 B 错误：`Callable[..., bool]` 只说明返回类型为 `bool` 并允许任意参数签名，缺乏对参数类型/数量的约束，是不够精确的表示。\n\n选项 C 错误：`Callable[[int], Callable[[str], bool]]` 表示一个接受 `int` 并返回另一个接受 `str` 返回 `bool` 的函数（即柯里化形式），这与题目要求的接受两个参数并直接返回 `bool` 不同。\n\n选项 D 错误：`Callable[[int | str], bool]` 表示可调用对象只接受一个参数，其类型是 `int` 或 `str`，而非接受两个参数（一个 `int` 和一个 `str`），因此不符合题意。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确答案是 A。`Callable[[int, str], bool]` 明确指定了可调用对象接收两个位置参数：第一个为 `int`，第二个为 `str`，并返回 `bool`。\n\n选项 B 错误：`Callable[..., bool]` 只说明返回类型为 `bool` 并允许任意参数签名，缺乏对参数类型/数量的约束，是不够精确的表示。\n\n选项 C 错误：`Callable[[int], Callable[[str], bool]]` 表示一个接受 `int` 并返回另一个接受 `str` 返回 `bool` 的函数（即柯里化形式），这与题目要求的接受两个参数并直接返回 `bool` 不同。\n\n选项 D 错误：`Callable[[int | str], bool]` 表示可调用对象只接受一个参数，其类型是 `int` 或 `str`，而非接受两个参数（一个 `int` 和一个 `str`），因此不符合题意。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161084,
+    "updatedAt": 1781970184427
+  },
+  {
+    "id": "snapshot:cmqjqen08002z8oitu948ib59",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：高级类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing", "Class OOP"],
+    "publicContent": {
+      "stem": "下列关于 `typing.Any` 的描述哪个是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "将变量标注为 `Any` 表示该值在静态类型检查时不受约束，任何类型都可接受"
+        },
+        { "id": "B", "label": "`Any` 等价于 `object`，运行时会把值转换为 `object`" },
+        { "id": "C", "label": "`Any` 会在运行时强制类型检查并抛出类型错误" },
+        { "id": "D", "label": "使用 `Any` 会在编译时把类型信息丢弃并在运行时自动推断正确类型" }
+      ],
+      "explanation": "`Any` 是一个静态类型提示，告诉类型检查器不要对该值进行限制；它不会在运行时做类型转换或检查，且并不等同于 `object` 的运行时行为。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "`Any` 是一个静态类型提示，告诉类型检查器不要对该值进行限制；它不会在运行时做类型转换或检查，且并不等同于 `object` 的运行时行为。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161209,
+    "updatedAt": 1781970184463
+  }
+]

@@ -4,7 +4,6 @@ import { createRequire } from 'node:module';
 import ts from 'typescript';
 import { createJiti } from 'jiti';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createElement } from 'react';
 
 const require = createRequire(import.meta.url);
 const jiti = createJiti(import.meta.url, {
@@ -12,15 +11,12 @@ const jiti = createJiti(import.meta.url, {
   jsx: { runtime: 'automatic' },
 });
 const { calendarRegressionEvents } = await jiti.import('./verify-teacher-course-agent.ts');
-const learnPath = 'components/learn/learn-page-client.tsx';
-const learnText = readFileSync(learnPath, 'utf8');
-const learnAst = ts.createSourceFile(
-  learnPath,
-  learnText,
-  ts.ScriptTarget.Latest,
-  true,
-  ts.ScriptKind.TSX,
-);
+function readHook(file) {
+  const path = `components/learn/workspace/${file}`;
+  return ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
+}
+const sendAst = readHook('use-send-message.ts');
+const practiceAst = readHook('use-practice.ts');
 const loopText = readFileSync('lib/chat/run-course-side-chat-loop.ts', 'utf8');
 const loopAst = ts.createSourceFile('loop.ts', loopText, ts.ScriptTarget.Latest, true);
 function functions(ast, names) {
@@ -81,71 +77,68 @@ const actionMessage = streamMessages.find((m) => m.metadata?.learningActions?.le
 assert.equal(actionMessage.metadata.learningActions[0].payload.items[0].start, '09:00');
 assert.equal(actionMessage.metadata.learningActions[0].confirmation, 'required');
 
-const helperCode = functions(learnAst, [
-  'publicTraceFromCourseAnswererMessages',
-  'streamedCourseAnswerFromMessages',
-  'learnMessagesForCourseAnswerer',
-]);
+const {
+  streamedCourseAnswerFromMessages,
+  learnMessagesForCourseAnswerer,
+  finalizePublicTraceSteps,
+  normalizeCourseAssistantAnswer,
+} = await jiti.import('../components/learn/workspace/chat-response.ts');
+const { replaceLearnMessage } = await jiti.import('../components/learn/workspace/conversation.ts');
 const messageText = (message) =>
   message.parts
     .filter((p) => p.type === 'text')
     .map((p) => p.text)
     .join('');
-const helpers = evaluate(
-  `${helperCode}\nreturn { streamedCourseAnswerFromMessages, learnMessagesForCourseAnswerer };`,
-  { messageText },
-);
 // Execute the actual onMessages callback of the main send path, not a replica.
 let callbacks = [];
 let finalMessageNode;
 let emptyGuard;
 function visit(node) {
-  if (ts.isCallExpression(node) && node.expression.getText(learnAst) === 'askCourseOrchestrator') {
+  if (ts.isCallExpression(node) && node.expression.getText(sendAst) === 'askCourseOrchestrator') {
     const property = node.arguments[0]?.properties?.find(
-      (p) => p.name?.getText(learnAst) === 'onMessages',
+      (p) => p.name?.getText(sendAst) === 'onMessages',
     );
     if (property) callbacks.push(property.initializer);
   }
   if (
     ts.isVariableDeclaration(node) &&
-    node.name.getText(learnAst) === 'answerMessage' &&
-    node.initializer?.getText(learnAst).includes('currentTurnAnswer')
+    node.name.getText(sendAst) === 'answerMessage' &&
+    node.initializer?.getText(sendAst).includes('currentTurnAnswer')
   )
     finalMessageNode = node.initializer;
   if (
     ts.isIfStatement(node) &&
-    node.expression.getText(learnAst).startsWith('!currentTurnAnswer?.text.trim()')
+    node.expression.getText(sendAst).startsWith('!currentTurnAnswer?.text.trim()')
   )
     emptyGuard = node;
   ts.forEachChild(node, visit);
 }
-visit(learnAst);
+visit(sendAst);
 let pageMessages = [{ id: 'pending', role: 'assistant', text: '', transient: true, createdAt: 1 }];
 const onMessages = evaluate(
-  `let latestTeacherPublicTrace; return (${callbacks.at(-1).getText(learnAst)});`,
+  `let latestTeacherPublicTrace; return (${callbacks.at(-1).getText(sendAst)});`,
   {
     canCommitTurn: () => true,
     historicalAnswererMessageIds: new Set(),
     pendingWorkflowMessageId: 'pending',
-    ...helpers,
+    streamedCourseAnswerFromMessages,
     setMessages: (updater) => {
       pageMessages = updater(pageMessages);
     },
-    replaceLearnMessage: (messages, id, replacement) =>
-      messages.map((m) => (m.id === id ? replacement : m)),
+    replaceLearnMessage,
   },
 );
 onMessages(streamMessages);
 assert.equal(pageMessages[0].learningActions.length, 1, 'streaming page must retain the card');
-const currentTurnAnswer = helpers.streamedCourseAnswerFromMessages(streamMessages, new Set());
+const currentTurnAnswer = streamedCourseAnswerFromMessages(streamMessages, new Set());
 const saved = evaluate(
-  `${emptyGuard.getText(learnAst)}\nreturn (${finalMessageNode.getText(learnAst)});`,
+  `${emptyGuard.getText(sendAst)}\nreturn (${finalMessageNode.getText(sendAst)});`,
   {
     currentTurnAnswer,
     pendingWorkflowMessageId: 'pending',
     latestTeacherPublicTrace: undefined,
-    normalizeCourseAssistantAnswer: (text) => text,
-    finalizePublicTraceSteps: (steps) => steps,
+    normalizeCourseAssistantAnswer,
+    finalizePublicTraceSteps,
   },
 );
 assert.equal(
@@ -153,25 +146,21 @@ assert.equal(
   1,
   'final action-only answer must be accepted and persisted',
 );
+const switchedSession = [{ id: 'other-turn', role: 'user', text: 'Next question', createdAt: 2 }];
+assert.equal(
+  replaceLearnMessage(switchedSession, 'pending', saved),
+  switchedSession,
+  'A late reply must leave the new session untouched when the original placeholder is gone.',
+);
 const restored = JSON.parse(JSON.stringify(saved));
-const history = helpers.learnMessagesForCourseAnswerer([restored]);
+const history = learnMessagesForCourseAnswerer([restored]);
 assert.equal(history[0].metadata.learningActions[0].payload.items[0].date, '2026-09-06');
 
 // Render the real confirmation-card component and invoke its actual callback.
-const Button = (props) => createElement('button', props);
-const cardFunctions = functions(learnAst, [
-  'learnActionTitle',
-  'learnActionButtonLabel',
-  'memoryActionDetailRows',
-  'LearnLearningActionCards',
-]);
-const cardPresentation = await jiti.import('../components/learn/learn-confirmation-card.tsx');
-const Card = evaluate(`${cardFunctions}\nreturn LearnLearningActionCards;`, {
-  ...cardPresentation,
-  Button,
-  Sparkles: () => null,
-  cn: (...values) => values.filter(Boolean).join(' '),
-});
+const { Button } = await jiti.import('../components/ui/button.tsx');
+const { LearnLearningActionCards: Card } = await jiti.import(
+  '../components/learn/workspace/learning-action-cards.tsx',
+);
 let confirmed;
 const element = Card({
   actions: restored.learningActions,
@@ -286,36 +275,22 @@ await consume(new Response(cardWire), new AbortController().signal, [], (message
 assert.equal(cardMessages[0].metadata.practicePlan.id, plan.id);
 onMessages(cardMessages);
 assert.deepEqual(pageMessages[0].plan.problemIds, plan.problemIds);
-const cardAnswer = helpers.streamedCourseAnswerFromMessages(cardMessages, new Set());
+const cardAnswer = streamedCourseAnswerFromMessages(cardMessages, new Set());
 const savedCard = evaluate(
-  `${emptyGuard.getText(learnAst)}\nreturn (${finalMessageNode.getText(learnAst)});`,
+  `${emptyGuard.getText(sendAst)}\nreturn (${finalMessageNode.getText(sendAst)});`,
   {
     currentTurnAnswer: cardAnswer,
     pendingWorkflowMessageId: 'pending',
     latestTeacherPublicTrace: undefined,
-    normalizeCourseAssistantAnswer: (text) => text,
-    finalizePublicTraceSteps: (steps) => steps,
+    normalizeCourseAssistantAnswer,
+    finalizePublicTraceSteps,
   },
 );
 const restoredCard = JSON.parse(JSON.stringify(savedCard));
 assert.deepEqual(restoredCard.plan.problemIds, ['p1', 'p2']);
-assert.match(
-  messageText(helpers.learnMessagesForCourseAnswerer([restoredCard])[0]),
-  /Dictionary Key/,
-);
-const PracticeCard = evaluate(
-  `${functions(learnAst, ['PlanActionCard', 'practiceSessionPlanMeta'])}\nreturn PlanActionCard;`,
-  {
-    ...cardPresentation,
-    isProblemSelectionPlan: () => true,
-    practicePlanDisplayRationale: () => [],
-    learnAssistantActionCardWidthClassName: '',
-    cn: (...values) => values.filter(Boolean).join(' '),
-    Button,
-    BookOpenCheck: () => null,
-    Play: () => null,
-    ChevronRight: () => null,
-  },
+assert.match(messageText(learnMessagesForCourseAnswerer([restoredCard])[0]), /Dictionary Key/);
+const { PlanActionCard: PracticeCard } = await jiti.import(
+  '../components/learn/workspace/plan-cards.tsx',
 );
 let picked;
 const tree = PracticeCard({
@@ -347,13 +322,13 @@ const sessions = await jiti.import('../lib/learning/practice-session.ts');
 const plans = await jiti.import('../lib/learning/course-learner-state.ts');
 let openNode;
 function findOpen(node) {
-  if (ts.isVariableDeclaration(node) && node.name.getText(learnAst) === 'openPracticePlan')
+  if (ts.isVariableDeclaration(node) && node.name.getText(practiceAst) === 'openPracticePlan')
     openNode = node.initializer.arguments[0];
   ts.forEachChild(node, findOpen);
 }
-findOpen(learnAst);
+findOpen(practiceAst);
 let popup;
-const openPlan = evaluate(`return (${openNode.getText(learnAst)});`, {
+const openPlan = evaluate(`return (${openNode.getText(practiceAst)});`, {
   ...sessions,
   savePracticePlan: plans.savePracticePlan,
   localUserId: 'student',

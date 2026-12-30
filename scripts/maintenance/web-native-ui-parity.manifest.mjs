@@ -307,7 +307,10 @@ export const nativeUiParityManifest = [
     'course-workspace/CourseCalendarDialogs': ['ScheduleEditor', 'CourseCalendarDialogs'],
   }).map(([file, components]) => ({
     native: 'apps/native/src/components/' + file + '.tsx',
-    web: ['components/learn/learn-page-client.tsx'],
+    web:
+      file === 'course-workspace/CourseChatMessage'
+        ? ['components/learn/workspace/chat-timeline.tsx']
+        : ['components/learn/learn-page-client.tsx'],
     components,
     parity: 'needs-review',
   })),
@@ -331,7 +334,10 @@ export const nativeUiParityManifest = [
   },
   {
     native: 'apps/native/src/components/NotebookLibraryPage.tsx',
-    web: ['components/learn/learn-page-client.tsx'],
+    web: [
+      'components/learn/workspace/notebook-library-dialog.tsx',
+      'components/learn/workspace/source-library-card.tsx',
+    ],
     components: ['NotebookLibraryPage'],
     parity: 'needs-review',
   },
@@ -358,7 +364,7 @@ export const nativeUiParityManifest = [
     web: [
       'components/stage/scene-renderer.tsx',
       'components/slide-renderer/Editor/index.tsx',
-      'components/learn/learn-page-client.tsx',
+      'components/learn/workspace/notebook-library-dialog.tsx',
     ],
     components: ['LocalAssetImage', 'NotebookPageView'],
     parity: 'needs-review',
@@ -371,13 +377,19 @@ export const nativeUiParityManifest = [
   },
   {
     native: 'apps/native/src/components/ProblemBankPage.tsx',
-    web: ['components/problem-bank/course-problem-bank-view.tsx'],
+    web: [
+      'components/problem-bank/course-problem-bank-view.tsx',
+      'components/problem-bank/problem-bank-stats-sidebar.tsx',
+    ],
     components: ['ProblemBankPage'],
     parity: 'needs-review',
   },
   {
     native: 'apps/native/src/components/ProblemPracticePage.tsx',
-    web: ['components/problem-bank/course-problem-bank-view.tsx'],
+    web: [
+      'components/problem-bank/course-problem-bank-view.tsx',
+      'components/problem-bank/code-practice-panels.tsx',
+    ],
     components: ['ProblemPracticePage', 'CodeTestcasePanel'],
     parity: 'needs-review',
   },
@@ -395,19 +407,19 @@ export const nativeUiParityManifest = [
   },
   {
     native: 'apps/native/src/components/NativeLearningActions.tsx',
-    web: ['components/learn/learn-page-client.tsx'],
+    web: ['components/learn/workspace/learning-action-cards.tsx'],
     components: ['NativeLearningActions'],
     parity: 'needs-review',
   },
   {
     native: 'apps/native/src/components/NativeReviewPlanCard.tsx',
-    web: ['components/learn/learn-page-client.tsx'],
+    web: ['components/learn/workspace/plan-cards.tsx'],
     components: ['NativeReviewPlanCard'],
     parity: 'verified',
   },
   {
     native: 'apps/native/src/components/MiniLectureClassroom.tsx',
-    web: ['components/learn/learn-page-client.tsx'],
+    web: ['components/learn/workspace/mini-lecture.tsx'],
     components: ['MiniLectureClassroom'],
     parity: 'needs-review',
   },

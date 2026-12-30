@@ -62,8 +62,12 @@ App 包内包含一份带版本与 SHA-256 校验的生产题库快照，首次�
 - MAT102：412 道已发布题目
 - CSC108：286 道已发布题目
 
-合计 1,223 道。快照只包含课程元数据、公开题面和本地自检所需的 grading JSON；
-不会打包 `NotebookProblemSecret`、账号、对话或个人学习进度。需要从生产库刷新时运行：
+合计 1,223 道。快照只包含课程元数据、公开题面和本地自检所需的 grading JSON。
+导出时会排除 `NotebookProblemSecret`、账号、对话或个人学习进度。
+
+`src/data/snapshots/production-problem-bank.v1.json` 保存元数据和有序文件清单。同名目录按课程分组，每个 JSON 分片最多 100 题。格式化后达到 3,000 行时，导出脚本会在题目之间继续拆分。默认导出同时生成分片及 `problems.ts` 静态导入表。校验时会比较 App 和命令行读取的全部题目与顺序，再校验完整快照的 SHA-256。用 `--output /path/to/export.json` 可导出独立的单文件 v1 快照。
+
+需要刷新时，在仓库根目录运行以下命令，从生产库导出并校验快照。
 
 ```bash
 pnpm native:snapshot:export

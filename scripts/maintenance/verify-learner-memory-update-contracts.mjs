@@ -528,28 +528,36 @@ check('CLI run records are visible in the UI without fake browser mutations', ()
   );
   assert.match(resultStoreSource, /mutation:\s*LocalMemoryMutationResponse\s*\|\s*null/);
   assert.match(resultStoreSource, /result\.mutation\s*\|\|\s*result\.cliRun/);
-  assert.match(workspaceSource, /CliMemoryRunEvidence/);
+  assert.match(workspaceSource, /<ProblemWritebackPanel/);
+  assert.match(workspaceSource, /<QuestionWritebackPanel/);
+  for (const file of ['problem-writeback-panel.tsx', 'question-writeback-panel.tsx']) {
+    const panel = fs.readFileSync(path.join(root, 'features/qa/test-center/memory', file), 'utf8');
+    assert.match(panel, /<CliMemoryRunEvidence latestResult=\{latestResult\}/);
+  }
   assert.match(runnerSource, /mutation:\s*null/);
   assert.match(runnerSource, /cliRun:\s*record\.result/);
 });
 
 check('confirmed durable writes keep auditable references and precede local shadow updates', () => {
   const learnSource = fs.readFileSync(
-    path.join(root, 'components/learn/learn-page-client.tsx'),
+    path.join(root, 'components/learn/workspace/use-learning-actions.ts'),
     'utf8',
   );
-  const candidateStart = learnSource.indexOf('function memoryWriteCandidateFromLearningAction');
-  const candidateEnd = learnSource.indexOf(
-    '\nfunction learningActionPreferredConcepts',
-    candidateStart,
+  const memoryActions = fs.readFileSync(
+    path.join(root, 'components/learn/workspace/memory-actions.ts'),
+    'utf8',
   );
-  const candidateSource = learnSource.slice(candidateStart, candidateEnd);
+  const candidateSource = memoryActions.match(
+    /function memoryWriteCandidateFromLearningAction\([\s\S]*?\n\}\n/,
+  )?.[0];
+  assert.ok(candidateSource, 'missing memory write candidate builder');
   assert.match(candidateSource, /conversationId:\s*args\.conversationId/);
   assert.match(candidateSource, /sourceReferences:\s*\[/);
   assert.doesNotMatch(candidateSource, /question:\s*args\./);
 
   const actionStart = learnSource.indexOf("if (action.kind === 'memory.propose_write')");
-  const actionEnd = learnSource.indexOf("if (action.kind === 'course.import_source')", actionStart);
+  const actionEnd = learnSource.indexOf('\n      } catch', actionStart);
+  assert.ok(actionStart >= 0 && actionEnd > actionStart, 'missing memory confirmation handler');
   const actionSource = learnSource.slice(actionStart, actionEnd);
   assert.ok(
     actionSource.indexOf('writeMemoryWithActivity') <
@@ -565,7 +573,7 @@ check(
       'utf8',
     );
     const learnSource = fs.readFileSync(
-      path.join(root, 'components/learn/learn-page-client.tsx'),
+      path.join(root, 'components/learn/workspace/use-send-message.ts'),
       'utf8',
     );
     const promptSource = fs.readFileSync(

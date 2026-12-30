@@ -10,7 +10,8 @@ const problemBankPage = read('app/course/[id]/problem-bank/page.tsx');
 const problemBankController = read('components/problem-bank/use-course-problem-bank-controller.ts');
 const problemBankHelpers = read('components/problem-bank/course-problem-bank-helpers.tsx');
 const problemBankApi = read('lib/utils/notebook-problem-api.ts');
-const problemBankService = read('lib/server/notebook-problems/service.ts');
+const statsSidebar = read('components/problem-bank/problem-bank-stats-sidebar.tsx');
+const problemQueries = read('lib/server/notebook-problems/course-problem-queries.ts');
 const problemDraftForm = read('components/problem-bank/problem-draft-form.tsx');
 const problemEvaluator = read('lib/server/notebook-problems/evaluate.ts');
 const teacherStudio = read('components/teacher/teacher-course-studio-client.tsx');
@@ -85,10 +86,10 @@ const checks = [
     name: 'problem bank sidebar spans the content height and reports chapter completion',
     pass:
       problemBank.includes('ProblemBankStatsSidebar') &&
-      problemBank.includes('absolute inset-y-0 right-0') &&
+      statsSidebar.includes('absolute inset-y-0 right-0') &&
       problemBank.includes('xl:mr-[312px]') &&
-      problemBank.includes("'章节完成度'") &&
-      problemBank.includes('item.percent') &&
+      statsSidebar.includes("'章节完成度'") &&
+      statsSidebar.includes('item.percent') &&
       problemBankController.includes('item.attemptedCount / Math.max(1, item.totalCount)') &&
       problemBankController.includes('.slice(0, 5)') &&
       problemBankController.includes('chapterProgressById'),
@@ -96,9 +97,9 @@ const checks = [
   {
     name: 'problem bank sidebar stays compact without an internal scroll region',
     pass:
-      problemBank.includes('grid grid-cols-4 gap-1.5 p-3') &&
-      problemBank.includes('mt-3 min-h-0 flex-1 overflow-hidden') &&
-      !problemBank.includes('mt-4 min-h-0 flex-1 overflow-y-auto'),
+      statsSidebar.includes('grid grid-cols-4 gap-1.5 p-3') &&
+      statsSidebar.includes('mt-3 min-h-0 flex-1 overflow-hidden') &&
+      !statsSidebar.includes('mt-4 min-h-0 flex-1 overflow-y-auto'),
   },
   {
     name: 'each problem bank list item exposes class pass rate and teacher deletion',
@@ -115,16 +116,16 @@ const checks = [
       problemBankController.includes('listCourseProblemPage(courseId') &&
       problemBankController.includes('pageSize: PROBLEM_BANK_PAGE_SIZE') &&
       problemBankApi.includes('export async function listCourseProblemPage(') &&
-      problemBankService.includes('COUNT(*) OVER()::int AS "filteredCount"') &&
-      problemBankService.includes('LIMIT ${pageSize} OFFSET ${offset}'),
+      problemQueries.includes('COUNT(*) OVER()::int AS "filteredCount"') &&
+      problemQueries.includes('LIMIT ${pageSize} OFFSET ${offset}'),
   },
   {
     name: 'empty problem banks show guidance instead of a zero-percent chart',
     pass:
-      problemBank.includes('stats.total === 0') &&
-      problemBank.includes("'暂无题目可统计'") &&
-      problemBank.includes("'有题目后才计算完成率'") &&
-      problemBank.includes("canEditProblems\n                  ? '导入第一批题目后"),
+      statsSidebar.includes('stats.total === 0') &&
+      statsSidebar.includes("'暂无题目可统计'") &&
+      statsSidebar.includes("'有题目后才计算完成率'") &&
+      statsSidebar.includes("canEditProblems\n                  ? '导入第一批题目后"),
   },
   {
     name: 'fill-blank problems have inline inputs, symbol entry, submission, and grading support',

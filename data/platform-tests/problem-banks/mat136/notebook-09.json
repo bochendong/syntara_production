@@ -1,0 +1,64 @@
+[
+  {
+    "id": "cmpwoefil008b8onomodhc5l6",
+    "sourceId": "cmpwoefil008b8onomodhc5l6",
+    "order": 153,
+    "title": "Convergence of Sequences",
+    "notebookId": "queue-mat136-07-sequence",
+    "notebookTitle": "07 - 数列：从通项到极限",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week10_solutions", "数列", "sequences", "convergence"],
+    "question": "Determine if each of the following sequences converges or diverges. If it converges, find its limit. (a) $a_n = 2^n$ (b) $a_n = (0.2)^n$ (c) $a_n = (-0.2)^n$ (d) $a_n = 3 + e^{-2n}$ (e) $a_n = 3 + e^{2n}$ (f) $a_n = \\bigg(\\frac{2}{3}\\bigg)^n$ (g) $a_n = \\frac{2^{n+1}}{n}$ (h) $a_n = \\frac{(-1)^n}{n}$ (i) $a_n = \\frac{2^n + (-1)^n 5}{4n} - (-1)^n 3$ (j) $a_n = \\frac{\\sin(n)}{n}$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Determine if each of the following sequences converges or diverges. If it converges, find its limit. (a) $a_n = 2^n$ (b) $a_n = (0.2)^n$ (c) $a_n = (-0.2)^n$ (d) $a_n = 3 + e^{-2n}$ (e) $a_n = 3 + e^{2n}$ (f) $a_n = \\bigg(\\frac{2}{3}\\bigg)^n$ (g) $a_n = \\frac{2^{n+1}}{n}$ (h) $a_n = \\frac{(-1)^n}{n}$ (i) $a_n = \\frac{2^n + (-1)^n 5}{4n} - (-1)^n 3$ (j) $a_n = \\frac{\\sin(n)}{n}$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoefjm008d8onohdwrz5tl",
+    "sourceId": "cmpwoefjm008d8onohdwrz5tl",
+    "order": 154,
+    "title": "Recursive Sequence",
+    "notebookId": "queue-mat136-07-sequence",
+    "notebookTitle": "07 - 数列：从通项到极限",
+    "type": "proof",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week10_solutions", "数列", "sequences", "recursion"],
+    "question": "Consider the sequence $(a_n)_{n \\geq 1}$ defined recursively by $a_1 = 1$ and $a_n = 2 + a_{n-1}$. Write down the first 3 terms of the sequence, prove that it converges and determine its limit.",
+    "publicContent": {
+      "type": "proof",
+      "stem": "Consider the sequence $(a_n)_{n \\geq 1}$ defined recursively by $a_1 = 1$ and $a_n = 2 + a_{n-1}$. Write down the first 3 terms of the sequence, prove that it converges and determine its limit."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoegav00918onool5f0ync",
+    "sourceId": "cmpwoegav00918onool5f0ync",
+    "order": 166,
+    "title": "Divergence of Sequences",
+    "notebookId": "queue-mat136-07-sequence",
+    "notebookTitle": "07 - 数列：从通项到极限",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 2,
+    "tags": ["MAT136", "题库", "Final Exam 2019", "数列", "sequences", "divergence"],
+    "question": "Which one of the following sequences diverges as $n$ approaches $\\infty$?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "Which one of the following sequences diverges as $n$ approaches $\\infty$?",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "$\\{ 1 + \\}$" },
+        { "id": "B", "label": "$\\{ \\frac{1}{n} \\}$" },
+        { "id": "C", "label": "$\\{ \\sin(n) \\}$" },
+        { "id": "D", "label": "$\\{ n \\cos(n \\pi) \\}$" },
+        { "id": "E", "label": "none of the above sequences diverge" }
+      ]
+    },
+    "source": "database_snapshot"
+  }
+]

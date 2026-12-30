@@ -1,0 +1,807 @@
+[
+  {
+    "id": "cmqjqevmf00er8oit4x8qclf7",
+    "sourceId": "notebook_2135",
+    "order": 264,
+    "title": "编程题：实现 BST 三种遍历",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [],
+    "question": "## Inorder, Preorder and Postorder\n\n实现 BinarySearchTree 的三种遍历方法：inorder, preorder, postorder。要求每个方法返回遍历得到的节点值的**空格分隔字符串**（例如：\"1 2 3\"）。\n\n约定与说明：\n- 类的私有字段为 `_root`, `_left`, `_right`，当 `_root` 为 `None` 时表示空树，且 `_left` 和 `_right` 也应为 `None`。\n- 你可以直接访问并使用 `_root`, `_left`, `_right` 字段来构造遍历结果。\n- 返回值格式：\n  - 空树返回空字符串 `\"\"`。 \n  - 非空树返回按遍历顺序以单个空格连接每个节点的 `str()` 值（没有前后多余空格）。\n\n实现要求：\n- 在 `code_answer` 中提供可运行的类骨架；学生将在该类中实现 `inorder`, `preorder`, `postorder`。\n- 遍历必须包含所有节点（允许重复值）。\n\n示例（示意）：\n- 单节点树 `BinarySearchTree(1)`：三种遍历都返回 `\"1\"`。\n- 根 2，左 1，右 3：\n  - inorder -> `\"1 2 3\"`\n  - preorder -> `\"2 1 3\"`\n  - postorder -> `\"1 3 2\"`\n\n提示：可以使用递归构建字符串，注意处理空子树以避免多余空格。",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Inorder, Preorder and Postorder\n\n实现 BinarySearchTree 的三种遍历方法：inorder, preorder, postorder。要求每个方法返回遍历得到的节点值的**空格分隔字符串**（例如：\"1 2 3\"）。\n\n约定与说明：\n- 类的私有字段为 `_root`, `_left`, `_right`，当 `_root` 为 `None` 时表示空树，且 `_left` 和 `_right` 也应为 `None`。\n- 你可以直接访问并使用 `_root`, `_left`, `_right` 字段来构造遍历结果。\n- 返回值格式：\n  - 空树返回空字符串 `\"\"`。 \n  - 非空树返回按遍历顺序以单个空格连接每个节点的 `str()` 值（没有前后多余空格）。\n\n实现要求：\n- 在 `code_answer` 中提供可运行的类骨架；学生将在该类中实现 `inorder`, `preorder`, `postorder`。\n- 遍历必须包含所有节点（允许重复值）。\n\n示例（示意）：\n- 单节点树 `BinarySearchTree(1)`：三种遍历都返回 `\"1\"`。\n- 根 2，左 1，右 3：\n  - inorder -> `\"1 2 3\"`\n  - preorder -> `\"2 1 3\"`\n  - postorder -> `\"1 3 2\"`\n\n提示：可以使用递归构建字符串，注意处理空子树以避免多余空格。",
+      "options": [],
+      "starterCode": "from __future__ import annotations\nfrom typing import Optional, Any\n\nclass BinarySearchTree:\n    # === Private Attributes ===\n    # _root: The item stored at the root of the tree, or None if the tree is empty.\n    _root: Optional[Any]\n    # _left: The left subtree, or None if the tree is empty.\n    _left: Optional[\"BinarySearchTree\"]\n    # _right: The right subtree, or None if the tree is empty.\n    _right: Optional[\"BinarySearchTree\"]\n\n    def __init__(self, root: Optional[Any]) -> None:\n        \"\"\"Initialize a new BST containing only the given root value.\n        If <root> is None, initialize an empty tree.\n        \"\"\"\n        self._root = root\n        if root is None:\n            self._left = None\n            self._right = None\n        else:\n            self._left = None\n            self._right = None\n\n    def inorder(self) -> str:\n        \"\"\"Return inorder traversal as a space-separated string.\n        To be implemented by the student.\n        \"\"\"\n        raise NotImplementedError\n\n    def preorder(self) -> str:\n        \"\"\"Return preorder traversal as a space-separated string.\n        To be implemented by the student.\n        \"\"\"\n        raise NotImplementedError\n\n    def postorder(self) -> str:\n        \"\"\"Return postorder traversal as a space-separated string.\n        To be implemented by the student.\n        \"\"\"\n        raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqevog00et8oit76z6enix",
+    "sourceId": "notebook_2139",
+    "order": 265,
+    "title": "编程题：递归求树节点总和",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [],
+    "question": "## Sum Nodes in Tree\n\n给定一个 Tree 节点（TreeNode），其中每个节点有属性 `val`（整数）和 `children`（子节点列表）。实现函数 `sum_tree(root)`，返回以 `root` 为根的子树中所有节点的值之和。\n\n要求：\n- 若 `root` 为 `None`，返回 `0`。\n- 可采用递归或迭代（DFS/BFS）方式实现。\n\n示例：\n```\n# 假设构造如下树：\n#       1\n#      / \\\n#     2   3\n#    /\n#   4\n# sum = 1+2+3+4 = 10\n```\n\n返回类型：整数（int）。",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Sum Nodes in Tree\n\n给定一个 Tree 节点（TreeNode），其中每个节点有属性 `val`（整数）和 `children`（子节点列表）。实现函数 `sum_tree(root)`，返回以 `root` 为根的子树中所有节点的值之和。\n\n要求：\n- 若 `root` 为 `None`，返回 `0`。\n- 可采用递归或迭代（DFS/BFS）方式实现。\n\n示例：\n```\n# 假设构造如下树：\n#       1\n#      / \\\n#     2   3\n#    /\n#   4\n# sum = 1+2+3+4 = 10\n```\n\n返回类型：整数（int）。",
+      "options": [],
+      "starterCode": "class TreeNode:\n    def __init__(self, val=0, children=None):\n        self.val = val\n        self.children = children if children is not None else []\n\n\ndef sum_tree(root):\n    \"\"\"Return the sum of all node values in the tree rooted at `root`.\n\n    Implement this function.\n    \"\"\"\n    raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqevqf00ev8oitqb92avvh",
+    "sourceId": "notebook_2140",
+    "order": 266,
+    "title": "编程题：递归查找树中最大值",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [],
+    "question": "## Find Max in Tree\n\n给定一棵通用树的根节点 `TreeNode`，节点定义如下：\n\n```python\nclass TreeNode:\n    def __init__(self, val: int = 0, children: List['TreeNode'] = None):\n        self.val = val\n        self.children = children or []\n```\n\n请实现函数 `find_max_in_tree(root)`，返回树中所有节点的最大值；若树为空则返回 `None`。\n\n要求：\n- 时间复杂度应为 $O(n)$，其中 $n$ 是节点数；\n- 可使用递归或迭代（栈/队列）实现；\n- 输入的节点值为整数（可能为负数）。",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Find Max in Tree\n\n给定一棵通用树的根节点 `TreeNode`，节点定义如下：\n\n```python\nclass TreeNode:\n    def __init__(self, val: int = 0, children: List['TreeNode'] = None):\n        self.val = val\n        self.children = children or []\n```\n\n请实现函数 `find_max_in_tree(root)`，返回树中所有节点的最大值；若树为空则返回 `None`。\n\n要求：\n- 时间复杂度应为 $O(n)$，其中 $n$ 是节点数；\n- 可使用递归或迭代（栈/队列）实现；\n- 输入的节点值为整数（可能为负数）。",
+      "options": [],
+      "starterCode": "from typing import List, Optional\n\nclass TreeNode:\n    def __init__(self, val: int = 0, children: List['TreeNode'] = None):\n        self.val = val\n        self.children = children or []\n\ndef find_max_in_tree(root: Optional[TreeNode]) -> Optional[int]:\n    \"\"\"\n    实现本函数，返回树中节点的最大整数值；若 root 为 None 返回 None。\n    \"\"\"\n    raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqevsf00ex8oitcg4ks4vf",
+    "sourceId": "notebook_2141",
+    "order": 267,
+    "title": "编程题：实现 Tree 最长递增路径",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "## Longest sequence of ascending values\n\nWe define the longest sequence of ascending values as the longest path in the Tree, starting from the root, where the values along the path are all in ascending order.\n\nFor example, in this Tree diagram, the longest ascending sequence is the path containing 9, 12, 13, 17, and the length of this sequence is 4.\n\nImplement the following Tree method, which calculates the length of the longest ascending sequence in the Tree.\n\nRESTRICTIONS (not following these restrictions will result in zero marks for this question, as you are not demonstrating knowledge on what is being tested):\n- You MUST NOT assume anything about the existence of any other methods of Tree, other than the initializer, `is_empty()`, and the one you have to implement below.\n- You MUST NOT modify the signature of the method in any way.\n- You MAY write private helper methods if you wish.\n- Your method MUST USE RECURSION.\n- Your method MUST NOT CAUSE INFINITE RECURSION.\n\nPlease implement the method with this signature (presented here for clarity):\n\n```python\ndef longest_ascending_sequence(self) -> int:\n    \"\"\" Return the length of the longest ascending sequence of values\n    in this Tree starting from the root.\n    \"\"\"\n```\n\nBehavior notes:\n- The sequence must start at the tree root and proceed downwards following child links.\n- Values along the path must be strictly increasing to count as ascending.\n- For an empty tree, return 0. For a tree consisting of a single node, return 1.",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Longest sequence of ascending values\n\nWe define the longest sequence of ascending values as the longest path in the Tree, starting from the root, where the values along the path are all in ascending order.\n\nFor example, in this Tree diagram, the longest ascending sequence is the path containing 9, 12, 13, 17, and the length of this sequence is 4.\n\nImplement the following Tree method, which calculates the length of the longest ascending sequence in the Tree.\n\nRESTRICTIONS (not following these restrictions will result in zero marks for this question, as you are not demonstrating knowledge on what is being tested):\n- You MUST NOT assume anything about the existence of any other methods of Tree, other than the initializer, `is_empty()`, and the one you have to implement below.\n- You MUST NOT modify the signature of the method in any way.\n- You MAY write private helper methods if you wish.\n- Your method MUST USE RECURSION.\n- Your method MUST NOT CAUSE INFINITE RECURSION.\n\nPlease implement the method with this signature (presented here for clarity):\n\n```python\ndef longest_ascending_sequence(self) -> int:\n    \"\"\" Return the length of the longest ascending sequence of values\n    in this Tree starting from the root.\n    \"\"\"\n```\n\nBehavior notes:\n- The sequence must start at the tree root and proceed downwards following child links.\n- Values along the path must be strictly increasing to count as ascending.\n- For an empty tree, return 0. For a tree consisting of a single node, return 1.",
+      "options": [],
+      "starterCode": "class Tree:\n    def __init__(self, value=None, children=None):\n        \"\"\"Create a Tree node.\n        - value: node value (None indicates an empty tree)\n        - children: list of Tree instances (default empty list)\n        \"\"\"\n        self.value = value\n        self.children = children if children is not None else []\n\n    def is_empty(self):\n        return self.value is None\n\n    def longest_ascending_sequence(self) -> int:\n        \"\"\"Return the length of the longest ascending sequence starting from this node.\n        Implement this method using recursion.\n        \"\"\"\n        raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqevwn00ez8oitjz7urq8c",
+    "sourceId": "notebook_2142",
+    "order": 268,
+    "title": "编程题：统计 Tree 指定深度内的奇数节点",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "## Count upper odd\n\nImplement the method `count_upper_odd` for class `Tree`.\n\nRecall that the depth of a node in a tree is the length of the path from the root of the tree to that node. The root itself has depth $0$.\n\nThe method should return the number of nodes in `self` whose depth is less than $n$ and whose values are odd integers.\n\nPrecondition: all nodes' labels/values are integers.\n\nExample:\n\n```py\n>>> t1 = Tree(4)\n>>> t2 = Tree(3)\n>>> t3 = Tree(7, [t1, t2])\n>>> t4 = Tree(10, [t3])\n>>> t5 = Tree(14)\n>>> t6 = Tree(9, [t4, t5])\n>>> t6.count_upper_odd(3)\n2\n```\n\nImplement the method so that it satisfies the specification and works for general trees (an arbitrary number of branches).",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Count upper odd\n\nImplement the method `count_upper_odd` for class `Tree`.\n\nRecall that the depth of a node in a tree is the length of the path from the root of the tree to that node. The root itself has depth $0$.\n\nThe method should return the number of nodes in `self` whose depth is less than $n$ and whose values are odd integers.\n\nPrecondition: all nodes' labels/values are integers.\n\nExample:\n\n```py\n>>> t1 = Tree(4)\n>>> t2 = Tree(3)\n>>> t3 = Tree(7, [t1, t2])\n>>> t4 = Tree(10, [t3])\n>>> t5 = Tree(14)\n>>> t6 = Tree(9, [t4, t5])\n>>> t6.count_upper_odd(3)\n2\n```\n\nImplement the method so that it satisfies the specification and works for general trees (an arbitrary number of branches).",
+      "options": [],
+      "starterCode": "class Tree:\n    def __init__(self, label, branches=None):\n        self.label = label\n        self.branches = branches[:] if branches else []\n\n    def is_leaf(self):\n        return not self.branches\n\n    def count_upper_odd(self, n: int) -> int:\n        \"\"\"Return the number of nodes in <self> with depth less than <n> that have odd values.\n        Precondition: all node labels are integers.\n        \"\"\"\n        raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqevyp00f18oitkrnqn72l",
+    "sourceId": "notebook_2144",
+    "order": 269,
+    "title": "编程题：递归深拷贝树",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "## Deep Copy in Tree\n\n编写一个函数 `deep_copy_tree(root)`，对给定的通用树（每个节点含任意个子节点）做深拷贝并返回新树的根节点。要求新树各节点在内存中为全新的对象，但结构和每个节点的值与原树一致。\n\n接口说明（用于说明数据结构）——这是对树节点的示例定义（供理解，学生代码区已给出同样的类型定义）：\n\n```python\nclass TreeNode:\n    def __init__(self, val: int, children: Optional[List['TreeNode']] = None):\n        self.val = val\n        self.children = children if children is not None else []\n```\n\n要求：\n- 实现函数 `deep_copy_tree(root: Optional[TreeNode]) -> Optional[TreeNode]`。\n- 保证对原树或拷贝树的修改不会相互影响（即是真正的深拷贝）。\n- 建议时间复杂度为 $O(n)$，空间复杂度为 $O(n)$（$n$ 为节点数）。\n\n输入输出：\n- 输入：根节点 `root`（可能为 `None` 表示空树）。\n- 输出：新树的根节点（`None` 或新的 `TreeNode` 实例）。\n\n提示：\n- 这是典型的树的递归/DFS 问题；也可以用显式栈做迭代。",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Deep Copy in Tree\n\n编写一个函数 `deep_copy_tree(root)`，对给定的通用树（每个节点含任意个子节点）做深拷贝并返回新树的根节点。要求新树各节点在内存中为全新的对象，但结构和每个节点的值与原树一致。\n\n接口说明（用于说明数据结构）——这是对树节点的示例定义（供理解，学生代码区已给出同样的类型定义）：\n\n```python\nclass TreeNode:\n    def __init__(self, val: int, children: Optional[List['TreeNode']] = None):\n        self.val = val\n        self.children = children if children is not None else []\n```\n\n要求：\n- 实现函数 `deep_copy_tree(root: Optional[TreeNode]) -> Optional[TreeNode]`。\n- 保证对原树或拷贝树的修改不会相互影响（即是真正的深拷贝）。\n- 建议时间复杂度为 $O(n)$，空间复杂度为 $O(n)$（$n$ 为节点数）。\n\n输入输出：\n- 输入：根节点 `root`（可能为 `None` 表示空树）。\n- 输出：新树的根节点（`None` 或新的 `TreeNode` 实例）。\n\n提示：\n- 这是典型的树的递归/DFS 问题；也可以用显式栈做迭代。\n",
+      "options": [],
+      "starterCode": "from typing import List, Optional\n\nclass TreeNode:\n    def __init__(self, val: int, children: Optional[List['TreeNode']] = None):\n        self.val = val\n        self.children = children if children is not None else []\n\ndef deep_copy_tree(root: Optional[TreeNode]) -> Optional[TreeNode]:\n    \"\"\"\n    对通用树做深拷贝并返回新树的根。\n    学生需实现此函数。\n    \"\"\"\n    raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqew1q00f58oityq6e0nlf",
+    "sourceId": "notebook_2027",
+    "order": 271,
+    "title": "代码追踪：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "下面给出 Tree 类与一个计算高度的函数 check_height。对于构造的示例树，check_height 返回什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面给出 Tree 类与一个计算高度的函数 check_height。对于构造的示例树，check_height 返回什么？",
+      "options": ["A. 1", "B. 2", "C. 3", "D. 0"],
+      "starterCode": "```python\nclass Tree:\n    \"\"\"A recursive tree data structure.\n\n    Private Instance Attributes:\n    - value: The item stored at this tree's root, or None if the tree is empty.\n    - _subtrees: The list of all subtrees of this tree.\n\n    Representation Invariants:\n    - If self.value is None then self._subtrees is an empty list.\n      This setting of attributes represents an empty tree.\n\n      Note: self._subtrees may be empty when self.value is not None.\n      This setting of attributes represents a tree consisting of just one\n      node.\n    \"\"\"\n    def __init__(self, v, subtrees):\n        self.value = v\n        self._subtrees = subtrees\n\n    def is_empty(self):\n        return self.value is None\n\n# 构造示例树：\n#     A\n#    /|\\\n#   B C D\n#     |\n#     E\n\nt = Tree('A', [Tree('B', []), Tree('C', [Tree('E', [])]), Tree('D', [])])\n\ndef check_height(node):\n    # If I have no child: return 0\n    if not node._subtrees:\n        return 0\n    else:\n        # Height of me = max{Height of my children} + 1\n        return max(check_height(child) for child in node._subtrees) + 1\n\nprint(check_height(t))\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqew3200f78oit1gzlnvhe",
+    "sourceId": "notebook_2034",
+    "order": 272,
+    "title": "简答题：树遍历顺序",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "short_answer",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "对于同一棵树（根 10，左子树 5（其子为 3 和 7），右子树 15），给出 preorder（中-左-右）的输出并简要说明。",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "对于同一棵树（根 10，左子树 5（其子为 3 和 7），右子树 15），给出 preorder（中-左-右）的输出并简要说明。",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqew4300f98oitc129lhma",
+    "sourceId": "notebook_2131",
+    "order": 273,
+    "title": "编程题：实现 BST 插入",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [],
+    "question": "## BST Insert\n\n实现 BinarySearchTree.insert(self, item) 方法。\n\n说明：\n- 给定一个二叉搜索树类 BinarySearchTree（见下）。请实现 insert 方法，将元素插入到 BST 中，满足 BST 的性质（约定：插入时如果值小于等于当前节点值，则放到左子树；否则放到右子树）。\n- 方法签名：`def insert(self, item: Any) -> None`。对空树（root 为 None）插入应成为唯一节点。\n- 你可以使用类中已有的字段：`_root`, `_left`, `_right`（均可为 None 或 BinarySearchTree 实例）。\n- 请保持其他方法行为不变；测试将通过 BinarySearchTree.inorder() 检查中序遍历结果以验证插入是否正确。\n\n辅助说明（供参考，不需更改）：\n- 中序遍历（inorder）将返回树中从小到大的元素序列（因为按上面的重复处理规则）。\n\n请在给定的类骨架中实现 insert 方法。",
+    "publicContent": {
+      "type": "code",
+      "stem": "## BST Insert\n\n实现 BinarySearchTree.insert(self, item) 方法。\n\n说明：\n- 给定一个二叉搜索树类 BinarySearchTree（见下）。请实现 insert 方法，将元素插入到 BST 中，满足 BST 的性质（约定：插入时如果值小于等于当前节点值，则放到左子树；否则放到右子树）。\n- 方法签名：`def insert(self, item: Any) -> None`。对空树（root 为 None）插入应成为唯一节点。\n- 你可以使用类中已有的字段：`_root`, `_left`, `_right`（均可为 None 或 BinarySearchTree 实例）。\n- 请保持其他方法行为不变；测试将通过 BinarySearchTree.inorder() 检查中序遍历结果以验证插入是否正确。\n\n辅助说明（供参考，不需更改）：\n- 中序遍历（inorder）将返回树中从小到大的元素序列（因为按上面的重复处理规则）。\n\n请在给定的类骨架中实现 insert 方法。",
+      "options": [],
+      "starterCode": "from typing import Any, Optional, Union, List\n\nclass BinarySearchTree:\n\n    value: Any\n    _left: Optional[BinarySearchTree]\n    _right: Optional[BinarySearchTree]\n\n    def __init__(self, value: Any):\n        if value is None:\n            self.value = None\n            self._left = None\n            self._right = None\n        else:\n            self.value = value\n            self._left = BinarySearchTree(None)\n            self._right = BinarySearchTree(None)\n        \n    def is_empty(self) -> bool:\n        \"\"\"\n        Return whether this BST is empty.\n        \"\"\"\n        return self.value is None\n    \n    def insert(self, item: Any) -> None:\n        pass\n    \n    def inorder(self)->list:\n        if (self.is_empty()):\n            return []\n        else:\n            result = []\n            if (self._left):\n                result += self._left.inorder()\n            result += [self.value]\n            if (self._right):\n                result += self._right.inorder()\n            return result"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqew6300fb8oitygzdlyzw",
+    "sourceId": "notebook_2132",
+    "order": 274,
+    "title": "编程题：实现 BST 查找",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [],
+    "question": "## BST Search\n\n实现 BinarySearchTree.find(self, item) 方法。\n\n说明：\n- 请实现 find 方法，返回布尔值，表示树中是否存在等于 item 的节点。\n- 方法签名：`def find(self, item: Any) -> bool`。\n- 空树应返回 False。\n- 约定与插入一致：如果节点值相等即为找到；比较时依据 Python 的 `<=`/`>` 运算。\n\n测试将使用 inorder 与其他方法来确认树结构不被改变。",
+    "publicContent": {
+      "type": "code",
+      "stem": "## BST Search\n\n实现 BinarySearchTree.find(self, item) 方法。\n\n说明：\n- 请实现 find 方法，返回布尔值，表示树中是否存在等于 item 的节点。\n- 方法签名：`def find(self, item: Any) -> bool`。\n- 空树应返回 False。\n- 约定与插入一致：如果节点值相等即为找到；比较时依据 Python 的 `<=`/`>` 运算。\n\n测试将使用 inorder 与其他方法来确认树结构不被改变。\n",
+      "options": [],
+      "starterCode": "from typing import Optional, Any, List\n\nclass BinarySearchTree:\n    def __init__(self, root: Optional[Any] = None) -> None:\n        self._root = root\n        self._left: Optional[BinarySearchTree] = None\n        self._right: Optional[BinarySearchTree] = None\n\n    def insert(self, item: Any) -> None:\n        if self._root is None:\n            self._root = item\n            self._left = None\n            self._right = None\n            return\n        if item <= self._root:\n            if self._left is None:\n                self._left = BinarySearchTree(item)\n            else:\n                self._left.insert(item)\n        else:\n            if self._right is None:\n                self._right = BinarySearchTree(item)\n            else:\n                self._right.insert(item)\n\n    def find(self, item: Any) -> bool:\n        # TODO: 学生需实现此方法\n        raise NotImplementedError\n\n    def delete(self, item: Any) -> bool:\n        if self._root is None:\n            return False\n        if item < self._root:\n            if self._left is None:\n                return False\n            return self._left.delete(item)\n        elif item > self._root:\n            if self._right is None:\n                return False\n            return self._right.delete(item)\n        else:\n            if (self._left is None or self._left._root is None) and (self._right is None or self._right._root is None):\n                self._root = None\n                self._left = None\n                self._right = None\n                return True\n            if self._right is None or self._right._root is None:\n                left = self._left\n                self._root = left._root if left is not None else None\n                self._right = left._right if left is not None else None\n                self._left = left._left if left is not None else None\n                return True\n            if self._left is None or self._left._root is None:\n                right = self._right\n                self._root = right._root if right is not None else None\n                self._left = right._left if right is not None else None\n                self._right = right._right if right is not None else None\n                return True\n            # two children\n            succ = self._right\n            while succ._left is not None and succ._left._root is not None:\n                succ = succ._left\n            self._root = succ._root\n            return self._right.delete(self._root)\n\n    def update(self, old: Any, new: Any) -> bool:\n        if self.delete(old):\n            self.insert(new)\n            return True\n        return False\n\n    def inorder(self) -> List[Any]:\n        if self._root is None:\n            return []\n        res: List[Any] = []\n        if self._left is not None:\n            res.extend(self._left.inorder())\n        res.append(self._root)\n        if self._right is not None:\n            res.extend(self._right.inorder())\n        return res\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqew8500fd8oitqic6rt2r",
+    "sourceId": "notebook_2134",
+    "order": 275,
+    "title": "编程题：实现 BST 删除",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "## BST Delete\n\n实现 BinarySearchTree.delete(self, item) 方法。\n\n说明：\n- 请实现 BST 的删除操作，签名：`def delete(self, item: Any) -> bool`。\n- 删除成功返回 True；若树中不存在该元素返回 False。\n- 请正确处理三种情况：叶子节点、只有一侧子树、左右子树均存在（用中序后继替换或等价方法）。\n- 测试将通过中序遍历结果与返回值共同验证实现正确性。",
+    "publicContent": {
+      "type": "code",
+      "stem": "## BST Delete\n\n实现 BinarySearchTree.delete(self, item) 方法。\n\n说明：\n- 请实现 BST 的删除操作，签名：`def delete(self, item: Any) -> bool`。\n- 删除成功返回 True；若树中不存在该元素返回 False。\n- 请正确处理三种情况：叶子节点、只有一侧子树、左右子树均存在（用中序后继替换或等价方法）。\n- 测试将通过中序遍历结果与返回值共同验证实现正确性。\n",
+      "options": [],
+      "starterCode": "from typing import Optional, Any, List\n\nclass BinarySearchTree:\n    def __init__(self, root: Optional[Any] = None) -> None:\n        self._root = root\n        self._left: Optional[BinarySearchTree] = None\n        self._right: Optional[BinarySearchTree] = None\n\n    def insert(self, item: Any) -> None:\n        if self._root is None:\n            self._root = item\n            self._left = None\n            self._right = None\n            return\n        if item <= self._root:\n            if self._left is None:\n                self._left = BinarySearchTree(item)\n            else:\n                self._left.insert(item)\n        else:\n            if self._right is None:\n                self._right = BinarySearchTree(item)\n            else:\n                self._right.insert(item)\n\n    def find(self, item: Any) -> bool:\n        if self._root is None:\n            return False\n        if item == self._root:\n            return True\n        if item <= self._root:\n            return self._left.find(item) if self._left is not None else False\n        else:\n            return self._right.find(item) if self._right is not None else False\n\n    def delete(self, item: Any) -> bool:\n        # TODO: 学生需实现此方法\n        raise NotImplementedError\n\n    def update(self, old: Any, new: Any) -> bool:\n        if self.delete(old):\n            self.insert(new)\n            return True\n        return False\n\n    def inorder(self) -> List[Any]:\n        if self._root is None:\n            return []\n        res: List[Any] = []\n        if self._left is not None:\n            res.extend(self._left.inorder())\n        res.append(self._root)\n        if self._right is not None:\n            res.extend(self._right.inorder())\n        return res\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewco00ff8oitdywca5cx",
+    "sourceId": "notebook_2136",
+    "order": 276,
+    "title": "编程题：由先序遍历构造 BST",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "## Preorder to BST\n\n实现函数 `preorder_to_BST(prelist: list[int]) -> BinarySearchTree`，根据给定的前序遍历列表重建对应的二叉搜索树（BST）。\n\n说明与要求：\n- 输入 `prelist` 是某个 BST 的前序遍历序列（Precondition：`prelist` 确实来自某棵 BST 的前序遍历）。\n- 返回值为重建后的 `BinarySearchTree` 实例。\n- BST 在表示不变式中规定：若树非空，则左子树的所有项均 <= 根，右子树的所有项均 >= 根；若根为 `None` 则左右子树均为 `None`（表示空树）。",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Preorder to BST\n\n实现函数 `preorder_to_BST(prelist: list[int]) -> BinarySearchTree`，根据给定的前序遍历列表重建对应的二叉搜索树（BST）。\n\n说明与要求：\n- 输入 `prelist` 是某个 BST 的前序遍历序列（Precondition：`prelist` 确实来自某棵 BST 的前序遍历）。\n- 返回值为重建后的 `BinarySearchTree` 实例。\n- BST 在表示不变式中规定：若树非空，则左子树的所有项均 <= 根，右子树的所有项均 >= 根；若根为 `None` 则左右子树均为 `None`（表示空树）。\n",
+      "options": [],
+      "starterCode": "from typing import Optional, Any, List\n\nclass BinarySearchTree:\n    _root: Optional[Any]\n    _left: Optional[\"BinarySearchTree\"]\n    _right: Optional[\"BinarySearchTree\"]\n\n    def __init__(self, root: Optional[Any]) -> None:\n        \"\"\"Initialize a new BST containing only the given root value.\n        If <root> is None, initialize an empty tree (with left/right == None).\n        If <root> is not None, create left/right as empty BinarySearchTree instances.\n        \"\"\"\n        self._root = root\n        if root is None:\n            self._left = None\n            self._right = None\n        else:\n            # left and right are BinarySearchTree instances (possibly empty)\n            self._left = BinarySearchTree(None)\n            self._right = BinarySearchTree(None)\n\n\ndef preorder_to_BST(prelist: List[int]) -> BinarySearchTree:\n    \"\"\"Create a BinarySearchTree whose preorder traversal equals <prelist>.\n    Precondition: prelist is a preorder traversal of some BST.\n    \n    NOTE: This is the function you should implement. The testing harness will\n    import this function from the solution module.\n    \"\"\"\n    raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeweq00fh8oiti4w33ifu",
+    "sourceId": "notebook_2137",
+    "order": 277,
+    "title": "编程题：查找 BST 第 k 大元素",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "实现一个函数 `kth_largest(root, k)`：给定二叉搜索树（BST）的根节点 `root` 和正整数 `k`，返回 BST 中第 $k$ 大的元素值（$k=1$ 表示最大元素）。\n\n要求：\n\n- 如果 `k` 超出范围（例如 $k\\le 0$ 或 $k$ 大于节点总数），应抛出 `ValueError`。\n- 期望基于 BST 的性质实现高效解法（例如利用中序/逆序中序遍历）。\n\n辅助定义（供参考，请在 code_answer 中包含相同的 `TreeNode` 定义）：\n\n```python\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n```\n\n输入输出说明：\n- 输入：`root: TreeNode | None`，`k: int`。\n- 输出：返回对应的整数值，或在非法 `k` 时抛出 `ValueError`。",
+    "publicContent": {
+      "type": "code",
+      "stem": "实现一个函数 `kth_largest(root, k)`：给定二叉搜索树（BST）的根节点 `root` 和正整数 `k`，返回 BST 中第 $k$ 大的元素值（$k=1$ 表示最大元素）。\n\n要求：\n\n- 如果 `k` 超出范围（例如 $k\\le 0$ 或 $k$ 大于节点总数），应抛出 `ValueError`。\n- 期望基于 BST 的性质实现高效解法（例如利用中序/逆序中序遍历）。\n\n辅助定义（供参考，请在 code_answer 中包含相同的 `TreeNode` 定义）：\n\n```python\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n```\n\n输入输出说明：\n- 输入：`root: TreeNode | None`，`k: int`。\n- 输出：返回对应的整数值，或在非法 `k` 时抛出 `ValueError`。",
+      "options": [],
+      "starterCode": "from typing import Optional\n\nclass TreeNode:\n    def __init__(self, val: int = 0, left: 'Optional[TreeNode]' = None, right: 'Optional[TreeNode]' = None):\n        self.val = val\n        self.left = left\n        self.right = right\n\ndef kth_largest(root: Optional[TreeNode], k: int) -> int:\n    \"\"\"\n    实现此函数：返回 BST 中第 k 大的元素值；在 k 非法时抛出 ValueError。\n    学生需要在此处实现具体逻辑。\n    \"\"\"\n    raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewgo00fj8oit5jtk03nq",
+    "sourceId": "notebook_2138",
+    "order": 278,
+    "title": "编程题：镜像翻转 BST",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "实现 `BinarySearchTree` 类的方法 `mirror(self)`：将当前二叉搜索树就地（in-place）变换为其镜像（即左右子树互换，递归作用于所有节点）。\n\n严格限制（未遵守将得 0 分）：\n(a) 必须使用递归实现。\n(b) 允许声明变量，但不得创建任何新对象（不能新建节点、列表等）。\n(c) 禁止使用排序等辅助方法。\n\n说明：`mirror` 应修改树的结构（交换每个节点的左右子引用），不返回新树。\n\n辅助定义（示例，仅供说明）：\n\n```python\nclass Node:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\nclass BinarySearchTree:\n    def __init__(self, root=None):\n        self.root = root\n\n    def mirror(self):\n        # 实现此方法\n        pass\n```\n\n输入输出：无返回值，要求在原树上就地修改 `self.root` 及其子节点引用。",
+    "publicContent": {
+      "type": "code",
+      "stem": "实现 `BinarySearchTree` 类的方法 `mirror(self)`：将当前二叉搜索树就地（in-place）变换为其镜像（即左右子树互换，递归作用于所有节点）。\n\n严格限制（未遵守将得 0 分）：\n(a) 必须使用递归实现。\n(b) 允许声明变量，但不得创建任何新对象（不能新建节点、列表等）。\n(c) 禁止使用排序等辅助方法。\n\n说明：`mirror` 应修改树的结构（交换每个节点的左右子引用），不返回新树。\n\n辅助定义（示例，仅供说明）：\n\n```python\nclass Node:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\nclass BinarySearchTree:\n    def __init__(self, root=None):\n        self.root = root\n\n    def mirror(self):\n        # 实现此方法\n        pass\n```\n\n输入输出：无返回值，要求在原树上就地修改 `self.root` 及其子节点引用。",
+      "options": [],
+      "starterCode": "from typing import Optional\n\nclass Node:\n    def __init__(self, val: int = 0, left: 'Optional[Node]' = None, right: 'Optional[Node]' = None):\n        self.val = val\n        self.left = left\n        self.right = right\n\nclass BinarySearchTree:\n    def __init__(self, root: Optional[Node] = None):\n        self.root = root\n\n    def mirror(self) -> None:\n        \"\"\"\n        就地将树变为镜像。学生需要在此实现递归逻辑。\n        \"\"\"\n        raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewip00fl8oit42k16yk1",
+    "sourceId": "notebook_2029",
+    "order": 279,
+    "title": "选择题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "给定一个二叉树的层序数组表示（从索引 0 开始）：[A, B, C, D, E, None, None]。其中 None 表示该位置没有节点。下列关于这棵树的说法中，哪一项正确？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "给定一个二叉树的层序数组表示（从索引 0 开始）：[A, B, C, D, E, None, None]。其中 None 表示该位置没有节点。下列关于这棵树的说法中，哪一项正确？",
+      "options": [
+        "A. 这棵树是 Perfect 二叉树（完美二叉树）",
+        "B. 这棵树是 Complete（二叉）树但不是 Perfect",
+        "C. 这棵树既不是 Complete 也不是 Full",
+        "D. 这棵树一定是 Full（二叉）树"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewjp00fn8oitsoxe2mbq",
+    "sourceId": "notebook_2035",
+    "order": 280,
+    "title": "选择题：树遍历顺序",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "考虑以下构造的二叉树：\nroot = 3\nroot.left = 2\nroot.left.left = 1\nroot.right = 5\n对于该树，下列说法哪些成立？（1）它是一个合法的 BST；（2）其 inorder 遍历结果是升序；（3）树的高度为 2。",
+    "publicContent": {
+      "type": "choice",
+      "stem": "考虑以下构造的二叉树：\nroot = 3\nroot.left = 2\nroot.left.left = 1\nroot.right = 5\n对于该树，下列说法哪些成立？（1）它是一个合法的 BST；（2）其 inorder 遍历结果是升序；（3）树的高度为 2。",
+      "options": [
+        "A. 上述三条都成立",
+        "B. 只有（1）和（2）成立，(3) 不成立",
+        "C. 只有（2）成立",
+        "D. 三条都不成立"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewkp00fp8oitr2jo99n4",
+    "sourceId": "notebook_2040",
+    "order": 281,
+    "title": "代码追踪：BST 操作",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "将值 3, 2, 1, 5 依次插入空 BST（使用迭代 insert）；然后对 BST 做中序遍历，打印结果是什么？（请读代码并判断输出）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "将值 3, 2, 1, 5 依次插入空 BST（使用迭代 insert）；然后对 BST 做中序遍历，打印结果是什么？（请读代码并判断输出）",
+      "options": ["A. 3 2 1 5", "B. 1 2 3 5", "C. 5 3 2 1", "D. 2 1 3 5"],
+      "starterCode": "```python\n# 迭代插入示例（基于片段中的 Loop 版思路）\nclass Node:\n    def __init__(self, key):\n        self.key = key\n        self.left = None\n        self.right = None\n\ndef insert(root, value):\n    if root is None:\n        return Node(value)\n    current = root\n    while True:\n        if value < current.key:\n            if current.left is None:\n                current.left = Node(value)\n                break\n            else:\n                current = current.left\n        else:\n            if current.right is None:\n                current.right = Node(value)\n                break\n            else:\n                current = current.right\n    return root\n\ndef inorder(node):\n    if node is None:\n        return []\n    return inorder(node.left) + [node.key] + inorder(node.right)\n\nroot = None\nfor v in [3, 2, 1, 5]:\n    root = insert(root, v)\n\nprint(' '.join(map(str, inorder(root))))\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewlp00fr8oitxbc8zmoj",
+    "sourceId": "notebook_2013",
+    "order": 282,
+    "title": "代码追踪：树遍历顺序",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "下面的 Python 代码构造了一个简单的有根树并进行先序遍历（preorder）。程序输出是哪一项？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的 Python 代码构造了一个简单的有根树并进行先序遍历（preorder）。程序输出是哪一项？",
+      "options": [
+        "['A', 'B', 'D', 'C']",
+        "['A', 'C', 'B', 'D']",
+        "['D', 'B', 'A', 'C']",
+        "['B', 'D', 'A', 'C']"
+      ],
+      "starterCode": "```python\nclass Node:\n    def __init__(self, val):\n        self.val = val\n        self.children = []\n    def add(self, child):\n        self.children.append(child)\n\n# 构造树：\n#      A\n#     / \\\n#    B   C\n#   /\n#  D\nA = Node('A')\nB = Node('B')\nC = Node('C')\nD = Node('D')\nA.add(B)\nA.add(C)\nB.add(D)\n\ndef preorder(node):\n    res = [node.val]\n    for ch in node.children:\n        res.extend(preorder(ch))\n    return res\n\nprint(preorder(A))  # 输出先序遍历结果\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewmr00ft8oit5trhfvk2",
+    "sourceId": "notebook_2038",
+    "order": 283,
+    "title": "代码追踪：属性封装",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "下面的 search 函数基于 BST 属性实现。给定构造的 BST，搜索 value=5 时，程序输出是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的 search 函数基于 BST 属性实现。给定构造的 BST，搜索 value=5 时，程序输出是什么？",
+      "options": ["A. True", "B. False", "C. None", "D. 抛出异常"],
+      "starterCode": "```python\n# 递归搜索示例（遵循片段中的思路）\nclass Node:\n    def __init__(self, key, left=None, right=None):\n        self.key = key\n        self.left = left\n        self.right = right\n\n# 构造 BST：   3\n#            /   \\\n#           2     5\n#          /     \n#         1      \nroot = Node(3, Node(2, Node(1)), Node(5))\n\ndef search(node, value):\n    if node is None:\n        return False\n    if node.key == value:\n        return True\n    elif node.key < value:\n        # node's data < value, search right\n        return search(node.right, value)\n    else:\n        # node's data > value, search left\n        return search(node.left, value)\n\nprint(search(root, 5))\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewpt00fv8oit9f8jsfsv",
+    "sourceId": "notebook_2033",
+    "order": 284,
+    "title": "选择题：树遍历顺序",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "给定下图的 BST（根 10，左子树 5（其子为 3 和 7），右子树 15），那么 inorder（左-中-右）遍历的输出是什么？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "给定下图的 BST（根 10，左子树 5（其子为 3 和 7），右子树 15），那么 inorder（左-中-右）遍历的输出是什么？",
+      "options": ["A. 10 5 3 7 15", "B. 3 7 5 15 10", "C. 3 5 7 10 15", "D. 15 10 7 5 3"],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewqw00fx8oit2jmutlgy",
+    "sourceId": "notebook_2047",
+    "order": 285,
+    "title": "选择题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "从 n 个标记（数字和运算符）构造表达式树并计算其值的时间复杂度通常是多少？（假设每个操作都是 O(1)）",
+    "publicContent": {
+      "type": "choice",
+      "stem": "从 n 个标记（数字和运算符）构造表达式树并计算其值的时间复杂度通常是多少？（假设每个操作都是 O(1)）",
+      "options": ["O(n)", "O(n log n)", "O(n^2)", "O(log n)"],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqews100fz8oittrmgypj8",
+    "sourceId": "notebook_2048",
+    "order": 286,
+    "title": "代码追踪：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "结合 BST 与表达式树的思想：假设你有一个保存表达式的 BST（每个节点键是子表达式的复杂度估计），一次查找需要沿高度 h 遍历。如果树不平衡导致 h=O(n)，并且你需要对找到的子表达式重新构造表达式树（大小为 m），总时间复杂度为？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "结合 BST 与表达式树的思想：假设你有一个保存表达式的 BST（每个节点键是子表达式的复杂度估计），一次查找需要沿高度 h 遍历。如果树不平衡导致 h=O(n)，并且你需要对找到的子表达式重新构造表达式树（大小为 m），总时间复杂度为？",
+      "options": ["O(n + m)", "O(n*m)", "O(log n * m)", "O(m^2)"],
+      "starterCode": "```text\n查找时间 O(h) + 构造表达式树 O(m)\n如果 h = O(n) 则总时间 O(n + m)\n如果树平衡 h = O(log n) 则总时间 O(log n + m)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewtb00g18oitr42z32t4",
+    "sourceId": "notebook_2041",
+    "order": 287,
+    "title": "选择题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "在一棵高度为 $h$ 的二叉搜索树（BST）中，搜索某个键的时间复杂度通常是：",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在一棵高度为 $h$ 的二叉搜索树（BST）中，搜索某个键的时间复杂度通常是：",
+      "options": ["O(h)", "O(n)", "O(log n)", "O(1)"],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewuv00g38oit1ugr07n8",
+    "sourceId": "notebook_2042",
+    "order": 288,
+    "title": "简答题：BST 操作",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "short_answer",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "在最坏情况下（BST 退化成链），插入、删除、搜索的时间复杂度是什么？",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "在最坏情况下（BST 退化成链），插入、删除、搜索的时间复杂度是什么？",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewvy00g58oit0adcr0vy",
+    "sourceId": "notebook_2045",
+    "order": 289,
+    "title": "代码追踪：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "下面代码从后缀表达式（postfix）构造表达式树并计算结果。给定后缀表达式 '3 4 + 2 * 7 -'，最终计算结果是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码从后缀表达式（postfix）构造表达式树并计算结果。给定后缀表达式 '3 4 + 2 * 7 -'，最终计算结果是什么？",
+      "options": ["7", "14", "11", "9"],
+      "starterCode": "```python\n# 简单的表达式树实现（从后缀构造并求值）\nclass ExprNode:\n    def __init__(self, value, left=None, right=None):\n        self.value = value\n        self.left = left\n        self.right = right\n\n    def is_leaf(self):\n        return self.left is None and self.right is None\n\n# 从后缀表达式构造表达式树\ndef build_expr_tree_from_postfix(tokens):\n    stack = []\n    for tok in tokens:\n        if tok in '+-*/':\n            # 操作符，弹出两个操作数作为子树\n            right = stack.pop()\n            left = stack.pop()\n            node = ExprNode(tok, left, right)\n            stack.append(node)\n        else:\n            # 操作数\n            stack.append(ExprNode(int(tok)))\n    return stack[-1]\n\n# 递归求值（后序遍历）\ndef eval_tree(node):\n    if node.is_leaf():\n        return node.value\n    left_val = eval_tree(node.left)\n    right_val = eval_tree(node.right)\n    if node.value == '+':\n        return left_val + right_val\n    if node.value == '-':\n        return left_val - right_val\n    if node.value == '*':\n        return left_val * right_val\n    if node.value == '/':\n        return left_val / right_val\n\n# 使用示例\npostfix = '3 4 + 2 * 7 -'.split()\nroot = build_expr_tree_from_postfix(postfix)\nresult = eval_tree(root)\nprint(result)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewx100g78oitqxpfaw5o",
+    "sourceId": "notebook_2046",
+    "order": 290,
+    "title": "简答题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "short_answer",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "对于表达式树，哪种遍历用于生成带括号的中缀表示（能正确反映优先级）？",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "对于表达式树，哪种遍历用于生成带括号的中缀表示（能正确反映优先级）？",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewy300g98oit67ltxcjn",
+    "sourceId": "notebook_2016",
+    "order": 291,
+    "title": "选择题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "下列哪一项最准确地描述了树的根（root）？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下列哪一项最准确地描述了树的根（root）？",
+      "options": [
+        "A. 一个没有任何子节点的节点",
+        "B. 一个没有父节点的节点，是整棵树的起点",
+        "C. 任意一个叶子节点",
+        "D. 与另一个节点共享相同父节点的节点"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqewz900gb8oitvr4vdpjz",
+    "sourceId": "notebook_2036",
+    "order": 292,
+    "title": "选择题：树术语与特殊树",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "下列关于节点深度（depth）与高度（height）的说法，哪项是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下列关于节点深度（depth）与高度（height）的说法，哪项是正确的？",
+      "options": [
+        "A. depth 指的是从节点到 root 的长度，height 指的是从节点到最远 leaf 的长度。",
+        "B. depth 指的是从节点到最远 leaf 的长度，height 指的是从节点到 root 的长度。",
+        "C. descendant 仅包括直接子节点，不包括更深层的孙子节点。",
+        "D. subtree 不包含根节点本身，只包含根的所有后代。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqex0c00gd8oitinf3h095",
+    "sourceId": "notebook_2024",
+    "order": 293,
+    "title": "简答题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "short_answer",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "设一棵树的结构为：根 A 有两个子节点 B、C；节点 B 有一个子节点 D；节点 C 无子节点。问节点 D 的深度和高度各是多少？",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "设一棵树的结构为：根 A 有两个子节点 B、C；节点 B 有一个子节点 D；节点 C 无子节点。问节点 D 的深度和高度各是多少？",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqex1h00gf8oitt2cuvun8",
+    "sourceId": "notebook_2025",
+    "order": 294,
+    "title": "选择题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "哪项描述最恰当地说明 Perfect D-ary Tree 与 Full D-ary Tree 的关系？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "哪项描述最恰当地说明 Perfect D-ary Tree 与 Full D-ary Tree 的关系？",
+      "options": [
+        "A. 每个 Perfect D-ary Tree 也是一个 Full D-ary Tree，但反之不一定成立",
+        "B. 每个 Full D-ary Tree 也是一个 Perfect D-ary Tree，但反之不一定成立",
+        "C. 两者互不包含，完全不同",
+        "D. 两者在定义上是等价的"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqex4d00gh8oitzv23ui3a",
+    "sourceId": "notebook_2022",
+    "order": 295,
+    "title": "选择题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "已知一棵非空树 T，T 的总节点数为 n，总边数为 e，且存在某个节点 x，其子树大小为 k（包括 x 自身）。下面哪个关系同时正确地结合了子树定义和节点-边关系？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "已知一棵非空树 T，T 的总节点数为 n，总边数为 e，且存在某个节点 x，其子树大小为 k（包括 x 自身）。下面哪个关系同时正确地结合了子树定义和节点-边关系？",
+      "options": [
+        "A. 在子树中，节点数总比边数少 1，但整个树不一定满足 n = e + 1",
+        "B. 子树也满足节点数 = 边数 + 1，且整棵树同样满足 n = e + 1",
+        "C. 子树的节点数等于整棵树的节点数减去 x 的深度",
+        "D. 子树的边数等于整棵树的边数减去根的高度"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqex5f00gj8oite56jmmok",
+    "sourceId": "notebook_2023",
+    "order": 296,
+    "title": "选择题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "下面哪项不是树（Tree）必须满足的基本性质？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面哪项不是树（Tree）必须满足的基本性质？",
+      "options": [
+        "A. 树中必须没有环（从某节点出发不会回到该节点）",
+        "B. 树中节点的数量比边的数量多 1",
+        "C. 每个节点最多有两个子节点",
+        "D. 根节点没有父节点"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqex6e00gl8oitvp2s18v2",
+    "sourceId": "notebook_2030",
+    "order": 297,
+    "title": "选择题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "关于一般树的性质，下列哪项是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于一般树的性质，下列哪项是正确的？",
+      "options": [
+        "A. 在任何一棵树中，节点的数量等于边的数量加 1。",
+        "B. 在任何一棵树中，节点的数量等于边的数量减 1。",
+        "C. 在任何一棵树中，节点的数量等于边的数量。",
+        "D. 在任何一棵树中，边的数量等于节点的数量加 1。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqex7e00gn8oitzrguj7jb",
+    "sourceId": "notebook_2014",
+    "order": 298,
+    "title": "选择题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "关于树的性质，下列哪项是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于树的性质，下列哪项是正确的？",
+      "options": [
+        "在 n 个顶点的树中一定有 n-1 条边",
+        "树中必然存在度数为 2 的顶点",
+        "树中任意两个顶点之间可能存在多条不同简单路径",
+        "树一定有一个与所有顶点相连的中心顶点"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqex8d00gp8oitqw7og2tu",
+    "sourceId": "notebook_2020",
+    "order": 299,
+    "title": "选择题：树性质与基本结论",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "关于节点的 depth 与 height，下面哪一项描述是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于节点的 depth 与 height，下面哪一项描述是正确的？",
+      "options": [
+        "A. 根的 depth 为 1，叶子的 height 必为 0",
+        "B. 根的 depth 为 0，某个叶子的 height 为 0",
+        "C. 节点的 depth 总是大于其 height",
+        "D. depth 与 height 是相同的概念"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqex9e00gr8oitmcys9qkw",
+    "sourceId": "notebook_2011",
+    "order": 300,
+    "title": "选择题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "下列关于无向图 G 的叙述，哪一项等价于“G 是一棵树”？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下列关于无向图 G 的叙述，哪一项等价于“G 是一棵树”？",
+      "options": [
+        "G 连通且边的数量等于顶点数减一",
+        "G 无环且每个顶点度数相同",
+        "G 中任意两个顶点之间至少存在一条路径",
+        "G 连通且存在一个顶点与所有其他顶点相连"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqexaf00gt8oitl1t6rc20",
+    "sourceId": "notebook_2018",
+    "order": 301,
+    "title": "选择题：树结构",
+    "notebookId": "outline_1770436528715_041d1f5b",
+    "notebookTitle": "9. 树（Trees）学习笔记",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [],
+    "question": "下列关于树的断言哪个是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下列关于树的断言哪个是正确的？",
+      "options": [
+        "A. 树中可能存在一个简单环，使得从某节点出发可以回到自身",
+        "B. 对任意非空树，节点数总比边数多 1",
+        "C. 树的叶子数总是等于内部节点数",
+        "D. 一棵树的根可以有多个父节点"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  }
+]

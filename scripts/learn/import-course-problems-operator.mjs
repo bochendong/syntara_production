@@ -14,6 +14,10 @@ const SOURCES = [
   'lib/server/course-problem-import-grant.ts',
   'lib/server/admin-identity.ts',
   'lib/server/notebook-problems/service.ts',
+  'lib/server/notebook-problems/problem-access.ts',
+  'lib/server/notebook-problems/problem-rows.ts',
+  'lib/server/notebook-problems/course-problem-queries.ts',
+  'lib/server/notebook-problems/review-problem-queries.ts',
   'lib/server/notebook-problems/import-batch-store.ts',
   'lib/server/course-code-preflight.ts',
 ];

@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { WEAPONS } from '../../apps/native/public/games/sandbox-brawl/combat-catalog.js';
+import { DIFFS, TIMELINE, LVUP } from '../../apps/native/public/games/sandbox-brawl/game-rules.js';
+import {
+  calculateRunPoints,
+  today,
+  PRACTICE_POINTS_PER_PROBLEM,
+} from '../../apps/native/public/games/sandbox-brawl/game-progress.js';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const game = read('apps/native/public/games/sandbox-brawl/game.js');
@@ -12,17 +18,14 @@ const between = (start, end) => {
 };
 
 function runPointsFor({ kills = 0, seconds = 0, win = false, difficulty = 'easy', study = {} }) {
-  const source = between('const DAILY_RUN_POINTS', 'const runPointsNote');
-  const diffs = between('const DIFFS = {', 'const MODES');
-  return new Function(
-    'player, T, meta, win, id',
-    `${diffs}
-     const DF = () => DIFFS[id], growthBonus = () => 0, RELICS = {}, ARTS = {};
-     const itemExtraLevels = () => 0;
-     ${source}
-     if (meta.study.runDay === 'today') meta.study.runDay = today();
-     return runPoints(win);`,
-  )({ kills, relics: {}, arts: {} }, seconds, { study }, win, difficulty);
+  const daily = study.runDay === 'today' ? { ...study, runDay: today() } : study;
+  return calculateRunPoints(
+    { kills, relics: {}, arts: {} },
+    seconds,
+    DIFFS[difficulty],
+    win,
+    daily,
+  );
 }
 
 test('harder runs pay more and a run is worth fewer than ten medium problems on easy', () => {
@@ -46,7 +49,7 @@ test('run points stop at the daily limit and start again the next day', () => {
 
 test('the game and the practice page convert points to problems at the server rate', () => {
   const medium = read('lib/server/brawl-practice-points.ts').match(/medium: (\d+)/)[1];
-  assert.equal(game.match(/PRACTICE_POINTS_PER_PROBLEM = (\d+)/)[1], medium);
+  assert.equal(String(PRACTICE_POINTS_PER_PROBLEM), medium);
   assert.equal(
     read('apps/native/src/lib/practice-game-notify.ts').match(/GAME_POINTS_PER_PROBLEM = (\d+)/)[1],
     medium,
@@ -79,16 +82,51 @@ test('from level 5 every upgrade offers an owned skill until all of them are ful
 });
 
 test('every timed task can finish before the boss arrives, even with four players', () => {
-  const timeline = new Function(
-    `${between('const TIMELINE = ', 'const EV_NAME')} return TIMELINE;`,
-  )();
   const LONGEST_TASK = 120;
-  const tasks = timeline.flatMap((event, slot) => (event?.[0] === 'task' ? [slot * 30] : []));
+  const tasks = TIMELINE.flatMap((event, slot) => (event?.[0] === 'task' ? [slot * 30] : []));
   assert.equal(tasks.length, 4);
   tasks.forEach((at, index) => assert.ok(at + LONGEST_TASK <= (tasks[index + 1] ?? 600)));
 });
 
 test('every skill has an upgrade stat that the game applies', () => {
-  const upgrades = new Function(`${between('const LVUP = ', 'const SKILL_GAIN')} return LVUP;`)();
-  for (const id of Object.keys(WEAPONS)) assert.ok(['dmg', 'rate'].includes(upgrades[id]), id);
+  for (const id of Object.keys(WEAPONS)) assert.ok(['dmg', 'rate'].includes(LVUP[id]), id);
+});
+
+test('progress keeps achievement locks, refunds growth and grants one daily draw', async () => {
+  const { createProgressActions, freeDrawReady, growthLevel, meta, PRICE } =
+    await import('../../apps/native/public/games/sandbox-brawl/game-progress.js');
+  const saves = [];
+  const checks = [];
+  let kills = 0;
+  const progress = createProgressActions({
+    saveMeta: () => saves.push(structuredClone(meta)),
+    liveKills: () => kills,
+    checkAch: (inRun) => checks.push(inRun),
+  });
+  kills = 12;
+  assert.deepEqual(progress.ACH.find((ach) => ach.id === 'k5000').goal(), [12, 5000]);
+
+  meta.pts = PRICE.heroes;
+  assert.equal(progress.achFor('heroes', 'monitor').id, 'hard');
+  assert.equal(progress.buy('heroes', 'monitor'), false);
+  assert.equal(saves.length, 0);
+  assert.ok(progress.buyGrowth('maxHp'));
+  assert.equal(growthLevel('maxHp'), 1);
+  const cost = PRICE.heroes - meta.pts;
+  assert.ok(cost > 0);
+  assert.equal(progress.resetGrowth(), cost);
+  assert.equal(saves.at(-1).pts, PRICE.heroes);
+
+  const day = { day: '2026-11-17', best: 7, passedToday: true };
+  assert.deepEqual(
+    progress.applyStudy(day).map((reward) => reward.id),
+    ['attendance', 'scholar_s'],
+  );
+  assert.ok(freeDrawReady());
+  assert.equal(progress.drawRewards(1, 'skills').length, 1);
+  assert.equal(saves.at(-1).study.freeDay, day.day);
+  assert.equal(saves.at(-1).stat.pulls, 1);
+  assert.deepEqual(checks, [false]);
+  assert.equal(progress.applyStudy(day), null);
+  assert.equal(freeDrawReady(), false);
 });

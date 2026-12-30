@@ -1,0 +1,707 @@
+[
+  {
+    "id": "cmqjqess800bh8oittuoh42ky",
+    "sourceId": "notebook_1941",
+    "order": 205,
+    "title": "编程题：单链表中移除指定值的节点",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["单链表", "节点删除", "链表遍历", "指针操作"],
+    "question": "## Remove value from Linked List\n\nGiven the head of a singly linked list and an integer `val`, remove all the nodes of the linked list that have `Node.val == val`, and return the new head.\n\nExamples\n\n- Input: `head = [1,2,6,3,4,5,6]`, `val = 6`\n  Output: `[1,2,3,4,5]`\n- Input: `head = []`, `val = 1`\n  Output: `[]`\n- Input: `head = [7,7,7,7]`, `val = 7`\n  Output: `[]`\n\nConstraints:\n\n- The number of nodes in the list is in the range `[0, 10^4]`.\n- $1 \\le$ Node.val $\\le 50$\n- $0 \\le$ val $\\le 50$\n\nHelper definition (you may use this in your implementation):\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n```\n\nTask: implement a function `removeElements(self, head, val)` that removes all nodes with value equal to `val` and returns the head of the modified list.",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Remove value from Linked List\n\nGiven the head of a singly linked list and an integer `val`, remove all the nodes of the linked list that have `Node.val == val`, and return the new head.\n\nExamples\n\n- Input: `head = [1,2,6,3,4,5,6]`, `val = 6`\n  Output: `[1,2,3,4,5]`\n- Input: `head = []`, `val = 1`\n  Output: `[]`\n- Input: `head = [7,7,7,7]`, `val = 7`\n  Output: `[]`\n\nConstraints:\n\n- The number of nodes in the list is in the range `[0, 10^4]`.\n- $1 \\le$ Node.val $\\le 50$\n- $0 \\le$ val $\\le 50$\n\nHelper definition (you may use this in your implementation):\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n```\n\nTask: implement a function `removeElements(self, head, val)` that removes all nodes with value equal to `val` and returns the head of the modified list.",
+      "options": [],
+      "starterCode": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\nclass Solution:\n    def removeElements(self, head, val):\n        \"\"\"Remove all elements equal to val from the linked list.\n        To be implemented by the student.\n        \"\"\"\n        pass\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesu900bj8oito2ryigt1",
+    "sourceId": "notebook_1942",
+    "order": 206,
+    "title": "编程题：判断链表是否为回文结构",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["单链表", "回文判断", "链表遍历", "首尾对比"],
+    "question": "## Linked List Palindrome\n\n给定一个单链表的头结点 `head`，如果链表的节点值从前到后与从后到前相同则返回 `true`，否则返回 `false`。\n\n要求实现 `Solution.isPalindrome(head)` 方法。\n\n示例：\n\n- 输入：head = [1,2,2,1]\n  输出：true\n- 输入：head = [1,2]\n  输出：false\n\n约束：\n\n- 链表节点数目在区间 $[1,10^5]$。\n- $0 \\le$ Node.val $\\le 9$。\n\n辅助定义（可在代码区用作构造链表的类）：\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n```\n\n说明：请在 `solution.py` 中实现 `Solution` 类的 `isPalindrome` 方法，方法签名与下面代码骨架保持一致，函数应返回布尔值。",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Linked List Palindrome\n\n给定一个单链表的头结点 `head`，如果链表的节点值从前到后与从后到前相同则返回 `true`，否则返回 `false`。\n\n要求实现 `Solution.isPalindrome(head)` 方法。\n\n示例：\n\n- 输入：head = [1,2,2,1]\n  输出：true\n- 输入：head = [1,2]\n  输出：false\n\n约束：\n\n- 链表节点数目在区间 $[1,10^5]$。\n- $0 \\le$ Node.val $\\le 9$。\n\n辅助定义（可在代码区用作构造链表的类）：\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n```\n\n说明：请在 `solution.py` 中实现 `Solution` 类的 `isPalindrome` 方法，方法签名与下面代码骨架保持一致，函数应返回布尔值。",
+      "options": [],
+      "starterCode": "from typing import Optional\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\nclass Solution:\n    def isPalindrome(self, head):\n        \"\"\"\n        :type head: ListNode\n        :rtype: bool\n        \"\"\"\n        pass\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesw800bl8oit2is34uif",
+    "sourceId": "notebook_1944",
+    "order": 207,
+    "title": "编程题：有序链表中去除所有重复元素",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["有序链表", "去重", "链表遍历", "节点删除"],
+    "question": "## Linked List remove duplicate\n\nGiven the head of a sorted linked list, delete all nodes that have duplicate numbers, leaving only distinct numbers from the original list. Return the linked list sorted as well.\n\nExample 1:\n\nInput: head = [1,2,3,3,4,4,5]\nOutput: [1,2,5]\n\nExample 2:\n\nInput: head = [1,1,1,2,3]\nOutput: [2,3]\n\nConstraints:\n- The number of nodes in the list is in the range [0, 300].\n- -100 <= Node.val <= 100\n- The list is guaranteed to be sorted in ascending order.\n\nDefinition for singly-linked list (for reference):\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n```\n\nImplement the method `deleteDuplicates` in class `Solution` that takes the head of the sorted linked list and returns the head of the list with all nodes that had duplicate numbers removed (only nodes with unique values in the original list remain).",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Linked List remove duplicate\n\nGiven the head of a sorted linked list, delete all nodes that have duplicate numbers, leaving only distinct numbers from the original list. Return the linked list sorted as well.\n\nExample 1:\n\nInput: head = [1,2,3,3,4,4,5]\nOutput: [1,2,5]\n\nExample 2:\n\nInput: head = [1,1,1,2,3]\nOutput: [2,3]\n\nConstraints:\n- The number of nodes in the list is in the range [0, 300].\n- -100 <= Node.val <= 100\n- The list is guaranteed to be sorted in ascending order.\n\nDefinition for singly-linked list (for reference):\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n```\n\nImplement the method `deleteDuplicates` in class `Solution` that takes the head of the sorted linked list and returns the head of the list with all nodes that had duplicate numbers removed (only nodes with unique values in the original list remain).",
+      "options": [],
+      "starterCode": "from typing import Optional\n\nclass ListNode:\n    def __init__(self, val: int = 0, next: 'ListNode' = None):\n        self.val = val\n        self.next = next\n\nclass Solution:\n    def deleteDuplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:\n        \"\"\"Remove all nodes that have duplicate numbers, leaving only distinct numbers.\n        Implement this method.\"\"\"\n        raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesy800bn8oitgyfw66by",
+    "sourceId": "notebook_1414",
+    "order": 208,
+    "title": "编程题：实现基本单向链表及其节点操作方法",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["单向链表", "节点插入", "节点删除", "链表遍历", "异常处理"],
+    "question": "## LinkedList Full\n\nThe `LinkedList` class implements a simple **singly linked list** that supports basic operations for building, modifying, and inspecting the list.\n\nThis class is intended to practice **linked list traversal**, **node manipulation**, and **edge-case handling** without relying on Python’s built-in list operations.\n\n---\n\nStructure\n\nEach element in the list is stored in a node that contains:\n- a value (`item`)\n- a reference to the next node in the list\n\nThe list maintains a reference to the **head** (first node).\n\n---\n\nSupported Operations\n\n- `append(item)`  \n  - Adds `item` to the **end** of the linked list.\n  - Preserves the existing order of elements.\n\n- `delete_at_index(index)`  \n  - Removes the node at the given **0-based index**.\n  - If `index` is out of range (negative or too large), the method does nothing.\n  - Deleting index `0` removes the head of the list.\n\n- `to_list()`  \n  - Traverses the linked list and returns a standard Python list containing all\n    items in order.\n\n---\n\nBehavior Notes\n\n- The list may be empty.\n- Operations should not raise errors for invalid indices.\n- The internal node structure should not be exposed to the user.\n\n---\n\nExample Usage\n\n```python\nlst = LinkedList()\nlst.append(1)\nlst.append(2)\nlst.append(3)\nlst.delete_at_index(1)\nlst.to_list()   # [1, 3]\n```",
+    "publicContent": {
+      "type": "code",
+      "stem": "## LinkedList Full\n\nThe `LinkedList` class implements a simple **singly linked list** that supports basic operations for building, modifying, and inspecting the list.\n\nThis class is intended to practice **linked list traversal**, **node manipulation**, and **edge-case handling** without relying on Python’s built-in list operations.\n\n---\n\nStructure\n\nEach element in the list is stored in a node that contains:\n- a value (`item`)\n- a reference to the next node in the list\n\nThe list maintains a reference to the **head** (first node).\n\n---\n\nSupported Operations\n\n- `append(item)`  \n  - Adds `item` to the **end** of the linked list.\n  - Preserves the existing order of elements.\n\n- `delete_at_index(index)`  \n  - Removes the node at the given **0-based index**.\n  - If `index` is out of range (negative or too large), the method does nothing.\n  - Deleting index `0` removes the head of the list.\n\n- `to_list()`  \n  - Traverses the linked list and returns a standard Python list containing all\n    items in order.\n\n---\n\nBehavior Notes\n\n- The list may be empty.\n- Operations should not raise errors for invalid indices.\n- The internal node structure should not be exposed to the user.\n\n---\n\nExample Usage\n\n```python\nlst = LinkedList()\nlst.append(1)\nlst.append(2)\nlst.append(3)\nlst.delete_at_index(1)\nlst.to_list()   # [1, 3]\n```",
+      "options": [],
+      "starterCode": "class _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\n\nclass LinkedList:\n    \"\"\"\n    A simple singly linked list that supports append, delete_at_index and to_list.\n\n    Methods:\n    - append(item): append item to tail.\n    - delete_at_index(index): delete node at given index (0-based). If index is out of range, do nothing.\n    - to_list(): return Python list of items.\n    \"\"\"\n    def __init__(self):\n        \"\"\"Initialize an empty linked list.\"\"\"\n        pass\n\n    def append(self, item):\n        \"\"\"Append item to the end of the list.\"\"\"\n        pass\n\n    def delete_at_index(self, index):\n        \"\"\"Delete the node at position index (0-based). If index is invalid, do nothing.\"\"\"\n        pass\n\n    def to_list(self):\n        \"\"\"Return a Python list with the current elements in order.\"\"\"\n        pass\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqet0800bp8oitlr2nh1iv",
+    "sourceId": "notebook_1415",
+    "order": 209,
+    "title": "选择题：Queue 操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["队列实现", "链表", "时间复杂度", "数据结构优化"],
+    "question": "在单向链表上实现队列（enqueue/dequeue）时，如果没有维护 tail 指针，那么 enqueue 的时间复杂度通常是多少？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在单向链表上实现队列（enqueue/dequeue）时，如果没有维护 tail 指针，那么 enqueue 的时间复杂度通常是多少？",
+      "options": ["A. O(1)", "B. O(log n)", "C. O(n)", "D. O(n log n)"],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqet3k00br8oitqzpbnysh",
+    "sourceId": "notebook_1417",
+    "order": 210,
+    "title": "代码追踪：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表遍历", "节点删除", "赋值顺序", "代码陷阱", "代码跟踪"],
+    "question": "下面函数尝试在遍历链表时删除匹配值的节点，但赋值顺序有陷阱。运行结果会打印什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面函数尝试在遍历链表时删除匹配值的节点，但赋值顺序有陷阱。运行结果会打印什么？",
+      "options": ["A. [1, 3, 4]", "B. [1, 2, 3, 4]", "C. [1, 4]", "D. [1, 3]"],
+      "starterCode": "```python\nclass _Node:\n    def __init__(self, v):\n        self.item = v\n        self.next = None\n\ndef build(vals):\n    head = None\n    for v in reversed(vals):\n        n = _Node(v)\n        n.next = head\n        head = n\n    return head\n\n# 错误示例：在移动 cur 指针之后再修改 prev.next\ndef remove_value_buggy(head, x):\n    if not head:\n        return None\n    if head.item == x:\n        return head.next\n    prev = head\n    cur = head.next\n    while cur:\n        if cur.item == x:\n            # 错误的顺序（先移动 cur，再修改 prev.next）\n            cur = cur.next\n            prev.next = cur\n            break\n        prev = cur\n        cur = cur.next\n    return head\n\nh = build([1,2,3,4])\nh = remove_value_buggy(h, 2)\n# 展示链表内容\nout = []\ncur = h\nwhile cur:\n    out.append(cur.item)\n    cur = cur.next\nprint(out)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqet4n00bt8oitpw1izr6d",
+    "sourceId": "notebook_1410",
+    "order": 211,
+    "title": "代码追踪：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["单向链表", "索引删除", "代码追踪", "基本数据结构"],
+    "question": "下面的代码实现了一个按索引删除的函数。执行后会打印什么？（注意：代码包含完整的节点定义与辅助函数）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的代码实现了一个按索引删除的函数。执行后会打印什么？（注意：代码包含完整的节点定义与辅助函数）",
+      "options": ["A. [20, 30, 40]", "B. [10, 20, 30, 40]", "C. [30, 40]", "D. [10, 30, 40]"],
+      "starterCode": "```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\ndef build(values):\n    \"\"\"Build a linked list from a Python list, returning the head.\"\"\"\n    head = None\n    for v in reversed(values):\n        n = _Node(v)\n        n.next = head\n        head = n\n    return head\n\ndef delete_at_index(head, index):\n    if index == 0:\n        return head.next\n    prev = head\n    cur = head.next\n    i = 1\n    while cur is not None and i < index:\n        prev = cur\n        cur = cur.next\n        i += 1\n    if cur is None:\n        return head\n    prev.next = cur.next\n    return head\n\ndef to_list(head):\n    res = []\n    cur = head\n    while cur:\n        res.append(cur.item)\n        cur = cur.next\n    return res\n\nh = build([10, 20, 30, 40])\nh = delete_at_index(h, 0)\nprint(to_list(h))\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqet5p00bv8oit2jj7as55",
+    "sourceId": "notebook_1411",
+    "order": 212,
+    "title": "选择题：Stack 操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["单向链表", "栈结构", "时间复杂度", "数据结构实现"],
+    "question": "用单向链表实现栈（push/pop）时，以下哪种做法通常能保证 push 和 pop 都是 O(1)？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "用单向链表实现栈（push/pop）时，以下哪种做法通常能保证 push 和 pop 都是 O(1)？",
+      "options": [
+        "A. 在链表头（head）进行 push 和 pop",
+        "B. 在链表尾（遍历到尾部）进行 push 和 pop",
+        "C. 在链表尾进行 push，链表头进行 pop",
+        "D. 在中间位置进行 push/pop"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqet6o00bx8oit84bwmvqv",
+    "sourceId": "notebook_1412",
+    "order": 213,
+    "title": "代码追踪：Queue 操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["队列实现", "时间复杂度", "指针操作"],
+    "question": "下面的简易队列实现使用了 head 和 tail 指针。enqueue 和 dequeue 的时间复杂度分别是多少？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的简易队列实现使用了 head 和 tail 指针。enqueue 和 dequeue 的时间复杂度分别是多少？",
+      "options": [
+        "A. enqueue: O(n), dequeue: O(n)",
+        "B. enqueue: O(1), dequeue: O(1)",
+        "C. enqueue: O(1), dequeue: O(n)",
+        "D. enqueue: O(n), dequeue: O(1)"
+      ],
+      "starterCode": "```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass SimpleQueue:\n    def __init__(self):\n        self.head = None\n        self.tail = None\n\n    def enqueue(self, item):\n        node = _Node(item)\n        if not self.head:\n            self.head = node\n            self.tail = node\n        else:\n            self.tail.next = node\n            self.tail = node\n\n    def dequeue(self):\n        if not self.head:\n            return None\n        v = self.head.item\n        self.head = self.head.next\n        if not self.head:\n            self.tail = None\n        return v\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqet7m00bz8oitkjb1sk62",
+    "sourceId": "notebook_1413",
+    "order": 214,
+    "title": "代码追踪：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表操作", "指针维护", "异常状态", "代码跟踪"],
+    "question": "下面的 LinkedList.pop_last_wrong() 实现尝试弹出并返回最后一个元素，但忘记更新 self._last。执行后会打印什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的 LinkedList.pop_last_wrong() 实现尝试弹出并返回最后一个元素，但忘记更新 self._last。执行后会打印什么？",
+      "options": ["A. 2", "B. 3", "C. None", "D. 抛出 AttributeError"],
+      "starterCode": "```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass LinkedList:\n    def __init__(self):\n        self._first = None\n        self._last = None\n\n    def append(self, item):\n        node = _Node(item)\n        if not self._first:\n            self._first = node\n            self._last = node\n        else:\n            self._last.next = node\n            self._last = node\n\n    def pop_last_wrong(self):\n        # naive pop that doesn't update _last properly\n        if not self._first:\n            return None\n        if self._first.next is None:\n            val = self._first.item\n            self._first = None\n            return val\n        cur = self._first\n        while cur.next.next:\n            cur = cur.next\n        val = cur.next.item\n        cur.next = None\n        return val\n\nlst = LinkedList()\nlst.append(1); lst.append(2); lst.append(3)\nv = lst.pop_last_wrong()\nprint(lst._last.item)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqet8m00c18oit6aamfid1",
+    "sourceId": "notebook_1379",
+    "order": 215,
+    "title": "选择题：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表", "连续内存", "数据结构特性", "存储结构"],
+    "question": "下列关于连续内存与链表的说法中，哪项是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下列关于连续内存与链表的说法中，哪项是正确的？",
+      "options": [
+        "A. 连续内存总是比链表节省内存，因为没有指针开销",
+        "B. 链表允许在已知节点处做 O(1) 的插入或删除",
+        "C. 链表可以在 O(1) 时间内随机访问第 k 个元素",
+        "D. 使用链表可以避免任何形式的内存碎片"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqet9l00c38oit297dxyse",
+    "sourceId": "notebook_1375",
+    "order": 216,
+    "title": "选择题：复杂度分析",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["数组", "时间复杂度", "连续内存", "插入操作"],
+    "question": "在长度为 n 的数组（连续内存）开头插入一个元素时，通常的时间复杂度是？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "在长度为 n 的数组（连续内存）开头插入一个元素时，通常的时间复杂度是？",
+      "options": ["A. $O(1)$", "B. $O(\\log n)$", "C. $O(n)$", "D. $O(n^2)$"],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqetal00c58oitcjg52w1w",
+    "sourceId": "notebook_1376",
+    "order": 217,
+    "title": "代码追踪：链表动机与数组限制",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["Python列表", "插入操作", "代码执行效果", "序列操作"],
+    "question": "下面代码展示了在 Python 列表头部插入元素的直接效果，执行后输出是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码展示了在 Python 列表头部插入元素的直接效果，执行后输出是什么？",
+      "options": ["A. [1, 2, 3]", "B. [0, 1, 2, 3]", "C. [1, 0, 2, 3]", "D. 抛出异常"],
+      "starterCode": "```python\n# 在列表头部插入元素的示例\narr = [1, 2, 3]\narr.insert(0, 0)  # 在索引 0 处插入 0\nprint(arr)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqetbl00c78oitg2ii12u1",
+    "sourceId": "notebook_1377",
+    "order": 218,
+    "title": "选择题：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表", "数组", "应用场景", "数据结构选型"],
+    "question": "下面哪种场景更适合使用链表而非数组？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面哪种场景更适合使用链表而非数组？",
+      "options": [
+        "A. 频繁在头部插入元素的工作负载",
+        "B. 需要频繁随机索引（按位置访问）",
+        "C. 仅一次构建、随后大量读取的静态数组",
+        "D. 需要对内存地址做位运算优化的场景"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqetcq00c98oitqco25mwm",
+    "sourceId": "notebook_1943",
+    "order": 219,
+    "title": "编程题：用链表实现两个整数的逐位相加",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["链表", "进位加法", "遍历", "数据结构模拟"],
+    "question": "## Add Two Linked List\nYou are given two non-empty linked lists representing two non-negative integers. The digits are stored in reverse order, and each of their nodes contains a single digit. Add the two numbers and return the sum as a linked list.\n\nYou may assume the two numbers do not contain any leading zero, except the number 0 itself.\n\nWrite a function `addTwoNumbers(l1, l2)` that takes the heads of the two lists and returns the head of the resulting list.\n\nExamples:\n\n- Input: `l1 = [2,4,3]`, `l2 = [5,6,4]`  \n  Output: `[7,0,8]`  \n  Explanation: 342 + 465 = 807.\n\n- Input: `l1 = [0]`, `l2 = [0]`  \n  Output: `[0]`.\n\n- Input: `l1 = [9,9,9,9,9,9,9]`, `l2 = [9,9,9,9]`  \n  Output: `[8,9,9,9,0,0,0,1]`.\n\nAuxiliary definition (you can assume this ListNode in the code editor):\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n```\n\nRequirements:\n- Implement addition digit-by-digit, managing the carry.\n- Return a new linked list representing the sum (digits in reverse order).\n\nConstraints: the input lists are non-empty and represent non-negative integers. Time complexity should be linear in the length of the longer list.",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Add Two Linked List\nYou are given two non-empty linked lists representing two non-negative integers. The digits are stored in reverse order, and each of their nodes contains a single digit. Add the two numbers and return the sum as a linked list.\n\nYou may assume the two numbers do not contain any leading zero, except the number 0 itself.\n\nWrite a function `addTwoNumbers(l1, l2)` that takes the heads of the two lists and returns the head of the resulting list.\n\nExamples:\n\n- Input: `l1 = [2,4,3]`, `l2 = [5,6,4]`  \n  Output: `[7,0,8]`  \n  Explanation: 342 + 465 = 807.\n\n- Input: `l1 = [0]`, `l2 = [0]`  \n  Output: `[0]`.\n\n- Input: `l1 = [9,9,9,9,9,9,9]`, `l2 = [9,9,9,9]`  \n  Output: `[8,9,9,9,0,0,0,1]`.\n\nAuxiliary definition (you can assume this ListNode in the code editor):\n\n```python\n# Definition for singly-linked list.\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n```\n\nRequirements:\n- Implement addition digit-by-digit, managing the carry.\n- Return a new linked list representing the sum (digits in reverse order).\n\nConstraints: the input lists are non-empty and represent non-negative integers. Time complexity should be linear in the length of the longer list.",
+      "options": [],
+      "starterCode": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef addTwoNumbers(l1: ListNode, l2: ListNode) -> ListNode:\n    \"\"\"\n    Implement this function to add two numbers represented by linked lists.\n    Return the head of the resulting linked list.\n    \"\"\"\n    # TODO: implement\n    pass\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeth800cb8oithjps1l12",
+    "sourceId": "notebook_2124",
+    "order": 220,
+    "title": "编程题：链表交替合并",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "## LinkedList Weave\n\n### 功能：\n\n将链表 `other` 的节点交替合并到 `self` 中，使得 `self` 中的节点与 `other`的节点按交替位置出现。合并应当直接重用节点（即改变 `next` 指针），最终 `self`  包含所有原来两个链表的节点，且顺序按照交替合并的规则。\n\n### Examples:\n\n```python\nlnk1 = LinkedList([0, 1, 2])\nlnk2 = LinkedList([3, 4, 5])\nlnk1.weave(lnk2)\n# 结果: lnk1 变为 0 -> 3 -> 1 -> 4 -> 2 -> 5，lnk2 变为空链表\n```\n\n```python\nlnk3 = LinkedList([0, 1])\nlnk4 = LinkedList([3, 4, 5])\nlnk3.weave(lnk4)\n# 结果: lnk3 变为 0 -> 3 -> 1 -> 4 -> 5，lnk4 变为空链表\n```\n\n### 约束：\n\n如果 `self` 或 `other` 在调用之前任一是空链表，则抛出异常（任意 `Exception` 即可）。\n\n### 要求：\n\n操作应当就地修改链表节点的 next 指针，不创建新节点。",
+    "publicContent": {
+      "type": "code",
+      "stem": "## LinkedList Weave\n\n### 功能：\n\n将链表 `other` 的节点交替合并到 `self` 中，使得 `self` 中的节点与 `other`的节点按交替位置出现。合并应当直接重用节点（即改变 `next` 指针），最终 `self`  包含所有原来两个链表的节点，且顺序按照交替合并的规则。\n\n### Examples:\n\n```python\nlnk1 = LinkedList([0, 1, 2])\nlnk2 = LinkedList([3, 4, 5])\nlnk1.weave(lnk2)\n# 结果: lnk1 变为 0 -> 3 -> 1 -> 4 -> 2 -> 5，lnk2 变为空链表\n```\n\n```python\nlnk3 = LinkedList([0, 1])\nlnk4 = LinkedList([3, 4, 5])\nlnk3.weave(lnk4)\n# 结果: lnk3 变为 0 -> 3 -> 1 -> 4 -> 5，lnk4 变为空链表\n```\n\n### 约束：\n\n如果 `self` 或 `other` 在调用之前任一是空链表，则抛出异常（任意 `Exception` 即可）。\n\n### 要求：\n\n操作应当就地修改链表节点的 next 指针，不创建新节点。\n",
+      "options": [],
+      "starterCode": "from typing import Any, Optional\n\nclass _Node:\n    def __init__(self, item: Any) -> None:\n        self.item = item\n        self.next: Optional[_Node] = None\n\nclass LinkedList:\n    def __init__(self, items: list = None) -> None:\n        self._first: Optional[_Node] = None\n        if items:\n            self._first = _Node(items[0])\n            current = self._first\n            for item in items[1:]:\n                current.next = _Node(item)\n                current = current.next\n\n    def weave(self, other: \"LinkedList\") -> None:\n        \"\"\"Merge <other> into <self> at alternate positions.\n\n        学生需要实现此方法。\n        \"\"\"\n        raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqetjb00cd8oitg3rgzrpt",
+    "sourceId": "notebook_1409",
+    "order": 221,
+    "title": "编程题：实现支持尾指针优化的单链表",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["链表", "尾指针优化", "插入操作", "数据结构实现"],
+    "question": "## TailLinkedList \n\n`TailLinkedList` 是一个 **带有 tail 指针的单向链表** 实现，用来练习\n链表结构的设计以及利用尾指针优化追加操作的思想。\n\n与普通单链表相比，维护一个 `tail` 指针可以在 **常数时间 O(1)** 内完成\n尾部插入，而不需要每次都从头遍历链表。\n\n---\n\n数据结构说明\n\n链表中的每个节点包含：\n- `value`：节点存储的数据\n- `next`：指向下一个节点的引用（若为最后一个节点则为 `None`）\n\n链表对象本身维护：\n- `head`：指向第一个节点（空链表时为 `None`）\n- `tail`：指向最后一个节点（空链表时为 `None`）\n\n---\n\n方法说明\n\n- `__init__(self)`\n  - 初始化一个空的链表。\n  - 此时 `head` 和 `tail` 都应为 `None`。\n\n- `append(self, value)`\n  - 在链表**尾部**追加一个新节点，存储 `value`。\n  - 如果链表为空，新节点同时成为 `head` 和 `tail`。\n  - 如果链表非空，新节点接在当前 `tail` 之后，并更新 `tail` 指针。\n\n- `to_list(self)`\n  - 从 `head` 开始遍历链表。\n  - 按顺序收集所有节点的值。\n  - 返回一个包含这些值的 Python 列表。\n\n---\n\n行为示例\n\n```python\nll = TailLinkedList()\nll.append(1)\nll.append(2)\nll.append(3)\nll.to_list()   # [1, 2, 3]\n```",
+    "publicContent": {
+      "type": "code",
+      "stem": "## TailLinkedList \n\n`TailLinkedList` 是一个 **带有 tail 指针的单向链表** 实现，用来练习\n链表结构的设计以及利用尾指针优化追加操作的思想。\n\n与普通单链表相比，维护一个 `tail` 指针可以在 **常数时间 O(1)** 内完成\n尾部插入，而不需要每次都从头遍历链表。\n\n---\n\n数据结构说明\n\n链表中的每个节点包含：\n- `value`：节点存储的数据\n- `next`：指向下一个节点的引用（若为最后一个节点则为 `None`）\n\n链表对象本身维护：\n- `head`：指向第一个节点（空链表时为 `None`）\n- `tail`：指向最后一个节点（空链表时为 `None`）\n\n---\n\n方法说明\n\n- `__init__(self)`\n  - 初始化一个空的链表。\n  - 此时 `head` 和 `tail` 都应为 `None`。\n\n- `append(self, value)`\n  - 在链表**尾部**追加一个新节点，存储 `value`。\n  - 如果链表为空，新节点同时成为 `head` 和 `tail`。\n  - 如果链表非空，新节点接在当前 `tail` 之后，并更新 `tail` 指针。\n\n- `to_list(self)`\n  - 从 `head` 开始遍历链表。\n  - 按顺序收集所有节点的值。\n  - 返回一个包含这些值的 Python 列表。\n\n---\n\n行为示例\n\n```python\nll = TailLinkedList()\nll.append(1)\nll.append(2)\nll.append(3)\nll.to_list()   # [1, 2, 3]\n```\n",
+      "options": [],
+      "starterCode": "class _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass TailLinkedList:\n    \"\"\"\n    实现一个带 tail 指针的单链表类，包含以下方法：\n      - __init__(self): 初始化空链表\n      - append(self, value): 在尾部追加节点\n      - to_list(self): 返回链表对应的 Python 列表\n    请实现类方法体。\n    \"\"\"\n    def __init__(self):\n        pass\n\n    def append(self, value):\n        pass\n\n    def to_list(self):\n        pass\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqetlg00cf8oit9ztbl49s",
+    "sourceId": "notebook_1405",
+    "order": 222,
+    "title": "代码追踪：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表", "尾指针优化", "插入操作", "结构追踪"],
+    "question": "下面是维护 tail 的 LinkedList 实现，执行 append 后打印出的结构会是什么？（选择 append 后 to_list() 的返回结果）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面是维护 tail 的 LinkedList 实现，执行 append 后打印出的结构会是什么？（选择 append 后 to_list() 的返回结果）",
+      "options": ["A. [1, 2, 3]", "B. [3, 2, 1]", "C. [1]", "D. []"],
+      "starterCode": "```python\nclass _Node:\n    def __init__(self, data=None, next=None):\n        self.data = data\n        self.next = next\n\nclass LinkedListWithTail:\n    def __init__(self):\n        self.head = None\n        self.tail = None\n\n    def append(self, value):\n        new_node = _Node(value)\n        if self.head is None:\n            # 空表：head 和 tail 都指向新节点\n            self.head = new_node\n            self.tail = new_node\n            return\n        # 非空表：直接把新节点接在 tail 后面，更新 tail\n        self.tail.next = new_node\n        self.tail = new_node\n\n    def to_list(self):\n        res = []\n        curr = self.head\n        while curr is not None:\n            res.append(curr.data)\n            curr = curr.next\n        return res\n\n# 使用示例\nll = LinkedListWithTail()\nll.append(1)\nll.append(2)\nll.append(3)\nprint(ll.to_list())\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqetmh00ch8oit9gr8kydu",
+    "sourceId": "notebook_1385",
+    "order": 223,
+    "title": "代码追踪：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["数组", "链表", "内存分配", "数据结构对比"],
+    "question": "下列代码同时演示了列表在开头插入与链表串联两种操作，运行后会分别打印什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下列代码同时演示了列表在开头插入与链表串联两种操作，运行后会分别打印什么？",
+      "options": [
+        "A. [1, 2, 3]\\n[1, 2, 3]\\n",
+        "B. [2, 3]\\n[1, 2, 3]\\n",
+        "C. [1, 2, 3]\\n1\\n2\\n3\\n",
+        "D. [1, 2, 3]\\nNone"
+      ],
+      "starterCode": "```python\n# 列表在开头插入\nlst = [2, 3]\nlst.insert(0, 1)\nprint(lst)\n\n# 链表串联演示\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\na = _Node(1)\nb = _Node(2)\nc = _Node(3)\na.next = b\nb.next = c\ncur = a\nout = []\nwhile cur:\n    out.append(cur.item)\n    cur = cur.next\nprint(out)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqetno00cj8oitypfpcuos",
+    "sourceId": "notebook_1386",
+    "order": 224,
+    "title": "选择题：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["数组", "链表", "内存分配", "类比推理"],
+    "question": "下面哪个比喻最恰当地描述了数组与链表的内存分配差异？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面哪个比喻最恰当地描述了数组与链表的内存分配差异？",
+      "options": [
+        "数组像玻璃瓶里先放大石头，链表像小沙子可以见缝插针。",
+        "数组像小沙子可以见缝插针，链表像玻璃瓶里先放大石头。",
+        "数组和链表都要求连续内存，二者本质相同。",
+        "数组不占用内存，链表占用大量内存。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqetos00cl8oit9o0gfk04",
+    "sourceId": "notebook_1387",
+    "order": 225,
+    "title": "编程题：实现链表转标准列表的遍历函数",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["单链表", "链表遍历", "链表到列表转换"],
+    "question": "## Print Linky List\n\nThe `print_linky_list` function traverses a **singly linked list** starting from a given node and returns a standard Python list containing the items stored in each node, in order.\n\n---\n\nParameters\n- `node`\n  - The first node (head) of a linked list.\n  - Each node is expected to have:\n    - an `item` attribute storing its value\n    - a `next` attribute pointing to the next node (or `None`)\n\n---\n\nBehavior\n- Starting from `node`, follow the `next` references one by one.\n- Collect each node’s `item` into a Python list.\n- Stop when the current node is `None`.\n\n---\n\nReturn Value\n- Returns a list of node items in the same order as they appear in the linked list.\n- If `node` is `None`, returns an empty list.\n\n---\n\nExample\n\n```python\na = _Node(1)\nb = _Node(2)\nc = _Node(3)\na.next = b\nb.next = c\n\nprint_linky_list(a)   # [1, 2, 3]\nprint_linky_list(None)  # []\n```",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Print Linky List\n\nThe `print_linky_list` function traverses a **singly linked list** starting from a given node and returns a standard Python list containing the items stored in each node, in order.\n\n---\n\nParameters\n- `node`\n  - The first node (head) of a linked list.\n  - Each node is expected to have:\n    - an `item` attribute storing its value\n    - a `next` attribute pointing to the next node (or `None`)\n\n---\n\nBehavior\n- Starting from `node`, follow the `next` references one by one.\n- Collect each node’s `item` into a Python list.\n- Stop when the current node is `None`.\n\n---\n\nReturn Value\n- Returns a list of node items in the same order as they appear in the linked list.\n- If `node` is `None`, returns an empty list.\n\n---\n\nExample\n\n```python\na = _Node(1)\nb = _Node(2)\nc = _Node(3)\na.next = b\nb.next = c\n\nprint_linky_list(a)   # [1, 2, 3]\nprint_linky_list(None)  # []\n```",
+      "options": [],
+      "starterCode": "class _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\ndef print_linky_list(node):\n    \"\"\"\n    Write a function print_linky_list that accepts the first node of a linked list\n    and returns a Python list of the node items in order.\n\n    >>> class _Node:\n    ...     def __init__(self, item):\n    ...         self.item = item\n    ...         self.next = None\n    >>> a = _Node(1)\n    >>> b = _Node(2)\n    >>> c = _Node(3)\n    >>> a.next = b\n    >>> b.next = c\n    >>> print_linky_list(a)\n    [1, 2, 3]\n    >>> print_linky_list(None)\n    []\n    \"\"\"\n    pass"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqetr300cn8oitblpzql6b",
+    "sourceId": "notebook_1382",
+    "order": 226,
+    "title": "选择题：复杂度分析",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["数组操作", "时间复杂度", "插入", "删除"],
+    "question": "下面关于列表（Array）插入/删除的时间复杂度哪项描述正确？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面关于列表（Array）插入/删除的时间复杂度哪项描述正确？",
+      "options": [
+        "末尾插入/删除平均时间复杂度为 O(1)，开头插入/删除为 O(n)。",
+        "末尾插入/删除平均时间复杂度为 O(n)，开头插入/删除为 O(n)。",
+        "末尾插入/删除平均时间复杂度为 O(1)，开头插入/删除为 O(1)。",
+        "末尾插入/删除平均时间复杂度为 O(n)，开头插入/删除为 O(1)。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqets300cp8oit9bo5xzev",
+    "sourceId": "notebook_1383",
+    "order": 227,
+    "title": "代码追踪：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表", "节点操作", "代码追踪", "数据结构"],
+    "question": "下面代码创建了三个节点并串联起来，执行后会打印什么？（注意：代码块中使用了前面定义的类）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码创建了三个节点并串联起来，执行后会打印什么？（注意：代码块中使用了前面定义的类）",
+      "options": ["A. 1\\n2\\n3\\n", "B. [1, 2, 3]\\n", "C. 3\\n2\\n1\\n", "D. None"],
+      "starterCode": "```python\nclass _Node:\n    \"\"\"A node in a linked list.\n\n    Note that this is considered a \"private class\", one which is only meant\n    to be used in this module by the LinkedList class, but not by client code.\n\n    === Attributes ===\n    item:\n        The data stored in this node.\n    next:\n        The next node in the list, or None if there are no more nodes.\n    \"\"\"\n    item: Any\n    next: Optional[_Node]\n\n    def __init__(self, item: Any) -> None:\n        \"\"\"Initialize a new node storing <item>, with no next node.\n        \"\"\"\n        self.item = item\n        self.next = None  # Initially pointing to nothing\n\nclass LinkedList:\n    \"\"\"A linked list implementation of the List ADT.\n    \"\"\"\n    # === Private Attributes ===\n    # The first node in this linked list, or None if this list is empty.\n    _first: Optional[_Node]\n\n    def __init__(self) -> None:\n        \"\"\"Initialize an empty linked list.\n        \"\"\"\n        self._first = None\n\n# create nodes and traverse\na = _Node(1)\nb = _Node(2)\nc = _Node(3)\na.next = b\nb.next = c\n\ncur = a\nwhile cur is not None:\n    print(cur.item)\n    cur = cur.next\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqett200cr8oitl1s07umm",
+    "sourceId": "notebook_1384",
+    "order": 228,
+    "title": "代码追踪：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表", "指针操作", "代码追踪", "节点引用"],
+    "question": "下面的片段展示了如何把三个分开的节点串到一起，最终 a.next.next 指向哪个节点？执行 a.next = b; b.next = c; 后，表达式 a.next.next 的结果是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的片段展示了如何把三个分开的节点串到一起，最终 a.next.next 指向哪个节点？执行 a.next = b; b.next = c; 后，表达式 a.next.next 的结果是什么？",
+      "options": [
+        "A. result 是指向节点 c 的引用（节点包含 item 3）",
+        "B. result 是指向节点 b 的引用（节点包含 item 2）",
+        "C. result 是 None",
+        "D. result 是指向节点 a 的引用（节点包含 item 1）"
+      ],
+      "starterCode": "```python\na = _Node(1)\nb = _Node(2)\nc = _Node(3)\n# 把 a 和 b 串到一起\na.next = b\n# 把 b 和 c 串到一起\nb.next = c\n# 那么 a.next.next 就是\nresult = a.next.next\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqetvs00ct8oit5p7gzhai",
+    "sourceId": "notebook_1940",
+    "order": 229,
+    "title": "编程题：实现单链表反转（迭代/递归）",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["单链表", "链表反转", "迭代", "递归", "空间复杂度"],
+    "question": "## Reverse Linked List\n\nGiven the head of a singly linked list, reverse the list, and return the reversed list.\n\nExamples:\n\n```\nInput: head = [1,2,3,4,5]\nOutput: [5,4,3,2,1]\n```\n```\nInput: head = [1,2]\nOutput: [2,1]\n```\n```\nInput: head = []\n Output: []\n```\n\nYou should implement the method in the class signature below.\n\nConstraints:\n- The number of nodes is in the range [0, 5000].\n- -5000 <= Node.val <= 5000\n\nDefinition for singly-linked list.\n```python\nclass ListNode(object):\n    def __init__(self, val=0, next=None):\n          self.val = val\n          self.next = next\n```\n\nImplement `reverseList` so that it returns the head of the reversed linked list. The iterative algorithm should run in $O(n)$ time and use $O(1)$ extra space. A recursive solution is also acceptable.",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Reverse Linked List\n\nGiven the head of a singly linked list, reverse the list, and return the reversed list.\n\nExamples:\n\n```\nInput: head = [1,2,3,4,5]\nOutput: [5,4,3,2,1]\n```\n```\nInput: head = [1,2]\nOutput: [2,1]\n```\n```\nInput: head = []\n Output: []\n```\n\nYou should implement the method in the class signature below.\n\nConstraints:\n- The number of nodes is in the range [0, 5000].\n- -5000 <= Node.val <= 5000\n\nDefinition for singly-linked list.\n```python\nclass ListNode(object):\n    def __init__(self, val=0, next=None):\n          self.val = val\n          self.next = next\n```\n\nImplement `reverseList` so that it returns the head of the reversed linked list. The iterative algorithm should run in $O(n)$ time and use $O(1)$ extra space. A recursive solution is also acceptable.",
+      "options": [],
+      "starterCode": "class ListNode(object):\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\nclass Solution(object):\n    def reverseList(self, head):\n        \"\"\"\n        :type head: ListNode or None\n        :rtype: ListNode or None\n        \"\"\"\n        # TODO: implement this method\n        raise NotImplementedError\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqety100cv8oitm8mybjr0",
+    "sourceId": "notebook_1399",
+    "order": 230,
+    "title": "代码追踪：链表节点遍历",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表节点", "节点连接", "链表遍历", "代码追踪"],
+    "question": "结合节点创建与遍历：下面代码先手动用 Node 串起元素，然后使用 to_list() 得到 Python 列表，结果是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "结合节点创建与遍历：下面代码先手动用 Node 串起元素，然后使用 to_list() 得到 Python 列表，结果是什么？",
+      "options": ["[10, 20, 30]", "[30, 20, 10]", "[10, 30, 20]", "抛出异常"],
+      "starterCode": "```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass LinkedList:\n    def __init__(self):\n        self._first = None\n    def to_list(self):\n        items = []\n        curr = self._first\n        while curr is not None:\n            items.append(curr.item)\n            curr = curr.next\n        return items\n\n# 手动构建链：\na = _Node(10)\nb = _Node(20)\nc = _Node(30)\na.next = b\nb.next = c\n\nll = LinkedList()\nll._first = a\nprint(ll.to_list())\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqetz100cx8oitzh1hi1n8",
+    "sourceId": "notebook_1400",
+    "order": 231,
+    "title": "选择题：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表遍历", "代码模板", "编程习惯"],
+    "question": "下面关于遍历链表的模板，哪一项是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "下面关于遍历链表的模板，哪一项是正确的？",
+      "options": [
+        "curr = my_linked_list._first\nwhile curr is not None:\n    ... curr.item ...\n    curr = curr.next",
+        "for i in range(len(my_linked_list)):\n    curr = my_linked_list._first.next\n    ... curr.item ...",
+        "curr = my_linked_list._first\nwhile curr is not None:\n    curr = curr.next\n    print(curr.item)",
+        "curr = my_linked_list._first\nwhile curr.next is not None:\n    print(curr.item)\n    curr = curr.next"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeu0200cz8oit85mcfdfz",
+    "sourceId": "notebook_1402",
+    "order": 232,
+    "title": "代码追踪：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表节点", "指针操作", "节点连接", "代码追踪"],
+    "question": "下面代码中对节点链接做了多次赋值，最后链的顺序是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码中对节点链接做了多次赋值，最后链的顺序是什么？",
+      "options": ["1, 3", "1, 2, 3", "3, 2, 1", "只打印 1"],
+      "starterCode": "```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\n# 构造节点\nn1 = _Node(1)\nn2 = _Node(2)\nn3 = _Node(3)\n\n# 链接过程\nn1.next = n2\nn2.next = n3\n# 把 n1 指向 n3（跳过 n2）\nn1.next = n3\n\n# 此时链从 n1 开始是怎样的？\ncurr = n1\nwhile curr is not None:\n    print(curr.item)\n    curr = curr.next\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeu1500d18oitzcvx3cl8",
+    "sourceId": "notebook_1392",
+    "order": 233,
+    "title": "编程题：单向链表基本类实现及方法设计",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表", "类实现", "append 方法", "节点遍历", "链表与列表转换"],
+    "question": "## LinkedList append\n\n该模块实现了一个**最小化的单向链表（singly linked list）**，用于练习\n链表节点的连接、遍历以及基本操作的实现。\n\n---\n\n`_Node` 类\n\n`_Node` 是链表内部使用的节点结构，每个节点包含：\n\n- `item`：节点中存储的数据\n- `next`：指向下一个节点的引用（若为最后一个节点则为 `None`）\n\n该类主要用于测试和构建链表，不直接对外暴露。\n\n---\n\n`LinkedList` 类\n\n`LinkedList` 表示一个简单的单链表，仅支持 **追加元素** 和 **转换为 Python 列表**。\n\n---\n\n内部结构\n\n- `_first`\n  - 指向链表的第一个节点（头节点）\n  - 若链表为空，则为 `None`\n\n---\n\n方法说明\n\n- `__init__(self)`\n  - 初始化一个空链表。\n  - 此时 `_first` 为 `None`。\n\n- `append(self, item)`\n  - 将 `item` 追加到链表的**尾部**。\n  - 如果链表为空，新节点成为第一个节点。\n  - 如果链表非空，需要从 `_first` 开始遍历到最后一个节点，\n    然后将新节点链接在其后。\n\n- `to_list(self)`\n  - 从头节点开始遍历整个链表。\n  - 按顺序收集每个节点的 `item`。\n  - 返回一个包含所有元素的 Python 列表。\n\n---\n\n行为示例\n\n```python\nll = LinkedList()\nll.append(1)\nll.append(2)\nll.append(3)\nll.to_list()   # [1, 2, 3]\n```",
+    "publicContent": {
+      "type": "code",
+      "stem": "## LinkedList append\n\n该模块实现了一个**最小化的单向链表（singly linked list）**，用于练习\n链表节点的连接、遍历以及基本操作的实现。\n\n---\n\n`_Node` 类\n\n`_Node` 是链表内部使用的节点结构，每个节点包含：\n\n- `item`：节点中存储的数据\n- `next`：指向下一个节点的引用（若为最后一个节点则为 `None`）\n\n该类主要用于测试和构建链表，不直接对外暴露。\n\n---\n\n`LinkedList` 类\n\n`LinkedList` 表示一个简单的单链表，仅支持 **追加元素** 和 **转换为 Python 列表**。\n\n---\n\n内部结构\n\n- `_first`\n  - 指向链表的第一个节点（头节点）\n  - 若链表为空，则为 `None`\n\n---\n\n方法说明\n\n- `__init__(self)`\n  - 初始化一个空链表。\n  - 此时 `_first` 为 `None`。\n\n- `append(self, item)`\n  - 将 `item` 追加到链表的**尾部**。\n  - 如果链表为空，新节点成为第一个节点。\n  - 如果链表非空，需要从 `_first` 开始遍历到最后一个节点，\n    然后将新节点链接在其后。\n\n- `to_list(self)`\n  - 从头节点开始遍历整个链表。\n  - 按顺序收集每个节点的 `item`。\n  - 返回一个包含所有元素的 Python 列表。\n\n---\n\n行为示例\n\n```python\nll = LinkedList()\nll.append(1)\nll.append(2)\nll.append(3)\nll.to_list()   # [1, 2, 3]\n```",
+      "options": [],
+      "starterCode": "class _Node:\n    \"\"\"Simple node for linked list used in tests.\"\"\"\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass LinkedList:\n    \"\"\"A minimal LinkedList with append and to_list methods.\"\"\"\n    def __init__(self):\n        \"\"\"Initialize an empty linked list.\"\"\"\n        self._first = None\n\n    def append(self, item):\n        \"\"\"Append item to the end of the linked list.\n\n        If the list is empty, the new node becomes the first node.\n        Otherwise, traverse to the end and link the new node.\n        \"\"\"\n        pass\n\n    def to_list(self):\n        \"\"\"Return a python list of the linked list items.\"\"\"\n        items = []\n        curr = self._first\n        while curr is not None:\n            items.append(curr.item)\n            curr = curr.next\n        return items\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeu3b00d38oittbs58jmj",
+    "sourceId": "notebook_1394",
+    "order": 234,
+    "title": "编程题：Python 列表转链表的函数实现",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表", "列表转链表", "节点构建", "空列表处理"],
+    "question": "## Build linked list\n\nThe `build_linked_list` function constructs a **singly linked list** from a given Python list and returns the **head node** of the linked list.\n\nThis function is useful for converting between Python’s built-in list representation and a pointer-based linked list structure.\n\n---\n\n### Parameters\n- `items` (`list`)\n  - A Python list of values to be stored in the linked list.\n  - The order of elements in the list must be preserved.\n\n---\n\n### Behavior\n- If `items` is empty, the function returns `None`.\n- Otherwise:\n  - Create a `_Node` for each element in `items`.\n  - Link the nodes together in the same order as the list.\n  - Return the first node (the head of the linked list).\n\n---\n\n### Return Value\n- Returns the head `_Node` of the linked list.\n- Returns `None` if the input list is empty.\n\n---\n\n### Example\n\n```python\nhead = build_linked_list([1, 2, 3])\n\nvals = []\ncurr = head\nwhile curr is not None:\n    vals.append(curr.item)\n    curr = curr.next\n\nvals   # [1, 2, 3]\n···",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Build linked list\n\nThe `build_linked_list` function constructs a **singly linked list** from a given Python list and returns the **head node** of the linked list.\n\nThis function is useful for converting between Python’s built-in list representation and a pointer-based linked list structure.\n\n---\n\n### Parameters\n- `items` (`list`)\n  - A Python list of values to be stored in the linked list.\n  - The order of elements in the list must be preserved.\n\n---\n\n### Behavior\n- If `items` is empty, the function returns `None`.\n- Otherwise:\n  - Create a `_Node` for each element in `items`.\n  - Link the nodes together in the same order as the list.\n  - Return the first node (the head of the linked list).\n\n---\n\n### Return Value\n- Returns the head `_Node` of the linked list.\n- Returns `None` if the input list is empty.\n\n---\n\n### Example\n\n```python\nhead = build_linked_list([1, 2, 3])\n\nvals = []\ncurr = head\nwhile curr is not None:\n    vals.append(curr.item)\n    curr = curr.next\n\nvals   # [1, 2, 3]\n···",
+      "options": [],
+      "starterCode": "class _Node:\n    \"\"\"Node used for building a linked list in this exercise.\"\"\"\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\ndef build_linked_list(items: list) -> _Node:\n    \"\"\"Build a linked list from a python list and return the head node.\n\n    >>> head = build_linked_list([1, 2, 3])\n    >>> vals = []\n    >>> curr = head\n    >>> while curr is not None:\n    ...     vals.append(curr.item)\n    ...     curr = curr.next\n    >>> vals\n    [1, 2, 3]\n\n    >>> build_linked_list([]) is None\n    True\n    \"\"\"\n    pass\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeu5y00d58oitfwi7qsc6",
+    "sourceId": "notebook_1395",
+    "order": 235,
+    "title": "代码追踪：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表", "节点插入", "遍历输出", "节点引用修改"],
+    "question": "下面代码定义了链表并在中间插入新节点。执行后 print_items 会打印什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码定义了链表并在中间插入新节点。执行后 print_items 会打印什么？",
+      "options": ["A. 1\\n2\\n3\\n", "B. 1\\n3\\n2\\n", "C. 2\\n1\\n3\\n", "D. 1, 2, 3"],
+      "starterCode": "```python\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\nclass LinkedList:\n    def __init__(self):\n        self._first = None\n\n    def print_items(self):\n        curr = self._first\n        while curr is not None:\n            print(curr.item)\n            curr = curr.next\n\n# 构造链表 1 -> 3\nll = LinkedList()\nll._first = _Node(1)\nll._first.next = _Node(3)\n\n# 在 1 和 3 之间插入 2\nnew_node = _Node(2)\nnew_node.next = ll._first.next\nll._first.next = new_node\n\nll.print_items()\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeu7300d78oitxsk0zukk",
+    "sourceId": "notebook_1390",
+    "order": 236,
+    "title": "代码追踪：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表", "链表初始化", "to_list 方法", "空结构处理"],
+    "question": "下面是 LinkedList 的部分实现。初始化一个空链表后，调用 to_list() 会返回什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面是 LinkedList 的部分实现。初始化一个空链表后，调用 to_list() 会返回什么？",
+      "options": ["A. []", "B. None", "C. [None]", "D. 抛出 AttributeError"],
+      "starterCode": "```python\nclass LinkedList:\n    \"\"\"A linked list implementation of the List ADT.\n    \"\"\"\n    # === Private Attributes ===\n    # The first node in this linked list, or None if this list is empty.\n    _first: Optional[_Node]\n\n    def __init__(self) -> None:\n        \"\"\"Initialize an empty linked list.\n        \"\"\"\n        self._first = None\n    \n    def print_items(self) -> None:\n        \"\"\"Print out each item in this linked list.\"\"\"\n        curr = self._first\n        while curr is not None:\n            print(curr.item)\n            curr = curr.next\n\n    def to_list(self) -> list:\n        \"\"\"Return a (built-in) list that contains the same elements as this list.\n        \"\"\"\n        items = []\n        curr = self._first\n        while curr is not None:\n            items.append(curr.item)\n            curr = curr.next\n\n        return items\n\n# 使用示例\nll = LinkedList()\nprint(ll.to_list())\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeuae00d98oitq5tjnzuv",
+    "sourceId": "notebook_1391",
+    "order": 237,
+    "title": "代码追踪：链表操作",
+    "notebookId": "temp_1769626572973_02c94a75",
+    "notebookTitle": "7. Linked List",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["链表", "节点构造", "遍历输出", "链表节点引用"],
+    "question": "给定下列用 _Node 手工构造的链表，以及一个遍历函数，print_linky_list(a) 的输出是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "给定下列用 _Node 手工构造的链表，以及一个遍历函数，print_linky_list(a) 的输出是什么？",
+      "options": ["A. (1, 2, 3)", "B. [1, 2, 3]", "C. (1, 2)", "D. None"],
+      "starterCode": "```python\n# 手工构造节点并链接\nclass _Node:\n    def __init__(self, item):\n        self.item = item\n        self.next = None\n\n\na = _Node(1)\nb = _Node(2)\nc = _Node(3)\na.next = b\na.next.next = c\n\n# 遍历并打印\ndef print_linky_list(node):\n    curr = node\n    items = []\n    while curr is not None:\n        items.append(curr.item)\n        curr = curr.next\n    print(tuple(items))\n\nprint_linky_list(a)  # what is printed?\n```"
+    },
+    "source": "database_snapshot"
+  }
+]

@@ -3,6 +3,12 @@ import path from 'node:path';
 
 const root = process.cwd();
 const client = fs.readFileSync(path.join(root, 'components/learn/learn-page-client.tsx'), 'utf8');
+const readWorkspace = (file) =>
+  fs.readFileSync(path.join(root, 'components/learn/workspace', file), 'utf8');
+const library = readWorkspace('use-notebook-library.ts');
+const dialog = readWorkspace('notebook-library-dialog.tsx');
+const sources = readWorkspace('use-source-library.ts');
+const preview = readWorkspace('notebook-preview.ts');
 const listRoute = fs.readFileSync(
   path.join(root, 'app/api/notebooks/[id]/markdown-sections/route.ts'),
   'utf8',
@@ -19,66 +25,70 @@ const checks = [
   },
   {
     name: 'course UI describes notebooks as an in-course popup, not a removed page',
-    pass: /笔记本在课程内弹窗中按需查看/.test(client) && !/独立笔记本页/.test(client),
+    pass:
+      /笔记本在课程内弹窗中按需查看/.test(dialog) &&
+      ![client, dialog].some((source) => /独立笔记本页/.test(source)),
   },
   {
     name: 'popup client no longer calls legacy includeMarkdown detail',
-    pass: !/includeMarkdown=1/.test(client) && !/loadNotebookMarkdownPreview/.test(client),
+    pass: ![client, preview, library, dialog].some((source) =>
+      /includeMarkdown=1|loadNotebookMarkdownPreview/.test(source),
+    ),
   },
   {
     name: 'popup fetches 20 section metadata rows then one section detail',
     pass:
-      /new URLSearchParams\(\{ limit: '20' \}\)/.test(client) &&
-      /\/markdown-sections\?\$\{params\.toString\(\)\}/.test(client) &&
-      /\/markdown-sections\/\$\{encodeURIComponent\(\s*sectionId/.test(client),
+      /new URLSearchParams\(\{ limit: '20' \}\)/.test(preview) &&
+      /\/markdown-sections\?\$\{params\.toString\(\)\}/.test(preview) &&
+      /\/markdown-sections\/\$\{encodeURIComponent\(\s*sectionId/.test(preview),
   },
   {
     name: 'notebook and section responses have separate caches',
     pass:
-      /notebookMarkdownPageCache/.test(client) &&
-      /notebookMarkdownSectionCache/.test(client) &&
-      /`\$\{notebookId\}:\$\{sectionId\}`/.test(client),
+      /notebookMarkdownPageCache/.test(library) &&
+      /notebookMarkdownSectionCache/.test(library) &&
+      /`\$\{notebookId\}:\$\{sectionId\}`/.test(library),
   },
   {
     name: 'chapter switching and load-more controls use progressive loaders',
     pass:
-      /setSelectedNotebookSectionIds/.test(client) &&
-      /加载更多章节/.test(client) &&
-      /loadNotebookMarkdownPageForPopup\(\s*selectedNotebookLibraryId,\s*true/s.test(client),
+      /setSelectedNotebookSectionIds/.test(dialog) &&
+      /加载更多章节/.test(dialog) &&
+      /loadNotebookMarkdownPageForPopup\(\s*selectedNotebookLibraryId,\s*true/s.test(dialog),
   },
   {
     name: 'failed popup reads stop automatic retry storms and retry only on demand',
     pass:
-      /async \(notebookId: string, loadMore = false, force = false\)/.test(client) &&
-      /\(!force && current\?\.status === 'failed'\)/.test(client) &&
-      /async \(notebookId: string, sectionId: string, force = false\)/.test(client) &&
+      /async \(notebookId: string, loadMore = false, force = false\)/.test(library) &&
+      /\(!force && current\?\.status === 'failed'\)/.test(library) &&
+      /async \(notebookId: string, sectionId: string, force = false\)/.test(library) &&
       /loadNotebookMarkdownPageForPopup\(\s*selectedNotebookLibraryId,\s*false,\s*true/s.test(
-        client,
+        dialog,
       ) &&
       /loadNotebookMarkdownSectionForPopup\(\s*selectedNotebookLibraryId,\s*selectedNotebookSectionId,\s*true/s.test(
-        client,
+        dialog,
       ),
   },
   {
     name: 'legacy source fallback has explicit notebook and detail caps',
     pass:
-      /slice\(0, 4\)/.test(client) &&
-      /selectedCandidates[\s\S]{0,260}\.slice\(0, 6\)/.test(client) &&
-      /loadBoundedNotebookMarkdownText/.test(client) &&
-      !/textNotebookIds\.map\(\(notebookId\) => loadNotebookMarkdownPreview/.test(client),
+      /slice\(0, 4\)/.test(preview) &&
+      /selectedCandidates[\s\S]{0,260}\.slice\(0, 6\)/.test(preview) &&
+      /loadBoundedNotebookMarkdownText/.test(sources) &&
+      !/textNotebookIds\.map\(\(notebookId\) => loadNotebookMarkdownPreview/.test(sources),
   },
   {
     name: 'image notebooks fetch only a first-slide or cover preview after selection',
     pass:
-      /getFirstSlideByStages\(\[notebookId\]\)/.test(client) &&
-      /selectedNotebookLibraryTile\.coverImagePath/.test(client) &&
-      /正在加载首张预览/.test(client) &&
+      /getFirstSlideByStages\(\[notebookId\]\)/.test(library) &&
+      /selectedNotebookLibraryTile\.coverImagePath/.test(library) &&
+      /正在加载首张预览/.test(dialog) &&
       !/\/scenes/.test(
-        client.slice(
-          client.indexOf('const loadNotebookImagePreviewForPopup'),
-          client.indexOf(
+        library.slice(
+          library.indexOf('const loadNotebookImagePreviewForPopup'),
+          library.indexOf(
             'useEffect(() => {',
-            client.indexOf('const loadNotebookImagePreviewForPopup'),
+            library.indexOf('const loadNotebookImagePreviewForPopup'),
           ),
         ),
       ),
@@ -86,9 +96,9 @@ const checks = [
   {
     name: 'image notebook exposes an explicit reader action',
     pass:
-      /进入阅读器/.test(client) &&
+      /进入阅读器/.test(dialog) &&
       /router\.push\(\s*`\/classroom\/\$\{encodeURIComponent\(selectedNotebookLibraryId\)\}`/s.test(
-        client,
+        dialog,
       ),
   },
   {

@@ -7,54 +7,58 @@ import process from 'node:process';
 
 const root = process.cwd();
 const learnPagePath = 'components/learn/learn-page-client.tsx';
+const watcherPath = 'components/learn/workspace/use-course-content-watch.ts';
+const resourcesPath = 'components/learn/workspace/course-resources.ts';
 const contentStateRoutePath = 'app/api/courses/[id]/content-state/route.ts';
 const courseDetailRoutePath = 'app/api/courses/[id]/route.ts';
 const learnPage = fs.readFileSync(path.join(root, learnPagePath), 'utf8');
+const watcher = fs.readFileSync(path.join(root, watcherPath), 'utf8');
+const resources = fs.readFileSync(path.join(root, resourcesPath), 'utf8');
 const contentStateRoute = fs.readFileSync(path.join(root, contentStateRoutePath), 'utf8');
 const courseDetailRoute = fs.readFileSync(path.join(root, courseDetailRoutePath), 'utf8');
 
 assert.match(
-  learnPage,
+  resources,
   /navigator\.locks\.request\([\s\S]{0,220}encodeURIComponent\(args\.ownerScope\)[\s\S]{0,100}args\.courseId[\s\S]{0,180}mode:\s*'exclusive'/,
   'A user/course-scoped exclusive Web Lock must serialize sibling-tab polls.',
 );
 assert.match(
-  learnPage,
+  resources,
   /readFreshSharedState[\s\S]{0,900}navigator\.locks\.request[\s\S]{0,500}const shared = readFreshSharedState\(\)[\s\S]{0,160}source:\s*'shared'/,
   'Each lock holder must reuse a fresh shared snapshot before making another request.',
 );
 assert.match(
-  learnPage,
+  watcher,
   /enqueueDeferredLearnDataRequest\(\{[\s\S]{0,180}runCourseContentStatePollWithLock\(\{[\s\S]{0,260}loadCourseContentState\(courseId/,
   'Content polling must wait behind the tab-local deferred-data queue before taking a connection.',
 );
 assert.match(
-  learnPage,
+  watcher,
   /new BroadcastChannel\([\s\S]{0,180}COURSE_CONTENT_STATE_CHANNEL_PREFIX[\s\S]{0,180}encodeURIComponent\(localUserId\)[\s\S]{0,100}courseId/,
   'Content-state broadcasts must be scoped to both the current user and course.',
 );
 assert.match(
-  learnPage,
+  watcher,
   /contentStateChannel\?\.postMessage\(\{[\s\S]{0,100}type:\s*'course-content-state'[\s\S]{0,100}state:\s*pollResult\.value/,
   'The polling tab must broadcast a successful state snapshot.',
 );
 assert.match(
-  learnPage,
+  watcher,
   /handleContentStateBroadcast[\s\S]{0,180}applyExternalContentState\(\s*courseContentStateFromBroadcast\(event\.data,\s*courseId\)/,
   'Sibling tabs must apply a validated broadcast snapshot without another request.',
 );
 assert.match(
-  learnPage,
+  watcher,
   /contentStateChannel\?\.close\(\)/,
   'Course switches must close the per-course broadcast channel.',
 );
 assert.match(
-  learnPage,
+  watcher,
   /window\.addEventListener\('storage',\s*handleContentStateStorage\)[\s\S]{0,500}window\.removeEventListener\('storage',\s*handleContentStateStorage\)/,
   'A localStorage event must fan out snapshots when BroadcastChannel is unavailable.',
 );
 assert.match(
-  learnPage,
+  watcher,
   /window\.addEventListener\('focus',\s*pollWhenDue\)/,
   'Window focus must respect the existing poll deadline.',
 );
@@ -130,7 +134,7 @@ assert.doesNotMatch(
   'The content-state watcher must never read source bodies or artifact payloads.',
 );
 assert.match(
-  learnPage,
+  resources,
   /sourceHealthCounts[\s\S]{0,400}processingCount[\s\S]{0,220}ingestErrorCount[\s\S]{0,220}indexPendingCount[\s\S]{0,220}indexErrorCount[\s\S]{0,500}oldestProcessingAt/,
   'Shared and broadcast content-state snapshots must validate every source-health field.',
 );
@@ -189,7 +193,13 @@ process.stdout.write(
         'server course-shell single-flight',
         'legacy enrollment schema fallback',
       ],
-      files: [learnPagePath, contentStateRoutePath, courseDetailRoutePath],
+      files: [
+        learnPagePath,
+        resourcesPath,
+        watcherPath,
+        contentStateRoutePath,
+        courseDetailRoutePath,
+      ],
     },
     null,
     2,

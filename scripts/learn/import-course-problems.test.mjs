@@ -33,6 +33,7 @@ const mocks = new Map([
 ]);
 function loadSource(file) {
   let filename = path.resolve(root, file);
+  if (filename.endsWith('.json')) return require(filename);
   if (!existsSync(filename) || !filename.endsWith('.ts'))
     filename = existsSync(`${filename}.ts`) ? `${filename}.ts` : `${filename}/index.ts`;
   if (cache.has(filename)) return cache.get(filename).exports;
@@ -366,7 +367,13 @@ test('merged bulk service preserves learner-private writes and isolates shared i
   const versionUpdates = [];
   Object.assign(db, {
     course: {
-      findUnique: async () => ({ id: 'course', ownerId: 'owner', externalBinding: null }),
+      findUnique: async () => ({
+        id: 'course',
+        ownerId: 'owner',
+        externalBinding: null,
+        managers: [],
+        teachingAssistants: [],
+      }),
       updateMany: async () => ({ count: 1 }),
       update: async (args) => {
         versionUpdates.push(args);
@@ -952,7 +959,7 @@ test('native route authenticates, refuses shared-test and enrolled principals an
   }
 });
 
-test('reviewed eight-file overlay loads from an independent temporary directory using workspace dependencies', async () => {
+test('reviewed service overlay loads from an independent temporary directory using workspace dependencies', async () => {
   const temp = await mkdtemp(path.join(tmpdir(), 'syntara-import-overlay-test-'));
   try {
     for (const filename of [
@@ -962,6 +969,10 @@ test('reviewed eight-file overlay loads from an independent temporary directory 
       'lib/server/course-problem-import-grant.ts',
       'lib/server/admin-identity.ts',
       'lib/server/notebook-problems/service.ts',
+      'lib/server/notebook-problems/problem-access.ts',
+      'lib/server/notebook-problems/problem-rows.ts',
+      'lib/server/notebook-problems/course-problem-queries.ts',
+      'lib/server/notebook-problems/review-problem-queries.ts',
       'lib/server/notebook-problems/import-batch-store.ts',
       'lib/server/course-code-preflight.ts',
     ]) {

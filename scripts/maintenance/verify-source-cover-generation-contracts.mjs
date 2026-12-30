@@ -23,6 +23,7 @@ const sourceRoute = read('app/api/courses/[id]/source-ingest/route.ts');
 const sourceCoverUpdateRoute = read('app/api/courses/[id]/source-uploads/[sourceHash]/route.ts');
 const sourceCoverPatchHandler = sourceCoverUpdateRoute.split('export async function DELETE')[0];
 const sourceIngestion = read('features/memory/server/source-upload-ingestion.ts');
+const sourceCover = read('features/memory/server/source-upload/notebook-cover.ts');
 const testWorkspace = read('features/qa/test-center/memory/memory-lifecycle-test-workspace.tsx');
 const normalization = read('lib/media/image-result-normalization.ts');
 const mediaTypes = read('lib/media/types.ts');
@@ -49,17 +50,17 @@ assertMatch(
   'source preview uses the complete Cheat Sheet prompt builder',
 );
 assertMatch(
-  sourceIngestion,
+  sourceCover,
   /Asset type: final A4 portrait study Cheat Sheet image used directly as a notebook cover; there is no later typography or deterministic overlay\.[\s\S]*?核心定义 \/ Core definition[\s\S]*?方法怎么选 \/ Method choice[\s\S]*?提交前检查 \/ Checklist[\s\S]*?检索词 \/ Keywords/,
   'the prompt requests one complete dense Cheat Sheet image',
 );
 assertMatch(
-  sourceIngestion,
+  sourceCover,
   /style:\s*'detailed A4 portrait study cheat sheet'[\s\S]*?const outputBuffer = await sharp\(rendered\.buffer\)\.png\(\)\.toBuffer\(\)[\s\S]*?fs\.writeFile\([\s\S]*?outputBuffer\)/,
   'production persists the directly generated Cheat Sheet without an overlay compositor',
 );
 assertAbsent(
-  sourceIngestion,
+  `${sourceIngestion}\n${sourceCover}`,
   /这只是封面底图|低对比度背景|确定性排版层|minimal A4 portrait|compositeStudyCover|coverSpec/,
   'the sparse background and overlay chain is absent from production ingestion',
 );
@@ -74,7 +75,7 @@ assertAbsent(
   'the QA flow contains no sparse-cover compatibility path',
 );
 assertMatch(
-  sourceIngestion,
+  sourceCover,
   /metadata\.width !== SOURCE_COVER_WIDTH \|\|[\s\S]*?metadata\.height !== SOURCE_COVER_HEIGHT/,
   'production validates the final image as exactly 1024x1448',
 );

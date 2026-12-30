@@ -26,7 +26,7 @@
 
 ## 运行
 
-在仓库根目录用 Node 22 和 pnpm 10.28.0。首次安装按仓库说明运行 `pnpm install` 和 `pnpm db:generate`。默认输入为 `apps/native/src/data/snapshots/production-problem-bank.v1.json`。也可用 `--input` 指定另一份 v1 快照，或 `readNativeProblems` 返回的完整单课 JSON 对象。单课必须 `complete=true` 且 `problemIds` 与返回题目完全匹配。不会请求在线题库，私有层和未发布题一律停止。
+在仓库根目录用 Node 22 和 pnpm 10.28.0。首次安装按仓库说明运行 `pnpm install` 和 `pnpm db:generate`。默认读取 `apps/native/src/data/snapshots/production-problem-bank.v1.json` 清单及同名目录下的题库分片。也可用 `--input` 指定另一份 v1 快照，或 `readNativeProblems` 返回的完整单课 JSON 对象。单课必须 `complete=true` 且 `problemIds` 与返回题目完全匹配。不会请求在线题库，私有层和未发布题一律停止。
 
 **离线预检**只检查结构，不生成文件，也不调用模型。
 

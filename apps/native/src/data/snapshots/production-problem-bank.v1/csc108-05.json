@@ -1,0 +1,2711 @@
+[
+  {
+    "id": "snapshot:cmqcqs2cj000b8orriwrjd9vr",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Missing Dictionary Key",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["函数与控制", "return", "Boolean", "accumulator", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nd = {'a': 5, 'b': 3, 'e': 8}\n```\n\nWhat happens when evaluating `d[5]`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "It returns 5." },
+        { "id": "B", "label": "It returns False." },
+        { "id": "C", "label": "It raises a KeyError." },
+        { "id": "D", "label": "It returns None." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary key errors material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378524387,
+    "updatedAt": 1781970178093
+  },
+  {
+    "id": "snapshot:cmqcqs2dr000d8orr0zhw5jca",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Membership in a Dictionary",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "accumulator", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nd = {'a': 5, 'b': 3, 'e': 8}\n```\n\nWhat is the value of `5 in d`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "5" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary membership material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378524431,
+    "updatedAt": 1781970178130
+  },
+  {
+    "id": "snapshot:cmqcqs2ey000f8orr79a7ca2j",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: pop Return Value",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["函数与控制", "return", "accumulator", "mutation", "Dictionary"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nd = {'a': 5, 'b': 3, 'e': 8}\n```\n\nWhat does `d.pop('b')` return?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "'b'" },
+        { "id": "B", "label": "3" },
+        { "id": "C", "label": "{'a': 5, 'e': 8}" },
+        { "id": "D", "label": "None" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary pop material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378524474,
+    "updatedAt": 1781970178169
+  },
+  {
+    "id": "snapshot:cmqcqs2g1000h8orrcmac4k8y",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Dictionary of Lists Lookup",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "accumulator", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nGraph = {\n    4: [2, 1, 3, 2, 5],\n    5: [1, 3, 7],\n    8: [2, 5, 1, 4],\n}\n```\n\nWhat is the value of `Graph[5]`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[1, 3, 7]" },
+        { "id": "B", "label": "[2, 5, 1, 4]" },
+        { "id": "C", "label": "5" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary values as lists material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378524514,
+    "updatedAt": 1781970178206
+  },
+  {
+    "id": "snapshot:cmqcqs2h5000j8orrkhwq8bby",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: List Membership in Dictionary Value",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "accumulator", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nGraph = {\n    4: [2, 1, 3, 2, 5],\n    5: [1, 3, 7],\n    8: [2, 5, 1, 4],\n}\n```\n\nWhat is the value of `[1, 3] in Graph[5]`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "[1, 3]" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the list membership material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378524553,
+    "updatedAt": 1781970178306
+  },
+  {
+    "id": "snapshot:cmqcqs2i9000l8orrtmln9eye",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Whole List Membership Check",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "accumulator", "Dictionary"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nGraph = {\n    4: [2, 1, 3, 2, 5],\n    5: [1, 3, 7],\n    8: [2, 5, 1, 4],\n}\n```\n\nWhat is the value of `[1, 3, 7] in Graph[5]`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "[1, 3, 7]" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the list membership material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378524593,
+    "updatedAt": 1781970178345
+  },
+  {
+    "id": "snapshot:cmqcqs2jd000n8orrmjfdfwul",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: append Return Value in Dictionary Value",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["函数与控制", "return", "Boolean", "循环列表", "accumulator", "mutation"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nGraph = {\n    4: [2, 1, 3, 2, 5],\n    5: [1, 3, 7],\n    8: [2, 5, 1, 4],\n}\n```\n\nWhat does `Graph[8].append(6)` return?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[2, 5, 1, 4, 6]" },
+        { "id": "B", "label": "6" },
+        { "id": "C", "label": "None" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the list method return values material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378524633,
+    "updatedAt": 1781970178381
+  },
+  {
+    "id": "snapshot:cmqcqs2kh000p8orr6mwszoyv",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Slice of a Dictionary Value",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "Boolean", "accumulator", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nGraph = {\n    4: [2, 1, 3, 2, 5],\n    5: [1, 3, 7],\n    8: [2, 5, 1, 4],\n}\n```\n\nWhat is the value of `Graph[4][0:1]`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "2" },
+        { "id": "B", "label": "[2]" },
+        { "id": "C", "label": "[2, 1]" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the list slicing material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378524673,
+    "updatedAt": 1781970178419
+  },
+  {
+    "id": "snapshot:cmqcqs2lj000r8orriexsxdo7",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: List as Dictionary Key",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "accumulator", "mutation", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nGraph = {\n    4: [2, 1, 3, 2, 5],\n    5: [1, 3, 7],\n    8: [2, 5, 1, 4],\n}\n```\n\nWhat happens when running `Graph[[1, 2]] = 6`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "It creates a new key successfully." },
+        { "id": "B", "label": "It changes Graph[1] and Graph[2]." },
+        { "id": "C", "label": "It raises an error because lists are unhashable." },
+        { "id": "D", "label": "It appends 6 to Graph[1]." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary key types material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378524711,
+    "updatedAt": 1781970178456
+  },
+  {
+    "id": "snapshot:cmqcqs2ml000t8orrtyu1cp0i",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: sort Return Value in Dictionary Value",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["函数与控制", "return", "Boolean", "accumulator", "mutation", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\nGraph = {\n    4: [2, 1, 3, 2, 5],\n    5: [1, 3, 7],\n    8: [2, 5, 1, 4],\n}\n```\n\nWhat does `Graph[8].sort()` return?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[1, 2, 4, 5]" },
+        { "id": "B", "label": "[2, 5, 1, 4]" },
+        { "id": "C", "label": "None" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the list method return values material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378524749,
+    "updatedAt": 1781970178494
+  },
+  {
+    "id": "snapshot:cmqcqs2no000v8orrinup1rvd",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Iterating Over Dictionary Keys",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "return", "Boolean", "循环列表", "accumulator", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\ndata = {\n    'a': [1, 2, 3],\n    'b': [4, 5, 6],\n    'e': [3, 2],\n}\n```\n\nWhat is printed by this code?\n\n```python\nfor x in data:\n    print(type(x))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "<class 'str'> printed three times" },
+        { "id": "B", "label": "<class 'list'> printed three times" },
+        { "id": "C", "label": "<class 'dict'> printed once" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary iteration material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378524789,
+    "updatedAt": 1781970178532
+  },
+  {
+    "id": "snapshot:cmqcqs2r2000x8orrkhwtxupj",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Iterating Over Dictionary Values",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["return", "Boolean", "循环列表", "accumulator", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\ndata = {\n    'a': [1, 2, 3],\n    'b': [4, 5, 6],\n    'e': [3, 2],\n}\n```\n\nWhich statement best describes the two loops below?\n\n```python\nfor x in data:\n    print(data[x])\n\nfor x in data.values():\n    print(x)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Both loops print the three list values." },
+        { "id": "B", "label": "The first loop prints keys and the second loop prints values." },
+        { "id": "C", "label": "The first loop raises an error." },
+        { "id": "D", "label": "The second loop prints the keys." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary values iteration material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378524910,
+    "updatedAt": 1781970178575
+  },
+  {
+    "id": "snapshot:cmqcqs2s5000z8orrmhu75cf6",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Dictionary Length",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["return", "Boolean", "accumulator", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Assume this code has run:\n\n```python\ndata = {\n    'a': [1, 2, 3],\n    'b': [4, 5, 6],\n    'e': [3, 2],\n}\n```\n\nWhat is printed by `print(len(data))`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "2" },
+        { "id": "B", "label": "3" },
+        { "id": "C", "label": "8" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the dictionary length material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378524949,
+    "updatedAt": 1781970178612
+  },
+  {
+    "id": "snapshot:cmqcqs2tb00118orr8mhgjh7l",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Reading Object Attributes",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "Class OOP", "self"],
+    "publicContent": {
+      "stem": "Given this class:\n\n```python\nclass Mystery:\n    def __init__(self, n, m) -> None:\n        self.n = n\n        self.m = m\n\n    def __eq__(self, other):\n        return self.n == other.n\n\n    def __str__(self):\n        return f\"(str) Mystery with n = {self.n}, m = {self.m}\"\n\n    def some_function(self):\n        return self.m + self.n\n```\n\nWhat is printed?\n\n```python\nitem = Mystery(1, 2)\nprint(item.n)\nprint(item.m)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "1, then 2" },
+        { "id": "B", "label": "2, then 1" },
+        { "id": "C", "label": "Mystery(1, 2)" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the class attributes material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378524991,
+    "updatedAt": 1781970178649
+  },
+  {
+    "id": "snapshot:cmqcqs2ug00138orrin1kokml",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: __eq__ Method",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "Class OOP", "self"],
+    "publicContent": {
+      "stem": "Given this class:\n\n```python\nclass Mystery:\n    def __init__(self, n, m) -> None:\n        self.n = n\n        self.m = m\n\n    def __eq__(self, other):\n        return self.n == other.n\n\n    def __str__(self):\n        return f\"(str) Mystery with n = {self.n}, m = {self.m}\"\n\n    def some_function(self):\n        return self.m + self.n\n```\n\nWhat is printed?\n\n```python\nm1 = Mystery(3, 2)\nm2 = Mystery(3, 1)\nprint(m1 == m2)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "None" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the class equality method material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378525032,
+    "updatedAt": 1781970178690
+  },
+  {
+    "id": "snapshot:cmqcqs2vj00158orrlojrfxe1",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: __str__ Method",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "Class OOP", "self"],
+    "publicContent": {
+      "stem": "Given this class:\n\n```python\nclass Mystery:\n    def __init__(self, n, m) -> None:\n        self.n = n\n        self.m = m\n\n    def __eq__(self, other):\n        return self.n == other.n\n\n    def __str__(self):\n        return f\"(str) Mystery with n = {self.n}, m = {self.m}\"\n\n    def some_function(self):\n        return self.m + self.n\n```\n\nWhat is printed?\n\n```python\nm1 = Mystery(3, 2)\nm1.n = 10\nm1.m = 100\nprint(m1)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "(str) Mystery with n = 10, m = 100" },
+        { "id": "B", "label": "(repr) Mystery with n = 10, m = 100" },
+        { "id": "C", "label": "Mystery(10, 100)" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the class string representation material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378525071,
+    "updatedAt": 1781970178729
+  },
+  {
+    "id": "snapshot:cmqcqs2wn00178orr4on25mag",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Calling a Method",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "Class OOP", "self"],
+    "publicContent": {
+      "stem": "Given this class:\n\n```python\nclass Mystery:\n    def __init__(self, n, m) -> None:\n        self.n = n\n        self.m = m\n\n    def __eq__(self, other):\n        return self.n == other.n\n\n    def __str__(self):\n        return f\"(str) Mystery with n = {self.n}, m = {self.m}\"\n\n    def some_function(self):\n        return self.m + self.n\n```\n\nWhat is printed?\n\n```python\nm1 = Mystery(2, 4)\nprint(m1.some_function())\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "2" },
+        { "id": "B", "label": "4" },
+        { "id": "C", "label": "6" },
+        { "id": "D", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the class method calls material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378525111,
+    "updatedAt": 1781970178831
+  },
+  {
+    "id": "snapshot:cmqcqs2xr00198orr44jw3f7l",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: csv.reader Output",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "return", "Boolean", "循环列表", "accumulator", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Assume `students.csv` contains:\n\n```text\nName,Subject,Score\nAlice,Math,90\nBob,English,85\nCharlie,Science,92\n```\n\nWhat is printed by this code?\n\n```python\nimport csv\n\nwith open(\"students.csv\", \"r\", encoding=\"utf-8\") as f:\n    reader = csv.reader(f)\n    for row in reader:\n        print(row)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Each row is printed as a list of strings." },
+        { "id": "B", "label": "Each row is printed as one unchanged string." },
+        { "id": "C", "label": "Only the numeric scores are printed." },
+        { "id": "D", "label": "The code raises an error because scores are strings." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the csv.reader material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378525151,
+    "updatedAt": 1781970178869
+  },
+  {
+    "id": "snapshot:cmqcqs2yv001b8orrjmbz6grt",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Manual CSV Splitting",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "函数与控制", "docstring", "return", "Boolean", "文件与数据结构"],
+    "publicContent": {
+      "stem": "If you are not allowed to use the `csv` package, which code best reads a simple comma-separated file after skipping the header?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "```python\nwith open(\"data.csv\", \"r\") as csv_file:\n    csv_file.readline()\n    for line in csv_file:\n        values = line.strip().split(\",\")\n        print(values)\n```"
+        },
+        {
+          "id": "B",
+          "label": "```python\nwith open(\"data.csv\", \"r\") as csv_file:\n    for line in csv_file:\n        values = line.strip().split()\n        print(values[0])\n```"
+        },
+        {
+          "id": "C",
+          "label": "```python\nwith open(\"data.csv\", \"w\") as csv_file:\n    values = csv_file.readline().split(\",\")\n```"
+        },
+        {
+          "id": "D",
+          "label": "```python\nwith open(\"data.csv\", \"r\") as csv_file:\n    print(csv_file.write(\",\"))\n```"
+        }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the manual CSV parsing material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378525191,
+    "updatedAt": 1781970178906
+  },
+  {
+    "id": "snapshot:cmqcqs2zz001d8orr6fnuh7f5",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Writing CSV Rows",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["docstring", "return", "Boolean", "文件与数据结构", "File IO", "CSV"],
+    "publicContent": {
+      "stem": "Which statement best describes this code?\n\n```python\nimport csv\n\ndata = [\n    [\"Name\", \"Subject\", \"Score\"],\n    [\"Alice\", \"Math\", 90],\n    [\"Bob\", \"English\", 85],\n]\n\nwith open(\"output.csv\", \"w\") as f:\n    writer = csv.writer(f)\n    writer.writerows(data)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "It writes the rows to output.csv as comma-separated rows." },
+        { "id": "B", "label": "It prints the rows to the terminal." },
+        { "id": "C", "label": "It raises an error because 90 and 85 are integers." },
+        { "id": "D", "label": "It writes only the header row." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the csv.writer material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378525231,
+    "updatedAt": 1781970178949
+  },
+  {
+    "id": "snapshot:cmqcqs316001f8orrqzaqpom8",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: for Loop Running Time",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["return", "Boolean", "循环列表", "Big-O", "Class OOP"],
+    "publicContent": {
+      "stem": "Let `L` have length `k`, where `k` is large. How many times is `\"SU!\"` printed, and what is the growth?\n\n```python\nfor item in L:\n    print(\"SU!\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "k times; linear" },
+        { "id": "B", "label": "1 time; constant" },
+        { "id": "C", "label": "k * k times; quadratic" },
+        { "id": "D", "label": "0 times; constant" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378525270,
+    "updatedAt": 1781970178990
+  },
+  {
+    "id": "snapshot:cmqcqs329001h8orrab07asif",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Constant-Size Slice Loop",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "return", "Boolean", "循环列表", "Class OOP"],
+    "publicContent": {
+      "stem": "Let `L` have length `k`, where `k` is much larger than 400. How many times is `\"SU!\"` printed, and what is the growth?\n\n```python\nfor item in L[20:400]:\n    print(\"SU!\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "k times; linear" },
+        { "id": "B", "label": "380 times; constant" },
+        { "id": "C", "label": "400 times; linear" },
+        { "id": "D", "label": "k - 20 times; linear" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378525313,
+    "updatedAt": 1781970179027
+  },
+  {
+    "id": "snapshot:cmqcqs35n001j8orrk8ipf7sc",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Long Slice Loop",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "return", "Boolean", "循环列表", "Class OOP"],
+    "publicContent": {
+      "stem": "Let `L` have length `k`, where `k` is large. How many times is `\"SU!\"` printed, and what is the growth?\n\n```python\nfor item in L[10:]:\n    print(\"SU!\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "10 times; constant" },
+        { "id": "B", "label": "k - 10 times; linear" },
+        { "id": "C", "label": "k + 10 times; linear" },
+        { "id": "D", "label": "k * k times; quadratic" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378525435,
+    "updatedAt": 1781970179065
+  },
+  {
+    "id": "snapshot:cmqcqs36p001l8orrfz5eiw61",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Nested Slice Loop",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "return", "Boolean", "循环列表", "Class OOP"],
+    "publicContent": {
+      "stem": "Let `L` have length `k`, where `k` is large. How many times is `\"SU!\"` printed, and what is the growth?\n\n```python\ni = 0\nwhile i < len(L):\n    for item in L[i:]:\n        print(\"SU!\")\n    i = i + 1\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "k times; linear" },
+        { "id": "B", "label": "k(k + 1) / 2 times; quadratic" },
+        { "id": "C", "label": "log k times; logarithmic" },
+        { "id": "D", "label": "0 times; constant" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378525474,
+    "updatedAt": 1781970179103
+  },
+  {
+    "id": "snapshot:cmqcqs37s001n8orr078kiaoc",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Loop Condition That Starts False",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["return", "Boolean", "循环列表", "Class OOP"],
+    "publicContent": {
+      "stem": "Let `L` have positive length. How many times is `\"SU!\"` printed, and what is the growth?\n\n```python\ni = 0\nwhile not (i < len(L)):\n    for item in L:\n        print(\"SU!\")\n    i = i + 1\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "0 times; constant" },
+        { "id": "B", "label": "k times; linear" },
+        { "id": "C", "label": "k * k times; quadratic" },
+        { "id": "D", "label": "It always prints forever." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378525513,
+    "updatedAt": 1781970179142
+  },
+  {
+    "id": "snapshot:cmqcqs38w001p8orrmc1y6nh9",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Multiplying a Zero Loop Counter",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["return", "循环列表", "accumulator", "Class OOP"],
+    "publicContent": {
+      "stem": "Let `L` have positive length. What is the behaviour of this code?\n\n```python\ni = 0\nwhile i < len(L):\n    print(\"SU!\")\n    i = i * 2\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "It prints once." },
+        { "id": "B", "label": "It prints log(k) times." },
+        { "id": "C", "label": "It never terminates because i stays 0." },
+        { "id": "D", "label": "It prints k times." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378525552,
+    "updatedAt": 1781970179180
+  },
+  {
+    "id": "snapshot:cmqcqs3a3001r8orrvz9qn83h",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Nested Linear Work",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "range", "accumulator", "搜索复杂度", "Big-O"],
+    "publicContent": {
+      "stem": "Assume `do_something(L)` has linear runtime in the length of `L`. What is the growth of this code?\n\n```python\nfor i in range(len(L) // 2):\n    for j in range(100):\n        for k in range(len(L) // 3):\n            do_something(L)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "O(1)" },
+        { "id": "B", "label": "O(n)" },
+        { "id": "C", "label": "O(n^2)" },
+        { "id": "D", "label": "O(n^3)" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781378525595,
+    "updatedAt": 1781970179217
+  },
+  {
+    "id": "snapshot:cmqcqs3b6001t8orrv5tabwcc",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Constant-Size Slice Work",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "函数与控制", "Boolean", "accumulator", "搜索复杂度", "Big-O"],
+    "publicContent": {
+      "stem": "Assume `do_something(L)` has linear runtime in the length of `L`. What is the growth of this code?\n\n```python\nif len(L) == 1:\n    do_something(L)\nelse:\n    do_something(L[0:5])\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "O(1)" },
+        { "id": "B", "label": "O(log n)" },
+        { "id": "C", "label": "O(n)" },
+        { "id": "D", "label": "O(n^2)" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378525634,
+    "updatedAt": 1781970179255
+  },
+  {
+    "id": "snapshot:cmqcqs3ca001v8orrpv1kydnj",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Linear Work Inside k Iterations",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "accumulator", "搜索复杂度", "Big-O"],
+    "publicContent": {
+      "stem": "Assume `do_something(L)` has linear runtime in the length of `L`. What is the growth of this code?\n\n```python\ni = 0\nk = len(L)\nwhile i < k ** 2:\n    do_something(L)\n    do_something(L)\n    do_something(L)\n    i += k\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "O(1)" },
+        { "id": "B", "label": "O(n)" },
+        { "id": "C", "label": "O(n^2)" },
+        { "id": "D", "label": "O(n^3)" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378525674,
+    "updatedAt": 1781970179355
+  },
+  {
+    "id": "snapshot:cmqcqs3dd001x8orr2jsatut8",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Early Return Running Time",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["函数与控制", "return", "Boolean", "循环列表", "range", "Big-O"],
+    "publicContent": {
+      "stem": "What is the growth of this code?\n\n```python\nfor i in range(len(L)):\n    if i == 5:\n        return 10\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "O(1)" },
+        { "id": "B", "label": "O(log n)" },
+        { "id": "C", "label": "O(n)" },
+        { "id": "D", "label": "O(n^2)" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378525713,
+    "updatedAt": 1781970179394
+  },
+  {
+    "id": "snapshot:cmqcqs3eh001z8orrmb98pis9",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Worst Case for a String Search",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Consider this function:\n\n```python\ndef mystery(s: str, word: str) -> bool:\n    word_len = len(word)\n    for i in range(len(s) - word_len):\n        if s[i : i + word_len] == word:\n            return False\n    return True\n```\n\nWhich call demonstrates the worst-case running time behaviour?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "mystery('enokitake', 'kit')" },
+        { "id": "B", "label": "mystery('skittered', 'kit')" },
+        { "id": "C", "label": "mystery('kittenish', 'kit')" },
+        { "id": "D", "label": "mystery('tightknit', 'kit')" },
+        { "id": "E", "label": "mystery('brookites', 'kit')" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781378525753,
+    "updatedAt": 1781970179432
+  },
+  {
+    "id": "snapshot:cmqcqs3fj00218orrwy4b62u6",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Best Case for a String Search",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Consider this function:\n\n```python\ndef mystery(s: str, word: str) -> bool:\n    word_len = len(word)\n    for i in range(len(s) - word_len):\n        if s[i : i + word_len] == word:\n            return False\n    return True\n```\n\nWhich call demonstrates the best-case running time behaviour?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "mystery('enokitake', 'kit')" },
+        { "id": "B", "label": "mystery('skittered', 'kit')" },
+        { "id": "C", "label": "mystery('kittenish', 'kit')" },
+        { "id": "D", "label": "mystery('tightknit', 'kit')" },
+        { "id": "E", "label": "mystery('brookites', 'kit')" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the running time material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378525792,
+    "updatedAt": 1781970179472
+  },
+  {
+    "id": "snapshot:cmqcqs3gp00238orri6otx3qw",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: TextIO Type Annotation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "docstring", "return", "Boolean", "循环列表", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Which annotation should fill the blank?\n\n```python\nfrom typing import TextIO\n\ndef write_message(file: _____________, message: str) -> None:\n    file.write(message + \"\\n\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "str" },
+        { "id": "B", "label": "TextIO" },
+        { "id": "C", "label": "list[str]" },
+        { "id": "D", "label": "dict[str, str]" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the type annotations material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378525833,
+    "updatedAt": 1781970179510
+  },
+  {
+    "id": "snapshot:cmqcqs3k800258orrd7b8xt5b",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Matrix Type Annotation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "函数与控制", "docstring", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Which annotations best fill the blanks for a function that returns a rotated matrix?\n\n```python\ndef rotate_matrix(matrix: _______________) -> _________________:\n    ...\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "matrix: int -> int" },
+        { "id": "B", "label": "matrix: list[int] -> int" },
+        { "id": "C", "label": "matrix: list[list[int]] -> list[list[int]]" },
+        { "id": "D", "label": "matrix: TextIO -> TextIO" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the type annotations material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378525960,
+    "updatedAt": 1781970179546
+  },
+  {
+    "id": "snapshot:cmqcqs3lc00278orrsxsoxfco",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Dictionary Type Annotation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "docstring", "return", "Boolean", "循环列表", "文件与数据结构"],
+    "publicContent": {
+      "stem": "A \"person to friends\" dictionary maps a person's name to a list of that person's friends. Which annotation should fill the blank?\n\n```python\ndef complete_person_to_friends(p2f: ______________________) -> None:\n    ...\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "dict[str, list[str]]" },
+        { "id": "B", "label": "dict[list[str], str]" },
+        { "id": "C", "label": "list[dict[str, str]]" },
+        { "id": "D", "label": "TextIO" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the type annotations material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378526000,
+    "updatedAt": 1781970179584
+  },
+  {
+    "id": "snapshot:cmqcqs3mf00298orr51dkv71p",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Test That Reveals an Early Return Bug",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "The function below incorrectly returns as soon as it sees a non-positive item.\n\n```python\ndef filter_positive(L: list[int]) -> list[int]:\n    acc = []\n    for item in L:\n        if item <= 0:\n            return acc\n        else:\n            acc.append(item)\n    return acc\n```\n\nWhich test reveals the bug?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "assert filter_positive([1, 2]) == [1, 2]" },
+        { "id": "B", "label": "assert filter_positive([-1, 2]) == [2]" },
+        { "id": "C", "label": "assert filter_positive([]) == []" },
+        { "id": "D", "label": "assert filter_positive([3]) == [3]" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the testing material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378526040,
+    "updatedAt": 1781970179623
+  },
+  {
+    "id": "snapshot:cmqcqs3nj002b8orro7jlh869",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Test Coverage for get_first_even",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Python 基础", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Which set of tests best covers the main behaviours of this function?\n\n```python\ndef get_first_even(items: list[int]) -> int:\n    \"\"\"Return the first even number from items, or -1 if no even number exists.\"\"\"\n    ...\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Only test [2], [4], and [6]." },
+        { "id": "B", "label": "Test [], [1, 3, 5], [2, 3], [1, 4], and [0, 1]." },
+        { "id": "C", "label": "Only test [1, 3, 5]." },
+        { "id": "D", "label": "Only test very long lists." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the testing material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378526079,
+    "updatedAt": 1781970179661
+  },
+  {
+    "id": "snapshot:cmqcqs3om002d8orrtx9uw6qz",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Test That Fails on Last-Even Bug",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Python 基础", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "This buggy implementation returns the last even number, not the first even number.\n\n```python\ndef get_first_even(items: list[int]) -> int:\n    even_number = -1\n    for item in items:\n        if item % 2 == 0:\n            even_number = item\n    return even_number\n```\n\nWhich test case should fail on the buggy implementation but pass on a correct implementation?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "assert get_first_even([1, 3, 5]) == -1" },
+        { "id": "B", "label": "assert get_first_even([1, 2, 4]) == 2" },
+        { "id": "C", "label": "assert get_first_even([1, 3, 4]) == 4" },
+        { "id": "D", "label": "assert get_first_even([]) == -1" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the testing material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378526118,
+    "updatedAt": 1781970179700
+  },
+  {
+    "id": "snapshot:cmqcqs3pp002f8orrv3928qsu",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: mask_string Precondition",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Which precondition is needed so this function can safely index `mask[i]` for every character in `s`?\n\n```python\ndef mask_string(s: str, mask: list[bool], ch: str) -> str:\n    masked_string = \"\"\n    for i in range(len(s)):\n        if mask[i]:\n            masked_string = masked_string + ch\n        else:\n            masked_string = masked_string + s[i]\n    return masked_string\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "len(mask) == len(s)" },
+        { "id": "B", "label": "len(mask) == len(ch)" },
+        { "id": "C", "label": "s is empty" },
+        { "id": "D", "label": "mask contains only False" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the testing material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378526158,
+    "updatedAt": 1781970179741
+  },
+  {
+    "id": "snapshot:cmqcqs3qt002h8orrava7us8x",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Identify the Sorting Algorithm",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "mutation", "搜索复杂度", "Search Sort"],
+    "publicContent": {
+      "stem": "A list is shown after each pass:\n\n```text\n[10, 3, 1, 5, 6, 8, 2]  # Initial\n[3, 10, 1, 5, 6, 8, 2]  # After one pass\n[1, 3, 10, 5, 6, 8, 2]  # After two passes\n[1, 3, 5, 10, 6, 8, 2]  # After three passes\n[1, 3, 5, 6, 10, 8, 2]  # After four passes\n[1, 3, 5, 6, 8, 10, 2]  # After five passes\n```\n\nWhich sorting algorithm is being executed?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Insertion sort" },
+        { "id": "B", "label": "Selection sort" },
+        { "id": "C", "label": "Bubble sort" },
+        { "id": "D", "label": "Binary search" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the sorting material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378526197,
+    "updatedAt": 1781970179779
+  },
+  {
+    "id": "snapshot:cmqcqs3rx002j8orrcgbyevy3",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Selection Sort Passes",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "mutation", "搜索复杂度", "Search Sort"],
+    "publicContent": {
+      "stem": "A list is being sorted alphabetically using selection sort.\n\n```text\nInitial: ['B', 'M', 'E', 'A', 'C', 'D']\nAfter one pass: ['A', 'M', 'E', 'B', 'C', 'D']\nAfter two passes: ['A', 'B', 'E', 'M', 'C', 'D']\n```\n\nWhat are the next two passes?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "After three: ['A', 'B', 'C', 'M', 'E', 'D']; after four: ['A', 'B', 'C', 'D', 'E', 'M']"
+        },
+        {
+          "id": "B",
+          "label": "After three: ['A', 'B', 'E', 'C', 'M', 'D']; after four: ['A', 'B', 'C', 'E', 'M', 'D']"
+        },
+        {
+          "id": "C",
+          "label": "After three: ['A', 'B', 'M', 'E', 'C', 'D']; after four: ['A', 'B', 'C', 'D', 'E', 'M']"
+        },
+        {
+          "id": "D",
+          "label": "After three: ['A', 'B', 'E', 'M', 'C', 'D']; after four: ['A', 'B', 'E', 'M', 'C', 'D']"
+        }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the sorting material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378526237,
+    "updatedAt": 1781970179879
+  },
+  {
+    "id": "snapshot:cmqcqs3t0002l8orrwahcfdos",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Fast Sort for Nearly Sorted List",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "range", "mutation", "搜索复杂度", "Search Sort"],
+    "publicContent": {
+      "stem": "Consider the list `['A', 'B', 'C', 'D', 'E']`. Which simple sorting algorithm would you expect to be fastest on this already sorted list?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Insertion sort" },
+        { "id": "B", "label": "Selection sort" },
+        { "id": "C", "label": "Bubble sort must always be fastest" },
+        { "id": "D", "label": "All algorithms must take exactly the same number of steps" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the sorting material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378526276,
+    "updatedAt": 1781970179918
+  },
+  {
+    "id": "snapshot:cmqcqs3u4002n8orrwd8wc7x8",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Bubble Sort Early Stop",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "range", "mutation", "搜索复杂度", "Search Sort"],
+    "publicContent": {
+      "stem": "After how many full passes of bubble sort on `[3, 1, 6, 4, 9, 8]` could we stop because the list has become sorted?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "1" },
+        { "id": "B", "label": "2" },
+        { "id": "C", "label": "5" },
+        { "id": "D", "label": "It is already sorted before any pass" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the sorting material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378526315,
+    "updatedAt": 1781970179958
+  },
+  {
+    "id": "snapshot:cmqcqs3v6002p8orrxxhkj99m",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Insertion Sort Pass Count",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Boolean", "循环列表", "mutation", "搜索复杂度", "Search Sort"],
+    "publicContent": {
+      "stem": "After how many insertion-sort passes on `[9, 8, 3, 1, 6, 4]` is the list sorted?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "1" },
+        { "id": "B", "label": "3" },
+        { "id": "C", "label": "5" },
+        { "id": "D", "label": "6" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the sorting material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378526354,
+    "updatedAt": 1781970179996
+  },
+  {
+    "id": "snapshot:cmqcqs3w8002r8orr6yv6ju2j",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Regex Digit Runs",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Python 基础", "表达式", "函数与控制", "return", "Boolean", "搜索复杂度"],
+    "publicContent": {
+      "stem": "What is returned by this expression?\n\n```python\nre.findall(r\"\\d+\", \"My phone is 123-456-7890 and my ID is 999888.\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "['123', '456', '7890', '999888']" },
+        { "id": "B", "label": "['123-456-7890', '999888']" },
+        { "id": "C", "label": "['1', '2', '3']" },
+        { "id": "D", "label": "[]" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the regex material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378526392,
+    "updatedAt": 1781970180034
+  },
+  {
+    "id": "snapshot:cmqcqs3zq002t8orrdouogcin",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Regex Negated Character Class",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Python 基础", "表达式", "函数与控制", "return", "搜索复杂度", "Regex DFA"],
+    "publicContent": {
+      "stem": "What is returned by this expression?\n\n```python\nre.findall(r\"[^aeiou]\", \"hello\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "['h', 'l', 'l']" },
+        { "id": "B", "label": "['e', 'o']" },
+        { "id": "C", "label": "['hello']" },
+        { "id": "D", "label": "[]" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the regex material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378526518,
+    "updatedAt": 1781970180071
+  },
+  {
+    "id": "snapshot:cmqcqs40u002v8orryqvw9mll",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Regex Groups",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Python 基础", "表达式", "函数与控制", "return", "Boolean", "搜索复杂度"],
+    "publicContent": {
+      "stem": "What is returned by this expression?\n\n```python\nre.findall(r\"(\\d{4})-(\\d{2})-(\\d{2})\", \"2025-11-12 and 1997-12-18\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "[('2025', '11', '12'), ('1997', '12', '18')]" },
+        { "id": "B", "label": "['2025-11-12', '1997-12-18']" },
+        { "id": "C", "label": "[('11', '12'), ('12', '18')]" },
+        { "id": "D", "label": "[]" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the regex material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378526558,
+    "updatedAt": 1781970180110
+  },
+  {
+    "id": "snapshot:cmqcqs41x002x8orruo3r88u8",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: re.match vs re.search",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["函数与控制", "return", "Boolean", "循环列表", "搜索复杂度", "Search Sort"],
+    "publicContent": {
+      "stem": "Which statement is true for this code?\n\n```python\nre.match(r\"Hello\", \"He said Hello world\")\nre.search(r\"Hello\", \"He said Hello world\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Both calls find Hello." },
+        { "id": "B", "label": "match returns None, while search finds Hello." },
+        { "id": "C", "label": "match finds Hello, while search returns None." },
+        { "id": "D", "label": "Both calls return None." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the regex material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378526598,
+    "updatedAt": 1781970180147
+  },
+  {
+    "id": "snapshot:cmqcqs431002z8orrrxaopr4k",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Tracing File-Based Decryption Key Length",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Trace this function using the given files.\n\n```python\ndef decrypt() -> str:\n    H, text, key, password = {}, [], [], \"\"\n    with open(\"pass.txt\", \"r\") as fileOne:\n        for line in fileOne:\n            key.append(line.split())\n            spice = 0\n            taste = int(key[-1].pop()) % 3\n            while spice < taste:\n                fileOne.readline()\n                spice += 1\n\n    with open(\"word.txt\", \"r\") as fileTwo:\n        for line in fileTwo:\n            line = line.strip().split(',')\n            text.append(line)\n            for index in range(len(line)):\n                if line[index].isupper():\n                    if len(H) % 2 == 0:\n                        H[line[index]] = line[index - 1]\n                    else:\n                        H[line[index]] = line[index + 1]\n\n    for k in key:\n        password += H[text[int(k[0])][int(k[1])]]\n    return password\n```\n\n```text\npass.txt\n3 7 56\n7 4 83\n4 3 17\n4 7 12\n8 6 29\n1 9 73\n6 8 89\n9 3 52\n4 9 63\n3 3 55\n1 6 20\n8 7 21\n\nword.txt\n0: c,k,C,f,w,s,I,u,t,m\n1: m,d,E,r,x,u,M,a,r,c\n2: r,f,I,j,b,H,q,A,f,m\n3: u,M,r,A,h,q,p,H,i,f\n4: t,i,m,k,w,S,u,F,u,j\n5: s,c,p,s,u,E,t,j,h,b\n6: g,h,g,h,r,H,s,o,w,g\n7: o,a,e,a,s,I,c,i,r,p\n8: j,e,i,y,g,R,C,S,e,n\n9: l,l,d,R,u,t,w,a,E,z\n```\n\nAfter the first `with open(\"pass.txt\", \"r\")` block finishes, what is `len(key)`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "4" },
+        { "id": "B", "label": "6" },
+        { "id": "C", "label": "9" },
+        { "id": "D", "label": "12" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the file tracing material in the Final Review handout.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781378526637,
+    "updatedAt": 1781970180184
+  },
+  {
+    "id": "snapshot:cmqcqs44400318orrt7hthw3c",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Tracing File-Based Decryption Dictionary Length",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Trace this function using the given files.\n\n```python\ndef decrypt() -> str:\n    H, text, key, password = {}, [], [], \"\"\n    with open(\"pass.txt\", \"r\") as fileOne:\n        for line in fileOne:\n            key.append(line.split())\n            spice = 0\n            taste = int(key[-1].pop()) % 3\n            while spice < taste:\n                fileOne.readline()\n                spice += 1\n\n    with open(\"word.txt\", \"r\") as fileTwo:\n        for line in fileTwo:\n            line = line.strip().split(',')\n            text.append(line)\n            for index in range(len(line)):\n                if line[index].isupper():\n                    if len(H) % 2 == 0:\n                        H[line[index]] = line[index - 1]\n                    else:\n                        H[line[index]] = line[index + 1]\n\n    for k in key:\n        password += H[text[int(k[0])][int(k[1])]]\n    return password\n```\n\n```text\npass.txt\n3 7 56\n7 4 83\n4 3 17\n4 7 12\n8 6 29\n1 9 73\n6 8 89\n9 3 52\n4 9 63\n3 3 55\n1 6 20\n8 7 21\n\nword.txt\n0: c,k,C,f,w,s,I,u,t,m\n1: m,d,E,r,x,u,M,a,r,c\n2: r,f,I,j,b,H,q,A,f,m\n3: u,M,r,A,h,q,p,H,i,f\n4: t,i,m,k,w,S,u,F,u,j\n5: s,c,p,s,u,E,t,j,h,b\n6: g,h,g,h,r,H,s,o,w,g\n7: o,a,e,a,s,I,c,i,r,p\n8: j,e,i,y,g,R,C,S,e,n\n9: l,l,d,R,u,t,w,a,E,z\n```\n\nAfter the second `with open(\"word.txt\", \"r\")` block finishes, what is `len(H)`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "6" },
+        { "id": "B", "label": "8" },
+        { "id": "C", "label": "9" },
+        { "id": "D", "label": "12" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the file tracing material in the Final Review handout.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781378526676,
+    "updatedAt": 1781970180221
+  },
+  {
+    "id": "snapshot:cmqcqs45900338orr1ayz4ggg",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Tracing File-Based Decryption Password",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Trace this function using the given files.\n\n```python\ndef decrypt() -> str:\n    H, text, key, password = {}, [], [], \"\"\n    with open(\"pass.txt\", \"r\") as fileOne:\n        for line in fileOne:\n            key.append(line.split())\n            spice = 0\n            taste = int(key[-1].pop()) % 3\n            while spice < taste:\n                fileOne.readline()\n                spice += 1\n\n    with open(\"word.txt\", \"r\") as fileTwo:\n        for line in fileTwo:\n            line = line.strip().split(',')\n            text.append(line)\n            for index in range(len(line)):\n                if line[index].isupper():\n                    if len(H) % 2 == 0:\n                        H[line[index]] = line[index - 1]\n                    else:\n                        H[line[index]] = line[index + 1]\n\n    for k in key:\n        password += H[text[int(k[0])][int(k[1])]]\n    return password\n```\n\n```text\npass.txt\n3 7 56\n7 4 83\n4 3 17\n4 7 12\n8 6 29\n1 9 73\n6 8 89\n9 3 52\n4 9 63\n3 3 55\n1 6 20\n8 7 21\n\nword.txt\n0: c,k,C,f,w,s,I,u,t,m\n1: m,d,E,r,x,u,M,a,r,c\n2: r,f,I,j,b,H,q,A,f,m\n3: u,M,r,A,h,q,p,H,i,f\n4: t,i,m,k,w,S,u,F,u,j\n5: s,c,p,s,u,E,t,j,h,b\n6: g,h,g,h,r,H,s,o,w,g\n7: o,a,e,a,s,I,c,i,r,p\n8: j,e,i,y,g,R,C,S,e,n\n9: l,l,d,R,u,t,w,a,E,z\n```\n\nWhat does `decrypt()` return?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "'ruSure'" },
+        { "id": "B", "label": "'SpeedUp'" },
+        { "id": "C", "label": "'rUseHr'" },
+        { "id": "D", "label": "'Sure'" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the file tracing material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378526717,
+    "updatedAt": 1781970180258
+  },
+  {
+    "id": "snapshot:cmqcqs46d00358orrp8o8fo6j",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Final Review: Writing pass.txt and word.txt",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "Which set of replacements best completes this skeleton so it writes `pass.txt` and `word.txt`?\n\n```python\ndef writeFiles(dataForPass: list[list[int]], dataForWord: list[str]) -> None:\n    for line in dataForPass:\n        toBeWritten = []\n        for item in line:\n            toBeWritten += [__________________, \" \"]\n        toBeWritten.append(\"\\n\")\n\n        with open(_________________________) as filePass:\n            filePass._______________________\n        with open(_________________________) as fileWord:\n            for line in dataForWord:\n                fileWord._______________________\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "str(item); \"pass.txt\", \"a\"; writelines(toBeWritten); \"word.txt\", \"w\"; write(line + \"\\n\")"
+        },
+        {
+          "id": "B",
+          "label": "item; \"pass.txt\", \"r\"; read(toBeWritten); \"word.txt\", \"r\"; readline(line)"
+        },
+        {
+          "id": "C",
+          "label": "int(item); \"pass.txt\", \"w\"; readlines(toBeWritten); \"word.txt\", \"a\"; pop(line)"
+        },
+        {
+          "id": "D",
+          "label": "str(item); \"word.txt\", \"a\"; writelines(toBeWritten); \"pass.txt\", \"w\"; write(line)"
+        }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Converted from the file writing material in the Final Review handout.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781378526757,
+    "updatedAt": 1781970180295
+  },
+  {
+    "id": "snapshot:cmqcrnrfh00038ofmz456hbyq",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "File I/O and Reading",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Given a file `data.txt` containing:\n\n~~~text\napple,5\nbanana\ncherry,7\n~~~\n\nGiven the Python code below, what does it print?\n\n~~~python\nwith open('data.txt', 'r') as f:\n    lines = f.readlines()\nprint(len(lines[1]))\n~~~",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`7`" },
+        { "id": "B", "label": "`8`" },
+        { "id": "C", "label": "`9`" },
+        { "id": "D", "label": "`10`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from file I/O and readlines.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781380003229,
+    "updatedAt": 1781970180402
+  },
+  {
+    "id": "snapshot:cmqcrnrhi00058ofmsetu3q0r",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Bubble Sort",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "变量绑定", "return", "Boolean", "mutation", "搜索复杂度"],
+    "publicContent": {
+      "stem": "How many swaps occur during the first pass of bubble sort on `[5, 2, 8, 1, 9]`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`2`" },
+        { "id": "B", "label": "`3`" },
+        { "id": "C", "label": "`4`" },
+        { "id": "D", "label": "`5`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from bubble sort first pass.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781380003302,
+    "updatedAt": 1781970180441
+  },
+  {
+    "id": "snapshot:cmqcrnrik00078ofm6ipb1b6l",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Nested Lists and Matrix Operations",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "range", "mutation"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\nmatrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\nresult = []\nfor col in range(len(matrix[0])):\n    result.append(matrix[1][col])\nprint(result)\n~~~\n\nWhat is printed?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`[1, 4, 7]`" },
+        { "id": "B", "label": "`[2, 5, 8]`" },
+        { "id": "C", "label": "`[4, 5, 6]`" },
+        { "id": "D", "label": "`[3, 6, 9]`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from nested lists and matrix row access.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781380003340,
+    "updatedAt": 1781970180479
+  },
+  {
+    "id": "snapshot:cmqcrnrjm00098ofmk1fon2x5",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Dictionaries and Inversion",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数与控制", "return", "Boolean", "循环列表", "mutation", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\nd = {'a': 1, 'b': 2, 'c': 1}\ninv = {}\nfor k, v in d.items():\n    if v not in inv:\n        inv[v] = []\n    inv[v].append(k)\nprint(inv[1])\n~~~\n\nWhat is printed?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`['a']`" },
+        { "id": "B", "label": "`['a', 'c']`" },
+        { "id": "C", "label": "`['c', 'a']`" },
+        { "id": "D", "label": "`{1: ['a', 'c']}`" },
+        { "id": "E", "label": "The order cannot be determined" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from dictionary inversion.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781380003378,
+    "updatedAt": 1781970180519
+  },
+  {
+    "id": "snapshot:cmqcrnrkn000b8ofmxwff9hon",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "N-grams and Dictionary Building",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数与控制", "Boolean", "循环列表", "range", "mutation", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\nwords = ['the', 'cat', 'sat', 'on', 'the', 'mat']\nngrams = {}\nfor i in range(len(words) - 2):\n    key = (words[i], words[i + 1])\n    if key not in ngrams:\n        ngrams[key] = []\n    ngrams[key].append(words[i + 2])\n~~~\n\nWhat is the value of `ngrams[('the', 'cat')]`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`['sat']`" },
+        { "id": "B", "label": "`['the', 'cat', 'sat']`" },
+        { "id": "C", "label": "`['sat', 'on']`" },
+        { "id": "D", "label": "`['cat', 'sat']`" },
+        { "id": "E", "label": "The key does not exist in the dictionary" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from n-gram dictionary construction.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781380003416,
+    "updatedAt": 1781970180558
+  },
+  {
+    "id": "snapshot:cmqcrnrlp000d8ofmuah4ykz1",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Selection Sort",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "mutation", "搜索复杂度", "Search Sort"],
+    "publicContent": {
+      "stem": "After two complete passes of selection sort, which uses `find_max`, on `[64, 25, 12, 22, 11]`, what does the list look like?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`[11, 12, 64, 25, 22]`" },
+        { "id": "B", "label": "`[11, 12, 25, 64, 22]`" },
+        { "id": "C", "label": "`[11, 22, 12, 25, 64]`" },
+        { "id": "D", "label": "`[25, 12, 22, 11, 64]`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from selection sort passes.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781380003453,
+    "updatedAt": 1781970180595
+  },
+  {
+    "id": "snapshot:cmqcrnrmt000f8ofmt9xa7qhp",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Insertion Sort",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "mutation", "搜索复杂度", "Search Sort"],
+    "publicContent": {
+      "stem": "Given a partially sorted list `[1, 3, 5, 2]` in non-descending order, how many comparisons are needed to insert the element `2` into its correct position using insertion sort logic?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`1`" },
+        { "id": "B", "label": "`2`" },
+        { "id": "C", "label": "`3`" },
+        { "id": "D", "label": "`4`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from insertion sort comparisons.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781380003493,
+    "updatedAt": 1781970180632
+  },
+  {
+    "id": "snapshot:cmqcrnrnv000h8ofmz6k2kco2",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Tuples",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "Which Python statement will not cause an error?\n\nNote: semicolon `;` is used to separate statements on a single line.",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`t = (1, 2, 3); t[0] = 5`" },
+        { "id": "B", "label": "`t = (1, [2, 3]); t[1][0] = 5`" },
+        { "id": "C", "label": "`t = (1, 2, 3); t.append(4)`" },
+        { "id": "D", "label": "`t = (1, 2); t += [3]`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from tuple immutability with mutable contents.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781380003532,
+    "updatedAt": 1781970180670
+  },
+  {
+    "id": "snapshot:cmqcrnrox000j8ofmsa6iry6w",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Nested Dictionaries and Access",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\ncourse = {\n    'CSC108': {'enrolled': 300, 'room': 'IB110'},\n    'CSC148': {'enrolled': 250, 'room': 'IB150'}\n}\nprint(course['CSC108']['room'])\n~~~\n\nWhat is printed?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`300`" },
+        { "id": "B", "label": "`'IB110'`" },
+        { "id": "C", "label": "`'room'`" },
+        { "id": "D", "label": "`{'enrolled': 300, 'room': 'IB110'}`" },
+        { "id": "E", "label": "Error" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from nested dictionary access.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781380003569,
+    "updatedAt": 1781970180708
+  },
+  {
+    "id": "snapshot:cmqcrnrpx000l8ofmn1rouovb",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "File Writing and Formatting",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["类型", "return", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\ndata = [('Alice', 85), ('Bob', 92), ('Carol', 78)]\nwith open('grades.txt', 'w') as f:\n    for name, grade in data:\n        f.write(name + ':' + str(grade) + '\\n')\n~~~\n\nHow many lines will `grades.txt` contain after execution?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`1`" },
+        { "id": "B", "label": "`2`" },
+        { "id": "C", "label": "`3`" },
+        { "id": "D", "label": "`6`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from file writing line count.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781380003606,
+    "updatedAt": 1781970180744
+  },
+  {
+    "id": "snapshot:cmqcrnrsy000n8ofm1le72g1x",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Dictionaries",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Which of the following can be used as a dictionary key in Python?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`[1, 2, 3]`" },
+        { "id": "B", "label": "`(1, 2, 3)`" },
+        { "id": "C", "label": "`{1, 2, 3}`" },
+        { "id": "D", "label": "`[1, (2, 3)]`" },
+        { "id": "E", "label": "All of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from hashable dictionary keys.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781380003714,
+    "updatedAt": 1781970180781
+  },
+  {
+    "id": "snapshot:cmqcrnrtz000p8ofmw6sgrvhq",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Dictionaries and Nested Structures",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\nstudents = {\n    'Alice': {'math': 85, 'eng': 90},\n    'Bob': {'math': 78, 'eng': 82}\n}\ntotal = 0\nfor name in students:\n    total += students[name]['math']\nprint(total)\n~~~\n\nWhat is printed?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`163`" },
+        { "id": "B", "label": "`172`" },
+        { "id": "C", "label": "`335`" },
+        { "id": "D", "label": "`85`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from nested dictionary accumulation.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781380003751,
+    "updatedAt": 1781970180819
+  },
+  {
+    "id": "snapshot:cmqcrnrv0000r8ofmumqkgrxh",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Dictionary",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\nd = {'a': 1, 'b': 2}\nd2 = d\nd2['c'] = 3\nprint(len(d))\n~~~\n\nWhat is printed?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`1`" },
+        { "id": "B", "label": "`2`" },
+        { "id": "C", "label": "`3`" },
+        { "id": "D", "label": "The code produces an Error" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from dictionary aliasing.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781380003789,
+    "updatedAt": 1781970180927
+  },
+  {
+    "id": "snapshot:cmqcrnrw3000t8ofmwq6dmf8i",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Matrix Traversal and Accumulation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\nmatrix = [[1, 2], [3, 4], [5, 6]]\ntotal = 0\nfor row in matrix:\n    for val in row:\n        if val % 2 == 0:\n            total += val\nprint(total)\n~~~\n\nWhat is printed?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`9`" },
+        { "id": "B", "label": "`12`" },
+        { "id": "C", "label": "`21`" },
+        { "id": "D", "label": "`6`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from matrix traversal and accumulation.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781380003827,
+    "updatedAt": 1781970180967
+  },
+  {
+    "id": "snapshot:cmqcrnrx6000v8ofmangt0dyz",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "File Reading and String Processing",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["字符串", "return", "Boolean", "文件与数据结构", "File IO"],
+    "publicContent": {
+      "stem": "Given a file `numbers.txt` containing:\n\n~~~text\n10 20 30\n40 50\n~~~\n\nWhat does the following code print?\n\n~~~python\nwith open('numbers.txt', 'r') as f:\n    total = 0\n    for line in f:\n        nums = line.strip().split()\n        total += len(nums)\nprint(total)\n~~~",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`2`" },
+        { "id": "B", "label": "`5`" },
+        { "id": "C", "label": "`150`" },
+        { "id": "D", "label": "`3`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from file reading and split.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781380003866,
+    "updatedAt": 1781970181005
+  },
+  {
+    "id": "snapshot:cmqcrnry8000x8ofm5xqmnvmd",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "N-gram Dictionary Lookup",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Boolean", "文件与数据结构", "Dictionary"],
+    "publicContent": {
+      "stem": "Given the following Python 2-gram dictionary:\n\n~~~python\nngrams = {\n    ('I', 'love'): ['Python', 'coding'],\n    ('love', 'Python'): ['programming'],\n    ('love', 'coding'): ['games', 'apps']\n}\n~~~\n\nHow many different words can be generated to follow `'love'`, based on this `ngrams` dictionary?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`1`" },
+        { "id": "B", "label": "`2`" },
+        { "id": "C", "label": "`3`" },
+        { "id": "D", "label": "`4`" },
+        { "id": "E", "label": "`5`" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from n-gram lookup.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781380003905,
+    "updatedAt": 1781970181046
+  },
+  {
+    "id": "snapshot:cmqcrnrze000z8ofmhht5hjms",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Algorithm Efficiency Comparison",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "range", "Class OOP"],
+    "publicContent": {
+      "stem": "Which of the following nested loop patterns results in approximately `n ** 2 / 2` iterations?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "~~~python\nfor i in range(n):\n    for j in range(i):\n        # code\n~~~"
+        },
+        {
+          "id": "B",
+          "label": "~~~python\nfor i in range(n):\n    for j in range(0, n, 2):\n        # code\n~~~"
+        },
+        {
+          "id": "C",
+          "label": "~~~python\nfor i in range(n):\n    for j in range(n // 2):\n        # code\n~~~"
+        },
+        { "id": "D", "label": "All of the above" },
+        { "id": "E", "label": "None of the above / It is impossible to determine" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from nested-loop iteration count.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781380003946,
+    "updatedAt": 1781970181085
+  },
+  {
+    "id": "snapshot:cmqcrns0k00118ofmaqm2i8la",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Some Matrix Computation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["return", "Boolean", "循环列表", "range"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\nmatrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\ntotal = 0\nfor i in range(len(matrix)):\n    total += matrix[i][i]\nprint(total)\n~~~\n\nWhat is printed?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`9`" },
+        { "id": "B", "label": "`12`" },
+        { "id": "C", "label": "`15`" },
+        { "id": "D", "label": "`45`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from matrix diagonal computation.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781380003988,
+    "updatedAt": 1781970181138
+  },
+  {
+    "id": "snapshot:cmqcrns1m00138ofmnl0ve33i",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "File I/O",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["变量绑定", "字符串", "类型", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "What happens if you open an existing file with mode `'w'` and write content to it?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "The new content is added to the end of the file" },
+        { "id": "B", "label": "Duck-type file reassignment treats the file as empty" },
+        { "id": "C", "label": "The file's original content is deleted and replaced" },
+        { "id": "D", "label": "An error is raised because the file already exists" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from write mode truncation.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781380004026,
+    "updatedAt": 1781970181178
+  },
+  {
+    "id": "snapshot:cmqcrns2p00158ofmfinfu37z",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Algorithm Efficiency and Loop Analysis",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数与控制", "return", "Boolean", "循环列表", "range", "Class OOP"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\ndef mystery(n):\n    count = 0\n    for i in range(n):\n        for j in range(i):\n            count += 1\n    return count\n~~~\n\nHow many times does `count += 1` execute when `n = 4`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`4`" },
+        { "id": "B", "label": "`6`" },
+        { "id": "C", "label": "`10`" },
+        { "id": "D", "label": "`16`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from nested-loop trace.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781380004065,
+    "updatedAt": 1781970181217
+  },
+  {
+    "id": "snapshot:cmqcrns3q00178ofmzygc82ca",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "The Return Value of Dictionary Assignment",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["变量绑定", "函数与控制", "return", "Boolean", "mutation", "文件与数据结构"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\ncity_provinces = {}\ncity_provinces[\"Delft\"] = \"South Holland\"  # Line 2\ncity_provinces[\"Utrecht\"] = \"Utrecht\"\n\n# This is the first key line\nv1 = city_provinces.pop(\"Delft\")  # Line 6\ncity_provinces[\"Delft\"] = \"Zuid-Holland\"  # Line 7\n\n# This is the second key line\nv2 = city_provinces.pop(\"Groningen\", None)  # Line 10\n\np1 = city_provinces.get(\"Delft\")  # Line 12\n~~~\n\nWhich of the following statements best explains the final values of the variables `v1`, `v2`, and `p1`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "`v1` is `\"Zuid-Holland\"`, `v2` is `\"Groningen\"`, and `p1` is `\"Zuid-Holland\"`. This is because the `pop` method always returns the new value that was just added or updated."
+        },
+        {
+          "id": "B",
+          "label": "`v1` is `\"South Holland\"`, `v2` is `None`, and `p1` is `\"Zuid-Holland\"`. This is because the `pop` method returns and removes the old value if the key existed (Line 6), and returns the default `None` if the key was new (Line 10). `get` (Line 12) retrieves the current value."
+        },
+        {
+          "id": "C",
+          "label": "The code crashes at Line 6. A Python dictionary does not allow you to pop a key and then reassign it."
+        },
+        {
+          "id": "D",
+          "label": "`v1` is `\"South Holland\"`, `v2` is `None`, and `p1` is `\"Zuid-Holland\"`. This is because `v1` (Line 6) retrieves the original value, `v2` (Line 10) fails to add a new key, and `p1` (Line 12) retrieves the most recent value for `\"Delft\"`."
+        }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from dictionary pop and get.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781380004102,
+    "updatedAt": 1781970181254
+  },
+  {
+    "id": "snapshot:cmqcrns4r00198ofmlzvamjiv",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Time Complexity Analysis",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数与控制", "return", "Boolean", "循环列表", "range", "搜索复杂度"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\ndef process(lst):\n    for i in range(len(lst)):\n        for j in range(5):\n            for k in range(len(lst)):\n                print(i, j, k)\n~~~\n\nWe use `n` to represent the length of `lst`. What is the time complexity of this function in terms of the length of `lst`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`O(n)`" },
+        { "id": "B", "label": "`O(n ** 2)`" },
+        { "id": "C", "label": "`O(n ** 3)`" },
+        { "id": "D", "label": "`O(5n)`" },
+        { "id": "E", "label": "None of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from Big-O with nested loops.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781380004139,
+    "updatedAt": 1781970181291
+  },
+  {
+    "id": "snapshot:cmqcrns7g001b8ofmximrqamj",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Tracing None Values",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Python 基础", "表达式", "变量绑定", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Given the following Python code:\n\n~~~python\ncourse_names = {}\ncourse_names[1001] = \"OOP\"  # Line 2\ncourse_names[1002] = \"Calculus\"\n\n# Note: Key 1003 does not exist yet\ncourse_names[1004] = course_names.get(1003)  # Line 6\n\nc1 = course_names.get(1004)  # Line 8\n\ncourse_names[1001] = c1  # Line 10\n\nc2 = course_names.get(1001)  # Line 12\n~~~\n\nWhich statement accurately describes the values of `c1` and `c2`?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "`c1` is `None` and `c2` is `None`. This is because a Python dictionary cannot store `None` values, so the assignments on Line 6 and Line 10 both fail, and `get` returns `None` when it fails to find a key."
+        },
+        {
+          "id": "B",
+          "label": "The code crashes at Line 6. You cannot assign the result of a `get` operation that returned `None`."
+        },
+        {
+          "id": "C",
+          "label": "`c1` is `None` and `c2` is `None`. `c1` is `None` because `get(1003)` returned `None` (as the key did not exist), and this `None` was successfully stored as the value for key `1004`. `c2` is `None` because this `None` value from `c1` was then used to overwrite the value of key `1001`."
+        },
+        {
+          "id": "D",
+          "label": "`c1` is `None` and `c2` is `\"OOP\"`. `c1` is `None` because `get(1003)` returned `None`. However, the assignment on Line 10 fails because it tries to add a `None` value, so `get(1001)` on Line 12 still retrieves the original value, `\"OOP\"`.\n\n## Part 2: Fill in the Blanks / Short Code\n\nAnswer in the space provided. Write only the missing code or expression unless otherwise indicated."
+        }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct option inferred from None values in dictionaries.",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781380004237,
+    "updatedAt": 1781970181328
+  },
+  {
+    "id": "snapshot:cmqcrns8i001d8ofmeay2co41",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Testing Mutation Detection",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "range"],
+    "publicContent": {
+      "stem": "Consider the following Python function:\n\n~~~python\ndef double_positives(nums: list[int]) -> None:\n    \"\"\"Mutate <nums> by doubling all positive values in place.\"\"\"\n    for i in range(len(nums)):\n        if nums[i] > 0:\n            nums[i] = nums[i] * 2\n~~~\n\nComplete the unit test below to verify that the function correctly mutates the original list. Your test must check that mutation occurred on the same list object.\n\n~~~python\ndef test_double_positives_mutates() -> None:\n    original = [1, -2, 3]\n\n    ______________________________\n\n    double_positives(original)\n\n    assert original == [2, -2, 6]\n    assert ______________________________\n~~~",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public_runs_with_correct_function",
+          "expected": "true",
+          "expression": "test_double_positives_mutates() is None",
+          "description": "The test passes with the correct implementation."
+        },
+        {
+          "id": "public_checks_object_identity",
+          "expected": "true",
+          "expression": "\" is \" in __import__(\"inspect\").getsource(test_double_positives_mutates)",
+          "description": "The test uses object identity."
+        }
+      ],
+      "starterCode": "def double_positives(nums: list[int]) -> None:\n    \"\"\"Mutate <nums> by doubling all positive values in place.\"\"\"\n    for i in range(len(nums)):\n        if nums[i] > 0:\n            nums[i] = nums[i] * 2\n\n\ndef test_double_positives_mutates() -> None:\n    original = [1, -2, 3]\n\n    # TODO: keep a reference to the original list object.\n\n    double_positives(original)\n\n    assert original == [2, -2, 6]\n    assert False\n",
+      "functionSignature": "def test_double_positives_mutates() -> None:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "analysis": "Autograded with public and hidden Python checks for list mutation testing.",
+      "solutionCode": "def test_double_positives_mutates() -> None:\n    original = [1, -2, 3]\n    same_list = original\n\n    result = double_positives(original)\n\n    assert original is same_list\n    assert result is None\n    assert original == [2, -2, 6]",
+      "referenceAnswer": "def test_double_positives_mutates() -> None:\n    original = [1, -2, 3]\n    same_list = original\n\n    result = double_positives(original)\n\n    assert original is same_list\n    assert result is None\n    assert original == [2, -2, 6]",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781380004274,
+    "updatedAt": 1781970181452
+  },
+  {
+    "id": "snapshot:cmqcrnsbr001f8ofmevyfnycd",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Testing Deep Copy Detection",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "Consider the following function:\n\n~~~python\ndef copy_matrix(matrix: list[list[int]]) -> list[list[int]]:\n    \"\"\"Return a deep copy of <matrix>.\"\"\"\n    result = []\n    for row in matrix:\n        result.append(row[:])\n    return result\n~~~\n\nComplete the unit test below to verify that `copy_matrix` returns a deep copy, that is, modifying the returned matrix does not affect the original, including its inner lists.\n\n~~~python\ndef test_copy_matrix_deep_copy() -> None:\n    original = [[1, 2], [3, 4]]\n    copied = copy_matrix(original)\n\n    # Verify it is not the same outer list.\n    assert ______________________________\n\n    # Verify the inner lists are also copied, not shared.\n    assert ______________________________\n~~~",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public_runs_with_correct_function",
+          "expected": "true",
+          "expression": "test_copy_matrix_deep_copy() is None",
+          "description": "The test passes with a correct deep-copy implementation."
+        },
+        {
+          "id": "public_uses_is_not",
+          "expected": "true",
+          "expression": "\"is not\" in __import__(\"inspect\").getsource(test_copy_matrix_deep_copy)",
+          "description": "The test checks object identity with is not."
+        }
+      ],
+      "starterCode": "def copy_matrix(matrix: list[list[int]]) -> list[list[int]]:\n    \"\"\"Return a deep copy of <matrix>.\"\"\"\n    result = []\n    for row in matrix:\n        result.append(row[:])\n    return result\n\n\ndef test_copy_matrix_deep_copy() -> None:\n    original = [[1, 2], [3, 4]]\n    copied = copy_matrix(original)\n\n    # Verify it is not the same outer list.\n    assert False\n\n    # Verify the inner lists are also copied, not shared.\n    assert False\n",
+      "functionSignature": "def test_copy_matrix_deep_copy() -> None:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "analysis": "Autograded with public and hidden Python checks for nested list deep-copy testing.",
+      "solutionCode": "def test_copy_matrix_deep_copy() -> None:\n    original = [[1, 2], [3, 4]]\n    copied = copy_matrix(original)\n\n    assert copied == original\n    assert copied is not original\n    for i in range(len(original)):\n        assert copied[i] is not original[i]",
+      "referenceAnswer": "def test_copy_matrix_deep_copy() -> None:\n    original = [[1, 2], [3, 4]]\n    copied = copy_matrix(original)\n\n    assert copied == original\n    assert copied is not original\n    for i in range(len(original)):\n        assert copied[i] is not original[i]",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781380004391,
+    "updatedAt": 1781970181492
+  },
+  {
+    "id": "snapshot:cmqcrnsdt001h8ofmbfqvx0db",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Testing Return Versus Mutate",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "mutation"],
+    "publicContent": {
+      "stem": "Consider this buggy Python function:\n\n~~~python\ndef remove_negatives(nums: list[int]) -> list[int]:\n    \"\"\"Return a NEW list containing only non-negative values\n    from <nums>. The original list <nums> must NOT be modified.\n    \"\"\"\n    i = 0\n    while i < len(nums):\n        if nums[i] < 0:\n            nums.pop(i)\n        else:\n            i += 1\n    return nums\n~~~\n\nThe function has a bug: it modifies the original list instead of creating a new one. Complete the test below so that it catches this bug.\n\n~~~python\ndef test_remove_negatives_no_mutation() -> None:\n    original = [1, -2, 3, -4]\n    result = remove_negatives(original)\n\n    # This assertion catches the bug:\n    assert ______________________________\n~~~",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public_catches_given_bug",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"\\ndef __case():\\n    try:\\n        test_remove_negatives_no_mutation()\\n    except AssertionError:\\n        return True\\n    return False\\n\", __ns, __ns), __ns[\"__case\"]())[1])(globals())",
+          "description": "The completed test catches the provided buggy implementation."
+        }
+      ],
+      "starterCode": "def remove_negatives(nums: list[int]) -> list[int]:\n    \"\"\"Return a NEW list containing only non-negative values\n    from <nums>. The original list <nums> must NOT be modified.\n    \"\"\"\n    i = 0\n    while i < len(nums):\n        if nums[i] < 0:\n            nums.pop(i)\n        else:\n            i += 1\n    return nums\n\n\ndef test_remove_negatives_no_mutation() -> None:\n    original = [1, -2, 3, -4]\n    result = remove_negatives(original)\n\n    # This assertion catches the bug:\n    assert False\n",
+      "functionSignature": "def test_remove_negatives_no_mutation() -> None:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "analysis": "Autograded with public and hidden Python checks for list non-mutation testing.",
+      "solutionCode": "def test_remove_negatives_no_mutation() -> None:\n    original = [1, -2, 3, -4]\n    result = remove_negatives(original)\n\n    assert result == [1, 3]\n    assert original == [1, -2, 3, -4]\n    assert result is not original",
+      "referenceAnswer": "def test_remove_negatives_no_mutation() -> None:\n    original = [1, -2, 3, -4]\n    result = remove_negatives(original)\n\n    assert result == [1, 3]\n    assert original == [1, -2, 3, -4]\n    assert result is not original",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781380004466,
+    "updatedAt": 1781970181530
+  },
+  {
+    "id": "snapshot:cmqcrnsfy001j8ofmm501c19h",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "File I/O Writing Patterns",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Complete the function by filling in the blanks to create and write the tree pattern to the file.\n\n~~~python\ndef write_tree(filename: str, height: int) -> None:\n    \"\"\"Write a tree pattern to <filename> with <height> rows.\n    Each row should contain (2 * row + 1) asterisks,\n    centred with spaces. Row count starts at 0.\n\n    Example: height=3 produces:\n      *\n     ***\n    *****\n    \"\"\"\n\n    with open(______________________________) as f:\n\n        for i in range(______________________________):\n\n            stars = ______________________________\n\n            spaces = ______________________________\n\n            line = ______________________________\n\n            ______________________________\n~~~\n\nThe entire content written to the file `<filename>` for `height=3` is as follows:\n\n~~~text\n\"__*__\\n\"\n\"_***_\\n\"\n\"*****\\n\"\n~~~\n\nIn this display, `_` represents a space. The quotes are not actually written to the file; they show each line as a string.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public_height_3",
+          "expected": "\"  *  \\n *** \\n*****\\n\"",
+          "expression": "(lambda __ns: (exec(\"\\ndef __case():\\n    import os\\n    import tempfile\\n    fd, path = tempfile.mkstemp()\\n    os.close(fd)\\n    try:\\n        write_tree(path, 3)\\n        with open(path) as f:\\n            return f.read()\\n    finally:\\n        os.remove(path)\\n\", __ns, __ns), __ns[\"__case\"]())[1])(globals())",
+          "description": "Writes the height 3 example exactly."
+        },
+        {
+          "id": "public_height_1",
+          "expected": "\"*\\n\"",
+          "expression": "(lambda __ns: (exec(\"\\ndef __case():\\n    import os\\n    import tempfile\\n    fd, path = tempfile.mkstemp()\\n    os.close(fd)\\n    try:\\n        write_tree(path, 1)\\n        with open(path) as f:\\n            return f.read()\\n    finally:\\n        os.remove(path)\\n\", __ns, __ns), __ns[\"__case\"]())[1])(globals())",
+          "description": "Writes one row."
+        }
+      ],
+      "starterCode": "def write_tree(filename: str, height: int) -> None:\n    \"\"\"Write a tree pattern to <filename> with <height> rows.\"\"\"\n    pass\n",
+      "functionSignature": "def write_tree(filename: str, height: int) -> None:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "analysis": "Autograded with public and hidden Python checks for file writing with generated string patterns.",
+      "solutionCode": "def write_tree(filename: str, height: int) -> None:\n    \"\"\"Write a tree pattern to <filename> with <height> rows.\"\"\"\n    with open(filename, 'w') as file:\n        for row in range(height):\n            spaces = height - row - 1\n            stars = row * 2 + 1\n            file.write(' ' * spaces + '*' * stars + ' ' * spaces + '\\n')",
+      "referenceAnswer": "def write_tree(filename: str, height: int) -> None:\n    \"\"\"Write a tree pattern to <filename> with <height> rows.\"\"\"\n    with open(filename, 'w') as file:\n        for row in range(height):\n            spaces = height - row - 1\n            stars = row * 2 + 1\n            file.write(' ' * spaces + '*' * stars + ' ' * spaces + '\\n')",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781380004542,
+    "updatedAt": 1781970181567
+  },
+  {
+    "id": "snapshot:cmqcrnsi3001l8ofmlbcdo4ac",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Regular Expression Login Validation",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Python 基础", "表达式", "字符串", "函数与控制", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Write a regular expression that validates UofT-style login strings and extracts specific parts using capture groups.\n\nValid login format:\n\n- The username portion must contain only lowercase letters `a-z` and digits `0-9`, and must be at least one character long.\n- After the username, there must be the literal text `.uoft`.\n- The login must end with a department code consisting of exactly three uppercase letters `A-Z`.\n- Nothing else may appear before or after these components.\n\nCapture groups:\n\n- Group 1: the username portion\n- Group 2: the department code\n\nExamples:\n\n| String | Valid? | Captured groups if valid |\n| --- | --- | --- |\n| `franco123.uoftCSC` | Yes | `('franco123', 'CSC')` |\n| `maria.uoftECE` | Yes | `('maria', 'ECE')` |\n| `john456.uoftMAT` | Yes | `('john456', 'MAT')` |\n| `invalid.uoft` | No | no department code |\n| `.uoftCSC` | No | no username |\n| `user123.uoftABCD` | No | department has 4 letters |\n| `User.uoftCsc` | No | username has uppercase |\n\nWrite your regular expression pattern:\n\n~~~python\npattern = r\"______________________________\"\n~~~\n\nHint: use `^` and `$` anchors to match the entire string.\n\n## Part 3: Parsons Problems\n\nFor each question, reorder and properly indent the unordered code blocks to form a correct solution. Not all blocks may be needed; some could be distractors. Indentation matters. Write your solution as a sequence of labels with indentation shown by nesting. If it is unsolvable based on the given code, write `UNSOLVABLE`.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public_franco",
+          "expected": "[\"franco123\",\"CSC\"]",
+          "expression": "__import__(\"re\").fullmatch(pattern, \"franco123.uoftCSC\").groups()",
+          "description": "Matches lowercase username with digits and captures groups."
+        },
+        {
+          "id": "public_maria",
+          "expected": "[\"maria\",\"ECE\"]",
+          "expression": "__import__(\"re\").fullmatch(pattern, \"maria.uoftECE\").groups()",
+          "description": "Matches lowercase username and captures department."
+        },
+        {
+          "id": "public_reject_missing_department",
+          "expected": "true",
+          "expression": "__import__(\"re\").fullmatch(pattern, \"invalid.uoft\") is None",
+          "description": "Rejects missing department code."
+        }
+      ],
+      "starterCode": "pattern = r\"\"\n",
+      "functionSignature": "pattern = r\"...\"",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "analysis": "Autograded with public and hidden Python checks for regex anchors and capture groups.",
+      "solutionCode": "pattern = r'([a-z0-9]+)\\.uoft([A-Z]{3})'",
+      "referenceAnswer": "pattern = r'([a-z0-9]+)\\.uoft([A-Z]{3})'",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781380004619,
+    "updatedAt": 1781970181605
+  },
+  {
+    "id": "snapshot:cmqcrnsm1001n8ofm9ymdy3fh",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Group Words by Length",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "函数与控制", "docstring", "return", "Boolean"],
+    "publicContent": {
+      "stem": "Task: Given a list of words `words`, return a dictionary that maps each word length to a list of words with that length.\n\nFor example, if `words = [\"hi\", \"cat\", \"go\", \"dog\"]`, return `{2: [\"hi\", \"go\"], 3: [\"cat\", \"dog\"]}`.\n\nYou may not need all of these blocks.\n\nA. `return result`\n\nB. `result = {}`\n\nC. `for word in words:`\n\nD. `length = len(word)`\n\nE. `if word not in result:`\n\nF. `if length not in result:`\n\nG. `result[word] = length`\n\nH. `result[length] = []`\n\nI. `result[length].append(word)`\n\nJ. `result.append(word)`\n\n~~~python\ndef group_words_by_length(words: list[str]) -> dict:\n    \"\"\"Docstring omitted.\"\"\"\n    # your solution goes below here.\n~~~",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "B\nC\n    D\n    F\n        H\n    I\nA" },
+        { "id": "B", "label": "B\nC\n    D\n    E\n        G\nA" },
+        { "id": "C", "label": "B\nC\n    D\n    F\n        J\nA" },
+        { "id": "D", "label": "UNSOLVABLE" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct sequence inferred from dictionary grouping accumulator.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781380004761,
+    "updatedAt": 1781970181645
+  },
+  {
+    "id": "snapshot:cmqcrnsn2001p8ofmul32c5ri",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Selection Sort One Pass",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Python 基础", "变量绑定", "字符串", "类型", "函数与控制", "docstring"],
+    "publicContent": {
+      "stem": "Task: Complete one pass of selection sort on a list `lst` starting at index `start`. This pass should find the minimum element from index `start` to the end of the list, then swap it with the element at index `start`.\n\nYou may not need all of these blocks. You are not writing all of selection sort, only enough to complete one pass of the algorithm.\n\nA. `for i in range(start + 1, len(lst)):`\n\nB. `for i in range(len(lst)):`\n\nC. `if lst[i] < lst[start]:`\n\nD. `if lst[i] < lst[min_index]:`\n\nE. `min_index = i`\n\nF. `min_index = 0`\n\nG. `min_index = start`\n\nH. `return min_index`\n\nI. `lst[i], lst[i + 1] = lst[i + 1], lst[i]`\n\nJ. `lst[start], lst[min_index] = lst[min_index], lst[start]`\n\n~~~python\ndef one_pass_selection_sort(lst: list[int], start: int) -> None:\n    \"\"\"Docstring omitted.\"\"\"\n    # your solution goes below here.\n~~~\n\n## Part 4: Code Writing\n\nImplement complete Python functions or classes according to the specifications. Use proper Python syntax, function headers, type contracts, docstrings, and return statements. Do not include doctests. Do not use external libraries unless stated otherwise.",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "G\nA\n    D\n        E\nJ" },
+        { "id": "B", "label": "F\nB\n    C\n        E\nH" },
+        { "id": "C", "label": "G\nA\n    C\n        I" },
+        { "id": "D", "label": "UNSOLVABLE" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Correct sequence inferred from selection sort one-pass algorithm.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781380004798,
+    "updatedAt": 1781970181682
+  },
+  {
+    "id": "snapshot:cmqcrnso6001r8ofmozf4c85g",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Electric Vehicle Data Processing",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["类型", "函数与控制", "return", "Boolean", "循环列表", "accumulator"],
+    "publicContent": {
+      "stem": "You are given a file `vehicles.txt` that lists cars, their types, and their properties. An example file is:\n\n~~~text\nToyota, Corolla, 32000 euros, PHEV, 14.0 kWh, 6.1L, 6.4L, 12 kWh, 50.0 L\nSkoda, Enyaq, 43999 euros, EV, 13.0 kWh, 16.1 kWh, 20.1 kWh, 85.0 kWh\nSkoda, Elroq, 34999 euros, EV, 12.7 kWh, 16.0 kWh, 19.6 kWh, 85.0 kWh\nVolkswagen, Golf, 23999 euros, IntCE, 7.5 L, 6.7 L, 6.8 L, 55.0 L\nVolkswagen, ID.4, 46999 euros, EV, 13.0 kWh, 16.1 kWh, 20.1 kWh, 85.0 kWh\nMercedes Benz, CLA, 68000 euros, EV, 13 kWh, 15.6 kWh, 18.3 kWh, 73.1 kWh\n~~~\n\nEach line contains information about a vehicle, separated by commas:\n\n- The brand, for example `\"Toyota\"` or `\"Mercedes Benz\"`\n- The model, for example `\"Corolla\"` or `\"CLA\"`\n- The price in euros, for example `\"32000 euros\"`\n- The vehicle type: `\"EV\"`, `\"PHEV\"`, or `\"IntCE\"`\n- Additional consumption/capacity data, which you can ignore for this task\n\nWrite a function `get_ev_brands(filename: str) -> list[str]` that reads the file and returns a list of all brand names for vehicles that are of type `\"EV\"` (fully electric).\n\nRequirements:\n\n- Return the brands in the order they appear in the file.\n- Include duplicates if a brand appears multiple times.\n- If no EVs are found, return an empty list.\n\nExample:\n\n~~~python\n>>> get_ev_brands(\"vehicles.txt\")\n['Skoda', 'Skoda', 'Volkswagen', 'Mercedes Benz']\n~~~",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public_example",
+          "expected": "[\"Skoda\",\"Skoda\",\"Volkswagen\",\"Mercedes Benz\"]",
+          "expression": "(lambda __ns: (exec(\"\\ndef __case():\\n    import os\\n    import tempfile\\n    content = \\\"\\\"\\\"Toyota, Corolla, 32000 euros, PHEV, 14.0 kWh, 6.1L, 6.4L, 12 kWh, 50.0 L\\nSkoda, Enyaq, 43999 euros, EV, 13.0 kWh, 16.1 kWh, 20.1 kWh, 85.0 kWh\\nSkoda, Elroq, 34999 euros, EV, 12.7 kWh, 16.0 kWh, 19.6 kWh, 85.0 kWh\\nVolkswagen, Golf, 23999 euros, IntCE, 7.5 L, 6.7 L, 6.8 L, 55.0 L\\nVolkswagen, ID.4, 46999 euros, EV, 13.0 kWh, 16.1 kWh, 20.1 kWh, 85.0 kWh\\nMercedes Benz, CLA, 68000 euros, EV, 13 kWh, 15.6 kWh, 18.3 kWh, 73.1 kWh\\n\\\"\\\"\\\"\\n    fd, path = tempfile.mkstemp(text=True)\\n    os.close(fd)\\n    try:\\n        with open(path, 'w') as f:\\n            f.write(content)\\n        return get_ev_brands(path)\\n    finally:\\n        os.remove(path)\\n\", __ns, __ns), __ns[\"__case\"]())[1])(globals())",
+          "description": "Returns EV brands from the example file."
+        }
+      ],
+      "starterCode": "def get_ev_brands(filename: str) -> list[str]:\n    \"\"\"Return brands of all fully electric vehicles in <filename>.\"\"\"\n    pass\n",
+      "functionSignature": "def get_ev_brands(filename: str) -> list[str]:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "analysis": "Autograded with public and hidden Python checks for comma-separated file processing.",
+      "solutionCode": "def get_ev_brands(filename: str) -> list[str]:\n    \"\"\"Return brands of all fully electric vehicles in <filename>.\"\"\"\n    brands = []\n    with open(filename) as file:\n        for line in file:\n            fields = line.strip().split(',')\n            for i in range(len(fields)):\n                fields[i] = fields[i].strip()\n            if len(fields) >= 4 and fields[3] == 'EV':\n                brands.append(fields[0])\n    return brands",
+      "referenceAnswer": "def get_ev_brands(filename: str) -> list[str]:\n    \"\"\"Return brands of all fully electric vehicles in <filename>.\"\"\"\n    brands = []\n    with open(filename) as file:\n        for line in file:\n            fields = line.strip().split(',')\n            for i in range(len(fields)):\n                fields[i] = fields[i].strip()\n            if len(fields) >= 4 and fields[3] == 'EV':\n                brands.append(fields[0])\n    return brands",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781380004838,
+    "updatedAt": 1781970181720
+  },
+  {
+    "id": "snapshot:cmqcrnsq9001t8ofmpew7mqmy",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Person Class",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Implement the `Person` class with the following specifications.\n\nAttributes:\n\n- `name`: a string representing the person's name\n- `friends`: a list of `Person` objects, initially empty\n\nMethods:\n\n- `__init__(self, name: str)`: initialize the person with the given name and an empty friends list.\n- `__str__(self)`: return a string in the format `\"Name (X friends)\"`, where `X` is the number of friends.\n- `add_friend(self, other: Person) -> None`: add `other` to this person's friends list. Do not add duplicates. If `other` is already a friend, do nothing. You may assume `name` is unique, so no two `Person` objects have the same `name`.\n\nExamples:\n\n~~~python\n>>> alice = Person(\"Alice\")\n>>> bob = Person(\"Bob\")\n>>> print(alice)\nAlice (0 friends)\n>>> alice.add_friend(bob)\n>>> print(alice)\nAlice (1 friends)\n>>> alice.add_friend(bob)  # duplicate, should not add\n>>> print(alice)\nAlice (1 friends)\n~~~",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public_initial_string",
+          "expected": "\"Alice (0 friends)\"",
+          "expression": "str(Person(\"Alice\"))",
+          "description": "Initializes name, empty friends, and string form."
+        },
+        {
+          "id": "public_add_friend_once",
+          "expected": "[\"Alice (1 friends)\",1,\"Bob\"]",
+          "expression": "(lambda __ns: (exec(\"\\ndef __case():\\n    alice = Person(\\\"Alice\\\")\\n    bob = Person(\\\"Bob\\\")\\n    alice.add_friend(bob)\\n    return [str(alice), len(alice.friends), alice.friends[0].name]\\n\", __ns, __ns), __ns[\"__case\"]())[1])(globals())",
+          "description": "Adds a friend."
+        }
+      ],
+      "starterCode": "class Person:\n    \"\"\"A person with a name and friends.\"\"\"\n    pass\n",
+      "functionSignature": "class Person:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "analysis": "Autograded with public and hidden Python checks for class attributes and methods.",
+      "solutionCode": "class Person:\n    \"\"\"A person with a name and friends.\"\"\"\n\n    def __init__(self, name: str):\n        self.name = name\n        self.friends = []\n\n    def __str__(self):\n        return f'{self.name} ({len(self.friends)} friends)'\n\n    def add_friend(self, other):\n        if other not in self.friends:\n            self.friends.append(other)",
+      "referenceAnswer": "class Person:\n    \"\"\"A person with a name and friends.\"\"\"\n\n    def __init__(self, name: str):\n        self.name = name\n        self.friends = []\n\n    def __str__(self):\n        return f'{self.name} ({len(self.friends)} friends)'\n\n    def add_friend(self, other):\n        if other not in self.friends:\n            self.friends.append(other)",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781380004913,
+    "updatedAt": 1781970181759
+  },
+  {
+    "id": "snapshot:cmqcrnsse001v8ofm1j20py5j",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Network Class",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["字符串", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Implement the `Network` class with the following specifications.\n\nAttributes:\n\n- `members`: a dictionary mapping names (strings) to `Person` objects\n\nMethods:\n\n- `__init__(self)`: initialize the network with an empty members dictionary.\n- `add_person(self, name: str) -> None`: create a new `Person` with the given name and add them to the network. If the name already exists, do nothing.\n- `get_person(self, name: str) -> Person`: return the `Person` object with the given name. You may assume the name exists in the network.\n\nExamples:\n\n~~~python\n>>> net = Network()\n>>> net.add_person(\"Alice\")\n>>> net.add_person(\"Bob\")\n>>> alice = net.get_person(\"Alice\")\n>>> print(alice)\nAlice (0 friends)\n~~~\n\nThe `Person` class is already available for this standalone problem.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public_add_and_get_person",
+          "expected": "[[\"Alice\",\"Bob\"],\"Alice (0 friends)\"]",
+          "expression": "(lambda __ns: (exec(\"\\ndef __case():\\n    net = Network()\\n    net.add_person(\\\"Alice\\\")\\n    net.add_person(\\\"Bob\\\")\\n    alice = net.get_person(\\\"Alice\\\")\\n    return [sorted(net.members.keys()), str(alice)]\\n\", __ns, __ns), __ns[\"__case\"]())[1])(globals())",
+          "description": "Adds and retrieves people."
+        }
+      ],
+      "starterCode": "class Person:\n    \"\"\"A person with a name and friends.\"\"\"\n\n    def __init__(self, name: str):\n        self.name = name\n        self.friends = []\n\n    def __str__(self):\n        return f\"{self.name} ({len(self.friends)} friends)\"\n\n    def add_friend(self, other):\n        if other not in self.friends:\n            self.friends.append(other)\n\n\nclass Network:\n    \"\"\"A social network mapping names to Person objects.\"\"\"\n    pass\n",
+      "functionSignature": "class Network:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "analysis": "Autograded with public and hidden Python checks for class with dictionary of objects.",
+      "solutionCode": "class Network:\n    \"\"\"A social network mapping names to Person objects.\"\"\"\n\n    def __init__(self):\n        self.members = {}\n\n    def add_person(self, name: str) -> None:\n        if name not in self.members:\n            self.members[name] = Person(name)\n\n    def get_person(self, name: str) -> Person:\n        return self.members[name]",
+      "referenceAnswer": "class Network:\n    \"\"\"A social network mapping names to Person objects.\"\"\"\n\n    def __init__(self):\n        self.members = {}\n\n    def add_person(self, name: str) -> None:\n        if name not in self.members:\n            self.members[name] = Person(name)\n\n    def get_person(self, name: str) -> Person:\n        return self.members[name]",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781380004990,
+    "updatedAt": 1781970181796
+  },
+  {
+    "id": "snapshot:cmqcrnsuh001x8ofmm4cyec8e",
+    "courseId": "course-csc108-local",
+    "notebookId": null,
+    "title": "Finding the Most Popular People",
+    "type": "code",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["Python 基础", "类型", "函数与控制", "return", "Boolean", "循环列表"],
+    "publicContent": {
+      "stem": "Add a method to the `Network` class:\n\n~~~python\nget_most_popular(self) -> list[str]\n~~~\n\nThis method returns a list of names of the people who appear in the most friend lists. In other words, return the names of people who have the highest popularity count, which is the number of times they appear as a friend of others.\n\nRequirements:\n\n- Return names in alphabetical order.\n- If there are ties, return all people tied for the highest count.\n- If the network is empty, return an empty list.\n- A person does not count as being in their own friends list.\n\nExamples:\n\n~~~python\n>>> net = Network()\n>>> net.add_person(\"Alice\")\n>>> net.add_person(\"Bob\")\n>>> net.add_person(\"Carol\")\n>>> net.add_person(\"David\")\n>>> alice = net.get_person(\"Alice\")\n>>> bob = net.get_person(\"Bob\")\n>>> carol = net.get_person(\"Carol\")\n>>> david = net.get_person(\"David\")\n>>> bob.add_friend(alice)\n>>> carol.add_friend(alice)\n>>> david.add_friend(alice)\n>>> david.add_friend(bob)\n>>> net.get_most_popular()\n['Alice']\n>>> carol.add_friend(bob)\n>>> net.get_most_popular()  # Alice: 3, Bob: 2\n['Alice']\n>>> alice.add_friend(bob)\n>>> net.get_most_popular()  # Alice: 3, Bob: 3\n['Alice', 'Bob']\n~~~\n\nThe `Person` class and the basic `Network` methods are already available for this standalone problem.",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [],
+      "publicTests": [
+        {
+          "id": "public_example_alice",
+          "expected": "[\"Alice\"]",
+          "expression": "(lambda __ns: (exec(\"\\ndef __case():\\n    net = Network()\\n    for name in [\\\"Alice\\\", \\\"Bob\\\", \\\"Carol\\\", \\\"David\\\"]:\\n        net.add_person(name)\\n    alice = net.get_person(\\\"Alice\\\")\\n    bob = net.get_person(\\\"Bob\\\")\\n    carol = net.get_person(\\\"Carol\\\")\\n    david = net.get_person(\\\"David\\\")\\n    bob.add_friend(alice)\\n    carol.add_friend(alice)\\n    david.add_friend(alice)\\n    david.add_friend(bob)\\n    return net.get_most_popular()\\n\", __ns, __ns), __ns[\"__case\"]())[1])(globals())",
+          "description": "Returns Alice as most popular in the first example state."
+        },
+        {
+          "id": "public_example_tie",
+          "expected": "[\"Alice\",\"Bob\"]",
+          "expression": "(lambda __ns: (exec(\"\\ndef __case():\\n    net = Network()\\n    for name in [\\\"Alice\\\", \\\"Bob\\\", \\\"Carol\\\", \\\"David\\\"]:\\n        net.add_person(name)\\n    alice = net.get_person(\\\"Alice\\\")\\n    bob = net.get_person(\\\"Bob\\\")\\n    carol = net.get_person(\\\"Carol\\\")\\n    david = net.get_person(\\\"David\\\")\\n    bob.add_friend(alice)\\n    carol.add_friend(alice)\\n    david.add_friend(alice)\\n    david.add_friend(bob)\\n    carol.add_friend(bob)\\n    alice.add_friend(bob)\\n    return net.get_most_popular()\\n\", __ns, __ns), __ns[\"__case\"]())[1])(globals())",
+          "description": "Returns tied names in alphabetical order."
+        }
+      ],
+      "starterCode": "class Person:\n    \"\"\"A person with a name and friends.\"\"\"\n\n    def __init__(self, name: str):\n        self.name = name\n        self.friends = []\n\n    def __str__(self):\n        return f\"{self.name} ({len(self.friends)} friends)\"\n\n    def add_friend(self, other):\n        if other not in self.friends:\n            self.friends.append(other)\n\n\nclass Network:\n    \"\"\"A social network mapping names to Person objects.\"\"\"\n\n    def __init__(self):\n        self.members = {}\n\n    def add_person(self, name: str) -> None:\n        if name not in self.members:\n            self.members[name] = Person(name)\n\n    def get_person(self, name: str) -> Person:\n        return self.members[name]\n\n    def get_most_popular(self) -> list[str]:\n        pass\n",
+      "functionSignature": "def get_most_popular(self) -> list[str]:",
+      "secretConfigPresent": true
+    },
+    "grading": {
+      "type": "code",
+      "analysis": "Autograded with public and hidden Python checks for method that counts object references.",
+      "solutionCode": "class Network:\n    \"\"\"A social network mapping names to Person objects.\"\"\"\n\n    def __init__(self):\n        self.members = {}\n\n    def add_person(self, name: str) -> None:\n        if name not in self.members:\n            self.members[name] = Person(name)\n\n    def get_person(self, name: str) -> Person:\n        return self.members[name]\n\n    def get_most_popular(self) -> list[str]:\n        if self.members == {}:\n            return []\n\n        counts = {}\n        for name in self.members:\n            counts[name] = 0\n\n        for person in self.members.values():\n            for friend in person.friends:\n                counts[friend.name] += 1\n\n        highest = None\n        for count in counts.values():\n            if highest is None or count > highest:\n                highest = count\n\n        result = []\n        for name in counts:\n            if counts[name] == highest:\n                result.append(name)\n        return sorted(result)",
+      "referenceAnswer": "class Network:\n    \"\"\"A social network mapping names to Person objects.\"\"\"\n\n    def __init__(self):\n        self.members = {}\n\n    def add_person(self, name: str) -> None:\n        if name not in self.members:\n            self.members[name] = Person(name)\n\n    def get_person(self, name: str) -> Person:\n        return self.members[name]\n\n    def get_most_popular(self) -> list[str]:\n        if self.members == {}:\n            return []\n\n        counts = {}\n        for name in self.members:\n            counts[name] = 0\n\n        for person in self.members.values():\n            for friend in person.friends:\n                counts[friend.name] += 1\n\n        highest = None\n        for count in counts.values():\n            if highest is None or count > highest:\n                highest = count\n\n        result = []\n        for name in counts:\n            if counts[name] == highest:\n                result.append(name)\n        return sorted(result)",
+      "publishRequirementsMet": true
+    },
+    "createdAt": 1781380005065,
+    "updatedAt": 1781970181838
+  }
+]

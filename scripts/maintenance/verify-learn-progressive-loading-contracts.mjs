@@ -6,6 +6,13 @@ import process from 'node:process';
 
 const root = process.cwd();
 const learnPagePath = 'components/learn/learn-page-client.tsx';
+const publishPath = 'components/learn/workspace/course-publish-dialog.tsx';
+const headerPath = 'components/learn/workspace/course-chat-header.tsx';
+const syncPath = 'components/learn/workspace/use-conversation-sync.ts';
+const navigationPath = 'components/learn/workspace/use-session-navigation.ts';
+const requestsPath = 'components/learn/workspace/use-course-requests.ts';
+const watcherPath = 'components/learn/workspace/use-course-content-watch.ts';
+const resourcesPath = 'components/learn/workspace/course-resources.ts';
 const learnRoutePath = 'app/learn/page.tsx';
 const shellPath = 'components/learn/learn-page-shell-skeleton.tsx';
 const sidebarPath = 'components/learn/learn-course-sidebar.tsx';
@@ -13,6 +20,13 @@ const conversationApiPath = 'features/learn-conversations/client/remote-conversa
 const learnerCourseApiPath = 'lib/utils/learner-course-api.ts';
 const studyMemoryRoutePath = 'app/api/study-memory/route.ts';
 const learnPage = fs.readFileSync(path.join(root, learnPagePath), 'utf8');
+const publish = fs.readFileSync(path.join(root, publishPath), 'utf8');
+const header = fs.readFileSync(path.join(root, headerPath), 'utf8');
+const sync = fs.readFileSync(path.join(root, syncPath), 'utf8');
+const navigation = fs.readFileSync(path.join(root, navigationPath), 'utf8');
+const requests = fs.readFileSync(path.join(root, requestsPath), 'utf8');
+const watcher = fs.readFileSync(path.join(root, watcherPath), 'utf8');
+const resources = fs.readFileSync(path.join(root, resourcesPath), 'utf8');
 const learnRoute = fs.readFileSync(path.join(root, learnRoutePath), 'utf8');
 const shell = fs.readFileSync(path.join(root, shellPath), 'utf8');
 const sidebar = fs.readFileSync(path.join(root, sidebarPath), 'utf8');
@@ -42,7 +56,7 @@ requirePattern(
   'the route shell must expose an accessible loading state',
 );
 requirePattern(
-  learnPage,
+  resources,
   /courseShellFromUrl\([\s\S]*matchingName[\s\S]*name:\s*matchingName \|\| '课程学习空间'/,
   'a direct course URL must render a useful persisted title before remote metadata resolves',
 );
@@ -62,7 +76,7 @@ requirePattern(
   'course detail must never pair an optimistic active-course key with a stale route course',
 );
 requirePattern(
-  learnPage,
+  requests,
   /learnDatabaseQueueTailRef = useRef<Promise<void>>\(Promise\.resolve\(\)\)/,
   'all database-backed course reads must share one max-one client queue',
 );
@@ -72,72 +86,72 @@ requirePattern(
   'course detail must enter the shared database queue',
 );
 requirePattern(
-  learnPage,
+  sync,
   /listRemoteLearnSessionsPage\(courseId,\s*\{[\s\S]{0,120}limit:\s*5,[\s\S]{0,120}ownerScope:\s*localUserId/,
   'the remote history refresh must fetch only five session metadata rows',
 );
 requirePattern(
-  learnPage,
+  sync,
   /enqueueInitialLearnBootRequest\(\{[\s\S]{0,500}listRemoteLearnSessionsPage/,
   'conversation metadata must enter the shared database queue as soon as possible',
 );
 forbidPattern(
-  learnPage,
+  [learnPage, sync, navigation].join('\n'),
   /startupConversationSettledKey/,
   'course metadata and resources must never wait for conversation history synchronization',
 );
 requirePattern(
-  learnPage,
+  sync,
   /if \(!hydrated \|\| !isLoggedIn\) return;[\s\S]{0,1600}void enqueueInitialLearnBootRequest\(\{[\s\S]{0,500}listRemoteLearnSessionsPage\(courseId,\s*\{[\s\S]{0,120}limit:\s*5/,
   'remote conversation names must enter the shared queue as soon as auth and the route course are known',
 );
 forbidPattern(
-  learnPage,
+  sync,
   /if \(!initialBootSettled\)[\s\S]{0,900}listRemoteLearnSessionsPage\(courseId/,
   'the five conversation names must not wait for the course-detail request',
 );
 forbidPattern(
-  learnPage,
+  sync,
   /enqueueDeferredLearnDataRequest\(\{[\s\S]{0,320}listRemoteLearnSessionsPage\(courseId/,
   'the five conversation names must not wait behind deferred course data',
 );
 forbidPattern(
-  learnPage,
+  sync,
   /if \(!firstResourceRoundReady\)[\s\S]{0,650}listRemoteLearnSessionsPage\(courseId/,
   'the five conversation names must not wait for notebook or problem hydration',
 );
 forbidPattern(
-  learnPage,
+  sync,
   /enqueueInitialLearnBootRequest\(\{[\s\S]{0,500}loadRemoteLearnConversationOrThrow/,
   'initial course boot must never fetch a conversation body',
 );
 requirePattern(
-  learnPage,
+  sync,
   /if \(!activeCourseId \|\| activeCourseId !== urlCourseId \|\| !urlSessionId\) return;[\s\S]{0,240}const sessionId = urlSessionId[\s\S]{0,3500}loadRemoteLearnConversationOrThrow\(courseId,\s*sessionId,\s*localUserId,\s*\{[\s\S]{0,100}signal:\s*controller\.signal/,
   'conversation detail must load only when the URL names a selected session',
 );
 requirePattern(
-  learnPage,
+  sync,
   /selectedLocalSession\?\.remoteState === 'local-only'[\s\S]{0,100}selectedLocalSession\.currentRevision === 0[\s\S]{0,900}setRemoteConversationReadyKey\(detailKey\);[\s\S]{0,80}return;[\s\S]{0,120}const controller = new AbortController\(\)/,
   'an explicitly registered local-only rev0 draft must become ready without a detail database read',
 );
 requirePattern(
-  learnPage,
+  sync,
   /loadRemoteLearnConversationOrThrow\(courseId,\s*sessionId,\s*localUserId,[\s\S]{0,220}signal:\s*controller\.signal[\s\S]{0,12000}controller\.abort\(new DOMException\('会话已切换'/,
   'rapid session switches must abort obsolete queued conversation bodies',
 );
 requirePattern(
-  learnPage,
+  navigation,
   /selectLearnSession[\s\S]{0,320}router\.push\(learnSessionHref\(sessionId\)\)/,
   'session clicks must navigate through the canonical URL before loading the body',
 );
 requirePattern(
-  learnPage,
+  navigation,
   /learnSessionHref[\s\S]{0,260}next\.set\('session',\s*sessionId\)/,
   'every historical session id, including the legacy default id, must remain addressable',
 );
 forbidPattern(
-  learnPage,
+  navigation,
   /sessionId === 'default'[\s\S]{0,80}delete\('session'\)/,
   'the legacy default session must not be mistaken for a fresh blank draft',
 );
@@ -148,21 +162,26 @@ requirePattern(
 );
 requirePattern(
   learnPage,
-  /switchCourse[\s\S]{0,300}next\.set\('courseId',\s*courseId\);[\s\S]{0,100}next\.delete\('session'\)[\s\S]{0,500}!activeCourseId \|\|[\s\S]{0,100}activeCourseId !== urlCourseId \|\|[\s\S]{0,100}urlSessionId \|\|[\s\S]{0,100}showLearnHomeDashboard[\s\S]{0,260}registerLocalOnlyLearnSession\(\{[\s\S]{0,120}sessionId:\s*draftSessionId,[\s\S]{0,120}resetMessages:\s*true,[\s\S]{0,180}clearMessagesFromRead\(\);[\s\S]{0,100}router\.replace\(learnSessionHref\(draftSessionId\)/,
-  'course switching must strip any prior session parameter and canonicalize a fresh draft URL',
+  /switchCourse[\s\S]{0,300}next\.set\('courseId',\s*courseId\);[\s\S]{0,100}next\.delete\('session'\)/,
+  'course switching must strip any prior session parameter',
 );
 requirePattern(
-  learnPage,
+  navigation,
+  /!activeCourseId \|\|[\s\S]{0,100}activeCourseId !== urlCourseId \|\|[\s\S]{0,100}urlSessionId \|\|[\s\S]{0,100}showLearnHomeDashboard[\s\S]{0,260}registerLocalOnlyLearnSession\(\{[\s\S]{0,120}sessionId:\s*draftSessionId,[\s\S]{0,120}resetMessages:\s*true,[\s\S]{0,180}clearMessagesFromRead\(\);[\s\S]{0,100}router\.replace\(learnSessionHref\(draftSessionId\)/,
+  'course entry must canonicalize a fresh draft URL',
+);
+requirePattern(
+  sync,
   /learnSessionListCourseIdRef\.current !== activeCourseId[\s\S]{0,500}setLearnSessionListState\(\{/,
   'selecting a session must preserve the already-loaded metadata cursor for the same course',
 );
 requirePattern(
-  learnPage,
+  navigation,
   /const requestCourseId = activeCourseId[\s\S]{0,1200}listRemoteLearnSessionsPage\(requestCourseId,\s*\{[\s\S]{0,100}cursor,[\s\S]{0,80}limit:\s*5/,
   'load-more must paginate session metadata five rows at a time',
 );
 requirePattern(
-  learnPage,
+  navigation,
   /listRemoteLearnSessionsPage\(requestCourseId,[\s\S]{0,400}activeCourseIdRef\.current !== requestCourseId[\s\S]{0,160}learnSessionListCourseIdRef\.current !== requestCourseId[\s\S]{0,160}return;/,
   'load-more must discard a page returned after the user switches courses',
 );
@@ -172,12 +191,12 @@ requirePattern(
   'the course sidebar must never show more than five recent sessions',
 );
 requirePattern(
-  learnPage,
+  requests,
   /const enqueueCourseResourceRequest[\s\S]{0,500}const previous = learnDatabaseQueueTailRef\.current[\s\S]{0,500}await previous/,
   'course resources must pass through the shared cancellable database queue',
 );
 requirePattern(
-  learnPage,
+  requests,
   /args\.signal\.aborted \|\| activeCourseIdRef\.current !== args\.courseId[\s\S]*COURSE_RESOURCE_QUEUE_ABORT_COOLDOWN_MS/,
   'queued resource work must cancel by course and cool down abandoned database requests',
 );
@@ -200,7 +219,7 @@ requirePattern(
   'original lecture files must stay completely lazy until their panel opens',
 );
 forbidPattern(
-  learnPage,
+  [learnPage, header].join('\n'),
   /courseSourceHealthNotice|learn-source-health-warning|资料同步未完成|资料同步异常/,
   'teacher and student chat headers must not display source-sync notices',
 );
@@ -210,7 +229,7 @@ forbidPattern(
   'problem, notebook, and source requests must never launch together',
 );
 requirePattern(
-  learnPage,
+  requests,
   /const enqueueDeferredLearnDataRequest[\s\S]{0,400}const previous = learnDatabaseQueueTailRef\.current[\s\S]{0,500}await previous/,
   'non-critical course data must reuse the same max-one database queue',
 );
@@ -232,7 +251,7 @@ requirePattern(
   'course memory counts must wait for resources, stay lazy until needed, and reuse the deferred queue',
 );
 requirePattern(
-  learnPage,
+  publish,
   /\{publishableMemoryCount \?\? '—'\}/,
   'an unloaded memory count must render as unknown instead of a false zero',
 );
@@ -247,7 +266,7 @@ requirePattern(
   'the study-memory GET route must remain a direct read',
 );
 requirePattern(
-  learnPage,
+  sync,
   /if \(!firstResourceRoundReady\) return;[\s\S]{0,180}enqueueDeferredLearnDataRequest\(\{[\s\S]{0,160}request:\s*fetchServerProviders/,
   'provider discovery must not take an initial course connection',
 );
@@ -299,7 +318,7 @@ requirePattern(
   'an untouched notebook list must remain visibly deferred instead of pretending to load',
 );
 requirePattern(
-  learnPage,
+  resources,
   /deferredWhenListIdle\?: boolean[\s\S]{0,1200}args\.deferredWhenListIdle[\s\S]{0,160}status:\s*'deferred',\s*statusLabel:\s*'按需加载'/,
   'the deferred notebook state must use a non-loading status and an explicit on-demand label',
 );
@@ -314,52 +333,57 @@ requirePattern(
   'deferred course reads must unlock only after the lightweight course-content state resolves',
 );
 requirePattern(
-  learnPage,
+  watcher,
   /sourceUploadPanelOpenRef\.current &&[\s\S]{0,120}previousState\.sources\.revision !== nextState\.sources\.revision/,
   'content-state reconciliation may refresh sources only while their panel is open',
 );
 requirePattern(
-  learnPage,
+  resources,
   /const COURSE_CONTENT_STATE_POLL_MS = 30_000/,
   'visible-page steady-state content polling must avoid competing with foreground course reads',
 );
 requirePattern(
-  learnPage,
+  resources,
   /const COURSE_CONTENT_STATE_HOT_POLL_MS = 5_000[\s\S]*const COURSE_CONTENT_STATE_HOT_WINDOW_MS = 60_000/,
   'the post-mutation hot window must remain faster and bounded',
 );
 requirePattern(
-  learnPage,
+  watcher,
+  /const requestCourseContentPoll = async/,
+  'the content-state watcher must own its polling callback',
+);
+requirePattern(
+  watcher,
   /let requestInFlight = false[\s\S]*if \(requestInFlight\) return[\s\S]*requestInFlight = true[\s\S]*requestInFlight = false/,
   'content polling must keep a single request in flight',
 );
 requirePattern(
   learnPage,
-  /firstResourceRoundReady[\s\S]*state\.status === 'ready'[\s\S]*state\.status === 'empty'[\s\S]*!firstResourceRoundReady[\s\S]*requestCourseContentPoll/,
+  /firstResourceRoundReady[\s\S]*state\.status === 'ready'[\s\S]*state\.status === 'empty'[\s\S]*!firstResourceRoundReady[\s\S]*useCourseContentWatch\(/,
   'the content-state watcher must not start after a problem or notebook error',
 );
 requirePattern(
-  learnPage,
+  watcher,
   /enqueueDeferredLearnDataRequest\(\{[\s\S]{0,180}runCourseContentStatePollWithLock\(\{[\s\S]{0,260}loadCourseContentState\(courseId/,
   'content-state polling must share the deferred queue and a cross-tab lock',
 );
 requirePattern(
-  learnPage,
+  watcher,
   /new BroadcastChannel\([\s\S]*contentStateChannel\?\.addEventListener\('message',\s*handleContentStateBroadcast\)/,
   'successful content checks must fan out to sibling tabs',
 );
 requirePattern(
-  learnPage,
+  watcher,
   /contentStateChannel\?\.removeEventListener\('message',\s*handleContentStateBroadcast\)[\s\S]{0,120}contentStateChannel\?\.close\(\)/,
   'course switches must release the cross-tab content-state channel',
 );
 requirePattern(
-  learnPage,
+  watcher,
   /document\.visibilityState === 'hidden'[\s\S]*document\.addEventListener\('visibilitychange'/,
   'content polling must pause while the page is hidden',
 );
 requirePattern(
-  learnPage,
+  watcher,
   /consecutiveFailures \+= 1[\s\S]*Math\.min\([\s\S]*COURSE_CONTENT_STATE_MAX_BACKOFF_MS[\s\S]*COURSE_CONTENT_STATE_FAILURE_BACKOFF_MS \* 2 \*\* Math\.min\(consecutiveFailures - 1,\s*3\)/,
   'content polling failures must use bounded exponential backoff',
 );
@@ -394,12 +418,12 @@ requirePattern(
   'conversation-body reads must accept latest-selection cancellation',
 );
 requirePattern(
-  learnPage,
+  sync,
   /const courseId = activeCourseId;\s*const controller = new AbortController\(\)[\s\S]{0,1200}listRemoteLearnSessionsPage\(courseId,[\s\S]{0,240}signal:\s*controller\.signal[\s\S]{0,3000}controller\.abort\(/,
   'switching courses must abort a stale queued conversation-title read',
 );
 requirePattern(
-  learnPage,
+  resources,
   /function courseResourceQueueErrorNeedsCooldown[\s\S]{0,260}error\.kind === 'aborted'\) return false[\s\S]{0,120}error\.kind === 'timeout'\) return true/,
   'intentional navigation cancellation must release the shared queue without a recovery cooldown',
 );
@@ -409,7 +433,7 @@ requirePattern(
   'switching courses must close the lazy source panel before the next course can hydrate it',
 );
 forbidPattern(
-  learnPage,
+  [learnPage, requests, watcher].join('\n'),
   /initialLearnBootQueueTailRef|courseResourceQueueTailRef|deferredLearnDataQueueTailRef/,
   'independent cold-load queues would exceed the small Prisma connection budget',
 );
@@ -422,6 +446,13 @@ if (failures.length > 0) {
         failures,
         checkedFiles: [
           learnPagePath,
+          headerPath,
+          publishPath,
+          resourcesPath,
+          syncPath,
+          navigationPath,
+          requestsPath,
+          watcherPath,
           learnRoutePath,
           shellPath,
           sidebarPath,

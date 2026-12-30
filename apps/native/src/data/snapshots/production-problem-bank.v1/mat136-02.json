@@ -1,0 +1,2065 @@
+[
+  {
+    "id": "snapshot:cmpwoecdp005d8ono8oslapbj",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Evaluate the integral",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础"],
+    "publicContent": {
+      "stem": "Evaluate the integral $$\\int \\frac{1}{x^2 + 2} \\sin(3x) \\, dx$$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407066157,
+    "updatedAt": 1781970223699
+  },
+  {
+    "id": "snapshot:cmpwoecep005f8ono3mhbn0x2",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Average CO2 emissions",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础"],
+    "publicContent": {
+      "stem": "Suppose the annual CO2 emissions of a certain city are projected to be $E(t) = 1600\\,\\mathrm{metric\\,tons}$, where $t$ is the number of years after 2010. What is the average amount of CO2 emissions in the years 2016 to 2020?",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407066193,
+    "updatedAt": 1781970223736
+  },
+  {
+    "id": "snapshot:cmpwoecfr005h8onolmsx9z59",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Net change in CO2 emissions",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础"],
+    "publicContent": {
+      "stem": "Suppose now that in a nearby town, the rate of change of CO2 emissions is modeled by $F'(t) = 0.6e^{-0.1t}\\,\\mathrm{metric\\,tons}$, where $t$ is the number of years after 2010. Find the net change in CO2 emissions in the years from 2010 to 2020.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407066231,
+    "updatedAt": 1781970223776
+  },
+  {
+    "id": "snapshot:cmpwoecgu005j8onoero0fv3e",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Definite integral representation",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "Riemann sum"],
+    "publicContent": {
+      "stem": "The limit $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} f(x_i) \\Delta x$ can be expressed as a definite integral on the interval $[a, b]$. What are $a$, $b$, and $f(x)$ in this example?",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407066270,
+    "updatedAt": 1781970223813
+  },
+  {
+    "id": "snapshot:cmpwoecp4005l8onodire7p9r",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Solution to Differential Equation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "Consider the differential equation $\\frac{dy}{dt} = ay$. Which of the following functions is a solution for this differential equation?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$y(t) = 4$" },
+        { "id": "B", "label": "$y(t) = e^t$" },
+        { "id": "C", "label": "$y(t) = 35$" },
+        { "id": "D", "label": "$y(t) = a$" },
+        { "id": "E", "label": "$y(t) = \\sin(t)$" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["B"] },
+    "createdAt": 1780407066568,
+    "updatedAt": 1781970223920
+  },
+  {
+    "id": "snapshot:cmpwoecxk005n8ono7o5vd5xj",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Tangent Line to a Function",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数", "Power Series", "Taylor"],
+    "publicContent": {
+      "stem": "Let $P(x) = -2 + 5(x - 3) + 3(x - 3)^2$ be the degree-2 Taylor polynomial of $y = f(x)$ centered at $x = 3$. Find the equation of the tangent line to $y = f(x)$ at the point $(3, f(3))$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407066872,
+    "updatedAt": 1781970223957
+  },
+  {
+    "id": "snapshot:cmpwoecyl005p8onolz8sq9bk",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Degree-3 Taylor Polynomial",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数", "Power Series", "Taylor"],
+    "publicContent": {
+      "stem": "Let $f(x)$ be a function with the following properties: $f(4) = 3$, $f'(4) = -1$, $f''(4) = 6$, $f'''(4) = -5$. Write the degree-3 Taylor polynomial of $f(x)$ centered at $x = 4$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407066909,
+    "updatedAt": 1781970223995
+  },
+  {
+    "id": "snapshot:cmpwoeczm005r8ono8ekdtfe6",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Improper Integral",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分基础", "improper"],
+    "publicContent": {
+      "stem": "What is the largest finite value of $b$ for which the following integral is improper? $$I = \\frac{1}{I} \\frac{2 + \\\\sin(x)}{(x + 1)^2} \\, \\, dx$$",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407066946,
+    "updatedAt": 1781970224109
+  },
+  {
+    "id": "snapshot:cmpwoed0o005t8onon5b6n9ta",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Differential Equation Example",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "Let $P(t)$ be the population of bacteria in a petri dish after $t$ seconds. The rate of change of this population with respect to time is proportional to the number of bacteria in the petri dish. Write an example of a differential equation involving $P$ that agrees with the previous sentence.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407066984,
+    "updatedAt": 1781970224146
+  },
+  {
+    "id": "snapshot:cmpwoed1p005v8ono5gfpq7cx",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Integral Comparison",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数", "积分基础", "convergence tests"],
+    "publicContent": {
+      "stem": "Write an integral of the form $$I = \\frac{1}{x + 3} \\, \\, dx$$ that can be compared to $$I = \\frac{e^{-x}}{\\sqrt(x + 3)} \\, \\, dx$$ in order to explain why your solution to part (a) is correct.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780407067022,
+    "updatedAt": 1781970224185
+  },
+  {
+    "id": "snapshot:cmpwoed2q005x8onofo9as935",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Explanation of Comparison",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数", "convergence tests"],
+    "publicContent": {
+      "stem": "Explain in 1-5 sentences how your answer from part (b) can be compared to $$I = I \\frac{1}{x + 3}$$ to conclude your answer from (a).",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067058,
+    "updatedAt": 1781970224221
+  },
+  {
+    "id": "snapshot:cmpwoed3r005z8ono85ojde8z",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "General Solution of Differential Equation",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["微分方程", "积分应用"],
+    "publicContent": {
+      "stem": "Find the general solution of the following differential equation: $$\\frac{dy}{dx} = 2y - y^2$$. Show your work.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067095,
+    "updatedAt": 1781970224258
+  },
+  {
+    "id": "snapshot:cmpwoed4s00618ono5exo00n0",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Velocity Function from Differential Equation",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["微分方程", "积分应用"],
+    "publicContent": {
+      "stem": "A particle’s velocity $u(t)$ at $t$ seconds is measured in millimeters per second, where $$\\frac{du}{dt} = 2u - tu$$. For this question, $t > 0$. The initial velocity of the particle is $6 \\, \\mathrm{mm/min}$. Use your solution from part (a) to find the velocity function for this particle. Show your work.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067132,
+    "updatedAt": 1781970224296
+  },
+  {
+    "id": "snapshot:cmpwoed5r00638ono16rdo35x",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Approximation of Solution",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "Calculate $y'(2)$ for the differential equation $$\\frac{dy}{dx} = 2y$$ where $y(2) = 6$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067167,
+    "updatedAt": 1781970224333
+  },
+  {
+    "id": "snapshot:cmpwoed6p00658onot9srtk3z",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Taylor Polynomial Approximation",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数列级数", "Power Series", "微分方程", "积分技巧", "Taylor"],
+    "publicContent": {
+      "stem": "Use your answers to parts (a) and (b) of this question to calculate a Taylor polynomial of degree 2 for the solution of the differential equation $y$, centered at $x = 2$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067202,
+    "updatedAt": 1781970224441
+  },
+  {
+    "id": "snapshot:cmpwoed7p00678onok6bgs0mk",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Estimated Value Expression",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数列级数", "Power Series", "微分方程", "Taylor"],
+    "publicContent": {
+      "stem": "Use your approximation to write an expression that is equal to an estimated value of $y(2.25)$. You do not have to simplify this expression.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067237,
+    "updatedAt": 1781970224481
+  },
+  {
+    "id": "snapshot:cmpwoedfw00698onohbrg1cyb",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Riemann Sum Approximation",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "Riemann sum"],
+    "publicContent": {
+      "stem": "Consider the following Riemann sum approximation with $n$ subdivisions to $\\int_a^b f(x) \\, dx$. (a) Is it a left or right Riemann sum? Would the other one be larger or smaller? (b) What are $a$, $b$, $n$, and $\\Delta x$?",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067532,
+    "updatedAt": 1781970224521
+  },
+  {
+    "id": "snapshot:cmpwoedh2006b8onou2f6o9tk",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Evaluate Riemann Sum",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "Riemann sum"],
+    "publicContent": {
+      "stem": "For $f(x) = 3x + 2$, evaluate the Riemann sum $\\sum_{i=0}^{3} f(x_i) \\Delta x$, where $\\Delta x = 2$ and $x_0 = 3$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067574,
+    "updatedAt": 1781970224633
+  },
+  {
+    "id": "snapshot:cmpwoedi5006d8onozvh97hi5",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Estimate Definite Integral Using Left Riemann Sum",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "Riemann sum"],
+    "publicContent": {
+      "stem": "Estimate $\\int_0^{1} e^x \\, dx$ using $n = 5$ rectangles and a left Riemann sum.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067613,
+    "updatedAt": 1781970224671
+  },
+  {
+    "id": "snapshot:cmpwoedj8006f8onoaage379z",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Evaluate Limits",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["积分基础"],
+    "publicContent": {
+      "stem": "Evaluate each of the following limits. (a) $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} i^2 \\cdot \\frac{1}{n}$ (b) $\\lim_{n \\to \\infty} \\sum_{i=0}^{n} 4 \\cdot 2^{i} \\cdot \\frac{1}{n}$",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067652,
+    "updatedAt": 1781970224709
+  },
+  {
+    "id": "snapshot:cmpwoedk9006h8onozv7nvo9c",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Evaluate Definite Integrals",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础"],
+    "publicContent": {
+      "stem": "Evaluate each of the following integrals: (a) $\\int_a^b f(x) \\, dx$ (b) $\\int_b^c f(x) \\, dx$ (c) $\\int_a^c f(x) \\, dx$ (d) $\\int_a^c |f(x)| \\, dx$",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067689,
+    "updatedAt": 1781970224746
+  },
+  {
+    "id": "snapshot:cmpwoedla006j8onoj4cgzfz9",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Compare Definite Integrals",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础"],
+    "publicContent": {
+      "stem": "Without evaluating them, decide which of the two definite integrals in each pair is smaller. (a) $\\int_0^1 x \\, dx$ and $\\int_0^1 x^2 \\, dx$ (b) $\\int_2^3 2 \\, \\cos(x) \\, dx$ and $\\int_2^3 x \\, dx$",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067726,
+    "updatedAt": 1781970224784
+  },
+  {
+    "id": "snapshot:cmpwoedma006l8onoyapetamv",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Determine Definite Integrals from Given Values",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础"],
+    "publicContent": {
+      "stem": "Given that $\\int_5^9 f(x) \\, dx = 5$, $\\int_1^9 f(x) \\, dx = 3$, and $\\int_1^5 f(x) \\, dx = 4$, determine each of the following: (a) $\\int_5^9 f(x) \\, dx$ (b) $\\int_3^5 f(x) \\, dx$ (c) $\\int_1^3 f(x) \\, dx$",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067763,
+    "updatedAt": 1781970224824
+  },
+  {
+    "id": "snapshot:cmpwoedna006n8onou1tnje86",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Fundamental Theorem of Calculus",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "FTC"],
+    "publicContent": {
+      "stem": "Suppose that $F'(x) = f(x)$ and $\\int_0^{\\pi} f(x) \\, dx = -2$. (a) Is it possible that $F(x) = \\cos(x)$? (b) Is it possible that $F(x) = \\sin(x)$?",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067798,
+    "updatedAt": 1781970224861
+  },
+  {
+    "id": "snapshot:cmpwoedoa006p8ono7fsjf534",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Determine Function Values Using Fundamental Theorem",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "FTC"],
+    "publicContent": {
+      "stem": "Suppose that $\\int_3^5 F'(t) \\, dt = 5$ and $F(3) = 2$. (a) If possible, determine $F(5)$. (b) If possible, determine $F(4)$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067834,
+    "updatedAt": 1781970224966
+  },
+  {
+    "id": "snapshot:cmpwoedpb006r8onocwp6l4wm",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Compute Derivative of Function",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础"],
+    "publicContent": {
+      "stem": "The secant function is defined by $\\sec(x) = \\frac{1}{\\cos(x)}$. (a) Compute the derivative of $f(x) = \\tan(x)$. (b) Deduce the value of the integral $\\int_{-\\frac{\\pi}{4}}^{\\frac{\\pi}{4}} \\sec^2(x) \\, dx$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067871,
+    "updatedAt": 1781970225003
+  },
+  {
+    "id": "snapshot:cmpwoedqf006t8onopocdctuw",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Compute Derivative of Integral Function",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础"],
+    "publicContent": {
+      "stem": "Compute the derivative of $f(x) = \\int_0^{e^{\\pi x}} \\cos(2t^2) \\, dt$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407067911,
+    "updatedAt": 1781970225041
+  },
+  {
+    "id": "snapshot:cmpwoedyk006v8onoxk80mhq1",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Compute integral using substitution",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分技巧", "u-sub", "积分基础", "数列级数"],
+    "publicContent": {
+      "stem": "Compute $$\\int (2t - 7)^{73} \\, dt$$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068204,
+    "updatedAt": 1781970225158
+  },
+  {
+    "id": "snapshot:cmpwoedzj006x8onoln33dkgh",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Compute integral using substitution",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分技巧", "u-sub", "积分基础", "数列级数"],
+    "publicContent": {
+      "stem": "Compute $$\\int t^2 (t^3 - 3)^{10} \\, dt$$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068239,
+    "updatedAt": 1781970225195
+  },
+  {
+    "id": "snapshot:cmpwoee0k006z8onoul8elzc3",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Compute integral using substitution",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分技巧", "u-sub", "积分基础", "数列级数"],
+    "publicContent": {
+      "stem": "Compute $\\int \\frac{\\cos x}{\\sqrt{x}} \\, dx$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068276,
+    "updatedAt": 1781970225235
+  },
+  {
+    "id": "snapshot:cmpwoee1k00718ono20j7v8fe",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Compute area inside an asteroid",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["积分应用", "积分基础", "volume", "数列级数"],
+    "publicContent": {
+      "stem": "Given that $\\int_{0}^{1} (1 - x^{2/3})^{3/2} \\, dx = \\frac{3\\pi}{32}$, compute the area inside the following asteroid.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068312,
+    "updatedAt": 1781970225272
+  },
+  {
+    "id": "snapshot:cmpwoee2n00738onot7vwct4f",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Compute integral using integration by parts",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "积分技巧", "by parts", "数列级数"],
+    "publicContent": {
+      "stem": "Compute $\\int t^2 \\sin(t) \\, dt$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068351,
+    "updatedAt": 1781970225309
+  },
+  {
+    "id": "snapshot:cmpwoee3o00758ono57e3fow8",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Compute integral using integration by parts",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "积分技巧", "by parts", "数列级数"],
+    "publicContent": {
+      "stem": "Compute $\\int x^{10} \\ln(x) \\, dx$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068389,
+    "updatedAt": 1781970225347
+  },
+  {
+    "id": "snapshot:cmpwoee4q00778onobaidyr0s",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Compute integral using integration by parts",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "积分技巧", "by parts", "数列级数"],
+    "publicContent": {
+      "stem": "Compute $$\\int e^{2x} \\cos(x) \\, dx$$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068426,
+    "updatedAt": 1781970225384
+  },
+  {
+    "id": "snapshot:cmpwoee5t00798onot1234pf2",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Determine integral of error function",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["积分技巧", "u-sub", "积分基础", "数列级数"],
+    "publicContent": {
+      "stem": "Determine $\\int \\mathrm{erf}(x) \\, dx$ where $\\mathrm{erf}(x) = \\frac{2}{\\sqrt{\\pi}} \\int_{0}^{x} e^{-t^2} \\, dt$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068465,
+    "updatedAt": 1781970225491
+  },
+  {
+    "id": "snapshot:cmpwoeee0007b8onoroa4rb0d",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Improper Integrals",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "improper", "数列级数"],
+    "publicContent": {
+      "stem": "Explain whether or not the following statement is true: if $f$ is a continuous function and $\\int_0^a f(x) \\, dx$ converges, then so does $\\int_0^{\\infty} f(x) \\, dx$ for all positive $a > 0$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068760,
+    "updatedAt": 1781970225529
+  },
+  {
+    "id": "snapshot:cmpwoeef1007d8onolb8tsvdl",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Improper Integrals",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "improper", "数列级数"],
+    "publicContent": {
+      "stem": "Explain whether or not the following statement is true: if $f$ is continuous and positive with $\\lim_{x \\to \\infty} f(x) = 0$, then $\\int_0^{\\infty} f(x) \\, dx < \\infty$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068797,
+    "updatedAt": 1781970225567
+  },
+  {
+    "id": "snapshot:cmpwoeeg2007f8onoqi551lfw",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Evaluate Improper Integral",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["积分基础", "improper"],
+    "publicContent": {
+      "stem": "Compute $$\\int_1^{\\infty} \\frac{z}{(1 + z^2)^3} \\, dz$$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068834,
+    "updatedAt": 1781970225681
+  },
+  {
+    "id": "snapshot:cmpwoeeh5007h8onob6w7o775",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Evaluate Improper Integral",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["积分基础", "improper"],
+    "publicContent": {
+      "stem": "Compute $\\int_0^1 \\frac{\\ln(x)}{x} \\, dx$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068873,
+    "updatedAt": 1781970225719
+  },
+  {
+    "id": "snapshot:cmpwoeei6007j8onoct88o1yy",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Evaluate Improper Integral",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["积分基础", "improper"],
+    "publicContent": {
+      "stem": "Compute $$\\int_3^{\\infty} \\frac{1}{x(\\ln(x))^2} \\, dx$$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068911,
+    "updatedAt": 1781970225756
+  },
+  {
+    "id": "snapshot:cmpwoeej8007l8onoa136r4m0",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Improper Integrals",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "improper", "数列级数"],
+    "publicContent": {
+      "stem": "If $\\int_a^{\\infty} f(x) \\, dx$ converges, what can you say about $\\int_a^{\\infty} g(x) \\, dx$?",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068948,
+    "updatedAt": 1781970225794
+  },
+  {
+    "id": "snapshot:cmpwoeekb007n8onoi8zsxsca",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Improper Integral",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "improper", "数列级数"],
+    "publicContent": {
+      "stem": "Study the convergence of the improper integral $$\\int_1^{\\infty} \\frac{1}{1+x} \\, dx$$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407068987,
+    "updatedAt": 1781970225831
+  },
+  {
+    "id": "snapshot:cmpwoeelc007p8onoozkexs43",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Improper Integral",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "improper", "数列级数"],
+    "publicContent": {
+      "stem": "Study the convergence of the improper integral $$\\int_1^{\\infty} \\frac{1}{u + u^2} \\, du$$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407069024,
+    "updatedAt": 1781970225869
+  },
+  {
+    "id": "snapshot:cmpwoeemd007r8onok7wq01va",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Planck’s Radiation Law Integral",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["积分基础", "improper", "数列级数"],
+    "publicContent": {
+      "stem": "In Planck’s Radiation Law, we encounter the integral $$\\int_1^{\\infty} \\frac{1}{x^5 (e^{1/x} - 1)} \\, dx$$. Argue that $1 + t \\leq e^t$ for $t \\geq 0$, and deduce that this integral converges.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780407069061,
+    "updatedAt": 1781970225905
+  },
+  {
+    "id": "snapshot:cmpwoeeul007t8onox5wrqjb1",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Ordinary Differential Equations - Bank Account Model",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "Let $B(t)$ be the amount of money in a salesman’s bank account at time $t$. Suppose that the salesman deposits money at a constant rate $d > 0$ and spends money at a rate proportional to the amount of money in the account. Find an ODE for $B(t)$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407069357,
+    "updatedAt": 1781970226015
+  },
+  {
+    "id": "snapshot:cmpwoeevn007v8onoo8x66097",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Differential Equation Solution Verification",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "Is $y = x^3$ a solution to the differential equation $xy' - 3y = 0$?",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407069395,
+    "updatedAt": 1781970226053
+  },
+  {
+    "id": "snapshot:cmpwoeewo007x8ono9nrxg1hp",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Euler's Method Estimate",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "Does Euler’s method give an over-estimate or an under-estimate if (i) $y(0) = 2$? (ii) $y(0) = -2$?",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407069432,
+    "updatedAt": 1781970226091
+  },
+  {
+    "id": "snapshot:cmpwoeexq007z8onobq0oosxc",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Equilibrium Solutions of a Differential Equation",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "Consider the equation $\\frac{dy}{dx} = y(1 - y)$. Find all equilibrium solutions.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407069470,
+    "updatedAt": 1781970226128
+  },
+  {
+    "id": "snapshot:cmpwoeeyt00818onoi2120o33",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Solve a Differential Equation with Initial Condition",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "Solve the differential equation $\\frac{dy}{dx} = \\frac{4x}{y^2}$ and find the particular solution corresponding to the initial condition $y(0) = 1$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407069510,
+    "updatedAt": 1781970226167
+  },
+  {
+    "id": "snapshot:cmpwoeezx00838ono0tv64h81",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Solve a Differential Equation",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "Solve the differential equation $\\frac{dy}{dt} = ky^2(1 + t^2).$",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407069549,
+    "updatedAt": 1781970226207
+  },
+  {
+    "id": "snapshot:cmpwoef0z00858ono42rb313c",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Solve a Differential Equation",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "Solve the differential equation $\\frac{dL}{dx} = k(x + a)(L - b)$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407069587,
+    "updatedAt": 1781970226245
+  },
+  {
+    "id": "snapshot:cmpwoef9900878onoj6xdm0kg",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "SIR Model and COVID-19",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "In the context of the SIR model for disease transmission, consider the following: (a) When people speak of 'flattening the curve', which of these three curves do they most directly mean to flatten? (b) Consider each of the following measures taken to slow the spread of COVID-19, and indicate whether they increase or decrease the constants $a$ and $b$: (i) Developing medicines to speed up recovery. (ii) Enacting social distancing. (iii) Encouraging all people to wear a face-mask in public.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407069885,
+    "updatedAt": 1781970226281
+  },
+  {
+    "id": "snapshot:cmpwoefab00898ono0whc5i3u",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Population Dynamics of Foxes and Hares",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "For the system of differential equations given by $x'(t) = -3x + 6xy$ and $y'(t) = y - 4xy$, consider the following: (a) Identify which variable, $x$ or $y$, represents the fox population and which variable represents the hare population. (b) Find the equilibrium points (constant solutions) for the system of differential equations and explain their significance. (c) Find a single differential equation whose solutions give the fox population as a function of the hare population and solve it.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407069923,
+    "updatedAt": 1781970226320
+  },
+  {
+    "id": "snapshot:cmpwoefil008b8onomodhc5l6",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Sequences",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Determine if each of the following sequences converges or diverges. If it converges, find its limit. (a) $a_n = 2^n$ (b) $a_n = (0.2)^n$ (c) $a_n = (-0.2)^n$ (d) $a_n = 3 + e^{-2n}$ (e) $a_n = 3 + e^{2n}$ (f) $a_n = \\bigg(\\frac{2}{3}\\bigg)^n$ (g) $a_n = \\frac{2^{n+1}}{n}$ (h) $a_n = \\frac{(-1)^n}{n}$ (i) $a_n = \\frac{2^n + (-1)^n 5}{4n} - (-1)^n 3$ (j) $a_n = \\frac{\\sin(n)}{n}$",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407070221,
+    "updatedAt": 1781970226358
+  },
+  {
+    "id": "snapshot:cmpwoefjm008d8onohdwrz5tl",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Recursive Sequence",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Consider the sequence $(a_n)_{n \\geq 1}$ defined recursively by $a_1 = 1$ and $a_n = 2 + a_{n-1}$. Write down the first 3 terms of the sequence, prove that it converges and determine its limit.",
+      "type": "proof",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "proof" },
+    "createdAt": 1780407070259,
+    "updatedAt": 1781970226396
+  },
+  {
+    "id": "snapshot:cmpwoefkn008f8onolea3ntxe",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Sum of Series",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Compute $\\sum_{n=1}^{\\infty} \\frac{1}{n(n + 1)}$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407070295,
+    "updatedAt": 1781970226432
+  },
+  {
+    "id": "snapshot:cmpwoeflq008h8onou4ywvyge",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Geometric Series",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Find the closed-form for the following geometric series and determine for which values of $x$ they converge: (a) $\\sum_{n=0}^{\\infty} (5x)^n$ (b) $\\sum_{n=0}^{\\infty} (1 - x)^n$ (c) $\\sum_{n=2}^{\\infty} (1 - x)^n$ (d) $\\sum_{n=0}^{\\infty} (1 - \\frac{x}{2})^n$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407070334,
+    "updatedAt": 1781970226539
+  },
+  {
+    "id": "snapshot:cmpwoefmt008j8onoubt91rip",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Future Value of Investment",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Bob invests \\$200 at the start of each month for $24\\,\\mathrm{months}$, starting now. If the investment yields $0.5\\%$ per month, compounded monthly, what is its value at the end of the $24\\,\\mathrm{months}$?",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407070373,
+    "updatedAt": 1781970226588
+  },
+  {
+    "id": "snapshot:cmpwoefv7008l8onosyuqtbt6",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Series 1",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{n + 2n}{n^2} $$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407070675,
+    "updatedAt": 1781970226625
+  },
+  {
+    "id": "snapshot:cmpwoefwa008n8ono6s31sitw",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Series 2",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{1}{e^n} $$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407070714,
+    "updatedAt": 1781970226662
+  },
+  {
+    "id": "snapshot:cmpwoefxc008p8onobrb2vt5d",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Series 3",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{n+1}{2n + 3} $$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407070752,
+    "updatedAt": 1781970226699
+  },
+  {
+    "id": "snapshot:cmpwoefye008r8onoibssjyy7",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Series 4",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Study the convergence of the series $$ \\sum_{n=1}^{\\infty} \\frac{10n}{n^5} $$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407070790,
+    "updatedAt": 1781970226738
+  },
+  {
+    "id": "snapshot:cmpwoefzg008t8onoqv4gwmb3",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Series 5",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Study the convergence of the series $$ \\sum_{n=2}^{\\infty} \\frac{(2n-1)!}{n^2 2^n} $$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407070828,
+    "updatedAt": 1781970226776
+  },
+  {
+    "id": "snapshot:cmpwoeg7r008v8onobzg3d2xx",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of Power Series",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数列级数", "Power Series"],
+    "publicContent": {
+      "stem": "True or False: If a power series of the form $\\sum_{k=0}^{\\infty} a_k x^k$ converges at $x = 10$ then it must converge at $x = -9$.",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["B"] },
+    "createdAt": 1780407071127,
+    "updatedAt": 1781970226822
+  },
+  {
+    "id": "snapshot:cmpwoeg8t008x8onojvq9ty4b",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Integral Representation of Limit",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础"],
+    "publicContent": {
+      "stem": "Which integral is represented by the following limit? $$ \\lim_{n \\to \\infty} \\sum_{i=0}^{n-1} f(x_i) \\Delta x $$ where $$ \\Delta x = \\frac{b-a}{n} $$ and $$ x_i = a + i \\Delta x $$.",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$$ \\int_a^b f(x) \\, dx $$" },
+        { "id": "B", "label": "$$ \\int_1^{\\infty} f(x) \\, dx $$" },
+        { "id": "C", "label": "$$ \\int_0^1 f(x) \\, dx $$" },
+        { "id": "D", "label": "$$ \\int_0^1 x \\, dx $$" },
+        { "id": "E", "label": "none of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["A"] },
+    "createdAt": 1780407071165,
+    "updatedAt": 1781970226860
+  },
+  {
+    "id": "snapshot:cmpwoeg9u008z8ono0ktyaki9",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Velocity Measurement Frequency",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "Riemann sum"],
+    "publicContent": {
+      "stem": "How often would the athlete's velocity need to be measured in order to ensure that a left-hand sum approximating the total distance traveled between $t = 0$ and $t = 0.6$ was within $0.7 \\, \\mathrm{m}$ of the actual value? Choose the greatest value that satisfies this criteria.",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "every $0.1 \\, \\mathrm{s}$" },
+        { "id": "B", "label": "every $0.25 \\, \\mathrm{s}$" },
+        { "id": "C", "label": "every $0.5 \\, \\mathrm{s}$" },
+        { "id": "D", "label": "every second" },
+        { "id": "E", "label": "none of the above" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["B"] },
+    "createdAt": 1780407071202,
+    "updatedAt": 1781970226898
+  },
+  {
+    "id": "snapshot:cmpwoegav00918onool5f0ync",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Divergence of Sequences",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Which one of the following sequences diverges as $n$ approaches $\\infty$?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$\\{ 1 + \\}$" },
+        { "id": "B", "label": "$\\{ \\frac{1}{n} \\}$" },
+        { "id": "C", "label": "$\\{ \\sin(n) \\}$" },
+        { "id": "D", "label": "$\\{ n \\cos(n \\pi) \\}$" },
+        { "id": "E", "label": "none of the above sequences diverge" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["D"] },
+    "createdAt": 1780407071239,
+    "updatedAt": 1781970226935
+  },
+  {
+    "id": "snapshot:cmpwoegbx00938onohp2d5st4",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Carbon Monoxide Mixing Model",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程", "积分技巧", "积分应用", "volume", "数列级数"],
+    "publicContent": {
+      "stem": "The paper Cigarette Smoke in Closed Spaces, published by Ulrich Hoegg in 1972, quantified the impact of people smoking cigarettes on non-smokers in the same closed public spaces. One of the substances released into the air when people smoke is carbon monoxide. It can cause headaches and dizziness when it makes up more than $0.023$ of the air.\n\nResearchers tested the concentration of substances in a $25\\,\n\\mathrm{m}^3$ test chamber with air-circulating fans. In one experiment, air containing $5\\%$ carbon monoxide was introduced at a rate of $0.003\\,\n\\mathrm{m}^3/\\mathrm{min}$. Assume that the carbon monoxide mixes with the rest of the air immediately, and that the mixture leaves the room at the same rate as it entered.\n\n(a) The experimenters decide to keep going until the concentration of carbon monoxide is greater than $0.023$. Will such a level ever be reached? Give a one-sentence explanation that does not involve a computation.\n\n(b) At what rate is the volume of carbon monoxide, $Q$, entering the room at $t$ minutes?\n\n(c) At what rate is the volume of carbon monoxide, $Q$, leaving the room at $t$ minutes?\n\n(d) Use your answers to parts (b) and (c) to write a differential equation for $\\frac{dQ}{dt}$. Your answer may only contain the variables $t$ and $Q$.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407071277,
+    "updatedAt": 1781970226972
+  },
+  {
+    "id": "snapshot:cmpwoegd000958onod3hg9edr",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Pyramid Volume by Cross Sections",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "Riemann sum", "积分应用", "volume"],
+    "publicContent": {
+      "stem": "The Pyramid of Menkaure is one of the three main pyramids of Giza. It has height $65.5\\,\n\\mathrm{m}$ and a square base with side length $108.5\\,\n\\mathrm{m}$. Assume that it is a perfect square-based pyramid.\n\nPartition the height interval $[0,65.5]$ into $n$ intervals of equal size $\\Delta h$ with endpoints $h_i$.\n\n(a) Write a formula for $P(h_i)$, the length of one side of a square cross-section $h_i$ metres above the base.\n\n(b) Write a sum that gives the approximate volume of a slice with thickness $\\Delta h$ located $h_i$ metres above the base.\n\n(c) Use your answer from (b) to write an expression that represents the approximate volume of the pyramid.\n\n(d) Write an integral that computes the exact volume of the pyramid. Explain how it follows from your previous work. You do not need to evaluate your integral.",
+      "type": "short_answer",
+      "assets": { "images": [] }
+    },
+    "grading": { "type": "short_answer" },
+    "createdAt": 1780407071316,
+    "updatedAt": 1781970227101
+  },
+  {
+    "id": "snapshot:cmpwoeglc00978ono9bks1915",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Antiderivative of a Continuous Function",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础"],
+    "publicContent": {
+      "stem": "A function $f(x)$ is continuous and satisfies $\\int_{-1}^{0} f(x) \\, dx = -3$. Which of the following could describe an antiderivative $F(x)$ of $f(x)$?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "$F(x) = 15 for$ $x < -1$, F(x) = 12 for $-1 < x < 0$, F(x) = 9 for $0 < x < 1$, F(x) = 6 for $1 < x < 2$, F(x) = 3 for $2 < x < 3$"
+        },
+        {
+          "id": "B",
+          "label": "$F(x) = 1 for$ $x < -1$, F(x) = -1 for $-1 < x < 1$, F(x) = 1 for $1 < x < 2$, F(x) = 1 for $2 < x < 3$"
+        },
+        {
+          "id": "C",
+          "label": "$F(x) = 3 for$ $x < -1$, F(x) = 4 for $-1 < x < 0$, F(x) = 5 for $0 < x < 1$, F(x) = -5 for $1 < x < 2$, F(x) = 1 for $2 < x < 3$"
+        },
+        {
+          "id": "D",
+          "label": "$F(x) = 1 for$ $x < -1$, F(x) = -1 for $-1 < x < 0$, F(x) = 1 for $0 < x < 1$, F(x) = 1 for $1 < x < 2$, F(x) = 1 for $2 < x < 3$"
+        }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["C"] },
+    "createdAt": 1780407071616,
+    "updatedAt": 1781970227139
+  },
+  {
+    "id": "snapshot:cmpwoegme00998onopdvv99im",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Integral Evaluation Interpretation",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "数列级数", "Power Series", "Taylor"],
+    "publicContent": {
+      "stem": "Craig is writing an open book online exam for MAT136 and he wants to find the exact value of the integral $$\\int_0^1 \\frac{1}{\\sqrt{x + 1}} \\, dx$$. He goes to WolframAlpha: How should Craig make sense of this result?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "He should write the solution: $\\sinh^{-1}(x)$." },
+        { "id": "B", "label": "He should write the solution: $\\sinh^{-1}(0) - \\sinh^{-1}(1)$." },
+        { "id": "C", "label": "He should write the solution: $\\ln(2) + 1$." },
+        { "id": "D", "label": "He should write the solution: $\\ln(x^2 + 1) + x$." },
+        {
+          "id": "E",
+          "label": "He should write the solution: Approximately equal to $1 - \\frac{1}{16} + \\frac{40}{3}$, using the Taylor series provided."
+        }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["C"] },
+    "createdAt": 1780407071654,
+    "updatedAt": 1781970227177
+  },
+  {
+    "id": "snapshot:cmpwoegnd009b8ono4aq1yl3a",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Differential Equation Scenario",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "Which differential equation best describes the following scenario? A gardener is filling a pot with water at a constant rate. At the same time, the pot is leaking at a rate proportional to the amount of water in the pot.",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$\\frac{dW}{dt} = a + bW$" },
+        { "id": "B", "label": "$\\frac{dW}{dt} = a - bW$" },
+        { "id": "C", "label": "$\\frac{dW}{dt} = -a + bW$" },
+        { "id": "D", "label": "$\\frac{dW}{dt} = -a - bW$" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["B"] },
+    "createdAt": 1780407071690,
+    "updatedAt": 1781970227214
+  },
+  {
+    "id": "snapshot:cmpwoegog009d8ono3odq0l61",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Maximum Hairballs in a Cat",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "微分方程"],
+    "publicContent": {
+      "stem": "The amount of hairballs in a cat’s belly at time $0 \\leq t \\leq 2.5$ is given by $f(t) = \\int_0^{\\pi} \\frac{3s - \\sin(3s)}{(t - 1)^2} \\, ds$. At what time will there be a maximum amount of hairballs in the cat’s belly?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$t = 0$" },
+        { "id": "B", "label": "$t = 1$" },
+        { "id": "C", "label": "$t = \\frac{\\pi}{2}$" },
+        { "id": "D", "label": "$t = 2.5$" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["B"] },
+    "createdAt": 1780407071728,
+    "updatedAt": 1781970227251
+  },
+  {
+    "id": "snapshot:cmpwoegpl009f8onotux8eab1",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Convergence of a Series",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数"],
+    "publicContent": {
+      "stem": "Consider a series $\\sum_{n=0}^{\\infty} c_n (x - 2)^n$, which converges when $x = 3$, but diverges when $x = -3$. Which of the following statements MUST be true?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "It converges when $x = 0.$" },
+        { "id": "B", "label": "It converges when $x = 1.$" },
+        { "id": "C", "label": "It converges when $x = -2.$" },
+        { "id": "D", "label": "It converges when $x = -4.$" },
+        { "id": "E", "label": "None of the above." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["E"] },
+    "createdAt": 1780407071769,
+    "updatedAt": 1781970227288
+  },
+  {
+    "id": "snapshot:cmpwoegqo009h8onoouorrsqb",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Taylor Series of a Function",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["数列级数", "Power Series", "Taylor"],
+    "publicContent": {
+      "stem": "Consider the following function: $f(x) = \\int_0^x \\frac{\\sin(t)}{t} \\, dt$. Which of the following options is the Taylor series of $f(x)$$ centered at 0?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n+1}}{(2n + 1)!}$" },
+        {
+          "id": "B",
+          "label": "$\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n+1}}{(2n + 1)! (n + 1)}$"
+        },
+        { "id": "C", "label": "$\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n}}{(2n + 1)!}$" },
+        { "id": "D", "label": "$\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n}}{(2n + 1)!}$" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["A"] },
+    "createdAt": 1780407071809,
+    "updatedAt": 1781970227326
+  },
+  {
+    "id": "snapshot:cmpwoegrq009j8onopqgu7nhv",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Population Dynamics of Lions and Antelopes",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["微分方程"],
+    "publicContent": {
+      "stem": "The populations of lions and antelopes in a savannah are governed by the differential equations $x'(t) = 5x - xy$ and $y'(t) = -4y + 2xy$. Given that lions eat the antelopes (and not the other way around), which quantity describes the number of lions over time?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$x(t)$" },
+        { "id": "B", "label": "$y(t)$" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["A"] },
+    "createdAt": 1780407071846,
+    "updatedAt": 1781970227364
+  },
+  {
+    "id": "snapshot:cmpwoegst009l8onobi0pblgr",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "Lion and Antelope Chase",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "积分应用"],
+    "publicContent": {
+      "stem": "A lion spots an antelope at a distance and starts to chase it: What is the total displacement of the lion when the antelope has travelled $x$ metres?",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$x$ metres." },
+        { "id": "B", "label": "$\\int_0^x v_L(t) \\, dt$ metres." },
+        { "id": "C", "label": "$d_L(x) - d_A(x)$ metres." },
+        { "id": "D", "label": "$\\int_0^x v_L(t) \\, dt$ metres." }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["B"] },
+    "createdAt": 1780407071885,
+    "updatedAt": 1781970227402
+  },
+  {
+    "id": "snapshot:cmqaq7urs00018ouch8lb2u0m",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "黎曼和左端点近似",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分基础", "Riemann sum"],
+    "publicContent": {
+      "stem": "把 $[0,2]$ 平分成 $4$ 个小区间，用左端点黎曼和近似 $\\int_0^2 (x^2+1)\\,dx$。写出和式并计算数值。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：黎曼积分"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "$\\Delta x=1/2$，左端点为 $0,1/2,1,3/2$，和为 $\\frac12[(1)+(5/4)+(2)+(13/4)]=15/4=3.75$。",
+      "acceptedForms": ["$3.75$"],
+      "referenceAnswer": "$3.75$"
+    },
+    "createdAt": 1781256649096,
+    "updatedAt": 1781970227440
+  },
+  {
+    "id": "snapshot:cmqaq7uty00038ouczmdns0y9",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "黎曼可积性的采样点判断",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "Riemann sum"],
+    "publicContent": {
+      "stem": "用一句话解释：为什么“所有合法采样点在 mesh 趋近 $0$ 时得到同一个极限”是黎曼可积性的核心，而不是只看某一次矩形和。",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "类别：黎曼积分"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "答案应区分一次近似和极限定义，并明确采样点独立性。",
+      "analysis": "因为某一次矩形和只是近似；黎曼可积要求分割越来越细时，任意采样方式都逼近同一极限，因此极限不依赖采样偶然性。",
+      "referenceAnswer": "因为某一次矩形和只是近似；黎曼可积要求分割越来越细时，任意采样方式都逼近同一极限，因此极限不依赖采样偶然性。"
+    },
+    "createdAt": 1781256649174,
+    "updatedAt": 1781970227477
+  },
+  {
+    "id": "snapshot:cmqaq7uv100058oucepwi0ejj",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "定积分性质的符号判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分基础", "积分应用"],
+    "publicContent": {
+      "stem": "若 $\\int_1^4 f(x)\\,dx=7$，则 $\\int_4^1 3f(x)\\,dx$ 等于多少？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$21$" },
+        { "id": "B", "label": "$-21$" },
+        { "id": "C", "label": "$7/3$" },
+        { "id": "D", "label": "$-7/3$" }
+      ],
+      "explanation": "类别：定积分性质",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "反向上下限给负号，常数 $3$ 提出，所以结果为 $-3\\cdot7=-21$。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781256649214,
+    "updatedAt": 1781970227588
+  },
+  {
+    "id": "snapshot:cmqaq7uw200078oucj6zd0kqq",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "FTC II 计算定积分",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分基础", "FTC"],
+    "publicContent": {
+      "stem": "用微积分基本定理第二部分计算 $\\int_0^1 (3x^2-4x+1)\\,dx$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：FTC II"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "反导函数为 $x^3-2x^2+x$，代入 $1$ 与 $0$ 都为 $0$。",
+      "acceptedForms": ["$0$"],
+      "referenceAnswer": "$0$"
+    },
+    "createdAt": 1781256649250,
+    "updatedAt": 1781970227626
+  },
+  {
+    "id": "snapshot:cmqaq7ux200098oucon3q5en3",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "FTC I 变上限链式法则",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "FTC"],
+    "publicContent": {
+      "stem": "设 $G(x)=\\int_2^{x^3} \\sqrt{1+t^4}\\,dt$。求 $G'(x)$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：FTC I"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "由 FTC I 和链式法则，$G'(x)=\\sqrt{1+(x^3)^4}\\cdot 3x^2$。",
+      "acceptedForms": ["$3x^2\\sqrt{1+x^{12}}$"],
+      "referenceAnswer": "$3x^2\\sqrt{1+x^{12}}$"
+    },
+    "createdAt": 1781256649286,
+    "updatedAt": 1781970227663
+  },
+  {
+    "id": "snapshot:cmqaq7uy2000b8ouc9fmtftcv",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "函数平均值",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分基础", "积分应用"],
+    "publicContent": {
+      "stem": "求 $f(x)=x^2$ 在 $[1,3]$ 上的平均值。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：平均值"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "平均值为 $\\frac1{3-1}\\int_1^3x^2dx=\\frac12\\cdot\\frac{26}{3}=13/3$。",
+      "acceptedForms": ["$13/3$"],
+      "referenceAnswer": "$13/3$"
+    },
+    "createdAt": 1781256649322,
+    "updatedAt": 1781970227700
+  },
+  {
+    "id": "snapshot:cmqaq7uz3000d8ouclwbz10cy",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "不定积分换元法",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分技巧", "u-sub", "积分基础"],
+    "publicContent": {
+      "stem": "计算 $\\int 2x\\cos(x^2)\\,dx$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：换元法"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "令 $u=x^2$，$du=2x dx$，积分为 $\\int\\cos u du=\\sin u+C$。",
+      "acceptedForms": ["$\\sin(x^2)+C$"],
+      "referenceAnswer": "$\\sin(x^2)+C$"
+    },
+    "createdAt": 1781256649359,
+    "updatedAt": 1781970227738
+  },
+  {
+    "id": "snapshot:cmqaq7v05000f8ouciub13tlz",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "定积分换元换上下限",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "积分技巧", "u-sub"],
+    "publicContent": {
+      "stem": "用换元法计算 $\\int_0^1 6x(1+3x^2)^4\\,dx$，并直接换上下限。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：换元法"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "令 $u=1+3x^2$，$du=6x dx$，上下限 $1$ 到 $4$，积分为 $\\int_1^4u^4du=(4^5-1)/5=1023/5$。",
+      "acceptedForms": ["$\\frac{244}{5}$"],
+      "referenceAnswer": "$\\frac{244}{5}$"
+    },
+    "createdAt": 1781256649398,
+    "updatedAt": 1781970227775
+  },
+  {
+    "id": "snapshot:cmqaq7v15000h8ouczk21961p",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "换元法选择 u 的理由",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分技巧", "u-sub"],
+    "publicContent": {
+      "stem": "对 $\\int x\\sqrt{5+x^2}\\,dx$，应该选什么 $u$？说明理由，不需要完整计算。",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "类别：换元法"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "答案应指出内层函数和导数影子的关系。",
+      "analysis": "选 $u=5+x^2$，因为 $du=2x dx$，题目中有外面的 $x dx$ 可以配成 $du$。",
+      "referenceAnswer": "选 $u=5+x^2$，因为 $du=2x dx$，题目中有外面的 $x dx$ 可以配成 $du$。"
+    },
+    "createdAt": 1781256649434,
+    "updatedAt": 1781970227813
+  },
+  {
+    "id": "snapshot:cmqaq7v26000j8ouce5ry641e",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "对称性与换元",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分技巧", "u-sub"],
+    "publicContent": {
+      "stem": "不用求反导函数，计算 $\\int_{-2}^{2} x^3\\sqrt{4+x^2}\\,dx$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：对称性"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "被积函数是奇函数：$x^3$ 为奇，$\\sqrt{4+x^2}$ 为偶，乘积为奇；对称区间积分为 $0$。",
+      "acceptedForms": ["$0$"],
+      "referenceAnswer": "$0$"
+    },
+    "createdAt": 1781256649470,
+    "updatedAt": 1781970227850
+  },
+  {
+    "id": "snapshot:cmqaq7v36000l8oucxp8tb8bt",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "指数复合换元",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分技巧", "u-sub"],
+    "publicContent": {
+      "stem": "计算 $\\int e^{2x}\\sqrt{1+e^{2x}}\\,dx$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：换元法"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "令 $u=1+e^{2x}$，$du=2e^{2x}dx$，所以积分为 $\\frac12\\int u^{1/2}du=\\frac13u^{3/2}+C$。",
+      "acceptedForms": ["$\\frac13(1+e^{2x})^{3/2}+C$"],
+      "referenceAnswer": "$\\frac13(1+e^{2x})^{3/2}+C$"
+    },
+    "createdAt": 1781256649506,
+    "updatedAt": 1781970227887
+  },
+  {
+    "id": "snapshot:cmqaq7v46000n8oucp1ochbva",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "三角代换 sqrt(a^2-x^2)",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分技巧"],
+    "publicContent": {
+      "stem": "计算 $\\int \\sqrt{9-x^2}\\,dx$。答案可用标准反导形式。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：三角代换"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "使用 $x=3\\sin\\theta$ 或标准公式。",
+      "acceptedForms": ["$\\frac{x}{2}\\sqrt{9-x^2}+\\frac{9}{2}\\arcsin(x/3)+C$"],
+      "referenceAnswer": "$\\frac{x}{2}\\sqrt{9-x^2}+\\frac{9}{2}\\arcsin(x/3)+C$"
+    },
+    "createdAt": 1781256649542,
+    "updatedAt": 1781970227925
+  },
+  {
+    "id": "snapshot:cmqaq7v58000p8ouc0uju5gl3",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "三角代换 sqrt(x^2+a^2)",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分技巧"],
+    "publicContent": {
+      "stem": "对 $\\int \\frac{dx}{\\sqrt{x^2+16}}$，写出合适的三角代换并给出反导函数。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：三角代换"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "可令 $x=4\\tan\\theta$，也可用反双曲形式；标准反导为对数形式。",
+      "acceptedForms": ["$\\ln|x+\\sqrt{x^2+16}|+C$"],
+      "referenceAnswer": "$\\ln|x+\\sqrt{x^2+16}|+C$"
+    },
+    "createdAt": 1781256649580,
+    "updatedAt": 1781970227964
+  },
+  {
+    "id": "snapshot:cmqaq7v68000r8oucucwkk1bw",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "配方后选择代换",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "积分技巧"],
+    "publicContent": {
+      "stem": "积分 $\\int \\frac{dx}{\\sqrt{6x-x^2}}$ 先要把根号内写成什么形式？接下来应选哪类代换？",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "类别：三角代换"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "答案应先配方，再识别 $a^2-u^2$ 形状。",
+      "analysis": "$6x-x^2=9-(x-3)^2$，令 $x-3=3\\sin\\theta$。",
+      "referenceAnswer": "$6x-x^2=9-(x-3)^2$，令 $x-3=3\\sin\\theta$。"
+    },
+    "createdAt": 1781256649617,
+    "updatedAt": 1781970228000
+  },
+  {
+    "id": "snapshot:cmqaq7v79000t8oucdt9mkg51",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "根号形状诊断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分技巧"],
+    "publicContent": {
+      "stem": "遇到 $\\sqrt{x^2-25}$ 时，最自然的三角代换是哪一个？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "$x=5\\sin\\theta$" },
+        { "id": "B", "label": "$x=5\\tan\\theta$" },
+        { "id": "C", "label": "$x=5\\sec\\theta$" },
+        { "id": "D", "label": "$x=25\\cos\\theta$" }
+      ],
+      "explanation": "类别：三角代换",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "$\\sqrt{x^2-a^2}$ 对应 $x=a\\sec\\theta$。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781256649654,
+    "updatedAt": 1781970228112
+  },
+  {
+    "id": "snapshot:cmqaq7v8a000v8oucfap2ijge",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "曲线间面积",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分应用"],
+    "publicContent": {
+      "stem": "求 $y=4-x^2$ 与 $y=x+2$ 围成区域的面积。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：曲线间面积"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "交点由 $4-x^2=x+2$ 得 $x=-2,1$；面积为 $\\int_{-2}^1[(4-x^2)-(x+2)]dx=9/2$。",
+      "acceptedForms": ["$9/2$"],
+      "referenceAnswer": "$9/2$"
+    },
+    "createdAt": 1781256649691,
+    "updatedAt": 1781970228152
+  },
+  {
+    "id": "snapshot:cmqaq7v9a000x8oucsl62h7v7",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "垫片法体积",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分应用", "volume"],
+    "publicContent": {
+      "stem": "区域由 $y=x$、$y=0$、$x=2$ 围成，绕 $x$ 轴旋转。求体积。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：washer method"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "$V=\\pi\\int_0^2x^2dx=8\\pi/3$。",
+      "acceptedForms": ["$\\frac{8\\pi}{3}$"],
+      "referenceAnswer": "$\\frac{8\\pi}{3}$"
+    },
+    "createdAt": 1781256649727,
+    "updatedAt": 1781970228190
+  },
+  {
+    "id": "snapshot:cmqaq7vac000z8ouch9gj3bs3",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "壳层法体积",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分应用", "volume"],
+    "publicContent": {
+      "stem": "区域由 $y=x^2$、$y=0$、$x=1$ 围成，绕 $y$ 轴旋转。用壳层法求体积。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：shell method"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "$V=2\\pi\\int_0^1 x(x^2)dx=2\\pi\\cdot1/4=\\pi/2$。",
+      "acceptedForms": ["$\\frac{\\pi}{2}$"],
+      "referenceAnswer": "$\\frac{\\pi}{2}$"
+    },
+    "createdAt": 1781256649764,
+    "updatedAt": 1781970228228
+  },
+  {
+    "id": "snapshot:cmqaq7vbi00118ouco2y1x3d9",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "已知截面积体积",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分应用", "volume"],
+    "publicContent": {
+      "stem": "底面区域为 $0\\le x\\le1$、$0\\le y\\le x$。垂直于 $x$ 轴的截面是正方形。求体积。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：cross sections"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "截面边长为 $x$，面积 $A(x)=x^2$，体积 $\\int_0^1x^2dx=1/3$。",
+      "acceptedForms": ["$1/3$"],
+      "referenceAnswer": "$1/3$"
+    },
+    "createdAt": 1781256649806,
+    "updatedAt": 1781970228266
+  },
+  {
+    "id": "snapshot:cmqaq7vci00138ouczkf9mlb3",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "弧长积分",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "积分应用"],
+    "publicContent": {
+      "stem": "写出曲线 $y=x^{3/2}$ 在 $[0,4]$ 上的弧长积分，并化简 integrand。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：arc length"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "$y'=\\frac32\\sqrt{x}$，弧长为 $\\int_0^4\\sqrt{1+(y')^2}dx=\\int_0^4\\sqrt{1+9x/4}dx$。",
+      "acceptedForms": ["$\\int_0^4\\sqrt{1+\\frac94x}\\,dx$"],
+      "referenceAnswer": "$\\int_0^4\\sqrt{1+\\frac94x}\\,dx$"
+    },
+    "createdAt": 1781256649843,
+    "updatedAt": 1781970228307
+  },
+  {
+    "id": "snapshot:cmqaq7vdj00158oucqdende6z",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "功的积分模型",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "积分应用"],
+    "publicContent": {
+      "stem": "一个弹簧满足 Hooke 定律 $F=8x$。把弹簧从 $x=0.1$ 拉到 $x=0.4$，做功多少？",
+      "type": "calculation",
+      "unit": "J",
+      "assets": { "images": [] },
+      "explanation": "类别：work"
+    },
+    "grading": {
+      "type": "calculation",
+      "unit": "J",
+      "analysis": "$W=\\int_{0.1}^{0.4}8x dx=4(0.16-0.01)=0.6$。",
+      "acceptedForms": ["$0.6$"],
+      "referenceAnswer": "$0.6$"
+    },
+    "createdAt": 1781256649879,
+    "updatedAt": 1781970228344
+  },
+  {
+    "id": "snapshot:cmqaq7vek00178oucdd7u68sz",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "分部积分选 u",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["积分基础", "积分技巧", "by parts"],
+    "publicContent": {
+      "stem": "对 $\\int x e^x\\,dx$，分部积分中应选 $u$ 和 $dv$ 各是什么？说明目标。",
+      "type": "short_answer",
+      "assets": { "images": [] },
+      "explanation": "类别：分部积分"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "答案应说明 u 求导变简单、dv 可积分。",
+      "analysis": "选 $u=x$，$dv=e^x dx$；这样 $du=dx$ 变简单，$v=e^x$ 可直接积分。",
+      "referenceAnswer": "选 $u=x$，$dv=e^x dx$；这样 $du=dx$ 变简单，$v=e^x$ 可直接积分。"
+    },
+    "createdAt": 1781256649916,
+    "updatedAt": 1781970228386
+  },
+  {
+    "id": "snapshot:cmqaq7vfl00198ouc4c9zljop",
+    "courseId": "course-mat136-local",
+    "notebookId": null,
+    "title": "ln x 分部积分",
+    "type": "calculation",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["积分基础", "积分技巧", "by parts"],
+    "publicContent": {
+      "stem": "计算 $\\int_1^e \\ln x\\,dx$。",
+      "type": "calculation",
+      "assets": { "images": [] },
+      "explanation": "类别：分部积分"
+    },
+    "grading": {
+      "type": "calculation",
+      "analysis": "令 $u=\\ln x$，$dv=dx$，得 $x\\ln x-x$，代入 $1$ 到 $e$ 得 $0-(-1)=1$。",
+      "acceptedForms": ["$1$"],
+      "referenceAnswer": "$1$"
+    },
+    "createdAt": 1781256649953,
+    "updatedAt": 1781970228423
+  }
+]

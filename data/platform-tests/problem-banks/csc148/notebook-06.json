@@ -1,0 +1,642 @@
+[
+  {
+    "id": "cmqjqerqr009z8oitu9debiro",
+    "sourceId": "notebook_1188",
+    "order": 178,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["异常处理流程", "else", "finally", "执行顺序"],
+    "question": "综合示例：下面代码会输出什么？（注意 else 与 finally 的执行顺序）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "综合示例：下面代码会输出什么？（注意 else 与 finally 的执行顺序）",
+      "options": [
+        "A. 没有异常\\nelse block\\nAfter Exception block",
+        "B. 没有异常\\nelse block\\nfinally block\\nAfter Exception block",
+        "C. 扑捉到异常\\nfinally block\\nAfter Exception block（不会执行 else）",
+        "D. 抛出 ValueError"
+      ],
+      "starterCode": "try:\n    int(\"123\")\n    print(\"没有异常\")\nexcept Exception as e:\n    print(\"扑捉到异常\")\nelse:\n    print(\"else block\")\nfinally:\n    print(\"finally block\")\nprint(\"After Exception block\")"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqerrs00a18oitv7hgn2cx",
+    "sourceId": "notebook_1191",
+    "order": 179,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["Python 异常", "代码追踪", "输出分析", "异常处理"],
+    "question": "追踪下面代码的执行并选择最终输出（包含交互式提示和输出）：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "追踪下面代码的执行并选择最终输出（包含交互式提示和输出）：",
+      "options": [
+        "A. 打印 'Caught ValueError'，程序继续",
+        "B. 抛出 ZeroDivisionError 并终止（因为 except ValueError 不匹配）",
+        "C. 打印 'Caught ValueError' 然后抛出 ZeroDivisionError",
+        "D. 不会有任何输出"
+      ],
+      "starterCode": ">>> try:\n...     a = 3 / 0\n... except ValueError:\n...     print(\"Caught ValueError\")"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqerv100a38oitx006hepj",
+    "sourceId": "notebook_1182",
+    "order": 180,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["代码追踪", "内置异常", "异常处理", "程序输出"],
+    "question": "下面交互式示例中会发生什么（会打印什么或抛出什么异常）？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面交互式示例中会发生什么（会打印什么或抛出什么异常）？",
+      "options": [
+        "A. 打印整数 0",
+        "B. 抛出 ValueError（invalid literal for int() with base 10: 'abc'）",
+        "C. 抛出 TypeError",
+        "D. 不输出也不抛异常，返回 None"
+      ],
+      "starterCode": ">>> int(\"abc\")"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqerw100a58oitnw40l5v4",
+    "sourceId": "notebook_1183",
+    "order": 181,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["异常类型", "异常触发条件", "异常处理"],
+    "question": "判断下面会抛出哪种异常（如果会抛）：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "判断下面会抛出哪种异常（如果会抛）：",
+      "options": ["A. TypeError", "B. IndexError", "C. ValueError", "D. ZeroDivisionError"],
+      "starterCode": ">>> import math\n>>> math.sqrt(-12)"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqerx800a78oitxzsvlxuh",
+    "sourceId": "notebook_1184",
+    "order": 182,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["表达式运算", "异常类型", "异常捕获"],
+    "question": "下面表达式会产生什么结果或异常？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面表达式会产生什么结果或异常？",
+      "options": [
+        "A. 返回 'abc3'（将数字隐式转换为字符串）",
+        "B. 抛出 ValueError",
+        "C. 抛出 TypeError",
+        "D. 返回 None"
+      ],
+      "starterCode": ">>> \"abc\" + 3"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqery700a98oitmpgvd68q",
+    "sourceId": "notebook_1186",
+    "order": 183,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["异常处理", "try/except", "输出结果"],
+    "question": "下面 try/except 示例会打印什么？（保留交互式提示）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面 try/except 示例会打印什么？（保留交互式提示）",
+      "options": [
+        "A. 打印 '异常之后' 然后 'After Exception block'",
+        "B. 打印 '扑捉到异常' 然后 'After Exception block'",
+        "C. 抛出 ValueError 并终止程序",
+        "D. 只打印 'After Exception block'"
+      ],
+      "starterCode": ">>> try:\n...     int(\"abc\")\n...     print(\"异常之后\")\n... except Exception as e:\n...     print(\"扑捉到异常\")\n... print(\"After Exception block\")\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqerz600ab8oiteyr4j81g",
+    "sourceId": "notebook_1187",
+    "order": 184,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["多分支异常处理", "except 顺序", "异常匹配"],
+    "question": "下面多 except 示例在不同输入下的输出行为如何？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面多 except 示例在不同输入下的输出行为如何？",
+      "options": [
+        "A. 输入 '0' 会触发 ValueError",
+        "B. 输入 'abc' 会打印 'Type mismatch, expecting an integer!'",
+        "C. 输入 '7' 会打印 'Uh-oh, invalid input: 0 cannot be a divisor of any number!'",
+        "D. 所有输入都只会打印 True 或 False"
+      ],
+      "starterCode": "value = input('Give me an integer to check if it is a divisor of 42: ')\ntry:\n    is_divisor = (42 % int(value) == 0)\n    print(is_divisor)\nexcept ZeroDivisionError:\n    print(\"Uh-oh, invalid input: 0 cannot be a divisor of any number!\")\nexcept ValueError:\n    print(\"Type mismatch, expecting an integer!\")\nexcept Exception as e:\n    print(\"Unknown Error\")"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqes0500ad8oitt4lo0cca",
+    "sourceId": "notebook_1164",
+    "order": 185,
+    "title": "代码追踪：Stack 操作",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["异常捕获", "自定义异常", "栈结构", "异常处理流程"],
+    "question": "将自定义异常与 Stack 组合使用：下面示例展示了定义 EmptyStackError 并在调用方捕获它的典型用法。运行后将打印什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "将自定义异常与 Stack 组合使用：下面示例展示了定义 EmptyStackError 并在调用方捕获它的典型用法。运行后将打印什么？",
+      "options": [
+        "IndexError: pop from empty list",
+        "Caught an EmptyStackError: You called pop on an empty stack.",
+        "None（没有输出）",
+        "Popped: None"
+      ],
+      "starterCode": "```python\nclass EmptyStackError(Exception):\n    \"\"\"Exception raised when pop is called on an empty stack.\"\"\"\n    \n    def __str__(self) -> str:\n        \"\"\"返回更具可读性的错误信息。\"\"\"\n        return \"You called pop on an empty stack.\"\n\ns = Stack()\n\ntry:\n    top_item = s.pop()\n    print(\"Popped:\", top_item)\nexcept EmptyStackError as e:\n    print(\"Caught an EmptyStackError:\", e)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqes1400af8oitl7idpfxg",
+    "sourceId": "notebook_1165",
+    "order": 186,
+    "title": "选择题：Stack 操作",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["接口设计", "异常抽象", "异常类型", "软件工程原则"],
+    "question": "为什么在 Stack.pop() 为空时直接让 Python 的 IndexError（例如 \"pop from empty list\"）透出是不合适的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "为什么在 Stack.pop() 为空时直接让 Python 的 IndexError（例如 \"pop from empty list\"）透出是不合适的？",
+      "options": [
+        "A. 因为 IndexError 运行速度慢",
+        "B. 因为它暴露底层实现细节，不符合抽象数据类型的接口预期",
+        "C. 因为 Python 不支持在库中抛出内置异常",
+        "D. 因为 IndexError 只能在列表中使用"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqes2300ah8oitf0t12tmb",
+    "sourceId": "notebook_1166",
+    "order": 187,
+    "title": "编程题：自定义异常与栈数据结构实现练习",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["栈结构", "自定义异常", "抽象数据类型", "面向对象编程", "错误处理"],
+    "question": "Stack Class with Custom EmptyStackError\n\nThis module defines a simple **last-in, first-out (LIFO)** stack data structure along\nwith a custom exception for handling invalid pop operations.\n\nThe goal is to practice implementing a basic abstract data type while handling\nerror cases explicitly.\n\n---\n\n### EmptyStackError\n\n`EmptyStackError` is a custom exception raised when an attempt is made to remove\nan item from an empty stack.\n\n---\n\n### Stack\n\nThe `Stack` class represents a LIFO collection where the most recently added\nitem is removed first.\n\n---\n\n### Responsibilities\n\n- Store items in stack (LIFO) order.\n- Allow items to be pushed onto the stack.\n- Allow items to be popped from the stack.\n- Detect and report errors when popping from an empty stack.\n\n---\n\n### Methods\n\n- `__init__()`\n  - Initializes an empty stack.\n\n- `push(item)`\n  - Adds `item` to the top of the stack.\n\n- `pop()`\n  - Removes and returns the top item from the stack.\n  - Raises `EmptyStackError` if the stack is empty.\n\n- `is_empty()`\n  - Returns `True` if the stack contains no items, and `False` otherwise.\n\n---\n\n### Notes\n\n- The internal representation of the stack is left to the implementation.\n- Error handling is enforced through a custom exception rather than built-in\n  exceptions.\n\nThis class provides a minimal but complete stack interface suitable for use in\nlarger programs or as a building block for other data structures.",
+    "publicContent": {
+      "type": "code",
+      "stem": "Stack Class with Custom EmptyStackError\n\nThis module defines a simple **last-in, first-out (LIFO)** stack data structure along\nwith a custom exception for handling invalid pop operations.\n\nThe goal is to practice implementing a basic abstract data type while handling\nerror cases explicitly.\n\n---\n\n### EmptyStackError\n\n`EmptyStackError` is a custom exception raised when an attempt is made to remove\nan item from an empty stack.\n\n---\n\n### Stack\n\nThe `Stack` class represents a LIFO collection where the most recently added\nitem is removed first.\n\n---\n\n### Responsibilities\n\n- Store items in stack (LIFO) order.\n- Allow items to be pushed onto the stack.\n- Allow items to be popped from the stack.\n- Detect and report errors when popping from an empty stack.\n\n---\n\n### Methods\n\n- `__init__()`\n  - Initializes an empty stack.\n\n- `push(item)`\n  - Adds `item` to the top of the stack.\n\n- `pop()`\n  - Removes and returns the top item from the stack.\n  - Raises `EmptyStackError` if the stack is empty.\n\n- `is_empty()`\n  - Returns `True` if the stack contains no items, and `False` otherwise.\n\n---\n\n### Notes\n\n- The internal representation of the stack is left to the implementation.\n- Error handling is enforced through a custom exception rather than built-in\n  exceptions.\n\nThis class provides a minimal but complete stack interface suitable for use in\nlarger programs or as a building block for other data structures.\n",
+      "options": [],
+      "starterCode": "class EmptyStackError(Exception):\n    \"\"\"Exception raised when pop is called on an empty stack.\"\"\"\n    pass\n\nclass Stack:\n    def __init__(self):\n        \"\"\"Initialize an empty stack.\"\"\"\n        pass\n\n    def push(self, item):\n        \"\"\"Push item onto the stack.\"\"\"\n        pass\n\n    def pop(self):\n        \"\"\"Remove and return the element at the top of this stack.\n\n        If the stack is empty, raise EmptyStackError.\n        \"\"\"\n        pass\n\n    def is_empty(self):\n        \"\"\"Return True if the stack is empty, else False.\"\"\"\n        pass"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqes4300aj8oiteho10llb",
+    "sourceId": "notebook_1160",
+    "order": 188,
+    "title": "代码追踪：Stack 操作",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["数据结构", "异常类型", "Python 内置异常", "异常与接口"],
+    "question": "下面的 Stack 使用 Python list 实现。当对空栈调用 pop() 会发生什么？请选择实际抛出的异常信息。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的 Stack 使用 Python list 实现。当对空栈调用 pop() 会发生什么？请选择实际抛出的异常信息。",
+      "options": [
+        "IndexError: pop from empty list",
+        "EmptyStackError: Stack is empty",
+        "None（没有异常抛出）",
+        "TypeError: unsupported operand type(s)"
+      ],
+      "starterCode": "```python\nclass Stack:\n    def __init__(self):\n        self._items = []\n\n    def is_empty(self):\n        return len(self._items) == 0\n\n    def push(self, item):\n        self._items.append(item)\n\n    def pop(self):\n        return self._items.pop()\n\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqes5500al8oitpemeg6sn",
+    "sourceId": "notebook_1162",
+    "order": 189,
+    "title": "代码追踪：Stack 操作",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["自定义异常", "异常处理", "栈结构", "Python 异常"],
+    "question": "方案二：定义并抛出自定义异常。下面代码会在空栈时抛出什么？请选择实际抛出的异常类型。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "方案二：定义并抛出自定义异常。下面代码会在空栈时抛出什么？请选择实际抛出的异常类型。",
+      "options": [
+        "IndexError: pop from empty list",
+        "EmptyStackError",
+        "None（没有异常抛出）",
+        "KeyError"
+      ],
+      "starterCode": "```python\nclass EmptyStackError(Exception):\n    \"\"\"Exception raised when calling pop on an empty stack.\"\"\"\n    pass\n\ndef pop(self) -> Any:\n    if self.is_empty():\n        raise EmptyStackError\n    return self._items.pop()\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqes6600an8oitg9zrpbw9",
+    "sourceId": "notebook_1198",
+    "order": 190,
+    "title": "选择题：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["异常处理", "finally语句", "流程控制"],
+    "question": "关于 finally 的说法，哪项是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于 finally 的说法，哪项是正确的？",
+      "options": [
+        "A. finally 仅在没有异常发生时执行",
+        "B. finally 无论是否发生异常都会执行",
+        "C. finally 只在捕获到异常时执行",
+        "D. finally 相当于 else，会在 try 没有异常时执行"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqes9m00ap8oit7v0udq8s",
+    "sourceId": "notebook_1197",
+    "order": 191,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["自定义异常", "异常处理", "异常捕获", "try/except", "类与继承"],
+    "question": "下面演示自定义异常类与捕获的配合，请判断运行结果（保留定义与 try/except 结构）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面演示自定义异常类与捕获的配合，请判断运行结果（保留定义与 try/except 结构）",
+      "options": [
+        "A. 程序会抛出未捕获的 EmptyStackError 并终止",
+        "B. 程序会打印 Caught an EmptyStackError: You called pop on an empty stack.",
+        "C. 程序会打印 Popped: <某个元素>",
+        "D. 程序不会有任何输出"
+      ],
+      "starterCode": "class EmptyStackError(Exception):\n    \"\"\"Exception raised when calling pop on an empty stack.\"\"\"\n    \n    def __str__(self) -> str:\n        \"\"\"返回更具可读性的错误信息。\"\"\"\n        return \"You called pop on an empty stack.\"\n\ns = []\n\ntry:\n    if not s:\n        raise EmptyStackError\n    top_item = s.pop()\n    print(\"Popped:\", top_item)\nexcept EmptyStackError as e:\n    print(\"Caught an EmptyStackError:\", e)"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesan00ar8oity9q0hjet",
+    "sourceId": "notebook_1199",
+    "order": 192,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["异常处理", "代码追踪", "try/except/else/finally"],
+    "question": "下面代码执行时会打印什么？（请判断程序输出）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码执行时会打印什么？（请判断程序输出）",
+      "options": ["A. A B D E", "B. A C E", "C. A B C E", "D. C E"],
+      "starterCode": "try:\n    print('A')\n    x = int('not-int')\n    print('B')\nexcept ValueError:\n    print('C')\nelse:\n    print('D')\nfinally:\n    print('E')"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesbl00at8oit32onha8a",
+    "sourceId": "notebook_1200",
+    "order": 193,
+    "title": "编程题：实现安全除法并抛出合适异常",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["异常处理", "自定义异常", "函数实现"],
+    "question": "def safe_divide(a, b):\n    \"\"\"\n    返回 a / b 的结果；如果 b 为 0，抛出 ZeroDivisionError；如果类型不对，抛出 TypeError。\n\n    >>> safe_divide(6, 3)\n    2.0\n    >>> safe_divide(1, 2)\n    0.5\n    >>> safe_divide(1, 0)\n    Traceback (most recent call last):\n    ...\n    ZeroDivisionError\n    \"\"\"\n    pass",
+    "publicContent": {
+      "type": "code",
+      "stem": "def safe_divide(a, b):\n    \"\"\"\n    返回 a / b 的结果；如果 b 为 0，抛出 ZeroDivisionError；如果类型不对，抛出 TypeError。\n\n    >>> safe_divide(6, 3)\n    2.0\n    >>> safe_divide(1, 2)\n    0.5\n    >>> safe_divide(1, 0)\n    Traceback (most recent call last):\n    ...\n    ZeroDivisionError\n    \"\"\"\n    pass",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesdm00av8oitsfqif5cp",
+    "sourceId": "notebook_1193",
+    "order": 194,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["异常处理", "try/except", "else结构", "finally结构", "代码流程跟踪"],
+    "question": "观察下面两个示例，指出每个示例会打印哪些行（保留交互式提示）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "观察下面两个示例，指出每个示例会打印哪些行（保留交互式提示）",
+      "options": [
+        "A. 第一个示例会打印三行：没有异常 / else block / After Exception block；第二个示例会打印两行：扑捉到异常 / After Exception block",
+        "B. 第一个示例会打印两行：没有异常 / After Exception block；第二个示例会打印三行：扑捉到异常 / else block / After Exception block",
+        "C. 两个示例都会只打印 After Exception block",
+        "D. 第一示例会抛出异常，第二个示例不会"
+      ],
+      "starterCode": ">>> try:\n...     int(\"123\")\n...     print(\"没有异常\")\n... except Exception as e:\n...     print(\"扑捉到异常\")\n... else:\n...     print(\"else block\")\n... print(\"After Exception block\")\n\n>>> try:\n...     int(\"abc\")\n...     print(\"异常之后\")\n... except Exception as e:\n...     print(\"扑捉到异常\")\n... else:\n...     print(\"else block\")\n... print(\"After Exception block\")"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeseo00ax8oitx5k6mc37",
+    "sourceId": "notebook_1194",
+    "order": 195,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["异常处理", "try/except", "代码输出追踪", "分支结构"],
+    "question": "下面函数在不同的 value 值下会打印什么？请判断给定调用的输出（仅考虑第一次调用）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面函数在不同的 value 值下会打印什么？请判断给定调用的输出（仅考虑第一次调用）",
+      "options": [
+        "A. 对于 '0' 会打印 True；对于 'abc' 会打印 False",
+        "B. 对于 '0' 会进入 ValueError 分支；对于 'abc' 会进入 ZeroDivisionError 分支",
+        "C. 对于 '0' 会进入 ZeroDivisionError 分支并打印 Uh-oh...；对于 'abc' 会进入 ValueError 分支并打印 Type mismatch...",
+        "D. 对于 '0' 和 'abc' 都会进入最后的 Exception 分支"
+      ],
+      "starterCode": "def check_value(value):\n    try:\n        is_divisor = (42 % int(value) == 0)\n        print(is_divisor)\n    except ZeroDivisionError:\n        print(\"Uh-oh, invalid input: 0 cannot be a divisor of any number!\")\n    except ValueError:\n        print(\"Type mismatch, expecting an integer!\")\n    except Exception as e:\n        print(\"Unknown Error\")\n\n# 调用示例：\n>>> check_value('0')\nUh-oh, invalid input: 0 cannot be a divisor of any number!\n\n# 另一个示例：\n>>> check_value('abc')\nType mismatch, expecting an integer!"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesfp00az8oit57dtibdu",
+    "sourceId": "notebook_1195",
+    "order": 196,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["异常处理", "文件操作", "try/except", "finally结构"],
+    "question": "下面代码在文件不存在时会输出什么？并且 finally 会执行什么操作？（保留示例原始格式）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码在文件不存在时会输出什么？并且 finally 会执行什么操作？（保留示例原始格式）",
+      "options": [
+        "A. 如果文件存在：读取内容并且 finally 会调用 file.close()；如果文件不存在：打印 找不到文件! 然后 finally 仍然调用 file.close()（可能引发另一个异常）",
+        "B. 不论文件是否存在，都只会打印 找不到文件!，finally 不会执行",
+        "C. 如果文件不存在：except 不会执行，finally 会创建文件并关闭",
+        "D. finally 仅在没有异常时执行，文件不存在时不会执行"
+      ],
+      "starterCode": "try:\n    file = open('data.txt', 'r')\n    content = file.read()\nexcept FileNotFoundError:\n    print(\"找不到文件!\")\nfinally:\n    # 无论是否出错都要执行关闭文件\n    file.close()"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesgr00b18oit23boygvz",
+    "sourceId": "notebook_1179",
+    "order": 197,
+    "title": "选择题：Stack 操作",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["自定义异常", "异常处理", "代码可读性", "错误语义"],
+    "question": "如果你实现了一个 Stack，并在 pop() 中对空栈抛出 EmptyStackError，以下哪项最能体现这种做法的好处？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "如果你实现了一个 Stack，并在 pop() 中对空栈抛出 EmptyStackError，以下哪项最能体现这种做法的好处？",
+      "options": [
+        "A. 调用者能够通过异常信息知道底层使用的是 Python list",
+        "B. 错误语义与实现解耦，调用者更容易理解并做出处理",
+        "C. 可以避免任何形式的异常处理代码",
+        "D. 让函数返回值自动保持向后兼容"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeshs00b38oits3592uvn",
+    "sourceId": "notebook_1177",
+    "order": 198,
+    "title": "选择题：Stack 操作",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["自定义异常", "数据结构", "异常设计", "栈"],
+    "question": "为什么在实现 Stack 时推荐使用 EmptyStackError 而不是依赖内置的 IndexError？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "为什么在实现 Stack 时推荐使用 EmptyStackError 而不是依赖内置的 IndexError？",
+      "options": [
+        "A. EmptyStackError 运行速度比 IndexError 快",
+        "B. 自定义异常不会泄露底层实现细节，语义更清晰，便于调用者捕获",
+        "C. IndexError 不能被 except 捕获",
+        "D. 自定义异常会自动修复空栈问题"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesis00b58oit0rdyq6c5",
+    "sourceId": "notebook_1169",
+    "order": 199,
+    "title": "选择题：参数与返回值类型注解",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["异常处理", "空栈", "静默返回", "返回值约定", "程序健壮性"],
+    "question": "为什么“空栈静默返回/返回 None”可能会成为一个问题？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "为什么“空栈静默返回/返回 None”可能会成为一个问题？",
+      "options": [
+        "A. 它会把问题埋藏起来，导致错误被延迟发现",
+        "B. 它会立刻暴露内部实现细节，例如 'empty list' 的错误信息",
+        "C. 它比抛出异常性能更差",
+        "D. 它强制调用者捕获自定义异常"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesjs00b78oittfvnifb2",
+    "sourceId": "notebook_1210",
+    "order": 200,
+    "title": "编程题：自定义异常层次结构与分层捕获实践",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["自定义异常", "异常继承", "异常抛出", "异常捕获", "分层异常处理"],
+    "question": "### Notice\n\nThe `notice` function calls `raiser(s)` and returns a string describing the outcome.\n\n**Requirements**\n- Use only `except` blocks (and optionally an `else` block).\n- Do not use `if` statements to inspect the input directly.\n- The returned string depends solely on which exception is raised.\n- Exception handling order matters due to inheritance.\n\n**Expected Behavior**\n- Return `'specialexception'` if `SpecialException` is raised.\n- Return `'extraspecialexception'` if `ExtraSpecialException` is raised.\n- Return `'ultraspecialexception'` if `UltraSpecialException` is raised.\n- Return `'exception'` if a `ZeroDivisionError` or `ValueError` is raised.\n- Return `'ok'` if no exception is raised.\n\n**Important**\nBecause of the inheritance hierarchy:\n\nUltraSpecialException ⊂ ExtraSpecialException ⊂ SpecialException\n\nMore specific exceptions must be caught before more general ones.\nOtherwise, subclass exceptions will be incorrectly handled.",
+    "publicContent": {
+      "type": "code",
+      "stem": "### Notice\n\nThe `notice` function calls `raiser(s)` and returns a string describing the outcome.\n\n**Requirements**\n- Use only `except` blocks (and optionally an `else` block).\n- Do not use `if` statements to inspect the input directly.\n- The returned string depends solely on which exception is raised.\n- Exception handling order matters due to inheritance.\n\n**Expected Behavior**\n- Return `'specialexception'` if `SpecialException` is raised.\n- Return `'extraspecialexception'` if `ExtraSpecialException` is raised.\n- Return `'ultraspecialexception'` if `UltraSpecialException` is raised.\n- Return `'exception'` if a `ZeroDivisionError` or `ValueError` is raised.\n- Return `'ok'` if no exception is raised.\n\n**Important**\nBecause of the inheritance hierarchy:\n\nUltraSpecialException ⊂ ExtraSpecialException ⊂ SpecialException\n\nMore specific exceptions must be caught before more general ones.\nOtherwise, subclass exceptions will be incorrectly handled.\n",
+      "options": [],
+      "starterCode": "class SpecialException(Exception):\n    \"\"\"Base custom exception for the exercise.\"\"\"\n    pass\n\nclass ExtraSpecialException(SpecialException):\n    \"\"\"Raised when the input has length >=2 and <4.\"\"\"\n    pass\n\nclass UltraSpecialException(ExtraSpecialException):\n    \"\"\"Raised when the input has length >=4 and <6.\"\"\"\n    pass\n\n\ndef raiser(s: str) -> None:\n    \"\"\"Raise exceptions based on length of s.\n\n    - If len(s) < 2: raise SpecialException\n    - elif len(s) < 4: raise ExtraSpecialException\n    - elif len(s) < 6: raise UltraSpecialException\n    - else: attempt 1/int(s), which may raise ZeroDivisionError or ValueError\n    \"\"\"\n    if len(s) < 2:\n        raise SpecialException()\n    elif len(s) < 4:\n        raise ExtraSpecialException()\n    elif len(s) < 6:\n        raise UltraSpecialException()\n    else:\n        # This may raise ZeroDivisionError (if s represents 0) or ValueError (if not numeric)\n        b = 1 / int(s)\n\n\ndef notice(s: str) -> str:\n    \"\"\"Return messages appropriate to raiser(s).\n\n    Implementors should use only except blocks (and optionally an else block) to\n    map raised exceptions to the appropriate return strings.\n\n    >>> notice(\"123456\")\n    'ok'\n    >>> notice(\"12345\")\n    'ultraspecialexception'\n    >>> notice(\"1\")\n    'specialexception'\n    \"\"\"\n    pass"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeso600b98oitqmnwrmbq",
+    "sourceId": "notebook_1371",
+    "order": 201,
+    "title": "简答题：初始化与表示不变式",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["类的实例化", "对象关系", "组合与聚合", "面向对象基础", "Python语法"],
+    "question": "[考试原题]\n\nHere’s a tiny bit of code we’ve just started. It has a problem that causes client code to raise an error.\n\n```python\nclass TransitSystem:\n    def __init__(self, how_many: int) -> None:\n        self.vehicles = []\n        for _ in range(how_many):\n            self.vehicles.append(Bus)\n\nclass Bus:\n    def __init__(self) -> None:\n        self.model = 'ProMaster CS-2'\n        self.year = 2020\n```\n\nFix the problem by modifying the code above. Do not make more changes than necessary.\n\nAssume our code is working now. Write a line of client code that makes an instance of TransitSystem with 105 buses and assigns it to the variable ttc.\n\nWrite a line of code to print the model of the first bus in ttc (the one at index 0).\n\nWhat is the technical term for the relationship between our two classes?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "[考试原题]\n\nHere’s a tiny bit of code we’ve just started. It has a problem that causes client code to raise an error.\n\n```python\nclass TransitSystem:\n    def __init__(self, how_many: int) -> None:\n        self.vehicles = []\n        for _ in range(how_many):\n            self.vehicles.append(Bus)\n\nclass Bus:\n    def __init__(self) -> None:\n        self.model = 'ProMaster CS-2'\n        self.year = 2020\n```\n\nFix the problem by modifying the code above. Do not make more changes than necessary.\n\nAssume our code is working now. Write a line of client code that makes an instance of TransitSystem with 105 buses and assigns it to the variable ttc.\n\nWrite a line of code to print the model of the first bus in ttc (the one at index 0).\n\nWhat is the technical term for the relationship between our two classes?",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesp700bb8oitfet9eerm",
+    "sourceId": "notebook_1372",
+    "order": 202,
+    "title": "简答题：Stack 操作",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["异常处理", "调用栈", "错误捕获", "字典操作", "Python异常"],
+    "question": "[考试原题]\n\n阅读下面的 Python 代码，并回答 (a)-(c)：\n```python\nfrom typing import Dict\ndef bumbly(d: Dict) -> int: \n    try:\n        spot = mia(d) \n        return d [spot]\n    except KeyError: \n        print('something went wrong') \n        return -1\ndef mia (d: Dict) -> int:\n    try:\n        place = chirly(d) \n        return d[place]\n    except KeyError:\n        print ('something went wrong') \n        return -1\ndef chirly(d: Dict) -> int: \n    try:\n        return sum(d.values()) \n    except KeyError:\n        print ('something went wrong') \n        return -1\n\nif __name__ == ' __main__': \n    d= {3: 8, 5: 32, 0: 2}\n    answer = bumbly (d) \n    print (answer)\n```\n(a) 代码中发生了一个被某个 try/except 捕获的错误。该错误发生在哪个函数？在下面四项中圈出一个答案：\n    (a) bumbly   (b) mia   (c) chirly   (d) None of the above\n\n(b) 在错误发生的时刻，下列函数是否在调用栈上？对每一项回答 YES 或 NO：\n    bumbly   YES/NO\n    mia      YES/NO\n    chirly   YES/NO\n    __main__ YES/NO\n\n(c) 在调用 bumbly 之前，可以向字典 d 中加入哪一对键值（举例）以确保代码运行时不会出现 KeyError？",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "[考试原题]\n\n阅读下面的 Python 代码，并回答 (a)-(c)：\n```python\nfrom typing import Dict\ndef bumbly(d: Dict) -> int: \n    try:\n        spot = mia(d) \n        return d [spot]\n    except KeyError: \n        print('something went wrong') \n        return -1\ndef mia (d: Dict) -> int:\n    try:\n        place = chirly(d) \n        return d[place]\n    except KeyError:\n        print ('something went wrong') \n        return -1\ndef chirly(d: Dict) -> int: \n    try:\n        return sum(d.values()) \n    except KeyError:\n        print ('something went wrong') \n        return -1\n\nif __name__ == ' __main__': \n    d= {3: 8, 5: 32, 0: 2}\n    answer = bumbly (d) \n    print (answer)\n```\n(a) 代码中发生了一个被某个 try/except 捕获的错误。该错误发生在哪个函数？在下面四项中圈出一个答案：\n    (a) bumbly   (b) mia   (c) chirly   (d) None of the above\n\n(b) 在错误发生的时刻，下列函数是否在调用栈上？对每一项回答 YES 或 NO：\n    bumbly   YES/NO\n    mia      YES/NO\n    chirly   YES/NO\n    __main__ YES/NO\n\n(c) 在调用 bumbly 之前，可以向字典 d 中加入哪一对键值（举例）以确保代码运行时不会出现 KeyError？",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesq700bd8oit61io7hm1",
+    "sourceId": "notebook_1204",
+    "order": 203,
+    "title": "代码追踪：Stack 操作",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["自定义异常", "异常捕获", "友好提示", "异常抛出", "栈操作"],
+    "question": "综合示例：定义 Stack 类在 pop 时抛出 EmptyStackError，使用端如何捕获并利用友好信息？程序将打印什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "综合示例：定义 Stack 类在 pop 时抛出 EmptyStackError，使用端如何捕获并利用友好信息？程序将打印什么？",
+      "options": [
+        "A: Popped: 1\\nHandled: You called pop on an empty stack.",
+        "B: Popped: 1\\nHandled: EmptyStackError",
+        "C: Popped: 1\\n程序抛出未捕获的 EmptyStackError traceback",
+        "D: 仅打印 Popped: 1"
+      ],
+      "starterCode": "```python\nclass EmptyStackError(Exception):\n    \"\"\"Exception raised when pop is called on an empty stack.\"\"\"\n\n    def __str__(self) -> str:\n        return \"You called pop on an empty stack.\"\n\nclass Stack:\n    def __init__(self):\n        self._data = []\n    def push(self, item):\n        self._data.append(item)\n    def pop(self):\n        if not self._data:\n            raise EmptyStackError()\n        return self._data.pop()\n\ns = Stack()\ntry:\n    s.push(1)\n    print('Popped:', s.pop())  # 有元素，正常弹出\n    s.pop()  # 现在栈为空，会抛出\nexcept EmptyStackError as e:\n    print('Handled:', e)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqesr800bf8oitxraf05kp",
+    "sourceId": "notebook_1203",
+    "order": 204,
+    "title": "选择题：魔术方法",
+    "notebookId": "temp_1769294615785_b621d312",
+    "notebookTitle": "6. Python 异常处理与抛出",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["自定义异常", "异常信息", "__str__ 方法", "调试"],
+    "question": "为什么在自定义异常中重写 __str__ 是一个好的做法？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "为什么在自定义异常中重写 __str__ 是一个好的做法？",
+      "options": [
+        "A: 因为它让打印异常实例时输出更具可读性的消息，便于调试和日志记录。",
+        "B: 因为没有 __str__ 就无法捕获该异常。",
+        "C: 因为 __str__ 会改变异常的类型，便于 except 判断。",
+        "D: 因为 Python 要求所有自定义异常必须实现 __str__。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  }
+]

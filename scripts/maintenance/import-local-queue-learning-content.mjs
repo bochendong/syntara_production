@@ -122,18 +122,20 @@ const csc108Notebooks = evaluateInitializer(
   { m: rawMarkdown },
 );
 
-const mat136Descriptors = evaluateInitializer(
-  'scripts/maintenance/import-mat136-queue-markdown-sections.mjs',
-  'NOTEBOOKS',
-);
-const mat136Sections = evaluateInitializer(
-  'scripts/maintenance/import-mat136-queue-markdown-sections.mjs',
-  'CURATED_SECTIONS',
-  {
-    md: normalizedMarkdown,
-    section: mat136Section,
-  },
-);
+// OpenMAIC exports made before the notebook split still embed both tables in the CLI.
+async function mat136Source() {
+  const modulePath = path.join(OPENMAIC_ROOT, 'scripts/maintenance/mat136-notebooks/index.mjs');
+  if (fs.existsSync(modulePath)) return import(pathToFileURL(modulePath).href);
+  const cli = 'scripts/maintenance/import-mat136-queue-markdown-sections.mjs';
+  return {
+    NOTEBOOKS: evaluateInitializer(cli, 'NOTEBOOKS'),
+    CURATED_SECTIONS: evaluateInitializer(cli, 'CURATED_SECTIONS', {
+      md: normalizedMarkdown,
+      section: mat136Section,
+    }),
+  };
+}
+const { NOTEBOOKS: mat136Descriptors, CURATED_SECTIONS: mat136Sections } = await mat136Source();
 
 const mathMemoryModule = await import(
   pathToFileURL(sourceFile('scripts/maintenance/math-public-memory-concepts.mjs')).href

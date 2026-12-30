@@ -1,0 +1,1017 @@
+[
+  {
+    "id": "cmqjqeoph005n8oitscz5ncxu",
+    "sourceId": "notebook_559",
+    "order": 100,
+    "title": "编程题：实现 Shape 抽象类及其子类方法",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["抽象类", "方法重写", "继承结构", "接口设计"],
+    "question": "###  Shape Hierarchy\n\nThis module defines a small **inheritance hierarchy** to practice object-oriented\nprogramming concepts such as **abstract base behavior**, **method overriding**, and\n**polymorphism**.\n\n---\n\n### 🧩 Shape (Base Class)\n\nThe `Shape` class represents a generic geometric shape. It stores a name and defines\na common interface for computing area and perimeter.\n\n#### Responsibilities\n- Store the shape’s **name**.\n- Provide a shared interface for `area` and `perimeter`.\n\n#### Constructor\n- `__init__(shape_name: str)`\n  - Initializes the shape with a name.\n\n#### Methods\n- `get_name() -> str`  \n  - Returns the name of the shape.\n- `area() -> float`  \n  - Raises `NotImplementedError`; must be implemented by subclasses.\n- `perimeter() -> float`  \n  - Raises `NotImplementedError`; must be implemented by subclasses.\n\n---\n\n### 🔵 Circle (Subclass of Shape)\n\nThe `Circle` class represents a circle and extends `Shape` by adding a radius and\nimplementing the required geometric calculations.\n\n#### Responsibilities\n- Store the circle’s **radius**.\n- Implement `area` and `perimeter` for a circle.\n\n#### Constructor\n- `__init__(circle_radius: float, circle_name: str)`\n  - Initializes the circle with a radius and name.\n\n#### Methods\n- `area() -> float`  \n  - Returns the area of the circle using  \n    \\[\n    \\pi \\times r^2\n    \\]\n- `perimeter() -> float`  \n  - Returns the perimeter (circumference) using  \n    \\[\n    2 \\times \\pi \\times r\n    \\]\n\n---\n\n### 🟥 Square (Subclass of Shape)\n\nThe `Square` class represents a square and extends `Shape` by adding a side length and\nimplementing the required geometric calculations.\n\n#### Responsibilities\n- Store the square’s **side length**.\n- Implement `area` and `perimeter` for a square.\n\n#### Constructor\n- `__init__(square_side: float, square_name: str)`\n  - Initializes the square with a side length and name.\n\n#### Methods\n- `area() -> float`  \n  - Returns the area of the square using  \n    \\[\n    \\text{side}^2\n    \\]\n- `perimeter() -> float`  \n  - Returns the perimeter of the square using  \n    \\[\n    4 \\times \\text{side}\n    \\]\n\n---\n\nAll subclasses must override both `area` and `perimeter`. This design allows different\nshapes to be used interchangeably through the `Shape` interface.",
+    "publicContent": {
+      "type": "code",
+      "stem": "###  Shape Hierarchy\n\nThis module defines a small **inheritance hierarchy** to practice object-oriented\nprogramming concepts such as **abstract base behavior**, **method overriding**, and\n**polymorphism**.\n\n---\n\n### 🧩 Shape (Base Class)\n\nThe `Shape` class represents a generic geometric shape. It stores a name and defines\na common interface for computing area and perimeter.\n\n#### Responsibilities\n- Store the shape’s **name**.\n- Provide a shared interface for `area` and `perimeter`.\n\n#### Constructor\n- `__init__(shape_name: str)`\n  - Initializes the shape with a name.\n\n#### Methods\n- `get_name() -> str`  \n  - Returns the name of the shape.\n- `area() -> float`  \n  - Raises `NotImplementedError`; must be implemented by subclasses.\n- `perimeter() -> float`  \n  - Raises `NotImplementedError`; must be implemented by subclasses.\n\n---\n\n### 🔵 Circle (Subclass of Shape)\n\nThe `Circle` class represents a circle and extends `Shape` by adding a radius and\nimplementing the required geometric calculations.\n\n#### Responsibilities\n- Store the circle’s **radius**.\n- Implement `area` and `perimeter` for a circle.\n\n#### Constructor\n- `__init__(circle_radius: float, circle_name: str)`\n  - Initializes the circle with a radius and name.\n\n#### Methods\n- `area() -> float`  \n  - Returns the area of the circle using  \n    \\[\n    \\pi \\times r^2\n    \\]\n- `perimeter() -> float`  \n  - Returns the perimeter (circumference) using  \n    \\[\n    2 \\times \\pi \\times r\n    \\]\n\n---\n\n### 🟥 Square (Subclass of Shape)\n\nThe `Square` class represents a square and extends `Shape` by adding a side length and\nimplementing the required geometric calculations.\n\n#### Responsibilities\n- Store the square’s **side length**.\n- Implement `area` and `perimeter` for a square.\n\n#### Constructor\n- `__init__(square_side: float, square_name: str)`\n  - Initializes the square with a side length and name.\n\n#### Methods\n- `area() -> float`  \n  - Returns the area of the square using  \n    \\[\n    \\text{side}^2\n    \\]\n- `perimeter() -> float`  \n  - Returns the perimeter of the square using  \n    \\[\n    4 \\times \\text{side}\n    \\]\n\n---\n\nAll subclasses must override both `area` and `perimeter`. This design allows different\nshapes to be used interchangeably through the `Shape` interface.\n",
+      "options": [],
+      "starterCode": "import math\n\nclass Shape:\n    def __init__(self, shape_name: str):\n        \"\"\"Initialize the Shape with a name.\"\"\"\n        pass\n\n    def get_name(self) -> str:\n        \"\"\"Return the name of the shape.\"\"\"\n        pass\n\n    def area(self) -> float:\n        \"\"\"Calculate the area. Must be implemented by subclasses.\"\"\"\n        raise NotImplementedError\n\n    def perimeter(self) -> float:\n        \"\"\"Calculate the perimeter. Must be implemented by subclasses.\"\"\"\n        raise NotImplementedError\n\nclass Circle(Shape):\n    def __init__(self, circle_radius: float, circle_name: str):\n        \"\"\"Initialize Circle with radius and name.\"\"\"\n        pass\n\n    def perimeter(self) -> float:\n        \"\"\"Return the perimeter of the circle.\"\"\"\n        pass\n\n    def area(self) -> float:\n        \"\"\"Return the area of the circle.\"\"\"\n        pass\n\nclass Square(Shape):\n    def __init__(self, square_side: float, square_name: str):\n        \"\"\"Initialize Square with side length and name.\"\"\"\n        pass\n\n    def perimeter(self) -> float:\n        \"\"\"Return the perimeter of the square.\"\"\"\n        pass\n\n    def area(self) -> float:\n        \"\"\"Return the area of the square.\"\"\"\n        pass\n"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeord005p8oituh99ks40",
+    "sourceId": "notebook_560",
+    "order": 101,
+    "title": "选择题：异常处理流程",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["抽象方法", "接口设计", "异常处理", "设计规范"],
+    "question": "为什么在父类中把某些方法写成 raise NotImplementedError？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "为什么在父类中把某些方法写成 raise NotImplementedError？",
+      "options": [
+        "A. 为了在父类中实现默认行为，子类可以不重写",
+        "B. 明确表示该方法为抽象接口，子类必须提供具体实现",
+        "C. 为了避免 AttributeError，使方法返回 None",
+        "D. 这样可以在运行时自动选择子类实现而不必重写"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeosb005r8oitta07eivz",
+    "sourceId": "notebook_561",
+    "order": 102,
+    "title": "代码追踪：抽象类接口",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["抽象类", "抽象方法", "实例化", "接口设计"],
+    "question": "观察下面代码，如果创建 s = Shape('g') 并调用 s.area()，会发生什么？（选择最合适的答案）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "观察下面代码，如果创建 s = Shape('g') 并调用 s.area()，会发生什么？（选择最合适的答案）",
+      "options": [
+        "A. 抛出 NotImplementedError",
+        "B. 返回 None（没有返回值）",
+        "C. 调用子类的实现（如果存在）并返回数值",
+        "D. 抛出 AttributeError"
+      ],
+      "starterCode": "```python\nclass Shape:\n    def __init__(self, shape_name: str):\n        self.name = shape_name\n\n    def get_name(self) -> str:\n        return self.name\n\n    def area(self) -> float:\n        # Calculate the area\n        raise NotImplementedError\n\n    def perimeter(self) -> float:\n        # Calculate the perimeter\n        raise NotImplementedError\n\ns = Shape('g')\ns.area()\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeotc005t8oithe8f5v5a",
+    "sourceId": "notebook_556",
+    "order": 103,
+    "title": "代码追踪：抽象类接口",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["抽象类", "方法重写", "接口设计", "多态"],
+    "question": "观察下面代码，调用 a.myMethod() 会发生什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "观察下面代码，调用 a.myMethod() 会发生什么？",
+      "options": [
+        "A. 打印：Base.myMethod",
+        "B. 抛出 AttributeError",
+        "C. 需要在 Derived 中重写才行，否则报错",
+        "D. 不打印也不报错，返回 None"
+      ],
+      "starterCode": "```python\nclass Base:\n    def myMethod(self):\n        print(\"Base.myMethod\")\n\nclass Derived(Base):\n    pass\n\n# 创建实例并调用\na = Derived()\na.myMethod()\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeoub005v8oitl7kddd3i",
+    "sourceId": "notebook_557",
+    "order": 104,
+    "title": "代码追踪：抽象类接口",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["抽象类", "实例化限制", "抽象方法", "接口设计"],
+    "question": "下面是 Shape/ Circle/ Square 的代码（父类把 area 与 perimeter 设为抽象方法）。如果直接实例化 Shape 并调用 area，会发生什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面是 Shape/ Circle/ Square 的代码（父类把 area 与 perimeter 设为抽象方法）。如果直接实例化 Shape 并调用 area，会发生什么？",
+      "options": [
+        "A. 抛出 NotImplementedError",
+        "B. 返回 None（因为父类方法 body 是 pass）",
+        "C. 调用 Circle 或 Square 的实现（自动派发）",
+        "D. 报 AttributeError"
+      ],
+      "starterCode": "```python\nimport math\n\nclass Shape():\n    def __init__(self, shape_name: str):\n        self.name = shape_name\n\n    def get_name(self) -> str:\n        return self.name\n\n    def area(self) -> float:\n        \"\"\"Calculate the area（面积）。\"\"\"\n        raise NotImplementedError\n\n    def perimeter(self) -> float:\n        \"\"\"Calculate the perimeter(周长).\"\"\"\n        raise NotImplementedError\n\nclass Circle(Shape):\n    def __init__(self, circle_radius: float, circle_name: str):\n        self.name = circle_name\n        self.radius = circle_radius\n\n    def perimeter(self) -> float:\n        return 2 * math.pi * self.radius\n\n    def area(self) -> float:\n        return math.pi * (self.radius ** 2)\n\nclass Square(Shape):\n    def __init__(self, square_side: float, square_name: str):\n        self.name = square_name\n        self.side = square_side\n\n    def perimeter(self) -> float:\n        return 4 * self.side\n\n    def area(self) -> float:\n        return self.side * self.side\n\n# 直接实例化并调用\ns = Shape(\"generic\")\ns.area()\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeov9005x8oitu00s501q",
+    "sourceId": "notebook_558",
+    "order": 105,
+    "title": "代码追踪：继承与方法覆盖",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["继承", "方法重写", "多态", "运行时行为"],
+    "question": "观察下面 Animal/Cat/Dog 的实现，以及 Dog 重写的 makeSound，运行时会输出什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "观察下面 Animal/Cat/Dog 的实现，以及 Dog 重写的 makeSound，运行时会输出什么？",
+      "options": [
+        "A. 打印：My name is April, I'm making some sound",
+        "B. 打印：I'm a dog, my name is April, I'm making some sound",
+        "C. 抛出 TypeError（因为 __init__ 调用混乱）",
+        "D. 什么也不打印"
+      ],
+      "starterCode": "```python\nclass Animal:\n    # Attribute types\n    name: str\n    weight: int\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def makeSound(self):\n        print(f\"My name is {self.name}, I'm making some sound\")\n\nclass Cat(Animal):\n    # Attribute types\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        Animal.__init__(self, name, weight)\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    # Attribute types\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        super().__init__(name, weight)\n        self.is_service_dog = is_service_dog\n\n    def makeSound(self):\n        print(f\"I'm a dog, my name is {self.name}, I'm making some sound\")\n\n# 创建并调用\nd = Dog('April', 12, False)\nd.makeSound()\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeow6005z8oitjftp30kv",
+    "sourceId": "notebook_2257",
+    "order": 106,
+    "title": "选择题：类对象内存状态",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [],
+    "question": "What is the output of the following code?\n\n```python\nclass A:\n    def __init__(self):\n        self.t = [\"A\"]\n        self.x = 1\n\n    def g(self):\n        return f\"A({self.x})\"\n\nclass B(A):\n    def __init__(self):\n        super().__init__()\n        self.t.append(\"B\")\n        self.x += 2\n\n    def g(self):\n        return \"B->\" + super().g()\n\nclass C(B):\n    def g(self):\n        return \"C->\" + super().g()\n\nclass D(C):\n    def __init__(self):\n        super().__init__()\n        self.t.append(\"D\")\n        self.x *= 10\n\n    def g(self):\n        ans = \"D->\" + super().g()\n        self.m = \"shadowed\"\n        return ans\n\nclass E(D):\n    def __init__(self):\n        C.__init__(self)\n        self.t.append(\"E\")\n        self.x += 100\n\nx = D()\ny = E()\n\nprint(x.g())\nprint(y.g())  \nprint(y.m)             \nprint(x.t, x.x)\nprint(y.t, y.x)\nprint(isinstance(y, C), isinstance(y, A))\n```",
+    "publicContent": {
+      "type": "choice",
+      "stem": "What is the output of the following code?\n\n```python\nclass A:\n    def __init__(self):\n        self.t = [\"A\"]\n        self.x = 1\n\n    def g(self):\n        return f\"A({self.x})\"\n\nclass B(A):\n    def __init__(self):\n        super().__init__()\n        self.t.append(\"B\")\n        self.x += 2\n\n    def g(self):\n        return \"B->\" + super().g()\n\nclass C(B):\n    def g(self):\n        return \"C->\" + super().g()\n\nclass D(C):\n    def __init__(self):\n        super().__init__()\n        self.t.append(\"D\")\n        self.x *= 10\n\n    def g(self):\n        ans = \"D->\" + super().g()\n        self.m = \"shadowed\"\n        return ans\n\nclass E(D):\n    def __init__(self):\n        C.__init__(self)\n        self.t.append(\"E\")\n        self.x += 100\n\nx = D()\ny = E()\n\nprint(x.g())\nprint(y.g())  \nprint(y.m)             \nprint(x.t, x.x)\nprint(y.t, y.x)\nprint(isinstance(y, C), isinstance(y, A))\n```",
+      "options": [
+        "```python\nD->C->B->A(30) \nD->C->B->A(103) \nshadowed \n['A', 'B', 'D'] 30 \n['A', 'B', 'E'] 103 \nTrue True\n```",
+        "```python\nD->C->B->A(30) \nC->B->A(103) \nshadowed \n['A', 'B', 'D'] 30 \n['A', 'B', 'E'] 103 \nTrue True\n```",
+        "```python\nD->C->B->A(30) \nD->C->B->A(103) \nshadowed \n['A', 'B', 'C', 'D'] 30 \n['A', 'B', 'C', 'E'] 103 \nTrue True\n```",
+        "An Error will Occur"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeox900618oitf5mx4kek",
+    "sourceId": "notebook_552",
+    "order": 107,
+    "title": "代码追踪：方法覆盖与解析顺序",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["多态", "方法覆盖", "方法解析", "继承", "面向对象"],
+    "question": "综合示例：多态（polymorphic）与方法解析。下面函数 play 将接受一个 Animal 类型的实例并调用 makeSound，请判断以下交互式会话的输出：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "综合示例：多态（polymorphic）与方法解析。下面函数 play 将接受一个 Animal 类型的实例并调用 makeSound，请判断以下交互式会话的输出：",
+      "options": [
+        "A. play(d) 打印 Dog: Rex barks；play(c) 打印 Animal: Mew makes a sound",
+        "B. play(d) 和 play(c) 都打印 Animal: ...，因为类型注解只影响静态检查",
+        "C. play(c) 抛出 AttributeError，因为 SilentCat 没有 makeSound",
+        "D. play(d) 抛出 TypeError，因为 Dog 改变了方法签名"
+      ],
+      "starterCode": "```python\nclass Animal:\n    def __init__(self, name):\n        self.name = name\n    def makeSound(self):\n        print(f\"Animal: {self.name} makes a sound\")\n\nclass Dog(Animal):\n    def makeSound(self):\n        print(f\"Dog: {self.name} barks\")\n\nclass SilentCat(Animal):\n    pass\n\ndef play(a: Animal):\n    # 多态：根据实例所属类调用相应的 makeSound\n    a.makeSound()\n\n# 交互式示例：\n>>> d = Dog('Rex')\n>>> c = SilentCat('Mew')\n>>> play(d)\nDog: Rex barks\n>>> play(c)\nAnimal: Mew makes a sound\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeoya00638oitdq5tnypx",
+    "sourceId": "notebook_553",
+    "order": 108,
+    "title": "选择题：方法覆盖与解析顺序",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["方法查找", "继承", "异常处理", "面向对象"],
+    "question": "当执行 obj.some_method() 时，如果在 obj 的类和它的所有父类中都没有找到 some_method，会发生什么？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "当执行 obj.some_method() 时，如果在 obj 的类和它的所有父类中都没有找到 some_method，会发生什么？",
+      "options": [
+        "A. 抛出 AttributeError",
+        "B. 自动调用 object.some_method 的默认实现",
+        "C. 返回 None 而不报错",
+        "D. Python 会在运行时尝试为该方法生成一个空实现并继续"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqep1400658oity04xmpuy",
+    "sourceId": "notebook_555",
+    "order": 109,
+    "title": "代码追踪：初始化与表示不变式",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["构造器", "属性继承", "super", "方法覆盖", "对象初始化"],
+    "question": "下面代码展示在子类 __init__ 中不调用父类 __init__ 的情况。请判断以下交互式会话对 cat.weight 的访问结果：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码展示在子类 __init__ 中不调用父类 __init__ 的情况。请判断以下交互式会话对 cat.weight 的访问结果：",
+      "options": [
+        "A. 返回一个整数（父类的 weight 被自动继承并初始化）",
+        "B. 抛出 AttributeError，因为 weight 未被定义",
+        "C. 返回 None（未初始化属性默认为 None）",
+        "D. 返回字符串 'weight'（Python 自动插入属性名作为默认值）"
+      ],
+      "starterCode": "```python\nclass Animal:\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\nclass Cat(Animal):\n    def __init__(self, name, lives_left):\n        # 注意：没有调用 Animal.__init__ 也没有给 weight 赋值\n        self.name = name\n        self.lives_left = lives_left\n\n# 交互式示例：\n>>> c = Cat('Kitty', 9)\n>>> c.weight\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqep2500678oitdhjlos66",
+    "sourceId": "notebook_549",
+    "order": 110,
+    "title": "代码追踪：继承与方法覆盖",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["方法继承", "方法查找顺序", "继承机制"],
+    "question": "下面代码演示在父类中定义 makeSound 后，子类没有定义该方法但仍然可以调用的情形。请判断以下交互式会话的输出：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码演示在父类中定义 makeSound 后，子类没有定义该方法但仍然可以调用的情形。请判断以下交互式会话的输出：",
+      "options": [
+        "A. cat.print -> \"My name is Honey, I'm making some sound\"；dog.print -> \"My name is April, I'm making some sound\"",
+        "B. cat.print -> AttributeError（cat 没有 makeSound）；dog.print -> AttributeError（dog 没有 makeSound）",
+        "C. 两者都打印空行（没有输出）",
+        "D. cat.print -> \"I'm a cat...\"（子类自动生成特有的字符串）"
+      ],
+      "starterCode": "```python\nclass Animal:\n    # Attribute types\n    name: str\n    weight: str\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def makeSound(self):\n        print(f\"My name is {self.name}, I'm making some sound\")\n\nclass Cat(Animal):\n    # Attribute types\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        self.name = name\n        self.weight = weight\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    # Attribute types\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        self.name = name\n        self.weight = weight\n        self.is_service_dog = is_service_dog\n\n\n# 交互式示例：\n>>> animal = Animal(\"Honey\", 21)\n>>> cat = Cat(\"Honey\", 31, 9)\n>>> dog = Dog(\"April\", 48, False)\n>>> cat.makeSound()\n\"My name is Honey, I'm making some sound\"\n>>> dog.makeSound()\n\"My name is April, I'm making some sound\"\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqep3600698oitv4luu24a",
+    "sourceId": "notebook_550",
+    "order": 111,
+    "title": "代码追踪：方法覆盖与解析顺序",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["方法重写", "继承机制", "方法解析顺序"],
+    "question": "下面示例中，Dog 重写了 makeSound。请判断交互式会话的输出：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面示例中，Dog 重写了 makeSound。请判断交互式会话的输出：",
+      "options": [
+        "A. cat 使用父类实现，打印 \"My name is Honey, I'm making some sound\"；dog 使用子类实现，打印 \"I'm a dog, my name is April, I'm making some sound\"",
+        "B. 两者都使用父类实现，打印相同字符串",
+        "C. dog 调用父类实现并追加额外信息，因此会先打印父类内容再打印子类内容",
+        "D. 会抛出 TypeError，因为子类改变了方法签名"
+      ],
+      "starterCode": "```python\nclass Animal:\n    # Attribute types\n    name: str\n    weight: str\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def makeSound(self):\n        print(f\"My name is {self.name}, I'm making some sound\")\n\nclass Cat(Animal):\n    # Attribute types\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        self.name = name\n        self.weight = weight\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    # Attribute types\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        self.name = name\n        self.weight = weight\n        self.is_service_dog = is_service_dog\n\n    def makeSound(self):\n        print(f\"I'm a dog, my name is {self.name}, I'm making some sound\")\n\n\n>>> animal = Animal(\"Honey\", 21)\n>>> cat = Cat(\"Honey\", 31, 9)\n>>> dog = Dog(\"April\", 48, False)\n>>> cat.makeSound()\n\"My name is Honey, I'm making some sound\"\n>>> dog.makeSound()\nI'm a dog, my name is April, I'm making some sound\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqep47006b8oitewob88ak",
+    "sourceId": "notebook_551",
+    "order": 112,
+    "title": "代码追踪：方法覆盖与解析顺序",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["构造函数", "继承", "父类构造器", "对象初始化"],
+    "question": "下面代码展示两种在子类中调用父类构造器的方式，并说明若不调用父类构造器会导致什么情况。请判断执行结果：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码展示两种在子类中调用父类构造器的方式，并说明若不调用父类构造器会导致什么情况。请判断执行结果：",
+      "options": [
+        "A. 示例中 Cat 调用了 Animal.__init__，因此 c.weight 为 5；若不调用则访问 weight 会抛出 AttributeError",
+        "B. 无论是否调用父类 __init__，父类属性都会被自动继承并初始化为 None",
+        "C. 使用 super().__init__ 会导致不同的 MRO，可能找不到父类 __init__",
+        "D. Python 会在运行时复制父类属性到子类，不需显式调用父类 __init__"
+      ],
+      "starterCode": "```python\nclass Animal:\n    # Attribute types\n    name: str\n    weight: int\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def makeSound(self):\n        print(f\"My name is {self.name}, I'm making some sound\")\n\nclass Cat(Animal):\n    # Attribute types\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        Animal.__init__(self, name, weight)\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    # Attribute types\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        super().__init__(name, weight)\n        self.is_service_dog = is_service_dog\n\n    def makeSound(self):\n        print(f\"I'm a dog, my name is {self.name}, I'm making some sound\")\n\n# 如果在子类的 __init__ 中没有调用父类的 __init__，子类实例将不存在父类 __init__ 创建的属性，\n# 之后访问这些属性会导致 AttributeError。例如：\n>>> c = Cat(\"Kitty\", 5, 9)\n>>> c.weight\n5\n\n# 上面的 Cat 使用了 Animal.__init__，因此 weight 存在；\n# 如果改为不调用父类构造器，而子类也没有自己赋值 weight，则访问 c.weight 会抛出 AttributeError。\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqep5a006d8oithea0nugl",
+    "sourceId": "notebook_569",
+    "order": 113,
+    "title": "代码追踪：继承与方法覆盖",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["继承", "构造器扩展", "object 超类", "方法分派"],
+    "question": "综合示例：下面代码展示继承、构造器扩展与 object 的默认行为。判断下列断言哪一项正确。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "综合示例：下面代码展示继承、构造器扩展与 object 的默认行为。判断下列断言哪一项正确。",
+      "options": [
+        "A. 只有断言1正确，断言3正确（断言2错误）。",
+        "B. 断言1错误，断言2正确。",
+        "C. 三个断言都正确。",
+        "D. 断言1正确且断言2也正确（断言3错误）。"
+      ],
+      "starterCode": "```python\nclass Animal:\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def __str__(self):\n        return f\"Animal({self.name}, {self.weight})\"\n\nclass Cat(Animal):\n    def __init__(self, name, weight, lives_left):\n        # 使用 super() 来扩展父类构造器\n        super().__init__(name, weight)\n        self.lives_left = lives_left\n\nclass SmallCat(Cat):\n    def __init__(self, lives_left):\n        # 忘了调用父类或父类的构造器\n        self.lives_left = lives_left\n\nc1 = Cat('Honey', 21, 9)\nc2 = SmallCat(9)\n\n# 断言：\n# 1) str(c1) 返回 \"Animal(Honey, 21)\"。\n# 2) 访问 c2.name 会成功并返回 'Honey'。\n# 3) SmallCat 没有调用父类构造器，因此 c2 没有 name 属性，会导致 AttributeError。\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqep68006f8oit54h5txxt",
+    "sourceId": "notebook_571",
+    "order": 114,
+    "title": "选择题：构造器扩展与 object 超类",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["继承", "构造函数", "super关键字", "对象初始化"],
+    "question": "关于在子类中调用父类构造器，下面哪项是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于在子类中调用父类构造器，下面哪项是正确的？",
+      "options": [
+        "A. 在多重继承中推荐使用 super().__init__，因为它遵循 MRO（方法解析顺序）。",
+        "B. 直接用 ParentClass.__init__(self, ...) 总是优于 super()，没有任何缺点。",
+        "C. 如果子类不调用父类构造器，父类的实例属性会自动存在于子类实例中。",
+        "D. Python 强制子类 __init__ 的签名必须与父类相同。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqep76006h8oitq029uy7c",
+    "sourceId": "notebook_572",
+    "order": 115,
+    "title": "代码追踪：属性封装",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["构造函数", "继承", "属性访问", "对象实例化"],
+    "question": "下面代码中，创建 cat 实例并访问 cat.name 会发生什么？选择正确答案。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码中，创建 cat 实例并访问 cat.name 会发生什么？选择正确答案。",
+      "options": [
+        "A. 打印出 name 的值（如果未设置则打印 None）。",
+        "B. 抛出 AttributeError，因为 cat 没有 name 属性（子类没有调用父类 __init__）。",
+        "C. 打印出 9，因为 Python 会把第一个参数赋给 name。",
+        "D. 程序编译时就会报错，不能运行。"
+      ],
+      "starterCode": "```python\nclass Animal:\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\nclass Cat(Animal):\n    def __init__(self, lives_left):\n        # 忘了调用父类构造器\n        self.lives_left = lives_left\n\ncat = Cat(9)\nprint(cat.name)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqep84006j8oit8v3okkyh",
+    "sourceId": "notebook_563",
+    "order": 116,
+    "title": "代码追踪：魔术方法",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["__str__", "__repr__", "object 基类", "内置方法", "输出显示"],
+    "question": "下面 BankAccount 类没有定义 __str__ 与 __repr__，但我们仍可以对实例调用 print 和 id，观察输出并选择正确的选项。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面 BankAccount 类没有定义 __str__ 与 __repr__，但我们仍可以对实例调用 print 和 id，观察输出并选择正确的选项。",
+      "options": [
+        "A. print(ba) 会显示类似 <__main__.BankAccount object at 0x...>，id(ba) 返回整数（对象地址的整数表示）。",
+        "B. print(ba) 会抛出 AttributeError，因为没有定义 __str__ 或 __repr__。",
+        "C. id(ba) 会抛出 NameError，因为对象没有 id 方法。",
+        "D. print(ba) 会输出对象中所有属性和值的字面表示（类似 {'accountNumber': '954154', ...}）。"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"\n        Initialize a new Bank Account.\n        Precondition: balance >= 0.\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n    \n    def deposit(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance += balance\n        else:\n            print(\"Invalid Password\")\n        \n    def withdraw(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance -= balance\n        else:\n            print(\"Invalid Password\")\n\n\n\n\n\n\n# 交互示例\n>>> ba = BankAccount(\"954154\", \"password\", 1000.0)\n>>> print(ba)\n<__main__.BankAccount object at 0x103d231f0>\n>>> id(ba)\n4359067040\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqep92006l8oit7iddknkv",
+    "sourceId": "notebook_565",
+    "order": 117,
+    "title": "代码追踪：继承与方法覆盖",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["方法重写", "继承", "super 调用", "类扩展"],
+    "question": "下面是 Animal/Cat/Dog 的示例。哪个属于“Override an implemented method to extend it”（在父类实现上扩展）？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面是 Animal/Cat/Dog 的示例。哪个属于“Override an implemented method to extend it”（在父类实现上扩展）？",
+      "options": [
+        "A. 上面 Dog 中的 makeSound 是扩展父类实现（先调用 super().makeSound() 再加逻辑）。",
+        "B. 上面 Dog 中的 makeSound 完全替换了父类实现（没有调用父类）。",
+        "C. 上面是抽象方法的实现，因为 Animal.makeSound 没有具体实现。",
+        "D. 上面不属于继承相关的任何一种模式。"
+      ],
+      "starterCode": "```python\nclass Animal:\n    def makeSound(self):\n        print(\"some generic sound\")\n\nclass Dog(Animal):\n    def makeSound(self):\n        # 扩展父类行为：在使用父类的实现之上加入自己的打印\n        super().makeSound()\n        print(f\"I'm a dog, my name is {getattr(self, 'name', 'Unknown')}, I'm making some sound\")\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqep9z006n8oitqb49usdq",
+    "sourceId": "notebook_566",
+    "order": 118,
+    "title": "代码追踪：异常处理流程",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["抽象方法", "方法实现", "继承", "接口规范"],
+    "question": "如果父类中某方法只写了 raise NotImplementedError，那么子类应当如何处理？选择正确答案。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "如果父类中某方法只写了 raise NotImplementedError，那么子类应当如何处理？选择正确答案。",
+      "options": [
+        "A. 子类应该重写（override）该方法并提供实现，否则调用会抛出 NotImplementedError。",
+        "B. 子类应当直接调用父类的 fly()，因为父类已经定义了接口行为。",
+        "C. 子类不能重写 raise NotImplementedError 的方法，会被禁止。",
+        "D. 抛出 NotImplementedError 表示方法是可选的，子类可以不实现也可以正常运行。"
+      ],
+      "starterCode": "```python\nclass Animal:\n    def fly(self):\n        raise NotImplementedError\n\nclass Bird(Animal):\n    def fly(self):\n        print(\"flap flap\")\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepay006p8oit0r3uhy30",
+    "sourceId": "notebook_567",
+    "order": 119,
+    "title": "代码追踪：构造器扩展与 object 超类",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["多态", "继承", "父类抽象", "行为复用"],
+    "question": "如果我们把共同行为提取到 Animal 中，Cat 与 Dog 作为子类，下面关于多态的说法哪个正确？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "如果我们把共同行为提取到 Animal 中，Cat 与 Dog 作为子类，下面关于多态的说法哪个正确？",
+      "options": [
+        "A. 调用 Cat.speak（输出 meow），因为 Python 在运行时根据实例类型选择方法，这就是多态性。",
+        "B. 调用 Animal.speak（输出 some sound），因为函数注解为 Animal，所以只调用父类的方法。",
+        "C. 抛出 TypeError，因为注解类型不允许传入子类实例。",
+        "D. 调用 Dog.speak，因为函数内部默认选择 Dog 的实现。"
+      ],
+      "starterCode": "```python\nclass Animal:\n    def speak(self):\n        print(\"some sound\")\n\nclass Cat(Animal):\n    def speak(self):\n        print(\"meow\")\n\nclass Dog(Animal):\n    def speak(self):\n        print(\"woof\")\n\n# polymorphic usage\ndef make_it_speak(a: Animal):\n    a.speak()\n\nc = Cat()\nmake_it_speak(c)  # 调用哪个 speak？\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepbx006r8oit88if365y",
+    "sourceId": "notebook_568",
+    "order": 120,
+    "title": "代码追踪：构造器扩展与 object 超类",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["object 超类", "默认方法", "内置类", "继承"],
+    "question": "object 超类提供了哪些默认方法（以下哪项描述正确）？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "object 超类提供了哪些默认方法（以下哪项描述正确）？",
+      "options": [
+        "A. object 提供 __str__/__repr__ 的默认实现、__eq__ 的默认行为（比较对象身份）、以及 __hash__ 等方法。",
+        "B. object 不提供任何方法，所有方法都必须用户自己实现。",
+        "C. object 只提供 __init__，但不提供 __str__ 和 __eq__。",
+        "D. object 提供函数级别的调度器，但不与实例比较和表示相关。"
+      ],
+      "starterCode": "```python\nclass X:\n    pass\n\nx = X()\n# 可以对 x 调用下面的函数或方法：\n# print(x)\n# repr(x)\n# id(x)\n# x == x\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepcz006t8oit05hmwqjq",
+    "sourceId": "notebook_530",
+    "order": 121,
+    "title": "代码追踪：魔术方法",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["__str__ 方法", "对象字符串表示", "print 输出", "类方法重写"],
+    "question": "下面展示了如何通过重写 __str__ 为 BankAccount 提供更友好的字符串表示。请判断下面 print 的输出哪一项是正确的。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面展示了如何通过重写 __str__ 为 BankAccount 提供更友好的字符串表示。请判断下面 print 的输出哪一项是正确的。",
+      "options": [
+        "A. 第一个 print 输出类似 <__main__.BankAccount object at 0x...>；第二个 print 输出 BankAccount(accountNumber=954154, balance=1000.0)。",
+        "B. 两个 print 都输出 BankAccount(accountNumber=954154, balance=1000.0)。",
+        "C. 第一个 print 输出 accountNumber 和 balance 的字典；第二个 print 输出默认的 object 表示。",
+        "D. 两个 print 都抛出异常，因为 BankAccountPretty 继承时未调用父类 __init__。"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: the id of the user who wrote the tweet.\n    password: the date the tweet was written.\n    balance: the Balance of the account.\n    \"\"\"\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def deposit(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance += balance\n        else:\n            print(\"Invalid Password\")\n\n    def withdraw(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance -= balance\n        else:\n            print(\"Invalid Password\")\n\nclass BankAccountPretty(BankAccount):\n    def __str__(self):\n        return f\"BankAccount(accountNumber={self.accountNumber}, balance={self.balance})\"\n\nba1 = BankAccount(\"954154\", \"password\", 1000.0)\nba2 = BankAccountPretty(\"954154\", \"password\", 1000.0)\nprint(ba1)\nprint(ba2)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepfm006v8oitnkq3lwyx",
+    "sourceId": "notebook_531",
+    "order": 122,
+    "title": "选择题：魔术方法",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["__str__ 方法", "__repr__ 方法", "对象打印", "默认方法"],
+    "question": "为什么即使没有为 BankAccount 定义 __str__ 或 __repr__，仍然可以对其实例调用 print(ba)？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "为什么即使没有为 BankAccount 定义 __str__ 或 __repr__，仍然可以对其实例调用 print(ba)？",
+      "options": [
+        "A. 因为 Python 中所有类最终都继承自 object，object 提供了默认的 __repr__/__str__ 实现。",
+        "B. 因为 print 会自动遍历对象所有属性并打印出来，不依赖于 __str__ 或 __repr__。",
+        "C. 因为只有内置类型才需要 __str__，自定义类不需要实现这些方法。",
+        "D. 因为 Python 会把对象自动转换为字符串格式，调用对象的 __dict__ 并显示其内容。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepgm006x8oitnnnpjiqr",
+    "sourceId": "notebook_533",
+    "order": 123,
+    "title": "代码追踪：初始化与表示不变式",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["对象属性", "方法调用", "实例属性变化", "代码追踪"],
+    "question": "下面代码使用了 BankAccount 类（按本章最初示例定义）。请判断最后 print(ba.balance) 会输出多少，并选择正确的答案。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码使用了 BankAccount 类（按本章最初示例定义）。请判断最后 print(ba.balance) 会输出多少，并选择正确的答案。",
+      "options": ["A. 1100.0", "B. 1050.0", "C. 1200.0", "D. 950.0"],
+      "starterCode": "```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: the id of the user who wrote the tweet.\n    password: the date the tweet was written.\n    balance: the Balance of the account.\n\n    === Representation Invariants ===\n    - len(self.accountNumber) <= 20\n    - balance >=0\n    \"\"\"\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"\n        Initialize a new Bank Account.\n        Precondition: balance >= 0.\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n    \n    def deposit(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance += balance\n        else:\n            print(\"Invalid Password\")\n        \n    def withdraw(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance -= balance\n        else:\n            print(\"Invalid Password\")\n\n# 操作序列\nba = BankAccount('954154', 'password', 1000.0)\nba.deposit('password', 200.0)\nba.withdraw('wrong', 150.0)\nba.withdraw('password', 100.0)\nprint(ba.balance)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqephp006z8oito9e9klum",
+    "sourceId": "notebook_527",
+    "order": 124,
+    "title": "代码追踪：对象身份 id",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["__str__方法", "对象表示", "内置函数", "对象标识"],
+    "question": "下面代码展示了 BankAccount 的定义以及交互式输出。请判断下面关于 print(ba) 和 id(ba) 的描述哪个是正确的。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码展示了 BankAccount 的定义以及交互式输出。请判断下面关于 print(ba) 和 id(ba) 的描述哪个是正确的。",
+      "options": [
+        "A. print(ba) 会成功打印对象的默认表示（类似 <__main__.BankAccount object at 0x...>），id(ba) 返回一个整数（对象的内存标识）。",
+        "B. print(ba) 会直接打印 accountNumber（例如 954154），因为默认会展示关键属性；id(ba) 返回字符串形式的地址。",
+        "C. print(ba) 会抛出异常，因为没有定义 __str__ 或 __repr__；id(ba) 无法使用。",
+        "D. print(ba) 会打印类名和所有属性的值（例如 accountNumber, password, balance）；id(ba) 返回 None。"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: the id of the user who wrote the tweet.\n    password: the date the tweet was written.\n    balance: the Balance of the account.\n\n    === Representation Invariants ===\n    - len(self.accountNumber) <= 20\n    - balance >=0\n    \"\"\"\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"\n        Initialize a new Bank Account.\n        Precondition: balance >= 0.\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n    \n    def deposit(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance += balance\n        else:\n            print(\"Invalid Password\")\n        \n    def withdraw(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance -= balance\n        else:\n            print(\"Invalid Password\")\n\n\n\n\n\n>>> ba = BankAccount(\"954154\", \"password\", 1000.0)\n>>> print(ba)\n<__main__.BankAccount object at 0x103d231f0>\n>>> id(ba)\n4359067040\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepio00718oit3hktf3s3",
+    "sourceId": "notebook_528",
+    "order": 125,
+    "title": "代码追踪：魔术方法",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["__str__方法", "类方法重写", "对象打印", "类与对象"],
+    "question": "下面的交互演示说明为什么没有定义 __str__ 仍能 print，以及如何通过重写 __str__ 改善输出。判断下面哪项关于行为的描述正确。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的交互演示说明为什么没有定义 __str__ 仍能 print，以及如何通过重写 __str__ 改善输出。判断下面哪项关于行为的描述正确。",
+      "options": [
+        "A. 第一个 print 使用 object 提供的默认表示（类似 <__main__.BankAccount object at 0x...>）；第二个 print 输出更友好的字符串，因为我们重写了 __str__。",
+        "B. 两个 print 都会打印相同的默认表示，重写 __str__ 不会改变 print 的输出。",
+        "C. 第一个 print 会打印属性列表；重写 __str__ 仍然不会生效，除非同时重写 __repr__。",
+        "D. 第一个 print 会抛出异常，因为 print 需要 __str__ 方法；第二个 print 会成功。"
+      ],
+      "starterCode": "```python\n# 默认情况下（没有自定义 __str__）\nclass BankAccount:\n    def __init__(self, accountNumber, password, balance):\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\nba = BankAccount('954154', 'password', 1000.0)\nprint(ba)  # 使用 object 的默认 __repr__ / __str__\n\n# 如果我们想得到更友好的输出，可以重写 __str__：\nclass BankAccountPretty:\n    def __init__(self, accountNumber, password, balance):\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def __str__(self):\n        return f\"BankAccount(accountNumber={self.accountNumber}, balance={self.balance})\"\n\nbp = BankAccountPretty('954154', 'password', 1000.0)\nprint(bp)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepjn00738oitasvw11sw",
+    "sourceId": "notebook_529",
+    "order": 126,
+    "title": "代码追踪：继承与方法覆盖",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["继承", "方法重写", "多态", "类与对象"],
+    "question": "下面的 Animal、Cat、Dog 示例演示了继承及重写。请根据代码判断 cat.makeSound() 和 dog.makeSound() 分别输出什么，并选择正确的选项。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的 Animal、Cat、Dog 示例演示了继承及重写。请根据代码判断 cat.makeSound() 和 dog.makeSound() 分别输出什么，并选择正确的选项。",
+      "options": [
+        "A. cat.makeSound() 使用从 Animal 继承的实现，打印 My name is Honey, I'm making some sound；dog.makeSound() 被重写，打印 I'm a dog, my name is April, I'm making some sound。",
+        "B. cat.makeSound() 抛出异常，因为 Cat 没有定义 makeSound；dog.makeSound() 使用 Animal 的实现。",
+        "C. 两者都使用 Animal 中的 makeSound 实现，输出相同的内容。",
+        "D. cat.makeSound() 输出空行，因为 Cat 的 __init__ 没有调用父类的 __init__；dog.makeSound() 输出父类信息加上额外前缀。"
+      ],
+      "starterCode": "```python\nclass Animal:\n    # Attribute types\n    name: str\n    weight: str\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def makeSound(self):\n        print(f\"My name is {self.name}, I'm making some sound\")\n\nclass Cat(Animal):\n    # Attribute types\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        self.name = name\n        self.weight = weight\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    # Attribute types\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        self.name = name\n        self.weight = weight\n        self.is_service_dog = is_service_dog\n\n    def makeSound(self):\n        print(f\"I'm a dog, my name is {self.name}, I'm making some sound\")\n\n# 交互示例\n>>> animal = Animal(\"Honey\", 21)\n>>> cat = Cat(\"Honey\", 31, 9)\n>>> dog = Dog(\"April\", 48, False)\n>>> cat.makeSound()\n\"My name is Honey, I'm making some sound\"\n>>> dog.makeSound()\nI'm a dog, my name is April, I'm making some sound\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepkl00758oit44ffbym3",
+    "sourceId": "notebook_538",
+    "order": 127,
+    "title": "编程题：设计含继承和方法重写的动物类",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["继承", "构造方法", "方法重写", "类的实现"],
+    "question": "##  Animal and Dog Inheritance Exercise\n\nYou will implement two classes: `Animal` and `Dog`.\n\n---\n\n### Class: `Animal`\n\nThe `Animal` class represents a generic animal.\n\nAttributes\n- `name`\n- `weight`\n\n Methods\n\n`__init__(self, name, weight)`\n\nInitialize the animal with a name and weight.\n\n`makeSound(self)`\n\nPrint exactly:\n\n```\nMy name is {name}, I'm making some sound\n```\n\n---\n\nClass: `Dog` (Subclass of Animal)\n\nThe `Dog` class inherits from `Animal`.\n\nAdditional Attribute\n\n- `is_service_dog` (boolean)\n\nMethods\n\n`__init__(self, name, weight, is_service_dog)`\n\n- Initialize `name` and `weight` using the parent class.\n- Initialize `is_service_dog`.\n\n`makeSound(self)`\n\nOverride the parent method.\n\nPrint exactly:\n\n```\nI'm a dog, my name is {name}, I'm making some sound\n```",
+    "publicContent": {
+      "type": "code",
+      "stem": "##  Animal and Dog Inheritance Exercise\n\nYou will implement two classes: `Animal` and `Dog`.\n\n---\n\n### Class: `Animal`\n\nThe `Animal` class represents a generic animal.\n\nAttributes\n- `name`\n- `weight`\n\n Methods\n\n`__init__(self, name, weight)`\n\nInitialize the animal with a name and weight.\n\n`makeSound(self)`\n\nPrint exactly:\n\n```\nMy name is {name}, I'm making some sound\n```\n\n---\n\nClass: `Dog` (Subclass of Animal)\n\nThe `Dog` class inherits from `Animal`.\n\nAdditional Attribute\n\n- `is_service_dog` (boolean)\n\nMethods\n\n`__init__(self, name, weight, is_service_dog)`\n\n- Initialize `name` and `weight` using the parent class.\n- Initialize `is_service_dog`.\n\n`makeSound(self)`\n\nOverride the parent method.\n\nPrint exactly:\n\n```\nI'm a dog, my name is {name}, I'm making some sound\n```\n",
+      "options": [],
+      "starterCode": "class Animal: \n    def __init__(self, name, weight): \n        \"\"\"Initialize an Animal with name and weight.\"\"\" \n        pass \n\n    def makeSound(self): \n        \"\"\"Print a generic sound including name.\"\"\" \n        pass \n\nclass Dog(Animal): \n    def __init__(self, name, weight, is_service_dog): \n        \"\"\"Initialize Dog with is_service_dog flag.\"\"\" \n        pass \n    \n    def makeSound(self): \n        \"\"\"Dog should print: I'm a dog, my name is {name}, I'm making some sound\"\"\" \n        pass"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepmj00778oit1hm3419y",
+    "sourceId": "notebook_539",
+    "order": 128,
+    "title": "选择题：继承与方法覆盖",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["继承", "is-a 关系", "面向对象基础"],
+    "question": "关于继承，下列哪项最能描述 is-a 关系？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于继承，下列哪项最能描述 is-a 关系？",
+      "options": [
+        "A. Cat is-a Animal，表示 Cat 应该继承自 Animal。",
+        "B. Cat has-a Animal，表示 Cat 内部包含一个 Animal 实例。",
+        "C. Cat 与 Animal 必须互相继承。",
+        "D. is-a 关系意味着子类不能覆盖父类的方法。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepnf00798oitr2n2hhrd",
+    "sourceId": "notebook_540",
+    "order": 129,
+    "title": "代码追踪：继承与方法覆盖",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["继承", "方法重写", "动态调度", "类与对象"],
+    "question": "下面代码中，调用 dog.makeSound() 会打印哪一行？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码中，调用 dog.makeSound() 会打印哪一行？",
+      "options": [
+        "A. My name is April, I'm making some sound",
+        "B. \"My name is April, I'm making some sound\"",
+        "C. I'm a dog, my name is April, I'm making some sound",
+        "D. AttributeError: 'Dog' object has no attribute 'makeSound'"
+      ],
+      "starterCode": "```python\nclass Animal:\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def makeSound(self):\n        print(f\"My name is {self.name}, I'm making some sound\")\n\nclass Dog(Animal):\n    def __init__(self, name, weight, is_service_dog):\n        self.name = name\n        self.weight = weight\n        self.is_service_dog = is_service_dog\n\n    def makeSound(self):\n        print(f\"I'm a dog, my name is {self.name}, I'm making some sound\")\n\n\ndog = Dog(\"April\", 48, False)\ndog.makeSound()\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepod007b8oitodz5h3yr",
+    "sourceId": "notebook_534",
+    "order": 130,
+    "title": "代码追踪：属性封装",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["继承", "属性提取", "父类子类关系", "类属性"],
+    "question": "下面的代码展现了先分别定义 Cat/Dog 的属性（有重复），然后把共有属性提取到 Animal 中的过程。运行最后的交互示例，dog.weight 的值是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的代码展现了先分别定义 Cat/Dog 的属性（有重复），然后把共有属性提取到 Animal 中的过程。运行最后的交互示例，dog.weight 的值是什么？",
+      "options": [
+        "A. \"April\"",
+        "B. 48",
+        "C. AttributeError: 'Dog' object has no attribute 'weight'",
+        "D. False"
+      ],
+      "starterCode": "```python\nclass Cat:\n    # Attribute types\n    name: str\n    weight: str\n    lives_left: int\n\nclass Dog:\n    # Attribute types\n    name: str\n    weight: str\n    is_service_dog: bool\n\nclass Animal:\n    # Attribute types\n    name: str\n    weight: int\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\nclass Cat(Animal):\n    # Attribute types\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        self.name = name\n        self.weight = weight\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    # Attribute types\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        self.name = name\n        self.weight = weight\n        self.is_service_dog = is_service_dog\n\n>>> animal = Animal(\"Honey\", 21)\n>>> animal.name\nHoney\n>>> cat = Cat(\"Honey\", 31, 9)\n>>> cat.lives_left\n9\n>>> dog = Dog(\"April\", 48, False)\n48\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeppd007d8oituoei3fk5",
+    "sourceId": "notebook_535",
+    "order": 131,
+    "title": "代码追踪：继承与方法覆盖",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["继承", "方法继承", "面向对象基础"],
+    "question": "把 makeSound 方法放到 Animal 中，子类没有定义该方法，但依然可以调用。下面代码运行 cat.makeSound() 的输出是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "把 makeSound 方法放到 Animal 中，子类没有定义该方法，但依然可以调用。下面代码运行 cat.makeSound() 的输出是什么？",
+      "options": [
+        "A. \"My name is Honey, I'm making some sound\"",
+        "B. \"I'm a cat, my name is Honey\"",
+        "C. AttributeError: 'Cat' object has no attribute 'makeSound'",
+        "D. 什么也不打印（没有输出）"
+      ],
+      "starterCode": "```python\nclass Animal:\n    # Attribute types\n    name: str\n    weight: str\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def makeSound(self):\n        print(f\"My name is {self.name}, I'm making some sound\")\n\nclass Cat(Animal):\n    # Attribute types\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        self.name = name\n        self.weight = weight\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    # Attribute types\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        self.name = name\n        self.weight = weight\n        self.is_service_dog = is_service_dog\n\n\n>>> animal = Animal(\"Honey\", 21)\n>>> cat = Cat(\"Honey\", 31, 9)\n>>> dog = Dog(\"April\", 48, False)\n>>> cat.makeSound()\n\"My name is Honey, I'm making some sound\"\n>>> dog.makeSound()\n\"My name is April, I'm making some sound\"\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepqb007f8oitwckc4ls1",
+    "sourceId": "notebook_536",
+    "order": 132,
+    "title": "代码追踪：继承与方法覆盖",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["继承", "方法重写", "多态", "面向对象基础"],
+    "question": "下面示例演示了 Dog 覆盖了 Animal 的 makeSound。运行 dog.makeSound() 会输出什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面示例演示了 Dog 覆盖了 Animal 的 makeSound。运行 dog.makeSound() 会输出什么？",
+      "options": [
+        "A. \"My name is Honey, I'm making some sound\"",
+        "B. \"My name is April, I'm making some sound\"",
+        "C. I'm a dog, my name is April, I'm making some sound",
+        "D. AttributeError: 'Dog' object has no attribute 'makeSound'"
+      ],
+      "starterCode": "```python\nclass Animal:\n    # Attribute types\n    name: str\n    weight: str\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def makeSound(self):\n        print(f\"My name is {self.name}, I'm making some sound\")\n\nclass Cat(Animal):\n    # Attribute types\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        self.name = name\n        self.weight = weight\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    # Attribute types\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        self.name = name\n        self.weight = weight\n        self.is_service_dog = is_service_dog\n\n    def makeSound(self):\n        print(f\"I'm a dog, my name is {self.name}, I'm making some sound\")\n\n\n>>> animal = Animal(\"Honey\", 21)\n>>> cat = Cat(\"Honey\", 31, 9)\n>>> dog = Dog(\"April\", 48, False)\n>>> cat.makeSound()\n\"My name is Honey, I'm making some sound\"\n>>> dog.makeSound()\nI'm a dog, my name is April, I'm making some sound\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeprb007h8oit6xekrpss",
+    "sourceId": "notebook_537",
+    "order": 133,
+    "title": "代码追踪：抽象类接口",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["抽象类", "抽象方法", "面向对象基础"],
+    "question": "关于抽象类的示例，下面 Shape 的实现展示了一个抽象方法的写法（area 和 perimeter 只是占位）。以下哪一项描述最符合该片段的意图？（选择最合适的一项）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "关于抽象类的示例，下面 Shape 的实现展示了一个抽象方法的写法（area 和 perimeter 只是占位）。以下哪一项描述最符合该片段的意图？（选择最合适的一项）",
+      "options": [
+        "A. 这是建议把共同接口放在超类中，具体子类去实现具体的 area/perimeter。",
+        "B. 该代码展示了完整可用的 Shape/ Circle 实现，可以直接计算面积和周长。",
+        "C. 用继承不适合描述 Shape/Circle 的关系，应使用函数式编程替代。",
+        "D. 子类 Circle 应当不依赖超类 Shape，重复实现 get_name 更合适。"
+      ],
+      "starterCode": "```python\nclass Shape():\n    def __init__(self, shape_name: str):\n        self.name = shape_name\n\n    def get_name(self) -> str:\n        return self.name\n\n    def area(self) -> float:\n        \"\"\"Calculate the area（面积）。\"\"\"\n        \tpass\n\n    def perimeter(self) -> float:\n        \"\"\"Calculate the perimeter(周长).\"\"\"\n         pass\n\nclass Circle(Shape):\n    def __init__(self, circle_radius: float, circle_name: str):\n        self.name = circle_name\n        self.name = shape_name\n\n    def get_name(self) -> str:\n        return self.name\n\n    def area(self) -> float:\n        \"\"\"Calculate the area（面积）。\"\"\"\n        raise NotImplementedError\n\n    def perimeter(self) -> float:\n        \"\"\"Calculate the pe\n...```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepu7007j8oit2vpywl76",
+    "sourceId": "notebook_1355",
+    "order": 134,
+    "title": "编程题：实现带继承的多样测验题类设计",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["类设计", "继承体系", "方法复写", "类注释", "多态性"],
+    "question": "## Quiz Question\n\nImplement a class that models a quiz question. A quiz question provides the question text, \nand a user is able to enter a response to that text. Once a response is entered, a quiz question reports \nwhether the response is correct or not, by comparing it to the correct answer.\nAlso implement two subclasses to model multiple-choice quiz questions, and numerical quiz questions.\n\nMultiple choice quiz questions accept responses that are one of: \"a\", \"b\", \"c\", \"d\", or \"e\", and \nthe correct, answer must be one of these. `Numerical quiz questions` accept responses that are floats, \nand a correct answer is one that is in a given range, for example (0.99, 1.01).\n\nYour design of these classes should aim to minimize duplicate code, except that all methods that are \ndefined in the subclasses should also be defined in the superclass (although perhaps not implemented). \nYou should write docstrings for each class and method.\n\nIndicate which methods are inherited, overridden, or extended, with a brief comment explaining why you \nchose each approach (inherited, overridden, or extended) for these two subclasses.\n\nFor this question, we do not require `__str__` or `__eq__` methods.",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Quiz Question\n\nImplement a class that models a quiz question. A quiz question provides the question text, \nand a user is able to enter a response to that text. Once a response is entered, a quiz question reports \nwhether the response is correct or not, by comparing it to the correct answer.\nAlso implement two subclasses to model multiple-choice quiz questions, and numerical quiz questions.\n\nMultiple choice quiz questions accept responses that are one of: \"a\", \"b\", \"c\", \"d\", or \"e\", and \nthe correct, answer must be one of these. `Numerical quiz questions` accept responses that are floats, \nand a correct answer is one that is in a given range, for example (0.99, 1.01).\n\nYour design of these classes should aim to minimize duplicate code, except that all methods that are \ndefined in the subclasses should also be defined in the superclass (although perhaps not implemented). \nYou should write docstrings for each class and method.\n\nIndicate which methods are inherited, overridden, or extended, with a brief comment explaining why you \nchose each approach (inherited, overridden, or extended) for these two subclasses.\n\nFor this question, we do not require `__str__` or `__eq__` methods.\n\n\n",
+      "options": [],
+      "starterCode": "class QuizQuestion:\n    \"\"\"\n    Base class representing a generic quiz question.\n\n    Provides storage for the question text, the correct answer and a user's\n    response. Subclasses should (re)define validation and correctness logic.\n\n    Doctests:\n    >>> q = QuizQuestion(\"What is 2+2?\", 4)\n    >>> q.text\n    'What is 2+2?'\n    >>> q.response is None\n    True\n    >>> q.set_response(4)\n    >>> q.is_correct()\n    True\n    \"\"\"\n\n    def __init__(self, text: str, correct_answer: object) -> None:\n        \"\"\"Initialize with question text and the correct answer.\n\n        This base constructor simply stores values. Validation of the correct\n        answer (if any) is responsibility of subclasses that impose extra\n        constraints.\n\n        Inherited/Overridden/Extended: inherited by subclasses. Subclasses\n        may extend this constructor to add extra validation or attributes.\n        \"\"\"\n        pass\n\n    def set_response(self, response: object) -> None:\n        \"\"\"Record a user's response after validating it.\n\n        The base implementation calls is_response_valid to decide whether the\n        provided response is acceptable. If not valid, raise ValueError.\n\n        Doctests:\n        >>> q = QuizQuestion('x?', 'x')\n        >>> q.set_response('x')  # valid by default\n        >>> q.is_correct()\n        True\n        \"\"\"\n        pass\n\n    def is_response_valid(self, response: object) -> bool:\n        \"\"\"Return True if the response has an acceptable type/format.\n\n        The base implementation accepts any response (returns True). Subclasses\n        should override this method to impose type or format restrictions.\n\n        Inherited/Overridden/Extended: overridden in subclasses to provide\n        specific validation rules.\n        \"\"\"\n        pass\n\n    def is_correct(self) -> bool:\n        \"\"\"Return True if the previously recorded response matches the\n        correct answer.\n\n        The base implementation uses simple equality (==). Subclasses may\n        override to implement tolerance/range checks or case-insensitive\n        comparisons.\n\n        Doctests:\n        >>> q = QuizQuestion('num', 10)\n        >>> q.set_response(9)\n        >>> q.is_correct()\n        False\n        \"\"\"\n        pass\n\n\nclass MultipleChoiceQuestion(QuizQuestion):\n    \"\"\"\n    Multiple-choice question. Acceptable responses and correct answers are\n    single letters in {'a','b','c','d','e'} (case-insensitive).\n\n    Constructor normalizes the correct answer to lowercase and validates it.\n\n    Documented method roles relative to the superclass:\n    - __init__: extended to validate that the provided correct answer is one\n      of the allowed options.\n    - is_response_valid: overridden to ensure responses are one of the allowed\n      letters.\n    - is_correct: overridden to compare answers case-insensitively.\n    - set_response: inherited behavior (calls is_response_valid then stores).\n\n    Examples (doctests):\n    >>> m = MultipleChoiceQuestion('Choose one', 'A')\n    >>> m.is_response_valid('a')\n    True\n    >>> m.set_response('a')\n    >>> m.is_correct()\n    True\n    >>> m.set_response('b')\n    >>> m.is_correct()\n    False\n    \"\"\"\n\n    OPTIONS = {'a', 'b', 'c', 'd', 'e'}\n\n    def __init__(self, text: str, correct_answer: str) -> None:\n        \"\"\"Initialize and validate that correct_answer is one of 'a'..'e'.\n\n        Raise ValueError if the provided correct_answer is invalid.\n        \"\"\"\n        pass\n\n    def is_response_valid(self, response: object) -> bool:\n        \"\"\"Return True if response is a single letter in OPTIONS (case-insensitive).\"\"\"\n        pass\n\n    def is_correct(self) -> bool:\n        \"\"\"Return True if the stored response equals the correct answer\n        (case-insensitive).\n        \"\"\"\n        pass\n\n\nclass NumericalQuestion(QuizQuestion):\n    \"\"\"\n    Numerical question where the correct answer is any float strictly within\n    an open interval (lower_bound, upper_bound).\n\n    Documented method roles relative to the superclass:\n    - __init__: extended to store the bounds and validate that lower < upper.\n    - is_response_valid: overridden to ensure a numeric (int/float) response.\n    - is_correct: overridden to check that the numeric response lies strictly\n      between the stored bounds.\n    - set_response: inherited behavior (calls is_response_valid then stores).\n\n    Examples (doctests):\n    >>> n = NumericalQuestion('approx 1', 0.99, 1.01)\n    >>> n.is_response_valid(1.0)\n    True\n    >>> n.set_response(1.0)\n    >>> n.is_correct()\n    True\n    >>> n.set_response(0.99)\n    >>> n.is_correct()\n    False\n    \"\"\"\n\n    def __init__(self, text: str, lower_bound: float, upper_bound: float) -> None:\n        \"\"\"Initialize with an open interval (lower_bound, upper_bound).\n\n        Raise ValueError if lower_bound >= upper_bound.\n        \"\"\"\n        pass\n\n    def is_response_valid(self, response: object) -> bool:\n        \"\"\"Return True if response is an int or float.\"\"\"\n        pass\n\n    def is_correct(self) -> bool:\n        \"\"\"Return True if the stored numeric response lies strictly between\n        lower_bound and upper_bound.\n        \"\"\"\n        pass"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepw8007l8oit0maw0w96",
+    "sourceId": "notebook_1356",
+    "order": 135,
+    "title": "编程题：多重继承下活体及行为类与描述函数设计",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["多重继承", "类属性", "构造方法", "多态", "综合编程题"],
+    "question": "## Living Being\nDesign a base class `LivingBeing` with attributes and methods common to all living beings:\n\n- name (str): The name of the living being.\n- age (int): The age of the living being.\n- is_alive() - Returns True if alive, otherwise False.\nThen, create another base class Movable that provides:\n- speed (float): Movement speed in meters per second.\n- move(distance: float) -> float - Returns the time required to move a given distance based on speed.\n\nUsing multiple inheritance, design two subclasses:\n1.\tBird - Inherits from LivingBeing and Movable. A bird has wingspan (float) and flies at a specified speed.\n2.\tFish =- Inherits from LivingBeing and Movable. A fish has fin size (float) and swims at a specified speed.\n\nEnsure the initialization process for each subclass is different by accepting unique parameters.\n\nFinally, create a function `describe_living_beings(beings: list[LivingBeing])` that prints details \nfor each living being, including whether it can move and how long it takes to travel 100 meters.",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Living Being\nDesign a base class `LivingBeing` with attributes and methods common to all living beings:\n\n- name (str): The name of the living being.\n- age (int): The age of the living being.\n- is_alive() - Returns True if alive, otherwise False.\nThen, create another base class Movable that provides:\n- speed (float): Movement speed in meters per second.\n- move(distance: float) -> float - Returns the time required to move a given distance based on speed.\n\nUsing multiple inheritance, design two subclasses:\n1.\tBird - Inherits from LivingBeing and Movable. A bird has wingspan (float) and flies at a specified speed.\n2.\tFish =- Inherits from LivingBeing and Movable. A fish has fin size (float) and swims at a specified speed.\n\nEnsure the initialization process for each subclass is different by accepting unique parameters.\n\nFinally, create a function `describe_living_beings(beings: list[LivingBeing])` that prints details \nfor each living being, including whether it can move and how long it takes to travel 100 meters.\n\n",
+      "options": [],
+      "starterCode": "from typing import List\n\nclass LivingBeing:\n    def __init__(self, name: str, age: int):\n        \"\"\"Base class representing a living being.\n\n        Attributes:\n            name: The name of the living being.\n            age: The age of the living being.\n\n        Doctests:\n        >>> lb = LivingBeing('Organism', 1)\n        >>> lb.name\n        'Organism'\n        >>> lb.age\n        1\n        >>> lb.is_alive()\n        True\n        \"\"\"\n        pass\n\n    def is_alive(self) -> bool:\n        \"\"\"Return True if the living being is alive.\n\n        For this exercise, living beings created are alive by default.\n\n        Doctest:\n        >>> LivingBeing('X', 0).is_alive()\n        True\n        \"\"\"\n        pass\n\n\nclass Movable:\n    def __init__(self, speed: float):\n        \"\"\"Base class providing movement capability.\n\n        Args:\n            speed: movement speed in meters per second.\n\n        Doctests:\n        >>> m = Movable(2.0)\n        >>> m.speed\n        2.0\n        >>> round(m.move(10), 5)\n        5.0\n        \"\"\"\n        pass\n\n    def move(self, distance: float) -> float:\n        \"\"\"Return time in seconds required to move the given distance.\n\n        If speed is zero or negative, implementations may raise ValueError or\n        return float('inf'). Tests will assume normal positive speeds.\n        \"\"\"\n        pass\n\n\nclass Bird(LivingBeing, Movable):\n    def __init__(self, name: str, wingspan: float, flight_speed: float, age: int = 0):\n        \"\"\"A Bird is a LivingBeing that can move (fly).\n\n        This initializer intentionally uses a unique parameter order:\n        (name, wingspan, flight_speed, age).\n\n        Attributes added for Bird:\n            wingspan: wingspan in meters.\n\n        Doctests:\n        >>> b = Bird('Sparrow', 0.25, 5.0, 1)\n        >>> b.name\n        'Sparrow'\n        >>> b.wingspan\n        0.25\n        >>> round(b.move(10), 5)\n        2.0\n        \"\"\"\n        pass\n\n\nclass Fish(LivingBeing, Movable):\n    def __init__(self, species: str, fin_size: float, swim_speed: float, age: int):\n        \"\"\"A Fish is a LivingBeing that can move (swim).\n\n        This initializer intentionally uses a different signature than Bird\n        to exercise constructor extension and multiple inheritance:\n        (species, fin_size, swim_speed, age). The species will be used as\n        the 'name' attribute inherited from LivingBeing.\n\n        Attributes added for Fish:\n            fin_size: fin size in meters.\n\n        Doctests:\n        >>> f = Fish('Goldfish', 0.05, 1.0, 2)\n        >>> f.name\n        'Goldfish'\n        >>> f.fin_size\n        0.05\n        >>> round(f.move(2), 5)\n        2.0\n        \"\"\"\n        pass\n\n\ndef describe_living_beings(beings: List[LivingBeing]) -> None:\n    \"\"\"Print details for each living being.\n\n    For each being, print a line with this exact format:\n    \"{name} (age {age}): Alive={is_alive}, Movable={movable_flag}[, Time to move 100m: {time:.2f}s]\"\n\n    - If the being implements movement (is an instance of Movable), include\n      the time to move 100 meters formatted to two decimal places.\n    - Otherwise include only Movable=False and no time.\n\n    Doctest (format example):\n    >>> b = Bird('Albatross', 3.0, 10.0, 5)\n    >>> lone = LivingBeing('Loner', 2)\n    >>> describe_living_beings([b, lone])\n    Albatross (age 5): Alive=True, Movable=True, Time to move 100m: 10.00s\n    Loner (age 2): Alive=True, Movable=False\n    \"\"\"\n    pass"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqepy9007n8oitddf5fn2r",
+    "sourceId": "notebook_1357",
+    "order": 136,
+    "title": "编程题：根据用例实现选区投票类的功能方法",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "code",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["类设计", "数据封装", "对象方法", "面向对象编程", "状态管理"],
+    "question": "## Election Riding\n\nYou are responsible for creating a class to represent an election riding. \n\nA riding has a name, and has voters, each identified by their social insurance number \n(we use single digits for simplicity in the example below). Once a voter has voted, \nthey are not allowed to vote again. (Our simple class has no way to reset this.) \nHere is an example of how we want to use this class.\n\n>>> r = Riding('Donlands')\n>>> r.add_voters([5, 3, 9])\n>>> r.add_voters([1, 2, 3, 4]) # Adding voter 3 again does nothing and raises no error.\n>>> r.can_vote(2)\nTrue\n>>> r.can_vote(6)\nFalse\n>>> r.voted(2)\n>>> r.can_vote(2)\nFalse\n\nBelow and on the next page complete the implementation of this class so that \nthe example code above will run as shown. You may choose any reasonable way to \nstore the necessary data. Do not add anything to the public interface for this class \nbeyond what is demonstrated in the example code.\n\nAssume that the appropriate types have been imported from **typing**.",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Election Riding\n\nYou are responsible for creating a class to represent an election riding. \n\nA riding has a name, and has voters, each identified by their social insurance number \n(we use single digits for simplicity in the example below). Once a voter has voted, \nthey are not allowed to vote again. (Our simple class has no way to reset this.) \nHere is an example of how we want to use this class.\n\n>>> r = Riding('Donlands')\n>>> r.add_voters([5, 3, 9])\n>>> r.add_voters([1, 2, 3, 4]) # Adding voter 3 again does nothing and raises no error.\n>>> r.can_vote(2)\nTrue\n>>> r.can_vote(6)\nFalse\n>>> r.voted(2)\n>>> r.can_vote(2)\nFalse\n\nBelow and on the next page complete the implementation of this class so that \nthe example code above will run as shown. You may choose any reasonable way to \nstore the necessary data. Do not add anything to the public interface for this class \nbeyond what is demonstrated in the example code.\n\nAssume that the appropriate types have been imported from **typing**.\n\n",
+      "options": [],
+      "starterCode": "\nclass Riding:\n    \"\"\"An election riding.\n\n    === Attributes ===\n    - name: the name of the riding (public)\n    - _voters: a set of registered voter ids (internal implementation detail)\n    - _voted: a set of voter ids who have already voted (internal implementation detail)\n\n    This class provides a minimal public interface used in the examples:\n    - __init__(name: str)\n    - add_voters(ids: list[int]) -> None\n    - voted(sid: int) -> None\n    - can_vote(sid: int) -> bool\n\n    Doctests:\n    >>> r = Riding('Donlands')\n    >>> isinstance(r, Riding)\n    True\n\n    >>> r = Riding('X')\n    >>> r.add_voters([1, 2, 3])\n    >>> r.can_vote(2)\n    True\n\n    >>> r = Riding('Y')\n    >>> r.add_voters([7])\n    >>> r.voted(7)\n    >>> r.can_vote(7)\n    False\n    \"\"\"\n    # Type annotations for instance attributes\n    name: str\n    _voters: set[int]\n    _voted: set[int]\n\n    def __init__(self, name: str) -> None:\n        \"\"\"Initialize a Riding with the given name.\n\n        >>> r = Riding('Donlands')\n        >>> r.name\n        'Donlands'\n        \"\"\"\n        pass\n\n    def add_voters(self, ids: list[int]) -> None:\n        \"\"\"Register multiple voters in this riding.\n\n        Adding a voter that is already registered should do nothing and raise no error.\n\n        >>> r = Riding('A')\n        >>> r.add_voters([1,2,3])\n        >>> r.can_vote(2)\n        True\n        >>> r.add_voters([2,4])  # adding 2 again does nothing\n        >>> r.can_vote(4)\n        True\n        \"\"\"\n        pass\n\n    def voted(self, sid: int) -> None:\n        \"\"\"Record that the voter with id sid has voted.\n\n        Precondition (you may assume): sid has been added via add_voters.\n\n        >>> r = Riding('B')\n        >>> r.add_voters([5])\n        >>> r.voted(5)\n        >>> r.can_vote(5)\n        False\n        \"\"\"\n        pass\n\n    def can_vote(self, sid: int) -> bool:\n        \"\"\"Return True if sid is registered and has not yet voted.\n\n        >>> r = Riding('C')\n        >>> r.add_voters([1])\n        >>> r.can_vote(2)\n        False\n        \"\"\"\n        pass"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeq0b007p8oitgnvoehgi",
+    "sourceId": "notebook_546",
+    "order": 137,
+    "title": "选择题：超类与子类结构",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["方法解析顺序", "MRO", "对象调用", "继承机制"],
+    "question": "当你调用 a.myMethod() 时，Python 会如何查找 myMethod？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "当你调用 a.myMethod() 时，Python 会如何查找 myMethod？",
+      "options": [
+        "A. 只在 a 的类中查找；找不到就直接抛出 AttributeError",
+        "B. 先在 a 的类中查找；找不到则沿继承链向上查找超类，直到找到或耗尽",
+        "C. 只在最顶层的 object 类中查找",
+        "D. 在所有已加载模块中搜索名为 myMethod 的函数并调用第一个找到的"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeq1c007r8oitxj11iadx",
+    "sourceId": "notebook_547",
+    "order": 138,
+    "title": "代码追踪：超类与子类结构",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["方法重写", "继承", "代码输出", "多态"],
+    "question": "下面代码中，哪个选项正确描述了两次 makeSound() 的输出（先 cat，再 dog）？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码中，哪个选项正确描述了两次 makeSound() 的输出（先 cat，再 dog）？",
+      "options": [
+        "A. 第一行为 My name is Honey..., 第二行为 My name is April...",
+        "B. 第一行为 I'm a dog..., 第二行为 My name is Honey...",
+        "C. 第一行为 My name is Honey..., 第二行为 I'm a dog...",
+        "D. 两行都输出相同的字符串"
+      ],
+      "starterCode": "```python\nclass Animal:\n    name: str\n    weight: str\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def makeSound(self):\n        print(f\"My name is {self.name}, I'm making some sound\")\n\nclass Cat(Animal):\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        self.name = name\n        self.weight = weight\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        self.name = name\n        self.weight = weight\n        self.is_service_dog = is_service_dog\n\n    def makeSound(self):\n        print(f\"I'm a dog, my name is {self.name}, I'm making some sound\")\n\n\n>>> cat = Cat(\"Honey\", 31, 9)\n>>> dog = Dog(\"April\", 48, False)\n>>> cat.makeSound()\n\"My name is Honey, I'm making some sound\"\n>>> dog.makeSound()\nI'm a dog, my name is April, I'm making some sound\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeq2c007t8oitfvnj0b8z",
+    "sourceId": "notebook_542",
+    "order": 139,
+    "title": "代码追踪：属性封装",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["超类", "子类", "属性继承", "类结构优化"],
+    "question": "下面代码展示将 Cat、Dog 的共有属性提取为 Animal 超类后的表现。观察交互式输出，最后一行会打印什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码展示将 Cat、Dog 的共有属性提取为 Animal 超类后的表现。观察交互式输出，最后一行会打印什么？",
+      "options": ["A. \"April\"", "B. \"48\"", "C. True", "D. 引发 AttributeError"],
+      "starterCode": "```python\nclass Cat:\n    # Attribute types\n    name: str\n    weight: str\n    lives_left: int\n\nclass Dog:\n    # Attribute types\n    name: str\n    weight: str\n    is_service_dog: bool\n\nclass Animal:\n    # Attribute types\n    name: str\n    weight: int\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\nclass Cat(Animal):\n    # Attribute types\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        self.name = name\n        self.weight = weight\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    # Attribute types\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        self.name = name\n        self.weight = weight\n        self.is_service_dog = is_service_dog\n\n>>> animal = Animal(\"Honey\", 21)\n>>> animal.name\nHoney\n>>> cat = Cat(\"Honey\", 31, 9)\n>>> cat.lives_left\n9\n>>> dog = Dog(\"April\", 48, False)\n48\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeq3e007v8oitmy4hs1nf",
+    "sourceId": "notebook_543",
+    "order": 140,
+    "title": "代码追踪：超类与子类结构",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["继承", "方法查找", "超类方法", "对象调用"],
+    "question": "在下面代码中，makeSound 只在 Animal 中定义，观察 cat.makeSound() 和 dog.makeSound() 的输出（第一次示例）。哪个选项是 cat.makeSound() 的输出？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "在下面代码中，makeSound 只在 Animal 中定义，观察 cat.makeSound() 和 dog.makeSound() 的输出（第一次示例）。哪个选项是 cat.makeSound() 的输出？",
+      "options": [
+        "A. My name is Honey, I'm making some sound",
+        "B. My name is April, I'm making some sound",
+        "C. I'm a dog, my name is April, I'm making some sound",
+        "D. 引发 AttributeError"
+      ],
+      "starterCode": "```python\nclass Animal:\n    # Attribute types\n    name: str\n    weight: str\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def makeSound(self):\n        print(f\"My name is {self.name}, I'm making some sound\")\n\nclass Cat(Animal):\n    # Attribute types\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        self.name = name\n        self.weight = weight\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    # Attribute types\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        self.name = name\n        self.weight = weight\n        self.is_service_dog = is_service_dog\n\n\n>>> animal = Animal(\"Honey\", 21)\n>>> cat = Cat(\"Honey\", 31, 9)\n>>> dog = Dog(\"April\", 48, False)\n>>> cat.makeSound()\n\"My name is Honey, I'm making some sound\"\n>>> dog.makeSound()\n\"My name is April, I'm making some sound\"\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeq4j007x8oitik3jgx6x",
+    "sourceId": "notebook_544",
+    "order": 141,
+    "title": "代码追踪：超类与子类结构",
+    "notebookId": "temp_1768629113352_9349317c",
+    "notebookTitle": "4. Python 继承",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["方法重写", "继承", "多态", "动态绑定"],
+    "question": "下面示例展示子类重写了 makeSound。观察 dog.makeSound() 的输出，哪个选项是正确的？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面示例展示子类重写了 makeSound。观察 dog.makeSound() 的输出，哪个选项是正确的？",
+      "options": [
+        "A. My name is Honey, I'm making some sound",
+        "B. I'm a dog, my name is April, I'm making some sound",
+        "C. My name is April, I'm making some sound",
+        "D. 引发 AttributeError"
+      ],
+      "starterCode": "```python\nclass Animal:\n    # Attribute types\n    name: str\n    weight: str\n\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n    def makeSound(self):\n        print(f\"My name is {self.name}, I'm making some sound\")\n\nclass Cat(Animal):\n    # Attribute types\n    lives_left: int\n\n    def __init__(self, name, weight, lives_left):\n        self.name = name\n        self.weight = weight\n        self.lives_left = lives_left\n\nclass Dog(Animal):\n    # Attribute types\n    is_service_dog: bool\n\n    def __init__(self, name, weight, is_service_dog):\n        self.name = name\n        self.weight = weight\n        self.is_service_dog = is_service_dog\n\n    def makeSound(self):\n        print(f\"I'm a dog, my name is {self.name}, I'm making some sound\")\n\n\n>>> animal = Animal(\"Honey\", 21)\n>>> cat = Cat(\"Honey\", 31, 9)\n>>> dog = Dog(\"April\", 48, False)\n>>> cat.makeSound()\n\"My name is Honey, I'm making some sound\"\n>>> dog.makeSound()\nI'm a dog, my name is April, I'm making some sound\n```"
+    },
+    "source": "database_snapshot"
+  }
+]

@@ -18,18 +18,13 @@ const project = '8cddd1ea-24e1-49a9-8d27-dce86069dc8b';
 const environment = '6697de1f-eb0d-4a6f-8709-cfe477a29f11';
 const service = 'ce8c8ac4-adfe-4fa3-a6c4-34dafa2bd883';
 const courseId = 'cmvt9k1i90001mz01y3j8l01p';
-const target = JSON.parse(
-  readFileSync(
-    new URL('../../apps/native/src/qa/cpsc110-staging-data.json', import.meta.url),
-    'utf8',
-  ),
-);
+const jiti = createJiti(import.meta.url, { alias: { '@': resolve('.') } });
+const target = await jiti.import('../../apps/native/src/qa/cpsc110-staging-data/index.ts');
 const baseline = JSON.parse(readFileSync(baselineFile, 'utf8'));
 const original = new Map(baseline.problems.map((p) => [p.id, p]));
 assert.equal(original.size, 153);
 assert.equal(target.problems.length, 145);
 assert(target.problems.every((p) => p.courseId === courseId && original.has(p.id)));
-const jiti = createJiti(import.meta.url, { alias: { '@': resolve('.') } });
 const { notebookProblemPublicContentSchema } = await jiti.import(
   '../../lib/problem-bank/schema.ts',
 );

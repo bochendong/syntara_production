@@ -1,0 +1,485 @@
+[
+  {
+    "id": "prob-mat136-week2-substitution-answered-pdf-004",
+    "sourceId": "prob-mat136-week2-substitution-answered-pdf-004",
+    "order": 3,
+    "title": "换元法应用：asteroid 面积",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["换元法", "面积", "对称性", "定积分应用"],
+    "question": "Given that\n\n$$\\int_0^1\\left(1-x^{2/3}\\right)^{3/2}\\,dx=\\frac{3\\pi}{32},$$\n\ncompute the area inside the asteroid\n\n$$x^{2/3}+y^{2/3}=a^{2/3}.$$",
+    "publicContent": {
+      "type": "calculation",
+      "stem": "Given that\n\n$$\\int_0^1\\left(1-x^{2/3}\\right)^{3/2}\\,dx=\\frac{3\\pi}{32},$$\n\ncompute the area inside the asteroid\n\n$$x^{2/3}+y^{2/3}=a^{2/3}.$$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9y100298onounmczi7x",
+    "sourceId": "cmpwoe9y100298onounmczi7x",
+    "order": 44,
+    "title": "Integration by Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "For the integral $$\\int t(t^2 - 8)^{10} \\, dt$$, identify $f(t)$, $u(t)$, and $u'(t)$, then evaluate the integral.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For the integral $$\\int t(t^2 - 8)^{10} \\, dt$$, identify $f(t)$, $u(t)$, and $u'(t)$, then evaluate the integral."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9z1002b8ono1pdgbhqe",
+    "sourceId": "cmpwoe9z1002b8ono1pdgbhqe",
+    "order": 45,
+    "title": "Integration by Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "For the integral $$\\int x e^{2x} \\, dx$$, identify $f(x)$, $u(x)$, and $u'(x)$, then evaluate the integral.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For the integral $$\\int x e^{2x} \\, dx$$, identify $f(x)$, $u(x)$, and $u'(x)$, then evaluate the integral."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoea02002d8onoqo3rfwqy",
+    "sourceId": "cmpwoea02002d8onoqo3rfwqy",
+    "order": 46,
+    "title": "Integration by Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "For the integral $$\\int \\frac{y}{y^2 + 4} \\, dy$$, identify $f(y)$, $u(y)$, and $u'(y)$, then evaluate the integral.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For the integral $$\\int \\frac{y}{y^2 + 4} \\, dy$$, identify $f(y)$, $u(y)$, and $u'(y)$, then evaluate the integral."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoea15002f8onol4temqgz",
+    "sourceId": "cmpwoea15002f8onol4temqgz",
+    "order": 47,
+    "title": "Evaluate Integral Using Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "Evaluate the integral $\\int (x + 5)^2 \\, dx$ using substitution.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $\\int (x + 5)^2 \\, dx$ using substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoea25002h8onodx74i0hv",
+    "sourceId": "cmpwoea25002h8onodx74i0hv",
+    "order": 48,
+    "title": "Evaluate Integral Using Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "Evaluate the integral $\\int \\frac{e^x}{2 + e^x} \\, dx$ using substitution.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $\\int \\frac{e^x}{2 + e^x} \\, dx$ using substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoea34002j8onoiw3u2qzt",
+    "sourceId": "cmpwoea34002j8onoiw3u2qzt",
+    "order": 49,
+    "title": "Evaluate Integral Using Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "Evaluate the integral $$\\int \\frac{1}{1 + \\sqrt{x}} \\, dx$$ using substitution.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\frac{1}{1 + \\sqrt{x}} \\, dx$$ using substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoea43002l8onozla6x3sd",
+    "sourceId": "cmpwoea43002l8onozla6x3sd",
+    "order": 50,
+    "title": "Evaluate Integral Using Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "Evaluate the integral $\\int (x + 8)(3 - 4x)^{1/3} \\, dx$ using substitution.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $\\int (x + 8)(3 - 4x)^{1/3} \\, dx$ using substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoea53002n8onot4e9tdry",
+    "sourceId": "cmpwoea53002n8onot4e9tdry",
+    "order": 51,
+    "title": "Evaluate Definite Integral Using Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "Evaluate the definite integral $$\\int_0^{\\frac{3}{2}} \\cos(\\pi \\theta) \\, d\\theta$$ using substitution.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the definite integral $$\\int_0^{\\frac{3}{2}} \\cos(\\pi \\theta) \\, d\\theta$$ using substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoea64002p8ononx7r6g5o",
+    "sourceId": "cmpwoea64002p8ononx7r6g5o",
+    "order": 52,
+    "title": "Evaluate Definite Integral Using Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "Evaluate the definite integral $$\\int_1^4 \\frac{1}{t + 4} \\, dt$$ using substitution.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the definite integral $$\\int_1^4 \\frac{1}{t + 4} \\, dt$$ using substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoea75002r8onomc1j0mzm",
+    "sourceId": "cmpwoea75002r8onomc1j0mzm",
+    "order": 53,
+    "title": "Evaluate Definite Integral Using Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "Evaluate the definite integral $$\\int_{-1}^1 \\frac{e^x}{2 + e^x} \\, dx$$ using substitution.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the definite integral $$\\int_{-1}^1 \\frac{e^x}{2 + e^x} \\, dx$$ using substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoea86002t8onoasg2f080",
+    "sourceId": "cmpwoea86002t8onoasg2f080",
+    "order": 54,
+    "title": "Find Function for Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "Find a function $g(x)$ so that the integral $$\\int g(x)e^x \\, dx$$ may be evaluated using substitution.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Find a function $g(x)$ so that the integral $$\\int g(x)e^x \\, dx$$ may be evaluated using substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoea9a002v8ono1lcq9y73",
+    "sourceId": "cmpwoea9a002v8ono1lcq9y73",
+    "order": 55,
+    "title": "Find Function for Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "Find a function $g(\\theta)$ so that the integral $$\\int g(\\theta) \\cos^2(\\theta) \\, d\\theta$$ may be evaluated using substitution.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Find a function $g(\\theta)$ so that the integral $$\\int g(\\theta) \\cos^2(\\theta) \\, d\\theta$$ may be evaluated using substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeaac002x8onoj8175rqf",
+    "sourceId": "cmpwoeaac002x8onoj8175rqf",
+    "order": 56,
+    "title": "Calculate Integral Using Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "Calculate the integral $$\\int \\sin(\\theta) \\cos(\\theta) \\, d\\theta$$ by making a substitution.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Calculate the integral $$\\int \\sin(\\theta) \\cos(\\theta) \\, d\\theta$$ by making a substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeabe002z8onom3onfaop",
+    "sourceId": "cmpwoeabe002z8onom3onfaop",
+    "order": 57,
+    "title": "Calculate Integral Using Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "substitution"],
+    "question": "Calculate the integral $$\\int \\sin(\\theta) \\cos(\\theta) \\, d\\theta$$ using the substitution $u = \\cos(\\theta)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Calculate the integral $$\\int \\sin(\\theta) \\cos(\\theta) \\, d\\theta$$ using the substitution $u = \\cos(\\theta)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeacf00318onowmlnvv4g",
+    "sourceId": "cmpwoeacf00318onowmlnvv4g",
+    "order": 58,
+    "title": "Calculate Integral Using Trigonometric Identity",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "trigonometric identity"],
+    "question": "Use the trigonometric identity $\\sin(2\\theta) = 2 \\sin(\\theta) \\cos(\\theta)$ to compute the integral $\\int \\sin(\\theta) \\cos(\\theta) \\, d\\theta$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Use the trigonometric identity $\\sin(2\\theta) = 2 \\sin(\\theta) \\cos(\\theta)$ to compute the integral $\\int \\sin(\\theta) \\cos(\\theta) \\, d\\theta$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeadh00338onobp99m3j9",
+    "sourceId": "cmpwoeadh00338onobp99m3j9",
+    "order": 59,
+    "title": "Compare Integral Results",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "comparison"],
+    "question": "Compare your answers from parts (a), (b), and (c) of the integral $$\\int \\sin(\\theta) \\cos(\\theta) \\, d\\theta$$. Do they agree?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Compare your answers from parts (a), (b), and (c) of the integral $$\\int \\sin(\\theta) \\cos(\\theta) \\, d\\theta$$. Do they agree?"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeaei00358onosng6encf",
+    "sourceId": "cmpwoeaei00358onosng6encf",
+    "order": 60,
+    "title": "Show Integrals are Equal Using Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "proof",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "proof"],
+    "question": "Show that the integrals $$\\int_0^{\\frac{\\pi}{3}} 3 \\sin^2(3x) \\, dx$$ and $$\\int_0^{\\pi} \\sin^2(y) \\, dy$$ are equal using a substitution.",
+    "publicContent": {
+      "type": "proof",
+      "stem": "Show that the integrals $$\\int_0^{\\frac{\\pi}{3}} 3 \\sin^2(3x) \\, dx$$ and $$\\int_0^{\\pi} \\sin^2(y) \\, dy$$ are equal using a substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeafk00378ono2je311fe",
+    "sourceId": "cmpwoeafk00378ono2je311fe",
+    "order": 61,
+    "title": "Show Integrals are Equal Using Substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "proof",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration", "proof"],
+    "question": "Show that the integrals $$\\int_1^{\\infty} (\\ln x)^3 \\, dx$$ and $$\\int_0^{1} y^3 e^y \\, dy$$ are equal using a substitution.",
+    "publicContent": {
+      "type": "proof",
+      "stem": "Show that the integrals $$\\int_1^{\\infty} (\\ln x)^3 \\, dx$$ and $$\\int_0^{1} y^3 e^y \\, dy$$ are equal using a substitution."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeavc00418ono7eqcri5d",
+    "sourceId": "cmpwoeavc00418ono7eqcri5d",
+    "order": 76,
+    "title": "Evaluate Integral",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration"],
+    "question": "Evaluate the integral $$\\int \\frac{1}{4x - 1} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\frac{1}{4x - 1} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeawp00438ono3lxaxpey",
+    "sourceId": "cmpwoeawp00438ono3lxaxpey",
+    "order": 77,
+    "title": "Evaluate Integral",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration"],
+    "question": "Evaluate the integral $$\\int x^3 \\cos(x^2) \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int x^3 \\cos(x^2) \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeaxp00458ono424p1s23",
+    "sourceId": "cmpwoeaxp00458ono424p1s23",
+    "order": 78,
+    "title": "Evaluate Integral",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration"],
+    "question": "Evaluate the integral $$\\int_0^1 \\arctan(z) \\, dz$$ (recall $dz \\, \\arctan(z) = \\frac{1}{1 + z^2}$).",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int_0^1 \\arctan(z) \\, dz$$ (recall $dz \\, \\arctan(z) = \\frac{1}{1 + z^2}$)."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeayp00478onovya00ul5",
+    "sourceId": "cmpwoeayp00478onovya00ul5",
+    "order": 79,
+    "title": "Evaluate Integral",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "换元法", "integration"],
+    "question": "Evaluate the integral $$\\int \\frac{\\ln((\\ln(x))^3)}{x} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\frac{\\ln((\\ln(x))^3)}{x} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedyk006v8onoxk80mhq1",
+    "sourceId": "cmpwoedyk006v8onoxk80mhq1",
+    "order": 127,
+    "title": "Compute integral using substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week4_solutions", "换元法", "integration", "substitution"],
+    "question": "Compute $$\\int (2t - 7)^{73} \\, dt$$.",
+    "publicContent": { "type": "short_answer", "stem": "Compute $$\\int (2t - 7)^{73} \\, dt$$." },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedzj006x8onoln33dkgh",
+    "sourceId": "cmpwoedzj006x8onoln33dkgh",
+    "order": 128,
+    "title": "Compute integral using substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week4_solutions", "换元法", "integration", "substitution"],
+    "question": "Compute $$\\int t^2 (t^3 - 3)^{10} \\, dt$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Compute $$\\int t^2 (t^3 - 3)^{10} \\, dt$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoee0k006z8onoul8elzc3",
+    "sourceId": "cmpwoee0k006z8onoul8elzc3",
+    "order": 129,
+    "title": "Compute integral using substitution",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week4_solutions", "换元法", "integration", "substitution"],
+    "question": "Compute $\\int \\frac{\\cos x}{\\sqrt{x}} \\, dx$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Compute $\\int \\frac{\\cos x}{\\sqrt{x}} \\, dx$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoee5t00798onot1234pf2",
+    "sourceId": "cmpwoee5t00798onot1234pf2",
+    "order": 134,
+    "title": "Determine integral of error function",
+    "notebookId": "queue-mat136-02-substitution",
+    "notebookTitle": "02 - 换元法：从反向链式法则到定积分换元",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week4_solutions", "换元法", "integration", "error function"],
+    "question": "Determine $\\int \\mathrm{erf}(x) \\, dx$ where $\\mathrm{erf}(x) = \\frac{2}{\\sqrt{\\pi}} \\int_{0}^{x} e^{-t^2} \\, dt$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Determine $\\int \\mathrm{erf}(x) \\, dx$ where $\\mathrm{erf}(x) = \\frac{2}{\\sqrt{\\pi}} \\int_{0}^{x} e^{-t^2} \\, dt$."
+    },
+    "source": "database_snapshot"
+  }
+]

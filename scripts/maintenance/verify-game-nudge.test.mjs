@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createJiti } from 'jiti';
+import {
+  GACHA,
+  STUDY_REWARDS,
+} from '../../apps/native/public/games/sandbox-brawl/game-progress.js';
 
 const jiti = createJiti(import.meta.url);
 const nudge = jiti('../../apps/native/src/lib/game-nudge.ts');
 const DAY = '2026-11-17';
 const study = jiti('../../lib/server/brawl-study.ts');
 const notify = jiti('../../apps/native/src/lib/practice-game-notify.ts');
-const gameSource = (await import('node:fs')).readFileSync(
-  new URL('../../apps/native/public/games/sandbox-brawl/game.js', import.meta.url),
-  'utf8',
-);
 
 test('study streaks keep yesterday alive, break on a gap and remember the best run', () => {
   const days = ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-15', '2026-11-16'];
@@ -39,13 +39,7 @@ test('study days follow the student time zone and bad zones fall back', () => {
 });
 
 test('every streak reward exists in the game with the same day count', () => {
-  for (const reward of study.BRAWL_STREAK_REWARDS) {
-    const line = gameSource
-      .split('\n')
-      .find((text) => text.trimStart().startsWith(`${reward.id}:`));
-    assert.ok(line, `${reward.id} is defined in game.js`);
-    assert.match(line, new RegExp(`study: ${reward.days}\\b`));
-  }
+  assert.deepEqual(STUDY_REWARDS, study.BRAWL_STREAK_REWARDS);
 });
 
 test('App prompts list only what is still unclaimed', () => {
@@ -139,9 +133,5 @@ test('the points bar counts problems left to the next draw', () => {
   assert.equal(notify.gameDrawProgress(22).label, '再 1 题就能抽一次');
   assert.equal(notify.gameDrawProgress(0).label, '再 3 题就能抽一次');
   assert.equal(notify.gameDrawProgress(65).label, '能抽 2 次 · 再 3 题多一次');
-  const gacha = /const GACHA = \{ one: (\d+), ten: (\d+)/.exec(gameSource);
-  assert.deepEqual(
-    [notify.GAME_SINGLE_DRAW, notify.GAME_TEN_DRAW],
-    [Number(gacha?.[1]), Number(gacha?.[2])],
-  );
+  assert.deepEqual([notify.GAME_SINGLE_DRAW, notify.GAME_TEN_DRAW], [GACHA.one, GACHA.ten]);
 });

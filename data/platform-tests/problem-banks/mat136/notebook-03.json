@@ -1,0 +1,433 @@
+[
+  {
+    "id": "cmpwoe8mt000f8onoob5b987p",
+    "sourceId": "cmpwoe8mt000f8onoob5b987p",
+    "order": 11,
+    "title": "Population Growth Calculation",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p2", "微分方程", "definite integral"],
+    "question": "Let $f(t)$ be the rate of change of earth’s population, where $t$ is measured in years. (a) Explain in words what is being calculated by the integral $$\\int_{2000}^{2025} f(t) \\, dt$$. (b) The population of the earth was 6.1 billion people in the year 2000. Write an expression for the population of earth in 2025 using the function $f(t)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Let $f(t)$ be the rate of change of earth’s population, where $t$ is measured in years. (a) Explain in words what is being calculated by the integral $$\\int_{2000}^{2025} f(t) \\, dt$$. (b) The population of the earth was 6.1 billion people in the year 2000. Write an expression for the population of earth in 2025 using the function $f(t)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9l6001x8onozu2yinbg",
+    "sourceId": "cmpwoe9l6001x8onozu2yinbg",
+    "order": 38,
+    "title": "Average velocity of the ball",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "微分方程", "physics", "velocity"],
+    "question": "Find the average velocity of the ball in the first $5\\,\\mathrm{seconds}$ of its travel, given that the initial velocity is $25 \\, \\mathrm{m/s}$ and the acceleration due to gravity is $-10 \\, \\mathrm{m/s}^2$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Find the average velocity of the ball in the first $5\\,\\mathrm{seconds}$ of its travel, given that the initial velocity is $25 \\, \\mathrm{m/s}$ and the acceleration due to gravity is $-10 \\, \\mathrm{m/s}^2$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoec3a00578onoebvntkan",
+    "sourceId": "cmpwoec3a00578onoebvntkan",
+    "order": 97,
+    "title": "Total Bee Population Increase",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [
+      "MAT136",
+      "题库",
+      "MAT136_TT1_Practice1",
+      "微分方程",
+      "population growth",
+      "integration"
+    ],
+    "question": "A honeybee population starts with 100 bees and increases at a rate of $n'(t)$ bees per week. What does $100 + \\frac{1}{15} \\bigg( \\int n'(t) \\, dt \\bigg)$ represent?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "A honeybee population starts with 100 bees and increases at a rate of $n'(t)$ bees per week. What does $100 + \\frac{1}{15} \\bigg( \\int n'(t) \\, dt \\bigg)$ represent?",
+      "selectionMode": "single",
+      "options": [
+        {
+          "id": "A",
+          "label": "The rate at which the bee population increases after $15\\,\\mathrm{weeks}$ have passed."
+        },
+        { "id": "B", "label": "The total bee population after $15\\,\\mathrm{weeks}$." },
+        {
+          "id": "C",
+          "label": "The average rate at which the bee population increases over the first $15\\,\\mathrm{weeks}$."
+        },
+        {
+          "id": "D",
+          "label": "The total increase in the bee population after $15\\,\\mathrm{weeks}$."
+        }
+      ]
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoecp4005l8onodire7p9r",
+    "sourceId": "cmpwoecp4005l8onodire7p9r",
+    "order": 104,
+    "title": "Solution to Differential Equation",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136TT2practice", "微分方程", "differential equations"],
+    "question": "Consider the differential equation $\\frac{dy}{dt} = ay$. Which of the following functions is a solution for this differential equation?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "Consider the differential equation $\\frac{dy}{dt} = ay$. Which of the following functions is a solution for this differential equation?",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "$y(t) = 4$" },
+        { "id": "B", "label": "$y(t) = e^t$" },
+        { "id": "C", "label": "$y(t) = 35$" },
+        { "id": "D", "label": "$y(t) = a$" },
+        { "id": "E", "label": "$y(t) = \\sin(t)$" }
+      ]
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoed0o005t8onon5b6n9ta",
+    "sourceId": "cmpwoed0o005t8onon5b6n9ta",
+    "order": 108,
+    "title": "Differential Equation Example",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 2,
+    "tags": ["MAT136", "题库", "MAT136UTSG_TT2_2024", "微分方程", "differential equations"],
+    "question": "Let $P(t)$ be the population of bacteria in a petri dish after $t$ seconds. The rate of change of this population with respect to time is proportional to the number of bacteria in the petri dish. Write an example of a differential equation involving $P$ that agrees with the previous sentence.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Let $P(t)$ be the population of bacteria in a petri dish after $t$ seconds. The rate of change of this population with respect to time is proportional to the number of bacteria in the petri dish. Write an example of a differential equation involving $P$ that agrees with the previous sentence."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoed3r005z8ono85ojde8z",
+    "sourceId": "cmpwoed3r005z8ono85ojde8z",
+    "order": 111,
+    "title": "General Solution of Differential Equation",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 3,
+    "tags": ["MAT136", "题库", "MAT136UTSG_TT2_2024", "微分方程", "differential equations"],
+    "question": "Find the general solution of the following differential equation: $$\\frac{dy}{dx} = 2y - y^2$$. Show your work.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Find the general solution of the following differential equation: $$\\frac{dy}{dx} = 2y - y^2$$. Show your work."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoed4s00618ono5exo00n0",
+    "sourceId": "cmpwoed4s00618ono5exo00n0",
+    "order": 112,
+    "title": "Velocity Function from Differential Equation",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 3,
+    "tags": ["MAT136", "题库", "MAT136UTSG_TT2_2024", "微分方程", "differential equations"],
+    "question": "A particle’s velocity $u(t)$ at $t$ seconds is measured in millimeters per second, where $$\\frac{du}{dt} = 2u - tu$$. For this question, $t > 0$. The initial velocity of the particle is $6 \\, \\mathrm{mm/min}$. Use your solution from part (a) to find the velocity function for this particle. Show your work.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "A particle’s velocity $u(t)$ at $t$ seconds is measured in millimeters per second, where $$\\frac{du}{dt} = 2u - tu$$. For this question, $t > 0$. The initial velocity of the particle is $6 \\, \\mathrm{mm/min}$. Use your solution from part (a) to find the velocity function for this particle. Show your work."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoed5r00638ono16rdo35x",
+    "sourceId": "cmpwoed5r00638ono16rdo35x",
+    "order": 113,
+    "title": "Approximation of Solution",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136UTSG_TT2_2024", "微分方程", "differential equations"],
+    "question": "Calculate $y'(2)$ for the differential equation $$\\frac{dy}{dx} = 2y$$ where $y(2) = 6$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Calculate $y'(2)$ for the differential equation $$\\frac{dy}{dx} = 2y$$ where $y(2) = 6$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeeul007t8onox5wrqjb1",
+    "sourceId": "cmpwoeeul007t8onox5wrqjb1",
+    "order": 144,
+    "title": "Ordinary Differential Equations - Bank Account Model",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week8_solutions", "微分方程", "differential equations"],
+    "question": "Let $B(t)$ be the amount of money in a salesman’s bank account at time $t$. Suppose that the salesman deposits money at a constant rate $d > 0$ and spends money at a rate proportional to the amount of money in the account. Find an ODE for $B(t)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Let $B(t)$ be the amount of money in a salesman’s bank account at time $t$. Suppose that the salesman deposits money at a constant rate $d > 0$ and spends money at a rate proportional to the amount of money in the account. Find an ODE for $B(t)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeevn007v8onoo8x66097",
+    "sourceId": "cmpwoeevn007v8onoo8x66097",
+    "order": 145,
+    "title": "Differential Equation Solution Verification",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week8_solutions", "微分方程", "differential equations"],
+    "question": "Is $y = x^3$ a solution to the differential equation $xy' - 3y = 0$?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Is $y = x^3$ a solution to the differential equation $xy' - 3y = 0$?"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeewo007x8ono9nrxg1hp",
+    "sourceId": "cmpwoeewo007x8ono9nrxg1hp",
+    "order": 146,
+    "title": "Euler's Method Estimate",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week8_solutions", "微分方程", "differential equations"],
+    "question": "Does Euler’s method give an over-estimate or an under-estimate if (i) $y(0) = 2$? (ii) $y(0) = -2$?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Does Euler’s method give an over-estimate or an under-estimate if (i) $y(0) = 2$? (ii) $y(0) = -2$?"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeexq007z8onobq0oosxc",
+    "sourceId": "cmpwoeexq007z8onobq0oosxc",
+    "order": 147,
+    "title": "Equilibrium Solutions of a Differential Equation",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week8_solutions", "微分方程", "differential equations"],
+    "question": "Consider the equation $\\frac{dy}{dx} = y(1 - y)$. Find all equilibrium solutions.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Consider the equation $\\frac{dy}{dx} = y(1 - y)$. Find all equilibrium solutions."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeeyt00818onoi2120o33",
+    "sourceId": "cmpwoeeyt00818onoi2120o33",
+    "order": 148,
+    "title": "Solve a Differential Equation with Initial Condition",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week8_solutions", "微分方程", "differential equations"],
+    "question": "Solve the differential equation $\\frac{dy}{dx} = \\frac{4x}{y^2}$ and find the particular solution corresponding to the initial condition $y(0) = 1$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Solve the differential equation $\\frac{dy}{dx} = \\frac{4x}{y^2}$ and find the particular solution corresponding to the initial condition $y(0) = 1$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeezx00838ono0tv64h81",
+    "sourceId": "cmpwoeezx00838ono0tv64h81",
+    "order": 149,
+    "title": "Solve a Differential Equation",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week8_solutions", "微分方程", "differential equations"],
+    "question": "Solve the differential equation $\\frac{dy}{dt} = ky^2(1 + t^2).$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Solve the differential equation $\\frac{dy}{dt} = ky^2(1 + t^2).$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoef0z00858ono42rb313c",
+    "sourceId": "cmpwoef0z00858ono42rb313c",
+    "order": 150,
+    "title": "Solve a Differential Equation",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week8_solutions", "微分方程", "differential equations"],
+    "question": "Solve the differential equation $\\frac{dL}{dx} = k(x + a)(L - b)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Solve the differential equation $\\frac{dL}{dx} = k(x + a)(L - b)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoef9900878onoj6xdm0kg",
+    "sourceId": "cmpwoef9900878onoj6xdm0kg",
+    "order": 151,
+    "title": "SIR Model and COVID-19",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [
+      "MAT136",
+      "题库",
+      "Week9_solutions",
+      "微分方程",
+      "differential equations",
+      "SIR model"
+    ],
+    "question": "In the context of the SIR model for disease transmission, consider the following: (a) When people speak of 'flattening the curve', which of these three curves do they most directly mean to flatten? (b) Consider each of the following measures taken to slow the spread of COVID-19, and indicate whether they increase or decrease the constants $a$ and $b$: (i) Developing medicines to speed up recovery. (ii) Enacting social distancing. (iii) Encouraging all people to wear a face-mask in public.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "In the context of the SIR model for disease transmission, consider the following: (a) When people speak of 'flattening the curve', which of these three curves do they most directly mean to flatten? (b) Consider each of the following measures taken to slow the spread of COVID-19, and indicate whether they increase or decrease the constants $a$ and $b$: (i) Developing medicines to speed up recovery. (ii) Enacting social distancing. (iii) Encouraging all people to wear a face-mask in public."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoefab00898ono0whc5i3u",
+    "sourceId": "cmpwoefab00898ono0whc5i3u",
+    "order": 152,
+    "title": "Population Dynamics of Foxes and Hares",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": [
+      "MAT136",
+      "题库",
+      "Week9_solutions",
+      "微分方程",
+      "differential equations",
+      "population dynamics"
+    ],
+    "question": "For the system of differential equations given by $x'(t) = -3x + 6xy$ and $y'(t) = y - 4xy$, consider the following: (a) Identify which variable, $x$ or $y$, represents the fox population and which variable represents the hare population. (b) Find the equilibrium points (constant solutions) for the system of differential equations and explain their significance. (c) Find a single differential equation whose solutions give the fox population as a function of the hare population and solve it.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For the system of differential equations given by $x'(t) = -3x + 6xy$ and $y'(t) = y - 4xy$, consider the following: (a) Identify which variable, $x$ or $y$, represents the fox population and which variable represents the hare population. (b) Find the equilibrium points (constant solutions) for the system of differential equations and explain their significance. (c) Find a single differential equation whose solutions give the fox population as a function of the hare population and solve it."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoegbx00938onohp2d5st4",
+    "sourceId": "cmpwoegbx00938onohp2d5st4",
+    "order": 167,
+    "title": "Carbon Monoxide Mixing Model",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 10,
+    "tags": [
+      "MAT136",
+      "题库",
+      "Final Exam 2019",
+      "微分方程",
+      "differential equations",
+      "mixing model"
+    ],
+    "question": "The paper Cigarette Smoke in Closed Spaces, published by Ulrich Hoegg in 1972, quantified the impact of people smoking cigarettes on non-smokers in the same closed public spaces. One of the substances released into the air when people smoke is carbon monoxide. It can cause headaches and dizziness when it makes up more than $0.023$ of the air.\n\nResearchers tested the concentration of substances in a $25\\,\n\\mathrm{m}^3$ test chamber with air-circulating fans. In one experiment, air containing $5\\%$ carbon monoxide was introduced at a rate of $0.003\\,\n\\mathrm{m}^3/\\mathrm{min}$. Assume that the carbon monoxide mixes with the rest of the air immediately, and that the mixture leaves the room at the same rate as it entered.\n\n(a) The experimenters decide to keep going until the concentration of carbon monoxide is greater than $0.023$. Will such a level ever be reached? Give a one-sentence explanation that does not involve a computation.\n\n(b) At what rate is the volume of carbon monoxide, $Q$, entering the room at $t$ minutes?\n\n(c) At what rate is the volume of carbon monoxide, $Q$, leaving the room at $t$ minutes?\n\n(d) Use your answers to parts (b) and (c) to write a differential equation for $\\frac{dQ}{dt}$. Your answer may only contain the variables $t$ and $Q$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "The paper Cigarette Smoke in Closed Spaces, published by Ulrich Hoegg in 1972, quantified the impact of people smoking cigarettes on non-smokers in the same closed public spaces. One of the substances released into the air when people smoke is carbon monoxide. It can cause headaches and dizziness when it makes up more than $0.023$ of the air.\n\nResearchers tested the concentration of substances in a $25\\,\n\\mathrm{m}^3$ test chamber with air-circulating fans. In one experiment, air containing $5\\%$ carbon monoxide was introduced at a rate of $0.003\\,\n\\mathrm{m}^3/\\mathrm{min}$. Assume that the carbon monoxide mixes with the rest of the air immediately, and that the mixture leaves the room at the same rate as it entered.\n\n(a) The experimenters decide to keep going until the concentration of carbon monoxide is greater than $0.023$. Will such a level ever be reached? Give a one-sentence explanation that does not involve a computation.\n\n(b) At what rate is the volume of carbon monoxide, $Q$, entering the room at $t$ minutes?\n\n(c) At what rate is the volume of carbon monoxide, $Q$, leaving the room at $t$ minutes?\n\n(d) Use your answers to parts (b) and (c) to write a differential equation for $\\frac{dQ}{dt}$. Your answer may only contain the variables $t$ and $Q$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoegnd009b8ono4aq1yl3a",
+    "sourceId": "cmpwoegnd009b8ono4aq1yl3a",
+    "order": 171,
+    "title": "Differential Equation Scenario",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 4,
+    "tags": ["MAT136", "题库", "mat136-w22-final-exam", "微分方程", "differential equations"],
+    "question": "Which differential equation best describes the following scenario? A gardener is filling a pot with water at a constant rate. At the same time, the pot is leaking at a rate proportional to the amount of water in the pot.",
+    "publicContent": {
+      "type": "choice",
+      "stem": "Which differential equation best describes the following scenario? A gardener is filling a pot with water at a constant rate. At the same time, the pot is leaking at a rate proportional to the amount of water in the pot.",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "$\\frac{dW}{dt} = a + bW$" },
+        { "id": "B", "label": "$\\frac{dW}{dt} = a - bW$" },
+        { "id": "C", "label": "$\\frac{dW}{dt} = -a + bW$" },
+        { "id": "D", "label": "$\\frac{dW}{dt} = -a - bW$" }
+      ]
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoegrq009j8onopqgu7nhv",
+    "sourceId": "cmpwoegrq009j8onopqgu7nhv",
+    "order": 175,
+    "title": "Population Dynamics of Lions and Antelopes",
+    "notebookId": "queue-mat136-06-differential-equations",
+    "notebookTitle": "06 - 微分方程：从变化率到斜率场",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 4,
+    "tags": [
+      "MAT136",
+      "题库",
+      "mat136-w22-final-exam",
+      "微分方程",
+      "population dynamics",
+      "differential equations"
+    ],
+    "question": "The populations of lions and antelopes in a savannah are governed by the differential equations $x'(t) = 5x - xy$ and $y'(t) = -4y + 2xy$. Given that lions eat the antelopes (and not the other way around), which quantity describes the number of lions over time?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "The populations of lions and antelopes in a savannah are governed by the differential equations $x'(t) = 5x - xy$ and $y'(t) = -4y + 2xy$. Given that lions eat the antelopes (and not the other way around), which quantity describes the number of lions over time?",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "$x(t)$" },
+        { "id": "B", "label": "$y(t)$" }
+      ]
+    },
+    "source": "database_snapshot"
+  }
+]

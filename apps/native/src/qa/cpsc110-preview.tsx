@@ -5,7 +5,7 @@ import { getLocalRepository } from '../data/repository';
 import { problemCodeDraftKey } from '../data/problem-code-draft';
 import type { LocalProblem } from '../domain/models';
 import { cleanRacketStarterInstructions } from '../../../../lib/problem-bank/racket-starter-presentation';
-import data from './cpsc110-staging-data.json';
+import * as data from './cpsc110-staging-data';
 import removedInstructionComments from './cpsc110-starter-instruction-comments.json';
 import '../tailwind.css';
 import '../components/marble-tokens.css';

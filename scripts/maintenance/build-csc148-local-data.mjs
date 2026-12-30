@@ -4,11 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import sharp from 'sharp';
+import { buildSections, NOTEBOOK_PLANS } from './csc148-notebooks/index.mjs';
+import { writeNotebookProblemBank } from './write-notebook-problem-bank.mjs';
 
 const ROOT = process.cwd();
 const OUTPUT_DIR = path.join(ROOT, 'data', 'csc148');
 const COURSE_OUTPUT = path.join(OUTPUT_DIR, 'course.json');
-const PROBLEM_BANK_OUTPUT = path.join(OUTPUT_DIR, 'problem-bank.json');
+const PROBLEM_BANK_OUTPUT = path.join(OUTPUT_DIR, 'problem-bank');
 const LOCAL_PUBLIC_ASSET_ROOT = path.join(ROOT, 'public', 'csc148-local');
 const LOCAL_PUBLIC_ASSET_PREFIX = '/csc148-local';
 
@@ -17,12 +19,6 @@ const FIRST_NOTEBOOK_SCRIPT = path.join(
   'scripts',
   'maintenance',
   'import-csc148-first-markdown-notebook.mjs',
-);
-const REST_NOTEBOOK_SCRIPT = path.join(
-  ROOT,
-  'scripts',
-  'maintenance',
-  'import-csc148-rest-markdown-notebooks.mjs',
 );
 const PROBLEM_BANK_SOURCE = path.join(ROOT, 'queue', 'production-full-csc148-questions.json');
 const missingUploadedAssets = new Set();
@@ -88,11 +84,7 @@ globalThis.__csc148LocalData = {
     `,
   );
 
-  const rest = runExtractor(
-    REST_NOTEBOOK_SCRIPT,
-    `
-globalThis.__csc148LocalData = {
-  notebooks: NOTEBOOK_PLANS.map((plan) => ({
+  const rest = NOTEBOOK_PLANS.map((plan) => ({
     id: plan.id,
     order: plan.order,
     topicKey: plan.topicKey,
@@ -103,15 +95,12 @@ globalThis.__csc148LocalData = {
     imagePaths: [plan.publicImagePath],
     sourceUrls: plan.sourceUrls,
     sections: buildSections(plan).map((section, index) => ({
-      id: \`\${plan.id}-section-\${String(index + 1).padStart(2, '0')}\`,
+      id: `${plan.id}-section-${String(index + 1).padStart(2, '0')}`,
       ...section,
     })),
-  })),
-};
-    `,
-  );
+  }));
 
-  return [first.notebook, ...rest.notebooks].sort((a, b) => a.order.localeCompare(b.order));
+  return [first.notebook, ...rest].sort((a, b) => a.order.localeCompare(b.order));
 }
 
 function collectGeneratedNotebookImages(markdown) {
@@ -349,7 +338,7 @@ const courseData = await buildCourseData();
 const problemBank = buildProblemBank();
 
 fs.writeFileSync(COURSE_OUTPUT, `${JSON.stringify(courseData, null, 2)}\n`);
-fs.writeFileSync(PROBLEM_BANK_OUTPUT, `${JSON.stringify(problemBank, null, 2)}\n`);
+await writeNotebookProblemBank(PROBLEM_BANK_OUTPUT, problemBank);
 
 console.log(
   JSON.stringify(

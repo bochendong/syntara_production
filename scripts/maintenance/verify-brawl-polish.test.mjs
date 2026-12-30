@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { SOUNDS, peakGain } from '../../apps/native/public/games/sandbox-brawl/brawl-sounds.js';
 import { WEAPONS } from '../../apps/native/public/games/sandbox-brawl/combat-catalog.js';
@@ -10,14 +10,16 @@ import {
   strikeCurve,
 } from '../../apps/native/public/games/sandbox-brawl/monster-motion.js';
 
-const game = readFileSync(
-  new URL('../../apps/native/public/games/sandbox-brawl/game.js', import.meta.url),
-  'utf8',
-);
+const gameDir = new URL('../../apps/native/public/games/sandbox-brawl/', import.meta.url);
+const game = readFileSync(new URL('game.js', gameDir), 'utf8');
 
 test('every skill has its own sound, and every sound the game asks for exists', () => {
   for (const id of Object.keys(WEAPONS)) assert.ok(SOUNDS[id], `${id} is silent`);
-  const used = [...game.matchAll(/(?:sfx|gameAudio\.play)\('(\w+)'/g)].map((match) => match[1]);
+  const scripts = readdirSync(gameDir)
+    .filter((name) => name.endsWith('.js'))
+    .map((name) => readFileSync(new URL(name, gameDir), 'utf8'))
+    .join('\n');
+  const used = [...scripts.matchAll(/(?:sfx|gameAudio\.play)\('(\w+)'/g)].map((match) => match[1]);
   assert.ok(used.length > 30);
   for (const name of used) assert.ok(SOUNDS[name], `${name} is not defined`);
 });

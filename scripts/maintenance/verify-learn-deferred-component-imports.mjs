@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import process from 'node:process';
+import { readLearnPageSources } from '../learn/learn-page-sources.mjs';
 
-const root = process.cwd();
-const learnPagePath = 'components/learn/learn-page-client.tsx';
-const learnPage = fs.readFileSync(path.join(root, learnPagePath), 'utf8');
+const sources = readLearnPageSources();
+const learnPage = [...sources.values()].join('\n');
+const panels = sources.get('components/learn/workspace/deferred-panels.tsx');
+assert.ok(panels, 'The learning page must import its deferred panels');
 
 const deferredComponents = [
   {
@@ -57,13 +57,13 @@ function staticValueImportPaths(source) {
 
 const staticImports = staticValueImportPaths(learnPage);
 
-assert.match(learnPage, /import dynamic from 'next\/dynamic';/);
+assert.match(panels, /import dynamic from 'next\/dynamic';/);
 
 for (const component of deferredComponents) {
   assert.equal(
     staticImports.has(component.modulePath),
     false,
-    `${component.modulePath} must not be a static value import in ${learnPagePath}`,
+    `${component.modulePath} must not be a static value import in the learning page`,
   );
 
   const modulePath = escapeRegExp(component.modulePath);
@@ -76,7 +76,7 @@ for (const component of deferredComponents) {
   );
 
   assert.match(
-    learnPage,
+    panels,
     new RegExp(
       `const\\s+${component.binding}\\s*=\\s*dynamic\\([\\s\\S]{0,500}` +
         `import\\((['"])${modulePath}\\1\\)[\\s\\S]{0,220}` +
@@ -98,7 +98,7 @@ for (const [wrapper, chunk] of [
   ['LearnAllSessionsDialog', 'DeferredLearnAllSessionsDialog'],
 ]) {
   assert.match(
-    learnPage,
+    panels,
     new RegExp(
       `function\\s+${wrapper}\\([\\s\\S]{0,180}if\\s*\\(!props\\.open\\)\\s*return null;` +
         `[\\s\\S]{0,140}<${chunk}\\s+\\{\\.\\.\\.props\\}\\s*\\/>`,

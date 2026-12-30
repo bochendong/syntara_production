@@ -8,7 +8,7 @@ import { wordDocument } from '../ai/workspace-word';
 import LessonReader from '../components/LessonReader';
 import { browserApp, setBrowserAccount } from '../data/browser-runtime';
 import { choiceRanges } from '../data/choice-rows';
-import { speedUpCourse } from '../data/handout-exam';
+import { speedUpCourse, handoutTitle } from '../data/handout-exam';
 import { openWord } from '../data/handout-template';
 import type { Pen } from '../data/paper-ink';
 import type { Lesson } from '../data/teaching-paper';
@@ -122,10 +122,67 @@ async function sample(): Promise<Lesson> {
 }
 
 const example = await sample();
-const initial = { lesson: example, storage: 'local-handout-preview:sample-v1' };
+type Entry = {
+  id: string;
+  course: string;
+  name: string;
+  label: string;
+  count: number;
+  practice?: { fileHash: string; previousHash: string };
+};
+const requested = new URLSearchParams(location.search).get('lesson');
+const library: Entry[] =
+  requested === null
+    ? []
+    : await fetch('/.local-handouts/catalog.json', { cache: 'no-store' })
+        .then(async (r) => {
+          if (!r.ok || !r.headers.get('content-type')?.includes('application/json')) return [];
+          const entries: Entry[] = await r.json();
+          return entries.filter(
+            (e) => /^[A-Za-z0-9-]+$/.test(e.id) && speedUpCourse(e.course) === e.course,
+          );
+        })
+        .catch(() => []);
+const initial = {
+  lesson: example,
+  storage: 'local-handout-preview:sample-v1',
+  practice: 'local-handout-preview:sample-v1',
+  course: 'MAT102',
+  entry: '',
+};
+async function fileLesson(file: File, entry?: Entry) {
+  await openWord(file);
+  const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  const id = Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join('');
+  const lesson: Lesson = { file, book: { version: 1, items: [] } };
+  // Only a catalogued revision with matching bytes can share practice history.
+  // Changed questions get new paragraph IDs. Page ink remains file-specific.
+  const previous = library.find((e) => e.practice?.fileHash === id)?.practice?.previousHash;
+  return {
+    lesson,
+    storage: 'local-handout-preview:' + id,
+    practice:
+      'local-handout-preview:' + (previous && /^[0-9a-f]{64}$/.test(previous) ? previous : id),
+    course: entry?.course ?? speedUpCourse(file.name) ?? 'MAT102',
+    entry: entry?.id ?? '',
+  };
+}
+async function fromLibrary(e: Entry) {
+  const response = await fetch('/.local-handouts/' + e.id + '.docx');
+  if (!response.ok) throw new Error('未找到讲义。');
+  return fileLesson(
+    new File([await response.blob()], e.name, {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    }),
+    e,
+  );
+}
+const first = requested ? library.find((e) => e.id === requested) : library[0];
+const start =
+  first && requested !== 'sample' ? await fromLibrary(first).catch(() => initial) : initial;
+
 function Preview() {
-  const [{ lesson, storage }, open] = useState(initial);
-  const course = speedUpCourse(lesson.file.name) ?? 'MAT102';
+  const [{ lesson, storage, practice, course, entry }, open] = useState(start);
   useEffect(() => {
     document.title = course + ' · 本机讲义预览';
   }, [course]);
@@ -135,22 +192,15 @@ function Preview() {
   const [zoom, setZoom] = useState(0);
   const [notice, notify] = useState('');
   const [busy, loading] = useState(false);
-  async function select(file?: File) {
+  async function select(file?: File | Entry) {
     loading(true);
     notify('');
     try {
-      let next = initial;
-      if (file) {
-        await openWord(file);
-        const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-        const id = Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join(
-          '',
-        );
-        next = {
-          lesson: { file, book: { version: 1, items: [] } },
-          storage: 'local-handout-preview:' + id,
-        };
-      }
+      const next =
+        file instanceof File ? await fileLesson(file) : file ? await fromLibrary(file) : initial;
+      const url = new URL(location.href);
+      url.searchParams.set('lesson', next.entry || 'sample');
+      history.replaceState(null, '', url);
       pen(undefined);
       onPage({ index: 1, count: 1, scale: 1 });
       setZoom(0);
@@ -166,14 +216,42 @@ function Preview() {
       <section className="word-pane wl-workspace" data-mode="read">
         <header className="wl-bar wl-preview-bar">
           <BookOpen size={19} />
-          <strong>{course}</strong>
-          <span>
-            {lesson.file.name
-              .replace(/\.docx$/i, '')
-              .replace(new RegExp('^' + course + '[ _-]*', 'i'), '')
-              .replace(/^\d+_/, '')
-              .replaceAll('_', ' ')}
-          </span>
+          {library.length > 0 ? (
+            <>
+              <select
+                aria-label="课程"
+                className="wl-course-select"
+                disabled={busy}
+                value={course}
+                onChange={(e) => void select(library.find((x) => x.course === e.target.value))}
+              >
+                {Array.from(new Set(library.map((x) => x.course))).map((code) => (
+                  <option key={code}>{code}</option>
+                ))}
+              </select>
+              <select
+                aria-label="讲义"
+                className="wl-lecture-select"
+                disabled={busy}
+                value={entry}
+                onChange={(e) => void select(library.find((x) => x.id === e.target.value))}
+              >
+                {!entry && <option value="">{handoutTitle(lesson.file.name, course)}</option>}
+                {library
+                  .filter((x) => x.course === course)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.label}
+                    </option>
+                  ))}
+              </select>
+            </>
+          ) : (
+            <>
+              <strong>{course}</strong>
+              <span title={lesson.file.name}>{handoutTitle(lesson.file.name, course)}</span>
+            </>
+          )}
           <button
             disabled={busy}
             title="仅在本机读取 Word 讲义"
@@ -194,7 +272,7 @@ function Preview() {
               if (file) void select(file);
             }}
           />
-          {lesson !== example && (
+          {lesson !== example && !entry && (
             <button disabled={busy} onClick={() => void select()}>
               返回示例
             </button>
@@ -214,7 +292,7 @@ function Preview() {
           control={{ mode, pen, syncInk: false }}
           storage={storage}
           answers={{
-            storage,
+            storage: practice,
             grade: async (q, selected, drawing) => {
               const result = isFill(q) ? gradeFill(q, selected, drawing) : gradeChoice(q, selected);
               if (!result) throw new Error('请检查作答内容和本机答案。');

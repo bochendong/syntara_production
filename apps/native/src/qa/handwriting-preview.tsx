@@ -4,8 +4,10 @@ import { ProblemPracticePage } from '../components/ProblemPracticePage';
 import { getLocalRepository } from '../data/repository';
 import { browserApp, setBrowserAccount } from '../data/browser-runtime';
 import { SYNTARA_ARCHIVE_FORMAT, SYNTARA_ARCHIVE_VERSION } from '../data/archive';
+import type { LocalProblem } from '../domain/models';
 import { buildPreviewProblems } from './problem-preview-fixtures';
 import { buildWordPreviewHistory } from './word-preview-history';
+import { buildEco101Preview } from './eco101-preview';
 import '../tailwind.css';
 import '../components/marble-tokens.css';
 import '../styles.css';
@@ -20,7 +22,6 @@ const gradingCheck = params.get('grading-check') === '1';
 const embedded = tablePreview || params.get('embedded') === '1';
 const fixturePrefix = gradingCheck ? 'browser-grading-qa' : 'handwriting-qa';
 const now = Date.now();
-const previewHistory = tablePreview && !gradingCheck ? buildWordPreviewHistory(now) : undefined;
 const common = {
   courseId: `${fixturePrefix}-course`,
   notebookId: null,
@@ -30,7 +31,15 @@ const common = {
   createdAt: now,
   updatedAt: now,
 };
-const problems = buildPreviewProblems(common, fixturePrefix, { tablePreview, gradingCheck });
+const economics =
+  tablePreview && !gradingCheck && !params.has('bank') && params.get('course') === 'eco101'
+    ? buildEco101Preview({ ...common, courseId: 'eco101-preview-course' }, params.get('lang'))
+    : undefined;
+const problems: LocalProblem[] =
+  economics?.problems ??
+  buildPreviewProblems(common, fixturePrefix, { tablePreview, gradingCheck });
+const previewHistory =
+  economics?.history ?? (tablePreview && !gradingCheck ? buildWordPreviewHistory(now) : undefined);
 if (tablePreview && params.has('bank')) {
   const ids = ['a', 'items', 'last', 'count'];
   problems.push(
@@ -125,19 +134,26 @@ function Preview() {
       <ProblemPracticePage
         embedded={embedded}
         previewHistory={previewHistory}
+        previewLocales={economics?.locales}
         problems={problems}
         launch={{
           problemIds: problems.map((p) => p.id),
           initialProblemId: tablePreview
-            ? (problems[Number(params.get('question')) - 1] ?? problems[2]).id
+            ? (problems[Number(params.get('question')) - 1] ?? problems[economics ? 0 : 2]).id
             : problems[0].id,
           teacherPreview: tablePreview,
-          language: tablePreview && !params.has('question') ? 'en-US' : undefined,
-          title: params.has('question')
-            ? '数学与程序设计 · 综合练习'
-            : tablePreview
-              ? 'CSC108 · 基础类型与表达式'
-              : '全题型作答预览 · 本机样例',
+          language: economics
+            ? economics.language
+            : tablePreview && !params.has('question')
+              ? 'en-US'
+              : undefined,
+          title: economics
+            ? undefined
+            : params.has('question')
+              ? '数学与程序设计 · 综合练习'
+              : tablePreview
+                ? 'CSC108 · 基础类型与表达式'
+                : '全题型作答预览 · 本机样例',
         }}
         onBack={() => {
           window.location.href = embedded

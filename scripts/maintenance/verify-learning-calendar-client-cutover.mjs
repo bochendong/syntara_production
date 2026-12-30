@@ -11,7 +11,10 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'u
 const adapter = read('features/learning-calendar/client/calendar-api.ts');
 const hook = read('features/learning-calendar/client/use-learning-calendar-range.ts');
 const calendarPage = read('components/learn/learning-calendar-page.tsx');
-const learnPage = read('components/learn/learn-page-client.tsx');
+const syllabus = read('components/learn/workspace/use-syllabus.ts');
+const dialogs = read('components/learn/workspace/syllabus-dialogs.tsx');
+const contextPanel = read('components/learn/workspace/course-context-panel.tsx');
+const actions = read('components/learn/workspace/use-learning-actions.ts');
 const backendApi = read('lib/utils/backend-api.ts');
 
 function sourceBlock(source, startMarker, endMarker) {
@@ -85,35 +88,35 @@ assert.doesNotMatch(calendarPage, /readSyllabusEvents|writeSyllabusEvents/);
 assert.doesNotMatch(calendarPage, /useCurrentCourseStore|useAuthStore/);
 
 assert.match(
-  learnPage,
+  syllabus,
   /calendarDemanded =[\s\S]{0,1200}enabled: Boolean\(activeCourseId && calendarDemanded\)/,
 );
 assert.doesNotMatch(
-  learnPage,
+  syllabus,
   /enabled: Boolean\(activeCourseId && firstResourceRoundReady && calendarDemanded\)/,
 );
-assert.match(learnPage, /const searchResult = await searchLearningCalendarEvents\(/);
-assert.match(learnPage, /const createdEvents = await createCalendarEvents\(/);
-assert.match(learnPage, /const currentEvents = await reloadCalendarEvents\(\)/);
-assert.match(learnPage, /await updateCalendarEvent\(/);
-assert.match(learnPage, /await deleteCalendarEvent\(/);
+assert.match(actions, /const searchResult = await searchLearningCalendarEvents\(/);
+assert.match(actions, /const createdEvents = await createCalendarEvents\(/);
+assert.match(actions, /const currentEvents = await reloadCalendarEvents\(\)/);
+assert.match(actions, /await updateCalendarEvent\(/);
+assert.match(actions, /await deleteCalendarEvent\(/);
 assert.match(
-  learnPage,
+  actions,
   /const createdEvents = await createCalendarEvents\([\s\S]{0,800}markLearningActionStatus\(/,
   'AI calendar add must wait for the API before it can mark the action completed.',
 );
 assert.match(
-  learnPage,
+  actions,
   /updatedEvents\.push\([\s\S]{0,700}await updateCalendarEvent\([\s\S]{0,1200}markLearningActionStatus\(/,
   'AI calendar update must wait for CAS writes before completion.',
 );
 assert.match(
-  learnPage,
+  actions,
   /for \(const event of deleteResult\.deletedEvents\)[\s\S]{0,800}await deleteCalendarEvent\([\s\S]{0,1000}markLearningActionStatus\(/,
   'AI calendar delete must wait for CAS writes before completion.',
 );
 const calendarOperationsBlock = sourceBlock(
-  learnPage,
+  contextPanel,
   '<p className="text-sm font-semibold text-foreground">日历操作</p>',
   "{rightRailView === 'overview' ? (",
 );
@@ -125,11 +128,19 @@ assert.doesNotMatch(
   'Student calendar operations must expose personal syllabus import.',
 );
 assert.match(
-  learnPage,
+  dialogs,
   /title="上传日程"[\s\S]{0,240}上传 syllabus PDF 或图片/,
   'Syllabus import must clearly present PDF/image batch calendar import.',
 );
-assert.doesNotMatch(learnPage, /readSyllabusEvents|writeSyllabusEvents|syllabusEventState/);
+for (const source of [
+  read('components/learn/learn-page-client.tsx'),
+  syllabus,
+  dialogs,
+  actions,
+  contextPanel,
+]) {
+  assert.doesNotMatch(source, /readSyllabusEvents|writeSyllabusEvents|syllabusEventState/);
+}
 
 assert.match(backendApi, /'\/api\/learn\/calendar'/);
 

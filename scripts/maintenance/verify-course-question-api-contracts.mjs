@@ -28,6 +28,11 @@ const conversationRepository = read(
 );
 const studyMemoryStore = read('lib/server/study-memory-store.ts');
 const learnPage = read('components/learn/learn-page-client.tsx');
+const sync = read('components/learn/workspace/use-conversation-sync.ts');
+const navigation = read('components/learn/workspace/use-session-navigation.ts');
+const actions = read('components/learn/workspace/use-learning-actions.ts');
+const actionCards = read('components/learn/workspace/learning-action-cards.tsx');
+const memoryActions = read('components/learn/workspace/memory-actions.ts');
 const learnRoute = read('app/api/learn/conversations/route.ts');
 const openapi = read('public/openapi-v1.yaml');
 
@@ -261,16 +266,16 @@ assert.match(
 assert.match(conversationRepository, /DEFAULT_COURSE_CONVERSATION_PAGE_LIMIT = 5/);
 assert.match(learnPage, /activeSessionId = urlSessionId \|\| draftSessionId/);
 assert.doesNotMatch(
-  learnPage,
+  [learnPage, sync, navigation].join('\n'),
   /requestedSessionDetailKey/,
   'The URL session must be the only trigger for loading conversation detail.',
 );
 assert.match(
-  learnPage,
+  sync,
   /if \(!hydrated \|\| !isLoggedIn\) return;[\s\S]{0,2500}enqueueInitialLearnBootRequest\(\{[\s\S]{0,300}listRemoteLearnSessionsPage\(courseId,\s*\{[\s\S]{0,120}limit:\s*5/,
 );
 assert.doesNotMatch(
-  learnPage,
+  sync,
   /if \(!initialBootSettled\)[\s\S]{0,900}listRemoteLearnSessionsPage\(courseId/,
 );
 
@@ -294,31 +299,31 @@ assert.doesNotMatch(
   'Course question persistence must use only dedicated conversation tables.',
 );
 assert.match(
-  learnPage,
+  sync,
   /if \(!activeCourseId \|\| activeCourseId !== urlCourseId \|\| !urlSessionId\) return;[\s\S]{0,2200}loadRemoteLearnConversationOrThrow/,
   'A canonical URL session may trigger lazy detail only after the route and active course agree.',
 );
 assert.match(
-  learnPage,
+  navigation,
   /const requestCourseId = activeCourseId[\s\S]{0,900}listRemoteLearnSessionsPage\(requestCourseId,\s*\{[\s\S]{0,100}cursor,[\s\S]{0,80}limit:\s*5[\s\S]{0,300}activeCourseIdRef\.current !== requestCourseId/,
 );
-assert.match(learnPage, /memoryActionDetailRows\(/);
+assert.match(actionCards, /memoryActionDetailRows\(/);
 assert.match(
-  learnPage,
+  actionCards,
   /label:\s*'知识点'[\s\S]*label:\s*'已掌握'[\s\S]*label:\s*'证据'[\s\S]*label:\s*'薄弱点'[\s\S]*label:\s*'原因'[\s\S]*label:\s*'下一步'/,
 );
-assert.match(learnPage, /memoryActionStructuredText\(/);
+assert.match(memoryActions, /memoryActionStructuredText\(/);
 assert.match(
-  learnPage,
+  memoryActions,
   /knowledgePoint:[\s\S]*masteredSignal:[\s\S]*stuckPoint:[\s\S]*cause:[\s\S]*nextTeachingMove:/,
 );
 assert.match(
-  learnPage,
+  actions,
   /learningActionExecutionIdsRef\.current\.has\(executionKey\)[\s\S]*markLearningActionStatus\(action\.id,\s*'confirmed'\)[\s\S]*finally[\s\S]*learningActionExecutionIdsRef\.current\.delete\(executionKey\)/,
   'The /learn memory confirmation path must disable duplicate in-flight action execution.',
 );
 assert.match(
-  learnPage,
+  memoryActions,
   /stableLearningActionCandidateId\(args\.action\.id\)/,
   'Long learning-action IDs must be reduced to a stable bounded candidate ID.',
 );

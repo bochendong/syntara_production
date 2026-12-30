@@ -1,5 +1,3 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import OpenAI from 'openai';
 import { proxyFetch } from '@/lib/server/proxy-fetch';
 import { getSystemLLMRuntimeConfig } from '@/lib/server/system-llm-config';
@@ -100,14 +98,11 @@ async function embedTexts(texts: string[]): Promise<number[][]> {
 export async function loadLocalProblemBank(
   courseCode: 'MAT136' | 'CSC148',
 ): Promise<LocalProblemBank> {
-  const filePath = path.join(
-    process.cwd(),
-    'data',
-    'platform-tests',
-    'problem-banks',
-    `${courseCode.toLowerCase()}.json`,
-  );
-  return JSON.parse(await fs.readFile(filePath, 'utf8')) as LocalProblemBank;
+  const { default: bank } =
+    courseCode === 'CSC148'
+      ? await import('@/data/platform-tests/problem-banks/csc148/index.mjs')
+      : await import('@/data/platform-tests/problem-banks/mat136/index.mjs');
+  return structuredClone(bank) as LocalProblemBank;
 }
 
 function problemDocument(problem: LocalProblem): string {

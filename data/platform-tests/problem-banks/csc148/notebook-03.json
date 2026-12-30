@@ -1,0 +1,1007 @@
+[
+  {
+    "id": "cmqjqen69003b8oitfrryw9sv",
+    "sourceId": "notebook_499",
+    "order": 58,
+    "title": "选择题：属性封装",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["私有属性", "封装", "数据安全", "面向对象思想"],
+    "question": "为什么在类中使用私有属性（如 __password）？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "为什么在类中使用私有属性（如 __password）？",
+      "options": [
+        "A. 完全防止外部代码以任何方式访问该属性（永远不可访问）",
+        "B. 隐藏实现细节，避免外部意外修改，同时通过公有方法受控访问",
+        "C. 提升性能，使属性访问更快",
+        "D. 使属性在所有实例间共享"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqen76003d8oitiufi2c7n",
+    "sourceId": "notebook_501",
+    "order": 59,
+    "title": "代码追踪：属性封装与私有属性",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["魔术方法", "__contains__", "in 操作", "类的特殊方法"],
+    "question": "下面代码使用了 __contains__，请问执行 print(2 in container) 会打印什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码使用了 __contains__，请问执行 print(2 in container) 会打印什么？",
+      "options": ["A. True", "B. False", "C. 抛出异常", "D. None"],
+      "starterCode": "```python\nclass MyContainer:\n    def __init__(self, data):\n        self.data = data\n\n    def __contains__(self, item):\n        return item in self.data\n\ncontainer = MyContainer([1, 2, 3])\nprint(2 in container)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqen84003f8oitd7d5b2ya",
+    "sourceId": "notebook_494",
+    "order": 60,
+    "title": "代码追踪：属性封装",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类属性", "实例属性", "属性访问", "代码执行顺序"],
+    "question": "下面代码展示了类属性、实例属性与方法的基本使用。请问下面代码的输出是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码展示了类属性、实例属性与方法的基本使用。请问下面代码的输出是什么？",
+      "options": [
+        "A. 输出依次为: Alice, 25, Hello...Alice..., Hello...Bob...",
+        "B. 输出依次为: Alice, 30, Hello...Alice..., Hello...Bob...",
+        "C. 输出依次为: Homo sapiens, 25, Hello...Alice..., Hello...Bob...",
+        "D. 运行时报错，因为 greet 不是静态方法"
+      ],
+      "starterCode": "```python\nclass Person:\n    # 类属性\n    species = \"Homo sapiens\"\n\n    def __init__(self, name, age):\n        # 实例属性\n        self.name = name\n        self.age = age\n\n    # 实例方法\n    def greet(self):\n        print(f\"Hello, my name is {self.name} and I am {self.age} years old.\")\n\n# 创建对象\nperson1 = Person(\"Alice\", 30)\nperson2 = Person(\"Bob\", 25)\n\n# 访问属性\nprint(person1.name)  # 输出: Alice\nprint(person2.age)   # 输出: 25\n\n# 调用方法\nperson1.greet()      # 输出: Hello, my name is Alice and I am 30 years old.\nperson2.greet()      # 输出: Hello, my name is Bob and I am 25 years old.\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqen92003h8oitbar8uuhm",
+    "sourceId": "notebook_495",
+    "order": 61,
+    "title": "代码追踪：魔术方法",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["__repr__", "__str__", "特殊方法", "对象表示"],
+    "question": "__repr__ 与 __str__ 的行为示例：下面代码的输出是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "__repr__ 与 __str__ 的行为示例：下面代码的输出是什么？",
+      "options": [
+        "A. 第一行打印 MyString('Hello')，第二行打印 Hello",
+        "B. 第一行打印 Hello，第二行打印 MyString('Hello')",
+        "C. 两行都打印 MyString('Hello')",
+        "D. 两行都打印 Hello"
+      ],
+      "starterCode": "```python\nclass MyString:\n    def __init__(self, s: str):\n        self.data = s\n\n    def __repr__(self) -> str:\n        return f\"MyString('{self.data}')\"\n\n    def __str__(self) -> str:\n        return self.data\n\n# 创建对象\ns = MyString(\"Hello\")\n\n# 使用 repr()\nprint(repr(s))   # 输出: MyString('Hello')\n\n# 使用 str()\nprint(s)         # 输出: Hello\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqena1003j8oitvn5k9tq2",
+    "sourceId": "notebook_496",
+    "order": 62,
+    "title": "代码追踪：属性封装与私有属性",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["__contains__", "魔术方法", "成员检测", "代码追踪"],
+    "question": "__contains__ 示例：下面代码的输出是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "__contains__ 示例：下面代码的输出是什么？",
+      "options": [
+        "A. True",
+        "B. False",
+        "C. 运行时报错，因为 MyContainer 没有实现 __iter__",
+        "D. None"
+      ],
+      "starterCode": "```python\nclass MyContainer:\n    def __init__(self, data):\n        self.data = data\n\n    def __contains__(self, item):\n        return item in self.data\n\n# 创建对象\ncontainer = MyContainer([1, 2, 3])\n\n# 使用 in 运算符\nprint(2 in container)   # 输出: True\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenaz003l8oit2ud3nri0",
+    "sourceId": "notebook_497",
+    "order": 63,
+    "title": "代码追踪：属性封装",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["属性私有化", "name mangling", "封装"],
+    "question": "下面代码演示双下划线私有化（name mangling）。请问输出是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码演示双下划线私有化（name mangling）。请问输出是什么？",
+      "options": [
+        "A. 第一句打印 password，第二句打印 password",
+        "B. 第一行抛出 AttributeError，第二行打印 password",
+        "C. 第一行打印 None，第二行打印 password",
+        "D. 两行都抛出 AttributeError"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    def __init__(self, accountNumber, password, balance):\n        self.accountNumber = accountNumber\n        self.__password = password\n        self.balance = balance\n\nacc = BankAccount(\"954154\", \"password\", 1000.0)\nprint(acc.password)\nprint(acc._BankAccount__password)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenbx003n8oitfrmrunxf",
+    "sourceId": "notebook_506",
+    "order": 64,
+    "title": "选择题：方法调用与函数对比",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["self参数", "方法调用", "类与实例", "参数传递机制"],
+    "question": "当你写 class C: def m(self, x): ... 并用 c.m(1) 调用时，下列说法正确的是：",
+    "publicContent": {
+      "type": "choice",
+      "stem": "当你写 class C: def m(self, x): ... 并用 c.m(1) 调用时，下列说法正确的是：",
+      "options": [
+        "A. Python 自动把 c 作为第一个参数传给 m，因此 m 接收的第一个参数是 c（通常命名为 self）",
+        "B. 必须在调用时手动传入 c，例如 C.m(c, 1)，否则会报错",
+        "C. self 是 Python 的关键字，不能用其他名字替代",
+        "D. 调用 c.m(1) 实际上会创建一个新的对象并把它传入 m"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenes003p8oitx3r4ppmj",
+    "sourceId": "notebook_507",
+    "order": 65,
+    "title": "代码追踪：方法调用与函数对比",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["代码追踪", "方法调用", "输出分析", "函数与方法区别"],
+    "question": "阅读下面代码，选择最后一行输出的值：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "阅读下面代码，选择最后一行输出的值：",
+      "options": ["A. 75.0", "B. 25.0", "C. 50.0", "D. 报错，因为 deposit 不是函数"],
+      "starterCode": "```python\nclass BankAccount:\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def deposit(self, amount: float) -> None:\n        self.balance += amount\n\n    def withdraw(self, password: str, amount: float) -> None:\n        if password == self.password:\n            self.balance -= amount\n        else:\n            print(\"Invalid Password\")\n\n\n>>> ba = BankAccount(\"x\", \"pw\", 50.0)\n>>> deposit = ba.deposit\n>>> deposit(25.0)\n>>> ba.balance\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenfz003r8oitms9e7eye",
+    "sourceId": "notebook_508",
+    "order": 66,
+    "title": "编程题：实现统计字符串频率的函数",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["函数实现", "字典", "字符串处理", "频率统计"],
+    "question": "## Words Frequency\n\n```python\ndef words_frequency(los: list[str]) -> dict[str, int]:\n    \"\"\"\n    Write a function words_frequency that consumes a list of strings and\n    returns a dictionary mapping each lowercase string to its frequency.\n\n    >>> words_frequency(['ab', 'Ab', 'bc', 'cd', 'bc'])\n    {'ab': 2, 'bc': 2, 'cd': 1}\n    >>> words_frequency([])\n    {}\n    >>> words_frequency(['X', 'x', 'x'])\n    {'x': 3}\n    \"\"\"\n    pass\n```",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Words Frequency\n\n```python\ndef words_frequency(los: list[str]) -> dict[str, int]:\n    \"\"\"\n    Write a function words_frequency that consumes a list of strings and\n    returns a dictionary mapping each lowercase string to its frequency.\n\n    >>> words_frequency(['ab', 'Ab', 'bc', 'cd', 'bc'])\n    {'ab': 2, 'bc': 2, 'cd': 1}\n    >>> words_frequency([])\n    {}\n    >>> words_frequency(['X', 'x', 'x'])\n    {'x': 3}\n    \"\"\"\n    pass\n```",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeni2003t8oitamwjbz28",
+    "sourceId": "notebook_502",
+    "order": 67,
+    "title": "代码追踪：初始化与表示不变式",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类定义", "__init__方法", "self参数", "方法调用", "输出分析"],
+    "question": "下面代码展示了类的定义、__init__ 和 withdraw 的实现，以及交互式创建对象的过程。注意 __init__ 的 self 是由 Python 自动传入的。运行下面代码后，最后两行的输出分别是什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码展示了类的定义、__init__ 和 withdraw 的实现，以及交互式创建对象的过程。注意 __init__ 的 self 是由 Python 自动传入的。运行下面代码后，最后两行的输出分别是什么？",
+      "options": [
+        "A. 第一个输出是 1000.0，第二个输出是 800.0",
+        "B. 第一个输出是 1000.0，第二个输出是 1000.0",
+        "C. 第一个输出是 0，第二个输出是 800.0",
+        "D. 第一个输出是 1000.0，然后打印 \"Invalid Password\"，第二个输出是 1000.0"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: str\n    password: str\n    balance: float\n    \"\"\"\n\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"Initialize a new Bank Account.\"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def withdraw(self, password: str, amount: float) -> None:\n        if (password == self.password):\n            self.balance -= amount\n        else:\n            print(\"Invalid Password\")\n\n\n>>> ba = BankAccount(\"954154\", \"password\", 1000.0)\n>>> ba.balance\n>>> ba.withdraw(\"password\", 200.0)\n>>> ba.balance\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeniz003v8oittq4e1ma9",
+    "sourceId": "notebook_503",
+    "order": 68,
+    "title": "代码追踪：初始化与表示不变式",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类方法", "独立函数", "对象属性", "方法与函数区别", "账户余额"],
+    "question": "下面分别展示了把 withdraw 写成类方法和写成独立函数的两种风格。假设我们创建了同样的账户对象，调用这两种风格的 withdraw 后，账户余额会怎样变化？下面哪项描述是正确的？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面分别展示了把 withdraw 写成类方法和写成独立函数的两种风格。假设我们创建了同样的账户对象，调用这两种风格的 withdraw 后，账户余额会怎样变化？下面哪项描述是正确的？",
+      "options": [
+        "A. a.balance = 400.0，b.balance = 400.0，因为两种方式都会改变传入对象的状态",
+        "B. a.balance = 400.0，b.balance = 600.0，因为独立函数不会改变对象状态",
+        "C. a.balance = 500.0，b.balance = 400.0，因为只有独立函数改变了对象",
+        "D. 两种方式都会导致 TypeError，因为 self 或 account 未被正确传入"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def withdraw(self, password: str, amount: float) -> None:\n        if password == self.password:\n            self.balance -= amount\n        else:\n            print(\"Invalid Password\")\n\n\ndef withdraw_account(account: BankAccount, password: str, amount: float) -> None:\n    # 独立函数风格：需要传入 account\n    if password == account.password:\n        account.balance -= amount\n    else:\n        print(\"Invalid Password\")\n\n\n>>> a = BankAccount(\"id\", \"pw\", 500.0)\n>>> a.withdraw(\"pw\", 100.0)         # 用方法调用\n>>> a.balance\n>>> b = BankAccount(\"id2\", \"pw2\", 600.0)\n>>> withdraw_account(b, \"pw2\", 200.0)  # 用独立函数调用\n>>> b.balance\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenjy003x8oit84ifhfmm",
+    "sourceId": "notebook_504",
+    "order": 69,
+    "title": "代码追踪：初始化与表示不变式",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["__init__方法", "属性约束", "API安全性", "前置条件", "对象创建"],
+    "question": "下面展示了两种 __init__ 的写法：一种在 __init__ 中把 balance 设为 max(0, balance)，另一种在 docstring 中写明 Precondition: balance >= 0。哪种在 API 使用上更安全？运行下面代码后，哪一个会创建 balance 为 0 的账户？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面展示了两种 __init__ 的写法：一种在 __init__ 中把 balance 设为 max(0, balance)，另一种在 docstring 中写明 Precondition: balance >= 0。哪种在 API 使用上更安全？运行下面代码后，哪一个会创建 balance 为 0 的账户？",
+      "options": [
+        "A. BankAccountA 的 balance 会是 0，BankAccountB 的 balance 会是 -100.0",
+        "B. BankAccountA 的 balance 会是 -100.0，BankAccountB 的 balance 会是 0",
+        "C. 两者都会是 0",
+        "D. 两者都会是 -100.0"
+      ],
+      "starterCode": "```python\nclass BankAccountA:\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = max(0, balance)\n\nclass BankAccountB:\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"Precondition: balance >= 0.\"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n>>> a = BankAccountA(\"id\", \"pw\", -100.0)\n>>> a.balance\n>>> b = BankAccountB(\"id\", \"pw\", -100.0)\n>>> b.balance\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenkw003z8oit6wlanedd",
+    "sourceId": "notebook_1364",
+    "order": 70,
+    "title": "选择题：对象协议与方法设计",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["魔术方法", "操作符重载", "__contains__", "__eq__", "类设计"],
+    "question": "Suppose I can run this nonsense code without error:\n\n```python\nthing1 = Froogle()\nthing2 = Froogle()\nthing1.absorb([1, 2, 3])\nn = int (input ('Enter a number: '))      # Read an int from the user.\nif n in thing1:\n    thing2.absorb ([n, n + 1, n + 2]) \nif thing1 == thing2:\n    print (f'{thing1} and {thing2} are samesies!')\n```\nWhat method(s) must be defined in class Froogle so that the code runs? (It need not do anything sensible.)",
+    "publicContent": {
+      "type": "choice",
+      "stem": "Suppose I can run this nonsense code without error:\n\n```python\nthing1 = Froogle()\nthing2 = Froogle()\nthing1.absorb([1, 2, 3])\nn = int (input ('Enter a number: '))      # Read an int from the user.\nif n in thing1:\n    thing2.absorb ([n, n + 1, n + 2]) \nif thing1 == thing2:\n    print (f'{thing1} and {thing2} are samesies!')\n```\nWhat method(s) must be defined in class Froogle so that the code runs? (It need not do anything sensible.)",
+      "options": [
+        "`__init__` and `__contains__` and `absorb`",
+        "`__init__`  and `__eq__` ",
+        "`__contains__` and `absorb`",
+        "`absorb`"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenlu00418oit68f5niuz",
+    "sourceId": "notebook_514",
+    "order": 71,
+    "title": "代码追踪：魔术方法",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["魔术方法", "内置操作", "索引访问", "长度获取", "操作符重载"],
+    "question": "下面列出一些交互式示例，分别对应可能触发的魔术方法。请选择每一行主要触发的魔术方法（将作为整体选择）：\n\n>>> a = [1, 2, 3]\n>>> len(a)\n>>> s + \"12\"\n>>> s[0]\n>>> a[0] = 1",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面列出一些交互式示例，分别对应可能触发的魔术方法。请选择每一行主要触发的魔术方法（将作为整体选择）：\n\n>>> a = [1, 2, 3]\n>>> len(a)\n>>> s + \"12\"\n>>> s[0]\n>>> a[0] = 1",
+      "options": [
+        "A. len(a) -> __len__; s + \"12\" -> __add__ (或由 str 实现); s[0] -> __getitem__; a[0] = 1 -> __setitem__",
+        "B. len(a) -> __getitem__; s + \"12\" -> __len__; s[0] -> __setitem__; a[0] = 1 -> __add__",
+        "C. len(a) -> __repr__; s + \"12\" -> __repr__; s[0] -> __contains__; a[0] = 1 -> __len__",
+        "D. len(a) -> __contains__; s + \"12\" -> __eq__; s[0] -> __add__; a[0] = 1 -> __getitem__"
+      ],
+      "starterCode": "```python\n>>> a = [1, 2, 3]\n>>> len(a)\n>>> s + \"12\"\n>>> s[0]\n>>> a[0] = 1\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenmu00438oit37fbwxwe",
+    "sourceId": "notebook_516",
+    "order": 72,
+    "title": "选择题：魔术方法",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["魔术方法", "输出表现", "print函数", "__str__"],
+    "question": "当你对一个对象调用 print(obj) 时，优先调用哪个魔术方法？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "当你对一个对象调用 print(obj) 时，优先调用哪个魔术方法？",
+      "options": ["__repr__", "__str__", "__len__", "__getitem__"],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenns00458oith31a61gz",
+    "sourceId": "notebook_515",
+    "order": 73,
+    "title": "编程题：实现支持多操作的 SimpleString 包装类",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": [
+      "魔术方法",
+      "类实现",
+      "字符串操作",
+      "__init__",
+      "__str__",
+      "__repr__",
+      "__len__",
+      "__getitem__",
+      "__contains__"
+    ],
+    "question": "class SimpleString:\n    \"\"\"\n    一个简单的字符串包装类，要求实现基本的魔术方法以支持打印、长度和索引访问。\n\n    Methods:\n        __init__(self, s: str): 初始化包装字符串。\n        __repr__(self) -> str: 返回开发者可读的表示。\n        __str__(self) -> str: 返回用户可读的表示。\n        __len__(self) -> int: 返回字符串长度。\n        __getitem__(self, index): 支持索引访问。\n        __contains__(self, item): 支持成员测试。\n    \"\"\"\n    def __init__(self, s: str):\n        pass\n\n    def __repr__(self) -> str:\n        pass\n\n    def __str__(self) -> str:\n        pass\n\n    def __len__(self) -> int:\n        pass\n\n    def __getitem__(self, index):\n        pass\n\n    def __contains__(self, item):\n        pass",
+    "publicContent": {
+      "type": "code",
+      "stem": "class SimpleString:\n    \"\"\"\n    一个简单的字符串包装类，要求实现基本的魔术方法以支持打印、长度和索引访问。\n\n    Methods:\n        __init__(self, s: str): 初始化包装字符串。\n        __repr__(self) -> str: 返回开发者可读的表示。\n        __str__(self) -> str: 返回用户可读的表示。\n        __len__(self) -> int: 返回字符串长度。\n        __getitem__(self, index): 支持索引访问。\n        __contains__(self, item): 支持成员测试。\n    \"\"\"\n    def __init__(self, s: str):\n        pass\n\n    def __repr__(self) -> str:\n        pass\n\n    def __str__(self) -> str:\n        pass\n\n    def __len__(self) -> int:\n        pass\n\n    def __getitem__(self, index):\n        pass\n\n    def __contains__(self, item):\n        pass",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenpo00478oits29xsu90",
+    "sourceId": "notebook_517",
+    "order": 74,
+    "title": "代码追踪：魔术方法与操作符支持",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["代码追踪", "魔术方法", "操作符重载"],
+    "question": "下面代码的输出是什么？（选出正确的一项）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面代码的输出是什么？（选出正确的一项）",
+      "options": [
+        "A. 1\\n[10, 2, 3]",
+        "B. [1]\\n[10, 2, 3]",
+        "C. 1\\n[1, 2, 3]",
+        "D. IndexError: list assignment index out of range"
+      ],
+      "starterCode": "```python\nclass MyList:\n    def __init__(self, data):\n        self.data = data\n\n    def __getitem__(self, index):\n        return self.data[index]\n\n    def __setitem__(self, index, value):\n        self.data[index] = value\n\n# 创建对象\na = MyList([1, 2, 3])\n\n# 获取元素\nprint(a[0])     # ?\n\n# 设置元素\na[0] = 10\nprint(a.data)  # ?\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenqk00498oitgvp6mu26",
+    "sourceId": "notebook_518",
+    "order": 75,
+    "title": "编程题：实现基于坐标的点类相等比较方法",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["魔术方法", "等值比较", "类的定义", "__eq__"],
+    "question": "class Point:\n    \"\"\"\n    表示平面上的一个点，要求实现基于坐标的相等比较。\n    \"\"\"\n    def __init__(self, x: float, y: float):\n        \"\"\"初始化点的坐标。\"\"\"\n        pass\n\n    def __eq__(self, other) -> bool:\n        \"\"\"按 x 和 y 坐标比较是否相等。\"\"\"\n        pass",
+    "publicContent": {
+      "type": "code",
+      "stem": "class Point:\n    \"\"\"\n    表示平面上的一个点，要求实现基于坐标的相等比较。\n    \"\"\"\n    def __init__(self, x: float, y: float):\n        \"\"\"初始化点的坐标。\"\"\"\n        pass\n\n    def __eq__(self, other) -> bool:\n        \"\"\"按 x 和 y 坐标比较是否相等。\"\"\"\n        pass",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenu9004b8oitz9k6300j",
+    "sourceId": "notebook_509",
+    "order": 76,
+    "title": "代码追踪：魔术方法",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["特殊方法", "__repr__", "__str__", "操作符重载", "输出分析"],
+    "question": "阅读下面的示例代码，选择输出结果（两行分别对应 print(repr(s)) 和 print(s)）：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "阅读下面的示例代码，选择输出结果（两行分别对应 print(repr(s)) 和 print(s)）：",
+      "options": [
+        "A. MyString('Hello')\\nHello",
+        "B. \"MyString('Hello')\"\\n\"Hello\"",
+        "C. Hello\\nMyString('Hello')",
+        "D. MyString(Hello)\\nHello"
+      ],
+      "starterCode": "```python\nclass MyString:\n    def __init__(self, s: str):\n        self.data = s\n\n    def __repr__(self) -> str:\n        return f\"MyString('{self.data}')\"\n\n    def __str__(self) -> str:\n        return self.data\n\n# 创建对象\ns = MyString(\"Hello\")\n\n# 使用 repr()\nprint(repr(s))   # 输出: MyString('Hello')\n\n# 使用 str()\nprint(s)         # 输出: Hello\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenv7004d8oit3e2hubrx",
+    "sourceId": "notebook_510",
+    "order": 77,
+    "title": "代码追踪：魔术方法",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["特殊方法", "__len__", "类与对象", "内置函数重载"],
+    "question": "阅读下面的示例代码，选择 print(len(s)) 输出的结果：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "阅读下面的示例代码，选择 print(len(s)) 输出的结果：",
+      "options": [
+        "A. 0",
+        "B. 5",
+        "C. 'Hello'",
+        "D. TypeError: object of type 'MyString' has no len()"
+      ],
+      "starterCode": "```python\nclass MyString:\n    def __init__(self, s: str):\n        self.data = s\n\n    def __len__(self) -> int:\n        return len(self.data)\n\n# 创建对象\ns = MyString(\"Hello\")\n\n# 使用 len()\nprint(len(s))    # 输出: 5\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenw5004f8oitadge8wgk",
+    "sourceId": "notebook_511",
+    "order": 78,
+    "title": "代码追踪：属性封装",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["特殊方法", "__getitem__", "属性赋值", "索引操作", "类与对象"],
+    "question": "阅读下面的示例代码，选择代码运行后的输出（第一行是 print(a[0])，第二行是 print(a.data) 在赋值之后）：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "阅读下面的示例代码，选择代码运行后的输出（第一行是 print(a[0])，第二行是 print(a.data) 在赋值之后）：",
+      "options": [
+        "A. 1\\n[10, 2, 3]",
+        "B. [1]\\n[10, 2, 3]",
+        "C. 1\\n[1, 2, 3]",
+        "D. IndexError: list assignment index out of range"
+      ],
+      "starterCode": "```python\nclass MyList:\n    def __init__(self, data):\n        self.data = data\n\n    def __getitem__(self, index):\n        return self.data[index]\n\n    def __setitem__(self, index, value):\n        self.data[index] = value\n\n# 创建对象\na = MyList([1, 2, 3])\n\n# 获取元素\nprint(a[0])     # 输出: 1\n\n# 设置元素\na[0] = 10\nprint(a.data)  # 输出: [10, 2, 3]\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenx5004h8oittik97s5q",
+    "sourceId": "notebook_512",
+    "order": 79,
+    "title": "代码追踪：Point 坐标相等判断",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["自定义类", "魔术方法", "相等比较", "__eq__", "操作符重载"],
+    "question": "阅读下面的 Point 示例，选择比较操作的结果（第一行对应 p1 == p2，第二行对应 p1 == p3）：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "阅读下面的 Point 示例，选择比较操作的结果（第一行对应 p1 == p2，第二行对应 p1 == p3）：",
+      "options": ["A. True\\nFalse", "B. False\\nTrue", "C. True\\nTrue", "D. False\\nFalse"],
+      "starterCode": "```python\nclass Point:\n    def __init__(self, x: float, y: float) -> None:\n        self.x = x\n        self.y = y\n\n    def __eq__(self, other) -> bool:\n        \"\"\"\n        比较两个 Point 对象是否相等。\n\n        参数:\n            other (Point): 要比较的另一个 Point 对象。\n\n        返回:\n            bool: 如果两个点的坐标相同，则返回 True，否则返回 False。\n\n        >>> p1 = Point(1.0, 2.0)\n        >>> p2 = Point(1.0, 2.0)\n        >>> p3 = Point(3.0, 4.0)\n        >>> p1 == p2\n        True\n        >>> p1 == p3\n        False\n        \"\"\"\n        return self.x == other.x and self.y == other.y\n\n# 示例创建\np1 = Point(1.0, 2.0)\np2 = Point(1.0, 2.0)\np3 = Point(3.0, 4.0)\n\nprint(p1 == p2)  # True\nprint(p1 == p3)  # False\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenyf004j8oitr7vfx2d8",
+    "sourceId": "notebook_513",
+    "order": 80,
+    "title": "代码追踪：魔术方法",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["自定义容器", "魔术方法", "成员测试", "__contains__"],
+    "question": "阅读下面的 MyContainer 示例，选择 print(2 in container) 的输出：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "阅读下面的 MyContainer 示例，选择 print(2 in container) 的输出：",
+      "options": ["A. True", "B. False", "C. TypeError", "D. NameError"],
+      "starterCode": "```python\nclass MyContainer:\n    def __init__(self, data):\n        self.data = data\n\n    def __contains__(self, item):\n        return item in self.data\n\n# 创建对象\ncontainer = MyContainer([1, 2, 3])\n\n# 使用 in 运算符\nprint(2 in container)   # 输出: True\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqenzj004l8oits6gozven",
+    "sourceId": "notebook_484",
+    "order": 81,
+    "title": "选择题：属性封装",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类属性", "实例属性", "属性区别"],
+    "question": "关于类属性与实例属性，下列说法哪项正确？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于类属性与实例属性，下列说法哪项正确？",
+      "options": [
+        "A. 类属性在类体中定义，对所有实例共享；实例属性在 __init__ 中通过 self 定义，每个实例有独立的值。",
+        "B. 实例属性在类体中定义，对所有实例共享；类属性在 __init__ 中通过 self 定义，每个实例有独立的值。",
+        "C. 类属性和实例属性没有区别，都是类体中定义的变量。",
+        "D. 实例属性必须用 @property 装饰器定义，否则不能访问。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeo0k004n8oitk611ig54",
+    "sourceId": "notebook_485",
+    "order": 82,
+    "title": "代码追踪：类与对象基础",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["实例方法", "代码追踪", "输出分析"],
+    "question": "阅读下面代码，选择期望的输出（注意 greet 打印的确切内容）：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "阅读下面代码，选择期望的输出（注意 greet 打印的确切内容）：",
+      "options": [
+        "A. 输出两行：第一行 Homo sapiens；第二行 Hello, my name is Charlie and I am 22 years old.",
+        "B. 输出两行：第一行 Charlie；第二行 22",
+        "C. 抛出 AttributeError，因为 species 不是实例属性",
+        "D. greet 返回字符串，但不会打印任何东西"
+      ],
+      "starterCode": "```python\nclass Person:\n    # 类属性\n    species = \"Homo sapiens\"\n\n    def __init__(self, name, age):\n        # 实例属性\n        self.name = name\n        self.age = age\n\n    # 实例方法\n    def greet(self):\n        print(f\"Hello, my name is {self.name} and I am {self.age} years old.\")\n\nperson = Person(\"Charlie\", 22)\nprint(person.species)\nperson.greet()\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeo1m004p8oitr3xwzpld",
+    "sourceId": "notebook_486",
+    "order": 83,
+    "title": "编程题：实现 Person 类与成年判断方法",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类定义", "构造方法", "实例属性", "实例方法"],
+    "question": "## Person Class\n\nThe `Person` class represents a simple model of a person and is designed to practice basic object-oriented programming concepts such as **instance attributes**, **constructors**, and **instance methods**.\n\nResponsibilities\n- Store a person's **name** and **age** as instance attributes.\n- Provide a method to determine whether the person is considered an adult.\n\nConstructor\n- `__init__(name: str, age: int)`\n  - Initializes a `Person` object with a name and an age.\n\nMethods\n- `is_adult() -> bool`  \n  - Returns `True` if the person's age is **18 or older**, and `False` otherwise.\n\nThis class does not perform input validation and assumes that the provided arguments\nare of the correct types.",
+    "publicContent": {
+      "type": "code",
+      "stem": "## Person Class\n\nThe `Person` class represents a simple model of a person and is designed to practice basic object-oriented programming concepts such as **instance attributes**, **constructors**, and **instance methods**.\n\nResponsibilities\n- Store a person's **name** and **age** as instance attributes.\n- Provide a method to determine whether the person is considered an adult.\n\nConstructor\n- `__init__(name: str, age: int)`\n  - Initializes a `Person` object with a name and an age.\n\nMethods\n- `is_adult() -> bool`  \n  - Returns `True` if the person's age is **18 or older**, and `False` otherwise.\n\nThis class does not perform input validation and assumes that the provided arguments\nare of the correct types.\n",
+      "options": [],
+      "starterCode": "class Person:\n    \"\"\"\n    一个简单的 Person 类，用于练习面向对象的属性与方法。构造函数接受 name 和 age 参数，并设置实例属性。\n    \"\"\"\n    def __init__(self, name: str, age: int):\n        \"\"\"Initialize a Person with a name and age.\"\"\"\n        pass\n\n    def is_adult(self) -> bool:\n        \"\"\"Return True if this person is an adult (age >= 18).\"\"\"\n        pass"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeo3t004r8oit8cjsdnfa",
+    "sourceId": "notebook_480",
+    "order": 84,
+    "title": "代码追踪：属性封装",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类属性", "实例属性", "实例方法", "Python类"],
+    "question": "阅读下面的类定义，判断下列陈述中哪个是正确的（关于类属性、实例属性、实例方法的识别）：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "阅读下面的类定义，判断下列陈述中哪个是正确的（关于类属性、实例属性、实例方法的识别）：",
+      "options": [
+        "A. species 是类属性（class attribute）",
+        "B. name 是类属性（class attribute）",
+        "C. greet 是实例属性（instance attribute）",
+        "D. __init__ 是实例属性（instance attribute）"
+      ],
+      "starterCode": "```python\nclass Person:\n    # 类属性\n    species = \"Homo sapiens\"\n\n    def __init__(self, name, age):\n        # 实例属性\n        self.name = name\n        self.age = age\n\n    # 实例方法\n    def greet(self):\n        print(f\"Hello, my name is {self.name} and I am {self.age} years old.\")\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeo4y004t8oitv29vzr1k",
+    "sourceId": "notebook_481",
+    "order": 85,
+    "title": "代码追踪：类与对象基础",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["代码追踪", "类与对象", "输出分析"],
+    "question": "阅读如下示例代码，选择下列哪一项是对输出的正确描述：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "阅读如下示例代码，选择下列哪一项是对输出的正确描述：",
+      "options": [
+        "A. person1.name 输出 'Alice'，person2.age 输出 25，person1.greet() 打印 Alice 的问候",
+        "B. person1.name 输出 'Bob'，person2.age 输出 30，person1.greet() 打印 Bob 的问候",
+        "C. person1.name 会导致 AttributeError，因为 name 是类属性",
+        "D. greet 不能被实例调用，必须通过类名调用"
+      ],
+      "starterCode": "```python\n# 创建对象\nperson1 = Person(\"Alice\", 30)\nperson2 = Person(\"Bob\", 25)\n\n# 访问属性\nprint(person1.name)  # 输出: Alice\nprint(person2.age)   # 输出: 25\n\n# 调用方法\nperson1.greet()      # 输出: Hello, my name is Alice and I am 30 years old.\nperson2.greet()      # 输出: Hello, my name is Bob and I am 25 years old.\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeo7w004v8oiti0yvtxst",
+    "sourceId": "notebook_482",
+    "order": 86,
+    "title": "代码追踪：类与对象基础",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["内建类型", "代码追踪", "输出分析"],
+    "question": "观察下面关于内建类型的示例，选择输出的正确组合：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "观察下面关于内建类型的示例，选择输出的正确组合：",
+      "options": [
+        "A. type(num) 是 <class 'int'>，num.bit_length() 返回位长 4，text.upper() 返回大写字符串",
+        "B. type(num) 是 <class 'str'>，num.bit_length() 会报错，因为 bit_length 只适用于字符串",
+        "C. text.replace 的结果仍是原字符串 text，没有返回值（返回 None）",
+        "D. 所有内建类型没有方法，只有类没有实例方法"
+      ],
+      "starterCode": "```python\n# 创建整数对象\nnum = 10\n\n# 检查类型\nprint(type(num))  # 输出: <class 'int'>\n\n# 调用int类的方法\nprint(num.bit_length())  # 输出: 4\n\n\n# 创建字符串对象\ntext = \"Hello, Python!\"\n\n# 检查类型\nprint(type(text))  # 输出: <class 'str'>\n\n# 调用str类的方法\nprint(text.upper())        # 输出: HELLO, PYTHON!\nprint(text.replace(\"Python\", \"World\"))  # 输出: Hello, World!\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeo8w004x8oitqkqjl6lu",
+    "sourceId": "notebook_490",
+    "order": 87,
+    "title": "编程题：实现 BankAccount 类的初始化和方法",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "code",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类的初始化", "self 语义", "方法实现", "属性赋值"],
+    "question": "## BankAccount Class Implementation\n\nIn this exercise, you will implement a `BankAccount` class that models a simple bank account system. The class stores account information and enforces representation invariants to ensure valid state.\n\n### Attributes\n\n- `accountNumber: str`\n- `password: str`\n- `balance: float`\n\n### Representation Invariants\n\nThe following conditions must always hold:\n\n- `len(self.accountNumber) <= 20`\n- `self.balance >= 0`\n\nIf the initial balance is negative, it must be automatically adjusted to `0.0`.\n\n### Required Methods\n\n`__init__(self, accountNumber: str, password: str, balance: float) -> None`\n\nInitialize a new bank account.\n\n- If `accountNumber` has more than 20 characters, raise a `ValueError`.\n- If `balance` is negative, set it to `0.0`.\n\n`deposit(self, amount: float) -> None`\n\nDeposit money into the account.\n\n- If `amount` is positive, increase the balance.\n- If `amount` is not positive, do nothing.\n- The balance must remain non-negative.\n\n`withdraw(self, password: str, amount: float) -> None`\n\nWithdraw money from the account.\n\n- If the password is incorrect, do nothing.\n- If `amount` is not positive, do nothing.\n- If `amount` is greater than the current balance, do nothing.\n- Otherwise, deduct the amount from the balance.\n\nDesign Notes\n\n- This class does not raise exceptions for incorrect passwords or insufficient funds.\n- Invalid operations should leave the account unchanged.\n- The balance must never become negative.",
+    "publicContent": {
+      "type": "code",
+      "stem": "## BankAccount Class Implementation\n\nIn this exercise, you will implement a `BankAccount` class that models a simple bank account system. The class stores account information and enforces representation invariants to ensure valid state.\n\n### Attributes\n\n- `accountNumber: str`\n- `password: str`\n- `balance: float`\n\n### Representation Invariants\n\nThe following conditions must always hold:\n\n- `len(self.accountNumber) <= 20`\n- `self.balance >= 0`\n\nIf the initial balance is negative, it must be automatically adjusted to `0.0`.\n\n### Required Methods\n\n`__init__(self, accountNumber: str, password: str, balance: float) -> None`\n\nInitialize a new bank account.\n\n- If `accountNumber` has more than 20 characters, raise a `ValueError`.\n- If `balance` is negative, set it to `0.0`.\n\n`deposit(self, amount: float) -> None`\n\nDeposit money into the account.\n\n- If `amount` is positive, increase the balance.\n- If `amount` is not positive, do nothing.\n- The balance must remain non-negative.\n\n`withdraw(self, password: str, amount: float) -> None`\n\nWithdraw money from the account.\n\n- If the password is incorrect, do nothing.\n- If `amount` is not positive, do nothing.\n- If `amount` is greater than the current balance, do nothing.\n- Otherwise, deduct the amount from the balance.\n\nDesign Notes\n\n- This class does not raise exceptions for incorrect passwords or insufficient funds.\n- Invalid operations should leave the account unchanged.\n- The balance must never become negative.\n\n",
+      "options": [],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeoau004z8oitu4kbv6i7",
+    "sourceId": "notebook_491",
+    "order": 88,
+    "title": "选择题：函数类型注解",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类属性", "实例属性", "类型注解", "对象属性"],
+    "question": "关于类属性、实例属性和类型注解，下面哪一项是正确的？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "关于类属性、实例属性和类型注解，下面哪一项是正确的？",
+      "options": [
+        "A. 属性注解（e.g. accountNumber: str）会在实例创建时自动创建对应实例变量并赋默认值。",
+        "B. 类型注解只是用于文档和静态检查，在运行时不会自动创建实例变量。",
+        "C. 类属性和实例属性不能同名，否则会导致语法错误。",
+        "D. Python 在创建实例时不会调用 __init__，必须手动调用来初始化实例。"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeobu00518oits7oq8r4r",
+    "sourceId": "notebook_493",
+    "order": 89,
+    "title": "代码追踪：BankAccount 类设计",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类的实例化", "属性访问", "代码执行顺序", "输出追踪"],
+    "question": "下面的代码定义了 BankAccount，按照代码执行后，最后一行 print 输出什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的代码定义了 BankAccount，按照代码执行后，最后一行 print 输出什么？",
+      "options": ["A. 100.0", "B. -20.0", "C. 30.0", "D. 会先打印 Invalid Password，然后抛出异常"],
+      "starterCode": "```python\nclass BankAccount:\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def withdraw(self, password: str, amount: float) -> None:\n        if (password == self.password):\n            self.balance -= amount\n        else:\n            print(\"Invalid Password\")\n\n# 使用示例\nba = BankAccount(\"id\", \"password\", 100.0)\nba.withdraw(\"wrong\", 50.0)\nba.withdraw(\"password\", 120.0)\nprint(ba.balance)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeocx00538oit92e065ph",
+    "sourceId": "notebook_487",
+    "order": 90,
+    "title": "代码追踪：Person 类与成年判断",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["self 语义", "实例方法", "属性访问", "对象初始化"],
+    "question": "阅读下面的 Person 示例，回答 person1.greet() 会打印什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "阅读下面的 Person 示例，回答 person1.greet() 会打印什么？",
+      "options": [
+        "A. Hello, my name is Alice and I am 30 years old.",
+        "B. Hello, my name is Bob and I am 25 years old.",
+        "C. Hello, my name is {self.name} and I am {self.age} years old.",
+        "D. 抛出 AttributeError"
+      ],
+      "starterCode": "```python\nclass Person:\n    # 类属性\n    species = \"Homo sapiens\"\n\n    def __init__(self, name, age):\n        # 实例属性\n        self.name = name\n        self.age = age\n\n    # 实例方法\n    def greet(self):\n        print(f\"Hello, my name is {self.name} and I am {self.age} years old.\")\n\n# 创建对象\nperson1 = Person(\"Alice\", 30)\nperson2 = Person(\"Bob\", 25)\n\n# 访问属性\nprint(person1.name)  # 输出: Alice\nprint(person2.age)   # 输出: 25\n\n# 调用方法\nperson1.greet()      # 输出: Hello, my name is Alice and I am 30 years old.\nperson2.greet()      # 输出: Hello, my name is Bob and I am 25 years old.\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeodv00558oit2618g1dw",
+    "sourceId": "notebook_488",
+    "order": 91,
+    "title": "代码追踪：函数类型注解",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类型注解", "实例属性", "属性访问", "对象初始化"],
+    "question": "下面的 BankAccount 声明了属性的类型注解。如果直接创建一个实例并访问账户号，会发生什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的 BankAccount 声明了属性的类型注解。如果直接创建一个实例并访问账户号，会发生什么？",
+      "options": [
+        "A. 打印一个空字符串",
+        "B. 返回 None",
+        "C. 抛出 AttributeError，因为类型注解不会创建实例变量",
+        "D. 自动创建 accountNumber 并赋初始值为 ''"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: the id of the user who wrote the tweet.\n    password: the date the tweet was written.\n    balance: the Balance of the account.\n    \"\"\"\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n>>> ba = BankAccount()\n>>> ba.accountNumber\nAttributeError: 'BankAccount' object has no attribute 'accountNumber'\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeoeu00578oitr02yfs8l",
+    "sourceId": "notebook_489",
+    "order": 92,
+    "title": "代码追踪：初始化与表示不变式",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["self 语义", "构造方法", "对象初始化"],
+    "question": "阅读下面的 BankAccount.__init__ 示例，回答当执行 ba = BankAccount(\"954154\", \"password\", 1000.0) 时，self 在 __init__ 中代表什么？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "阅读下面的 BankAccount.__init__ 示例，回答当执行 ba = BankAccount(\"954154\", \"password\", 1000.0) 时，self 在 __init__ 中代表什么？",
+      "options": [
+        "A. 新创建的 BankAccount 实例的引用（Python 自动将新对象传给 self）",
+        "B. BankAccount 类本身",
+        "C. None，因为 __init__ 不返回值",
+        "D. 等于参数 accountNumber"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: the id of the user who wrote the tweet.\n    password: the date the tweet was written.\n    balance: the Balance of the account.\n    \"\"\"\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"Initialize a new Bank Account.\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n>>> ba = BankAccount(\"954154\", \"password\", 1000.0)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeofw00598oitnupy38yk",
+    "sourceId": "notebook_523",
+    "order": 93,
+    "title": "代码追踪：初始化与表示不变式",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类不变式", "代码追踪", "对象属性", "状态变化"],
+    "question": "下面的 BankAccount 类同时展示了在 docstring 中记录属性、在 __init__ 中强制基例不变式以及在 withdraw 中做密码检查。给出在以下序列之后的输出：\n1. ba = BankAccount('id1', 'pw', -10.0)\n2. ba.deposit('pw', 50.0)\n3. ba.withdraw('pw', 30.0)\n4. ba.withdraw('pw', 100.0)\n打印每一步后的 ba.balance。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的 BankAccount 类同时展示了在 docstring 中记录属性、在 __init__ 中强制基例不变式以及在 withdraw 中做密码检查。给出在以下序列之后的输出：\n1. ba = BankAccount('id1', 'pw', -10.0)\n2. ba.deposit('pw', 50.0)\n3. ba.withdraw('pw', 30.0)\n4. ba.withdraw('pw', 100.0)\n打印每一步后的 ba.balance。",
+      "options": [
+        "A. 输出:\n0\n50\n20\n20",
+        "B. 输出:\n-10\n40\n10\n-90",
+        "C. 输出:\n0\n50\n20\n-80",
+        "D. 输出:\n初始化失败，抛出异常"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: str\n    password: str\n    balance: float\n\n    Representation Invariant:\n    - balance >= 0\n    \"\"\"\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"\n        Initialize a new Bank Account.\n        Precondition: balance >= 0. (or we enforce it below)\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        # enforce base invariant\n        self.balance = max(0, balance)\n\n    def deposit(self, password: str, amount: float) -> None:\n        if password == self.password:\n            self.balance += amount\n        else:\n            print(\"Invalid Password\")\n\n    def withdraw(self, password: str, amount: float) -> None:\n        if password == self.password:\n            # guard to maintain invariant\n            if amount <= self.balance:\n                self.balance -= amount\n            else:\n                print(\"Insufficient funds\")\n        else:\n            print(\"Invalid Password\")\n\n# 执行序列\nba = BankAccount('id1', 'pw', -10.0)\nprint(ba.balance)\nba.deposit('pw', 50.0)\nprint(ba.balance)\nba.withdraw('pw', 30.0)\nprint(ba.balance)\nba.withdraw('pw', 100.0)\nprint(ba.balance)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeogv005b8oite82j6xf9",
+    "sourceId": "notebook_524",
+    "order": 94,
+    "title": "选择题：初始化与表示不变式",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["表示不变式", "类设计原则", "文档注释", "类注释"],
+    "question": "哪个位置最适合记录一个类的 Representation Invariant（表示不变式）？",
+    "publicContent": {
+      "type": "choice",
+      "stem": "哪个位置最适合记录一个类的 Representation Invariant（表示不变式）？",
+      "options": [
+        "A. 类的 docstring 中（类头部的文档注释）",
+        "B. 每个方法的内部注释中（方法体内的注释）",
+        "C. 放在项目的 README 文件中，与类分离",
+        "D. 不需要记录，只有在测试中保证即可"
+      ],
+      "starterCode": ""
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeohu005d8oitzrhytep3",
+    "sourceId": "notebook_526",
+    "order": 95,
+    "title": "代码追踪：初始化与表示不变式",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["代码追踪", "对象属性", "balance变化", "状态跟踪"],
+    "question": "跟踪下面程序的执行，给出最终打印的 ba.balance 值：",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "跟踪下面程序的执行，给出最终打印的 ba.balance 值：",
+      "options": [
+        "A. 输出 70.0",
+        "B. 输出 100.0",
+        "C. 输出 -30.0",
+        "D. 输出 Invalid Password 然后 100.0"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"\n        Initialize a new Bank Account.\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = 100.0\n\n    def withdraw(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance -= balance\n        else:\n            print(\"Invalid Password\")\n\nba = BankAccount('x', 'pw', 0.0)\nba.withdraw('pw', 30.0)\nprint(ba.balance)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeoiy005f8oitic24o8ty",
+    "sourceId": "notebook_519",
+    "order": 96,
+    "title": "代码追踪：初始化与表示不变式",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["表示不变式", "构造方法", "属性赋值", "类设计原则"],
+    "question": "下面的 __init__ 通过在初始化时保证 balance 非负来维护表示不变式。初始化后 ba.balance 是多少？",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "下面的 __init__ 通过在初始化时保证 balance 非负来维护表示不变式。初始化后 ba.balance 是多少？",
+      "options": [
+        "A. 输出:\n1000.0\n-50.0",
+        "B. 输出:\n1000.0\n0.0",
+        "C. 输出:\n954154\n0001",
+        "D. 初始化失败，抛出异常"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: the id of the user who wrote the tweet.\n    password: the date the tweet was written.\n    balance: the Balance of the account.\n    \"\"\"\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"\n        Initialize a new Bank Account.\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = max(0, balance)\n\n# 使用示例\nba1 = BankAccount(\"954154\", \"password\", 1000.0)\nba2 = BankAccount(\"0001\", \"pwd\", -50.0)\nprint(ba1.balance)\nprint(ba2.balance)\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeomi005h8oitcfnwdvnr",
+    "sourceId": "notebook_520",
+    "order": 97,
+    "title": "代码追踪：初始化与表示不变式",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["构造方法调用", "交互式环境", "输出格式", "对象初始化"],
+    "question": "__init__ 是如何被调用的？下列交互示例中，什么输出会被打印？注意保留交互式提示和输出。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "__init__ 是如何被调用的？下列交互示例中，什么输出会被打印？注意保留交互式提示和输出。",
+      "options": [
+        "A. 输出：\nAlice\n25\nHello, my name is Alice and I am 30 years old.\nHello, my name is Bob and I am 25 years old.",
+        "B. 输出：\n30\nBob\nHello, my name is 30 and I am Alice years old.",
+        "C. 程序不运行，因为 __init__ 必须手动调用",
+        "D. 输出为空，因为属性是私有的"
+      ],
+      "starterCode": "```python\nclass Person:\n    # 类属性\n    species = \"Homo sapiens\"\n\n    def __init__(self, name, age):\n        # 实例属性\n        self.name = name\n        self.age = age\n\n    # 实例方法\n    def greet(self):\n        print(f\"Hello, my name is {self.name} and I am {self.age} years old.\")\n\n# 创建对象\nperson1 = Person(\"Alice\", 30)\nperson2 = Person(\"Bob\", 25)\n\n# 访问属性\nprint(person1.name)  # 输出: Alice\nprint(person2.age)   # 输出: 25\n\n# 调用方法\nperson1.greet()      # 输出: Hello, my name is Alice and I am 30 years old.\nperson2.greet()      # 输出: Hello, my name is Bob and I am 25 years old.\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeonh005j8oitvq4avimb",
+    "sourceId": "notebook_521",
+    "order": 98,
+    "title": "代码追踪：属性封装",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["属性访问", "交互式环境", "对象使用", "输出格式"],
+    "question": "交互示例中展示了 ba = BankAccount(\"954154\", \"password\", 1000.0) 后如何访问属性。下面哪一项是正确的交互式输出？（保留 >>> 提示符）",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "交互示例中展示了 ba = BankAccount(\"954154\", \"password\", 1000.0) 后如何访问属性。下面哪一项是正确的交互式输出？（保留 >>> 提示符）",
+      "options": [
+        "A. 上述交互式输出完全正确",
+        "B. __init__ 不会自动调用，必须手动调用",
+        "C. ba.password 会返回 None，除非定义成公有属性",
+        "D. ba.balance 会返回字符串 '1000.0' 而不是浮点数"
+      ],
+      "starterCode": "```python\n>>> ba = BankAccount(\"954154\", \"password\", 1000.0)\n>>> ba.accountNumber\n\"954154\"\n>>> ba.password\n\"password\"\n>>> ba.balance\n1000.0\n```"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmqjqeooh005l8oitl472hpru",
+    "sourceId": "notebook_522",
+    "order": 99,
+    "title": "代码追踪：初始化与表示不变式",
+    "notebookId": "temp_1768609358487_d07001bb",
+    "notebookTitle": "3. 类与对象(Class and Object)",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 1,
+    "tags": ["类不变式", "balance不变式", "代码追踪", "表示不变式"],
+    "question": "考虑下面的 withdraw 方法。若账户余额为 100.0，正确密码，调用 withdraw('password', 150.0) 后是否会违反表示不变式 balance >= 0？假设 __init__ 将 balance 设为 100.0。",
+    "publicContent": {
+      "type": "code_tracing",
+      "stem": "考虑下面的 withdraw 方法。若账户余额为 100.0，正确密码，调用 withdraw('password', 150.0) 后是否会违反表示不变式 balance >= 0？假设 __init__ 将 balance 设为 100.0。",
+      "options": [
+        "A. 输出 -50.0，表示不变式被违反（balance < 0）",
+        "B. 输出 0.0，表示自动截断到 0",
+        "C. 输出 100.0，withdraw 未执行",
+        "D. 抛出异常"
+      ],
+      "starterCode": "```python\nclass BankAccount:\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"\n        Initialize a new Bank Account.\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def withdraw(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance -= balance\n        else:\n            print(\"Invalid Password\")\n\n# 假设\nba = BankAccount(\"x\", \"password\", 100.0)\nba.withdraw(\"password\", 150.0)\nprint(ba.balance)\n```"
+    },
+    "source": "database_snapshot"
+  }
+]

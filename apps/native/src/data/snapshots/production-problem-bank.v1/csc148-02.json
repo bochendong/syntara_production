@@ -1,0 +1,1877 @@
+[
+  {
+    "id": "snapshot:cmqjqen1800318oitm5qnvinl",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：高级类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "对于 `typing.Union[int, str]`，下面哪项描述是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "变量可以是 `int` 或 `str`，类型检查器在允许的两种类型之间进行检查（正确）"
+        },
+        { "id": "B", "label": "变量在运行时会被自动转换为 `int` 或 `str`" },
+        { "id": "C", "label": "`Union[int, str]` 等价于 `Any`" },
+        { "id": "D", "label": "`Union` 只能用于返回类型，不能用于参数类型" }
+      ],
+      "explanation": "`Union[int, str]` 表示允许是 `int` 或 `str`，类型检查器会根据这两个可能类型进行静态检查；不会自动转换类型，且可用于参数和返回值。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "`Union[int, str]` 表示允许是 `int` 或 `str`，类型检查器会根据这两个可能类型进行静态检查；不会自动转换类型，且可用于参数和返回值。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161244,
+    "updatedAt": 1781970184501
+  },
+  {
+    "id": "snapshot:cmqjqen2a00338oit524ofofx",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：高级类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "观察下面代码的运行结果：\n\n```python\nfrom typing import Union\n\ndef process(x: Union[int, str]):\n    if isinstance(x, int):\n        return x + 1\n    else:\n        return x.upper()\n\nprint(process(3))\nprint(process('hi'))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\n输出：\n4\n'HI'（正确）\n```" },
+        { "id": "B", "label": "```python\n输出：\n4\n'hi'（不变）\n```" },
+        { "id": "C", "label": "第一行报错，第二行输出 'HI'" },
+        { "id": "D", "label": "代码在静态检查时被拒绝" }
+      ],
+      "explanation": "函数根据 `isinstance` 分支对 `int` 做 +1 操作，对 `str` 做 `.upper()`。`Union` 提供了静态信息，但运行结果由分支逻辑决定。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "函数根据 `isinstance` 分支对 `int` 做 +1 操作，对 `str` 做 `.upper()`。`Union` 提供了静态信息，但运行结果由分支逻辑决定。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161282,
+    "updatedAt": 1781970184597
+  },
+  {
+    "id": "snapshot:cmqjqen3800358oit0d5515sd",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：高级类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing", "aliasing"],
+    "publicContent": {
+      "stem": "关于 `typing.Optional[int]`，下列哪项是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "等价于 `Union[int, None]`" },
+        { "id": "B", "label": "等价于 `int` 且默认值是 0" },
+        { "id": "C", "label": "表示值必须是 `int` 且不能为 None" },
+        { "id": "D", "label": "是 `Any` 的一种别名" }
+      ],
+      "explanation": "`Optional[T]` 定义为 `Union[T, None]`，表示可以是类型 `T` 或 `None`。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "`Optional[T]` 定义为 `Union[T, None]`，表示可以是类型 `T` 或 `None`。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161316,
+    "updatedAt": 1781970184642
+  },
+  {
+    "id": "snapshot:cmqjqen4700378oitssczmbas",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：高级类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "观察下面代码的运行结果：\n\n```python\nfrom typing import Optional\n\ndef maybe_len(s: Optional[str]) -> int:\n    if s is None:\n        return 0\n    return len(s)\n\nprint(maybe_len(None))\nprint(maybe_len('abc'))\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\n输出：\n0\n3\n```" },
+        { "id": "B", "label": "```python\n输出：\n0\n'abc' 的长度抛出错误\n```" },
+        { "id": "C", "label": "```python\n输出：\nNone\n3\n```" },
+        { "id": "D", "label": "代码在静态检查时被拒绝" }
+      ],
+      "explanation": "函数在运行时检查 `None` 并返回 0，否则返回字符串长度；`Optional` 只是提醒需要处理 `None` 情况。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "函数在运行时检查 `None` 并返回 0，否则返回字符串长度；`Optional` 只是提醒需要处理 `None` 情况。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161351,
+    "updatedAt": 1781970184705
+  },
+  {
+    "id": "snapshot:cmqjqen5700398oitl3566fw1",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：函数类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing"],
+    "publicContent": {
+      "stem": "下面哪个类型注解表示“接受两个 int，返回 bool 的可调用对象”？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`Callable[[int, int], bool]`" },
+        { "id": "B", "label": "`Callable[int, int, bool]`" },
+        { "id": "C", "label": "`Callable[..., (int, int) -> bool]`" },
+        { "id": "D", "label": "`Callable[bool, [int, int]]`" }
+      ],
+      "explanation": "正确的语法是 `Callable[[arg1_type, arg2_type, ...], return_type]`。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确的语法是 `Callable[[arg1_type, arg2_type, ...], return_type]`。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161387,
+    "updatedAt": 1781970184747
+  },
+  {
+    "id": "snapshot:cmqjqen69003b8oitfrryw9sv",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：属性封装",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "inheritance polymorphism"],
+    "publicContent": {
+      "stem": "为什么在类中使用私有属性（如 __password）？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "完全防止外部代码以任何方式访问该属性（永远不可访问）" },
+        { "id": "B", "label": "隐藏实现细节，避免外部意外修改，同时通过公有方法受控访问" },
+        { "id": "C", "label": "提升性能，使属性访问更快" },
+        { "id": "D", "label": "使属性在所有实例间共享" }
+      ],
+      "explanation": "双下划线会触发 name mangling，主要目的是隐藏实现细节并防止意外覆盖，真正的访问控制应通过公有方法来实现。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "双下划线会触发 name mangling，主要目的是隐藏实现细节并防止意外覆盖，真正的访问控制应通过公有方法来实现。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801161425,
+    "updatedAt": 1781970184788
+  },
+  {
+    "id": "snapshot:cmqjqen76003d8oitiufi2c7n",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：属性封装与私有属性",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Exceptions"],
+    "publicContent": {
+      "stem": "下面代码使用了 __contains__，请问执行 print(2 in container) 会打印什么？\n\n```python\nclass MyContainer:\n    def __init__(self, data):\n        self.data = data\n\n    def __contains__(self, item):\n        return item in self.data\n\ncontainer = MyContainer([1, 2, 3])\nprint(2 in container)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "抛出异常" },
+        { "id": "D", "label": "None" }
+      ],
+      "explanation": "实现了 __contains__ 后，in 运算符会调用该方法并返回底层 self.data 中是否包含该元素，因此结果为 True。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "实现了 __contains__ 后，in 运算符会调用该方法并返回底层 self.data 中是否包含该元素，因此结果为 True。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161458,
+    "updatedAt": 1781970184826
+  },
+  {
+    "id": "snapshot:cmqjqen84003f8oitd7d5b2ya",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：属性封装",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "下面代码展示了类属性、实例属性与方法的基本使用。请问下面代码的输出是什么？\n\n```python\nclass Person:\n    # 类属性\n    species = \"Homo sapiens\"\n\n    def __init__(self, name, age):\n        # 实例属性\n        self.name = name\n        self.age = age\n\n    # 实例方法\n    def greet(self):\n        print(f\"Hello, my name is {self.name} and I am {self.age} years old.\")\n\n# 创建对象\nperson1 = Person(\"Alice\", 30)\nperson2 = Person(\"Bob\", 25)\n\n# 访问属性\nprint(person1.name)  # 输出: Alice\nprint(person2.age)   # 输出: 25\n\n# 调用方法\nperson1.greet()      # 输出: Hello, my name is Alice and I am 30 years old.\nperson2.greet()      # 输出: Hello, my name is Bob and I am 25 years old.\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "输出依次为: Alice, 25, Hello...Alice..., Hello...Bob..." },
+        { "id": "B", "label": "输出依次为: Alice, 30, Hello...Alice..., Hello...Bob..." },
+        { "id": "C", "label": "输出依次为: Homo sapiens, 25, Hello...Alice..., Hello...Bob..." },
+        { "id": "D", "label": "运行时报错，因为 greet 不是静态方法" }
+      ],
+      "explanation": "person1.name 是 Alice，person2.age 是 25；greet() 会使用该实例的 name 和 age 打印对应的句子。类属性 species 未被打印。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "person1.name 是 Alice，person2.age 是 25；greet() 会使用该实例的 name 和 age 打印对应的句子。类属性 species 未被打印。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161492,
+    "updatedAt": 1781970184864
+  },
+  {
+    "id": "snapshot:cmqjqen92003h8oitbar8uuhm",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：魔术方法",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "__repr__ 与 __str__ 的行为示例：下面代码的输出是什么？\n\n```python\nclass MyString:\n    def __init__(self, s: str):\n        self.data = s\n\n    def __repr__(self) -> str:\n        return f\"MyString('{self.data}')\"\n\n    def __str__(self) -> str:\n        return self.data\n\n# 创建对象\ns = MyString(\"Hello\")\n\n# 使用 repr()\nprint(repr(s))   # 输出: MyString('Hello')\n\n# 使用 str()\nprint(s)         # 输出: Hello\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "第一行打印 MyString('Hello')，第二行打印 Hello" },
+        { "id": "B", "label": "第一行打印 Hello，第二行打印 MyString('Hello')" },
+        { "id": "C", "label": "两行都打印 MyString('Hello')" },
+        { "id": "D", "label": "两行都打印 Hello" }
+      ],
+      "explanation": "__repr__ 返回带类型信息的表示，repr(s) 调用 __repr__；print(s) 调用 __str__，因为 __str__ 定义了更友好的字符串表示。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "__repr__ 返回带类型信息的表示，repr(s) 调用 __repr__；print(s) 调用 __str__，因为 __str__ 定义了更友好的字符串表示。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161526,
+    "updatedAt": 1781970184902
+  },
+  {
+    "id": "snapshot:cmqjqena1003j8oitvn5k9tq2",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：属性封装与私有属性",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "__contains__ 示例：下面代码的输出是什么？\n\n```python\nclass MyContainer:\n    def __init__(self, data):\n        self.data = data\n\n    def __contains__(self, item):\n        return item in self.data\n\n# 创建对象\ncontainer = MyContainer([1, 2, 3])\n\n# 使用 in 运算符\nprint(2 in container)   # 输出: True\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "运行时报错，因为 MyContainer 没有实现 __iter__" },
+        { "id": "D", "label": "None" }
+      ],
+      "explanation": "实现了 __contains__ 后，in 运算符会调用该方法，返回 item 是否在底层 self.data 中。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "实现了 __contains__ 后，in 运算符会调用该方法，返回 item 是否在底层 self.data 中。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161561,
+    "updatedAt": 1781970184941
+  },
+  {
+    "id": "snapshot:cmqjqenaz003l8oit2ud3nri0",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：属性封装",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "下面代码演示双下划线私有化（name mangling）。请问输出是什么？\n\n```python\nclass BankAccount:\n    def __init__(self, accountNumber, password, balance):\n        self.accountNumber = accountNumber\n        self.__password = password\n        self.balance = balance\n\nacc = BankAccount(\"954154\", \"password\", 1000.0)\nprint(acc.password)\nprint(acc._BankAccount__password)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "第一句打印 password，第二句打印 password" },
+        { "id": "B", "label": "第一行抛出 AttributeError，第二行打印 password" },
+        { "id": "C", "label": "第一行打印 None，第二行打印 password" },
+        { "id": "D", "label": "两行都抛出 AttributeError" }
+      ],
+      "explanation": "双下划线会触发 name mangling，使属性在类外的真实名字变成 _ClassName__attr。acc.password 不存在，会抛 AttributeError；但可以通过 acc._BankAccount__password 访问（不推荐）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "双下划线会触发 name mangling，使属性在类外的真实名字变成 _ClassName__attr。acc.password 不存在，会抛 AttributeError；但可以通过 acc._BankAccount__password 访问（不推荐）。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801161596,
+    "updatedAt": 1781970184979
+  },
+  {
+    "id": "snapshot:cmqjqenbx003n8oitfrmrunxf",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：方法调用与函数对比",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "当你写 class C: def m(self, x): ... 并用 c.m(1) 调用时，下列说法正确的是：",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "Python 自动把 c 作为第一个参数传给 m，因此 m 接收的第一个参数是 c（通常命名为 self）"
+        },
+        { "id": "B", "label": "必须在调用时手动传入 c，例如 C.m(c, 1)，否则会报错" },
+        { "id": "C", "label": "self 是 Python 的关键字，不能用其他名字替代" },
+        { "id": "D", "label": "调用 c.m(1) 实际上会创建一个新的对象并把它传入 m" }
+      ],
+      "explanation": "调用 obj.method(args...) 时，Python 会自动把 obj 作为方法的第一个参数传入；参数名 self 只是约定，可以换成其他名字，但约定俗成使用 self。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "调用 obj.method(args...) 时，Python 会自动把 obj 作为方法的第一个参数传入；参数名 self 只是约定，可以换成其他名字，但约定俗成使用 self。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161629,
+    "updatedAt": 1781970185017
+  },
+  {
+    "id": "snapshot:cmqjqenes003p8oitx3r4ppmj",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：方法调用与函数对比",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "阅读下面代码，选择最后一行输出的值：\n\n```python\nclass BankAccount:\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def deposit(self, amount: float) -> None:\n        self.balance += amount\n\n    def withdraw(self, password: str, amount: float) -> None:\n        if password == self.password:\n            self.balance -= amount\n        else:\n            print(\"Invalid Password\")\n\n\n>>> ba = BankAccount(\"x\", \"pw\", 50.0)\n>>> deposit = ba.deposit\n>>> deposit(25.0)\n>>> ba.balance\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "75.0" },
+        { "id": "B", "label": "25.0" },
+        { "id": "C", "label": "50.0" },
+        { "id": "D", "label": "报错，因为 deposit 不是函数" }
+      ],
+      "explanation": "方法引用 deposit = ba.deposit 会绑定 ba 为第一个参数（bound method）。调用 deposit(25.0) 相当于 ba.deposit(25.0)，因此 balance 增加到 75.0。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "方法引用 deposit = ba.deposit 会绑定 ba 为第一个参数（bound method）。调用 deposit(25.0) 相当于 ba.deposit(25.0)，因此 balance 增加到 75.0。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161732,
+    "updatedAt": 1781970185121
+  },
+  {
+    "id": "snapshot:cmqjqenfz003r8oitms9e7eye",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现统计字符串频率的函数",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "pytest", "ADT Stack Queue"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 函数实现题。请根据给定接口实现 def words_frequency(los: list[str]) -> dict[str, int]:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [
+        {
+          "input": "words_frequency(['ab', 'Ab', 'bc', 'cd', 'bc'])",
+          "output": "{'ab': 2, 'bc': 2, 'cd': 1}"
+        },
+        { "input": "words_frequency([])", "output": "{}" },
+        { "input": "words_frequency(['X', 'x', 'x'])", "output": "{'x': 3}" }
+      ],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。"
+      ],
+      "explanation": "实现时要把字符串统一转为小写（lower），然后统计频率并返回字典。",
+      "publicTests": [
+        {
+          "id": "public_01_test_basic",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(words_frequency(['ab', 'Ab', 'bc', 'cd', 'bc']), {'ab': 2, 'bc': 2, 'cd': 1})\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "basic"
+        },
+        {
+          "id": "public_02_test_empty",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\nself.assertEqual(words_frequency([]), {})\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "empty"
+        }
+      ],
+      "starterCode": "def words_frequency(los: list[str]) -> dict[str, int]:\n    \"\"\"\n    Write a function words_frequency that consumes a list of strings and\n    returns a dictionary mapping each lowercase string to its frequency.\n\n    >>> words_frequency(['ab', 'Ab', 'bc', 'cd', 'bc'])\n    {'ab': 2, 'bc': 2, 'cd': 1}\n    >>> words_frequency([])\n    {}\n    >>> words_frequency(['X', 'x', 'x'])\n    {'x': 3}\n    \"\"\"\n    pass\n",
+      "functionSignature": "def words_frequency(los: list[str]) -> dict[str, int]:",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 函数实现题。请根据给定接口实现 def words_frequency(los: list[str]) -> dict[str, int]:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：def words_frequency(los: list[str]) -> dict[str, int]:"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Words Frequency\n\n```python\ndef words_frequency(los: list[str]) -> dict[str, int]:\n \"\"\"\n Write a function words_frequency that consumes a list of strings and\n returns a dictionary mapping each lowercase string to its frequency.\n\n >>> words_frequency(['ab', 'Ab', 'bc', 'cd', 'bc'])\n {'ab': 2, 'bc': 2, 'cd': 1}\n >>> words_frequency([])\n {}\n >>> words_frequency(['X', 'x', 'x'])\n {'x': 3}\n \"\"\"\n pass\n```",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：basic、empty。"
+          ],
+          "title": "实现要求"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801161775,
+    "updatedAt": 1781970185159
+  },
+  {
+    "id": "snapshot:cmqjqeni2003t8oitamwjbz28",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：初始化与表示不变式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Representation Invariant"],
+    "publicContent": {
+      "stem": "下面代码展示了类的定义、__init__ 和 withdraw 的实现，以及交互式创建对象的过程。注意 __init__ 的 self 是由 Python 自动传入的。运行下面代码后，最后两行的输出分别是什么？\n\n```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: str\n    password: str\n    balance: float\n    \"\"\"\n\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"Initialize a new Bank Account.\"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def withdraw(self, password: str, amount: float) -> None:\n        if (password == self.password):\n            self.balance -= amount\n        else:\n            print(\"Invalid Password\")\n\n\n>>> ba = BankAccount(\"954154\", \"password\", 1000.0)\n>>> ba.balance\n>>> ba.withdraw(\"password\", 200.0)\n>>> ba.balance\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "第一个输出是 1000.0，第二个输出是 800.0" },
+        { "id": "B", "label": "第一个输出是 1000.0，第二个输出是 1000.0" },
+        { "id": "C", "label": "第一个输出是 0，第二个输出是 800.0" },
+        {
+          "id": "D",
+          "label": "第一个输出是 1000.0，然后打印 \"Invalid Password\"，第二个输出是 1000.0"
+        }
+      ],
+      "explanation": "初始化时 __init__ 将 balance 设为 1000.0；调用 withdraw 时密码匹配，self.balance 减去 200.0，变为 800.0。点号语法把 ba 自动作为 self 传入。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "初始化时 __init__ 将 balance 设为 1000.0；调用 withdraw 时密码匹配，self.balance 减去 200.0，变为 800.0。点号语法把 ba 自动作为 self 传入。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161850,
+    "updatedAt": 1781970185201
+  },
+  {
+    "id": "snapshot:cmqjqeniz003v8oittq4e1ma9",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：初始化与表示不变式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Python 内存模型", "Representation Invariant"],
+    "publicContent": {
+      "stem": "下面分别展示了把 withdraw 写成类方法和写成独立函数的两种风格。假设我们创建了同样的账户对象，调用这两种风格的 withdraw 后，账户余额会怎样变化？下面哪项描述是正确的？\n\n```python\nclass BankAccount:\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def withdraw(self, password: str, amount: float) -> None:\n        if password == self.password:\n            self.balance -= amount\n        else:\n            print(\"Invalid Password\")\n\n\ndef withdraw_account(account: BankAccount, password: str, amount: float) -> None:\n    # 独立函数风格：需要传入 account\n    if password == account.password:\n        account.balance -= amount\n    else:\n        print(\"Invalid Password\")\n\n\n>>> a = BankAccount(\"id\", \"pw\", 500.0)\n>>> a.withdraw(\"pw\", 100.0)         # 用方法调用\n>>> a.balance\n>>> b = BankAccount(\"id2\", \"pw2\", 600.0)\n>>> withdraw_account(b, \"pw2\", 200.0)  # 用独立函数调用\n>>> b.balance\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "a.balance = 400.0，b.balance = 400.0，因为两种方式都会改变传入对象的状态"
+        },
+        {
+          "id": "B",
+          "label": "a.balance = 400.0，b.balance = 600.0，因为独立函数不会改变对象状态"
+        },
+        { "id": "C", "label": "a.balance = 500.0，b.balance = 400.0，因为只有独立函数改变了对象" },
+        { "id": "D", "label": "两种方式都会导致 TypeError，因为 self 或 account 未被正确传入" }
+      ],
+      "explanation": "方法调用通过 self 修改实例；独立函数通过传入的 account 对象修改其属性。两者都会改变相应对象的 balance。设计上更倾向于将与数据紧密关联的操作做成方法。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "方法调用通过 self 修改实例；独立函数通过传入的 account 对象修改其属性。两者都会改变相应对象的 balance。设计上更倾向于将与数据紧密关联的操作做成方法。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161884,
+    "updatedAt": 1781970185255
+  },
+  {
+    "id": "snapshot:cmqjqenjy003x8oit84ifhfmm",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：初始化与表示不变式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "Function Testing",
+      "Class OOP",
+      "Python 内存模型",
+      "precondition",
+      "Representation Invariant"
+    ],
+    "publicContent": {
+      "stem": "下面展示了两种 __init__ 的写法：一种在 __init__ 中把 balance 设为 max(0, balance)，另一种在 docstring 中写明 Precondition: balance >= 0。哪种在 API 使用上更安全？运行下面代码后，哪一个会创建 balance 为 0 的账户？\n\n```python\nclass BankAccountA:\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = max(0, balance)\n\nclass BankAccountB:\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"Precondition: balance >= 0.\"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n>>> a = BankAccountA(\"id\", \"pw\", -100.0)\n>>> a.balance\n>>> b = BankAccountB(\"id\", \"pw\", -100.0)\n>>> b.balance\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "BankAccountA 的 balance 会是 0，BankAccountB 的 balance 会是 -100.0"
+        },
+        {
+          "id": "B",
+          "label": "BankAccountA 的 balance 会是 -100.0，BankAccountB 的 balance 会是 0"
+        },
+        { "id": "C", "label": "两者都会是 0" },
+        { "id": "D", "label": "两者都会是 -100.0" }
+      ],
+      "explanation": "BankAccountA 在 __init__ 中强制把 balance 设为 max(0, balance)，因此负值被改为 0；BankAccountB 只是写明了 precondition，没有在运行时强制检查，因此会保留 -100.0（除非调用方遵循约定）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "BankAccountA 在 __init__ 中强制把 balance 设为 max(0, balance)，因此负值被改为 0；BankAccountB 只是写明了 precondition，没有在运行时强制检查，因此会保留 -100.0（除非调用方遵循约定）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161919,
+    "updatedAt": 1781970185294
+  },
+  {
+    "id": "snapshot:cmqjqenkw003z8oit6wlanedd",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：对象协议与方法设计",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "Suppose I can run this nonsense code without error:\n\n```python\nthing1 = Froogle()\nthing2 = Froogle()\nthing1.absorb([1, 2, 3])\nn = int (input ('Enter a number: '))      # Read an int from the user.\nif n in thing1:\n    thing2.absorb ([n, n + 1, n + 2]) \nif thing1 == thing2:\n    print (f'{thing1} and {thing2} are samesies!')\n```\nWhat method(s) must be defined in class Froogle so that the code runs? (It need not do anything sensible.)",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "`__init__` and `__contains__` and `absorb`" },
+        { "id": "B", "label": "`__init__`  and `__eq__`" },
+        { "id": "C", "label": "`__contains__` and `absorb`" },
+        { "id": "D", "label": "`absorb`" }
+      ],
+      "selectionMode": "single"
+    },
+    "grading": { "type": "choice", "correctOptionIds": ["C"] },
+    "createdAt": 1781801161952,
+    "updatedAt": 1781970185333
+  },
+  {
+    "id": "snapshot:cmqjqenlu00418oit68f5niuz",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：魔术方法",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "下面列出一些交互式示例，分别对应可能触发的魔术方法。请选择每一行主要触发的魔术方法（将作为整体选择）：\n\n>>> a = [1, 2, 3]\n>>> len(a)\n>>> s + \"12\"\n>>> s[0]\n>>> a[0] = 1\n\n```python\n>>> a = [1, 2, 3]\n>>> len(a)\n>>> s + \"12\"\n>>> s[0]\n>>> a[0] = 1\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "len(a) -> __len__; s + \"12\" -> __add__ (或由 str 实现); s[0] -> __getitem__; a[0] = 1 -> __setitem__"
+        },
+        {
+          "id": "B",
+          "label": "len(a) -> __getitem__; s + \"12\" -> __len__; s[0] -> __setitem__; a[0] = 1 -> __add__"
+        },
+        {
+          "id": "C",
+          "label": "len(a) -> __repr__; s + \"12\" -> __repr__; s[0] -> __contains__; a[0] = 1 -> __len__"
+        },
+        {
+          "id": "D",
+          "label": "len(a) -> __contains__; s + \"12\" -> __eq__; s[0] -> __add__; a[0] = 1 -> __getitem__"
+        }
+      ],
+      "explanation": "len(a) 调用 __len__；字符串相加使用 __add__（或相应的序列加法实现）；索引访问调用 __getitem__；索引赋值调用 __setitem__。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "len(a) 调用 __len__；字符串相加使用 __add__（或相应的序列加法实现）；索引访问调用 __getitem__；索引赋值调用 __setitem__。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801161987,
+    "updatedAt": 1781970185371
+  },
+  {
+    "id": "snapshot:cmqjqenmu00438oit37fbwxwe",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：魔术方法",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "当你对一个对象调用 print(obj) 时，优先调用哪个魔术方法？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "__repr__" },
+        { "id": "B", "label": "__str__" },
+        { "id": "C", "label": "__len__" },
+        { "id": "D", "label": "__getitem__" }
+      ],
+      "explanation": "print(obj) 首先尝试调用 obj.__str__，如果未实现则退回到 obj.__repr__。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "print(obj) 首先尝试调用 obj.__str__，如果未实现则退回到 obj.__repr__。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801162023,
+    "updatedAt": 1781970185409
+  },
+  {
+    "id": "snapshot:cmqjqenns00458oith31a61gz",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现支持多操作的 SimpleString 包装类",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "pytest", "Representation Invariant", "ADT Stack Queue"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 单类设计题。请根据给定接口实现 class SimpleString; def __repr__(self) -> str:; def __str__(self) -> str:; def __len__(self) -> int:; def __getitem__(self, index):; def __contains__(self, item):，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "所有需要的实例属性都应该先在 __init__ 中初始化，再被其它方法使用。"
+      ],
+      "explanation": "要求实现一组常见魔术方法，使得 SimpleString 在打印、长度、索引和成员测试等场景下表现为内置字符串类似的行为。方法实现时注意保持对象内部状态的一致性和合适的错误处理。",
+      "publicTests": [
+        {
+          "id": "public_01_test_basic_behavior",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\ns = SimpleString('abc')\\n# __str__ 应该返回原始字符串\\nself.assertEqual(str(s), 'abc')\\n# __repr__ 至少包含类名和内容片段\\nr = repr(s)\\nself.assertTrue('SimpleString' in r)\\n# __len__ 返回 3\\nself.assertEqual(len(s), 3)\\n# 支持索引访问\\nself.assertEqual(s[0], 'a')\\n# 支持 in 成员测试\\nself.assertTrue('b' in s)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "basic behavior"
+        }
+      ],
+      "starterCode": "class SimpleString:\n    \"\"\"\n    一个简单的字符串包装类，要求实现基本的魔术方法以支持打印、长度和索引访问。\n\n    Methods:\n        __init__(self, s: str): 初始化包装字符串。\n        __repr__(self) -> str: 返回开发者可读的表示。\n        __str__(self) -> str: 返回用户可读的表示。\n        __len__(self) -> int: 返回字符串长度。\n        __getitem__(self, index): 支持索引访问。\n        __contains__(self, item): 支持成员测试。\n    \"\"\"\n    def __init__(self, s: str):\n        pass\n\n    def __repr__(self) -> str:\n        pass\n\n    def __str__(self) -> str:\n        pass\n\n    def __len__(self) -> int:\n        pass\n\n    def __getitem__(self, index):\n        pass\n\n    def __contains__(self, item):\n        pass\n",
+      "functionSignature": "class SimpleString; def __repr__(self) -> str:; def __str__(self) -> str:; def __len__(self) -> int:; def __getitem__(self, index):; def __contains__(self, item):",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 单类设计题。请根据给定接口实现 class SimpleString; def __repr__(self) -> str:; def __str__(self) -> str:; def __len__(self) -> int:; def __getitem__(self, index):; def __contains__(self, item):，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": [
+            "目标接口：class SimpleString; def __repr__(self) -> str:; def __str__(self) -> str:; def __len__(self) -> int:; def __getitem__(self, index):; def __contains__(self, item):"
+          ],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：basic behavior。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个实例都应该把自己的状态保存在 self 上。",
+            "公开方法返回后，对象仍应处于有效状态。"
+          ],
+          "title": "对象状态"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801162057,
+    "updatedAt": 1781970185446
+  },
+  {
+    "id": "snapshot:cmqjqenpo00478oits29xsu90",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：魔术方法与操作符支持",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "下面代码的输出是什么？（选出正确的一项）\n\n```python\nclass MyList:\n    def __init__(self, data):\n        self.data = data\n\n    def __getitem__(self, index):\n        return self.data[index]\n\n    def __setitem__(self, index, value):\n        self.data[index] = value\n\n# 创建对象\na = MyList([1, 2, 3])\n\n# 获取元素\nprint(a[0])     # ?\n\n# 设置元素\na[0] = 10\nprint(a.data)  # ?\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\n1\n[10, 2, 3]\n```" },
+        { "id": "B", "label": "```python\n[1]\n[10, 2, 3]\n```" },
+        { "id": "C", "label": "```python\n1\n[1, 2, 3]\n```" },
+        { "id": "D", "label": "IndexError: list assignment index out of range" }
+      ],
+      "explanation": "__getitem__ 返回 1；__setitem__ 将第 0 个元素改为 10，最终列表为 [10, 2, 3]。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "__getitem__ 返回 1；__setitem__ 将第 0 个元素改为 10，最终列表为 [10, 2, 3]。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801162124,
+    "updatedAt": 1781970185483
+  },
+  {
+    "id": "snapshot:cmqjqenqk00498oitgvp6mu26",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现基于坐标的点类相等比较方法",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "pytest", "Representation Invariant", "ADT Stack Queue", "Exceptions"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 单类设计题。请根据给定接口实现 class Point; def __eq__(self, other) -> bool:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "所有需要的实例属性都应该先在 __init__ 中初始化，再被其它方法使用。"
+      ],
+      "explanation": "实现 __eq__ 时应按值比较坐标，并考虑与非期望类型比较时的行为（返回 False 或 NotImplemented 而非抛出异常）。",
+      "publicTests": [
+        {
+          "id": "public_01_test_point_equality",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\np1 = Point(1.0, 2.0)\\np2 = Point(1.0, 2.0)\\np3 = Point(3.0, 4.0)\\nself.assertTrue(p1 == p2)\\nself.assertFalse(p1 == p3)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "point equality"
+        }
+      ],
+      "starterCode": "class Point:\n    \"\"\"\n    表示平面上的一个点，要求实现基于坐标的相等比较。\n    \"\"\"\n    def __init__(self, x: float, y: float):\n        \"\"\"初始化点的坐标。\"\"\"\n        pass\n\n    def __eq__(self, other) -> bool:\n        \"\"\"按 x 和 y 坐标比较是否相等。\"\"\"\n        pass\n",
+      "functionSignature": "class Point; def __eq__(self, other) -> bool:",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 单类设计题。请根据给定接口实现 class Point; def __eq__(self, other) -> bool:，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：class Point; def __eq__(self, other) -> bool:"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：point equality。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个实例都应该把自己的状态保存在 self 上。",
+            "公开方法返回后，对象仍应处于有效状态。"
+          ],
+          "title": "对象状态"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801162156,
+    "updatedAt": 1781970185523
+  },
+  {
+    "id": "snapshot:cmqjqenu9004b8oitz9k6300j",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：魔术方法",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "阅读下面的示例代码，选择输出结果（两行分别对应 print(repr(s)) 和 print(s)）：\n\n```python\nclass MyString:\n    def __init__(self, s: str):\n        self.data = s\n\n    def __repr__(self) -> str:\n        return f\"MyString('{self.data}')\"\n\n    def __str__(self) -> str:\n        return self.data\n\n# 创建对象\ns = MyString(\"Hello\")\n\n# 使用 repr()\nprint(repr(s))   # 输出: MyString('Hello')\n\n# 使用 str()\nprint(s)         # 输出: Hello\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\nMyString('Hello')\nHello\n```" },
+        { "id": "B", "label": "```python\n\"MyString('Hello')\"\n\"Hello\"\n```" },
+        { "id": "C", "label": "```python\nHello\nMyString('Hello')\n```" },
+        { "id": "D", "label": "```python\nMyString(Hello)\nHello\n```" }
+      ],
+      "explanation": "repr(s) 返回 \"MyString('Hello')\"，print(repr(s)) 输出 MyString('Hello')；print(s) 调用 __str__，输出 Hello。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "repr(s) 返回 \"MyString('Hello')\"，print(repr(s)) 输出 MyString('Hello')；print(s) 调用 __str__，输出 Hello。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801162289,
+    "updatedAt": 1781970185648
+  },
+  {
+    "id": "snapshot:cmqjqenv7004d8oit3e2hubrx",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：魔术方法",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "阅读下面的示例代码，选择 print(len(s)) 输出的结果：\n\n```python\nclass MyString:\n    def __init__(self, s: str):\n        self.data = s\n\n    def __len__(self) -> int:\n        return len(self.data)\n\n# 创建对象\ns = MyString(\"Hello\")\n\n# 使用 len()\nprint(len(s))    # 输出: 5\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "0" },
+        { "id": "B", "label": "5" },
+        { "id": "C", "label": "'Hello'" },
+        { "id": "D", "label": "TypeError: object of type 'MyString' has no len()" }
+      ],
+      "explanation": "__len__ 返回内部字符串的长度 len(self.data)，因此 len(s) 为 5。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "__len__ 返回内部字符串的长度 len(self.data)，因此 len(s) 为 5。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801162323,
+    "updatedAt": 1781970185686
+  },
+  {
+    "id": "snapshot:cmqjqenw5004f8oitadge8wgk",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：属性封装",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "阅读下面的示例代码，选择代码运行后的输出（第一行是 print(a[0])，第二行是 print(a.data) 在赋值之后）：\n\n```python\nclass MyList:\n    def __init__(self, data):\n        self.data = data\n\n    def __getitem__(self, index):\n        return self.data[index]\n\n    def __setitem__(self, index, value):\n        self.data[index] = value\n\n# 创建对象\na = MyList([1, 2, 3])\n\n# 获取元素\nprint(a[0])     # 输出: 1\n\n# 设置元素\na[0] = 10\nprint(a.data)  # 输出: [10, 2, 3]\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\n1\n[10, 2, 3]\n```" },
+        { "id": "B", "label": "```python\n[1]\n[10, 2, 3]\n```" },
+        { "id": "C", "label": "```python\n1\n[1, 2, 3]\n```" },
+        { "id": "D", "label": "IndexError: list assignment index out of range" }
+      ],
+      "explanation": "__getitem__ 返回第 0 个元素 1；__setitem__ 将第 0 个元素设为 10，最终内部数据为 [10, 2, 3]。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "__getitem__ 返回第 0 个元素 1；__setitem__ 将第 0 个元素设为 10，最终内部数据为 [10, 2, 3]。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801162357,
+    "updatedAt": 1781970185729
+  },
+  {
+    "id": "snapshot:cmqjqenx5004h8oittik97s5q",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：Point 坐标相等判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "阅读下面的 Point 示例，选择比较操作的结果（第一行对应 p1 == p2，第二行对应 p1 == p3）：\n\n```python\nclass Point:\n    def __init__(self, x: float, y: float) -> None:\n        self.x = x\n        self.y = y\n\n    def __eq__(self, other) -> bool:\n        \"\"\"\n        比较两个 Point 对象是否相等。\n\n        参数:\n            other (Point): 要比较的另一个 Point 对象。\n\n        返回:\n            bool: 如果两个点的坐标相同，则返回 True，否则返回 False。\n\n        >>> p1 = Point(1.0, 2.0)\n        >>> p2 = Point(1.0, 2.0)\n        >>> p3 = Point(3.0, 4.0)\n        >>> p1 == p2\n        True\n        >>> p1 == p3\n        False\n        \"\"\"\n        return self.x == other.x and self.y == other.y\n\n# 示例创建\np1 = Point(1.0, 2.0)\np2 = Point(1.0, 2.0)\np3 = Point(3.0, 4.0)\n\nprint(p1 == p2)  # True\nprint(p1 == p3)  # False\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\nTrue\nFalse\n```" },
+        { "id": "B", "label": "```python\nFalse\nTrue\n```" },
+        { "id": "C", "label": "```python\nTrue\nTrue\n```" },
+        { "id": "D", "label": "```python\nFalse\nFalse\n```" }
+      ],
+      "explanation": "__eq__ 比较 x 和 y，两点坐标相同时返回 True，因此 p1 == p2 为 True，p1 == p3 为 False。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "__eq__ 比较 x 和 y，两点坐标相同时返回 True，因此 p1 == p2 为 True，p1 == p3 为 False。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801162393,
+    "updatedAt": 1781970185766
+  },
+  {
+    "id": "snapshot:cmqjqenyf004j8oitr7vfx2d8",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：魔术方法",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Function Testing", "Class OOP", "pytest"],
+    "publicContent": {
+      "stem": "阅读下面的 MyContainer 示例，选择 print(2 in container) 的输出：\n\n```python\nclass MyContainer:\n    def __init__(self, data):\n        self.data = data\n\n    def __contains__(self, item):\n        return item in self.data\n\n# 创建对象\ncontainer = MyContainer([1, 2, 3])\n\n# 使用 in 运算符\nprint(2 in container)   # 输出: True\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" },
+        { "id": "C", "label": "TypeError" },
+        { "id": "D", "label": "NameError" }
+      ],
+      "explanation": "__contains__ 将成员测试委托给内部的列表 data，因此 2 in container 为 True。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "__contains__ 将成员测试委托给内部的列表 data，因此 2 in container 为 True。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801162439,
+    "updatedAt": 1781970185805
+  },
+  {
+    "id": "snapshot:cmqjqenzj004l8oits6gozven",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：属性封装",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "关于类属性与实例属性，下列说法哪项正确？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "类属性在类体中定义，对所有实例共享；实例属性在 __init__ 中通过 self 定义，每个实例有独立的值。"
+        },
+        {
+          "id": "B",
+          "label": "实例属性在类体中定义，对所有实例共享；类属性在 __init__ 中通过 self 定义，每个实例有独立的值。"
+        },
+        { "id": "C", "label": "类属性和实例属性没有区别，都是类体中定义的变量。" },
+        { "id": "D", "label": "实例属性必须用 @property 装饰器定义，否则不能访问。" }
+      ],
+      "explanation": "类属性在类体中直接定义并被所有实例共享；实例属性通常在 __init__ 中通过 self.xxx 设置，每个实例保存自己的属性值。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "类属性在类体中直接定义并被所有实例共享；实例属性通常在 __init__ 中通过 self.xxx 设置，每个实例保存自己的属性值。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801162479,
+    "updatedAt": 1781970185844
+  },
+  {
+    "id": "snapshot:cmqjqeo0k004n8oitk611ig54",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：类与对象基础",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "阅读下面代码，选择期望的输出（注意 greet 打印的确切内容）：\n\n```python\nclass Person:\n    # 类属性\n    species = \"Homo sapiens\"\n\n    def __init__(self, name, age):\n        # 实例属性\n        self.name = name\n        self.age = age\n\n    # 实例方法\n    def greet(self):\n        print(f\"Hello, my name is {self.name} and I am {self.age} years old.\")\n\nperson = Person(\"Charlie\", 22)\nprint(person.species)\nperson.greet()\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "输出两行：第一行 Homo sapiens；第二行 Hello, my name is Charlie and I am 22 years old."
+        },
+        { "id": "B", "label": "输出两行：第一行 Charlie；第二行 22" },
+        { "id": "C", "label": "抛出 AttributeError，因为 species 不是实例属性" },
+        { "id": "D", "label": "greet 返回字符串，但不会打印任何东西" }
+      ],
+      "explanation": "species 是类属性，实例可以通过 person.species 访问；greet 会打印包含实例 name 和 age 的问候信息。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "species 是类属性，实例可以通过 person.species 访问；greet 会打印包含实例 name 和 age 的问候信息。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801162517,
+    "updatedAt": 1781970185881
+  },
+  {
+    "id": "snapshot:cmqjqeo1m004p8oitr3xwzpld",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现 Person 类与成年判断方法",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "pytest", "Representation Invariant", "ADT Stack Queue"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 单类设计题。请根据给定接口实现 class Person; Person.is_adult(self) -> bool，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "所有需要的实例属性都应该先在 __init__ 中初始化，再被其它方法使用。"
+      ],
+      "explanation": "实现构造函数设置实例属性 name 和 age，并在 is_adult 中判断 age >= 18。",
+      "publicTests": [
+        {
+          "id": "public_01_test_person_adult",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\n\\np1 = Person('A', 17)\\np2 = Person('B', 18)\\nself.assertFalse(p1.is_adult())\\nself.assertTrue(p2.is_adult())\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "person adult"
+        }
+      ],
+      "starterCode": "class Person:\n    \"\"\"\n    一个简单的 Person 类，用于练习面向对象的属性与方法。构造函数接受 name 和 age 参数，并设置实例属性。\n    \"\"\"\n    def __init__(self, name: str, age: int):\n        \"\"\"Initialize a Person with a name and age.\"\"\"\n        pass\n\n    def is_adult(self) -> bool:\n        \"\"\"Return True if this person is an adult (age >= 18).\"\"\"\n        pass\n",
+      "functionSignature": "class Person; Person.is_adult(self) -> bool",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 单类设计题。请根据给定接口实现 class Person; Person.is_adult(self) -> bool，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：class Person; Person.is_adult(self) -> bool"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## Person Class\n\nThe `Person` class represents a simple model of a person and is designed to practice basic object-oriented programming concepts such as **instance attributes**, **constructors**, and **instance methods**.\n\nResponsibilities\n- Store a person's **name** and **age** as instance attributes.\n- Provide a method to determine whether the person is considered an adult.\n\nConstructor\n- `__init__(name: str, age: int)`\n - Initializes a `Person` object with a name and an age.\n\nMethods\n- `is_adult() -> bool` \n - Returns `True` if the person's age is **18 or older**, and `False` otherwise.\n\nThis class does not perform input validation and assumes that the provided arguments\nare of the correct types.",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：person adult。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个实例都应该把自己的状态保存在 self 上。",
+            "公开方法返回后，对象仍应处于有效状态。"
+          ],
+          "title": "对象状态"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801162554,
+    "updatedAt": 1781970185921
+  },
+  {
+    "id": "snapshot:cmqjqeo3t004r8oit8cjsdnfa",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：属性封装",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "阅读下面的类定义，判断下列陈述中哪个是正确的（关于类属性、实例属性、实例方法的识别）：\n\n```python\nclass Person:\n    # 类属性\n    species = \"Homo sapiens\"\n\n    def __init__(self, name, age):\n        # 实例属性\n        self.name = name\n        self.age = age\n\n    # 实例方法\n    def greet(self):\n        print(f\"Hello, my name is {self.name} and I am {self.age} years old.\")\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "species 是类属性（class attribute）" },
+        { "id": "B", "label": "name 是类属性（class attribute）" },
+        { "id": "C", "label": "greet 是实例属性（instance attribute）" },
+        { "id": "D", "label": "__init__ 是实例属性（instance attribute）" }
+      ],
+      "explanation": "species 在类体中直接定义，属于类属性；name 和 age 是通过 self 在 __init__ 中设置的实例属性；greet 是定义在类中的函数，是实例方法。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "species 在类体中直接定义，属于类属性；name 和 age 是通过 self 在 __init__ 中设置的实例属性；greet 是定义在类中的函数，是实例方法。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801162633,
+    "updatedAt": 1781970185960
+  },
+  {
+    "id": "snapshot:cmqjqeo4y004t8oitv29vzr1k",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：类与对象基础",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "阅读如下示例代码，选择下列哪一项是对输出的正确描述：\n\n```python\n# 创建对象\nperson1 = Person(\"Alice\", 30)\nperson2 = Person(\"Bob\", 25)\n\n# 访问属性\nprint(person1.name)  # 输出: Alice\nprint(person2.age)   # 输出: 25\n\n# 调用方法\nperson1.greet()      # 输出: Hello, my name is Alice and I am 30 years old.\nperson2.greet()      # 输出: Hello, my name is Bob and I am 25 years old.\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "person1.name 输出 'Alice'，person2.age 输出 25，person1.greet() 打印 Alice 的问候"
+        },
+        {
+          "id": "B",
+          "label": "person1.name 输出 'Bob'，person2.age 输出 30，person1.greet() 打印 Bob 的问候"
+        },
+        { "id": "C", "label": "person1.name 会导致 AttributeError，因为 name 是类属性" },
+        { "id": "D", "label": "greet 不能被实例调用，必须通过类名调用" }
+      ],
+      "explanation": "person1 和 person2 是独立对象，各自有自己的实例属性值；greet 是实例方法，可通过实例调用并打印对应实例的信息。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "person1 和 person2 是独立对象，各自有自己的实例属性值；greet 是实例方法，可通过实例调用并打印对应实例的信息。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801162674,
+    "updatedAt": 1781970185998
+  },
+  {
+    "id": "snapshot:cmqjqeo7w004v8oiti0yvtxst",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：类与对象基础",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "观察下面关于内建类型的示例，选择输出的正确组合：\n\n```python\n# 创建整数对象\nnum = 10\n\n# 检查类型\nprint(type(num))  # 输出: <class 'int'>\n\n# 调用int类的方法\nprint(num.bit_length())  # 输出: 4\n\n\n# 创建字符串对象\ntext = \"Hello, Python!\"\n\n# 检查类型\nprint(type(text))  # 输出: <class 'str'>\n\n# 调用str类的方法\nprint(text.upper())        # 输出: HELLO, PYTHON!\nprint(text.replace(\"Python\", \"World\"))  # 输出: Hello, World!\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "type(num) 是 <class 'int'>，num.bit_length() 返回位长 4，text.upper() 返回大写字符串"
+        },
+        {
+          "id": "B",
+          "label": "type(num) 是 <class 'str'>，num.bit_length() 会报错，因为 bit_length 只适用于字符串"
+        },
+        { "id": "C", "label": "text.replace 的结果仍是原字符串 text，没有返回值（返回 None）" },
+        { "id": "D", "label": "所有内建类型没有方法，只有类没有实例方法" }
+      ],
+      "explanation": "整数和字符串在Python中都是对象，分别属于 int 和 str 类，它们有自己的方法；调用方法不会修改原对象（对不可变类型），而是返回新值（例如 text.replace 返回新字符串）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "整数和字符串在Python中都是对象，分别属于 int 和 str 类，它们有自己的方法；调用方法不会修改原对象（对不可变类型），而是返回新值（例如 text.replace 返回新字符串）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801162780,
+    "updatedAt": 1781970186036
+  },
+  {
+    "id": "snapshot:cmqjqeo8w004x8oitqkqjl6lu",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现 BankAccount 类的初始化和方法",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "pytest", "Representation Invariant", "ADT Stack Queue", "Exceptions"],
+    "publicContent": {
+      "stem": "这是一个 CSC148 单类设计题。请根据给定接口实现 class BankAccount; BankAccount.deposit(self, amount: float) -> None; BankAccount.withdraw(self, password: str, amount: float) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "所有需要的实例属性都应该先在 __init__ 中初始化，再被其它方法使用。"
+      ],
+      "publicTests": [
+        {
+          "id": "public_01_test_init_and_deposit",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\nfrom typing import Any\\n\\nba = BankAccount(\\\"id123\\\", \\\"pw\\\", 100.0)\\nself.assertEqual(ba.accountNumber, \\\"id123\\\")\\nself.assertEqual(ba.password, \\\"pw\\\")\\nself.assertGreaterEqual(ba.balance, 0)\\nba.deposit(50.0)\\nself.assertEqual(ba.balance, 150.0)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "init and deposit"
+        },
+        {
+          "id": "public_02_test_withdraw_correct_password",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\nfrom typing import Any\\n\\nba = BankAccount(\\\"id2\\\", \\\"pw2\\\", 200.0)\\nba.withdraw(\\\"pw2\\\", 30.0)\\nself.assertEqual(ba.balance, 170.0)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "withdraw correct password"
+        },
+        {
+          "id": "public_03_test_withdraw_wrong_password",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\nfrom typing import Any\\n\\nba = BankAccount(\\\"id3\\\", \\\"pw3\\\", 80.0)\\n# wrong password should not change balance\\nba.withdraw(\\\"wrong\\\", 30.0)\\nself.assertEqual(ba.balance, 80.0)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "withdraw wrong password"
+        }
+      ],
+      "starterCode": "class BankAccount:\n    \"\"\"A simple bank account with an account number, password, and balance.\"\"\"\n\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"Initialize this account.\n\n        Raise ValueError if accountNumber has more than 20 characters.\n        If balance is negative, store 0.0 instead.\n        \"\"\"\n        pass\n\n    def deposit(self, amount: float) -> None:\n        \"\"\"Deposit amount into this account if amount is positive.\"\"\"\n        pass\n\n    def withdraw(self, password: str, amount: float) -> None:\n        \"\"\"Withdraw amount when the password is correct and funds are sufficient.\"\"\"\n        pass\n",
+      "functionSignature": "class BankAccount; BankAccount.deposit(self, amount: float) -> None; BankAccount.withdraw(self, password: str, amount: float) -> None",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 单类设计题。请根据给定接口实现 class BankAccount; BankAccount.deposit(self, amount: float) -> None; BankAccount.withdraw(self, password: str, amount: float) -> None，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": [
+            "目标接口：class BankAccount; BankAccount.deposit(self, amount: float) -> None; BankAccount.withdraw(self, password: str, amount: float) -> None"
+          ],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "## BankAccount Class Implementation\n\nIn this exercise, you will implement a `BankAccount` class that models a simple bank account system. The class stores account information and enforces representation invariants to ensure valid state.\n\n### Attributes\n\n- `accountNumber: str`\n- `password: str`\n- `balance: float`\n\n### Representation Invariants\n\nThe following conditions must always hold:\n\n- `len(self.accountNumber) <= 20`\n- `self.balance >= 0`\n\nIf the initial balance is negative, it must be automatically adjusted to `0.0`.\n\n### Required Methods\n\n`__init__(self, accountNumber: str, password: str, balance: float) -> None`\n\nInitialize a new bank account.\n\n- If `accountNumber` has more than 20 characters, raise a `ValueError`.\n- If `balance` is negative, set it to `0.0`.\n\n`deposit(self, amount: float) -> None`\n\nDeposit money into the account.\n\n- If `amount` is positive, increase the balance.\n- If `amount` is not positive, do nothing.\n- The balance must remain non-negative.\n\n`withdraw(self, password: str, amount: float) -> None`\n\nWithdraw money from the account.\n\n- If the password is incorrect, do nothing.\n- If `amount` is not positive, do nothing.\n- If `amount` is greater than the current balance, do nothing.\n- Otherwise, deduct the amount from the balance.\n\nDesign Notes\n\n- This class does not raise exceptions for incorrect passwords or insufficient funds.\n- Invalid operations should leave the account unchanged.\n- The balance must never become negative.",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：init and deposit、withdraw correct password、withdraw wrong password。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "每个实例都应该把自己的状态保存在 self 上。",
+            "公开方法返回后，对象仍应处于有效状态。"
+          ],
+          "title": "对象状态"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含本题起始代码；请保留函数或类接口，只补全缺失实现。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801162817,
+    "updatedAt": 1781970186073
+  },
+  {
+    "id": "snapshot:cmqjqeoau004z8oitu4kbv6i7",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：函数类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Function Testing"],
+    "publicContent": {
+      "stem": "关于类属性、实例属性和类型注解，下面哪一项是正确的？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "属性注解（e.g. accountNumber: str）会在实例创建时自动创建对应实例变量并赋默认值。"
+        },
+        { "id": "B", "label": "类型注解只是用于文档和静态检查，在运行时不会自动创建实例变量。" },
+        { "id": "C", "label": "类属性和实例属性不能同名，否则会导致语法错误。" },
+        { "id": "D", "label": "Python 在创建实例时不会调用 __init__，必须手动调用来初始化实例。" }
+      ],
+      "explanation": "类型注解不会在运行时创建实例变量；需要在 __init__ 中显式赋值。类属性与实例属性可以同名（实例会遮蔽类属性），Python 在实例化时会自动调用 __init__。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "类型注解不会在运行时创建实例变量；需要在 __init__ 中显式赋值。类属性与实例属性可以同名（实例会遮蔽类属性），Python 在实例化时会自动调用 __init__。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801162886,
+    "updatedAt": 1781970186171
+  },
+  {
+    "id": "snapshot:cmqjqeobu00518oits7oq8r4r",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：BankAccount 类设计",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Python 内存模型", "Exceptions"],
+    "publicContent": {
+      "stem": "下面的代码定义了 BankAccount，按照代码执行后，最后一行 print 输出什么？\n\n```python\nclass BankAccount:\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def withdraw(self, password: str, amount: float) -> None:\n        if (password == self.password):\n            self.balance -= amount\n        else:\n            print(\"Invalid Password\")\n\n# 使用示例\nba = BankAccount(\"id\", \"password\", 100.0)\nba.withdraw(\"wrong\", 50.0)\nba.withdraw(\"password\", 120.0)\nprint(ba.balance)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "100.0" },
+        { "id": "B", "label": "-20.0" },
+        { "id": "C", "label": "30.0" },
+        { "id": "D", "label": "会先打印 Invalid Password，然后抛出异常" }
+      ],
+      "explanation": "第一次 withdraw 密码错误，会打印 \"Invalid Password\" 并且不改变余额（仍为100.0）。第二次密码正确，会减去120.0，余额变为 -20.0。程序不会抛出异常。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "第一次 withdraw 密码错误，会打印 \"Invalid Password\" 并且不改变余额（仍为100.0）。第二次密码正确，会减去120.0，余额变为 -20.0。程序不会抛出异常。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801162923,
+    "updatedAt": 1781970186211
+  },
+  {
+    "id": "snapshot:cmqjqeocx00538oit92e065ph",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：Person 类与成年判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP"],
+    "publicContent": {
+      "stem": "阅读下面的 Person 示例，回答 person1.greet() 会打印什么？\n\n```python\nclass Person:\n    # 类属性\n    species = \"Homo sapiens\"\n\n    def __init__(self, name, age):\n        # 实例属性\n        self.name = name\n        self.age = age\n\n    # 实例方法\n    def greet(self):\n        print(f\"Hello, my name is {self.name} and I am {self.age} years old.\")\n\n# 创建对象\nperson1 = Person(\"Alice\", 30)\nperson2 = Person(\"Bob\", 25)\n\n# 访问属性\nprint(person1.name)  # 输出: Alice\nprint(person2.age)   # 输出: 25\n\n# 调用方法\nperson1.greet()      # 输出: Hello, my name is Alice and I am 30 years old.\nperson2.greet()      # 输出: Hello, my name is Bob and I am 25 years old.\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "Hello, my name is Alice and I am 30 years old." },
+        { "id": "B", "label": "Hello, my name is Bob and I am 25 years old." },
+        { "id": "C", "label": "Hello, my name is {self.name} and I am {self.age} years old." },
+        { "id": "D", "label": "抛出 AttributeError" }
+      ],
+      "explanation": "person1 是用参数 (\"Alice\", 30) 创建的实例，greet() 打印实例属性 name 和 age，因此输出 Alice 和 30。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "person1 是用参数 (\"Alice\", 30) 创建的实例，greet() 打印实例属性 name 和 age，因此输出 Alice 和 30。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801162961,
+    "updatedAt": 1781970186259
+  },
+  {
+    "id": "snapshot:cmqjqeodv00558oit2618g1dw",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：函数类型注解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Python 内存模型", "Function Testing"],
+    "publicContent": {
+      "stem": "下面的 BankAccount 声明了属性的类型注解。如果直接创建一个实例并访问账户号，会发生什么？\n\n```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: the id of the user who wrote the tweet.\n    password: the date the tweet was written.\n    balance: the Balance of the account.\n    \"\"\"\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n>>> ba = BankAccount()\n>>> ba.accountNumber\nAttributeError: 'BankAccount' object has no attribute 'accountNumber'\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "打印一个空字符串" },
+        { "id": "B", "label": "返回 None" },
+        { "id": "C", "label": "抛出 AttributeError，因为类型注解不会创建实例变量" },
+        { "id": "D", "label": "自动创建 accountNumber 并赋初始值为 ''" }
+      ],
+      "explanation": "类型注解只是注释/静态信息，不会在运行时创建属性。若 __init__ 没有给实例赋值，访问该属性会抛出 AttributeError。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "类型注解只是注释/静态信息，不会在运行时创建属性。若 __init__ 没有给实例赋值，访问该属性会抛出 AttributeError。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781801162995,
+    "updatedAt": 1781970186296
+  },
+  {
+    "id": "snapshot:cmqjqeoeu00578oitr02yfs8l",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：初始化与表示不变式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Python 内存模型", "Representation Invariant"],
+    "publicContent": {
+      "stem": "阅读下面的 BankAccount.__init__ 示例，回答当执行 ba = BankAccount(\"954154\", \"password\", 1000.0) 时，self 在 __init__ 中代表什么？\n\n```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: the id of the user who wrote the tweet.\n    password: the date the tweet was written.\n    balance: the Balance of the account.\n    \"\"\"\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"Initialize a new Bank Account.\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n>>> ba = BankAccount(\"954154\", \"password\", 1000.0)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "新创建的 BankAccount 实例的引用（Python 自动将新对象传给 self）" },
+        { "id": "B", "label": "BankAccount 类本身" },
+        { "id": "C", "label": "None，因为 __init__ 不返回值" },
+        { "id": "D", "label": "等于参数 accountNumber" }
+      ],
+      "explanation": "当你用 BankAccount(...) 创建新对象时，Python 会在内部先分配对象并调用 __init__，并把该新对象的引用作为 self 传入。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "当你用 BankAccount(...) 创建新对象时，Python 会在内部先分配对象并调用 __init__，并把该新对象的引用作为 self 传入。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801163031,
+    "updatedAt": 1781970186333
+  },
+  {
+    "id": "snapshot:cmqjqeofw00598oitnupy38yk",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：初始化与表示不变式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "Class OOP",
+      "Representation Invariant",
+      "Function Testing",
+      "precondition",
+      "Exceptions"
+    ],
+    "publicContent": {
+      "stem": "下面的 BankAccount 类同时展示了在 docstring 中记录属性、在 __init__ 中强制基例不变式以及在 withdraw 中做密码检查。给出在以下序列之后的输出：\n1. ba = BankAccount('id1', 'pw', -10.0)\n2. ba.deposit('pw', 50.0)\n3. ba.withdraw('pw', 30.0)\n4. ba.withdraw('pw', 100.0)\n打印每一步后的 ba.balance。\n\n```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: str\n    password: str\n    balance: float\n\n    Representation Invariant:\n    - balance >= 0\n    \"\"\"\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"\n        Initialize a new Bank Account.\n        Precondition: balance >= 0. (or we enforce it below)\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        # enforce base invariant\n        self.balance = max(0, balance)\n\n    def deposit(self, password: str, amount: float) -> None:\n        if password == self.password:\n            self.balance += amount\n        else:\n            print(\"Invalid Password\")\n\n    def withdraw(self, password: str, amount: float) -> None:\n        if password == self.password:\n            # guard to maintain invariant\n            if amount <= self.balance:\n                self.balance -= amount\n            else:\n                print(\"Insufficient funds\")\n        else:\n            print(\"Invalid Password\")\n\n# 执行序列\nba = BankAccount('id1', 'pw', -10.0)\nprint(ba.balance)\nba.deposit('pw', 50.0)\nprint(ba.balance)\nba.withdraw('pw', 30.0)\nprint(ba.balance)\nba.withdraw('pw', 100.0)\nprint(ba.balance)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\n输出:\n0\n50\n20\n20\n```" },
+        { "id": "B", "label": "```python\n输出:\n-10\n40\n10\n-90\n```" },
+        { "id": "C", "label": "```python\n输出:\n0\n50\n20\n-80\n```" },
+        { "id": "D", "label": "```python\n输出:\n初始化失败，抛出异常\n```" }
+      ],
+      "explanation": "构造时负余额被截断为 0；deposit 成功后为 50；withdraw 30 后为 20；下一次 withdraw 因为金额大于余额，代码打印 \"Insufficient funds\" 并保持余额不变。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "构造时负余额被截断为 0；deposit 成功后为 50；withdraw 30 后为 20；下一次 withdraw 因为金额大于余额，代码打印 \"Insufficient funds\" 并保持余额不变。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801163069,
+    "updatedAt": 1781970186371
+  },
+  {
+    "id": "snapshot:cmqjqeogv005b8oite82j6xf9",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：初始化与表示不变式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Representation Invariant", "Function Testing", "pytest"],
+    "publicContent": {
+      "stem": "哪个位置最适合记录一个类的 Representation Invariant（表示不变式）？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "类的 docstring 中（类头部的文档注释）" },
+        { "id": "B", "label": "每个方法的内部注释中（方法体内的注释）" },
+        { "id": "C", "label": "放在项目的 README 文件中，与类分离" },
+        { "id": "D", "label": "不需要记录，只有在测试中保证即可" }
+      ],
+      "explanation": "表示不变式应写在类的 docstring 中，作为对使用者与实现者的明确约定；这比散落在方法注释或外部文档更易发现且语义更清晰。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "表示不变式应写在类的 docstring 中，作为对使用者与实现者的明确约定；这比散落在方法注释或外部文档更易发现且语义更清晰。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801163104,
+    "updatedAt": 1781970186410
+  },
+  {
+    "id": "snapshot:cmqjqeohu005d8oitzrhytep3",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：初始化与表示不变式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Representation Invariant"],
+    "publicContent": {
+      "stem": "跟踪下面程序的执行，给出最终打印的 ba.balance 值：\n\n```python\nclass BankAccount:\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"\n        Initialize a new Bank Account.\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = 100.0\n\n    def withdraw(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance -= balance\n        else:\n            print(\"Invalid Password\")\n\nba = BankAccount('x', 'pw', 0.0)\nba.withdraw('pw', 30.0)\nprint(ba.balance)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "输出 70.0" },
+        { "id": "B", "label": "输出 100.0" },
+        { "id": "C", "label": "输出 -30.0" },
+        { "id": "D", "label": "输出 Invalid Password 然后 100.0" }
+      ],
+      "explanation": "构造函数将 balance 设为 100.0，不使用传入的值；withdraw 在密码匹配时直接减去 30.0，结果为 70.0。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "构造函数将 balance 设为 100.0，不使用传入的值；withdraw 在密码匹配时直接减去 30.0，结果为 70.0。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801163138,
+    "updatedAt": 1781970186448
+  },
+  {
+    "id": "snapshot:cmqjqeoiy005f8oitic24o8ty",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：初始化与表示不变式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Representation Invariant", "Python 内存模型", "Exceptions"],
+    "publicContent": {
+      "stem": "下面的 __init__ 通过在初始化时保证 balance 非负来维护表示不变式。初始化后 ba.balance 是多少？\n\n```python\nclass BankAccount:\n    \"\"\"A Bank Account.\n\n    === Attributes ===\n    accountNumber: the id of the user who wrote the tweet.\n    password: the date the tweet was written.\n    balance: the Balance of the account.\n    \"\"\"\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"\n        Initialize a new Bank Account.\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = max(0, balance)\n\n# 使用示例\nba1 = BankAccount(\"954154\", \"password\", 1000.0)\nba2 = BankAccount(\"0001\", \"pwd\", -50.0)\nprint(ba1.balance)\nprint(ba2.balance)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "```python\n输出:\n1000.0\n-50.0\n```" },
+        { "id": "B", "label": "```python\n输出:\n1000.0\n0.0\n```" },
+        { "id": "C", "label": "```python\n输出:\n954154\n0001\n```" },
+        { "id": "D", "label": "初始化失败，抛出异常" }
+      ],
+      "explanation": "构造函数通过 self.balance = max(0, balance) 将负数余额截断为 0，因此 ba1.balance 为 1000.0，ba2.balance 为 0.0。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "构造函数通过 self.balance = max(0, balance) 将负数余额截断为 0，因此 ba1.balance 为 1000.0，ba2.balance 为 0.0。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801163178,
+    "updatedAt": 1781970186486
+  },
+  {
+    "id": "snapshot:cmqjqeomi005h8oitcfnwdvnr",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：初始化与表示不变式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Representation Invariant"],
+    "publicContent": {
+      "stem": "__init__ 是如何被调用的？下列交互示例中，什么输出会被打印？注意保留交互式提示和输出。\n\n```python\nclass Person:\n    # 类属性\n    species = \"Homo sapiens\"\n\n    def __init__(self, name, age):\n        # 实例属性\n        self.name = name\n        self.age = age\n\n    # 实例方法\n    def greet(self):\n        print(f\"Hello, my name is {self.name} and I am {self.age} years old.\")\n\n# 创建对象\nperson1 = Person(\"Alice\", 30)\nperson2 = Person(\"Bob\", 25)\n\n# 访问属性\nprint(person1.name)  # 输出: Alice\nprint(person2.age)   # 输出: 25\n\n# 调用方法\nperson1.greet()      # 输出: Hello, my name is Alice and I am 30 years old.\nperson2.greet()      # 输出: Hello, my name is Bob and I am 25 years old.\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        {
+          "id": "A",
+          "label": "```python\n输出：\nAlice\n25\nHello, my name is Alice and I am 30 years old.\nHello, my name is Bob and I am 25 years old.\n```"
+        },
+        {
+          "id": "B",
+          "label": "```python\n输出：\n30\nBob\nHello, my name is 30 and I am Alice years old.\n```"
+        },
+        { "id": "C", "label": "程序不运行，因为 __init__ 必须手动调用" },
+        { "id": "D", "label": "输出为空，因为属性是私有的" }
+      ],
+      "explanation": "Python 在实例化时自动调用 __init__，并把新对象绑定到 self。上面的 print 和 greet 调用会按示例注释输出。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Python 在实例化时自动调用 __init__，并把新对象绑定到 self。上面的 print 和 greet 调用会按示例注释输出。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801163306,
+    "updatedAt": 1781970186525
+  },
+  {
+    "id": "snapshot:cmqjqeonh005j8oitvq4avimb",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：属性封装",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Representation Invariant"],
+    "publicContent": {
+      "stem": "交互示例中展示了 ba = BankAccount(\"954154\", \"password\", 1000.0) 后如何访问属性。下面哪一项是正确的交互式输出？（保留 >>> 提示符）\n\n```python\n>>> ba = BankAccount(\"954154\", \"password\", 1000.0)\n>>> ba.accountNumber\n\"954154\"\n>>> ba.password\n\"password\"\n>>> ba.balance\n1000.0\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "上述交互式输出完全正确" },
+        { "id": "B", "label": "__init__ 不会自动调用，必须手动调用" },
+        { "id": "C", "label": "ba.password 会返回 None，除非定义成公有属性" },
+        { "id": "D", "label": "ba.balance 会返回字符串 '1000.0' 而不是浮点数" }
+      ],
+      "explanation": "示例展示了将参数赋给 self.attribute 的常见做法，交互式访问会得到相应的值。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "示例展示了将参数赋给 self.attribute 的常见做法，交互式访问会得到相应的值。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801163342,
+    "updatedAt": 1781970186563
+  },
+  {
+    "id": "snapshot:cmqjqeooh005l8oitl472hpru",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：初始化与表示不变式",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "Representation Invariant", "Exceptions"],
+    "publicContent": {
+      "stem": "考虑下面的 withdraw 方法。若账户余额为 100.0，正确密码，调用 withdraw('password', 150.0) 后是否会违反表示不变式 balance >= 0？假设 __init__ 将 balance 设为 100.0。\n\n```python\nclass BankAccount:\n    # Attribute types\n    accountNumber: str\n    password: str\n    balance: float\n\n    def __init__(self, accountNumber: str, password: str, balance: float) -> None:\n        \"\"\"\n        Initialize a new Bank Account.\n        \"\"\"\n        self.accountNumber = accountNumber\n        self.password = password\n        self.balance = balance\n\n    def withdraw(self, password: str, balance: float)-> None:\n        if (password == self.password):\n            self.balance -= balance\n        else:\n            print(\"Invalid Password\")\n\n# 假设\nba = BankAccount(\"x\", \"password\", 100.0)\nba.withdraw(\"password\", 150.0)\nprint(ba.balance)\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "输出 -50.0，表示不变式被违反（balance < 0）" },
+        { "id": "B", "label": "输出 0.0，表示自动截断到 0" },
+        { "id": "C", "label": "输出 100.0，withdraw 未执行" },
+        { "id": "D", "label": "抛出异常" }
+      ],
+      "explanation": "示例中的 withdraw 直接做了减法，没有检查余额是否足够，因此会将 balance 变为 -50.0，从而违反 balance >= 0 的不变式。要避免这一点可以在 withdraw 前检查或在方法结束时恢复不变式。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "示例中的 withdraw 直接做了减法，没有检查余额是否足够，因此会将 balance 变为 -50.0，从而违反 balance >= 0 的不变式。要避免这一点可以在 withdraw 前检查或在方法结束时恢复不变式。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801163377,
+    "updatedAt": 1781970186600
+  },
+  {
+    "id": "snapshot:cmqjqeoph005n8oitscz5ncxu",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "编程题：实现 Shape 抽象类及其子类方法",
+    "type": "code",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": [
+      "Class OOP",
+      "inheritance polymorphism",
+      "pytest",
+      "Representation Invariant",
+      "ADT Stack Queue",
+      "Exceptions"
+    ],
+    "publicContent": {
+      "stem": "这是一个 CSC148 继承与多类设计题。请根据给定接口实现 class Shape; class Circle(Shape); class Square(Shape)，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+      "type": "code",
+      "assets": { "images": [] },
+      "language": "python",
+      "sampleIO": [],
+      "constraints": [
+        "保留题目给出的公开类名、函数名和方法名。",
+        "不要改变目标接口的参数顺序、返回约定或调用方式。",
+        "提交代码必须能被公开测试和隐藏测试直接 import 运行，不需要交互式输入。",
+        "每次公开方法调用后，都要让对象保持一致且有效的状态。",
+        "所有需要的实例属性都应该先在 __init__ 中初始化，再被其它方法使用。",
+        "按照 starter code 中的类层级使用继承和方法重写。"
+      ],
+      "explanation": "实现题：通过实现 Shape 的初始化与 get_name，并在 Circle/Square 中实现 area 与 perimeter，来检验抽象类与构造函数扩展的实践。",
+      "publicTests": [
+        {
+          "id": "public_01_test_circle_area_perimeter",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\nimport math\\n\\nc = Circle(1.0, 'c1')\\nself.assertAlmostEqual(c.area(), math.pi * 1.0 ** 2, places=6)\\nself.assertAlmostEqual(c.perimeter(), 2 * math.pi * 1.0, places=6)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "circle area perimeter"
+        },
+        {
+          "id": "public_02_test_square_area_perimeter",
+          "expected": "true",
+          "expression": "(lambda __ns: (exec(\"import unittest\\nimport math\\n\\ns = Square(2.0, 's1')\\nself.assertAlmostEqual(s.area(), 4.0, places=6)\\nself.assertAlmostEqual(s.perimeter(), 8.0, places=6)\", __ns, __ns), True)[1])({**globals(), \"self\": __import__(\"unittest\").TestCase()})",
+          "description": "square area perimeter"
+        }
+      ],
+      "starterCode": "import math\n\nclass Shape:\n    def __init__(self, shape_name: str):\n        \"\"\"Initialize the Shape with a name.\"\"\"\n        pass\n\n    def get_name(self) -> str:\n        \"\"\"Return the name of the shape.\"\"\"\n        pass\n\n    def area(self) -> float:\n        \"\"\"Calculate the area. Must be implemented by subclasses.\"\"\"\n        raise NotImplementedError\n\n    def perimeter(self) -> float:\n        \"\"\"Calculate the perimeter. Must be implemented by subclasses.\"\"\"\n        raise NotImplementedError\n\nclass Circle(Shape):\n    def __init__(self, circle_radius: float, circle_name: str):\n        \"\"\"Initialize Circle with radius and name.\"\"\"\n        pass\n\n    def perimeter(self) -> float:\n        \"\"\"Return the perimeter of the circle.\"\"\"\n        pass\n\n    def area(self) -> float:\n        \"\"\"Return the area of the circle.\"\"\"\n        pass\n\nclass Square(Shape):\n    def __init__(self, square_side: float, square_name: str):\n        \"\"\"Initialize Square with side length and name.\"\"\"\n        pass\n\n    def perimeter(self) -> float:\n        \"\"\"Return the perimeter of the square.\"\"\"\n        pass\n\n    def area(self) -> float:\n        \"\"\"Return the area of the square.\"\"\"\n        pass\n",
+      "functionSignature": "class Shape; class Circle(Shape); class Square(Shape)",
+      "statementSections": [
+        {
+          "id": "task",
+          "body": "这是一个 CSC148 继承与多类设计题。请根据给定接口实现 class Shape; class Circle(Shape); class Square(Shape)，并保持右侧起始代码中的公开 API、类名、函数名和方法签名不变。",
+          "kind": "overview",
+          "items": [],
+          "title": "任务"
+        },
+        {
+          "id": "interface",
+          "body": "右侧代码编辑器已经放入本题的起始代码。请在保留接口的前提下补全缺失逻辑。",
+          "kind": "interface",
+          "items": ["目标接口：class Shape; class Circle(Shape); class Square(Shape)"],
+          "title": "接口与起始代码",
+          "codeLanguage": "python"
+        },
+        {
+          "id": "requirements",
+          "body": "### Shape Hierarchy\n\nThis module defines a small **inheritance hierarchy** to practice object-oriented\nprogramming concepts such as **abstract base behavior**, **method overriding**, and\n**polymorphism**.\n\n---\n\n### 🧩 Shape (Base Class)\n\nThe `Shape` class represents a generic geometric shape. It stores a name and defines\na common interface for computing area and perimeter.\n\n#### Responsibilities\n- Store the shape’s **name**.\n- Provide a shared interface for `area` and `perimeter`.\n\n#### Constructor\n- `__init__(shape_name: str)`\n - Initializes the shape with a name.\n\n#### Methods\n- `get_name() -> str` \n - Returns the name of the shape.\n- `area() -> float` \n - Raises `NotImplementedError`; must be implemented by subclasses.\n- `perimeter() -> float` \n - Raises `NotImplementedError`; must be implemented by subclasses.\n\n---\n\n### 🔵 Circle (Subclass of Shape)\n\nThe `Circle` class represents a circle and extends `Shape` by adding a radius and\nimplementing the required geometric calculations.\n\n#### Responsibilities\n- Store the circle’s **radius**.\n- Implement `area` and `perimeter` for a circle.\n\n#### Constructor\n- `__init__(circle_radius: float, circle_name: str)`\n - Initializes the circle with a radius and name.\n\n#### Methods\n- `area() -> float` \n - Returns the area of the circle using \n \\[\n \\pi \\times r^2\n \\]\n- `perimeter() -> float` \n - Returns the perimeter (circumference) using \n \\[\n 2 \\times \\pi \\times r\n \\]\n\n---\n\n### 🟥 Square (Subclass of Shape)\n\nThe `Square` class represents a square and extends `Shape` by adding a side length and\nimplementing the required geometric calculations.\n\n#### Responsibilities\n- Store the square’s **side length**.\n- Implement `area` and `perimeter` for a square.\n\n#### Constructor\n- `__init__(square_side: float, square_name: str)`\n - Initializes the square with a side length and name.\n\n#### Methods\n- `area() -> float` \n - Returns the area of the square using \n \\[\n \\text{side}^2\n \\]\n- `perimeter() -> float` \n - Returns the perimeter of the square using \n \\[\n 4 \\times \\text{side}\n \\]\n\n---\n\nAll subclasses must override both `area` and `perimeter`. This design allows different\nshapes to be used interchangeably through the `Shape` interface.",
+          "kind": "requirements",
+          "items": [
+            "补全 starter code 中的 pass 或 raise NotImplementedError 位置。",
+            "至少需要通过公开测试覆盖的行为：circle area perimeter、square area perimeter。"
+          ],
+          "title": "实现要求"
+        },
+        {
+          "id": "state",
+          "kind": "invariants",
+          "items": [
+            "如果题目要求类层级，共同行为应放在基类中。",
+            "子类方法可以扩展或重写基类行为，但不能破坏公开接口。"
+          ],
+          "title": "对象状态"
+        }
+      ],
+      "secretConfigPresent": true,
+      "starterCodeDescription": "右侧编辑器包含多类或继承模板；请保留继承结构，并在对应类中补全行为。"
+    },
+    "grading": { "type": "code", "publishRequirementsMet": true },
+    "createdAt": 1781801163413,
+    "updatedAt": 1781970186694
+  },
+  {
+    "id": "snapshot:cmqjqeord005p8oituh99ks40",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "选择题：异常处理流程",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "inheritance polymorphism", "Exceptions", "ADT Stack Queue"],
+    "publicContent": {
+      "stem": "为什么在父类中把某些方法写成 raise NotImplementedError？",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "为了在父类中实现默认行为，子类可以不重写" },
+        { "id": "B", "label": "明确表示该方法为抽象接口，子类必须提供具体实现" },
+        { "id": "C", "label": "为了避免 AttributeError，使方法返回 None" },
+        { "id": "D", "label": "这样可以在运行时自动选择子类实现而不必重写" }
+      ],
+      "explanation": "raise NotImplementedError 是显式声明：父类没有提供具体实现，子类必须重写此方法以提供行为。使用 pass 会导致调用返回 None，隐藏问题；而 raise NotImplementedError 会尽早显式报错。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "raise NotImplementedError 是显式声明：父类没有提供具体实现，子类必须重写此方法以提供行为。使用 pass 会导致调用返回 None，隐藏问题；而 raise NotImplementedError 会尽早显式报错。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781801163481,
+    "updatedAt": 1781970186733
+  },
+  {
+    "id": "snapshot:cmqjqeosb005r8oitta07eivz",
+    "courseId": "course-csc148-local",
+    "notebookId": null,
+    "title": "代码追踪：抽象类接口",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["Class OOP", "inheritance polymorphism", "ADT Stack Queue", "Exceptions"],
+    "publicContent": {
+      "stem": "观察下面代码，如果创建 s = Shape('g') 并调用 s.area()，会发生什么？（选择最合适的答案）\n\n```python\nclass Shape:\n    def __init__(self, shape_name: str):\n        self.name = shape_name\n\n    def get_name(self) -> str:\n        return self.name\n\n    def area(self) -> float:\n        # Calculate the area\n        raise NotImplementedError\n\n    def perimeter(self) -> float:\n        # Calculate the perimeter\n        raise NotImplementedError\n\ns = Shape('g')\ns.area()\n```",
+      "type": "choice",
+      "assets": { "images": [] },
+      "options": [
+        { "id": "A", "label": "抛出 NotImplementedError" },
+        { "id": "B", "label": "返回 None（没有返回值）" },
+        { "id": "C", "label": "调用子类的实现（如果存在）并返回数值" },
+        { "id": "D", "label": "抛出 AttributeError" }
+      ],
+      "explanation": "Shape.area 明确写了 raise NotImplementedError，直接调用会抛出该异常，表示此方法期待由子类实现。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Shape.area 明确写了 raise NotImplementedError，直接调用会抛出该异常，表示此方法期待由子类实现。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781801163516,
+    "updatedAt": 1781970186772
+  }
+]

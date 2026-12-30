@@ -1,0 +1,62 @@
+[
+  {
+    "id": "cmvt9mvio0003mz01qzjdkn0v",
+    "name": "2024W1 Midterm 1"
+  },
+  {
+    "id": "cmvt9mviz0005mz01lergbt01",
+    "name": "2024W1 Final"
+  },
+  {
+    "id": "cmvynv0cg0001ld01bknvcoms",
+    "name": "HtDF Design"
+  },
+  {
+    "id": "cmvynv0cs0003ld015xjmsaye",
+    "name": "Data Definition Templates"
+  },
+  {
+    "id": "cmvynv0cy0005ld0113nd744i",
+    "name": "Evaluation Rules & Lifting"
+  },
+  {
+    "id": "cmvynv0d70007ld01jsqehxpo",
+    "name": "Terminology & Reference Arrows"
+  },
+  {
+    "id": "cmvynv0dn000bld01bct4v4a9",
+    "name": "Local & Closures"
+  },
+  {
+    "id": "cmvynv0dx000dld01hpb7ceke",
+    "name": "Generative Recursion"
+  },
+  {
+    "id": "cmvynv0e4000fld01nuqskky7",
+    "name": "Abstract Functions"
+  },
+  {
+    "id": "cmvynv0ed000hld01dnnc0jd0",
+    "name": "Trees"
+  },
+  {
+    "id": "cmvynv0en000jld01r3zhr8xu",
+    "name": "Accumulators & Tail Recursion"
+  },
+  {
+    "id": "cmvynv0ev000lld01brlas1y5",
+    "name": "Abstract Function Signatures"
+  },
+  {
+    "id": "cmvynv0gr000nld011vplb04y",
+    "name": "Graphs"
+  },
+  {
+    "id": "cmvynv0hx000pld01pisloihb",
+    "name": "Search"
+  },
+  {
+    "id": "cmvynv0i4000rld01zn657ozx",
+    "name": "Two One-of"
+  }
+]

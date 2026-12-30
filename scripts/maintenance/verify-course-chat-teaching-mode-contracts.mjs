@@ -9,6 +9,11 @@ const types = read('lib/types/chat.ts');
 const loop = read('lib/chat/run-course-side-chat-loop.ts');
 const agent = read('features/chat/server/teacher-course-agent.ts');
 const learn = read('components/learn/learn-page-client.tsx');
+const header = read('components/learn/workspace/course-chat-header.tsx');
+const activities = read('components/learn/workspace/use-calendar-activities.ts');
+const send = read('components/learn/workspace/use-send-message.ts');
+const actions = read('components/learn/workspace/use-learning-actions.ts');
+const calendar = read('components/learn/workspace/calendar.ts');
 const context = read('features/chat/server/course-context-compression.ts');
 const toolSchemas = read('lib/orchestration/tool-schemas.ts');
 const semanticRouter = read('features/learn-core/server/schemas.ts');
@@ -70,22 +75,28 @@ assert.match(agent, /totalActions: calendarProposalEmitted \? 1 : 0/);
 assert.match(statelessChat, /usesNativeCourseAgent\(parsedBody\)/);
 assert.match(clientCalendarActions, /kind: validEventKind\(item\.kind\) \|\| 'progress'/);
 assert.match(clientCalendarActions, /const hasStartUpdate =/);
-assert.match(learn, /if \(before\.start !== after\.start\) patch\.start = after\.start \?\? null/);
+assert.match(
+  calendar,
+  /if \(before\.start !== after\.start\) patch\.start = after\.start \?\? null/,
+);
 assert.match(context, /contextTokenBudget: COURSE_CONTEXT_TOKEN_BUDGET/);
 
-assert.match(learn, /data-testid="learn-context-window-usage"/);
-assert.match(learn, /data-testid="learn-teaching-mode-trigger"/);
-assert.match(learn, /data-testid="learn-teaching-mode-reply"/);
-assert.match(learn, /data-testid="learn-teaching-mode-guided"/);
-assert.match(learn, /data-testid="learn-response-strength-trigger"/);
+assert.match(header, /data-testid="learn-context-window-usage"/);
+assert.match(header, /data-testid="learn-teaching-mode-trigger"/);
+assert.match(header, /data-testid="learn-teaching-mode-reply"/);
+assert.match(header, /data-testid="learn-teaching-mode-guided"/);
+assert.match(header, /data-testid="learn-response-strength-trigger"/);
 assert.doesNotMatch(
-  learn,
+  header,
   /\{isStudentCourseChat \? \(\s*<DropdownMenu>[\s\S]{0,1600}data-testid="learn-response-strength-trigger"/,
 );
-assert.match(learn, /teachingMode: chatTeachingMode/);
-assert.match(learn, /responseStrength: chatResponseStrength/);
-assert.match(learn, /setChatContextUsageState\(\{ key: turnStoreKey, usage \}\)/);
-assert.doesNotMatch(learn, /if \(action\.kind === 'web\.search'\)/);
-assert.doesNotMatch(learn, /'\/api\/web-search'/);
+assert.match(activities, /teachingMode: chatTeachingMode/);
+assert.match(send, /teachingMode: chatProblem[\s\S]{0,150}: chatTeachingMode,/);
+assert.match(send, /responseStrength: chatResponseStrength/);
+assert.match(send, /setChatContextUsageState\(\{ key: turnStoreKey, usage \}\)/);
+for (const source of [learn, header, activities, actions, send]) {
+  assert.doesNotMatch(source, /if \(action\.kind === 'web\.search'\)/);
+  assert.doesNotMatch(source, /'\/api\/web-search'/);
+}
 
 console.log('course chat teaching-mode contracts: ok');

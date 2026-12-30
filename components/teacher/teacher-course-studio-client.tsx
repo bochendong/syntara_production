@@ -1,117 +1,108 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { useSession } from 'next-auth/react';
-import {
-  AlertCircle,
-  ArrowDown,
-  ArrowLeft,
-  ArrowUpRight,
-  ArrowUp,
-  BookOpenText,
-  Brain,
-  CheckCircle2,
-  Clock3,
-  Database,
-  Download,
-  Eye,
-  FileText,
-  GripVertical,
-  LayoutDashboard,
-  Library,
-  ListChecks,
-  MessagesSquare,
-  ListOrdered,
-  Loader2,
-  Network,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Rocket,
-  RotateCcw,
-  School,
-  Save,
-  ShieldCheck,
-  Trash2,
-  Upload,
-  Users,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { CourseSpaceHeader } from '@/components/course-space/course-space-header';
-import { CourseBulkMoveDialog } from '@/components/teacher/course-bulk-move-dialog';
-import { CourseSpaceImageCard } from '@/components/course-space/course-space-image-card';
 import { CourseSpacePageFrame } from '@/components/course-space/course-space-page-frame';
+import { CourseSpaceHeader } from '@/components/course-space/course-space-header';
+import { cn } from '@/lib/utils';
 import {
   COURSE_SPACE_BODY_SURFACE_CLASS,
   resolveCourseSpaceHeaderFields,
 } from '@/lib/course-space/format-course-space-header';
-import { cn } from '@/lib/utils';
-import { useReportAiActivity } from '@/lib/ai-progress/use-ai-activity';
-import { estimateTaskProgress } from '@/lib/ai-progress/estimate';
+import {
+  Loader2,
+  FileText,
+  School,
+  Rocket,
+  ListChecks,
+  ArrowUpRight,
+  BookOpenText,
+  Library,
+  AlertCircle,
+  Upload,
+  Plus,
+  LayoutDashboard,
+  ShieldCheck,
+  Brain,
+  Trash2,
+  Users,
+  MessagesSquare,
+  ArrowLeft,
+  Database,
+  Pencil,
+  Network,
+  ListOrdered,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+  Eye,
+  Clock3,
+  CheckCircle2,
+  RefreshCw,
+  RotateCcw,
+  Save,
+} from 'lucide-react';
+import {
+  type CourseSourceCategory,
+  type CourseContentType,
+  type TeacherStudioTask,
+  type TeacherStudioCourse,
+  type TeacherStudioContentItem as CourseContentItem,
+  loadOnlineTeacherStudio,
+  orderCourseContentNotebooks,
+  resolveCourseSourceCategory,
+  uploadOnlineTeacherSources,
+  updateOnlineNotebookOrder,
+  renameOnlineNotebook,
+  processOnlineSource,
+  generateOnlineMindMap,
+  setOnlineContentRemoved,
+  permanentlyDeleteOnlineContent,
+  academicTermLabel,
+} from '@/lib/teacher/online-course-studio';
+import { BackendApiError, backendJson } from '@/lib/utils/backend-api';
+import { type ReactNode, useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import { isLocalDemoUserId } from '@/lib/auth/local-demo';
 import { useProgressClock } from '@/lib/ai-progress/use-progress-clock';
-import { resolveCourseBackgroundDisplayUrl } from '@/lib/constants/course-backgrounds';
+import { useReportAiActivity } from '@/lib/ai-progress/use-ai-activity';
+import { getLocalDemoTeacherStudio } from '@/lib/teacher/local-demo-fixtures';
+import {
+  courseSourceFileValidationError,
+  COURSE_SOURCE_ACCEPT,
+} from '@/lib/uploads/course-source-policy';
 import { CourseAccessClosedCard } from '@/components/course-access-closed-card';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { CourseBulkMoveDialog } from '@/components/teacher/course-bulk-move-dialog';
+import { CourseSpaceImageCard } from '@/components/course-space/course-space-image-card';
+import { resolveCourseBackgroundDisplayUrl } from '@/lib/constants/course-backgrounds';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogHeader,
   DialogTitle,
+  DialogHeader,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import { MessageResponse } from '@/components/ai-elements/message';
 import {
-  StudioItemIcon,
-  StudioItemTag,
   StudioList,
   StudioListItem,
+  StudioItemTag,
   StudioPagination,
+  StudioItemIcon,
   StudioStatusBadge,
 } from '@/components/teacher/studio-list';
+import { estimateTaskProgress } from '@/lib/ai-progress/estimate';
+import { Input } from '@/components/ui/input';
+import { useStudioHardRules, StudioHardRuleDialog } from './studio-hard-rules';
 import {
-  academicTermLabel,
-  generateOnlineMindMap,
-  getOnlineTeacherSourcePreview,
-  loadOnlineTeacherStudio,
-  resolveCourseSourceCategory,
-  orderCourseContentNotebooks,
-  permanentlyDeleteOnlineContent,
-  processOnlineSource,
-  renameOnlineNotebook,
-  setOnlineContentRemoved,
-  updateOnlineNotebookOrder,
-  uploadOnlineTeacherSources,
-  type CourseContentType,
-  type CourseSourceCategory,
-  type TeacherStudioContentItem as CourseContentItem,
-  type TeacherStudioCourse,
-  type TeacherStudioSourcePreview,
-  type TeacherStudioTask,
-} from '@/lib/teacher/online-course-studio';
-import { BackendApiError, backendFetch, backendJson } from '@/lib/utils/backend-api';
-import { isLocalDemoUserId } from '@/lib/auth/local-demo';
-import {
-  COURSE_SOURCE_ACCEPT,
-  courseSourceFileValidationError,
-} from '@/lib/uploads/course-source-policy';
-import {
-  getLocalDemoCourseHardRules,
-  getLocalDemoTeacherStudio,
-} from '@/lib/teacher/local-demo-fixtures';
+  useStudioSourcePreview,
+  useNotebookFallback,
+  StudioSourcePreviewDialog,
+} from './studio-source-preview';
+import { StudioMindMapDialog } from './studio-mind-map-dialog';
 
 type StudioTab = 'overview' | 'notebooks' | 'hard_rules' | 'sources' | 'queue' | 'removed';
-type CourseHardRuleRecord = {
-  id: string;
-  courseId: string;
-  ownerId: string;
-  content: string;
-  position: number;
-  createdAt: string;
-  updatedAt: string;
-};
+
 const STUDIO_PAGE_SIZE = 8;
 
 function TeacherCourseStudioLoading({
@@ -371,12 +362,7 @@ export function TeacherCourseStudioClient({
   );
   const [seenQueueTasks, setSeenQueueTasks] = useState<Record<string, number>>({});
   const [persistenceTasks, setPersistenceTasks] = useState<TeacherStudioTask[]>([]);
-  const [hardRules, setHardRules] = useState<CourseHardRuleRecord[]>([]);
-  const [hardRuleDrafts, setHardRuleDrafts] = useState<Record<string, string>>({});
-  const [newHardRule, setNewHardRule] = useState('');
-  const [hardRulesLoaded, setHardRulesLoaded] = useState(false);
-  const [hardRulesLoading, setHardRulesLoading] = useState(false);
-  const [savingHardRuleId, setSavingHardRuleId] = useState('');
+
   const [tab, setTab] = useState<StudioTab>('overview');
   const unreadQueueCount = jobs.filter(
     (job) =>
@@ -417,25 +403,9 @@ export function TeacherCourseStudioClient({
   const [selectedResourceReferenceId, setSelectedResourceReferenceId] = useState('');
   const [selectedNotebookSectionId, setSelectedNotebookSectionId] = useState('');
   const [mindMapOpen, setMindMapOpen] = useState(false);
-  const [hardRuleDialogOpen, setHardRuleDialogOpen] = useState(false);
-  const [editingHardRuleId, setEditingHardRuleId] = useState('');
-  const [mindMapImageUrl, setMindMapImageUrl] = useState('');
-  const [mindMapImageLoading, setMindMapImageLoading] = useState(false);
-  const [mindMapImageError, setMindMapImageError] = useState('');
-  const [mindMapImageReloadKey, setMindMapImageReloadKey] = useState(0);
-  const [notebookFallbackText, setNotebookFallbackText] = useState('');
-  const [notebookFallbackLoading, setNotebookFallbackLoading] = useState(false);
-  const [notebookFallbackError, setNotebookFallbackError] = useState('');
-  const [previewSource, setPreviewSource] = useState<CourseContentItem | null>(null);
-  const [sourcePreview, setSourcePreview] = useState<TeacherStudioSourcePreview | null>(null);
-  const [sourcePreviewUrl, setSourcePreviewUrl] = useState('');
-  const [sourcePreviewLoading, setSourcePreviewLoading] = useState(false);
-  const [sourcePreviewError, setSourcePreviewError] = useState('');
+
   const persistenceRefreshRef = useRef(false);
   const sharedContentRefreshRef = useRef(false);
-  const hardRuleRefreshRef = useRef(false);
-  const hardRulesLoadedRef = useRef(false);
-  const dirtyHardRuleIdsRef = useRef(new Set<string>());
 
   const loadStudio = useCallback(async () => {
     if (!teacherId) return;
@@ -458,56 +428,6 @@ export function TeacherCourseStudioClient({
       throw loadError;
     }
   }, [courseId, localDemo, teacherId]);
-
-  const loadHardRules = useCallback(
-    async (showError = false) => {
-      if (!teacherId || hardRuleRefreshRef.current) return;
-      if (localDemo) {
-        const rules = getLocalDemoCourseHardRules(courseId, teacherId);
-        setHardRules(rules);
-        setHardRuleDrafts(Object.fromEntries(rules.map((rule) => [rule.id, rule.content])));
-        setHardRulesLoaded(true);
-        hardRulesLoadedRef.current = true;
-        return;
-      }
-      hardRuleRefreshRef.current = true;
-      setHardRulesLoading(true);
-      try {
-        const response = await backendFetch(
-          `/api/teacher/courses/${encodeURIComponent(courseId)}/hard-rules`,
-          { method: 'GET', timeoutMs: 20_000 },
-        );
-        const payload = (await response.json().catch(() => ({}))) as {
-          rules?: CourseHardRuleRecord[];
-          error?: string;
-        };
-        if (!response.ok) throw new Error(payload.error || '读取 Hard Rule 失败');
-        const rules = Array.isArray(payload.rules) ? payload.rules : [];
-        if (dirtyHardRuleIdsRef.current.size > 0) return;
-        setHardRules(rules);
-        setHardRuleDrafts(Object.fromEntries(rules.map((rule) => [rule.id, rule.content])));
-        dirtyHardRuleIdsRef.current.clear();
-        setHardRulesLoaded(true);
-        hardRulesLoadedRef.current = true;
-      } catch (loadError) {
-        if (showError) {
-          setError(loadError instanceof Error ? loadError.message : '读取 Hard Rule 失败');
-        }
-      } finally {
-        setHardRulesLoading(false);
-        hardRuleRefreshRef.current = false;
-      }
-    },
-    [courseId, localDemo, teacherId],
-  );
-
-  const hasUnsavedHardRuleChanges = useMemo(
-    () =>
-      hardRules.some(
-        (rule) => (hardRuleDrafts[rule.id] ?? rule.content).trim() !== rule.content.trim(),
-      ),
-    [hardRuleDrafts, hardRules],
-  );
 
   const refreshPersistenceTasks = useCallback(async () => {
     if (!teacherId || persistenceRefreshRef.current) return;
@@ -596,33 +516,26 @@ export function TeacherCourseStudioClient({
     };
   }, [accessRevoked, hydrated, isLoggedIn, localDemo, refreshSharedCourseContent, role, teacherId]);
 
-  useEffect(() => {
-    if (
-      !hydrated ||
-      !isLoggedIn ||
-      role !== 'TEACHER' ||
-      !teacherId ||
-      (tab !== 'hard_rules' && tab !== 'overview')
-    ) {
-      return;
-    }
-    if (!hasUnsavedHardRuleChanges) {
-      void loadHardRules(!hardRulesLoadedRef.current);
-    }
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible' && !hasUnsavedHardRuleChanges) {
-        void loadHardRules(false);
-      }
-    };
-    const interval = window.setInterval(refreshWhenVisible, 60_000);
-    window.addEventListener('focus', refreshWhenVisible);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener('focus', refreshWhenVisible);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
-    };
-  }, [hasUnsavedHardRuleChanges, hydrated, isLoggedIn, loadHardRules, role, tab, teacherId]);
+  const {
+    hardRules,
+    hardRulesLoading,
+    hardRulesLoaded,
+    hardRuleDrafts,
+    savingHardRuleId,
+    openCreateHardRuleDialog,
+    openEditHardRuleDialog,
+    handleDeleteHardRule,
+    dialog: hardRuleDialog,
+  } = useStudioHardRules({
+    courseId,
+    teacherId,
+    localDemo,
+    setError,
+    activeTab:
+      hydrated && isLoggedIn && role === 'TEACHER' && (tab === 'hard_rules' || tab === 'overview')
+        ? tab
+        : null,
+  });
 
   const hasActivePersistenceTask = persistenceTasks.some(
     (task) => task.status === 'queued' || task.status === 'running',
@@ -680,11 +593,7 @@ export function TeacherCourseStudioClient({
   const libraryResources = visibleNotebookOrder;
   const selectedLibraryResource =
     resources.find((item) => item.reference.id === selectedResourceReferenceId) ?? null;
-  const selectedMindMapAssetUrl =
-    selectedLibraryResource?.mindMap?.imageUrl ||
-    (selectedLibraryResource?.type === 'notebook'
-      ? `/api/teacher/courses/${encodeURIComponent(courseId)}/notebooks/${encodeURIComponent(selectedLibraryResource.id)}/mind-map`
-      : '');
+
   const selectedNotebookSection =
     selectedLibraryResource?.notebookSections?.find(
       (section) => section.id === selectedNotebookSectionId,
@@ -789,182 +698,6 @@ export function TeacherCourseStudioClient({
       setError(uploadError instanceof Error ? uploadError.message : '源文件上传失败');
     } finally {
       setUploading(false);
-    }
-  };
-
-  const closeHardRuleDialog = () => {
-    if (
-      savingHardRuleId === 'new' ||
-      (editingHardRuleId && savingHardRuleId === editingHardRuleId)
-    ) {
-      return;
-    }
-    if (editingHardRuleId) {
-      const original = hardRules.find((rule) => rule.id === editingHardRuleId)?.content ?? '';
-      setHardRuleDrafts((current) => ({ ...current, [editingHardRuleId]: original }));
-      dirtyHardRuleIdsRef.current.delete(editingHardRuleId);
-    }
-    setHardRuleDialogOpen(false);
-    setEditingHardRuleId('');
-    setNewHardRule('');
-  };
-
-  const openCreateHardRuleDialog = () => {
-    setEditingHardRuleId('');
-    setNewHardRule('');
-    setHardRuleDialogOpen(true);
-  };
-
-  const openEditHardRuleDialog = (rule: CourseHardRuleRecord) => {
-    setEditingHardRuleId(rule.id);
-    setHardRuleDrafts((current) => ({
-      ...current,
-      [rule.id]: current[rule.id] ?? rule.content,
-    }));
-    setHardRuleDialogOpen(true);
-  };
-
-  const handleCreateHardRule = async () => {
-    const content = newHardRule.trim();
-    if (!content || savingHardRuleId) return;
-    setSavingHardRuleId('new');
-    setError('');
-    try {
-      if (localDemo) {
-        const now = new Date().toISOString();
-        const rule: CourseHardRuleRecord = {
-          id: `${courseId}-hard-rule-${Date.now()}`,
-          courseId,
-          ownerId: teacherId,
-          content,
-          position: hardRules.length,
-          createdAt: now,
-          updatedAt: now,
-        };
-        setHardRules((current) => [...current, rule]);
-        setHardRuleDrafts((current) => ({ ...current, [rule.id]: rule.content }));
-        setNewHardRule('');
-        setHardRuleDialogOpen(false);
-        setEditingHardRuleId('');
-        setHardRulesLoaded(true);
-        hardRulesLoadedRef.current = true;
-        return;
-      }
-      const response = await backendFetch(
-        `/api/teacher/courses/${encodeURIComponent(courseId)}/hard-rules`,
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ content }),
-          timeoutMs: 20_000,
-        },
-      );
-      const payload = (await response.json().catch(() => ({}))) as {
-        rule?: CourseHardRuleRecord;
-        error?: string;
-      };
-      if (!response.ok || !payload.rule) {
-        throw new Error(payload.error || '添加 Hard Rule 失败');
-      }
-      setHardRules((current) => [...current, payload.rule as CourseHardRuleRecord]);
-      setHardRuleDrafts((current) => ({
-        ...current,
-        [payload.rule!.id]: payload.rule!.content,
-      }));
-      setNewHardRule('');
-      setHardRuleDialogOpen(false);
-      setEditingHardRuleId('');
-      setHardRulesLoaded(true);
-      hardRulesLoadedRef.current = true;
-    } catch (createError) {
-      setError(createError instanceof Error ? createError.message : '添加 Hard Rule 失败');
-    } finally {
-      setSavingHardRuleId('');
-    }
-  };
-
-  const handleUpdateHardRule = async (rule: CourseHardRuleRecord) => {
-    const content = (hardRuleDrafts[rule.id] ?? rule.content).trim();
-    if (!content || savingHardRuleId) return;
-    setSavingHardRuleId(rule.id);
-    setError('');
-    try {
-      if (localDemo) {
-        const savedRule: CourseHardRuleRecord = {
-          ...rule,
-          content,
-          updatedAt: new Date().toISOString(),
-        };
-        setHardRules((current) =>
-          current.map((candidate) => (candidate.id === savedRule.id ? savedRule : candidate)),
-        );
-        setHardRuleDrafts((current) => ({ ...current, [savedRule.id]: savedRule.content }));
-        dirtyHardRuleIdsRef.current.delete(savedRule.id);
-        setHardRuleDialogOpen(false);
-        setEditingHardRuleId('');
-        return;
-      }
-      const response = await backendFetch(
-        `/api/teacher/courses/${encodeURIComponent(courseId)}/hard-rules/${encodeURIComponent(rule.id)}`,
-        {
-          method: 'PATCH',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ content }),
-          timeoutMs: 20_000,
-        },
-      );
-      const payload = (await response.json().catch(() => ({}))) as {
-        rule?: CourseHardRuleRecord;
-        error?: string;
-      };
-      if (!response.ok || !payload.rule) {
-        throw new Error(payload.error || '保存 Hard Rule 失败');
-      }
-      const savedRule = payload.rule;
-      setHardRules((current) =>
-        current.map((candidate) => (candidate.id === savedRule.id ? savedRule : candidate)),
-      );
-      setHardRuleDrafts((current) => ({ ...current, [savedRule.id]: savedRule.content }));
-      dirtyHardRuleIdsRef.current.delete(savedRule.id);
-      setHardRuleDialogOpen(false);
-      setEditingHardRuleId('');
-    } catch (updateError) {
-      setError(updateError instanceof Error ? updateError.message : '保存 Hard Rule 失败');
-    } finally {
-      setSavingHardRuleId('');
-    }
-  };
-
-  const handleDeleteHardRule = async (rule: CourseHardRuleRecord) => {
-    if (
-      savingHardRuleId ||
-      !window.confirm('确定删除这条 Hard Rule？删除后，新的课程聊天将不再使用它。')
-    )
-      return;
-    setSavingHardRuleId(rule.id);
-    setError('');
-    try {
-      if (!localDemo) {
-        const response = await backendFetch(
-          `/api/teacher/courses/${encodeURIComponent(courseId)}/hard-rules/${encodeURIComponent(rule.id)}`,
-          { method: 'DELETE', timeoutMs: 20_000 },
-        );
-        if (!response.ok) {
-          const payload = await response.json().catch(() => ({}));
-          throw new Error(payload.error || '删除 Hard Rule 失败');
-        }
-      }
-      setHardRules((current) => current.filter((candidate) => candidate.id !== rule.id));
-      setHardRuleDrafts((current) => {
-        const next = { ...current };
-        delete next[rule.id];
-        return next;
-      });
-      dirtyHardRuleIdsRef.current.delete(rule.id);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : '删除 Hard Rule 失败');
-    } finally {
-      setSavingHardRuleId('');
     }
   };
 
@@ -1129,10 +862,7 @@ export function TeacherCourseStudioClient({
         removed: true,
       });
       if (previewSource?.reference.id === item.reference.id) {
-        setPreviewSource(null);
-        setSourcePreview(null);
-        setSourcePreviewError('');
-        setSourcePreviewLoading(false);
+        closeSourcePreview();
       }
       if (selectedResourceReferenceId === item.reference.id) {
         setSelectedResourceReferenceId('');
@@ -1203,130 +933,15 @@ export function TeacherCourseStudioClient({
     }
   };
 
-  const closeSourcePreview = () => {
-    setPreviewSource(null);
-    setSourcePreview(null);
-    setSourcePreviewError('');
-    setSourcePreviewLoading(false);
-  };
+  const {
+    previewSource,
+    closeSourcePreview,
+    handlePreviewSource,
+    dialog: sourceDialog,
+  } = useStudioSourcePreview(teacherId);
 
-  const handlePreviewSource = async (source: CourseContentItem) => {
-    if (!teacherId) return;
-    setPreviewSource(source);
-    setSourcePreview(null);
-    setSourcePreviewError('');
-    setSourcePreviewLoading(true);
-    try {
-      const preview = await getOnlineTeacherSourcePreview(source);
-      setSourcePreview(preview);
-    } catch (previewError) {
-      setSourcePreviewError(
-        previewError instanceof Error ? previewError.message : '源文件预览读取失败',
-      );
-    } finally {
-      setSourcePreviewLoading(false);
-    }
-  };
-
-  const downloadSourcePreview = () => {
-    if (!sourcePreview) return;
-    const url = URL.createObjectURL(sourcePreview.downloadBlob || sourcePreview.blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = sourcePreview.fileName;
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  };
-
-  useEffect(() => {
-    if (sourcePreview?.kind !== 'pdf' && sourcePreview?.kind !== 'image') {
-      setSourcePreviewUrl('');
-      return;
-    }
-    const url = URL.createObjectURL(sourcePreview.blob);
-    setSourcePreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [sourcePreview]);
-
-  useEffect(() => {
-    setNotebookFallbackText('');
-    setNotebookFallbackError('');
-    setNotebookFallbackLoading(false);
-    if (
-      !teacherId ||
-      !selectedLibraryResource ||
-      selectedLibraryResource.type !== 'notebook' ||
-      selectedLibraryResource.notebookSections?.length ||
-      !selectedNotebookSource
-    ) {
-      return;
-    }
-
-    let cancelled = false;
-    setNotebookFallbackLoading(true);
-    void getOnlineTeacherSourcePreview(selectedNotebookSource)
-      .then((preview) => {
-        if (cancelled) return;
-        const text = preview.text?.trim() || '';
-        setNotebookFallbackText(text);
-        if (!text) setNotebookFallbackError('关联源文件暂时没有可读取的文本。');
-      })
-      .catch((previewError) => {
-        if (cancelled) return;
-        setNotebookFallbackError(
-          previewError instanceof Error ? previewError.message : '关联源文件读取失败',
-        );
-      })
-      .finally(() => {
-        if (!cancelled) setNotebookFallbackLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [courseId, selectedLibraryResource, selectedNotebookSource, teacherId]);
-
-  useEffect(() => {
-    setMindMapImageUrl('');
-    setMindMapImageError('');
-    setMindMapImageLoading(false);
-    if (!mindMapOpen || !selectedMindMapAssetUrl) return;
-    let cancelled = false;
-    let objectUrl = '';
-    const controller = new AbortController();
-    setMindMapImageLoading(true);
-    void backendFetch(selectedMindMapAssetUrl, {
-      method: 'GET',
-      signal: controller.signal,
-      timeoutMs: 20_000,
-    })
-      .then(async (response) => {
-        if (response.status === 404) throw new Error('思维导图文件不存在，请重新生成。');
-        if (!response.ok) throw new Error(`思维导图读取失败（HTTP ${response.status}）`);
-        const blob = await response.blob();
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setMindMapImageUrl(objectUrl);
-      })
-      .catch((mindMapError) => {
-        if (!cancelled) {
-          const message = mindMapError instanceof Error ? mindMapError.message : '';
-          setMindMapImageError(
-            /超时|timeout/i.test(message)
-              ? '思维导图读取超时，请重新加载。'
-              : message || '思维导图图片读取失败，请重新加载。',
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setMindMapImageLoading(false);
-      });
-    return () => {
-      cancelled = true;
-      controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [mindMapImageReloadKey, mindMapOpen, selectedMindMapAssetUrl]);
+  const { notebookFallbackText, notebookFallbackError, notebookFallbackLoading } =
+    useNotebookFallback(courseId, teacherId, selectedLibraryResource, selectedNotebookSource);
 
   if (!hydrated) {
     return <TeacherCourseStudioLoading courseId={courseId} mockMode={mockMode} />;
@@ -2677,117 +2292,7 @@ export function TeacherCourseStudioClient({
         </div>
       </div>
 
-      <Dialog
-        open={hardRuleDialogOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            closeHardRuleDialog();
-            return;
-          }
-          setHardRuleDialogOpen(true);
-        }}
-      >
-        <DialogContent className="flex max-w-lg flex-col rounded-3xl">
-          <DialogHeader className="shrink-0">
-            <DialogTitle>{editingHardRuleId ? '编辑 Hard Rule' : '添加新的 Hard Rule'}</DialogTitle>
-            <DialogDescription>
-              规则会注入课程聊天的 system prompt。每门课程最多 30 条，每条最多 1000 字。
-            </DialogDescription>
-          </DialogHeader>
-          <div className="mt-1 flex min-h-0 flex-1 flex-col">
-            {(() => {
-              const editingRule = editingHardRuleId
-                ? hardRules.find((rule) => rule.id === editingHardRuleId)
-                : null;
-              const dialogValue = editingRule
-                ? (hardRuleDrafts[editingRule.id] ?? editingRule.content)
-                : newHardRule;
-              const dialogChanged = editingRule
-                ? dialogValue.trim() !== editingRule.content.trim()
-                : Boolean(dialogValue.trim());
-              return (
-                <>
-                  <Textarea
-                    id="course-hard-rule-dialog"
-                    value={dialogValue}
-                    maxLength={1000}
-                    className="min-h-0 flex-1 resize-none field-sizing-fixed rounded-xl border-violet-200 bg-violet-50/40 shadow-none dark:border-violet-400/20 dark:bg-violet-400/[0.06]"
-                    placeholder="例如：讲解代码时必须先解释运行结果，再展示实现；不得直接给出作业最终答案。"
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      if (editingRule) {
-                        if (value.trim() === editingRule.content.trim()) {
-                          dirtyHardRuleIdsRef.current.delete(editingRule.id);
-                        } else {
-                          dirtyHardRuleIdsRef.current.add(editingRule.id);
-                        }
-                        setHardRuleDrafts((current) => ({
-                          ...current,
-                          [editingRule.id]: value,
-                        }));
-                        return;
-                      }
-                      setNewHardRule(value);
-                    }}
-                  />
-                  <div className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
-                    <span className="text-xs tabular-nums text-slate-400">
-                      {dialogValue.length}/1000 · {hardRules.length}/30 条
-                    </span>
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="rounded-xl"
-                        onClick={closeHardRuleDialog}
-                      >
-                        取消
-                      </Button>
-                      {editingRule ? (
-                        <Button
-                          type="button"
-                          className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
-                          disabled={
-                            !dialogChanged ||
-                            !dialogValue.trim() ||
-                            savingHardRuleId === editingRule.id
-                          }
-                          onClick={() => void handleUpdateHardRule(editingRule)}
-                        >
-                          {savingHardRuleId === editingRule.id ? (
-                            <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                          ) : (
-                            <Save className="mr-1.5 size-3.5" />
-                          )}
-                          保存修改
-                        </Button>
-                      ) : (
-                        <Button
-                          type="button"
-                          className="rounded-xl bg-violet-600 text-white hover:bg-violet-700"
-                          disabled={
-                            !newHardRule.trim() ||
-                            savingHardRuleId === 'new' ||
-                            hardRules.length >= 30
-                          }
-                          onClick={() => void handleCreateHardRule()}
-                        >
-                          {savingHardRuleId === 'new' ? (
-                            <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                          ) : (
-                            <Plus className="mr-1.5 size-3.5" />
-                          )}
-                          添加规则
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </>
-              );
-            })()}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <StudioHardRuleDialog {...hardRuleDialog} />
 
       <Dialog
         open={Boolean(renamingNotebook)}
@@ -2856,55 +2361,12 @@ export function TeacherCourseStudioClient({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={mindMapOpen} onOpenChange={setMindMapOpen}>
-        <DialogContent className="flex max-h-[min(820px,90dvh)] max-w-[min(920px,calc(100vw-1.5rem))] flex-col gap-0 overflow-hidden rounded-3xl p-0">
-          <DialogHeader className="shrink-0 border-b border-slate-200/80 px-5 py-4 pr-14 dark:border-white/10">
-            <DialogTitle className="text-base">思维导图</DialogTitle>
-            <DialogDescription>
-              {selectedLibraryResource?.title || '笔记本结构预览'}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/80 p-5 dark:bg-slate-950 sm:p-6">
-            {mindMapImageLoading ? (
-              <div className="grid min-h-64 place-items-center text-sm text-slate-500">
-                <span className="inline-flex items-center gap-2">
-                  <Loader2 className="size-4 animate-spin" />
-                  正在读取思维导图…
-                </span>
-              </div>
-            ) : mindMapImageUrl ? (
-              <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/5">
-                {/* Generated course artifact served through the authenticated teacher API. */}
-                <img
-                  src={mindMapImageUrl}
-                  alt={`${selectedLibraryResource?.title || '笔记本'}思维导图`}
-                  className="h-auto w-full"
-                />
-              </div>
-            ) : mindMapImageError ? (
-              <div className="grid min-h-64 place-items-center text-center text-sm text-rose-600">
-                <div>
-                  <AlertCircle className="mx-auto mb-2 size-5" />
-                  <p>{mindMapImageError}</p>
-                  <Button
-                    className="mt-4"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setMindMapImageReloadKey((key) => key + 1)}
-                  >
-                    <RefreshCw className="mr-1.5 size-3.5" />
-                    重新加载
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="grid min-h-64 place-items-center text-sm text-slate-500">
-                这本笔记本还没有思维导图。请在对应讲义旁点击“生图”。
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <StudioMindMapDialog
+        courseId={courseId}
+        selectedLibraryResource={selectedLibraryResource}
+        mindMapOpen={mindMapOpen}
+        setMindMapOpen={setMindMapOpen}
+      />
 
       <Dialog
         open={Boolean(pendingPermanentDeleteItem)}
@@ -2946,99 +2408,7 @@ export function TeacherCourseStudioClient({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(previewSource)} onOpenChange={(open) => !open && closeSourcePreview()}>
-        <DialogContent className="h-[min(860px,92dvh)] max-h-[92dvh] max-w-[min(1180px,calc(100vw-1.5rem))] gap-0 rounded-3xl p-0">
-          <DialogHeader className="shrink-0 border-b border-slate-200/80 px-5 py-4 pr-14 dark:border-white/10">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <DialogTitle className="truncate pr-2 text-base">
-                  {previewSource?.title || '源文件预览'}
-                </DialogTitle>
-                <DialogDescription className="mt-1">
-                  在线预览
-                  {sourcePreview
-                    ? ` · ${sourcePreview.mimeType || '未知类型'} · ${formatFileSize(sourcePreview.size)}`
-                    : ''}
-                </DialogDescription>
-              </div>
-              {sourcePreview ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="mr-0 w-fit shrink-0 sm:mr-8"
-                  onClick={downloadSourcePreview}
-                >
-                  <Download className="mr-1.5 size-3.5" />
-                  下载原文件
-                </Button>
-              ) : null}
-            </div>
-          </DialogHeader>
-
-          <div className="min-h-0 flex-1 overflow-hidden bg-slate-100/70 dark:bg-slate-900/70">
-            {sourcePreviewLoading ? (
-              <div className="grid h-full min-h-64 place-items-center text-sm text-slate-500">
-                <span className="flex items-center gap-2">
-                  <Loader2 className="size-4 animate-spin" />
-                  正在读取源文件…
-                </span>
-              </div>
-            ) : sourcePreviewError ? (
-              <div className="grid h-full min-h-64 place-items-center p-6">
-                <div className="max-w-md rounded-2xl border border-amber-200 bg-white p-5 text-center dark:border-amber-400/20 dark:bg-white/5">
-                  <AlertCircle className="mx-auto size-7 text-amber-500" />
-                  <p className="mt-3 text-sm font-semibold">暂时无法在线预览</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">{sourcePreviewError}</p>
-                </div>
-              </div>
-            ) : sourcePreview?.kind === 'pdf' && sourcePreviewUrl ? (
-              <iframe
-                title={`${sourcePreview.fileName} 在线预览`}
-                src={sourcePreviewUrl}
-                className="h-full min-h-64 w-full border-0 bg-white"
-              />
-            ) : sourcePreview?.kind === 'image' && sourcePreviewUrl ? (
-              <div className="relative h-full min-h-64 w-full">
-                <Image
-                  src={sourcePreviewUrl}
-                  alt={sourcePreview.fileName}
-                  fill
-                  unoptimized
-                  className="object-contain p-5"
-                />
-              </div>
-            ) : sourcePreview?.kind === 'markdown' ? (
-              <div className="h-full overflow-y-auto p-4 sm:p-7">
-                <article className="mx-auto max-w-4xl rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-950 sm:p-8">
-                  <MessageResponse className="text-sm leading-7">
-                    {sourcePreview.text || '该文件没有可预览的文本。'}
-                  </MessageResponse>
-                </article>
-              </div>
-            ) : sourcePreview ? (
-              <div className="h-full overflow-y-auto p-4 sm:p-7">
-                <article className="mx-auto max-w-4xl rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-950 sm:p-8">
-                  {sourcePreview.kind === 'office' ? (
-                    <p className="mb-4 text-xs font-semibold text-slate-400">
-                      文档文本预览
-                      {sourcePreview.pageCount ? ` · ${sourcePreview.pageCount} 页` : ''}
-                    </p>
-                  ) : null}
-                  <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-7 text-slate-700 dark:text-slate-200">
-                    {sourcePreview.text || '该文件没有可预览的文本。'}
-                  </pre>
-                </article>
-              </div>
-            ) : null}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <StudioSourcePreviewDialog {...sourceDialog} />
     </CourseSpacePageFrame>
   );
-}
-
-function formatFileSize(size: number): string {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-  return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }

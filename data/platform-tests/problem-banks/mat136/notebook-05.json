@@ -1,0 +1,323 @@
+[
+  {
+    "id": "cmpwoeagl00398ono8pby5w5x",
+    "sourceId": "cmpwoeagl00398ono8pby5w5x",
+    "order": 62,
+    "title": "Evaluate Integral Using Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Evaluate the integral $$\\int \\ln(x) \\, dx$$ using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\ln(x) \\, dx$$ using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeahm003b8ono9btooys7",
+    "sourceId": "cmpwoeahm003b8ono9btooys7",
+    "order": 63,
+    "title": "Evaluate Integral Using Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Evaluate the integral $\\int x^3 \\ln(x) \\, dx$ using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $\\int x^3 \\ln(x) \\, dx$ using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeail003d8onoyarawg57",
+    "sourceId": "cmpwoeail003d8onoyarawg57",
+    "order": 64,
+    "title": "Evaluate Integral Using Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Evaluate the integral $\\int \\sin^2(\\theta) \\, d\\theta$ using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $\\int \\sin^2(\\theta) \\, d\\theta$ using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeajm003f8ono6fsgslyp",
+    "sourceId": "cmpwoeajm003f8ono6fsgslyp",
+    "order": 65,
+    "title": "Evaluate Integral Using Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Evaluate the integral $$\\int z e^z \\, dz$$ using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int z e^z \\, dz$$ using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeakp003h8onoo3kg84nt",
+    "sourceId": "cmpwoeakp003h8onoo3kg84nt",
+    "order": 66,
+    "title": "Evaluate Integral Using Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Evaluate the integral $$\\int x e^x \\, dx$$ using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int x e^x \\, dx$$ using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoealr003j8onoxjd6mzwr",
+    "sourceId": "cmpwoealr003j8onoxjd6mzwr",
+    "order": 67,
+    "title": "Evaluate Integral Using Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Evaluate the integral $\\int x^2 e^x \\, dx$ using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $\\int x^2 e^x \\, dx$ using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeamv003l8onodyiajf1e",
+    "sourceId": "cmpwoeamv003l8onodyiajf1e",
+    "order": 68,
+    "title": "Evaluate Integral Using Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Evaluate the integral $\\int x^3 e^x \\, dx$ using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $\\int x^3 e^x \\, dx$ using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeanv003n8onodi1yge6g",
+    "sourceId": "cmpwoeanv003n8onodi1yge6g",
+    "order": 69,
+    "title": "Write Formula for Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Write a formula for $\\int x^n e^x \\, dx$ where $n = 0, 1, 2, \\ldots$. Your formula may use summation notation and should not have any integrals in it.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Write a formula for $\\int x^n e^x \\, dx$ where $n = 0, 1, 2, \\ldots$. Your formula may use summation notation and should not have any integrals in it."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeaox003p8ono61muix3e",
+    "sourceId": "cmpwoeaox003p8ono61muix3e",
+    "order": 70,
+    "title": "Evaluate Definite Integral Using Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Evaluate the definite integral $\\int_1^5 \\ln(t) \\, dt$ using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the definite integral $\\int_1^5 \\ln(t) \\, dt$ using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeaq0003r8onogh7eafe1",
+    "sourceId": "cmpwoeaq0003r8onogh7eafe1",
+    "order": 71,
+    "title": "Evaluate Definite Integral Using Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Evaluate the definite integral $\\int_1^3 x \\ln(x) \\, dx$ using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the definite integral $\\int_1^3 x \\ln(x) \\, dx$ using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoear2003t8onojt5mfjv2",
+    "sourceId": "cmpwoear2003t8onojt5mfjv2",
+    "order": 72,
+    "title": "Find Function for Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Find a function $g(x)$ so that the integral $$\\int g(x)e^x \\, dx$$ may be evaluated using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Find a function $g(x)$ so that the integral $$\\int g(x)e^x \\, dx$$ may be evaluated using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeas6003v8onoj6sf24u0",
+    "sourceId": "cmpwoeas6003v8onoj6sf24u0",
+    "order": 73,
+    "title": "Find Function for Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Find a function $g(x)$ so that the integral $\\int x^2 g(x) \\, dx$ may be evaluated using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Find a function $g(x)$ so that the integral $\\int x^2 g(x) \\, dx$ may be evaluated using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeat8003x8onoiwzmwaee",
+    "sourceId": "cmpwoeat8003x8onoiwzmwaee",
+    "order": 74,
+    "title": "Find Function for Integration by Parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Find a function $g(x)$ so that the integral $$\\int x^3 \\sin(g(x)) \\, dx$$ may be evaluated using integration by parts.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Find a function $g(x)$ so that the integral $$\\int x^3 \\sin(g(x)) \\, dx$$ may be evaluated using integration by parts."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeaub003z8ono4fsmmatb",
+    "sourceId": "cmpwoeaub003z8ono4fsmmatb",
+    "order": 75,
+    "title": "Write Expression in Integral-Free Form",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p4", "分部积分", "integration", "integration by parts"],
+    "question": "Use integration by parts to write the expression $$\\int f''(x) \\ln(x) \\, dx + \\int \\frac{f(x)}{x^2} \\, dx$$ in a form which has no integrals.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Use integration by parts to write the expression $$\\int f''(x) \\ln(x) \\, dx + \\int \\frac{f(x)}{x^2} \\, dx$$ in a form which has no integrals."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoee2n00738onot7vwct4f",
+    "sourceId": "cmpwoee2n00738onot7vwct4f",
+    "order": 131,
+    "title": "Compute integral using integration by parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [
+      "MAT136",
+      "题库",
+      "Week4_solutions",
+      "分部积分",
+      "integration",
+      "integration by parts"
+    ],
+    "question": "Compute $\\int t^2 \\sin(t) \\, dt$.",
+    "publicContent": { "type": "short_answer", "stem": "Compute $\\int t^2 \\sin(t) \\, dt$." },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoee3o00758ono57e3fow8",
+    "sourceId": "cmpwoee3o00758ono57e3fow8",
+    "order": 132,
+    "title": "Compute integral using integration by parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [
+      "MAT136",
+      "题库",
+      "Week4_solutions",
+      "分部积分",
+      "integration",
+      "integration by parts"
+    ],
+    "question": "Compute $\\int x^{10} \\ln(x) \\, dx$.",
+    "publicContent": { "type": "short_answer", "stem": "Compute $\\int x^{10} \\ln(x) \\, dx$." },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoee4q00778onobaidyr0s",
+    "sourceId": "cmpwoee4q00778onobaidyr0s",
+    "order": 133,
+    "title": "Compute integral using integration by parts",
+    "notebookId": "queue-mat136-05-integration-by-parts",
+    "notebookTitle": "05 - 分部积分：从乘积法则到选 u",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [
+      "MAT136",
+      "题库",
+      "Week4_solutions",
+      "分部积分",
+      "integration",
+      "integration by parts"
+    ],
+    "question": "Compute $$\\int e^{2x} \\cos(x) \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Compute $$\\int e^{2x} \\cos(x) \\, dx$$."
+    },
+    "source": "database_snapshot"
+  }
+]

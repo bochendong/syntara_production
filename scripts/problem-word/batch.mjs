@@ -3,12 +3,9 @@ import { mkdir, readFile, rename, writeFile, appendFile } from 'node:fs/promises
 import { dirname, join, resolve } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { once } from 'node:events';
+import { readProblemSnapshot } from '../maintenance/native-problem-snapshot.mjs';
 import { markdown } from './report.mjs';
 
-const snapshot = new URL(
-  '../../apps/native/src/data/snapshots/production-problem-bank.v1.json',
-  import.meta.url,
-);
 const digest = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const readJSON = async (path) => JSON.parse(await readFile(path, 'utf8'));
 
@@ -109,7 +106,7 @@ async function save(out, key, files) {
 }
 
 export async function runBatch({
-  input = snapshot,
+  input,
   mode = 'audit',
   out,
   workers = 4,
@@ -127,7 +124,7 @@ export async function runBatch({
   )
     throw Error('请指定 audit、agent 或 reviewed 模式，并发数须在 1 至 16 之间。');
   if (mode === 'agent' && (!config?.apiKey || !config.modelId)) throw Error('未配置平台审题模型。');
-  const { sourceId, jobs: selected } = select(await readJSON(input), { course, ids });
+  const { sourceId, jobs: selected } = select(await readProblemSnapshot(input), { course, ids });
   const prior = pendingFrom ? await readJSON(pendingFrom) : null;
   if (pendingFrom && prior?.sourceId !== sourceId) throw Error('待审报告与当前数据来源不一致。');
   const jobs = prior ? pendingJobs(selected, prior) : selected;

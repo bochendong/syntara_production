@@ -145,7 +145,7 @@ node /tmp/reviewed-import/scripts/learn/import-course-problems-operator.mjs \
 # 核对只读 preview 后，在同一明确选定的运维环境增加 --apply。
 ```
 
-临时包必须包含两个 CLI 和以下八个 TS 文件，按仓库相对路径摆放：`course-problem-import.ts`、`course-problem-import-operator.ts`、`course-problem-import-admin.ts`、`course-problem-import-grant.ts`、`admin-identity.ts`、`course-code-preflight.ts`（均位于 `lib/server`），以及 `lib/server/notebook-problems/service.ts`、`import-batch-store.ts`。jiti 为这八个模块设精确 overlay，原 bulk service 的 judge/normalize 依赖回退 `/app`；不复制整个 working tree、原 PDF、token 或 SSH 私钥。
+临时包必须包含两个 CLI 和以下十二个 TS 文件，按仓库相对路径摆放：`course-problem-import.ts`、`course-problem-import-operator.ts`、`course-problem-import-admin.ts`、`course-problem-import-grant.ts`、`admin-identity.ts`、`course-code-preflight.ts`（均位于 `lib/server`），以及 `service.ts`、`problem-access.ts`、`problem-rows.ts`、`course-problem-queries.ts`、`review-problem-queries.ts`、`import-batch-store.ts`（均位于 `lib/server/notebook-problems`）。jiti 为这些模块设精确 overlay，原 bulk service 的 judge/normalize 依赖回退 `/app`；不复制整个 working tree、原 PDF、token 或 SSH 私钥。
 
 CLI 保存这些源码和 manifest 的哈希、操作者、数据 owner、全量私有前后读回；核对原全部 notebook 正文/版本哈希和旧 question 哈希不变。新题写入后刷新课程汇总并增加课程 contentVersion；同批次重放不增加版本。现有讲义不创建、不修改。native API 日常入口需要将该路由与服务正常集成部署；独立运维包可提前调用同一受审业务，无须覆盖其他正在部署的工作。
 

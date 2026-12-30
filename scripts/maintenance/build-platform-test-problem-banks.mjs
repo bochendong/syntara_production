@@ -2,6 +2,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import csc148 from '../../data/csc148/problem-bank/index.mjs';
+import { writeNotebookProblemBank } from './write-notebook-problem-bank.mjs';
 
 const ROOT = process.cwd();
 const OUTPUT_DIR = path.join(ROOT, 'data', 'platform-tests', 'problem-banks');
@@ -11,7 +13,6 @@ const MAT136_SOURCE = path.join(
   'db-v2-critical-export-smoke',
   'mat102-mat136-problem-banks.json',
 );
-const CSC148_SOURCE = path.join(ROOT, 'data', 'csc148', 'problem-bank.json');
 const CSC148_ID_MAP_SOURCE = path.join(OUTPUT_DIR, 'csc148-problem-id-map.json');
 
 function readJson(filePath) {
@@ -133,8 +134,7 @@ function buildMat136() {
   };
 }
 
-function buildCsc148() {
-  const source = readJson(CSC148_SOURCE);
+function buildCsc148(source) {
   const idMapSnapshot = readJson(CSC148_ID_MAP_SOURCE);
   validateCsc148IdMap(source, idMapSnapshot);
   const problemIdsBySourceId = asRecord(idMapSnapshot.problemIdsBySourceId);
@@ -175,7 +175,7 @@ function buildCsc148() {
     courseCode: 'CSC148',
     courseId: idMapSnapshot.courseId,
     courseName: source.course || 'CSC148',
-    source: source.sourceFile || 'data/csc148/problem-bank.json',
+    source: source.sourceFile || 'data/csc148/problem-bank/index.mjs',
     sourceExportedAt: source.generatedAt || null,
     generatedAt: new Date().toISOString(),
     problemCount: problems.length,
@@ -184,10 +184,10 @@ function buildCsc148() {
 }
 
 fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-const banks = [buildMat136(), buildCsc148()];
+const banks = [buildMat136(), buildCsc148(csc148)];
 for (const bank of banks) {
-  const filePath = path.join(OUTPUT_DIR, `${bank.courseCode.toLowerCase()}.json`);
-  fs.writeFileSync(filePath, `${JSON.stringify(bank, null, 2)}\n`);
+  const filePath = path.join(OUTPUT_DIR, bank.courseCode.toLowerCase());
+  await writeNotebookProblemBank(filePath, bank);
   console.log(
     `${bank.courseCode}: ${bank.problemCount} problems -> ${path.relative(ROOT, filePath)}`,
   );

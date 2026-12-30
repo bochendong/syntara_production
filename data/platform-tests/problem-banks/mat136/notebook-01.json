@@ -1,0 +1,1242 @@
+[
+  {
+    "id": "prob-mat136-week1-riemann-docx-002",
+    "sourceId": "prob-mat136-week1-riemann-docx-002",
+    "order": 1,
+    "title": "Charles 跑步距离的右端点和",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["右端点和", "速度面积", "黎曼和"],
+    "question": "Charles the cougar runs with velocity $v(t)=6\\sqrt{t}$ metres per second. Which expression is a right-hand sum estimating the distance from $t=2$ to $t=4$ seconds?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "Charles the cougar runs with velocity $v(t)=6\\sqrt{t}$ metres per second. Which expression is a right-hand sum estimating the distance from $t=2$ to $t=4$ seconds?",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "$\\sum_{i=0}^{3}6\\sqrt{\\frac{i}{2}}\\cdot\\frac{1}{2}$" },
+        { "id": "B", "label": "$\\sum_{i=1}^{4}6\\sqrt{\\frac{i}{2}}\\cdot\\frac{1}{2}$" },
+        { "id": "C", "label": "$\\sum_{i=2}^{4}6\\sqrt{\\frac{i}{2}}\\cdot\\frac{1}{2}$" },
+        { "id": "D", "label": "$\\sum_{i=4}^{8}6\\sqrt{\\frac{i}{2}}\\cdot\\frac{1}{2}$" },
+        { "id": "E", "label": "$\\sum_{i=5}^{8}6\\sqrt{\\frac{i}{2}}\\cdot\\frac{1}{2}$" }
+      ]
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe86500018onoiavf1jys",
+    "sourceId": "cmpwoe86500018onoiavf1jys",
+    "order": 4,
+    "title": "Distance Between Traffic Lights",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "calculation",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p1", "定积分", "kinematics", "distance"],
+    "question": "A car is standing at a traffic light. When the light turns green, the car’s velocity increases at a constant rate for $12\\,\\mathrm{seconds}$ until it reaches a speed of $60 \\, \\mathrm{km/h}$. It travels at a constant velocity for another $10\\,\\mathrm{seconds}$. As the car approaches the next traffic light, it brakes for $3\\,\\mathrm{seconds}$ and its velocity decreases to $0$ at a constant rate. Find the distance between the two traffic lights.",
+    "publicContent": {
+      "type": "calculation",
+      "stem": "A car is standing at a traffic light. When the light turns green, the car’s velocity increases at a constant rate for $12\\,\\mathrm{seconds}$ until it reaches a speed of $60 \\, \\mathrm{km/h}$. It travels at a constant velocity for another $10\\,\\mathrm{seconds}$. As the car approaches the next traffic light, it brakes for $3\\,\\mathrm{seconds}$ and its velocity decreases to $0$ at a constant rate. Find the distance between the two traffic lights."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe88500038onot54qjdoz",
+    "sourceId": "cmpwoe88500038onot54qjdoz",
+    "order": 5,
+    "title": "Equal Distance Bicyclists",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p1", "定积分", "kinematics", "bicyclists"],
+    "question": "Two bicyclists begin travelling in the same direction from the same point at time $t = 0$ seconds. Bicyclist A travels with a velocity of $(t + 1)\\,\\mathrm{m/s}$. Bicyclist B begins travelling with a velocity of $(2t)\\,\\mathrm{m/s}$ for $5\\,\\mathrm{seconds}$ and then travels with a velocity of $10\\,\\mathrm{m/s}$. Find all times, in seconds, when the bicyclists are an equal distance from the starting point. How far did each of them travel at that time?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Two bicyclists begin travelling in the same direction from the same point at time $t = 0$ seconds. Bicyclist A travels with a velocity of $(t + 1)\\,\\mathrm{m/s}$. Bicyclist B begins travelling with a velocity of $(2t)\\,\\mathrm{m/s}$ for $5\\,\\mathrm{seconds}$ and then travels with a velocity of $10\\,\\mathrm{m/s}$. Find all times, in seconds, when the bicyclists are an equal distance from the starting point. How far did each of them travel at that time?"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "prob-mat136-p1-004-water-leak-left-sum",
+    "sourceId": "prob-mat136-p1-004-water-leak-left-sum",
+    "order": 6,
+    "title": "漏水速率：$f(t)=\\sin(2t)+1$ 的左端点和",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "黎曼和", "左端点", "应用题"],
+    "question": "A tank of water leaks at rate $f(t)=(\\sin(2t)+1)\\,\\mathrm{L/h}$. \n\nThe total amount leaked on $[a,b]$ is the area between the graph of $f(t)$ and the $t$-axis on $[a,b]$. \nApproximate the total amount of water leaked in the first $3\\,\\mathrm{hours}$ using a Riemann sum with 6 intervals and left endpoints.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "A tank of water leaks at rate $f(t)=(\\sin(2t)+1)\\,\\mathrm{L/h}$. \n\nThe total amount leaked on $[a,b]$ is the area between the graph of $f(t)$ and the $t$-axis on $[a,b]$. \nApproximate the total amount of water leaked in the first $3\\,\\mathrm{hours}$ using a Riemann sum with 6 intervals and left endpoints."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe89700058onom0sixb14",
+    "sourceId": "cmpwoe89700058onom0sixb14",
+    "order": 6,
+    "title": "Limit of Riemann Sum as Integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p1", "定积分", "Riemann sum", "integral"],
+    "question": "Write each integral below as the limit of a Riemann sum using right endpoints.\n\na) $\\int_{2}^{4} \\frac{2}{(1 + x^2)^{2}} \\, dx$.\n\nb) $\\int_{1}^{2} 2 \\ln(3x) \\, dx$.\n\nc) $\\int_{0}^{100} e^{-x^{2}} \\, dx$.\n\nd) $\\int_{-\\pi}^{\\pi} \\sin(x + 1) \\, dx$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Write each integral below as the limit of a Riemann sum using right endpoints.\n\na) $\\int_{2}^{4} \\frac{2}{(1 + x^2)^{2}} \\, dx$.\n\nb) $\\int_{1}^{2} 2 \\ln(3x) \\, dx$.\n\nc) $\\int_{0}^{100} e^{-x^{2}} \\, dx$.\n\nd) $\\int_{-\\pi}^{\\pi} \\sin(x + 1) \\, dx$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe8aa00078onoaxibnhwx",
+    "sourceId": "cmpwoe8aa00078onoaxibnhwx",
+    "order": 7,
+    "title": "Integral from Riemann Sum Limit",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p1", "定积分", "Riemann sum", "integral"],
+    "question": "For each limit of a Riemann sum below, write an integral that is equal to it.\n\na) $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} \\frac{5}{n} \\left(7 - \\frac{5i}{n}\\right)$.\n\nb) $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} \\frac{5}{n} \\left(7 - \\frac{5i^2}{n^2}\\right)$.\n\nc) $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} \\frac{5}{n} \\left(7 - \\frac{5i^2}{n}\\right)$.\n\nd) $\\lim_{n \\to \\infty} \\sum_{i=0}^{n-1} \\frac{1}{n} \\left(7 - \\frac{5i^2}{n}\\right)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For each limit of a Riemann sum below, write an integral that is equal to it.\n\na) $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} \\frac{5}{n} \\left(7 - \\frac{5i}{n}\\right)$.\n\nb) $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} \\frac{5}{n} \\left(7 - \\frac{5i^2}{n^2}\\right)$.\n\nc) $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} \\frac{5}{n} \\left(7 - \\frac{5i^2}{n}\\right)$.\n\nd) $\\lim_{n \\to \\infty} \\sum_{i=0}^{n-1} \\frac{1}{n} \\left(7 - \\frac{5i^2}{n}\\right)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe8bc00098ono7fqmj4os",
+    "sourceId": "cmpwoe8bc00098ono7fqmj4os",
+    "order": 8,
+    "title": "Evaluate Function Values from Riemann Sums",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p1", "定积分", "Riemann sum", "function values"],
+    "question": "You are told the following information about a function:\n\n• $f(0) = 3$,\n\n• A left hand Riemann sum for $f(x)$ on the interval $[0, 8]$ using 4 subintervals gives a value of 30,\n\n• A right hand Riemann sum for $f(x)$ on the interval $[0, 8]$ using 4 subintervals gives a value of 48.\n\nUse the above information to evaluate the following two quantities:\n\na) $\\sum_{i=1}^{4} f(2i)$.\n\nb) $f(8)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "You are told the following information about a function:\n\n• $f(0) = 3$,\n\n• A left hand Riemann sum for $f(x)$ on the interval $[0, 8]$ using 4 subintervals gives a value of 30,\n\n• A right hand Riemann sum for $f(x)$ on the interval $[0, 8]$ using 4 subintervals gives a value of 48.\n\nUse the above information to evaluate the following two quantities:\n\na) $\\sum_{i=1}^{4} f(2i)$.\n\nb) $f(8)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe8ce000b8onoyy64o721",
+    "sourceId": "cmpwoe8ce000b8onoyy64o721",
+    "order": 9,
+    "title": "Evaluate Integrals with Odd and Even Functions",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p1", "定积分", "integral", "odd and even functions"],
+    "question": "Suppose that $f$ is an odd function, $g$ is an even function, and that both of them are continuous. Let $\\int_{-1}^{0} (f(x) + g(x)) \\, dx = 1$, $\\int_{-7}^{0} (f(x) + g(x)) \\, dx = 2$, $\\int_{0}^{7} f(x) \\, dx = 3$, and $\\int_{0}^{1} g(x) \\, dx = 4$. Evaluate the following:\n\na) $\\int_{0}^{1} (f(x) + g(x)) \\, dx$.\n\nb) $\\int_{-1}^{1} 2g(x) \\, dx$.\n\nc) $\\int_{-1}^{7} f(x) \\, dx$.\n\nd) $\\int_{0}^{7} (2f(x) - 3g(x)) \\, dx$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Suppose that $f$ is an odd function, $g$ is an even function, and that both of them are continuous. Let $\\int_{-1}^{0} (f(x) + g(x)) \\, dx = 1$, $\\int_{-7}^{0} (f(x) + g(x)) \\, dx = 2$, $\\int_{0}^{7} f(x) \\, dx = 3$, and $\\int_{0}^{1} g(x) \\, dx = 4$. Evaluate the following:\n\na) $\\int_{0}^{1} (f(x) + g(x)) \\, dx$.\n\nb) $\\int_{-1}^{1} 2g(x) \\, dx$.\n\nc) $\\int_{-1}^{7} f(x) \\, dx$.\n\nd) $\\int_{0}^{7} (2f(x) - 3g(x)) \\, dx$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe8lq000d8onokzs5qhkx",
+    "sourceId": "cmpwoe8lq000d8onokzs5qhkx",
+    "order": 10,
+    "title": "Fluid Loss in a Tank",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p2", "定积分", "definite integral"],
+    "question": "A tank is leaking fluid at a rate of $R(t)\\,\\mathrm{m^3/h}$, where $t$ is measured in hours. (a) Write a definite integral that calculates the amount of fluid lost in the first $3\\,\\mathrm{hours}$. (b) If we know that $1 \\leq R(t) \\leq 3$ for $0 \\leq t \\leq 3$, give an upper and lower estimate of the amount of water lost in the first three hours.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "A tank is leaking fluid at a rate of $R(t)\\,\\mathrm{m^3/h}$, where $t$ is measured in hours. (a) Write a definite integral that calculates the amount of fluid lost in the first $3\\,\\mathrm{hours}$. (b) If we know that $1 \\leq R(t) \\leq 3$ for $0 \\leq t \\leq 3$, give an upper and lower estimate of the amount of water lost in the first three hours."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "prob-mat136-p1-010-recover-values-left-right-sums",
+    "sourceId": "prob-mat136-p1-010-recover-values-left-right-sums",
+    "order": 11,
+    "title": "由左/右黎曼和反推 $\\sum f(2i)$ 与 $f(8)$",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "左端点和", "右端点和", "函数值"],
+    "question": "You are told: $f(0)=3$; a left-hand Riemann sum for $f(x)$ on $[0,8]$ using 4 subintervals gives 30; a right-hand Riemann sum for $f(x)$ on $[0,8]$ using 4 subintervals gives 48. \n\nUse this information to evaluate:\n(a) $\\sum_{i=1}^{4} f(2i)$;\n(b) $f(8)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "You are told: $f(0)=3$; a left-hand Riemann sum for $f(x)$ on $[0,8]$ using 4 subintervals gives 30; a right-hand Riemann sum for $f(x)$ on $[0,8]$ using 4 subintervals gives 48. \n\nUse this information to evaluate:\n(a) $\\sum_{i=1}^{4} f(2i)$;\n(b) $f(8)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe8nv000h8onou4euydjl",
+    "sourceId": "cmpwoe8nv000h8onou4euydjl",
+    "order": 12,
+    "title": "Evaluate Integral Using Fundamental Theorem",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p2", "定积分", "fundamental theorem of calculu"],
+    "question": "In the following, let $f(x) = F'(x)$. Write the integral $\\int_{a}^{b} f(x) \\, dx$ and evaluate it using the fundamental theorem of calculus. (a) $F(x) = \\sin(\\pi x)$, with $a = -\\frac{1}{2}$ and $b = \\frac{1}{2}$. (b) $F(x) = 1 + x^2$, with $a = -5$ and $b = 7$. (c) $F(x) = \\sqrt{-x}$, with $a = -9$ and $b = -4$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "In the following, let $f(x) = F'(x)$. Write the integral $\\int_{a}^{b} f(x) \\, dx$ and evaluate it using the fundamental theorem of calculus. (a) $F(x) = \\sin(\\pi x)$, with $a = -\\frac{1}{2}$ and $b = \\frac{1}{2}$. (b) $F(x) = 1 + x^2$, with $a = -5$ and $b = 7$. (c) $F(x) = \\sqrt{-x}$, with $a = -9$ and $b = -4$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe8oy000j8ono4jwht454",
+    "sourceId": "cmpwoe8oy000j8ono4jwht454",
+    "order": 13,
+    "title": "Evaluate Piecewise Function Integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": [
+      "MAT136",
+      "题库",
+      "p2",
+      "定积分",
+      "piecewise function",
+      "fundamental theorem of calculu"
+    ],
+    "question": "Let $f(y)$ be the piecewise function defined by $$f(y) = \\begin{cases} -1 & y < 0 \\\\ y^2 & 0 \\leq y \\leq 1 \\\\ 1 & y = 1 \\end{cases}$$. For each of the following, determine if we can evaluate the integral $\\int_{a}^{b} f(y) \\, dy$. If yes, evaluate it using the fundamental theorem of calculus. (a) $\\int_{-1}^{2} f(y) \\, dy$. (b) $\\int_{-10}^{-1} f(y) \\, dy$. (c) $\\int_{0}^{4} f(y) \\, dy$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Let $f(y)$ be the piecewise function defined by $$f(y) = \\begin{cases} -1 & y < 0 \\\\ y^2 & 0 \\leq y \\leq 1 \\\\ 1 & y = 1 \\end{cases}$$. For each of the following, determine if we can evaluate the integral $\\int_{a}^{b} f(y) \\, dy$. If yes, evaluate it using the fundamental theorem of calculus. (a) $\\int_{-1}^{2} f(y) \\, dy$. (b) $\\int_{-10}^{-1} f(y) \\, dy$. (c) $\\int_{0}^{4} f(y) \\, dy$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe8q0000l8ono36zrfzdg",
+    "sourceId": "cmpwoe8q0000l8ono36zrfzdg",
+    "order": 14,
+    "title": "Evaluate Definite Integrals",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p2", "定积分", "fundamental theorem of calculu"],
+    "question": "Use the fundamental theorem of calculus and theorems about the definite integral to evaluate the following integrals. (a) $$\\int_{0}^{1} (3x^{2} + x - 5) \\, dx$$. (b) $$\\int_{-\\pi}^{\\pi} \\sin(x) \\, dx$$. (c) $$\\int_{-\\pi}^{\\pi} |\\sin(x)| \\, dx$$. (d) $$\\int_{-2025}^{2025} (\\sin(x^{71}) - 2x^{7}) \\, dx$$. (e) $$\\int_{0}^{10} e^{x} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Use the fundamental theorem of calculus and theorems about the definite integral to evaluate the following integrals. (a) $$\\int_{0}^{1} (3x^{2} + x - 5) \\, dx$$. (b) $$\\int_{-\\pi}^{\\pi} \\sin(x) \\, dx$$. (c) $$\\int_{-\\pi}^{\\pi} |\\sin(x)| \\, dx$$. (d) $$\\int_{-2025}^{2025} (\\sin(x^{71}) - 2x^{7}) \\, dx$$. (e) $$\\int_{0}^{10} e^{x} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe8r6000n8onojale53o8",
+    "sourceId": "cmpwoe8r6000n8onojale53o8",
+    "order": 15,
+    "title": "Inequalities of Integrals",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p2", "定积分", "inequalities", "integrals"],
+    "question": "Let $f(x) = \\sin(x)$, $g(x) = 1 + \\frac{1}{2}x$, and $h(x) = xe^x$. If $A = \\int_{1}^{100} h(x) \\, dx$, $B = \\int_{1}^{100} g(x) \\, dx$, and $C = \\int_{1}^{100} f(x) \\, dx$, then determine which of the following is true without evaluating any integrals. (a) $C \\leq A \\leq B$. (b) $B \\leq A \\leq C$. (c) $C \\leq B \\leq A$. (d) $A \\leq C \\leq B$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Let $f(x) = \\sin(x)$, $g(x) = 1 + \\frac{1}{2}x$, and $h(x) = xe^x$. If $A = \\int_{1}^{100} h(x) \\, dx$, $B = \\int_{1}^{100} g(x) \\, dx$, and $C = \\int_{1}^{100} f(x) \\, dx$, then determine which of the following is true without evaluating any integrals. (a) $C \\leq A \\leq B$. (b) $B \\leq A \\leq C$. (c) $C \\leq B \\leq A$. (d) $A \\leq C \\leq B$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe8s8000p8onoa8o2zpqo",
+    "sourceId": "cmpwoe8s8000p8onoa8o2zpqo",
+    "order": 16,
+    "title": "Find Antiderivatives",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p2", "定积分", "antiderivative"],
+    "question": "For each of the following functions $f(x)$, find the unique antiderivative $F(x)$ satisfying the additional assumptions. (a) $f(x) = 3x^2 + 1$ with $F(0) = 1$. (b) $f(x) = \\sin(x) + 4x$ with $F\\left(\\frac{\\pi}{2}\\right) = 6$. (c) $f(x) = x^1$ on the interval $[1, \\infty)$ with $F(e) = 1$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For each of the following functions $f(x)$, find the unique antiderivative $F(x)$ satisfying the additional assumptions. (a) $f(x) = 3x^2 + 1$ with $F(0) = 1$. (b) $f(x) = \\sin(x) + 4x$ with $F\\left(\\frac{\\pi}{2}\\right) = 6$. (c) $f(x) = x^1$ on the interval $[1, \\infty)$ with $F(e) = 1$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe8t9000r8onoq5fqjj79",
+    "sourceId": "cmpwoe8t9000r8onoq5fqjj79",
+    "order": 17,
+    "title": "True or False Statements",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "proof",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p2", "定积分", "true or false", "antiderivative"],
+    "question": "Determine whether the following statements are true or false. If they are true, explain why. If they are false, explain why by giving a counterexample. (a) If $F(x)$ and $G(x)$ are both antiderivatives of $f(x)$ then so too is $H(x) = F(x) + G(x)$. (b) If $F(x)$ is an antiderivative of $f(x)$ and $G(x)$ is an antiderivative of $g(x)$ then $F(x) + G(x)$ is an antiderivative of $f(x) + g(x)$. (c) If $f(x)$ is a positive function ($f(x) \\geq 0$ for all $x$), then any antiderivative $F(x)$ is also a positive function. (d) If $f(x)$ is a continuous function with $\\int_{0}^{k} f(x) \\, dx = 0$ for every positive integer $k = 0, 1, 2, \\ldots$, and $F(x)$ is an antiderivative of $f(x)$, then $F(x)$ must be a constant function.",
+    "publicContent": {
+      "type": "proof",
+      "stem": "Determine whether the following statements are true or false. If they are true, explain why. If they are false, explain why by giving a counterexample. (a) If $F(x)$ and $G(x)$ are both antiderivatives of $f(x)$ then so too is $H(x) = F(x) + G(x)$. (b) If $F(x)$ is an antiderivative of $f(x)$ and $G(x)$ is an antiderivative of $g(x)$ then $F(x) + G(x)$ is an antiderivative of $f(x) + g(x)$. (c) If $f(x)$ is a positive function ($f(x) \\geq 0$ for all $x$), then any antiderivative $F(x)$ is also a positive function. (d) If $f(x)$ is a continuous function with $\\int_{0}^{k} f(x) \\, dx = 0$ for every positive integer $k = 0, 1, 2, \\ldots$, and $F(x)$ is an antiderivative of $f(x)$, then $F(x)$ must be a constant function."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe91n000t8ono2qy1drff",
+    "sourceId": "cmpwoe91n000t8ono2qy1drff",
+    "order": 18,
+    "title": "Evaluate the integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "integrals"],
+    "question": "Evaluate the integral $$\\int \\frac{2x+1 - 5x - 1}{10x} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\frac{2x+1 - 5x - 1}{10x} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe92l000v8onordk0d1t1",
+    "sourceId": "cmpwoe92l000v8onordk0d1t1",
+    "order": 19,
+    "title": "Evaluate the integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "integrals"],
+    "question": "Evaluate the integral $$\\int \\frac{3e^x}{x^3 - 6x^2 + x} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\frac{3e^x}{x^3 - 6x^2 + x} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe93j000x8ono1con3u58",
+    "sourceId": "cmpwoe93j000x8ono1con3u58",
+    "order": 20,
+    "title": "Evaluate the integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "integrals"],
+    "question": "Evaluate the integral $$\\int \\frac{1 - x^{12}}{\\sqrt{x}} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\frac{1 - x^{12}}{\\sqrt{x}} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe94h000z8onojvhb3s4u",
+    "sourceId": "cmpwoe94h000z8onojvhb3s4u",
+    "order": 21,
+    "title": "Evaluate the integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "integrals"],
+    "question": "Evaluate the integral $$\\int \\frac{x^3 - 3x^2 + 3x - 1}{x - 1} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\frac{x^3 - 3x^2 + 3x - 1}{x - 1} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe95g00118ono8vu3f23l",
+    "sourceId": "cmpwoe95g00118ono8vu3f23l",
+    "order": 22,
+    "title": "Evaluate the integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "integrals"],
+    "question": "Evaluate the integral $$\\int \\frac{1 - x^2}{\\sqrt{1 - x^2}} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\frac{1 - x^2}{\\sqrt{1 - x^2}} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe96e00138onons5b3zas",
+    "sourceId": "cmpwoe96e00138onons5b3zas",
+    "order": 23,
+    "title": "Evaluate the integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "integrals"],
+    "question": "Evaluate the integral $$\\int (\\sin(5x) - \\sin(5)) \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int (\\sin(5x) - \\sin(5)) \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe97e00158onoao5lph7e",
+    "sourceId": "cmpwoe97e00158onoao5lph7e",
+    "order": 24,
+    "title": "Evaluate the integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "integrals"],
+    "question": "Evaluate the integral $$\\int \\frac{e^{3x} + 1}{e^x + 1} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\frac{e^{3x} + 1}{e^x + 1} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe98d00178ono5drt5w4w",
+    "sourceId": "cmpwoe98d00178ono5drt5w4w",
+    "order": 25,
+    "title": "Evaluate the integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "integrals"],
+    "question": "Evaluate the integral $$\\int (1 + \\tan^2(x))(1 - \\cos^2(x)) \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int (1 + \\tan^2(x))(1 - \\cos^2(x)) \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe99d00198onofciag924",
+    "sourceId": "cmpwoe99d00198onofciag924",
+    "order": 26,
+    "title": "Evaluate the integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "integrals"],
+    "question": "Evaluate the integral $$\\int \\frac{x^3 + 6x^2 + 11x + 6}{x - 1} \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\frac{x^3 + 6x^2 + 11x + 6}{x - 1} \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9dc001h8ono3p8fugrq",
+    "sourceId": "cmpwoe9dc001h8ono3p8fugrq",
+    "order": 30,
+    "title": "Tangent line approximation",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "tangent line", "approximation"],
+    "question": "Determine the tangent line approximation of the integral function $f(x) = \\int_0^x \\frac{\\sin(t)}{t} \\, dt$ about the point $x = 0$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Determine the tangent line approximation of the integral function $f(x) = \\int_0^x \\frac{\\sin(t)}{t} \\, dt$ about the point $x = 0$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9ef001j8onoo6z2onsh",
+    "sourceId": "cmpwoe9ef001j8onoo6z2onsh",
+    "order": 31,
+    "title": "Find $c$ such that $F(c) = 0$",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "proof",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "functions"],
+    "question": "Let $F(x) = \\int_{1-x}^{1+x^3} f(t) \\, dt$. If possible, find a number $c \\in \\mathbb{R}$ such that $F(c) = 0$. If it is not possible, explain why.",
+    "publicContent": {
+      "type": "proof",
+      "stem": "Let $F(x) = \\int_{1-x}^{1+x^3} f(t) \\, dt$. If possible, find a number $c \\in \\mathbb{R}$ such that $F(c) = 0$. If it is not possible, explain why."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9fe001l8onoznwp5eql",
+    "sourceId": "cmpwoe9fe001l8onoznwp5eql",
+    "order": 32,
+    "title": "Show average value of $f(t)$",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "proof",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "average value"],
+    "question": "Show that the average value of $f(t)$ on $[0, 2]$ is $\\frac{1}{2} F(1)$.",
+    "publicContent": {
+      "type": "proof",
+      "stem": "Show that the average value of $f(t)$ on $[0, 2]$ is $\\frac{1}{2} F(1)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9gd001n8onodvoabr0s",
+    "sourceId": "cmpwoe9gd001n8onodvoabr0s",
+    "order": 33,
+    "title": "Find $F'(x)$",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "derivatives"],
+    "question": "Let $f(t) = \\ln(t^2 + 1)$. Find $F'(x)$ where $F(x) = \\int_{1-x}^{1+x^3} f(t) \\, dt$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Let $f(t) = \\ln(t^2 + 1)$. Find $F'(x)$ where $F(x) = \\int_{1-x}^{1+x^3} f(t) \\, dt$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9hc001p8onowilow4pc",
+    "sourceId": "cmpwoe9hc001p8onowilow4pc",
+    "order": 34,
+    "title": "Find critical points",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "critical points"],
+    "question": "For the function $F(x) = \\int_{-1}^{x} t^{10} e^t \\, dt$, find all of its critical points.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For the function $F(x) = \\int_{-1}^{x} t^{10} e^t \\, dt$, find all of its critical points."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9ic001r8ono74up2y5n",
+    "sourceId": "cmpwoe9ic001r8ono74up2y5n",
+    "order": 35,
+    "title": "Find critical points",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "critical points"],
+    "question": "For the function $F(x) = \\int_{2}^{x} e^{-t^2} - 1 \\, dt$, find all of its critical points.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For the function $F(x) = \\int_{2}^{x} e^{-t^2} - 1 \\, dt$, find all of its critical points."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9j9001t8ono8x1ktvyg",
+    "sourceId": "cmpwoe9j9001t8ono8x1ktvyg",
+    "order": 36,
+    "title": "Find critical points",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "critical points"],
+    "question": "For the function $F(x) = \\int_{x}^{1} (t - 1) \\, dt$, find all of its critical points.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For the function $F(x) = \\int_{x}^{1} (t - 1) \\, dt$, find all of its critical points."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9k7001v8onolfd86cy0",
+    "sourceId": "cmpwoe9k7001v8onolfd86cy0",
+    "order": 37,
+    "title": "Find critical points",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "critical points"],
+    "question": "For the function $F(x) = \\int_{0}^{x} \\sin(t) \\, dt$, find all of its critical points.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For the function $F(x) = \\int_{0}^{x} \\sin(t) \\, dt$, find all of its critical points."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9m4001z8onol11swla9",
+    "sourceId": "cmpwoe9m4001z8onol11swla9",
+    "order": 39,
+    "title": "Total distance travelled by the ball",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "calculation",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "physics", "distance"],
+    "question": "Find the total distance travelled by the ball in the first $5\\,\\mathrm{seconds}$ of its travel.",
+    "publicContent": {
+      "type": "calculation",
+      "stem": "Find the total distance travelled by the ball in the first $5\\,\\mathrm{seconds}$ of its travel."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9n200218ono9ozy51ca",
+    "sourceId": "cmpwoe9n200218ono9ozy51ca",
+    "order": 40,
+    "title": "Find $f(x)$",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "functions"],
+    "question": "Suppose that $f'(x^2) = x$ for $x > 0$. Find $f(x)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Suppose that $f'(x^2) = x$ for $x > 0$. Find $f(x)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9o200238onoa0c9xom3",
+    "sourceId": "cmpwoe9o200238onoa0c9xom3",
+    "order": 41,
+    "title": "Find the antiderivative",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "antiderivative"],
+    "question": "For the function $f(x) = x + 1$, find the antiderivative $F(x)$ that passes through the point $(4, 1)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For the function $f(x) = x + 1$, find the antiderivative $F(x)$ that passes through the point $(4, 1)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9p000258onolbuvupp0",
+    "sourceId": "cmpwoe9p000258onolbuvupp0",
+    "order": 42,
+    "title": "Find the antiderivative",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "antiderivative"],
+    "question": "For the function $f(x) = (2x + 3x^2)^2$, find the antiderivative $F(x)$ that passes through the point $(0, 0)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For the function $f(x) = (2x + 3x^2)^2$, find the antiderivative $F(x)$ that passes through the point $(0, 0)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoe9pz00278onomvmpbw9y",
+    "sourceId": "cmpwoe9pz00278onomvmpbw9y",
+    "order": 43,
+    "title": "Find the antiderivative",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p3", "定积分", "antiderivative"],
+    "question": "For the function $f(x) = x^{x-1} - x$, find the antiderivative $F(x)$ that passes through the point $(1, 1)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For the function $f(x) = x^{x-1} - x$, find the antiderivative $F(x)$ that passes through the point $(1, 1)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoebf9004p8onophorxvoc",
+    "sourceId": "cmpwoebf9004p8onophorxvoc",
+    "order": 88,
+    "title": "Average Value of a Function",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "p5", "定积分", "average value", "function"],
+    "question": "Compute the average value of $\\arctan x$ on $[0, \\infty)$: $\\lim_{x \\to \\infty} \\frac{1}{x} \\int_0^x \\arctan t \\, dt$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Compute the average value of $\\arctan x$ on $[0, \\infty)$: $\\lim_{x \\to \\infty} \\frac{1}{x} \\int_0^x \\arctan t \\, dt$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoec1500538ono4ikfcl9i",
+    "sourceId": "cmpwoec1500538ono4ikfcl9i",
+    "order": 95,
+    "title": "Total Distance Traveled by Ian Laver",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136_TT1_Practice1", "定积分", "motion", "integration"],
+    "question": "Ian Laver is chasing his chickens and they act crazy! His velocity at any time $t$ (in seconds after the chicken escaped) is modelled by the function $v(t) = \\\\sin(t^2)$. Construct a function that will give you the total distance traveled in $x$ seconds since the chickens escaped. Find the derivative of the function you find above.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Ian Laver is chasing his chickens and they act crazy! His velocity at any time $t$ (in seconds after the chicken escaped) is modelled by the function $v(t) = \\\\sin(t^2)$. Construct a function that will give you the total distance traveled in $x$ seconds since the chickens escaped. Find the derivative of the function you find above."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoec2800558onol9c9hzz3",
+    "sourceId": "cmpwoec2800558onol9c9hzz3",
+    "order": 96,
+    "title": "Value of Second Derivative",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136_TT1_Practice1", "定积分", "differentiation"],
+    "question": "Let $F(x) = e^x$. Find the value of $F''(7)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Let $F(x) = e^x$. Find the value of $F''(7)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoec4c00598onozr7noesk",
+    "sourceId": "cmpwoec4c00598onozr7noesk",
+    "order": 98,
+    "title": "Integral Sign Analysis",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136_TT1_Practice1", "定积分", "integrals"],
+    "question": "Evaluate the integral $\\int_2^4 (\\sin(x^2) - 3) \\, dx$. Which of the following is true?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "Evaluate the integral $\\int_2^4 (\\sin(x^2) - 3) \\, dx$. Which of the following is true?",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "negative." },
+        { "id": "B", "label": "zero." },
+        { "id": "C", "label": "positive." }
+      ]
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoec5e005b8ono98bc1t5x",
+    "sourceId": "cmpwoec5e005b8ono98bc1t5x",
+    "order": 99,
+    "title": "Total Fuel Spent",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136_TT1_Practice1", "定积分", "fuel consumption", "integration"],
+    "question": "Let $f(x)$ be the amount of fuel in litres spent per minute to travel a road with slope $x$. Let $x(t)$ be the slope of the road $t$ minutes into the trip. Which of the following gives the total amount of fuel spent travelling in the first $5\\,\\mathrm{minutes}$?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Let $f(x)$ be the amount of fuel in litres spent per minute to travel a road with slope $x$. Let $x(t)$ be the slope of the road $t$ minutes into the trip. Which of the following gives the total amount of fuel spent travelling in the first $5\\,\\mathrm{minutes}$?"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoecdp005d8ono8oslapbj",
+    "sourceId": "cmpwoecdp005d8ono8oslapbj",
+    "order": 100,
+    "title": "Evaluate the integral",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136_TT1_Practice2", "定积分", "integrals"],
+    "question": "Evaluate the integral $$\\int \\frac{1}{x^2 + 2} \\sin(3x) \\, dx$$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate the integral $$\\int \\frac{1}{x^2 + 2} \\sin(3x) \\, dx$$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoecep005f8ono3mhbn0x2",
+    "sourceId": "cmpwoecep005f8ono3mhbn0x2",
+    "order": 101,
+    "title": "Average CO2 emissions",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136_TT1_Practice2", "定积分", "average", "emissions"],
+    "question": "Suppose the annual CO2 emissions of a certain city are projected to be $E(t) = 1600\\,\\mathrm{metric\\,tons}$, where $t$ is the number of years after 2010. What is the average amount of CO2 emissions in the years 2016 to 2020?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Suppose the annual CO2 emissions of a certain city are projected to be $E(t) = 1600\\,\\mathrm{metric\\,tons}$, where $t$ is the number of years after 2010. What is the average amount of CO2 emissions in the years 2016 to 2020?"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoecfr005h8onolmsx9z59",
+    "sourceId": "cmpwoecfr005h8onolmsx9z59",
+    "order": 102,
+    "title": "Net change in CO2 emissions",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136_TT1_Practice2", "定积分", "net change", "emissions"],
+    "question": "Suppose now that in a nearby town, the rate of change of CO2 emissions is modeled by $F'(t) = 0.6e^{-0.1t}\\,\\mathrm{metric\\,tons}$, where $t$ is the number of years after 2010. Find the net change in CO2 emissions in the years from 2010 to 2020.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Suppose now that in a nearby town, the rate of change of CO2 emissions is modeled by $F'(t) = 0.6e^{-0.1t}\\,\\mathrm{metric\\,tons}$, where $t$ is the number of years after 2010. Find the net change in CO2 emissions in the years from 2010 to 2020."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoecgu005j8onoero0fv3e",
+    "sourceId": "cmpwoecgu005j8onoero0fv3e",
+    "order": 103,
+    "title": "Definite integral representation",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "MAT136_TT1_Practice2", "定积分", "Riemann sums", "integrals"],
+    "question": "The limit $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} f(x_i) \\Delta x$ can be expressed as a definite integral on the interval $[a, b]$. What are $a$, $b$, and $f(x)$ in this example?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "The limit $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} f(x_i) \\Delta x$ can be expressed as a definite integral on the interval $[a, b]$. What are $a$, $b$, and $f(x)$ in this example?"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedfw00698onohbrg1cyb",
+    "sourceId": "cmpwoedfw00698onohbrg1cyb",
+    "order": 116,
+    "title": "Riemann Sum Approximation",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week 2-3 solutions", "定积分", "definite integral"],
+    "question": "Consider the following Riemann sum approximation with $n$ subdivisions to $\\int_a^b f(x) \\, dx$. (a) Is it a left or right Riemann sum? Would the other one be larger or smaller? (b) What are $a$, $b$, $n$, and $\\Delta x$?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Consider the following Riemann sum approximation with $n$ subdivisions to $\\int_a^b f(x) \\, dx$. (a) Is it a left or right Riemann sum? Would the other one be larger or smaller? (b) What are $a$, $b$, $n$, and $\\Delta x$?"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedh2006b8onou2f6o9tk",
+    "sourceId": "cmpwoedh2006b8onou2f6o9tk",
+    "order": 117,
+    "title": "Evaluate Riemann Sum",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week 2-3 solutions", "定积分", "Riemann sum"],
+    "question": "For $f(x) = 3x + 2$, evaluate the Riemann sum $\\sum_{i=0}^{3} f(x_i) \\Delta x$, where $\\Delta x = 2$ and $x_0 = 3$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "For $f(x) = 3x + 2$, evaluate the Riemann sum $\\sum_{i=0}^{3} f(x_i) \\Delta x$, where $\\Delta x = 2$ and $x_0 = 3$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedi5006d8onozvh97hi5",
+    "sourceId": "cmpwoedi5006d8onozvh97hi5",
+    "order": 118,
+    "title": "Estimate Definite Integral Using Left Riemann Sum",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week 2-3 solutions", "定积分", "definite integral"],
+    "question": "Estimate $\\int_0^{1} e^x \\, dx$ using $n = 5$ rectangles and a left Riemann sum.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Estimate $\\int_0^{1} e^x \\, dx$ using $n = 5$ rectangles and a left Riemann sum."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedj8006f8onoaage379z",
+    "sourceId": "cmpwoedj8006f8onoaage379z",
+    "order": 119,
+    "title": "Evaluate Limits",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "hard",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week 2-3 solutions", "定积分", "limits"],
+    "question": "Evaluate each of the following limits. (a) $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} i^2 \\cdot \\frac{1}{n}$ (b) $\\lim_{n \\to \\infty} \\sum_{i=0}^{n} 4 \\cdot 2^{i} \\cdot \\frac{1}{n}$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate each of the following limits. (a) $\\lim_{n \\to \\infty} \\sum_{i=1}^{n} i^2 \\cdot \\frac{1}{n}$ (b) $\\lim_{n \\to \\infty} \\sum_{i=0}^{n} 4 \\cdot 2^{i} \\cdot \\frac{1}{n}$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedk9006h8onozv7nvo9c",
+    "sourceId": "cmpwoedk9006h8onozv7nvo9c",
+    "order": 120,
+    "title": "Evaluate Definite Integrals",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week 2-3 solutions", "定积分", "definite integral"],
+    "question": "Evaluate each of the following integrals: (a) $\\int_a^b f(x) \\, dx$ (b) $\\int_b^c f(x) \\, dx$ (c) $\\int_a^c f(x) \\, dx$ (d) $\\int_a^c |f(x)| \\, dx$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Evaluate each of the following integrals: (a) $\\int_a^b f(x) \\, dx$ (b) $\\int_b^c f(x) \\, dx$ (c) $\\int_a^c f(x) \\, dx$ (d) $\\int_a^c |f(x)| \\, dx$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedla006j8onoj4cgzfz9",
+    "sourceId": "cmpwoedla006j8onoj4cgzfz9",
+    "order": 121,
+    "title": "Compare Definite Integrals",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week 2-3 solutions", "定积分", "definite integral"],
+    "question": "Without evaluating them, decide which of the two definite integrals in each pair is smaller. (a) $\\int_0^1 x \\, dx$ and $\\int_0^1 x^2 \\, dx$ (b) $\\int_2^3 2 \\, \\cos(x) \\, dx$ and $\\int_2^3 x \\, dx$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Without evaluating them, decide which of the two definite integrals in each pair is smaller. (a) $\\int_0^1 x \\, dx$ and $\\int_0^1 x^2 \\, dx$ (b) $\\int_2^3 2 \\, \\cos(x) \\, dx$ and $\\int_2^3 x \\, dx$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedma006l8onoyapetamv",
+    "sourceId": "cmpwoedma006l8onoyapetamv",
+    "order": 122,
+    "title": "Determine Definite Integrals from Given Values",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week 2-3 solutions", "定积分", "definite integral"],
+    "question": "Given that $\\int_5^9 f(x) \\, dx = 5$, $\\int_1^9 f(x) \\, dx = 3$, and $\\int_1^5 f(x) \\, dx = 4$, determine each of the following: (a) $\\int_5^9 f(x) \\, dx$ (b) $\\int_3^5 f(x) \\, dx$ (c) $\\int_1^3 f(x) \\, dx$",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Given that $\\int_5^9 f(x) \\, dx = 5$, $\\int_1^9 f(x) \\, dx = 3$, and $\\int_1^5 f(x) \\, dx = 4$, determine each of the following: (a) $\\int_5^9 f(x) \\, dx$ (b) $\\int_3^5 f(x) \\, dx$ (c) $\\int_1^3 f(x) \\, dx$"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedna006n8onou1tnje86",
+    "sourceId": "cmpwoedna006n8onou1tnje86",
+    "order": 123,
+    "title": "Fundamental Theorem of Calculus",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week 2-3 solutions", "定积分", "Fundamental Theorem of Calculu"],
+    "question": "Suppose that $F'(x) = f(x)$ and $\\int_0^{\\pi} f(x) \\, dx = -2$. (a) Is it possible that $F(x) = \\cos(x)$? (b) Is it possible that $F(x) = \\sin(x)$?",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Suppose that $F'(x) = f(x)$ and $\\int_0^{\\pi} f(x) \\, dx = -2$. (a) Is it possible that $F(x) = \\cos(x)$? (b) Is it possible that $F(x) = \\sin(x)$?"
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedoa006p8ono7fsjf534",
+    "sourceId": "cmpwoedoa006p8ono7fsjf534",
+    "order": 124,
+    "title": "Determine Function Values Using Fundamental Theorem",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week 2-3 solutions", "定积分", "Fundamental Theorem of Calculu"],
+    "question": "Suppose that $\\int_3^5 F'(t) \\, dt = 5$ and $F(3) = 2$. (a) If possible, determine $F(5)$. (b) If possible, determine $F(4)$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Suppose that $\\int_3^5 F'(t) \\, dt = 5$ and $F(3) = 2$. (a) If possible, determine $F(5)$. (b) If possible, determine $F(4)$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedpb006r8onocwp6l4wm",
+    "sourceId": "cmpwoedpb006r8onocwp6l4wm",
+    "order": 125,
+    "title": "Compute Derivative of Function",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week 2-3 solutions", "定积分", "derivative"],
+    "question": "The secant function is defined by $\\sec(x) = \\frac{1}{\\cos(x)}$. (a) Compute the derivative of $f(x) = \\tan(x)$. (b) Deduce the value of the integral $\\int_{-\\frac{\\pi}{4}}^{\\frac{\\pi}{4}} \\sec^2(x) \\, dx$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "The secant function is defined by $\\sec(x) = \\frac{1}{\\cos(x)}$. (a) Compute the derivative of $f(x) = \\tan(x)$. (b) Deduce the value of the integral $\\int_{-\\frac{\\pi}{4}}^{\\frac{\\pi}{4}} \\sec^2(x) \\, dx$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoedqf006t8onopocdctuw",
+    "sourceId": "cmpwoedqf006t8onopocdctuw",
+    "order": 126,
+    "title": "Compute Derivative of Integral Function",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "short_answer",
+    "difficulty": "medium",
+    "points": 1,
+    "tags": ["MAT136", "题库", "Week 2-3 solutions", "定积分", "derivative"],
+    "question": "Compute the derivative of $f(x) = \\int_0^{e^{\\pi x}} \\cos(2t^2) \\, dt$.",
+    "publicContent": {
+      "type": "short_answer",
+      "stem": "Compute the derivative of $f(x) = \\int_0^{e^{\\pi x}} \\cos(2t^2) \\, dt$."
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeg8t008x8onojvq9ty4b",
+    "sourceId": "cmpwoeg8t008x8onojvq9ty4b",
+    "order": 164,
+    "title": "Integral Representation of Limit",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 2,
+    "tags": ["MAT136", "题库", "Final Exam 2019", "定积分", "integrals", "limits"],
+    "question": "Which integral is represented by the following limit? $$ \\lim_{n \\to \\infty} \\sum_{i=0}^{n-1} f(x_i) \\Delta x $$ where $$ \\Delta x = \\frac{b-a}{n} $$ and $$ x_i = a + i \\Delta x $$.",
+    "publicContent": {
+      "type": "choice",
+      "stem": "Which integral is represented by the following limit? $$ \\lim_{n \\to \\infty} \\sum_{i=0}^{n-1} f(x_i) \\Delta x $$ where $$ \\Delta x = \\frac{b-a}{n} $$ and $$ x_i = a + i \\Delta x $$.",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "$$ \\int_a^b f(x) \\, dx $$" },
+        { "id": "B", "label": "$$ \\int_1^{\\infty} f(x) \\, dx $$" },
+        { "id": "C", "label": "$$ \\int_0^1 f(x) \\, dx $$" },
+        { "id": "D", "label": "$$ \\int_0^1 x \\, dx $$" },
+        { "id": "E", "label": "none of the above" }
+      ]
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeg9u008z8ono0ktyaki9",
+    "sourceId": "cmpwoeg9u008z8ono0ktyaki9",
+    "order": 165,
+    "title": "Velocity Measurement Frequency",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 2,
+    "tags": ["MAT136", "题库", "Final Exam 2019", "定积分", "velocity", "Riemann sums"],
+    "question": "How often would the athlete's velocity need to be measured in order to ensure that a left-hand sum approximating the total distance traveled between $t = 0$ and $t = 0.6$ was within $0.7 \\, \\mathrm{m}$ of the actual value? Choose the greatest value that satisfies this criteria.",
+    "publicContent": {
+      "type": "choice",
+      "stem": "How often would the athlete's velocity need to be measured in order to ensure that a left-hand sum approximating the total distance traveled between $t = 0$ and $t = 0.6$ was within $0.7 \\, \\mathrm{m}$ of the actual value? Choose the greatest value that satisfies this criteria.",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "every $0.1 \\, \\mathrm{s}$" },
+        { "id": "B", "label": "every $0.25 \\, \\mathrm{s}$" },
+        { "id": "C", "label": "every $0.5 \\, \\mathrm{s}$" },
+        { "id": "D", "label": "every second" },
+        { "id": "E", "label": "none of the above" }
+      ]
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoeglc00978ono9bks1915",
+    "sourceId": "cmpwoeglc00978ono9bks1915",
+    "order": 169,
+    "title": "Antiderivative of a Continuous Function",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 4,
+    "tags": ["MAT136", "题库", "mat136-w22-final-exam", "定积分", "antiderivative", "integral"],
+    "question": "A function $f(x)$ is continuous and satisfies $\\int_{-1}^{0} f(x) \\, dx = -3$. Which of the following could describe an antiderivative $F(x)$ of $f(x)$?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "A function $f(x)$ is continuous and satisfies $\\int_{-1}^{0} f(x) \\, dx = -3$. Which of the following could describe an antiderivative $F(x)$ of $f(x)$?",
+      "selectionMode": "single",
+      "options": [
+        {
+          "id": "A",
+          "label": "$F(x) = 15 for$ $x < -1$, F(x) = 12 for $-1 < x < 0$, F(x) = 9 for $0 < x < 1$, F(x) = 6 for $1 < x < 2$, F(x) = 3 for $2 < x < 3$"
+        },
+        {
+          "id": "B",
+          "label": "$F(x) = 1 for$ $x < -1$, F(x) = -1 for $-1 < x < 1$, F(x) = 1 for $1 < x < 2$, F(x) = 1 for $2 < x < 3$"
+        },
+        {
+          "id": "C",
+          "label": "$F(x) = 3 for$ $x < -1$, F(x) = 4 for $-1 < x < 0$, F(x) = 5 for $0 < x < 1$, F(x) = -5 for $1 < x < 2$, F(x) = 1 for $2 < x < 3$"
+        },
+        {
+          "id": "D",
+          "label": "$F(x) = 1 for$ $x < -1$, F(x) = -1 for $-1 < x < 0$, F(x) = 1 for $0 < x < 1$, F(x) = 1 for $1 < x < 2$, F(x) = 1 for $2 < x < 3$"
+        }
+      ]
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoegme00998onopdvv99im",
+    "sourceId": "cmpwoegme00998onopdvv99im",
+    "order": 170,
+    "title": "Integral Evaluation Interpretation",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 4,
+    "tags": ["MAT136", "题库", "mat136-w22-final-exam", "定积分", "integral", "interpretation"],
+    "question": "Craig is writing an open book online exam for MAT136 and he wants to find the exact value of the integral $$\\int_0^1 \\frac{1}{\\sqrt{x + 1}} \\, dx$$. He goes to WolframAlpha: How should Craig make sense of this result?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "Craig is writing an open book online exam for MAT136 and he wants to find the exact value of the integral $$\\int_0^1 \\frac{1}{\\sqrt{x + 1}} \\, dx$$. He goes to WolframAlpha: How should Craig make sense of this result?",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "He should write the solution: $\\sinh^{-1}(x)$." },
+        { "id": "B", "label": "He should write the solution: $\\sinh^{-1}(0) - \\sinh^{-1}(1)$." },
+        { "id": "C", "label": "He should write the solution: $\\ln(2) + 1$." },
+        { "id": "D", "label": "He should write the solution: $\\ln(x^2 + 1) + x$." },
+        {
+          "id": "E",
+          "label": "He should write the solution: Approximately equal to $1 - \\frac{1}{16} + \\frac{40}{3}$, using the Taylor series provided."
+        }
+      ]
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoegog009d8ono3odq0l61",
+    "sourceId": "cmpwoegog009d8ono3odq0l61",
+    "order": 172,
+    "title": "Maximum Hairballs in a Cat",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 4,
+    "tags": [
+      "MAT136",
+      "题库",
+      "mat136-w22-final-exam",
+      "定积分",
+      "optimization",
+      "differential equations"
+    ],
+    "question": "The amount of hairballs in a cat’s belly at time $0 \\leq t \\leq 2.5$ is given by $f(t) = \\int_0^{\\pi} \\frac{3s - \\sin(3s)}{(t - 1)^2} \\, ds$. At what time will there be a maximum amount of hairballs in the cat’s belly?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "The amount of hairballs in a cat’s belly at time $0 \\leq t \\leq 2.5$ is given by $f(t) = \\int_0^{\\pi} \\frac{3s - \\sin(3s)}{(t - 1)^2} \\, ds$. At what time will there be a maximum amount of hairballs in the cat’s belly?",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "$t = 0$" },
+        { "id": "B", "label": "$t = 1$" },
+        { "id": "C", "label": "$t = \\frac{\\pi}{2}$" },
+        { "id": "D", "label": "$t = 2.5$" }
+      ]
+    },
+    "source": "database_snapshot"
+  },
+  {
+    "id": "cmpwoegst009l8onobi0pblgr",
+    "sourceId": "cmpwoegst009l8onobi0pblgr",
+    "order": 176,
+    "title": "Lion and Antelope Chase",
+    "notebookId": "queue-mat136-01-definite-integral",
+    "notebookTitle": "01 - 定积分：从矩形到基本定理",
+    "type": "choice",
+    "difficulty": "medium",
+    "points": 4,
+    "tags": ["MAT136", "题库", "mat136-w22-final-exam", "定积分", "kinematics"],
+    "question": "A lion spots an antelope at a distance and starts to chase it: What is the total displacement of the lion when the antelope has travelled $x$ metres?",
+    "publicContent": {
+      "type": "choice",
+      "stem": "A lion spots an antelope at a distance and starts to chase it: What is the total displacement of the lion when the antelope has travelled $x$ metres?",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "$x$ metres." },
+        { "id": "B", "label": "$\\int_0^x v_L(t) \\, dt$ metres." },
+        { "id": "C", "label": "$d_L(x) - d_A(x)$ metres." },
+        { "id": "D", "label": "$\\int_0^x v_L(t) \\, dt$ metres." }
+      ]
+    },
+    "source": "database_snapshot"
+  }
+]

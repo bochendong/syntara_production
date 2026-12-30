@@ -1,0 +1,25 @@
+[
+  {
+    "id": "cmpwoeg7r008v8onobzg3d2xx",
+    "sourceId": "cmpwoeg7r008v8onobzg3d2xx",
+    "order": 163,
+    "title": "Convergence of Power Series",
+    "notebookId": "queue-mat136-10-power-series",
+    "notebookTitle": "10 - 幂级数：收敛半径与可靠区间",
+    "type": "choice",
+    "difficulty": "easy",
+    "points": 2,
+    "tags": ["MAT136", "题库", "Final Exam 2019", "幂级数", "power series", "convergence"],
+    "question": "True or False: If a power series of the form $\\sum_{k=0}^{\\infty} a_k x^k$ converges at $x = 10$ then it must converge at $x = -9$.",
+    "publicContent": {
+      "type": "choice",
+      "stem": "True or False: If a power series of the form $\\sum_{k=0}^{\\infty} a_k x^k$ converges at $x = 10$ then it must converge at $x = -9$.",
+      "selectionMode": "single",
+      "options": [
+        { "id": "A", "label": "True" },
+        { "id": "B", "label": "False" }
+      ]
+    },
+    "source": "database_snapshot"
+  }
+]

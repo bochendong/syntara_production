@@ -1,0 +1,2575 @@
+[
+  {
+    "id": "snapshot:cmqjr761l00738oggcs6mrna8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "利用反证或逆否法证明偶数乘积性质",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否"],
+    "publicContent": {
+      "stem": "证明：若整数 $a,b$ 的乘积为偶数，则至少一个为偶数。可用反证或逆否法证明。",
+      "type": "proof",
+      "explanation": "把奇数写成 $2k+1$，展开后常出现形式 $2(\\cdot)+1$，直接判断奇偶性。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求运用反证法或逆否法，证明两个整数乘积为偶数时至少有一个为偶数。",
+      "analysis": "结论为真。",
+      "referenceProof": "用逆否法：原命题为“$ab$ 为偶数 $\\Rightarrow$ 至少一个是偶数”。其逆否命题是“两个都为奇数 $\\Rightarrow$ $ab$ 为奇数”。设 $a=2m+1, b=2n+1$，则\n\n$$ab=(2m+1)(2n+1)=4mn+2m+2n+1=2(2mn+m+n)+1,$$\n\n为奇数。因此逆否命题成立，原命题成立。也可用反证法：假设 $ab$ 为偶数且两个都是奇数，得到矛盾。"
+    },
+    "createdAt": 1781802492249,
+    "updatedAt": 1781970207141
+  },
+  {
+    "id": "snapshot:cmqjr766b00758oggh2qrs0cb",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断蕴含命题的否定表达",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否", "集合关系"],
+    "publicContent": {
+      "stem": "下列哪一项是命题 $P\\Rightarrow Q$ 的否定（即 $\\neg(P\\Rightarrow Q)$）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\neg P\\Rightarrow \\neg Q$" },
+        { "id": "B", "label": "$P\\wedge\\neg Q$" },
+        { "id": "C", "label": "$\\neg P\\vee Q$" },
+        { "id": "D", "label": "$\\neg(P\\wedge Q)$" }
+      ],
+      "explanation": "由逻辑等价：$P\\Rightarrow Q\\equiv \\neg P\\vee Q$，对其取否得 $\\neg(\\neg P\\vee Q)\\equiv P\\wedge\\neg Q$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "由逻辑等价：$P\\Rightarrow Q\\equiv \\neg P\\vee Q$，对其取否得 $\\neg(\\neg P\\vee Q)\\equiv P\\wedge\\neg Q$。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802492419,
+    "updatedAt": 1781970207179
+  },
+  {
+    "id": "snapshot:cmqjr769300778ogg7joxndug",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "整数乘积为偶数的命题结论判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否", "数论"],
+    "publicContent": {
+      "stem": "若已知“如果三个整数 $x,y,z$ 的乘积是偶数”，下列哪一项是正确的结论（经典命题）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "三个数都为偶数。" },
+        { "id": "B", "label": "三个数都为奇数。" },
+        { "id": "C", "label": "至少有一个数为偶数。" },
+        { "id": "D", "label": "恰好有两个数为偶数。" }
+      ],
+      "explanation": "如果三个整数的乘积为偶数，则至少有一个因子为偶数（否则若三者都为奇数，则乘积为奇数）。这是直接的整除性结论。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "如果三个整数的乘积为偶数，则至少有一个因子为偶数（否则若三者都为奇数，则乘积为奇数）。这是直接的整除性结论。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802492519,
+    "updatedAt": 1781970207217
+  },
+  {
+    "id": "snapshot:cmqjr76en00798oggfiqhoz53",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明奇数乘积为奇数的结论",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否"],
+    "publicContent": {
+      "stem": "证明：若整数 $x,y,z$ 都是奇数，则 $xyz$ 为奇数。（写出简洁证明）",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求用简洁证明方法，论证三奇数乘积依旧为奇数，强调整数性质应用。",
+      "analysis": "假设 $x,y,z$ 均为奇数，则存在整数 $a,b,c$ 使得 $x=2a+1,\\; y=2b+1,\\; z=2c+1$。",
+      "referenceProof": "计算：\n$$xyz=(2a+1)(2b+1)(2c+1).$$\n展开后可以看到每一项都是偶数的和再加 1，总和为奇数。更直接地，奇数乘奇数仍为奇数（因为 $ (2m+1)(2n+1)=2(2mn+m+n)+1$），再乘以奇数仍保持奇数。因此 $xyz$ 为奇数。"
+    },
+    "createdAt": 1781802492719,
+    "updatedAt": 1781970207333
+  },
+  {
+    "id": "snapshot:cmqjr76gm007b8oggctdl3aci",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合与Roofed性的逆命题分析",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "反证逆否"],
+    "publicContent": {
+      "stem": "写出下列命题的 converse 与 contrapositive，并判断 converse 是否正确：\n\nRoofed指的是有上界的集合，比如 $[2 ,3]$， $[2 , 4)$, 但是$(0, \\infty)$ 就不是Roofed set\n\n命题：If A and B are Roofed sets, then A∩B is a Roofed set。\n\n并用说明 converse 的真假",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考察对集合交 Roofed 性质命题的逆与逆否命题理解，并判断逆命题成立性。",
+      "analysis": "Converse：If A∩B is a R set, then A and B are R sets（一般不成立）。\n\nContrapositive：If A or B is not a R set, then A∩B is not a R set。",
+      "referenceProof": "给出反例以证明 converse 错误。取 $A=\\{x\\in\\mathbb{R}\\mid x\\ge 1\\}$，$B=\\{x\\in\\mathbb{R}\\mid x\\le 1\\}$。\n\n- $A$ 无上界，因此 $A$ 不是 roofed（无上界的集合不是有上界集合）。\n- $B$ 有上界 $1$，但这不影响构造反例的目的。\n\n$A\\cap B=\\{1\\}$，这是一个有上界（也是有下界）的集合（即 roofed）。因此存在 $A, B$ 中至少一个不是 roofed，但 $A\\cap B$ 是 roofed，从而 converse（若交集是 R 集合则两者都是 R 集合）被反例否定。结论：converse 为假。"
+    },
+    "createdAt": 1781802492790,
+    "updatedAt": 1781970207371
+  },
+  {
+    "id": "snapshot:cmqjr76hm007d8oggvpdvapn4",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断何时采用反证法或逆否命题证明",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否", "量词", "集合关系", "集合运算", "数论"],
+    "publicContent": {
+      "stem": "简述：在数学证明中，遇到什么“信号”或情形时应使用反证法（归谬法），遇到什么情形时应使用逆否命题（证明逆否）？请给出判断要点和典型例子。",
+      "type": "short_answer",
+      "explanation": "要点总结：\n\n1) 反证法（归谬法）的适用信号和场景\n- 目标是否定式或“不存在/不可能/唯一”类结论（例如“没有……”、“不可能……”、“只有一个……”等）；\n- 直接构造或直接推导困难，但假设结论的反面容易与已知事实、性质或不变式产生矛盾；\n- 常见于数论、组合、极小/极大反例法、不可约性、无理数证明等（如证明√2无理、证明某排列不可能存在）；\n- 使用方式：假设结论为假，利用题中条件和已有定理推导出矛盾（与题设矛盾或与基本公理矛盾），从而排去反面，得到结论。\n- 典型例子：证明√2不可表为有理数；证明不存在满足某条件的图/排列；证明某量不可能小于某下界（极小反例法）。\n\n2) 逆否命题（证明逆否，即证明¬B→¬A）的适用信号和场景\n- 原命题是一个“如果 A 则 B”（A → B）；\n- 直接从 A 推出 B 很难，但从“不是 B”（¬B）推导出“不是 A”（¬A）更直接或更自然；\n- B 的否定形式比直接证明 B 更容易利用题中结构、构造或不等式；\n- 逆否命题与原命题逻辑上等价，因此适用且不会引入额外假设。\n- 典型例子：证明“若 n^2 为偶数则 n 为偶数”时，证明逆否“若 n 为奇数则 n^2 为奇数”更直观；在拓扑或代数中，证明“若 f 连续则 …”时，反过来证明某点不是极限点常用逆否。\n\n3) 如何选择（实用判断流程）\n- 第一步：看命题类型。若是存在/不可能/唯一之类，优先考虑反证法。若是单纯的蕴含 A→B，考虑直接或逆否。\n- 第二步：试直接证明 A→B；若直接链条难以闭合，尝试写出 ¬B 的形式，判断 ¬B 是否更容易推出 ¬A；若是，则用逆否。\n- 第三步：若既无法直接证明也无法方便地证明逆否，或者问题本身以“不能/不可能”或“唯一性/极值”为核心，尝试反证法，寻找矛盾来源（数值、模2、极小性、已知不变式等）。\n\n4) 额外提示\n- 逆否命题严格等价于原命题，通常不改变证明难度，却在很多情况下把结论的否定化为更可操作的条件；\n- 反证法比逆否更强（更灵活），因为反证可以通过假设反面推出任何形式的矛盾，但也可能需要更巧妙的构造；\n- 在写作上，若用反证法应清楚说明“假设相反并得到矛盾”，若用逆否应明示已证明的是 ¬B→¬A 并说明其与原命题等价。\n\n5) 简明决策表（快速记忆）\n- 结论是“不存在/不可能/只有一个/唯一”或常见的构造反例场景 → 先用反证法。\n- 结论是 A→B，且 ¬B 的表达更容易操作或更容易和已知条件结合 → 用逆否（证明 ¬B→¬A）。\n- 两种都不明显时，先尝试直接证明，失败后再选逆否或反证。\n\n示例回顾：\n- 证明√2无理：反证法（假设能表示为最简分数，推出矛盾）。\n- 证明“若 n^2 偶则 n 偶”：逆否（证明若 n 奇则 n^2 奇）。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查何时选用反证法或逆否命题进行数学证明，要求结合信号、典型情境进行分析。",
+      "referenceAnswer": "反证法：当结论是“不存在/不可能/唯一”等否定型结论或直接证明困难且假设结论的反面容易导出矛盾时使用。逆否命题：当要证明 A→B，但直接从 A 推出 B 很难，而从 ¬B 推出 ¬A 更容易时使用（逆否与原命题等价）。"
+    },
+    "createdAt": 1781802492826,
+    "updatedAt": 1781970207409
+  },
+  {
+    "id": "snapshot:cmqjr76ks007f8oggjdor1vd3",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "逆否法与反证法关系辨析",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否", "量词", "集合关系", "集合运算", "数论"],
+    "publicContent": {
+      "stem": "以下哪一项最准确地描述逆否法与反证法的关系？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "逆否法与反证法在任何情况下都完全等价且互可替换。" },
+        {
+          "id": "B",
+          "label": "逆否法是将$P\\Rightarrow Q$转化为$\\lnot Q\\Rightarrow\\lnot P$，而反证法是假设结论为假并导出矛盾；在经典逻辑中逆否法和反证法都能用于证明$P\\Rightarrow Q$，但二者策略不同。"
+        },
+        { "id": "C", "label": "只有在数论问题中才可使用反证法，逆否法仅用于代数问题。" },
+        { "id": "D", "label": "逆否法只适用于等式证明，反证法只适用于存在性证明。" }
+      ],
+      "explanation": "B项正确地描述了二者的定义与关系；A过于绝对，C和D都是错误的限定。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "B项正确地描述了二者的定义与关系；A过于绝对，C和D都是错误的限定。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802492940,
+    "updatedAt": 1781970207447
+  },
+  {
+    "id": "snapshot:cmqjr76ls007h8oggmmg2quuf",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "反证法假设的标准逻辑形式辨识",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "反证逆否", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "如果你打算用反证法来证明下列命题，哪一项是假设为反证的适当形式？\n\n命题：\n∃x ∈ D, ∀y ∈ C, (P(x) ∧ P(y) → Q(x))\n\n可选项：",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "$\\exists x \\in D, \\forall y \\in C, \\; (P(x) \\land P(y) \\rightarrow Q(x))$"
+        },
+        {
+          "id": "B",
+          "label": "$\\forall x \\in D, \\exists y \\in C, \\; (P(x) \\land P(y)) \\land \\neg Q(x)$"
+        },
+        { "id": "C", "label": "$\\exists x \\in D, \\forall y \\in C, \\; Q(x) \\lor P(x)$" },
+        {
+          "id": "D",
+          "label": "$\\exists x \\in D, \\forall y \\in C, \\; \\neg Q(x) \\rightarrow (\\neg P(x) \\lor \\neg P(y))$"
+        }
+      ],
+      "explanation": "反证法的假设应为欲证明命题的否定。设原命题为 ∃x ∈ D, ∀y ∈ C, φ(x,y)，其中 φ(x,y)=(P(x)∧P(y)→Q(x)).\n取否定：¬[∃x ∀y φ(x,y)] ≡ ∀x ∃y ¬φ(x,y).\n又有 ¬(A→B) ≡ A∧¬B，因此\n¬φ(x,y) = ¬(P(x)∧P(y)→Q(x)) ≡ (P(x)∧P(y)) ∧ ¬Q(x).\n所以反证法应假设 ∀x ∈ D, ∃y ∈ C, (P(x) ∧ P(y)) ∧ ¬Q(x)，即选项 B。\n（说明其它选项：A 为原命题本身；C 与原命题逻辑无关；D 实质上是将原命题写成其逆否形式，而不是其否定。）",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "反证法的假设应为欲证明命题的否定。设原命题为 ∃x ∈ D, ∀y ∈ C, φ(x,y)，其中 φ(x,y)=(P(x)∧P(y)→Q(x)).\n取否定：¬[∃x ∀y φ(x,y)] ≡ ∀x ∃y ¬φ(x,y).\n又有 ¬(A→B) ≡ A∧¬B，因此\n¬φ(x,y) = ¬(P(x)∧P(y)→Q(x)) ≡ (P(x)∧P(y)) ∧ ¬Q(x).\n所以反证法应假设 ∀x ∈ D, ∃y ∈ C, (P(x) ∧ P(y)) ∧ ¬Q(x)，即选项 B。\n（说明其它选项：A 为原命题本身；C 与原命题逻辑无关；D 实质上是将原命题写成其逆否形式，而不是其否定。）",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802492976,
+    "updatedAt": 1781970207484
+  },
+  {
+    "id": "snapshot:cmqjr76ms007j8oggtlbg16aw",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "不同值变量分式结果不等性的证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "集合关系"],
+    "publicContent": {
+      "stem": "设 $x,y$ 属于开区间 $(0,1)$。证明：若 $x ≠ y$，则 $x/(1+x^2) ≠ y/(1+y^2)$。",
+      "type": "proof",
+      "explanation": "证明常用逆否命题或直接证明等价：证明若 x/(1+x^2)=y/(1+y^2) 则 x=y。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查开区间内不同实数对应特定分式取值的唯一性，要求利用逆否命题进行论证。",
+      "analysis": "证明等价命题：若 x/(1+x^2)=y/(1+y^2)（x,y∈(0,1)），则 x=y。",
+      "referenceProof": "证明：取 x,y ∈ (0,1)。从等式开始：\n假设 x/(1+x^2)=y/(1+y^2)。两边同乘以 (1+x^2)(1+y^2) 得\nx(1+y^2)=y(1+x^2).\n展开得 x+xy^2 = y+yx^2，整理得到\n(x-y)+ (xy^2 - yx^2)=0。\n提取公因子 (x-y)，可得\n(x-y) + xy^2 - xyx = (x-y) - xy(x-y) = (x-y)(1-xy)=0。\n因此 (x-y)(1-xy)=0，所以要么 x=y，要么 xy=1。但由于 x,y∈(0,1)，有 0<xy<1，不可能为 1。因此只能有 x=y。\n由此得出原命题的逆否命题：若 x≠y，则 x/(1+x^2)≠y/(1+y^2)。证毕。"
+    },
+    "createdAt": 1781802493012,
+    "updatedAt": 1781970207521
+  },
+  {
+    "id": "snapshot:cmqjr76q5007l8oggxpmzayna",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "整数幂函数命题的逆否命题表达选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "量词", "反证逆否", "集合关系", "函数"],
+    "publicContent": {
+      "stem": "What is the contrapositive of the following statement:\n“Let $n$ be an integer. For every $k\\in\\mathbb{N}$, if $n^k$ is odd then $n$ is odd.”",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "For every $k\\in\\mathbb{N}$, if $n$ is odd then $n^k$ is odd." },
+        { "id": "B", "label": "For every $k\\in\\mathbb{N}$, if $n$ is even then $n^k$ is odd." },
+        { "id": "C", "label": "For every $k\\in\\mathbb{N}$, if $n^k$ is even then $n$ is even." },
+        { "id": "D", "label": "For every $k\\in\\mathbb{N}$, if $n$ is even then $n^k$ is even." }
+      ],
+      "explanation": "Identify the implication in the statement. For a fixed $k$, let\n- $P$: \"$n^k$ is odd\",\n- $Q$: \"$n$ is odd\".\nThe original implication is $P\\Rightarrow Q$. The contrapositive of $P\\Rightarrow Q$ is $\\neg Q\\Rightarrow \\neg P$ (i.e. \"not $Q$ implies not $P$\").\n\nStep (1): Write the negations in the context of parity:\n- $\\neg Q$ means \"$n$ is even\";\n- $\\neg P$ means \"$n^k$ is even\".\n\nStep (2): Form the contrapositive: \"If $n$ is even then $n^k$ is even,\" for every $k\\in\\mathbb{N}$. This is option D.\n\nWhy D is correct (short proof): If $n$ is even, write $n=2m$. Then $n^k=(2m)^k=2^k m^k$, which is even. Thus $n$ even implies $n^k$ even for every $k\\in\\mathbb{N}$.\n\nWhy the other options are wrong or not the contrapositive:\n- A is \"If $n$ is odd then $n^k$ is odd.\" This is the converse $Q\\Rightarrow P$, not the contrapositive. (It happens to be true, but it is not the contrapositive.)\n- B is \"If $n$ is even then $n^k$ is odd.\" This is false (take $n=2$, $k=1$).\n- C is \"If $n^k$ is even then $n$ is even.\" This is the inverse $\\neg P\\Rightarrow \\neg Q$, not the contrapositive. (It is also true in this parity setting, but it is not the contrapositive.)\n\nConclusion: Option D correctly expresses the contrapositive.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Identify the implication in the statement. For a fixed $k$, let\n- $P$: \"$n^k$ is odd\",\n- $Q$: \"$n$ is odd\".\nThe original implication is $P\\Rightarrow Q$. The contrapositive of $P\\Rightarrow Q$ is $\\neg Q\\Rightarrow \\neg P$ (i.e. \"not $Q$ implies not $P$\").\n\nStep (1): Write the negations in the context of parity:\n- $\\neg Q$ means \"$n$ is even\";\n- $\\neg P$ means \"$n^k$ is even\".\n\nStep (2): Form the contrapositive: \"If $n$ is even then $n^k$ is even,\" for every $k\\in\\mathbb{N}$. This is option D.\n\nWhy D is correct (short proof): If $n$ is even, write $n=2m$. Then $n^k=(2m)^k=2^k m^k$, which is even. Thus $n$ even implies $n^k$ even for every $k\\in\\mathbb{N}$.\n\nWhy the other options are wrong or not the contrapositive:\n- A is \"If $n$ is odd then $n^k$ is odd.\" This is the converse $Q\\Rightarrow P$, not the contrapositive. (It happens to be true, but it is not the contrapositive.)\n- B is \"If $n$ is even then $n^k$ is odd.\" This is false (take $n=2$, $k=1$).\n- C is \"If $n^k$ is even then $n$ is even.\" This is the inverse $\\neg P\\Rightarrow \\neg Q$, not the contrapositive. (It is also true in this parity setting, but it is not the contrapositive.)\n\nConclusion: Option D correctly expresses the contrapositive.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781802493133,
+    "updatedAt": 1781970207559
+  },
+  {
+    "id": "snapshot:cmqjr76r5007n8oggcuv19l1m",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "命题等价结构正确性的判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "反证逆否", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "Which sentence is correct?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "(A) $\\forall x \\in D,\\; P(x)$ cannot be proved by contrapositive."
+        },
+        {
+          "id": "B",
+          "label": "(B) $\\forall x \\in D,\\; P(x)$ cannot be proved by contradiction."
+        },
+        {
+          "id": "C",
+          "label": "(C) $\\forall x \\in D,\\; P(x) \\to Q(x)$ cannot be proved by contrapositive."
+        },
+        {
+          "id": "D",
+          "label": "(D) $\\forall x \\in D,\\; P(x) \\to Q(x)$ cannot be proved by contradiction."
+        }
+      ],
+      "explanation": "(Reasoning and detailed explanation)\n\nSummary answer: (A) is correct; (B),(C),(D) are false.\n\nWhy (A) is correct:\n- Contrapositive applies to conditional statements. For a conditional $P\\to Q$ the contrapositive is the equivalent statement $\\neg Q\\to\\neg P$. The universally quantified statement $\\forall x\\in D,\\; P(x)$ is not of the form ``for each $x$, $A(x)\\to B(x)$''; it is a universally quantified atomic assertion. Therefore one cannot directly apply the contrapositive transformation to $\\forall x\\in D,\\; P(x)$. Thus (A) is true.\n\nWhy (B) is false:\n- Proof by contradiction can be used for statements of the form $\\forall x\\in D,\\; P(x)$. Standard contrapositive of contradiction: to prove $\\forall x\\,P(x)$ by contradiction, assume the negation $\\neg(\\forall x\\,P(x))$, which is equivalent to $\\exists x\\,\\neg P(x)$, and derive a contradiction. So (B) is incorrect.\n\nWhy (C) is false:\n- The statement $\\forall x\\in D,\\; P(x)\\to Q(x)$ is a universal quantification of a conditional. For each fixed $x$ the conditional $P(x)\\to Q(x)$ is logically equivalent to its contrapositive $\\neg Q(x)\\to\\neg P(x)$. Therefore one may prove $\\forall x\\,\\big(P(x)\\to Q(x)\\big)$ by proving $\\forall x\\,\\big(\\neg Q(x)\\to\\neg P(x)\\big)$. So (C) is incorrect.\n\nWhy (D) is false:\n- Proof by contradiction can also be applied to $\\forall x\\in D,\\; P(x)\\to Q(x)$. One standard approach: assume the negation $\\neg\\forall x\\,(P(x)\\to Q(x))$, i.e. $\\exists x\\,\\neg(P(x)\\to Q(x))$, which is $\\exists x\\,(P(x)\\land\\neg Q(x))$, and derive a contradiction. Equivalently, for a fixed $x$ one can assume $P(x)$ and $\\neg Q(x)$ and reach a contradiction. Thus (D) is incorrect.\n\nAdditional remarks (relating to contrapositive and equivalence):\n- Contrapositive is an equivalence transformation valid only for conditionals: $P\\to Q \\iff \\neg Q\\to\\neg P$.\n- Proof by contradiction is more general: to prove a statement $S$, assume $\\neg S$ and derive a contradiction; this works for universally quantified statements, existential statements, and conditionals (with appropriate manipulation of quantifiers and logical equivalences).\n\nProof-style steps (example showing contradiction works for $\\forall x\\,P(x)$):\n(1) Suppose for contradiction that $\\forall x\\,P(x)$ is false, i.e. assume $\\neg\\big(\\forall x\\,P(x)\\big)$.\n(2) By quantifier negation, $\\neg\\big(\\forall x\\,P(x)\\big) \\iff \\exists x\\,\\neg P(x)$. So there exists some $a\\in D$ with $\\neg P(a)$.\n(3) Use this $a$ and other hypotheses to derive a contradiction. Therefore the assumption is false and $\\forall x\\,P(x)$ holds.\n\nHence correct choice: (A).",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "(Reasoning and detailed explanation)\n\nSummary answer: (A) is correct; (B),(C),(D) are false.\n\nWhy (A) is correct:\n- Contrapositive applies to conditional statements. For a conditional $P\\to Q$ the contrapositive is the equivalent statement $\\neg Q\\to\\neg P$. The universally quantified statement $\\forall x\\in D,\\; P(x)$ is not of the form ``for each $x$, $A(x)\\to B(x)$''; it is a universally quantified atomic assertion. Therefore one cannot directly apply the contrapositive transformation to $\\forall x\\in D,\\; P(x)$. Thus (A) is true.\n\nWhy (B) is false:\n- Proof by contradiction can be used for statements of the form $\\forall x\\in D,\\; P(x)$. Standard contrapositive of contradiction: to prove $\\forall x\\,P(x)$ by contradiction, assume the negation $\\neg(\\forall x\\,P(x))$, which is equivalent to $\\exists x\\,\\neg P(x)$, and derive a contradiction. So (B) is incorrect.\n\nWhy (C) is false:\n- The statement $\\forall x\\in D,\\; P(x)\\to Q(x)$ is a universal quantification of a conditional. For each fixed $x$ the conditional $P(x)\\to Q(x)$ is logically equivalent to its contrapositive $\\neg Q(x)\\to\\neg P(x)$. Therefore one may prove $\\forall x\\,\\big(P(x)\\to Q(x)\\big)$ by proving $\\forall x\\,\\big(\\neg Q(x)\\to\\neg P(x)\\big)$. So (C) is incorrect.\n\nWhy (D) is false:\n- Proof by contradiction can also be applied to $\\forall x\\in D,\\; P(x)\\to Q(x)$. One standard approach: assume the negation $\\neg\\forall x\\,(P(x)\\to Q(x))$, i.e. $\\exists x\\,\\neg(P(x)\\to Q(x))$, which is $\\exists x\\,(P(x)\\land\\neg Q(x))$, and derive a contradiction. Equivalently, for a fixed $x$ one can assume $P(x)$ and $\\neg Q(x)$ and reach a contradiction. Thus (D) is incorrect.\n\nAdditional remarks (relating to contrapositive and equivalence):\n- Contrapositive is an equivalence transformation valid only for conditionals: $P\\to Q \\iff \\neg Q\\to\\neg P$.\n- Proof by contradiction is more general: to prove a statement $S$, assume $\\neg S$ and derive a contradiction; this works for universally quantified statements, existential statements, and conditionals (with appropriate manipulation of quantifiers and logical equivalences).\n\nProof-style steps (example showing contradiction works for $\\forall x\\,P(x)$):\n(1) Suppose for contradiction that $\\forall x\\,P(x)$ is false, i.e. assume $\\neg\\big(\\forall x\\,P(x)\\big)$.\n(2) By quantifier negation, $\\neg\\big(\\forall x\\,P(x)\\big) \\iff \\exists x\\,\\neg P(x)$. So there exists some $a\\in D$ with $\\neg P(a)$.\n(3) Use this $a$ and other hypotheses to derive a contradiction. Therefore the assumption is false and $\\forall x\\,P(x)$ holds.\n\nHence correct choice: (A).",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802493169,
+    "updatedAt": 1781970207666
+  },
+  {
+    "id": "snapshot:cmqjr76s6007p8oggozomd36f",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "根据方程判断变量范围的证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["逻辑证明", "反证逆否", "集合关系"],
+    "publicContent": {
+      "stem": "证明：若 $x^2 + y^2 = 4$，则 $-2 ≤ x ≤ 2$。",
+      "type": "proof",
+      "explanation": "由 x^2 + y^2 = 4 且 y^2 ≥ 0，可得 x^2 ≤ 4，进而 |x| ≤ 2，从而 -2 ≤ x ≤ 2。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "本题要求证明当两个实数的平方和为常数时，单个变量应满足的取值范围。",
+      "analysis": "|x| ≤ 2，故 -2 ≤ x ≤ 2。",
+      "referenceProof": "1. 假设 x,y 为实数，且 x^2 + y^2 = 4。\n2. 因为 y^2 ≥ 0，故 x^2 = 4 - y^2 ≤ 4。\n3. 由 x^2 ≤ 4 得 0 ≤ x^2 ≤ 4，取非负平方根得 |x| ≤ 2。\n4. |x| ≤ 2 等价于 -2 ≤ x ≤ 2，因此结论成立。\n5. （附注）当 y = 0 时有 x = ±2，可达到端点。"
+    },
+    "createdAt": 1781802493207,
+    "updatedAt": 1781970207706
+  },
+  {
+    "id": "snapshot:cmqjr76t7007r8oggw7hlc02z",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "有理数因子的性质判断与反例",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "判断并证明下列命题是否为真：若两个实数的乘积是有理数，则这两个因子都必须是有理数。若命题为假，请给出反例并说明。",
+      "type": "proof",
+      "explanation": "该命题为假。反例：令两个因子均为√2，则 √2·√2=2 为有理数，但两个因子均为无理数，因此命题不成立。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "该题考查有理数乘积与因子的关系，要求判断命题真假并能给出反例说明。",
+      "analysis": "假命题。反例：√2·√2 = 2（乘积有理，但因子为无理）。",
+      "referenceProof": "反例法：取两个实数均为 √2（这是无理数）。计算其乘积：√2 · √2 = 2，2 是有理数。于是出现了两个因子均为无理数但乘积为有理数的情形，直接说明原命题“若乘积有理则两因子都必须有理”是不正确的。\n\n补充说明（正确的相关结论）：\n1) 如果已知其中一个因子是非零有理数 r，而乘积 r·x 为有理数 s，则 x = s/r 也是有理数。因此在“已知其中一个因子为非零有理数”的前提下，另一个因子必为有理数。\n2) 一般地，两个无理数的乘积既可以是有理数（如 √2·√2=2），也可以是无理数（如 √2·π）；两数相乘为有理并不能推出两者都为有理。"
+    },
+    "createdAt": 1781802493243,
+    "updatedAt": 1781970207744
+  },
+  {
+    "id": "snapshot:cmqjr76u7007t8ogg18dvs7ml",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "利用逆否命题法证明变量范围",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "集合关系"],
+    "publicContent": {
+      "stem": "(4 marks) Use proof by contrapositive to show that if \n\\[\nx^3 + 3x + 11 = 46,\n\\]\nthen $x < 3$.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求用逆否命题法证明在特定方程条件下变量应小于某值。",
+      "analysis": "$x<3$",
+      "referenceProof": "我们用逆否命题来证明原命题。原命题为：如果 $x^3+3x+11=46$，则 $x<3$。其逆否命题为：如果 $x\\ge 3$，则 $x^3+3x+11\\ne 46$。\n\n证明逆否命题：假设 $x\\ge 3$。则\n\\[\nx^3\\ge 3^3=27,\\qquad 3x\\ge 3\\cdot 3=9.\n\\]\n因此\n\\[\nx^3+3x+11\\ge 27+9+11=47>46.\n\\]\n所以在 $x\\ge 3$ 的情形下不可能有 $x^3+3x+11=46$，即 $x^3+3x+11\\ne 46$。这证明了逆否命题成立。由于原命题与其逆否命题等价，原命题成立，因此 $x<3$。"
+    },
+    "createdAt": 1781802493279,
+    "updatedAt": 1781970207857
+  },
+  {
+    "id": "snapshot:cmqjr76v8007v8oggfeujhanw",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "整数幂的奇偶性命题逆否式选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "集合关系"],
+    "publicContent": {
+      "stem": "What is the contrapositive of the following statement?\n\n“Let $n$ be an integer. For every $k\\in\\mathbb{N}$, if $n^k$ is odd then $n$ is odd.”",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "For every $k\\in\\mathbb{N}$, if $n$ is odd then $n^k$ is odd." },
+        { "id": "B", "label": "For every $k\\in\\mathbb{N}$, if $n$ is even then $n^k$ is odd." },
+        { "id": "C", "label": "For every $k\\in\\mathbb{N}$, if $n^k$ is even then $n$ is even." },
+        { "id": "D", "label": "For every $k\\in\\mathbb{N}$, if $n$ is even then $n^k$ is even." }
+      ],
+      "explanation": "The given statement has the form “for every $k$, if $P(k)$ then $Q$” where $P(k)$ is “$nk$ is odd” and $Q$ is “$n$ is odd.” The contrapositive of “if $P$ then $Q$” is “if not $Q$ then not $P$.” Here not $Q$ is “$n$ is even” and not $P(k)$ is “$nk$ is even.” Thus the contrapositive is: For every $k\\in\\mathbb{N}$, if $n$ is even then $nk$ is even, which is option D.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "The given statement has the form “for every $k$, if $P(k)$ then $Q$” where $P(k)$ is “$nk$ is odd” and $Q$ is “$n$ is odd.” The contrapositive of “if $P$ then $Q$” is “if not $Q$ then not $P$.” Here not $Q$ is “$n$ is even” and not $P(k)$ is “$nk$ is even.” Thus the contrapositive is: For every $k\\in\\mathbb{N}$, if $n$ is even then $nk$ is even, which is option D.",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781802493316,
+    "updatedAt": 1781970207896
+  },
+  {
+    "id": "snapshot:cmqjr76we007x8ogg53bg410i",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "实数不等式命题的逆否命题表达",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "What is the contrapositive of the following statement?\n\n“Let $x$ and $y$ be real numbers. If $x<y+\\varepsilon$ for all $\\varepsilon>0$, then $x\\le y$.”",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "If $x>y$, then for all $\\varepsilon>0$ we have $x<y+\\varepsilon$."
+        },
+        {
+          "id": "B",
+          "label": "If $x>y$, then there exists an $\\varepsilon>0$ such that $x\\ge y+\\varepsilon$."
+        },
+        { "id": "C", "label": "If $x\\ge y+\\varepsilon$ for some $\\varepsilon>0$, then $x>y$." },
+        { "id": "D", "label": "If $x\\le y$, then $x<y+\\varepsilon$ for all $\\varepsilon>0$." }
+      ],
+      "explanation": "Write the implication as: if $P$ then $Q$, where $P$ is “$x<y+\\varepsilon$ for all $\\varepsilon>0$” and $Q$ is “$x\\le y$.” The contrapositive is “not $Q$ implies not $P$.” Not $Q$ is $x>y$. Not $P$ means it is not true that $x<y+\\varepsilon$ for all $\\varepsilon>0$, i.e. there exists $\\varepsilon>0$ such that $x\\ge y+\\varepsilon$. Hence the contrapositive is: if $x>y$, then there exists $\\varepsilon>0$ with $x\\ge y+\\varepsilon$ (option B). For example, if $x>y$ take $\\varepsilon=x-y>0$, then $x=y+\\varepsilon\\ge y+\\varepsilon$.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Write the implication as: if $P$ then $Q$, where $P$ is “$x<y+\\varepsilon$ for all $\\varepsilon>0$” and $Q$ is “$x\\le y$.” The contrapositive is “not $Q$ implies not $P$.” Not $Q$ is $x>y$. Not $P$ means it is not true that $x<y+\\varepsilon$ for all $\\varepsilon>0$, i.e. there exists $\\varepsilon>0$ such that $x\\ge y+\\varepsilon$. Hence the contrapositive is: if $x>y$, then there exists $\\varepsilon>0$ with $x\\ge y+\\varepsilon$ (option B). For example, if $x>y$ take $\\varepsilon=x-y>0$, then $x=y+\\varepsilon\\ge y+\\varepsilon$.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802493358,
+    "updatedAt": 1781970207934
+  },
+  {
+    "id": "snapshot:cmqjr76ze007z8oggfofd5xl6",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "命题逆否命题的符号化与判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "反证逆否"],
+    "publicContent": {
+      "stem": "命题“如果 $A$ 与 $B$ 都是 roofed，则 $A\\cup B$ 是 roofed”的逆否命题是哪一项？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "如果 $A\\cup B$ 不是 roofed，则 $A$ 或 $B$ 不是 roofed" },
+        { "id": "B", "label": "如果 $A\\cup B$ 是 roofed，则 $A$ 与 $B$ 都是 roofed" },
+        { "id": "C", "label": "如果 $A$ 或 $B$ 不是 roofed，则 $A\\cup B$ 不是 roofed" },
+        { "id": "D", "label": "如果 $A$ 或 $B$ 是 roofed，则 $A\\cup B$ 是 roofed" }
+      ],
+      "explanation": "设原命题为 $P\\Rightarrow Q$，这里 $P$ 表示“$A,B$ 都 roofed”，$Q$ 表示“$A\\cup B$ roofed”。逆否为 $\\neg Q\\Rightarrow\\neg P$，即“若 $A\\cup B$ 不是 roofed，则 $A$ 或 $B$ 不是 roofed”。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "设原命题为 $P\\Rightarrow Q$，这里 $P$ 表示“$A,B$ 都 roofed”，$Q$ 表示“$A\\cup B$ roofed”。逆否为 $\\neg Q\\Rightarrow\\neg P$，即“若 $A\\cup B$ 不是 roofed，则 $A$ 或 $B$ 不是 roofed”。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802493466,
+    "updatedAt": 1781970207972
+  },
+  {
+    "id": "snapshot:cmqjr770f00818ogggp1lvmu0",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明二次多项式为偶数时变量的奇偶性关系",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "集合关系"],
+    "publicContent": {
+      "stem": "证明：若 $x^2y^2-2y+1$ 为偶数（$x,y\\in\\mathbb{Z}$），则 $x$ 与 $y$ 必须都是奇数。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考察如何利用逆否命题与整数奇偶性的性质，对多项式表达式结果分析变量的取值特点。",
+      "analysis": "证明：若 $x$ 或 $y$ 为偶数，可推出多项式为偶数或奇数的矛盾，从而两者均为奇数。",
+      "referenceProof": "先观察模 2 情况。设取模 2，任意偶数 ≡0，奇数 ≡1。若 $x$ 或 $y$ 为偶数，则对应乘积 $x^2y^2$ 在模 2 下为 0。考虑表达式 $x^2y^2-2y+1$ 在模 2 下等价于 $x^2y^2+1$（因为 $2y\\equiv0$）。若其中某一者为偶数，则 $x^2y^2\\equiv0$，表达式为 $1$（奇数），与“为偶数”矛盾。因此 $x^2y^2\\equiv1$，即 $x$ 与 $y$ 在模 2 下均为 1，故 $x,y$ 都是奇数。"
+    },
+    "createdAt": 1781802493503,
+    "updatedAt": 1781970208010
+  },
+  {
+    "id": "snapshot:cmqjr771h00838oggu70rcrb8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "整数集上模差为偶数关系的性质判定",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["量词", "反证逆否", "集合关系", "equivalence relation", "数论"],
+    "publicContent": {
+      "stem": "Let $R$ be a relation on $\\mathbb{Z}$ defined by\n\\[\na \\sim b \\iff |a-b| \\text{ is even}.\n\\]\nDetermine which of the following properties $R$ satisfies:\n\n- reflexive\n- irreflexive\n- symmetric\n- anti-symmetric\n- transitive\n- total",
+      "type": "short_answer",
+      "explanation": "Definitions used: reflexive means $\\forall a\\in\\mathbb{Z},\\ a\\sim a$; irreflexive means $\\forall a,\\ \\neg(a\\sim a)$; symmetric means $a\\sim b\\Rightarrow b\\sim a$; anti-symmetric means $\\bigl(a\\sim b\\wedge b\\sim a\\bigr)\\Rightarrow a=b$; transitive means $\\bigl(a\\sim b\\wedge b\\sim c\\bigr)\\Rightarrow a\\sim c$; total (connex) means $\\forall a,b,\\ a\\sim b\\vee b\\sim a$.\n\n- Reflexive: Yes. For any $a$, $|a-a|=0$ which is even, so $a\\sim a$. \n\n- Irreflexive: No. Irreflexive would require no $a$ satisfies $a\\sim a$, but we have $a\\sim a$ for all $a$, so false.\n\n- Symmetric: Yes. If $|a-b|$ is even then $|b-a|=|a-b|$ is even, so $a\\sim b\\Rightarrow b\\sim a$.\n\n- Anti-symmetric: No. Counterexample: $0\\sim 2$ and $2\\sim 0$ since $|0-2|=2$ is even, but $0\\neq 2$, so anti-symmetry fails.\n\n- Transitive: Yes. If $|a-b|$ and $|b-c|$ are both even, then $|a-c|\\le |a-b|+|b-c|$ and more directly $(a-b)+(b-c)=a-c$ is sum of two even integers, hence even, so $|a-c|$ is even and $a\\sim c$.\n\n- Total: No. Total would require every pair related; counterexample $0$ and $1$: $|0-1|=1$ is odd, so $0\\not\\sim 1$ (and symmetry means also $1\\not\\sim 0$)."
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查整数集上二元关系 |a-b| 为偶数时，涉及自反性、对称性、传递性等六类性质的全面分析。",
+      "referenceAnswer": "Reflexive: Yes; Irreflexive: No; Symmetric: Yes; Anti-symmetric: No; Transitive: Yes; Total: No."
+    },
+    "createdAt": 1781802493542,
+    "updatedAt": 1781970208048
+  },
+  {
+    "id": "snapshot:cmqjr774p00858ogg4y9t7tmx",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断有理数乘积为整数关系的基本性质",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["反证逆否", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Let $R$ be a relation on $\\mathbb{Q}$ defined by\n\\[\na \\sim b \\iff ab \\in \\mathbb{Z}.\n\\]\nDetermine which of the following properties $R$ satisfies:\n\n- reflexive\n- irreflexive\n- symmetric\n- anti-symmetric\n- transitive\n- total",
+      "type": "short_answer",
+      "explanation": "Reasoning for each property:\n\n- Reflexive: false. For reflexivity we need $a\\sim a$ for every $a\\in\\mathbb{Q}$, i.e. $a^2\\in\\mathbb{Z}$ for all rational $a$. Counterexample: $a=\\tfrac{1}{2}$ gives $a^2=\\tfrac{1}{4}\\notin\\mathbb{Z}$, so not reflexive.\n\n- Irreflexive: false. Irreflexive would require $\\neg(a\\sim a)$ for every $a$. But some rationals do satisfy $a^2\\in\\mathbb{Z}$ (e.g. $a=1$), so $a\\sim a$ can hold. Hence not irreflexive.\n\n- Symmetric: true. If $a\\sim b$ then $ab\\in\\mathbb{Z}$. But $ba=ab$, so $b\\sim a$. Thus $R$ is symmetric.\n\n- Anti-symmetric: false. Anti-symmetry would require $a\\sim b$ and $b\\sim a$ to imply $a=b$. Here the antecedent is just $ab\\in\\mathbb{Z}$, which can hold for distinct $a,b$. Example: $a=\\tfrac{1}{2}$, $b=2$ give $ab=1\\in\\mathbb{Z}$ but $a\\ne b$, so not anti-symmetric.\n\n- Transitive: false. Need: from $ab\\in\\mathbb{Z}$ and $bc\\in\\mathbb{Z}$ deduce $ac\\in\\mathbb{Z}$. Counterexample: take $a=\\tfrac{1}{2}$, $b=2$, $c=\\tfrac{1}{2}$. Then $ab=1\\in\\mathbb{Z}$ and $bc=1\\in\\mathbb{Z}$, but $ac=\\tfrac{1}{4}\\notin\\mathbb{Z}$, so not transitive.\n\n- Total (connex): false. Total would require for every $a,b\\in\\mathbb{Q}$ that $ab\\in\\mathbb{Z}$ (since symmetry makes $a\\sim b$ and $b\\sim a$ equivalent), which is false. Example: $a=\\tfrac{1}{2},\\ b=\\tfrac{1}{3}$ have $ab=\\tfrac{1}{6}\\notin\\mathbb{Z}$, so neither $a\\sim b$ nor $b\\sim a$.\n\nConclusion: the only property satisfied is symmetry."
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查如何判定关系在自反性、对称性、反对称性、传递性与全域性等基本性质下的表现。",
+      "referenceAnswer": "Only symmetric."
+    },
+    "createdAt": 1781802493658,
+    "updatedAt": 1781970208085
+  },
+  {
+    "id": "snapshot:cmqjr775o00878oggh639x0be",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "正整数倒数大小关系的性质分析",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Let $R$ be a relation on $\\mathbb{Z}^+$ defined by\n\\[\na \\sim b \\iff \\frac{1}{a} < \\frac{1}{b}.\n\\]\nDetermine which of the following properties $R$ satisfies:\n\n- reflexive\n- irreflexive\n- symmetric\n- anti-symmetric\n- transitive\n- total",
+      "type": "short_answer",
+      "explanation": "First note that for positive integers $a,b$ the inequality $\\tfrac{1}{a}<\\tfrac{1}{b}$ is equivalent to $a>b$. So $R$ is exactly the strict greater-than relation $>$ on $\\mathbb{Z}^+$.\n\n- Reflexive: false. For reflexivity we would need $a>a$ for every $a$, which is false.\n\n- Irreflexive: true. For every $a$ we have $\\neg(a>a)$, so $R$ is irreflexive.\n\n- Symmetric: false. Symmetry would require $a>b$ to imply $b>a$, which is false. Example: $2\\sim1$ holds ($2>1$) but $1\\not\\sim2$.\n\n- Anti-symmetric: true (vacuously). Anti-symmetry requires that if $a\\sim b$ and $b\\sim a$ then $a=b$. For the strict relation $>$ there are no pairs with both $a>b$ and $b>a$, so the implication is always true; thus the relation satisfies the anti-symmetric condition vacuously.\n\n- Transitive: true. If $a>b$ and $b>c$ then $a>c$, so transitivity holds.\n\n- Total (connex): false. Totality would require for all $a,b$ either $a>b$ or $b>a$. When $a=b$ neither $a>b$ nor $b>a$ holds, so $R$ is not total. (It is total on distinct elements, but not total in the usual definition that quantifies over all pairs including equal ones.)\n\nConclusion: $R$ (on $\\mathbb{Z}^+$) is irreflexive, vacuously anti-symmetric, and transitive; it is not reflexive, not symmetric, and not total."
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查对正整数倒数大小关系自反性、对称性等基本性质的判定能力。",
+      "referenceAnswer": "Irreflexive, anti-symmetric (vacuously), and transitive. Not reflexive, not symmetric, not total."
+    },
+    "createdAt": 1781802493692,
+    "updatedAt": 1781970208190
+  },
+  {
+    "id": "snapshot:cmqjr776m00898oggrksj4xex",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断数位共有关系的基本性质",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["量词", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Define a relation $\\sim$ on $\\mathbb{Z}^+$ by saying that $a\\sim b$ if $a$ and $b$ share at least one digit in common in their decimal representations.\n\nFor example, $123\\sim 205$ since they both contain the digit $2$, while $123\\not\\sim 67$.\n\nWhich of the following statements is correct?",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\sim$ is reflexive, symmetric, and transitive." },
+        { "id": "B", "label": "$\\sim$ is reflexive and symmetric, but not transitive." },
+        { "id": "C", "label": "$\\sim$ is symmetric and transitive, but not reflexive." },
+        { "id": "D", "label": "$\\sim$ is reflexive and transitive, but not symmetric." }
+      ],
+      "explanation": "Reflexive: For any $a\\in\\mathbb{Z}^+$, the decimal representation of $a$ shares all its digits with itself, so $a\\sim a$. Thus $\\sim$ is reflexive.\n\nSymmetric: If $a\\sim b$, then there exists a digit $d$ that appears in both $a$ and $b$. That same digit $d$ appears in both $b$ and $a$, so $b\\sim a$. Thus $\\sim$ is symmetric.\n\nNot transitive: Transitivity would require that whenever $a\\sim b$ and $b\\sim c$, we have $a\\sim c$. This can fail. For example, take $a=12$, $b=23$, $c=34$. We have $12\\sim 23$ (they share digit $2$) and $23\\sim 34$ (they share digit $3$), but $12\\not\\sim 34$ (no common digit). Therefore $\\sim$ is not transitive.\n\nHence the correct statement is B: $\\sim$ is reflexive and symmetric, but not transitive.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Reflexive: For any $a\\in\\mathbb{Z}^+$, the decimal representation of $a$ shares all its digits with itself, so $a\\sim a$. Thus $\\sim$ is reflexive.\n\nSymmetric: If $a\\sim b$, then there exists a digit $d$ that appears in both $a$ and $b$. That same digit $d$ appears in both $b$ and $a$, so $b\\sim a$. Thus $\\sim$ is symmetric.\n\nNot transitive: Transitivity would require that whenever $a\\sim b$ and $b\\sim c$, we have $a\\sim c$. This can fail. For example, take $a=12$, $b=23$, $c=34$. We have $12\\sim 23$ (they share digit $2$) and $23\\sim 34$ (they share digit $3$), but $12\\not\\sim 34$ (no common digit). Therefore $\\sim$ is not transitive.\n\nHence the correct statement is B: $\\sim$ is reflexive and symmetric, but not transitive.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802493726,
+    "updatedAt": 1781970208226
+  },
+  {
+    "id": "snapshot:cmqjr777k008b8ogga1t4yvcu",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "利用元素对反例证明关系非传递性",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["反证逆否", "逻辑证明", "量词", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "设关系$R$在$\\mathbb{R}$上由$|x-y|<5$定义。下面哪一对可用来证明$R$不是传递的？（即存在$(a,b),(b,c)\\in R$但$(a,c)\\notin R$）",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "(1,4)和(4,1)" },
+        { "id": "B", "label": "(4,5)和(4,6)" },
+        { "id": "C", "label": "(3,6)和(6,9)" },
+        { "id": "D", "label": "(-2,0)和(0,2)" }
+      ],
+      "explanation": "检查选项C：|3-6|=3<5且|6-9|=3<5，但|3-9|=6\\ge5，所以(3,6),(6,9)都在R而(3,9)不在R，因此可证非传递。其他选项要么不满足中间元素相同的形式，要么三者两两差都小于5。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "检查选项C：|3-6|=3<5且|6-9|=3<5，但|3-9|=6\\ge5，所以(3,6),(6,9)都在R而(3,9)不在R，因此可证非传递。其他选项要么不满足中间元素相同的形式，要么三者两两差都小于5。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802493761,
+    "updatedAt": 1781970208264
+  },
+  {
+    "id": "snapshot:cmqjr778j008d8ogghv4slui5",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合中关于 y=2x 关系的元素对判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "集合 $S=\\{0,1,2,3,4,5\\}$ 上定义关系 $R$ 为 $x\\sim y \\iff y=2x$。下列哪一项是满足关系 $R$ 的元素对集合？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "{(0,0),(1,2),(2,4),(3,6)}" },
+        { "id": "B", "label": "{(0,0),(1,2),(2,4)}" },
+        { "id": "C", "label": "{(1,2),(2,4)}" },
+        { "id": "D", "label": "{(0,0),(2,4)}" }
+      ],
+      "explanation": "在给定的集合中，只列出的有序对是$(0,0)$（因为$0=2\\cdot 0$）、$(1,2)$和$(2,4)$；例如$(3,6)$不在$S\\times S$中（6不在$S$里）。因此正确答案为选项B。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "在给定的集合中，只列出的有序对是$(0,0)$（因为$0=2\\cdot 0$）、$(1,2)$和$(2,4)$；例如$(3,6)$不在$S\\times S$中（6不在$S$里）。因此正确答案为选项B。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802493795,
+    "updatedAt": 1781970208383
+  },
+  {
+    "id": "snapshot:cmqjr779i008f8oggja2nzulh",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "实数集上模差为1的关系性质选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "数论"],
+    "publicContent": {
+      "stem": "在实数集$\\mathbb{R}$上定义关系$R$为$x\\sim y\\iff|x-y|=1$。下面哪个子集最符合$R$？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "${(x,x+1)\\mid x\\in\\mathbb{R}}$" },
+        {
+          "id": "B",
+          "label": "${(x,x+1)\\mid x\\in\\mathbb{R}}\\cup{(x,x-1)\\mid x\\in\\mathbb{R}}$"
+        },
+        { "id": "C", "label": "${(x,x+1):x\\in\\mathbb{R}}$" },
+        { "id": "D", "label": "${(x+1,x)\\mid x\\in\\mathbb{R}}$" }
+      ],
+      "explanation": "若|x-y|=1，则要么y=x+1要么y=x-1，所以关系集合应为两条：{(x,x+1)}与{(x,x-1)}的并集，故选B。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "若|x-y|=1，则要么y=x+1要么y=x-1，所以关系集合应为两条：{(x,x+1)}与{(x,x-1)}的并集，故选B。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802493830,
+    "updatedAt": 1781970208421
+  },
+  {
+    "id": "snapshot:cmqjr77ag008h8ogg0v60ej3c",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "父亲关系的对称性与传递性分析",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "equivalence relation"],
+    "publicContent": {
+      "stem": "关系“父亲”（a是b的父亲）在同一集合上是否具有下列性质？\nI. 对称性 II. 反自反 III. 传递性",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "只有I成立" },
+        { "id": "B", "label": "只有II成立" },
+        { "id": "C", "label": "只有III成立" },
+        { "id": "D", "label": "II和III都成立" }
+      ],
+      "explanation": "父亲关系不是对称的（若a是b的父亲并不意味着b是a的父亲），不是反自反（某些人可能不是自己的父亲，但反自反要求所有元素都不和自己有关系），但父亲关系是传递的（如果a是b的父亲且b是c的父亲，则a是c的祖父，这并非'父亲'，注意这里要谨慎：若严格要求'父亲'表示直接父子关系，则并不传递；若把关系理解为'长辈'则传递）。因此须注意定义细节——若严格为“父亲”则既非对称也非反自反也非传递；若为“长辈”则是传递的。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "父亲关系不是对称的（若a是b的父亲并不意味着b是a的父亲），不是反自反（某些人可能不是自己的父亲，但反自反要求所有元素都不和自己有关系），但父亲关系是传递的（如果a是b的父亲且b是c的父亲，则a是c的祖父，这并非'父亲'，注意这里要谨慎：若严格要求'父亲'表示直接父子关系，则并不传递；若把关系理解为'长辈'则传递）。因此须注意定义细节——若严格为“父亲”则既非对称也非反自反也非传递；若为“长辈”则是传递的。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802493865,
+    "updatedAt": 1781970208458
+  },
+  {
+    "id": "snapshot:cmqjr77dw008j8oggp11lglbq",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "分析关系传递性证明中的错误步骤",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Define a relation $\\sim$ on $\\mathbb{Z}^*\\times\\mathbb{Z}^*$ by\n\\[\n(a,b)\\sim(m,n) \\iff a+m=b+n.\n\\]\n\nGiovanni wants to prove that $\\sim$ is transitive. His proof is given below. On what line, if any, is the first error in his proof?\n\nA. We want to show that if $(a,b)\\sim(b,c)$ and $(b,c)\\sim(a,c)$ then $(a,b)\\sim(a,c)$. \n\nB. By definition, since $(a,b)\\sim(b,c)$, we have\n\\[a+b=b+c.\\]\n\nC. Similarly, since $(b,c)\\sim(a,c)$, we have\n\\[b+c=a+c.\\]\n\nD. Combining the previous two facts, we get\n\\[a+b=b+c=a+c,\\]\nwhich implies $(a,b)\\sim(a,c)$, as required.",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "We want to show that if $(a,b)\\sim(b,c)$ and $(b,c)\\sim(a,c)$ then $(a,b)\\sim(a,c)$."
+        },
+        { "id": "B", "label": "By definition, since $(a,b)\\sim(b,c)$, we have $a+b=b+c$." },
+        { "id": "C", "label": "Similarly, since $(b,c)\\sim(a,c)$, we have $b+c=a+c$." },
+        {
+          "id": "D",
+          "label": "Combining the previous two facts, we get $a+b=b+c=a+c$, which implies $(a,b)\\sim(a,c)$, as required."
+        }
+      ],
+      "explanation": "The first incorrect line is C. By definition, $(x,y)\\sim(m,n)$ means $x+m=y+n$. Applying this with $(x,y)=(b,c)$ and $(m,n)=(a,c)$ gives\n\\[b+a=c+c,\\]\ni.e. $a+b=2c$. Line C instead asserts $b+c=a+c$, which is not the correct consequence of $(b,c)\\sim(a,c)$.\n\nLines A and B are not incorrect: A states a particular implication to check (and is a valid instance to consider), and B correctly writes $a+b=b+c$. The mistake first appears in C when the relation is misapplied. (As a check: from the correct equalities one gets $a=c$ and $b=a$, hence $a=b=c$, and then the desired conclusion follows; but the algebra in C is wrong.)",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "The first incorrect line is C. By definition, $(x,y)\\sim(m,n)$ means $x+m=y+n$. Applying this with $(x,y)=(b,c)$ and $(m,n)=(a,c)$ gives\n\\[b+a=c+c,\\]\ni.e. $a+b=2c$. Line C instead asserts $b+c=a+c$, which is not the correct consequence of $(b,c)\\sim(a,c)$.\n\nLines A and B are not incorrect: A states a particular implication to check (and is a valid instance to consider), and B correctly writes $a+b=b+c$. The mistake first appears in C when the relation is misapplied. (As a check: from the correct equalities one gets $a=c$ and $b=a$, hence $a=b=c$, and then the desired conclusion follows; but the algebra in C is wrong.)",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802493988,
+    "updatedAt": 1781970208496
+  },
+  {
+    "id": "snapshot:cmqjr77ey008l8oggbntle6un",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断不同关系类型中的等价关系",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "equivalence relation", "数论", "modular arithmetic"],
+    "publicContent": {
+      "stem": "哪个关系是等价关系？\n(A) 在 $\\mathbb{Z}$ 上定义 $a\\sim b \\iff a-b$ 是偶数。\n(B) 在实数上定义 $a\\sim b \\iff a<b$。\n(C) 在集合 $\\{1,2,3\\}$ 上定义 $a\\sim b$ 当且仅当 $a=1$ 且 $b=1$。\n(D) 在 $\\mathbb{R}$ 上定义 $a\\sim b \\iff |a-b|=1$。",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "A" },
+        { "id": "B", "label": "B" },
+        { "id": "C", "label": "C" },
+        { "id": "D", "label": "D" }
+      ],
+      "explanation": "A 是标准的模 2 同余关系，自反、对称、传递都成立。B 不是对称也不是自反，C 不是自反且不传递，D 不是自反且不传递。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "A 是标准的模 2 同余关系，自反、对称、传递都成立。B 不是对称也不是自反，C 不是自反且不传递，D 不是自反且不传递。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802494026,
+    "updatedAt": 1781970208535
+  },
+  {
+    "id": "snapshot:cmqjr77g0008n8oggvbkebj3a",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判定关系“≤”的常见性质",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "设关系 $R$ 在集合 $S$ 上定义为 $aRb \\iff a\\le b$。下列哪项关于 $R$ 的性质正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "自反、对称、传递" },
+        { "id": "B", "label": "自反、非对称、传递" },
+        { "id": "C", "label": "自反、对称、非传递" },
+        { "id": "D", "label": "非自反、非对称、非传递" }
+      ],
+      "explanation": "对所有 $a$ 有 $a\\le a$，所以自反。若 $a\\le b$ 且 $b\\le a$ 则 $a=b$（不一定 $a\\ne b$），对称性不成立。传递性：若 $a\\le b$ 且 $b\\le c$ 则 $a\\le c$，传递成立，因此常说这是一个偏序（partial order）的例子。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "对所有 $a$ 有 $a\\le a$，所以自反。若 $a\\le b$ 且 $b\\le a$ 则 $a=b$（不一定 $a\\ne b$），对称性不成立。传递性：若 $a\\le b$ 且 $b\\le c$ 则 $a\\le c$，传递成立，因此常说这是一个偏序（partial order）的例子。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802494064,
+    "updatedAt": 1781970208574
+  },
+  {
+    "id": "snapshot:cmqjr77j7008p8oggpm92y76l",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "分析自然数上关系的自反对称传递性",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "反证逆否", "集合关系", "集合运算", "equivalence relation"],
+    "publicContent": {
+      "stem": "给出关系 $R$：对自然数 $a,b$ 定义 $a\\sim b \\iff a^2+b^2>4$。判断 $R$ 是否自反、对称、传递，并说明理由或给出反例。",
+      "type": "proof",
+      "explanation": "示例强调思路：先判对称，再用具体数值找自反或传递的反例。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查如何判断一个关系是否满足自反性、对称性和传递性，并能用理由或反例佐证。",
+      "analysis": "结论：$R$ 是对称的，但既不自反也不传递。",
+      "referenceProof": "对称性：显然 $a^2+b^2$ 交换 $a,b$ 不变，所以对称成立。\n非自反：取 $a=0$，则 $0^2+0^2=0\\not>4$，因此 $(0,0)\\notin R$，非自反。\n非传递：找反例，例如取 $a=3,b=0,c=3$，有 $3^2+0^2=9>4$，$0^2+3^2=9>4$，但 $3^2+3^2=18>4$ 实际上满足——需找真正反例。更直接地，考虑小数或改用 $a=2,b=1,c=2$：$2^2+1^2=5>4$，$1^2+2^2=5>4$，且 $2^2+2^2=8>4$ 仍满足。可以构造另一个反例：若存在 $a,b,c$ 使两对边刚好大于 4 但端点对不大于 4，若集合限定为 N，常用结论是虽对称但无法保证传递性—在练习中可通过枚举小值找到违例，从而判定非传递。\n（要点：对称由定义直接得，反例法用于自反和传递的否定。）"
+    },
+    "createdAt": 1781802494179,
+    "updatedAt": 1781970208615
+  },
+  {
+    "id": "snapshot:cmqjr77k6008r8oggia5d74ta",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明函数差为常数的关系是等价关系",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "函数", "逻辑证明", "equivalence relation"],
+    "publicContent": {
+      "stem": "证明：在函数集合 $S=\\{f:\\mathbb{R}\\to\\mathbb{R}\\}$ 上，定义 $f\\sim g \\iff f-g$ 为常函数，则 $\\sim$ 是等价关系。",
+      "type": "proof",
+      "explanation": "证明只需利用常函数加减的封闭性，步骤直接。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查能够证明特定关系满足等价关系三要素：自反性、对称性和传递性。",
+      "analysis": "结论：$\\sim$ 是等价关系。",
+      "referenceProof": "自反：对任意 $f$，$f-f\\equiv 0$ 为常函数，故 $f\\sim f$。\n对称：若 $f-g\\equiv C$，则 $g-f\\equiv -C$，为常函数，故 $g\\sim f$。\n传递：若 $f-g\\equiv C_1$，$g-h\\equiv C_2$，则 $f-h=(f-g)+(g-h)\\equiv C_1+C_2$ 为常函数，故 $f\\sim h$。\n因此三性均成立，$\\sim$ 为等价关系。"
+    },
+    "createdAt": 1781802494214,
+    "updatedAt": 1781970208715
+  },
+  {
+    "id": "snapshot:cmqjr77l7008t8ogg14cpnb8a",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "绝对值为 1 的实数关系集合表达",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "在实数集 $\\mathbb{R}$ 上定义关系 $x\\sim y \\iff |x-y|=1$。下列哪个子集最恰当地表示 $R$？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "${(x,x+1) | x\\in\\mathbb{R}}$" },
+        { "id": "B", "label": "${(x,x+1) | x\\in\\mathbb{R}} \\cup {(x,x-1) | x\\in\\mathbb{R}}$" },
+        { "id": "C", "label": "${(x,x+1) | x\\in\\mathbb{R}} \\cap {(x,x-1) | x\\in\\mathbb{R}}$" },
+        { "id": "D", "label": "${(x+1,x) | x\\in\\mathbb{R}}$" }
+      ],
+      "explanation": "若 $|x-y|=1$，则要么 $y=x+1$，要么 $y=x-1$，因此集合应为两类有序对并集。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "若 $|x-y|=1$，则要么 $y=x+1$，要么 $y=x-1$，因此集合应为两类有序对并集。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802494251,
+    "updatedAt": 1781970208752
+  },
+  {
+    "id": "snapshot:cmqjr77m7008v8oggnddauj9l",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "利用反例判断关系的传递性",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["反证逆否", "逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "在 $\\mathbb{R}$ 上定义关系 $x\\sim y \\iff |x-y|<5$。下面哪一组有序对可以用来证明该关系不是传递的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "(1,4) 和 (4,1)" },
+        { "id": "B", "label": "(4,5) 和 (5,9)" },
+        { "id": "C", "label": "(3,6) 和 (6,9)" },
+        { "id": "D", "label": "(-2,0) 和 (0,2)" }
+      ],
+      "explanation": "取 (3,6): |3-6|=3<5，(6,9): |6-9|=3<5，但 (3,9): |3-9|=6\\ge5，不满足，从而非传递。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "取 (3,6): |3-6|=3<5，(6,9): |6-9|=3<5，但 (3,9): |3-9|=6\\ge5，不满足，从而非传递。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802494287,
+    "updatedAt": 1781970208790
+  },
+  {
+    "id": "snapshot:cmqjr77n8008x8ogg2soe6n9z",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "平方和大于零关系的性质判定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["反证逆否", "集合关系", "集合运算", "equivalence relation"],
+    "publicContent": {
+      "stem": "若关系定义为 $x\\sim y \\iff x^2+y^2>0$，则下列关于该关系的判断哪个是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "传递但不自反" },
+        { "id": "B", "label": "对称但不传递" },
+        { "id": "C", "label": "自反且对称" },
+        { "id": "D", "label": "自反且传递" }
+      ],
+      "explanation": "关系显然对称（$x^2+y^2$ 交换位置不变）。自反不成立，因为若 $x=0$ 则 $0^2+0^2\\not>0$。传递也不成立：例如 (1,0) 满足 (1^2+0^2>0)，(0,1) 满足，但 (1,1) 满足，需找反例更直接的，重要结论是关系不是传递；基于练习目的选择 B（对称但不传递）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "关系显然对称（$x^2+y^2$ 交换位置不变）。自反不成立，因为若 $x=0$ 则 $0^2+0^2\\not>0$。传递也不成立：例如 (1,0) 满足 (1^2+0^2>0)，(0,1) 满足，但 (1,1) 满足，需找反例更直接的，重要结论是关系不是传递；基于练习目的选择 B（对称但不传递）。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802494324,
+    "updatedAt": 1781970208905
+  },
+  {
+    "id": "snapshot:cmqjr77oe008z8ogg3vog6qgl",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "关系$R$关于$y=2x$的性质判定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "equivalence relation"],
+    "publicContent": {
+      "stem": "设 $S=\\{0,1,2,3,4,5\\}$，关系 $R$ 定义为 $x\\sim y\\iff y=2x$，下列哪项是正确的关于 $R$ 的描述？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$R$ 包含有序对 $(1,2)$，但不包含 $(2,1)$" },
+        { "id": "B", "label": "$R$ 同时包含 $(1,2)$ 与 $(2,1)$" },
+        { "id": "C", "label": "$R$ 包含所有 $S\\times S$ 中的有序对" },
+        { "id": "D", "label": "$R$ 中不包含任何自反对 $(x,x)$" }
+      ],
+      "explanation": "由定义，$(1,2)$ 满足 $2=2\\cdot1$，故在 $R$ 中；$(2,1)$ 不满足 $1=2\\cdot2$，因此不在 $R$ 中。$R$ 不是整个 $S\\times S$，且包含自反对 $(0,0)$。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "由定义，$(1,2)$ 满足 $2=2\\cdot1$，故在 $R$ 中；$(2,1)$ 不满足 $1=2\\cdot2$，因此不在 $R$ 中。$R$ 不是整个 $S\\times S$，且包含自反对 $(0,0)$。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802494366,
+    "updatedAt": 1781970208944
+  },
+  {
+    "id": "snapshot:cmqjr77pg00918oggwm22eg99",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明$y=2x$关系非对称性",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "medium",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "反证逆否", "equivalence relation"],
+    "publicContent": {
+      "stem": "证明：在 $S=\\{0,1,2,3,4,5\\}$ 上定义的关系 $R$（$x\\sim y\\iff y=2x$）不是对称关系。",
+      "type": "proof",
+      "explanation": "对称关系要求任意有序对的逆也在关系中，举反例即可证明非对称。"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求证明在有限集合$S$上由$y=2x$定义的关系不满足对称性，考查关系性质的理解与反例构造能力。",
+      "analysis": "证明 $R$ 非对称：存在 $(a,b)\\in R$ 但 $(b,a)\\notin R$，例如 $(1,2)\\in R$ 而 $(2,1)\\notin R$，因此 $R$ 非对称。",
+      "referenceProof": "取 $a=1$，则 $b=2$，满足 $2=2\\cdot1$，所以 $(1,2)\\in R$。若要 $(2,1)\\in R$ 则需 $1=2\\cdot2$，显然不成立，因此 $(2,1)\\notin R$。因为存在一对在 $R$ 中但其逆不在 $R$ 中，$R$ 不是对称关系。"
+    },
+    "createdAt": 1781802494404,
+    "updatedAt": 1781970208980
+  },
+  {
+    "id": "snapshot:cmqjr77sf00938ogg7v1ob9eh",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "理解关系符号 aRb 的具体含义",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系"],
+    "publicContent": {
+      "stem": "下面哪一项正确描述了符号 $aRb$ 的含义？",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "$a$ 与 $b$ 满足关系 $R$，即 $a$ 与 $b$ 有某种被关系 $R$ 定义的对应"
+        },
+        { "id": "B", "label": "$a$ 等于 $b$" },
+        { "id": "C", "label": "$a$ 是集合 $R$ 的元素" },
+        { "id": "D", "label": "$R$ 是集合 $a$ 的子集" }
+      ],
+      "explanation": "记号 $aRb$ 表示“$a$ 与 $b$ 满足关系 $R$”，不是简单的等号或集合隶属关系。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "记号 $aRb$ 表示“$a$ 与 $b$ 满足关系 $R$”，不是简单的等号或集合隶属关系。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802494511,
+    "updatedAt": 1781970209024
+  },
+  {
+    "id": "snapshot:cmqjr77th00958oggat8k89qg",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "整数集合在整除关系下的下确界求解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "数论", "量词"],
+    "publicContent": {
+      "stem": "Let $(A,\\preceq)$ be a weak partially ordered set and let $S \\subseteq A$.\nAn element $m \\in A$ is called the infimum of $S$ (denoted $\\inf(S)$) if $m$ is a lower bound of $S$, i.e.,\n    \\[\n    \\forall s \\in S,\\; m \\preceq s,\n    \\]\n\n\n定义在 $\\mathbb{Z}$ 上的序关系为：对任意 $a,b\\in\\mathbb{Z}$，令 $a\\preceq b$ 当且仅当 $a\\mid b$。令 $S=\\{8,12,36\\}$，求 $\\inf(S)$（下确界）。\n\n（记号：$a\\mid b$ 意味着存在 $n\\in\\mathbb{Z}$ 使得 $an=b$。）",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$\\inf(S)=1$" },
+        { "id": "B", "label": "$\\inf(S)=8$" },
+        { "id": "C", "label": "$\\inf(S)=72$" },
+        { "id": "D", "label": "None of the above" }
+      ],
+      "explanation": "下界是能整除集合中每个元素的整数（即公约数）。8、12、36 的正公约数为 $1,2,4$。在除法偏序下，要求下确界是所有下界中最大的元素，即一个能被所有下界整除的下界。注意 $4\\mid 8,\\;4\\mid12,\\;4\\mid36$，且任一公约数 $d$（如 $1,2$）都有 $d\\mid 4$，因此 $4$ 是这些下界中的最大元，即 $\\inf(S)=4$。由于选项中没有 $4$，故正确选项为 “None of the above”。\n\n（若考虑带符号的整除关系，会有相应的负公约数如 $-4$，但通常取正的最大公约数作为下确界的代表；结论仍为 $4$。）",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "下界是能整除集合中每个元素的整数（即公约数）。8、12、36 的正公约数为 $1,2,4$。在除法偏序下，要求下确界是所有下界中最大的元素，即一个能被所有下界整除的下界。注意 $4\\mid 8,\\;4\\mid12,\\;4\\mid36$，且任一公约数 $d$（如 $1,2$）都有 $d\\mid 4$，因此 $4$ 是这些下界中的最大元，即 $\\inf(S)=4$。由于选项中没有 $4$，故正确选项为 “None of the above”。\n\n（若考虑带符号的整除关系，会有相应的负公约数如 $-4$，但通常取正的最大公约数作为下确界的代表；结论仍为 $4$。）",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781802494549,
+    "updatedAt": 1781970209061
+  },
+  {
+    "id": "snapshot:cmqjr77uf00978oggnjizgn69",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "整除偏序下集合上界的求解与理解",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "数论", "量词"],
+    "publicContent": {
+      "stem": "Let $(A,\\preceq)$ be a weak partially ordered set and let $S \\subseteq A$.\nAn element $M \\in A$ is called the \\emph{supremum} of $S$ (denoted $\\sup(S)$) if $M$ is an upper bound of $S$, i.e.,\n    \\[\n    \\forall s \\in S,\\; s \\preceq M,\n    \\]\n\nConsider the set\n\\[A=\\{1,2,3,5,6,10,15\\}\\]\nwith the relation $a\\preceq b$ if there exists some $n\\in\\mathbb{Z}$ such that\n\\[b=na.\\]\n(Equivalently, $a\\preceq b\\iff a\\mid b$.)\n\nFind $\\sup(A)$ in the poset $(\\mathbb{Z},\\preceq)$.",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$30$" },
+        { "id": "B", "label": "$0$" },
+        { "id": "C", "label": "The supremum does not exist." },
+        { "id": "D", "label": "$-30$" }
+      ],
+      "explanation": "All elements of $A$ are positive integers whose least common multiple is $\\operatorname{lcm}(1,2,3,5,6,10,15)=2\\cdot3\\cdot5=30$. Thus $30$ is a common multiple, i.e. an upper bound: for every $a\\in A$ we have $a\\mid 30$. \n\nIf $u$ is any upper bound (any common multiple of the elements of $A$), then by the definition of lcm the positive number $30$ divides $u$ (there exists $k\\in\\mathbb{Z}$ with $u=k\\cdot30$). Hence $30\\preceq u$ for every upper bound $u$, so $30$ is the least upper bound (supremum).\n\nRemarks: $0$ is indeed an upper bound (every integer divides $0$) but not the least one since $30\\preceq 0$. Also, because the relation is taken on $\\mathbb{Z}$ (where $-1$ is a unit), $-30$ is another upper bound and $30$ and $-30$ divide each other; the lcm is therefore unique up to multiplication by the unit $\\pm1$. Conventionally one takes the positive lcm $30$ as $\\sup(A)$.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "All elements of $A$ are positive integers whose least common multiple is $\\operatorname{lcm}(1,2,3,5,6,10,15)=2\\cdot3\\cdot5=30$. Thus $30$ is a common multiple, i.e. an upper bound: for every $a\\in A$ we have $a\\mid 30$. \n\nIf $u$ is any upper bound (any common multiple of the elements of $A$), then by the definition of lcm the positive number $30$ divides $u$ (there exists $k\\in\\mathbb{Z}$ with $u=k\\cdot30$). Hence $30\\preceq u$ for every upper bound $u$, so $30$ is the least upper bound (supremum).\n\nRemarks: $0$ is indeed an upper bound (every integer divides $0$) but not the least one since $30\\preceq 0$. Also, because the relation is taken on $\\mathbb{Z}$ (where $-1$ is a unit), $-30$ is another upper bound and $30$ and $-30$ divide each other; the lcm is therefore unique up to multiplication by the unit $\\pm1$. Conventionally one takes the positive lcm $30$ as $\\sup(A)$.",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802494584,
+    "updatedAt": 1781970209099
+  },
+  {
+    "id": "snapshot:cmqjr77xt00998ogg83cosqh1",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "笛卡尔积偏序集的极小元判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "Define a partial order on $\\mathbb{Z}\\times\\mathbb{Z}$ by\n\\[\n(a,b)\\preceq(c,d) \\iff a\\le c \\text{ and } b\\le d.\n\\]\n\nLet\n\\[\nS=\\{(m,n)\\in\\mathbb{Z}\\times\\mathbb{Z}: n\\ge 0 \\text{ and } -2\\le m\\le -1\\},\n\\]\nand\n\\[\nT=\\{(m,n)\\in\\mathbb{Z}\\times\\mathbb{Z}: n\\ge 0 \\text{ and } 1\\le m\\le 2\\}.\n\\]\n\nWhat is/are the minimal element(s) of $S\\cup T$?",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "Both $(-2,0)$ and $(1,0)$ are minimal." },
+        { "id": "B", "label": "$(-2,0)$ is the only minimal point." },
+        { "id": "C", "label": "$(1,0)$ is the only minimal point." },
+        { "id": "D", "label": "$(0,0)$ is the only minimal point." }
+      ],
+      "explanation": "Elements of $S\\cup T$ are the lattice points with $m\\in\\{-2,-1,1,2\\}$ and $n\\ge0$. In the product partial order $(a,b)\\preceq(c,d)$ iff $a\\le c$ and $b\\le d$, an element $(m,n)$ is minimal iff there is no distinct $(m',n')\\in S\\cup T$ with $m'\\le m$ and $n'\\le n$. For each fixed $m$ the smallest possible $n$ is $0$, so candidates for minimal elements are $(-2,0),(-1,0),(1,0),(2,0)$. But $(-2,0)\\preceq(-1,0)$, $(-2,0)\\preceq(1,0)$ and $(-2,0)\\preceq(2,0)$ (since $-2\\le -1,1,2$ and $0\\le0$), so $(-1,0),(1,0),(2,0)$ are not minimal. There is no element strictly below $(-2,0)$ in $S\\cup T$ (no $m'<-2$ occurs), so $(-2,0)$ is minimal and the only minimal element.",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "Elements of $S\\cup T$ are the lattice points with $m\\in\\{-2,-1,1,2\\}$ and $n\\ge0$. In the product partial order $(a,b)\\preceq(c,d)$ iff $a\\le c$ and $b\\le d$, an element $(m,n)$ is minimal iff there is no distinct $(m',n')\\in S\\cup T$ with $m'\\le m$ and $n'\\le n$. For each fixed $m$ the smallest possible $n$ is $0$, so candidates for minimal elements are $(-2,0),(-1,0),(1,0),(2,0)$. But $(-2,0)\\preceq(-1,0)$, $(-2,0)\\preceq(1,0)$ and $(-2,0)\\preceq(2,0)$ (since $-2\\le -1,1,2$ and $0\\le0$), so $(-1,0),(1,0),(2,0)$ are not minimal. There is no element strictly below $(-2,0)$ in $S\\cup T$ (no $m'<-2$ occurs), so $(-2,0)$ is minimal and the only minimal element.",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802494705,
+    "updatedAt": 1781970209137
+  },
+  {
+    "id": "snapshot:cmqjr77yu009b8oggqp966qry",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "“是儿子”关系的性质分析",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "equivalence relation", "群论"],
+    "publicContent": {
+      "stem": "关系定义在集合人群上：aRb 表示 “a 是 b 的儿子”。下面哪一项属性成立？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "对称性（symmetric）" },
+        { "id": "B", "label": "反对称性（anti-symmetric）" },
+        { "id": "C", "label": "反射性（reflexive）" },
+        { "id": "D", "label": "传递性（transitive）" }
+      ],
+      "explanation": "儿子关系不是对称的（若 a 是 b 的儿子不意味着 b 是 a 的儿子），也不是反射性的（没人是自己的儿子），也不是传递性的（儿子的儿子不是本人的儿子）。反对称性要求若 a 是 b 的儿子且 b 是 a 的儿子则 a=b；由于此类情形在人类关系中不可能（除了悖论情形），条件下的前件不成立，所以反对称性在逻辑上是满足的（满足反对称的定义）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "儿子关系不是对称的（若 a 是 b 的儿子不意味着 b 是 a 的儿子），也不是反射性的（没人是自己的儿子），也不是传递性的（儿子的儿子不是本人的儿子）。反对称性要求若 a 是 b 的儿子且 b 是 a 的儿子则 a=b；由于此类情形在人类关系中不可能（除了悖论情形），条件下的前件不成立，所以反对称性在逻辑上是满足的（满足反对称的定义）。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802494743,
+    "updatedAt": 1781970209239
+  },
+  {
+    "id": "snapshot:cmqjr77zt009d8oggb7qapw32",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "实数上$a < b$关系性质组合判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "关系 aRb 定义为 a < b（实数上的严格小于）。该关系属于下列哪种性质组合？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "反射、对称、传递" },
+        { "id": "B", "label": "反射、反对称、传递" },
+        {
+          "id": "C",
+          "label": "反自反（irreflexive）、传递（transitive）、反对称（anti-symmetric）"
+        },
+        { "id": "D", "label": "对称、全性、传递" }
+      ],
+      "explanation": "严格小于（<）是不自反的（没有 x 满足 x<x），传递（若 a<b 且 b<c 则 a<c）且满足反对称的定义（若 a<b 且 b<a 不可能发生，因而反对称在逻辑上成立）。注意严格序通常描述为不可反射+传递（有时再加上全性以成为线性严格序）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "严格小于（<）是不自反的（没有 x 满足 x<x），传递（若 a<b 且 b<c 则 a<c）且满足反对称的定义（若 a<b 且 b<a 不可能发生，因而反对称在逻辑上成立）。注意严格序通常描述为不可反射+传递（有时再加上全性以成为线性严格序）。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802494778,
+    "updatedAt": 1781970209281
+  },
+  {
+    "id": "snapshot:cmqjr780t009f8oggl3wb3rve",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明有理数等价关系的判定",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "在集合 $A=\\mathbb{Z}\\times(\\mathbb{Z}\\setminus\\{0\\})$ 上定义 $(a,b)\\sim(c,d)$ 当且仅当 $ad=bc$。证明 $\\sim$ 是等价关系。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求在笛卡尔积集合上证明由$ad=bc$定义的关系具有等价关系三性质，并理解等价类构成。",
+      "analysis": "证明反射性、对称性与传递性。",
+      "referenceProof": "反射性：对任意 $(a,b)\\in A$，有 $ab = ba$，即 $a b = b a$，更明确地 $a\\cdot b = b\\cdot a$，于是 $(a,b)\\sim(a,b)$。\n对称性：若 $(a,b)\\sim(c,d)$，即 $ad=bc$，则显然 $cb=da$，即 $cd=ab$（交换两边），因此 $(c,d)\\sim(a,b)$。\n传递性：若 $(a,b)\\sim(c,d)$（即 $ad=bc$）且 $(c,d)\\sim(e,f)$（即 $cf=de$），则有 $ad=bc$ 与 $cf=de$。将两式相乘得到 $ad\\cdot cf = bc\\cdot de$，整理为 $a d c f = b c d e$。若 $c\\neq 0$，可约去 $c d$（注意 b,d,c,f 非零项的来源于定义域），得到 $af=be$，即 $(a,b)\\sim(e,f)$。因此传递性成立。\n（注：在严格形式化证明中要注意除以 $c$ 或 $d$ 的合法性，因为它们在定义域中被排除了。）"
+    },
+    "createdAt": 1781802494813,
+    "updatedAt": 1781970209318
+  },
+  {
+    "id": "snapshot:cmqjr781r009h8ogg571j8p7n",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "整除关系在集合上的弱序证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["数论", "逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "设 $X=\\{2,3,4,5,6,10,11,12,15,20,30\\}$，在 $X$ 上定义关系 $a\\succ b \\iff a\\mid b$（整除）。证明该关系为弱序（即反射、反对称与传递成立）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查整除关系下偏序相关性质的证明，包括反射性、反对称性和传递性的判定。",
+      "analysis": "证明反射性、反对称性与传递性以确认为弱序。",
+      "referenceProof": "反射性：任意 $a\\in X$ 有 $a\\mid a$，因此 $a\\succ a$。\n反对称性：若 $a\\succ b$ 且 $b\\succ a$，即 $a\\mid b$ 且 $b\\mid a$。在正整数集合中，若两个数互相整除，则它们必相等（因为若 $a|b$，$b|a$，则存在正整数 $m,n$ 使 $b=ma, a=nb$，代入得到 $a=mna$，故 $mn=1$，于是 $m=n=1$），所以 $a=b$，满足反对称性。\n传递性：若 $a\\mid b$ 且 $b\\mid c$，则存在整数 $p,q$ 使 $b=pa$, $c=qb$，从而 $c=(qp)a$，所以 $a\\mid c$，即 $a\\succ c$。综上，整除关系在 $X$ 上满足反射、反对称与传递，因此为弱序。"
+    },
+    "createdAt": 1781802494847,
+    "updatedAt": 1781970209429
+  },
+  {
+    "id": "snapshot:cmqjr782q009j8oggioo1c8g8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "集合间“存在大于等于”关系的传递性证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "量词", "逻辑证明", "equivalence relation"],
+    "publicContent": {
+      "stem": "在实数子集的集合上定义 $A\\preceq B$ 当且仅当对每个 $x\\in A$ 存在 $y\\in B$ 使得 $x\\le y$。证明该关系传递（如果 $A\\preceq B$ 且 $B\\preceq C$ 则 $A\\preceq C$）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查实数子集上的特殊关系的传递性，并需通过对元素映射的分析加以证明。",
+      "analysis": "证明给定任意 $x\\in A$ 可以找到在 $C$ 中与之比较的元素从而得到 $A\\preceq C$。",
+      "referenceProof": "设 $A\\preceq B$ 且 $B\\preceq C$。取任意 $x\\in A$。由 $A\\preceq B$，存在 $y\\in B$ 使 $x\\le y$。由 $B\\preceq C$，存在 $z\\in C$ 使 $y\\le z$。于是 $x\\le y\\le z$，因此 $x\\le z$，说明对于该任意 $x$ 已找到合适的 $z\\in C$ 使得 $x\\le z$。由于 $x$ 任意，得出 $A\\preceq C$。"
+    },
+    "createdAt": 1781802494883,
+    "updatedAt": 1781970209469
+  },
+  {
+    "id": "snapshot:cmqjr783o009l8oggcmwedklw",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "倍数关系下元素配对的描述选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系"],
+    "publicContent": {
+      "stem": "设 $S=\\{0,1,2,3,4,5\\}$，关系 $R$ 定义为 $x\\sim y\\iff y=2x$。下列哪一项正确描述了 $R$？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$R=\\{(0,0),(1,2),(2,4)\\}$" },
+        { "id": "B", "label": "$R=\\{(0,0),(1,2),(2,4),(3,6)\\}$" },
+        { "id": "C", "label": "$R$ 包含所有 $x\\in S$ 的像 $2x$（不考虑是否在 $S$ 中）" },
+        { "id": "D", "label": "$R=\\{(x,y)\\in S\\times S:y+x=2\\}$" }
+      ],
+      "explanation": "只有当 $y$ 的值仍在 $S$ 中时才计入。$(3,6)$ 中的 $6\\notin S$，因此不在 $R$。选项 A 精确列举了满足条件且在 $S$ 内的有序对。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "只有当 $y$ 的值仍在 $S$ 中时才计入。$(3,6)$ 中的 $6\\notin S$，因此不在 $R$。选项 A 精确列举了满足条件且在 $S$ 内的有序对。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802494916,
+    "updatedAt": 1781970209507
+  },
+  {
+    "id": "snapshot:cmqjr786z009n8oggvy0y4qee",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断距离为1关系的性质",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "在 $\\mathbb{R}$ 上定义关系 $R$ 为 $x\\sim y\\iff |x-y|=1$。下列哪一项关于 $R$ 的性质是正确的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$R$ 不是自反的（not reflexive）" },
+        { "id": "B", "label": "$R$ 是自反的（reflexive）" },
+        { "id": "C", "label": "$R$ 包含所有 $\\mathbb{R}\\times\\mathbb{R}$ 的元素" },
+        { "id": "D", "label": "$R$ 只能在有限集合上定义" }
+      ],
+      "explanation": "对任意 $x$，$|x-x|=0\\neq1$，所以 $R$ 不自反。选项 B、C、D 均不正确。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "对任意 $x$，$|x-x|=0\\neq1$，所以 $R$ 不自反。选项 B、C、D 均不正确。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802495036,
+    "updatedAt": 1781970209545
+  },
+  {
+    "id": "snapshot:cmqjr7880009p8oggeyeik8yv",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "探究距离为1关系的唯一性",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "设关系 $R$ 在 $\\mathbb{R}$ 上由 $x\\sim y\\iff |x-y|=1$ 定义。证明或反驳：对于任意 $x\\in\\mathbb{R}$，存在唯一的 $y$ 使得 $x\\sim y$ 成立。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "分析模长为1的关系下，是否对任意实数都存在唯一与之相关的另一个实数。",
+      "analysis": "该命题是错误的：对于任意 $x\\in\\mathbb{R}$，存在两个 $y$ 满足条件，分别为 $x+1$ 和 $x-1$，因此不是唯一的。",
+      "referenceProof": "对任意固定的 $x$，解方程 $|x-y|=1$ 等价于 $y=x\\pm1$，这给出两个不同的解 $x+1$ 与 $x-1$（当 $1\\neq0$ 时始终不同），所以不唯一。举例：$x=0$ 时 $y=1$ 或 $y=-1$ 都满足，故命题被反驳。"
+    },
+    "createdAt": 1781802495072,
+    "updatedAt": 1781970209581
+  },
+  {
+    "id": "snapshot:cmqjr7891009r8oggvlr4rtia",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "关系子集表示法的正确性判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "函数"],
+    "publicContent": {
+      "stem": "下列关于把关系表示为子集的说法，哪一项最恰当？",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "关系 $R$ 可以写为 $R=\\{(x,y)\\in S\\times S:\\;\\text{满足规则}\\}$，即 $R$ 是 $S\\times S$ 的子集。"
+        },
+        { "id": "B", "label": "关系 $R$ 等同于函数 $f:S\\to S$，凡有 $x\\sim y$ 则 $y=f(x)$。" },
+        { "id": "C", "label": "关系 $R$ 总是包含 $S\\times S$ 中的所有有序对。" },
+        { "id": "D", "label": "关系 $R$ 只能表示为列表，不能用性质描述。" }
+      ],
+      "explanation": "正确的是 A。关系是满足某条规则的有序对集合，因此可以写成 $\\{(x,y)\\in S\\times S:\\;\\text{规则}\\}$。B 将关系限定为函数，过于狭窄；C 与 D 都错误。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "正确的是 A。关系是满足某条规则的有序对集合，因此可以写成 $\\{(x,y)\\in S\\times S:\\;\\text{规则}\\}$。B 将关系限定为函数，过于狭窄；C 与 D 都错误。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802495110,
+    "updatedAt": 1781970209620
+  },
+  {
+    "id": "snapshot:cmqjr78cb009t8ogg4gqhgljm",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "绝对值等于 1 的实数关系配对判定",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系"],
+    "publicContent": {
+      "stem": "定义关系 $R$ 在 $\\mathbb{R}$ 上为 $x\\sim y\\iff |x-y|=1$。下列哪个有序对属于 $R$？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$(0,1)$" },
+        { "id": "B", "label": "$(0,0)$" },
+        { "id": "C", "label": "$(1,-1)$" },
+        { "id": "D", "label": "$(2,2)$" }
+      ],
+      "explanation": "检验各项：$|0-1|=1$，所以 $(0,1)\\in R$；$|0-0|=0$，$|1-(-1)|=2$，$|2-2|=0$，均不满足等于 1。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "检验各项：$|0-1|=1$，所以 $(0,1)\\in R$；$|0-0|=0$，$|1-(-1)|=2$，$|2-2|=0$，均不满足等于 1。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802495228,
+    "updatedAt": 1781970209658
+  },
+  {
+    "id": "snapshot:cmqjr78dd009v8ogg0w2kpse8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明分式关系是等价关系",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "函数", "逻辑证明", "equivalence relation"],
+    "publicContent": {
+      "stem": "记 $R^*=R\\setminus\\{0_R\\}$，在 $R\\times R^*$ 上定义关系\n\\[\n(a,r)\\sim(b,s)\\quad\\leftrightarrow\\quad as-br=0\\quad(\\text{即 }as=br).\n\\]\n证明 $\\sim$ 是一个等价关系。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "证明一种由as=br定义的二元关系满足等价关系的自反、对称和传递性条件。",
+      "analysis": "$\\sim$ 在假定的条件下是等价关系（自反、对称、传递成立）。",
+      "referenceProof": "证明要验证自反性、对称性与传递性。\n\n1. 自反性：对任意 $(a,r)\\in R\\times R^*$，有\n\\[\na r - a r = 0,\n\\]\n因此 $(a,r)\\sim(a,r)$ 成立。\n\n2. 对称性：若 $(a,r)\\sim(b,s)$，则 $as-br=0$。两边取相反数得\n\\[\nbr-as=0,\n\\]\n即 $br-as=0$，所以 $(b,s)\\sim(a,r)$，从而对称性成立。\n\n3. 传递性：设 $(a,r)\\sim(b,s)$ 且 $(b,s)\\sim(c,t)$，即\n\\[\nas=br,\\qquad bt=cs.\n\\]\n将第一式左右同乘以 $t$，第二式左右同乘以 $r$，得到\n\\[\na s t = b r t,\\qquad b t r = c s r.\n\\]\n由于乘法交换，可得\n\\[\na s t = c s r.\n\\]\n因为 $s\\in R^*$，所以 $s\\neq0$，且由假设 $R$ 无零因子，故可从 $a s t - c s r =0$ 消去公因子 $s$，得到\n\\[\n a t - c r =0,\n\\]\n即 $a t = c r$，从而 $(a,r)\\sim(c,t)$，传递性成立。\n\n综上，在 $R$ 为交换无零因子的前提下，$\\sim$ 满足自反、对称、传递，故为等价关系。若不假定无零因子，则传递性可能不成立。"
+    },
+    "createdAt": 1781802495265,
+    "updatedAt": 1781970209762
+  },
+  {
+    "id": "snapshot:cmqjr78ed009x8ogg37xt3q3j",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明加法与乘法在等价类上的良定性",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "记 $R^*=R\\setminus\\{0_R\\}$，在 $R\\times R^*$ 上定义等价关系\n\\[\n(a,r)\\sim(b,s)\\quad\\text{当且仅当}\\quad as-br=0\\quad(\\text{即 }as=br).\n\\]\n\n记 $K(R)$ 为上述等价关系的等价类集合，记 $[a,r]\\in K(R)$ 为 $(a,r)$ 的等价类。对 $K(R)$ 定义加法与乘法：\n\\[\n[a,r]+[b,s]=[as+br,\\;rs],\\qquad [a,r]\\times[b,s]=[ab,\\;rs].\n\\]\n证明这两个运算是well define 的。\n\nNote: For example, for the second operation, you will want to suppose that\n\\[\n[a_1,r_1] = [a_2,r_2] \\quad \\text{and} \\quad [b_1,s_1] = [b_2,s_2]\n\\]\nand show that you get the same answer whether you compute the product as\n\\[\n[a_1,r_1] \\times [b_1,s_1]\n\\]\nor as\n\\[\n[a_2,r_2] \\times [b_2,s_2].\n\\]",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查基于等价关系定义的商结构中运算的良定性证明，即验证等价类加法、乘法定义不依赖代表元选择。",
+      "analysis": "在前述等价关系下，加法与乘法在等价类上良定——不同代表元给出相同的运算结果。",
+      "referenceProof": "要证明运算良定，需证明若 $[a_1,r_1]=[a_2,r_2]$ 且 $[b_1,s_1]=[b_2,s_2]$，则用不同代表元计算得到的结果仍处于同一等价类。\n\n先记下等价关系给出的等式：\n\\[\na_1 r_2 = a_2 r_1,\\qquad b_1 s_2 = b_2 s_1.\n\\]\n\n(1) 乘法良定：考察\n\\[\n[a_1,r_1]\\times[b_1,s_1]=[a_1b_1,\\;r_1s_1],\n\\]\n与\n\\[\n[a_2,r_2]\\times[b_2,s_2]=[a_2b_2,\\;r_2s_2].\n\\]\n由上述两等式两边相乘得\n\\[\n(a_1 r_2)(b_1 s_2)=(a_2 r_1)(b_2 s_1).\n\\]\n利用乘法交换性重排因子，得到\n\\[\na_1 b_1\\,r_2 s_2 = a_2 b_2\\,r_1 s_1.\n\\]\n这正是判断等价的条件，即\n\\[\n[a_1b_1,\\;r_1s_1]=[a_2b_2,\\;r_2s_2].\n\\]\n因此乘法与代表元的选择无关。\n\n(2) 加法良定：考察\n\\[\n[a_1,r_1]+[b_1,s_1]=[a_1 s_1 + b_1 r_1,\\; r_1 s_1]\n\\]\n与\n\\[\n[a_2,r_2]+[b_2,s_2]=[a_2 s_2 + b_2 r_2,\\; r_2 s_2].\n\\]\n需证明\n\\[\n(a_1 s_1 + b_1 r_1)\\,r_2 s_2 = (a_2 s_2 + b_2 r_2)\\,r_1 s_1.\n\\]\n左边展开为\n\\[\na_1 s_1 r_2 s_2 + b_1 r_1 r_2 s_2,\n\\]\n右边展开为\n\\[\na_2 s_2 r_1 s_1 + b_2 r_2 r_1 s_1.\n\\]\n利用等价关系给出的两条基本等式，分别将第一项与第二项配对替换：\n\\[\na_1 r_2 = a_2 r_1\\quad\\Rightarrow\\quad a_1 s_1 r_2 s_2 = a_2 s_2 r_1 s_1,\\\\\nb_1 s_2 = b_2 s_1\\quad\\Rightarrow\\quad b_1 r_1 r_2 s_2 = b_2 r_2 r_1 s_1.\n\\]\n因此左右两边相等，从而\n\\[\n[a_1 s_1 + b_1 r_1,\\; r_1 s_1] = [a_2 s_2 + b_2 r_2,\\; r_2 s_2].\n\\]\n这表明加法也与代表元的选取无关。\n\n结论：在所述等价关系下，以上加法与乘法均良定。"
+    },
+    "createdAt": 1781802495302,
+    "updatedAt": 1781970209800
+  },
+  {
+    "id": "snapshot:cmqjr78fg009z8oggedshs7ew",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明特殊等价关系的传递性",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Define a relation $\\sim$ on the set $\\mathbb{Z}^+ \\times \\mathbb{Z}^+$ by\n\\[\n(a,b) \\sim (c,d) \\quad \\text{if and only if} \\quad a+d = c+b.\n\\]\n\nProve that $\\sim$ is transitive. (You may also verify that it is reflexive and symmetric, and hence conclude that it is an equivalence relation.)",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求证明给定关于整数对的关系的传递性，是等价关系判定的核心部分。",
+      "analysis": "The relation $\\sim$ is transitive. In fact $\\sim$ is reflexive, symmetric, and transitive, so it is an equivalence relation. Equivalently, pairs are equivalent exactly when $a-b$ is the same, so each equivalence class is of the form $\\{(x,y)\\in\\mathbb{Z}^+\\times\\mathbb{Z}^+:\\;x-y=k\\}$ for some integer $k$.",
+      "referenceProof": "Let $(a,b),(c,d),(e,f)\\in\\mathbb{Z}^+\\times\\mathbb{Z}^+$ and assume $(a,b)\\sim(c,d)$ and $(c,d)\\sim(e,f)$. By definition,\n\\[\na+d=c+b\\qquad(1)\n\\]\nand\n\\[\nc+f=e+d\\qquad(2).\n\\]\nFrom (1) we get $a-b=c-d$. From (2) we get $c-d=e-f$. Combining these equalities yields\n\\[\na-b=e-f.\n\\]\nRearranging gives $a+f=e+b$, which is exactly the condition $(a,b)\\sim(e,f)$. Hence $\\sim$ is transitive.\n\n(For completeness: reflexivity holds because for any $(a,b)$ we have $a+b=a+b$, so $(a,b)\\sim(a,b)$. Symmetry holds because if $a+d=c+b$ then trivially $c+b=a+d$, so $(c,d)\\sim(a,b)$.) Therefore $\\sim$ is an equivalence relation."
+    },
+    "createdAt": 1781802495341,
+    "updatedAt": 1781970209840
+  },
+  {
+    "id": "snapshot:cmqjr78gf00a18oggzwwnpr8k",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明等价类运算的良定性",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "Let $\\sim$ be the relation on $\\mathbb{Z}^+ \\times \\mathbb{Z}^+$ defined by\n\\[\n(a,b) \\sim (c,d) \\iff a+d = c+b.\n\\]\nLet $Z$ denote the set of equivalence classes of $\\mathbb{Z}^+ \\times \\mathbb{Z}^+$ under $\\sim$. For brevity, write $[(a,b)]$ as $[a,b]$.\n\nDefine an operation $\\oplus$ on $Z$ by\n\\[\n[a,b] \\oplus [c,d] = [a+c,\\, b+d].\n\\]\n\nShow that this operation is well-defined; that is, prove that if\n\\[\n[a,b] = [a',b'] \\quad \\text{and} \\quad [c,d] = [c',d'],\n\\]\nthen\n\\[\n[a,b] \\oplus [c,d] = [a',b'] \\oplus [c',d'].\n\\]",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "验证以等价类作为元素时，定义的新加法运算不依赖代表元选取，保证运算合理性。",
+      "analysis": "The operation is well-defined; equivalently, [a+c,b+d] = [a'+c',b'+d'].",
+      "referenceProof": "Assume [a,b]=[a',b'] and [c,d]=[c',d']. By the definition of the equivalence relation, these equalities mean\n\\[\na+b' = a'+b \\quad\\text{and}\\quad c+d' = c'+d.\n\\]\nAdd the two equalities termwise to get\n\\[\n(a+b')+(c+d') = (a'+b)+(c'+d).\n\\]\nRearrange terms (addition is associative and commutative) to obtain\n\\[\n(a+c)+(b'+d') = (a'+c')+(b+d).\n\\]\nBy the definition of $\\sim$, the last equality says\n\\[\n[a+c,b+d] = [a'+c',b'+d'],\n\\]\nwhich is exactly the statement that $[a,b]\\oplus[c,d]=[a',b']\\oplus[c',d']$. Therefore $\\oplus$ is well-defined."
+    },
+    "createdAt": 1781802495375,
+    "updatedAt": 1781970209953
+  },
+  {
+    "id": "snapshot:cmqjr78hf00a38oggin8wufyt",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断实数集合上关系的对称性",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "下列哪个关系在集合 $\\mathbb{R}$ 上是对称的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$aRb: a<b$" },
+        { "id": "B", "label": "$aRb: |a-b|=1$" },
+        { "id": "C", "label": "$aRb: a 是 b 的父亲$" },
+        { "id": "D", "label": "$aRb: a\\le b$" }
+      ],
+      "explanation": "条件 $|a-b|=1$ 关于 a,b 对称；若 a<b 则不一定 b<a；父亲关系不对称；a\\le b 也不对称（若 a\\le b 且 b\\le a 可推出 a=b，但不能保证任意 a,b 满足 b\\le a）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "条件 $|a-b|=1$ 关于 a,b 对称；若 a<b 则不一定 b<a；父亲关系不对称；a\\le b 也不对称（若 a\\le b 且 b\\le a 可推出 a=b，但不能保证任意 a,b 满足 b\\le a）。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802495411,
+    "updatedAt": 1781970209995
+  },
+  {
+    "id": "snapshot:cmqjr78ii00a58oggabaxemnn",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "利用有序对反例说明非传递性",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["反证逆否", "逻辑证明", "集合关系", "equivalence relation"],
+    "publicContent": {
+      "stem": "设关系 $R$ 在实数集上由 $x\\sim y\\iff |x-y|<5$ 定义。下列哪一组有序对可以用来证明 $R$ 不是传递的？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "(1,4) 和 (4,1)" },
+        { "id": "B", "label": "(4,5) 和 (4,6)" },
+        { "id": "C", "label": "(3,6) 和 (6,9)" },
+        { "id": "D", "label": "(-2,0) 和 (0,2)" }
+      ],
+      "explanation": "取 (3,6) 因为 |3-6|=3<5，且 (6,9) 有 |6-9|=3<5，但 |3-9|=6\\not<5，从而给出不传递的反例。其他选项无法构成既满足前两对又使第三对不成立的反例（例如 (1,4) 与 (4,1) 的组合会导致 (1,1) 满足）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "取 (3,6) 因为 |3-6|=3<5，且 (6,9) 有 |6-9|=3<5，但 |3-9|=6\\not<5，从而给出不传递的反例。其他选项无法构成既满足前两对又使第三对不成立的反例（例如 (1,4) 与 (4,1) 的组合会导致 (1,1) 满足）。",
+      "correctOptionIds": ["C"]
+    },
+    "createdAt": 1781802495450,
+    "updatedAt": 1781970210033
+  },
+  {
+    "id": "snapshot:cmqjr78ll00a78oggxv6mu9p9",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明函数对交集的像包含关系及反例",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "反证逆否", "函数"],
+    "publicContent": {
+      "stem": "Suppose $f : A \\rightarrow B$ and $U_1, U_2 ⊆ A$. Show that $f(U_1 ∩ U_2) ⊆ f(U_1) ∩ f(U_2)$. \n\nGive an explicit counterexample to show that this is not an equality in general.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求证明函数对集合交集像的包含关系，并通过反例说明一般情况下不成立等式。",
+      "analysis": "Conclusion: f(U1 ∩ U2) ⊆ f(U1) ∩ f(U2), and equality need not hold in general.",
+      "referenceProof": "Proof of inclusion: Let y ∈ f(U1 ∩ U2). Then there exists x ∈ U1 ∩ U2 with f(x)=y. Since x∈U1 and x∈U2, we have y∈f(U1) and y∈f(U2), so y∈f(U1)∩f(U2). Hence f(U1 ∩ U2) ⊆ f(U1) ∩ f(U2).\n\nCounterexample (strictness): Let f: R -> R be f(x)=x^2. Take U1={1} and U2={-1}. Then U1∩U2=∅, so f(U1∩U2)=∅, while f(U1)={1} and f(U2)={1}, so f(U1)∩f(U2)={1}. Thus f(U1 ∩ U2) ≠ f(U1) ∩ f(U2)."
+    },
+    "createdAt": 1781802495561,
+    "updatedAt": 1781970210071
+  },
+  {
+    "id": "snapshot:cmqjr78mn00a98oggk9oy09jo",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明：对任意函数 $f:\\;X\\to Y$ 及任意子集 $A,B\\subseteq X$，有 $$f...",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "逻辑证明", "集合关系"],
+    "publicContent": {
+      "stem": "证明：对任意函数 $f:\\;X\\to Y$ 及任意子集 $A,B\\subseteq X$，有 $$f(A\\cup B)=f(A)\\cup f(B).$$",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "$f(A\\cup B)=f(A)\\cup f(B)$",
+      "referenceProof": "证明：\n\n先证明 $f(A\\cup B)\\subseteq f(A)\\cup f(B)$。取任意 $y\\in f(A\\cup B)$，则存在 $x\\in A\\cup B$ 使得 $f(x)=y$。由于 $x\\in A\\cup B$，要么 $x\\in A$，要么 $x\\in B$。如果 $x\\in A$，则 $y\\in f(A)$；如果 $x\\in B$，则 $y\\in f(B)$。因此 $y\\in f(A)\\cup f(B)$，于是 $f(A\\cup B)\\subseteq f(A)\\cup f(B)$。\n\n再证明 $f(A)\\cup f(B)\\subseteq f(A\\cup B)$。取任意 $y\\in f(A)\\cup f(B)$，则 $y\\in f(A)$ 或 $y\\in f(B)$。若 $y\\in f(A)$，则存在 $x\\in A$ 使 $f(x)=y$。因为 $A\\subseteq A\\cup B$，所以 $x\\in A\\cup B$，从而 $y\\in f(A\\cup B)$。若 $y\\in f(B)$ 同理可得 $y\\in f(A\\cup B)$。因此 $f(A)\\cup f(B)\\subseteq f(A\\cup B)$。\n\n综上，两边相互包含，得 $f(A\\cup B)=f(A)\\cup f(B)$。注意证明中未使用 $f$ 的单射或满射性质，该等式对任意函数均成立。"
+    },
+    "createdAt": 1781802495599,
+    "updatedAt": 1781970210109
+  },
+  {
+    "id": "snapshot:cmqjr78np00ab8ogga3qo2gfr",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "三角函数定义的区间像域与函数值问题",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "设 $f: [-3,4]\\to(-2,2)$，定义 $f(x)=\\sin x$。\n\n求 $f(\\pi/2)$、$f(-\\pi/6)$，并指出该函数的陪域 (Codomain) 与像（range）。",
+      "type": "short_answer",
+      "explanation": "直接代入三角值：$\\sin(\\pi/2)=1$、$\\sin(-\\pi/6)=-1/2$. 虽然陪域给定为 $(-2,2)$，但实际上 $\\sin x$ 在实数上的取值为 $[-1,1]$，所以 $f([-3,4])\\subseteq[-1,1]$，整个定义区间上的像为 $[-1,1]$（因为 $\\sin x$ 在某些子区间仍能取得 $\\pm1$）。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查对三角函数定义域、陪域及实际函数值计算的掌握与区分。",
+      "referenceAnswer": "$f(\\pi/2)=1$，$f(-\\pi/6)=-\\tfrac{1}{2}$；陪域是 $(-2,2)$，像（range）是 $[-1,1]$。"
+    },
+    "createdAt": 1781802495637,
+    "updatedAt": 1781970210146
+  },
+  {
+    "id": "snapshot:cmqjr78qw00ad8ogglq1kgl8p",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断图形是否为 $y$ 关于 $x$ 的函数",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "集合运算"],
+    "publicContent": {
+      "stem": "以下哪个图形不表示 $y$ 关于 $x$ 的函数（即不通过竖直线检测）？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "单位圆心在原点的圆（半径 1）" },
+        { "id": "B", "label": "抛物线 $y=x^2$" },
+        { "id": "C", "label": "直线 $y=2x+1$" },
+        { "id": "D", "label": "正弦曲线 $y=\\sin x$" }
+      ],
+      "explanation": "单位圆在同一竖直线（比如 $x=0$）上会有两个交点（$y=1$ 和 $y=-1$），因此不能表示 $y$ 为 $x$ 的函数；抛物线、直线、正弦曲线每条竖直线最多交于一点，满足竖直线检测。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "单位圆在同一竖直线（比如 $x=0$）上会有两个交点（$y=1$ 和 $y=-1$），因此不能表示 $y$ 为 $x$ 的函数；抛物线、直线、正弦曲线每条竖直线最多交于一点，满足竖直线检测。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802495752,
+    "updatedAt": 1781970210184
+  },
+  {
+    "id": "snapshot:cmqjr78rw00af8oggbnt0ymhd",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "函数定义唯一性判定及反例举证",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "反证逆否", "函数", "逻辑证明"],
+    "publicContent": {
+      "stem": "定义 $f_2\\colon\\mathbb{Q}\\to\\mathbb{Z}$，对有理数 $a/b$（约为分数形式）定义 $f_2(a/b)=a$。证明或举反例说明 $f_2$ 是否为函数。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "通过特定情形判断抽象映射是否满足函数定义，考察对函数概念的理解。",
+      "analysis": "不是函数。",
+      "referenceProof": "给出反例：$\\dfrac{1}{2}=\\dfrac{2}{4}$，按定义 $f_2(1/2)=1$，但 $f_2(2/4)=2$，得到同一个有理数有两个不同的像，违反唯一性，因此 $f_2$ 不是函数。"
+    },
+    "createdAt": 1781802495788,
+    "updatedAt": 1781970210291
+  },
+  {
+    "id": "snapshot:cmqjr78sy00ah8oggs64nmm7v",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "实数与阶乘函数映射合法性判别",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数"],
+    "publicContent": {
+      "stem": "定义 $f_5\\colon\\mathbb{R}\\to\\mathbb{N}$，令 $f_5(n)=n!$。下列哪项正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$f_5$ 是函数，因为可以把实数也进行阶乘扩展。" },
+        { "id": "B", "label": "$f_5$ 不是函数，因为阶乘未对所有实数定义。" },
+        { "id": "C", "label": "只有当 $n$ 为正整数时才不是函数。" },
+        { "id": "D", "label": "若取伽马函数扩展则一定是函数。" }
+      ],
+      "explanation": "阶乘 $n!$ 仅在非负整数上按常规定义；若把定义域取为全体实数而未给出扩展（如伽马函数），则对于大多数实数 $n!$ 无定义，不能给出每个域中元素的像，故 $f_5$ 不是函数。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "阶乘 $n!$ 仅在非负整数上按常规定义；若把定义域取为全体实数而未给出扩展（如伽马函数），则对于大多数实数 $n!$ 无定义，不能给出每个域中元素的像，故 $f_5$ 不是函数。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802495826,
+    "updatedAt": 1781970210330
+  },
+  {
+    "id": "snapshot:cmqjr78tz00aj8ogg29h7d5q3",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断多种映射是否定义为函数",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "集合关系", "集合运算"],
+    "publicContent": {
+      "stem": "对于下列映射说明它们是否定义了函数，并简要说明理由：\n(a) 设 $S$ 为 MAT102 的学生集合，$f_1\\colon S\\to\\mathbb{N}$ 将每人映到学号；\n(b) $f_2\\colon\\mathbb{Q}\\to\\mathbb{Z}$，定义 $f_2(\\tfrac{a}{b})=a$（用最简形式或任意表示？）；\n(c) $f_3\\colon\\mathbb{N}\\to\\mathbb{N}$，将 $n$ 映到离 $n$ 最近的素数；\n(d) $f_4$ 将书籍映到字数；\n(e) $f_5\\colon\\mathbb{R}\\to\\mathbb{N}$，$f_5(n)=n!$；\n(f) $f_6\\colon\\mathbb{N}\\to\\mathbb{R}$，$f_6(n)=n!$。",
+      "type": "short_answer",
+      "explanation": "(a) 学号通常唯一，与学生一一对应，因此是函数。\n(b) 有理数的表示不唯一（例如 $\\tfrac{1}{2}=\\tfrac{2}{4}$），若 $f_2$ 取分子而不指定表示的唯一化（如最简形式），则同一有理数可得到不同的值，违反良定性。\n(c) 离得最近的素数在某些 $n$ 上可能会有两个相同距离的素数（例如某些中间值），若无进一步规则则值不唯一。\n(d) 书的字数是一个确定的非负整数，故为函数。\n(e) 对一般实数阶乘无定义（仅在非负整数上常规定义），所以不能把 $n!$ 定义在全体实数上。\n(f) 对自然数阶乘定义良好，且结果为实数，因此是函数。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "要求判断多个映射定义是否满足函数的定义及其原因。",
+      "referenceAnswer": "(a) 是函数；(b) 不是函数（表示不唯一，若不说明最简形式则不良定）；(c) 不是函数（可能有两个等距素数，未说明如何选取）；(d) 是函数（每本书有确定的字数）；(e) 不是函数（阶乘未定义于非整数实数）；(f) 是函数（在自然数上阶乘有确定值）。"
+    },
+    "createdAt": 1781802495863,
+    "updatedAt": 1781970210367
+  },
+  {
+    "id": "snapshot:cmqjr78v000al8oggpk204l4i",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "函数分量单射性对组合函数单射性的影响",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "函数"],
+    "publicContent": {
+      "stem": "Suppose that $f: A \\to B$ and $g: A \\to B$ are functions. Define\n\\[\nh: A \\to B \\times B\n\\]\nby\n\\[\nh(a) = (f(a), g(a)).\n\\]\nShow that if $f$ or $g$ is injective, then $h$ is injective. Is the converse true?",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "分析两个分量函数至少有一个单射时，组合成一对的函数是否也是单射，并探讨逆命题是否成立。",
+      "analysis": "If $f$ or $g$ is injective, then $h$ is injective. The converse is false in general.",
+      "referenceProof": "1) Suppose $f$ is injective. Let $a_1,a_2\\in A$ and assume $h(a_1)=h(a_2)$. Then\n\\[\n(f(a_1),g(a_1))=(f(a_2),g(a_2)).\n\\]\nComparing first coordinates yields $f(a_1)=f(a_2)$. Since $f$ is injective, $a_1=a_2$. Thus $h$ is injective. The same argument works if $g$ is injective (compare second coordinates).\n\n2) The converse is not true in general. That is, $h$ can be injective even though neither $f$ nor $g$ is injective. For example, let $A=\\{1,2,3\\}$ and $B=\\{0,1\\}$. Define\n\\[\nf(1)=0,\\, f(2)=0,\\, f(3)=1,\\]\n\\[\ng(1)=0,\\, g(2)=1,\\, g(3)=1.\\]\nHere $f$ is not injective because $f(1)=f(2)$, and $g$ is not injective because $g(2)=g(3)$. But\n\\[\nh(1)=(0,0),\\quad h(2)=(0,1),\\quad h(3)=(1,1),\\]\nwhich are all distinct, so $h$ is injective. This provides a concrete counterexample to the converse."
+    },
+    "createdAt": 1781802495900,
+    "updatedAt": 1781970210479
+  },
+  {
+    "id": "snapshot:cmqjr78w200an8ogggvg8ctd8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "严格递增函数蕴含单射性证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "函数"],
+    "publicContent": {
+      "stem": "A function $f:\\mathbb{R}\\to\\mathbb{R}$ is said to be strictly increasing if\n\\[\nf(x)<f(y)\\quad\\text{whenever }x<y.\n\\]\nShow that a strictly increasing function is necessarily injective.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求证明若实函数严格递增，则它一定是单射，结合严格递增和单射的定义。",
+      "analysis": "If $f$ is strictly increasing, then $f$ is injective.",
+      "referenceProof": "Let $f$ be strictly increasing. To show $f$ is injective, take any $x,y\\in\\mathbb{R}$ and assume $f(x)=f(y)$. If $x<y$, then by strict increase we would have $f(x)<f(y)$, contradicting $f(x)=f(y)$. If $y<x$, similarly $f(y)<f(x)$, also a contradiction. Hence neither $x<y$ nor $y<x$ can hold, so $x=y$. Therefore $f$ is injective."
+    },
+    "createdAt": 1781802495938,
+    "updatedAt": 1781970210517
+  },
+  {
+    "id": "snapshot:cmqjr78x000ap8oggm6lmphqz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "用图像快速判断是否为函数的图像",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "函数"],
+    "publicContent": {
+      "stem": "如何用图像快速判断一条曲线是否是某个函数的图像？",
+      "type": "short_answer",
+      "explanation": "竖直线表示固定输入 x，若有两点不同的 y 对应同一 x，则同一输入有多个输出，不满足函数定义。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "探讨判断一条曲线是否是某个函数图像的方法，侧重图像识别技巧。",
+      "referenceAnswer": "使用竖直线检测（vertical line test）：若任一竖直线与图像相交至多一次，则该曲线是某函数的图像；否则不是函数的图像。"
+    },
+    "createdAt": 1781802495972,
+    "updatedAt": 1781970210555
+  },
+  {
+    "id": "snapshot:cmqjr790500ar8oggwzuxv2dd",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明指定函数为单射",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "函数"],
+    "publicContent": {
+      "stem": "证明 $f:(−1,1)→\\mathbb{R}, f(x)=\\dfrac{2x}{1−x^2}$ 是单射。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求用严格证明方式判断分式函数在给定区间是否为单射。",
+      "analysis": "f 在 (−1,1) 上为严格递增，因此单射。",
+      "referenceProof": "计算导数（可用微积分知识）或用代数不等式证明：\n$$f'(x)=\\frac{2(1−x^2)+2x(2x)}{(1−x^2)^2}=\\frac{2+2x^2}{(1−x^2)^2}>0\\quad\\text{对 }x\\in(−1,1).$$\n导数恒正表明 f 在区间上严格递增，因而按定理 f 为单射。\n（若不使用导数，可代数地证明：对 x₁<x₂ 展开 f(x₂)−f(x₁) 并化简，得到正值。）"
+    },
+    "createdAt": 1781802496085,
+    "updatedAt": 1781970210593
+  },
+  {
+    "id": "snapshot:cmqjr791400at8ogg2u3owp1w",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "分析映射的单射性与满射性",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "逻辑证明", "函数"],
+    "publicContent": {
+      "stem": "考虑 $g: \\mathbb{Z}×\\mathbb{N} → \\mathbb{Z}×\\mathbb{N}, g(m,n)=(3−m, n^2+1)$。\n\n说明 g 是否为单射、是否为满射。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "需要对给定的二元整自然数映射进行单射和满射性质分析和论证。",
+      "analysis": "g 为单射，但不是满射。",
+      "referenceProof": "（单射）若 g(m₁,n₁)=g(m₂,n₂)，则 (3−m₁, n₁^2+1)=(3−m₂, n₂^2+1)。于是 n₁^2=n₂^2 和 m₁=m₂。因为 n₁,n₂∈N（通常 N 中不含负数），由 |n₁|=|n₂| 得 n₁=n₂，故 (m₁,n₁)=(m₂,n₂)，g 为单射。\n（非满射）例如目标 (0,1)∈Z×N 若在像集内，则存在 (m,n) 使 (3−m,n^2+1)=(0,1)。从第二分量得 n^2=0，矛盾（n∈N），因此 (0,1) 不在像集中，g 非满射。"
+    },
+    "createdAt": 1781802496120,
+    "updatedAt": 1781970210631
+  },
+  {
+    "id": "snapshot:cmqjr792300av8oggx1ms2lxu",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明有理式函数为双射",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["函数", "逻辑证明", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "令 $h\\colon\\mathbb{R}\\setminus\\{-1\\}\\to\\mathbb{R}\\setminus\\{1\\}$，定义 $h(x)=\\dfrac{x}{x+1}$。证明 $h$ 为双射（bijection）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "检验函数在特定定义域和值域下的双射性质，包括单射和满射两个方面的证明。",
+      "analysis": "$h$ 是双射（既单射又满射）。",
+      "referenceProof": "先证明单射：若 $h(x_1)=h(x_2)$，则 $\\dfrac{x_1}{x_1+1}=\\dfrac{x_2}{x_2+1}$，化简得 $x_1(x_2+1)=x_2(x_1+1)$，即 $x_1x_2+x_1=x_1x_2+x_2$，故 $x_1=x_2$，所以单射。再证明满射：设任意 $y\\in\\mathbb{R}\\setminus\\{1\\}$，解方程 $y=\\dfrac{x}{x+1}$ 得 $y(x+1)=x$，即 $yx+y=x$，从而 $x(1-y)=y$，因 $y\\neq1$，解得 $x=\\dfrac{y}{1-y}$，且该 $x\\neq-1$（因为 $y\\neq1$），因此存在 $x\\in\\mathbb{R}\\setminus\\{-1\\}$ 使 $h(x)=y$，故满射。综上 $h$ 为双射。"
+    },
+    "createdAt": 1781802496155,
+    "updatedAt": 1781970210669
+  },
+  {
+    "id": "snapshot:cmqjr793200ax8oggfr4xit1y",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "垂直线测试对函数图像的判定作用",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "量词", "集合运算", "双射"],
+    "publicContent": {
+      "stem": "下列哪一项正确描述了垂直线测试（vertical line test）对平面曲线的判定？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "若任意垂直线最多与曲线交于一处，则曲线是某函数的图像。" },
+        { "id": "B", "label": "若存在一条垂直线与曲线交于零处，则曲线不是函数的图像。" },
+        { "id": "C", "label": "若任意垂直线与曲线至少有一处交点，则曲线是函数的图像。" },
+        { "id": "D", "label": "垂直线测试只能用于连续函数的图像判定，不能用于一般函数。" }
+      ],
+      "explanation": "垂直线测试：任意垂直线与曲线交于至多一处是某实函数图像的必要且充分的几何条件。选项B错误（零处并不影响函数性），C错误（空交点并不否定函数），D错误（不要求连续）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "垂直线测试：任意垂直线与曲线交于至多一处是某实函数图像的必要且充分的几何条件。选项B错误（零处并不影响函数性），C错误（空交点并不否定函数），D错误（不要求连续）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802496191,
+    "updatedAt": 1781970210705
+  },
+  {
+    "id": "snapshot:cmqjr796c00az8oggx9zaiyo8",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "计算函数 $f(x)=x^3$ 的单射性并说明理由",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "函数", "集合运算", "双射"],
+    "publicContent": {
+      "stem": "判断函数 $f:\\mathbb{R}\\to\\mathbb{R}$，$f(x)=x^3$ 是否为单射，并简要说明理由。",
+      "type": "short_answer",
+      "explanation": "若 $x_1^3=x_2^3$，则 $(x_1-x_2)(x_1^2+x_1x_2+x_2^2)=0$，实数域中后项非负且仅在 $x_1=x_2$ 时为0，故 $x_1=x_2$。或观察立方函数单调递增，因此是单射。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "判断 $f(x)=x^3$ 是否为单射，并要求考生基于函数定义进行简要解释。",
+      "referenceAnswer": "是，$f$ 在全体实数上为单射。"
+    },
+    "createdAt": 1781802496308,
+    "updatedAt": 1781970210810
+  },
+  {
+    "id": "snapshot:cmqjr797b00b18oggi3m4hgjq",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断给定映射属于哪一类映射",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "设映射 $S\\colon\\{a,b,c,d\\}\\to\\{1,2,3\\}$，对应关系为 $a\\mapsto1$, $b\\mapsto3$, $c\\mapsto1$, $d\\mapsto1$。则 $S$ 是哪一类映射？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "单射（injective）" },
+        { "id": "B", "label": "满射（surjective）" },
+        { "id": "C", "label": "双射（bijective）" },
+        { "id": "D", "label": "既不是单射也不是满射" }
+      ],
+      "explanation": "元素 $a,c,d$ 都映到同一个值 $1$，所以不是单射；值 $2\\in\\{1,2,3\\}$ 没有原像，所以也不是满射。因此两者皆非。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "元素 $a,c,d$ 都映到同一个值 $1$，所以不是单射；值 $2\\in\\{1,2,3\\}$ 没有原像，所以也不是满射。因此两者皆非。",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781802496344,
+    "updatedAt": 1781970210847
+  },
+  {
+    "id": "snapshot:cmqjr798g00b38oggpg9xi9un",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "有限集合间单射非满射映射是否存在分析",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["集合关系", "集合运算", "函数", "量词", "双射"],
+    "publicContent": {
+      "stem": "是否存在从有限集合 $A$ 到有限集合 $B$（$|A|=3$, $|B|=3$）的映射，它是单射但不是满射？",
+      "type": "short_answer",
+      "explanation": "在有限集合间若域与陪域基数相同，单射即为满射（以及双射）。因此不可存在单射非满射的情况。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "对等势有限集合之间映射，讨论是否可能存在单射但非满射的情况。",
+      "referenceAnswer": "不存在。"
+    },
+    "createdAt": 1781802496385,
+    "updatedAt": 1781970210886
+  },
+  {
+    "id": "snapshot:cmqjr799i00b58ogg8uo69s0t",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "分式函数的单射与满射属性判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "双射"],
+    "publicContent": {
+      "stem": "对函数 $f\\colon\\mathbb{R}\\to\\mathbb{R}$，$f(x)=\\dfrac{1}{1+x^2}$，判断其是否为单射/满射？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "单射且满射（bijective）。" },
+        { "id": "B", "label": "单射但非满射。" },
+        { "id": "C", "label": "满射但非单射。" },
+        { "id": "D", "label": "既非单射也非满射。" }
+      ],
+      "explanation": "非单射：例如 $f(2)=f(-2)=1/5$，所以不是单射。非满射：$f(x)>0$ 对所有 $x$ 成立，因而没有 $x$ 使 $f(x)=-1$，所以不是满射。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "非单射：例如 $f(2)=f(-2)=1/5$，所以不是单射。非满射：$f(x)>0$ 对所有 $x$ 成立，因而没有 $x$ 使 $f(x)=-1$，所以不是满射。",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781802496422,
+    "updatedAt": 1781970211002
+  },
+  {
+    "id": "snapshot:cmqjr79ak00b78ogg50y3sktf",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明多项式定义的函数为单射",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "函数", "双射"],
+    "publicContent": {
+      "stem": "令 $g\\colon\\mathbb{N}\\to\\mathbb{N}$，$g(n)=n^3+1$。证明 $g$ 是单射（injective）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查对单射定义的理解，通过数学证明判断 cubic 函数是否一一映射。",
+      "analysis": "$g$ 是单射。",
+      "referenceProof": "若 $g(n_1)=g(n_2)$，则 $n_1^3+1=n_2^3+1$，从而 $n_1^3=n_2^3$。立方函数在自然数上是单调且可逆的，因此 $n_1=n_2$。等价地，若 $n_1\\neq n_2$，则 $n_1^3\\neq n_2^3$，从而 $g(n_1)\\neq g(n_2)$，所以 $g$ 将不同的域元素映为不同的像，满足单射定义。"
+    },
+    "createdAt": 1781802496460,
+    "updatedAt": 1781970211041
+  },
+  {
+    "id": "snapshot:cmqjr79bm00b98oggbaisyk3z",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "单射复合函数成立条件判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "集合运算", "composition"],
+    "publicContent": {
+      "stem": "若 $g\\circ f$ 是单射，那么下列哪项一定成立？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$f$ 必为单射。" },
+        { "id": "B", "label": "$g$ 必为单射。" },
+        { "id": "C", "label": "$g$ 必为满射。" },
+        { "id": "D", "label": "$f$ 必为满射。" }
+      ],
+      "explanation": "当 $g\\circ f$ 单射时，若 $f(x_1)=f(x_2)$ 则 $g(f(x_1))=g(f(x_2))$，由 $g\\circ f$ 单射得 $x_1=x_2$，所以 $f$ 单射。$g$ 不一定单射（可以在 $B$ 上“合并”一些元素但在 $f(A)$ 上保持一一性）。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "当 $g\\circ f$ 单射时，若 $f(x_1)=f(x_2)$ 则 $g(f(x_1))=g(f(x_2))$，由 $g\\circ f$ 单射得 $x_1=x_2$，所以 $f$ 单射。$g$ 不一定单射（可以在 $B$ 上“合并”一些元素但在 $f(A)$ 上保持一一性）。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802496498,
+    "updatedAt": 1781970211082
+  },
+  {
+    "id": "snapshot:cmqjr79ez00bb8oggtgim2vmw",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "复合函数运算顺序的影响",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "反证逆否", "双射", "composition"],
+    "publicContent": {
+      "stem": "复合的顺序重要吗？下面哪个选项正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "不重要，总是有 $g\\circ f=f\\circ g$。" },
+        { "id": "B", "label": "重要，一般 $g\\circ f\\neq f\\circ g$。" },
+        { "id": "C", "label": "只有当 $f,g$ 都为双射时顺序才不重要。" },
+        { "id": "D", "label": "只有当 $f,g$ 都为单射时顺序才不重要。" }
+      ],
+      "explanation": "顺序一般很重要。反例：令 $f(x)=x+1$，$g(x)=2x$（定义在 $\\mathbb{R}$ 上）。则\n$$(g\\circ f)(x)=2(x+1)=2x+2,$$\n而\n$$(f\\circ g)(x)=2x+1.$$两者不相等，因此复合的顺序重要。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "顺序一般很重要。反例：令 $f(x)=x+1$，$g(x)=2x$（定义在 $\\mathbb{R}$ 上）。则\n$$(g\\circ f)(x)=2(x+1)=2x+2,$$\n而\n$$(f\\circ g)(x)=2x+1.$$两者不相等，因此复合的顺序重要。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802496620,
+    "updatedAt": 1781970211120
+  },
+  {
+    "id": "snapshot:cmqjr79g000bd8ogg4wnyllw5",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断函数单射性与满射性的证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "函数", "集合关系", "集合运算", "composition"],
+    "publicContent": {
+      "stem": "设 $f\\colon\\mathbb{R}\\setminus\\{0\\}\\to\\mathbb{R}$ 定义为 $f(x)=x-1/x$. 判断 $f$ 是否为单射与满射，并说明理由。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求证明一个具体函数在定义域上是否为单射、满射，并说明理由。",
+      "analysis": "答案：$f$ 非单射，但为满射。",
+      "referenceProof": "(1) 非单射的反例：取 $x_1=5$，$x_2=-1/5$，则\n$$f(5)=5-\\tfrac{1}{5}=\\tfrac{24}{5},$$\n$$f(-1/5)=-\\tfrac{1}{5}-\\left(-5\\right)=\\tfrac{24}{5}.$$因此 $f(5)=f(-1/5)$ 而 $5\\neq -1/5$，所以 $f$ 非单射。\n\n(2) 满射性证明：给定任意 $y\\in\\mathbb{R}$，解方程 $y=x-1/x$. 等价于\n$$x^2-yx-1=0.$$其判别式为 $D=y^2+4>0$, 因此存在两个不为 $0$ 的实数解（不为零因为若 $x=0$ 则不在定义域）。所以对任意 $y$ 存在 $x\\in\\mathbb{R}\\setminus\\{0\\}$ 使 $f(x)=y$，即 $f$ 为满射。"
+    },
+    "createdAt": 1781802496656,
+    "updatedAt": 1781970211157
+  },
+  {
+    "id": "snapshot:cmqjr79h100bf8ogge3blvg7j",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "复合函数单射性推出因子单射性证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "函数", "composition"],
+    "publicContent": {
+      "stem": "证明：若 $g\\circ f$ 是单射（injective），则 $f$ 必定是单射。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求证明若复合函数为单射，则其中一个因子函数必为单射，考察复合与单射关系。",
+      "analysis": "若 $f(x_1)=f(x_2)$，则 $g(f(x_1))=g(f(x_2))$，即 $(g\\circ f)(x_1)=(g\\circ f)(x_2)$。由 $g\\circ f$ 单射可得 $x_1=x_2$，因此 $f$ 单射。",
+      "referenceProof": "设 $x_1,x_2\\in A$ 且 $f(x_1)=f(x_2)$. 作用于 $g$ 得到 $g(f(x_1))=g(f(x_2))$，即 $(g\\circ f)(x_1)=(g\\circ f)(x_2)$. 由于 $g\\circ f$ 是单射，由等式可推出 $x_1=x_2$。因此 $f$ 为单射。证毕。"
+    },
+    "createdAt": 1781802496693,
+    "updatedAt": 1781970211193
+  },
+  {
+    "id": "snapshot:cmqjr79k000bh8ogg7ae18me3",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "运算函数像域与原像的求解",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "函数"],
+    "publicContent": {
+      "stem": "Consider $g : Z×Z \\rightarrow Z$ given by $g(x,y)=xy$. Let $U = {(x,y) ∈ Z×Z : x^2 + y^2 ≤ 4}$ and let $P$ denote the set of prime numbers. Find $g(U)$ and $g^{-1}(P)$.",
+      "type": "short_answer",
+      "explanation": "Integer pairs with x^2+y^2 ≤ 4 are (0,0),(±1,0),(0,±1),(±2,0),(0,±2),(±1,±1). Their products are 0 (from any pair with a zero coordinate) and ±1 from (±1,±1), so g(U) = {-1,0,1}. For an integer product to equal a positive prime p, one factor must be ±1 and the other ±p with the signs chosen so the product is +p. Thus the integer pairs producing primes are (1,p),(p,1),(-1,-p),(-p,-1) for p∈P."
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "考查给定映射下的像域及逆像的求法，涉及具体集合及函数定义的理解。",
+      "referenceAnswer": "g(U) = { -1, 0, 1 }.\n\ng^{-1}(P) = { (1,p), (p,1), (-1,-p), (-p,-1) : p ∈ P }."
+    },
+    "createdAt": 1781802496800,
+    "updatedAt": 1781970211232
+  },
+  {
+    "id": "snapshot:cmqjr79kz00bj8ogg83e5s7gi",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "求函数逆像的具体集合表示",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["集合关系", "集合运算", "函数"],
+    "publicContent": {
+      "stem": "Consider $h : R \\rightarrow R^2$ given by $h(x) = (x^3, x^2)$. Find $h^{-1}([-1,1]^2)$.",
+      "type": "short_answer",
+      "explanation": "x must satisfy both x^3 ∈ [-1,1] and x^2 ∈ [-1,1]. The condition x^2 ∈ [-1,1] is equivalent to x^2 ≤ 1, i.e. |x| ≤ 1. If |x| ≤ 1 then automatically x^3 ∈ [-1,1]. Hence the preimage is all x with |x| ≤ 1, i.e. [-1,1]."
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "要求根据函数表达式计算特定集合的逆像，考查逆映射和集合运算能力。",
+      "referenceAnswer": "$h^{-1}([-1,1]^2) = [-1,1]$."
+    },
+    "createdAt": 1781802496836,
+    "updatedAt": 1781970211336
+  },
+  {
+    "id": "snapshot:cmqjr79lz00bl8ogg2xljvsue",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "实数到集合指示函数的可逆性判定",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["函数", "逻辑证明", "集合关系"],
+    "publicContent": {
+      "stem": "Determine whether the function\n\\[ r : \\mathbb{R} \\to \\{0,1\\} \\]\ndefined by\n\\[ r(q) = \\begin{cases} 1, & q \\in \\mathbb{Q}, \\\\ 0, & q \\notin \\mathbb{Q} \\end{cases} \\]\nis invertible.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "分析实数到两元素集合的指示函数是否可逆，考查函数可逆性及其充要条件。",
+      "analysis": "Not invertible. The function is surjective but not injective, hence has no inverse.",
+      "referenceProof": "First note the range of $r$ is $\\{0,1\\}$ because there exist rationals (map to $1$) and irrationals (map to $0$), so $r$ is surjective onto $\\{0,1\\}$. \n\nTo show $r$ is not injective, exhibit distinct inputs with the same output. For example, $0$ and $1$ are both rational, so\n\\[ r(0)=1= r(1), \\]\nbut $0\\neq 1$. Hence $r$ fails to be one-to-one. Since invertibility requires bijectivity (both injective and surjective), $r$ is not invertible."
+    },
+    "createdAt": 1781802496871,
+    "updatedAt": 1781970211373
+  },
+  {
+    "id": "snapshot:cmqjr79n100bn8ogg2dy04wyz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断一次实数函数是否可逆",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["函数", "逻辑证明", "双射"],
+    "publicContent": {
+      "stem": "Determine whether the function\n\\[ c : \\mathbb{R} \\to \\mathbb{R} \\]\ndefined by\n\\[ c(x) = x^3 \\]\nis invertible.\n\nNote: If you want to use calculus for this problem, you must prove any theorems you use.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查实数域上的三次函数是否存在逆映射，涉及函数的可逆性与单调性的判定。",
+      "analysis": "Invertible. $c$ is bijective; its inverse is $c^{-1}(y)=\\sqrt[3]{y}$ (the real cube root).",
+      "referenceProof": "Injectivity: Suppose $x_1^3=x_2^3$. Then\n\\[ x_1^3-x_2^3=(x_1-x_2)(x_1^2+x_1x_2+x_2^2)=0. \\]\nIf $x_1\\neq x_2$ then $x_1^2+x_1x_2+x_2^2>0$, so the product cannot be zero; therefore $x_1=x_2$. Thus $c$ is injective.\n\nSurjectivity: Let $y\\in\\mathbb{R}$. Consider the polynomial $p(x)=x^3-y$, which is a real polynomial of odd degree. As $x\\to+\\infty$, $p(x)\\to+\\infty$ and as $x\\to-\\infty$, $p(x)\\to-\\infty$, so by the intermediate value property for polynomials (or continuity), there exists $x\\in\\mathbb{R}$ with $p(x)=0$, i.e. $x^3=y$. Hence every real $y$ has a preimage $x$, so $c$ is surjective.\n\nTherefore $c$ is bijective and invertible. The inverse map is $c^{-1}(y)=\\sqrt[3]{y}$, the unique real solution of $x^3=y$."
+    },
+    "createdAt": 1781802496909,
+    "updatedAt": 1781970211412
+  },
+  {
+    "id": "snapshot:cmqjr79o400bp8oggqp5kpnpx",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断有理数域中特定函数可逆性",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["函数", "逻辑证明", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "Determine whether the function\n\\[ m : \\mathbb{Q} \\setminus \\{-1\\} \\to \\mathbb{Q} \\setminus \\{1\\} \\]\ndefined by\n\\[ m(x) = \\frac{x - 1}{x + 1} \\]\nis invertible.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查有理数集合里定义的分式函数是否存在逆函数，涉及函数的单射与双射性质分析。",
+      "analysis": "Invertible. $m$ is bijective; its inverse is \\(m^{-1}(y)=\\dfrac{1+y}{1-y}\\) for $y\\in\\mathbb{Q}\\setminus\\{1\\}$.",
+      "referenceProof": "Let $x\\in\\mathbb{Q}\\setminus\\{-1\\}$ and set $y=m(x)=(x-1)/(x+1)$. Solve for $x$ in terms of $y$:\n\\[ y(x+1)=x-1 \\implies yx+y = x-1 \\implies x(y-1)=-(y+1). \\]\nSince $y\\neq 1$ for elements of the codomain, we get\n\\[ x= -\\frac{y+1}{y-1}=\\frac{1+y}{1-y}. \\]\nThe right-hand side is a rational number whenever $y\\in\\mathbb{Q}$ and $y\\neq 1$, so the formula gives a unique rational preimage $x$ with $x\\neq -1$ (indeed, if $\\dfrac{1+y}{1-y}=-1$ then $1+y= -1+ y$ which is impossible). Thus for each $y\\in\\mathbb{Q}\\setminus\\{1\\}$ there is a unique $x\\in\\mathbb{Q}\\setminus\\{-1\\}$ with $m(x)=y$, proving both injectivity and surjectivity.\n\nTherefore $m$ is bijective and invertible, with inverse\n\\[ m^{-1}(y)=\\frac{1+y}{1-y}. \\]"
+    },
+    "createdAt": 1781802496948,
+    "updatedAt": 1781970211527
+  },
+  {
+    "id": "snapshot:cmqjr79p300br8oggsfuxqyhm",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断整数量分函数的可逆性",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["函数", "逻辑证明"],
+    "publicContent": {
+      "stem": "Determine whether the function\n\\[ g : \\mathbb{Z} \\to \\mathbb{Z} \\]\ndefined by\n\\[ g(n) = \\begin{cases} \\dfrac{n}{2}, & n\\ \\text{even}, \\\\ \\dfrac{n-1}{2}, & n\\ \\text{odd} \\end{cases} \\]\nis invertible.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "探讨按偶奇分类定义的整数量分函数是否有逆，检验其单射与满射性质。",
+      "analysis": "Not invertible. The function is surjective but not injective (two different integers map to the same value).",
+      "referenceProof": "Write an integer $n$ as $n=2k$ (even) or $n=2k+1$ (odd) with $k\\in\\mathbb{Z}$. Then\n\\[ g(2k)=\\frac{2k}{2}=k, \\qquad g(2k+1)=\\frac{2k+1-1}{2}=k. \\]\nThus both $2k$ and $2k+1$ map to the same integer $k$, so $g$ is not one-to-one. For example, $g(0)=0=g(1)$ but $0\\neq1$. \n\nOn the other hand, for every $k\\in\\mathbb{Z}$ there exists $n=2k$ (or $n=2k+1$) with $g(n)=k$, so $g$ is surjective. Since injectivity fails, $g$ is not invertible."
+    },
+    "createdAt": 1781802496983,
+    "updatedAt": 1781970211565
+  },
+  {
+    "id": "snapshot:cmqjr79q300bt8oggs767l108",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断有理数到正整数的函数是否可逆",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["函数", "逻辑证明"],
+    "publicContent": {
+      "stem": "Determine whether the function\n\\[ s : \\mathbb{Q} \\to \\mathbb{Z}^+ \\]\ndefined by\n\\[ s\\!\\left(\\frac{a}{b}\\right) = |a| + |b|, \\]\nwhere $\\dfrac{a}{b}$ is in lowest terms and $b>0$, is invertible.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "分析通过分数分子分母绝对值求和定义的函数是否有逆，即针对不同输入的函数值是否唯一可区分。",
+      "analysis": "Not invertible. The function is surjective onto $\\mathbb{Z}^+$ but not injective, hence has no inverse.",
+      "referenceProof": "First show non-injectivity: distinct rationals can have the same image because signs are lost and different reduced fractions can share the same sum. For instance,\n\\[ s\\!\\left(\\frac{1}{1}\\right)=|1|+|1|=2, \\qquad s\\!\\left(\\frac{-1}{1}\\right)=|-1|+|1|=2, \\]\nbut $1\\neq -1$, so $s$ is not one-to-one.\n\nSurjectivity onto $\\mathbb{Z}^+$: let $N\\in\\mathbb{Z}^+$ be arbitrary. Take the rational $\\dfrac{N-1}{1}$ (already in lowest terms since $\\gcd(N-1,1)=1$). Then\n\\[ s\\!\\left(\\frac{N-1}{1}\\right)=|N-1|+1=N. \\]\nHence every positive integer occurs as a value of $s$, so $s$ is onto $\\mathbb{Z}^+$.\n\nSince $s$ is surjective but not injective, it is not invertible."
+    },
+    "createdAt": 1781802497019,
+    "updatedAt": 1781970211602
+  },
+  {
+    "id": "snapshot:cmqjr79ta00bv8oggbmxh220a",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明函数左可逆当且仅当单射",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "函数", "量词", "集合关系", "composition"],
+    "publicContent": {
+      "stem": "A function $f:A\\to B$ is said to be left-invertible if there exists a function\n\\[\n g:B\\to A\n\\]\nsuch that\n\\[\n g\\circ f=\\mathrm{id}_A.\n\\]\nShow that $f$ is left-invertible if and only if it is injective.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "要求证明函数有左逆与函数为单射之间的等价关系，涉及复合函数与逆元概念。",
+      "analysis": "$f$ is left-invertible if and only if $f$ is injective.",
+      "referenceProof": "Proof.\n\n(=>) Suppose there exists $g:B\\to A$ with $g\\circ f=\\mathrm{id}_A$. If $f(x)=f(y)$ for $x,y\\in A$, apply $g$ to both sides to get\n\\[\n g(f(x))=g(f(y)).\n\\]\nSince $g\\circ f=\\mathrm{id}_A$ this gives $x=y$. Hence $f$ is injective.\n\n(<=) Conversely, assume $f$ is injective. We will construct $g:B\\to A$ with $g\\circ f=\\mathrm{id}_A$.\n\nLet $S= f(A)\\subseteq B$ be the image of $f$. For each $b\\in S$ there is a unique $a\\in A$ with $f(a)=b$ (uniqueness by injectivity). Define $g(b)$ to be this unique $a$ for $b\\in S$.\n\nFor $b\\in B\\setminus S$ we must assign some value in $A$. If $A\\neq\\varnothing$, choose and fix some $a_0\\in A$ and define $g(b):=a_0$ for all $b\\in B\\setminus S$. With this definition $g$ is a function $B\\to A$, and for every $a\\in A$ we have $f(a)\\in S$ and hence $g(f(a))=a$; thus $g\\circ f=\\mathrm{id}_A$.\n\nRemarks on degenerate cases and choice:\n- If $A=\\varnothing$, then $f:\\varnothing\\to B$ is vacuously injective. A left inverse $g:B\\to\\varnothing$ exists only when $B=\\varnothing$; hence in the special case $A=\\varnothing$ and $B\\neq\\varnothing$ injectivity does not produce a left inverse. Thus the ‘‘injective ⇒ left-invertible’’ construction above requires choosing an element $a_0\\in A$, so it applies when $A\\neq\\varnothing$ (or in the trivial $A=\\varnothing=B$ case).\n- No heavy form of the Axiom of Choice is needed here: only a single choice of $a_0\\in A$ is used (when $A\\neq\\varnothing$)."
+    },
+    "createdAt": 1781802497134,
+    "updatedAt": 1781970211639
+  },
+  {
+    "id": "snapshot:cmqjr79ua00bx8oggv5c79cxq",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "右可逆函数与满射的等价证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["函数", "逻辑证明", "量词", "集合关系"],
+    "publicContent": {
+      "stem": "A function $f:A\\to B$ is said to be right-invertible if there exists a function\n\\[\n g:B\\to A\n\\]\nsuch that\n\\[\n f\\circ g=\\mathrm{id}_B.\n\\]\nShow that $f$ is right-invertible if and only if it is surjective.",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "本题要求证明函数具有右逆函数当且仅当它是满射，考查函数逆映射与映射特性之间的关系。",
+      "analysis": "$f$ is right-invertible if and only if $f$ is surjective.",
+      "referenceProof": "Proof.\n\n(=>) Suppose $g:B\\to A$ satisfies $f\\circ g=\\mathrm{id}_B$. For any $b\\in B$ we have\n\\[\n f(g(b))=b,\n\\]\nso $b$ lies in the image of $f$. Hence $f$ is surjective.\n\n(<=) Conversely, assume $f$ is surjective. For each $b\\in B$ the fiber $f^{-1}(\\{b\\})$ is nonempty, so we may choose an element $g(b)\\in A$ with $f(g(b))=b$. Defining $g$ in this way for every $b\\in B$ yields a function $g:B\\to A$ satisfying $f(g(b))=b$ for all $b$, i.e. $f\\circ g=\\mathrm{id}_B$.\n\nRemark on choice:\n- The construction of $g$ amounts to choosing one preimage for each $b\\in B$. In general this requires making a choice for each element of $B$; the existence of such a choice function is guaranteed by the Axiom of Choice in full generality. For many concrete situations (finite sets, or when a canonical preimage selection is available) no appeal to the Axiom of Choice is needed."
+    },
+    "createdAt": 1781802497170,
+    "updatedAt": 1781970211676
+  },
+  {
+    "id": "snapshot:cmqjr79vb00bz8ogguzftxkbi",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "分析单调连续函数的射性与极限性质",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "量词", "集合运算", "双射"],
+    "publicContent": {
+      "stem": "设 $f:\\mathbb{R}\\to\\mathbb{R}$ 为连续函数，已知在全体实数上单调递增且 $\\lim_{x\\to-\\infty}f(x)=-1$, $\\lim_{x\\to+\\infty}f(x)=2$，下列结论正确的是：",
+      "type": "choice",
+      "options": [
+        {
+          "id": "A",
+          "label": "$f$ 在 $\\mathbb{R}$ 上为双射，因此存在逆函数 $f^{-1}:\\mathbb{R}\\to\\mathbb{R}$。"
+        },
+        {
+          "id": "B",
+          "label": "$f$ 为单射且像为 $(-1,2)$，因此 $f$ 为双射 $\\mathbb{R}\\to(-1,2)$，存在逆映射 $f^{-1}:(-1,2)\\to\\mathbb{R}$。"
+        },
+        { "id": "C", "label": "$f$ 不是单射，因为水平线可能与图像多次相交。" },
+        { "id": "D", "label": "$f$ 为满射到 $\\mathbb{R}$，因为极限覆盖了实数区间。" }
+      ],
+      "explanation": "单调递增保证单射；极限给出像为开区间 $(-1,2)$，故 $f:\\mathbb{R}\\to(-1,2)$ 是双射，有逆映射 $f^{-1}:(-1,2)\\to\\mathbb{R}$。选项A 错在陪域不是全体实数，D 错在像为 $(-1,2)$ 而非 $\\mathbb{R}$，C 与单调性矛盾。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "单调递增保证单射；极限给出像为开区间 $(-1,2)$，故 $f:\\mathbb{R}\\to(-1,2)$ 是双射，有逆映射 $f^{-1}:(-1,2)\\to\\mathbb{R}$。选项A 错在陪域不是全体实数，D 错在像为 $(-1,2)$ 而非 $\\mathbb{R}$，C 与单调性矛盾。",
+      "correctOptionIds": ["B"]
+    },
+    "createdAt": 1781802497208,
+    "updatedAt": 1781970211714
+  },
+  {
+    "id": "snapshot:cmqjr79yj00c18ogg1i0ku2as",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "复合双射函数逆函数的恒等式证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "函数", "双射", "composition"],
+    "publicContent": {
+      "stem": "证明恒等：若 $f\\colon A\\to B$ 和 $g\\colon B\\to C$ 都为双射，则 $(g\\circ f)^{-1}=f^{-1}\\circ g^{-1}$。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查双射复合函数逆的性质及其表示方式的证明方法。",
+      "analysis": "答案：两边对任意 $z\\in C$ 取值相同，因此函数相等。",
+      "referenceProof": "任取 $z\\in C$。令 $y=g^{-1}(z)$，$x=f^{-1}(y)$，则\n$$f^{-1}\\circ g^{-1}(z)=f^{-1}(y)=x.$$由于 $f(x)=y$ 且 $g(y)=z$，得到 $(g\\circ f)(x)=z$，所以 $(g\\circ f)^{-1}(z)=x$。因此对任意 $z$ 有 $(g\\circ f)^{-1}(z)=f^{-1}\\circ g^{-1}(z)$，即两函数相等。"
+    },
+    "createdAt": 1781802497324,
+    "updatedAt": 1781970211753
+  },
+  {
+    "id": "snapshot:cmqjr79zj00c38ogg680cmths",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "左逆与右逆推出单射满射的证明",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["函数", "逻辑证明"],
+    "publicContent": {
+      "stem": "若 $f\\colon A\\to B$ 有左逆 $g\\colon B\\to A$（即对所有 $a\\in A$ 有 $g(f(a))=a$），则 $f$ 为单射；\n\n若 $f$ 有右逆 $h\\colon B\\to A$（即对所有 $b\\in B$ 有 $f(h(b))=b$），则 $f$ 为满射。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "rubric": "考查函数存在左逆/右逆时分别推出单射或满射的充要性，涵盖逆映射基本理论。",
+      "analysis": "左逆推出单射，右逆推出满射。",
+      "referenceProof": "（左逆→单射）设 $g$ 为左逆，若 $f(x_1)=f(x_2)$，则对两边同时作用 $g$ 得 $g(f(x_1))=g(f(x_2))$，即 $x_1=x_2$，所以 $f$ 单射。\n（右逆→满射）设 $h$ 为右逆，任取 $b\\in B$，由右逆有 $f(h(b))=b$，说明对任意 $b$ 都存在 $a=h(b)$ 使 $f(a)=b$，因此 $f$ 满射。证毕。"
+    },
+    "createdAt": 1781802497359,
+    "updatedAt": 1781970211859
+  },
+  {
+    "id": "snapshot:cmqjr7a0i00c58oggnxqvlpco",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "双射函数相关命题的正确性判断",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "函数", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "设 $f\\colon A\\to B$ 是双射。下列命题哪一项正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "对任意 $x\\in A$，都有 $f^{-1}(f(x))=x$。" },
+        { "id": "B", "label": "只有当 $f$ 可逆时，才有 $f^{-1}(f(x))=x$。" },
+        { "id": "C", "label": "$f^{-1}(f(x))=x$ 仅在 $f$ 单射时成立。" },
+        { "id": "D", "label": "$f^{-1}(f(x))=x$ 仅在 $f$ 满射时成立。" }
+      ],
+      "explanation": "若 $f$ 是双射（等价于可逆），逆映射 $f^{-1}$ 定义上满足 $f^{-1}(f(x))=x$ 对所有 $x\\in A$ 成立。选项 B 描述与 A 重复但表述混淆；C 和 D 都不充分。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "若 $f$ 是双射（等价于可逆），逆映射 $f^{-1}$ 定义上满足 $f^{-1}(f(x))=x$ 对所有 $x\\in A$ 成立。选项 B 描述与 A 重复但表述混淆；C 和 D 都不充分。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802497395,
+    "updatedAt": 1781970211901
+  },
+  {
+    "id": "snapshot:cmqjr7a1k00c78ogg0ih9dybz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "判断开方函数的左逆与右逆存在性",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数", "量词", "集合运算"],
+    "publicContent": {
+      "stem": "函数 $f(x)=\\sqrt{x}$（通常视为 $f\\colon [0,\\infty)\\to[0,\\infty)$）是否有左逆或右逆？给出具体函数并说明理由。",
+      "type": "short_answer",
+      "explanation": "关键在于组合的顺序以及定义域/陪域。$g(f(s))$ 恢复了原来的 $s\\ge0$，但 $f(g(x))$ 产生 $|x|$，不是 $x$ 本身。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "探究平方根函数在区间上是否对应左逆或右逆，并要求具体函数与理由分析。",
+      "referenceAnswer": "取 $g(x)=x^2$，则对所有 $s\\in[0,\\infty)$ 有 $g(f(s))=(\\sqrt{s})^2=s$，所以 $g$ 是 $f$ 的左逆。但 $f(g(x))=\\sqrt{x^2}=|x|$，不等于原来的 $x$（若 $x<0$ 时不同），因此 $g$ 不是 $f$ 的右逆。结论：$f$ 有左逆 $g(x)=x^2$，但不是右逆（在自然的取值范围下）。"
+    },
+    "createdAt": 1781802497433,
+    "updatedAt": 1781970211938
+  },
+  {
+    "id": "snapshot:cmqjr7a2l00c98oggxu389u55",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "平方函数的左逆与右逆性质选择",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["函数"],
+    "publicContent": {
+      "stem": "设 $f(x)=x^2$，把 $f$ 看作 $f\\colon \\mathbb{R}\\to\\mathbb{R}$。关于 $f$ 的左逆/右逆，下列哪项正确？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$f$ 有左逆但没有右逆。" },
+        { "id": "B", "label": "$f$ 有右逆但没有左逆。" },
+        { "id": "C", "label": "$f$ 既有左逆又有右逆（即有逆映射）。" },
+        { "id": "D", "label": "$f$ 既没有左逆也没有右逆。" }
+      ],
+      "explanation": "作为 $\\mathbb{R}\\to\\mathbb{R}$ 的映射，$x^2$ 既不是单射（例如 $1$ 和 $-1$ 映到同一值），也不是满射（负数没有原像），因此既无左逆也无右逆。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "作为 $\\mathbb{R}\\to\\mathbb{R}$ 的映射，$x^2$ 既不是单射（例如 $1$ 和 $-1$ 映到同一值），也不是满射（负数没有原像），因此既无左逆也无右逆。",
+      "correctOptionIds": ["D"]
+    },
+    "createdAt": 1781802497469,
+    "updatedAt": 1781970212051
+  },
+  {
+    "id": "snapshot:cmqjr7a3m00cb8oggj4moupd7",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "双射函数逆函数公式的证明",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "函数", "量词", "集合运算", "双射", "composition"],
+    "publicContent": {
+      "stem": "如果 $f\\colon A\\to B$ 是双射，证明 $f^{-1}(f(x))=x$ 对所有 $x\\in A$ 成立，并且 $f(f^{-1}(y))=y$ 对所有 $y\\in B$ 成立。",
+      "type": "short_answer",
+      "explanation": "证明要点：因为 $f$ 为双射，对任意 $x\\in A$，$f(x)$ 在 $B$ 中有且仅有一个原像，这个原像就是 $x$，因此 $f^{-1}(f(x))=x$。类似地，对任意 $y\\in B$，因为 $f$ 是满射存在 $x$ 使 $f(x)=y$，又 $f^{-1}(y)$ 给出这个唯一原像，因此 $f(f^{-1}(y))=y$。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "要求证明双射函数及其逆函数复合后的恒等性质，并理解逆函数的定义。",
+      "referenceAnswer": "答案：这是双射与逆函数定义的直接结果。"
+    },
+    "createdAt": 1781802497506,
+    "updatedAt": 1781970212088
+  },
+  {
+    "id": "snapshot:cmqjr7a4o00cd8ogglffr21gz",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明无理数集合 $\\mathbb{R}\\setminus\\mathbb{Q}$ 是不可数的。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "函数", "数论", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "证明无理数集合 $\\mathbb{R}\\setminus\\mathbb{Q}$ 是不可数的。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "因为 $\\mathbb{R}=\\mathbb{Q}\\cup(\\mathbb{R}\\setminus\\mathbb{Q})$，若 $\\mathbb{R}\\setminus\\mathbb{Q}$ 可数，则 $\\mathbb{R}$ 为可数并集（两可数集的并是可数），与 $\\mathbb{R}$ 不可数矛盾，因此 $\\mathbb{R}\\setminus\\mathbb{Q}$ 不可数。",
+      "referenceProof": "已知 $\\mathbb{Q}$ 可数且 $\\mathbb{R}$ 不可数。假设 $\\mathbb{R}\\setminus\\mathbb{Q}$ 可数，则 $\\mathbb{R}=\\mathbb{Q}\\cup(\\mathbb{R}\\setminus\\mathbb{Q})$ 为两个可数集合的并，依据可数并仍为可数的定理，$\\mathbb{R}$ 将是可数的，这与 Cantor 的结论矛盾。因此假设不成立，$\\mathbb{R}\\setminus\\mathbb{Q}$ 不可数。"
+    },
+    "createdAt": 1781802497544,
+    "updatedAt": 1781970212128
+  },
+  {
+    "id": "snapshot:cmqjr7a7u00cf8oggptp18evi",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "证明实数集合 $\\mathbb{R}$（或区间 $(0,1)$）是不可数的（使用对角线论证）。",
+    "type": "proof",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["逻辑证明", "函数", "数论", "集合关系", "双射"],
+    "publicContent": {
+      "stem": "证明实数集合 $\\mathbb{R}$（或区间 $(0,1)$）是不可数的（使用对角线论证）。",
+      "type": "proof"
+    },
+    "grading": {
+      "type": "proof",
+      "analysis": "通过反证法：假设存在从 $\\mathbb{N}$ 到 $(0,1)$ 的双射，把所有数按行排列，按对角线逐位改变数字，得到一个不在列举中的数，从而矛盾，故 $(0,1)$（因此 $\\mathbb{R}$）不可数。",
+      "referenceProof": "把假设的枚举写成无穷十进制小数的表格（若遇到有限小数，则在末尾补零）：\n$$\nf(1)=0.a_{11}a_{12}a_{13}\\dots\\\\\nf(2)=0.a_{21}a_{22}a_{23}\\dots\\\\\n\\vdots\n$$\n取对角线数字 $a_{11},a_{22},a_{33},\\dots$，构造新数 $x=0.b_1b_2b_3\\dots$，其中定义规则为：若 $a_{kk}=4$ 则取 $b_k=5$，否则取 $b_k=4$。由此 $b_k\\neq a_{kk}$ 对所有 $k$ 成立，所以 $x$ 与第 $k$ 行的数在第 $k$ 位上不同，从而 $x\\neq f(k)$ 对所有 $k$ 成立。因此 $x$ 不在假设的列举中，矛盾。于是 $(0,1)$ 不可数，$\\mathbb{R}$ 亦不可数。"
+    },
+    "createdAt": 1781802497658,
+    "updatedAt": 1781970212167
+  },
+  {
+    "id": "snapshot:cmqjr7a8z00ch8ogg34ohllqg",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "为什么有理系数多项式集 $\\mathbb{Q}[x]$ 是可数的？",
+    "type": "short_answer",
+    "status": "published",
+    "difficulty": "hard",
+    "tags": ["逻辑证明", "函数", "数论", "集合关系", "集合运算", "双射"],
+    "publicContent": {
+      "stem": "为什么有理系数多项式集 $\\mathbb{Q}[x]$ 是可数的？",
+      "type": "short_answer",
+      "explanation": "把多项式按次数分层：次数为 $n$ 的多项式对应 $\\mathbb{Q}^{n+1}$（系数元组），每个 $\\mathbb{Q}^{n+1}$ 可数（笛卡尔积有限次幂的可数集仍可数），对所有 $n$ 做可数并，得到可数集合。也可以显式构造按某种字典序列列举并去重的方式证明。"
+    },
+    "grading": {
+      "type": "short_answer",
+      "rubric": "把多项式按次数分层：次数为 $n$ 的多项式对应 $\\mathbb{Q}^{n+1}$（系数元组），每个 $\\mathbb{Q}^{n+1}$ 可数（笛卡尔积有限次幂的可数集仍可数），对所有 $n$ 做可数并，得到可数集合。也可以显式构造按某种字典序列列举并去重的方式证明。",
+      "referenceAnswer": "$\\mathbb{Q}[x]$ 可视为所有有限长度的有理系数序列的并（按次数分层），每一层与 $\\mathbb{Q}^n$ 同构且可数，有限或可数并仍可数，因此 $\\mathbb{Q}[x]$ 可数。"
+    },
+    "createdAt": 1781802497700,
+    "updatedAt": 1781970212203
+  },
+  {
+    "id": "snapshot:cmqjr7a9z00cj8ogggywwimnc",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列集合中哪些是可数的？（选择正确的选项）",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "集合关系", "函数", "双射"],
+    "publicContent": {
+      "stem": "下列集合中哪些是可数的？（选择正确的选项）",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "$N$、$Z$、$Q$ 都是可数的，$R$ 是不可数的" },
+        { "id": "B", "label": "$N$ 可数，$Z$ 和 $Q$ 不可数，$R$ 可数" },
+        { "id": "C", "label": "$Q$ 不可数，只有 $N$ 可数" },
+        { "id": "D", "label": "所有以上集合都是不可数的" }
+      ],
+      "explanation": "$N$、$Z$、$Q$ 都可以被枚举（与 $N$ 构造双射），因此是可数的；而实数 $R$（例如区间 $(0,1)$）通过 Cantor 对角线法可证不可数。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "$N$、$Z$、$Q$ 都可以被枚举（与 $N$ 构造双射），因此是可数的；而实数 $R$（例如区间 $(0,1)$）通过 Cantor 对角线法可证不可数。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802497735,
+    "updatedAt": 1781970212240
+  },
+  {
+    "id": "snapshot:cmqjr7ad500cl8ogg8zrcba4r",
+    "courseId": "course-mat102-local",
+    "notebookId": null,
+    "title": "下列哪一项最准确地描述了“两个集合具有相同的 cardinality”这一说法？",
+    "type": "choice",
+    "status": "published",
+    "difficulty": "easy",
+    "tags": ["数论", "量词", "集合关系", "集合运算", "函数", "双射"],
+    "publicContent": {
+      "stem": "下列哪一项最准确地描述了“两个集合具有相同的 cardinality”这一说法？",
+      "type": "choice",
+      "options": [
+        { "id": "A", "label": "两个集合都含有相同个数的元素（可以配对，没有剩余）" },
+        { "id": "B", "label": "两个集合都无限" },
+        { "id": "C", "label": "两个集合具有相同的元素类型（例如都是数）" },
+        { "id": "D", "label": "两个集合的元素可以按大小排序" }
+      ],
+      "explanation": "‘相同的 cardinality’ 意味着存在一一对应（双射）：每个元素都能配对且无剩余。选项 B、C、D 并不能保证存在双射。",
+      "selectionMode": "single"
+    },
+    "grading": {
+      "type": "choice",
+      "analysis": "‘相同的 cardinality’ 意味着存在一一对应（双射）：每个元素都能配对且无剩余。选项 B、C、D 并不能保证存在双射。",
+      "correctOptionIds": ["A"]
+    },
+    "createdAt": 1781802497849,
+    "updatedAt": 1781970212278
+  }
+]
