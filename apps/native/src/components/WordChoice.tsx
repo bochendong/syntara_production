@@ -11,7 +11,8 @@ import {
   BetweenHorizontalStart,
 } from 'lucide-react';
 import { answerFrameHeight } from '../data/handout-layout';
-import { wordAnswerSizes, type WordAnswerSize } from '../../../../lib/word-answer-size';
+import type { WordAnswerSize } from '../../../../lib/word-answer-size';
+import { AnswerSizeTools } from './AnswerSizeTools';
 import type { WordChoice } from '../../../../lib/word-choice';
 import {
   isAuthored,
@@ -33,75 +34,6 @@ const direct = { changeMode: 'direct' } as const;
 const choiceTemplate = ['请输入题干', '选项一', '选项二', '选项三', '选项四'];
 const extraOption = '选项';
 const statementSpace = (count: number) => Math.min(640, 94 + count * 52);
-const sizeLabels = {
-  small: ['小', '约 1/8 页'],
-  medium: ['中', '约 1/4 页'],
-  large: ['大', '约半页'],
-  auto: ['自动', '铺满本页剩余空间'],
-} as const;
-
-export function AnswerSizeTools({
-  value = 'auto',
-  busy,
-  change,
-}: {
-  value?: WordAnswerSize;
-  busy?: boolean;
-  change: (value: WordAnswerSize) => void;
-}) {
-  return (
-    <div className="wr-commands wc-sizes" role="group" aria-label="作答区大小">
-      {wordAnswerSizes.map((size, i) => {
-        const [name, description] = sizeLabels[size];
-        return (
-          <button
-            type="button"
-            key={size}
-            title={'作答区 · ' + name + '（' + description + '）'}
-            aria-pressed={size === value}
-            disabled={busy}
-            onClick={() => change(size)}
-          >
-            <i>
-              <svg
-                className="wib-icon"
-                viewBox="0 0 26 30"
-                width="26"
-                height="30"
-                fill="none"
-                aria-hidden="true"
-              >
-                <rect
-                  x="2.5"
-                  y="1.5"
-                  width="21"
-                  height="27"
-                  rx="1.6"
-                  stroke="currentColor"
-                  strokeWidth="1.3"
-                />
-                <path d="M6 5.5h14M6 8.5h9" stroke="currentColor" strokeWidth="1.2" />
-                <rect
-                  x="6"
-                  y="12"
-                  width="14"
-                  height={[3, 7, 11, 13][i]}
-                  fill="#2874d8"
-                  fillOpacity=".15"
-                  stroke="#2066bd"
-                />
-                {size === 'auto' && (
-                  <path d="M13 14v8m-3-3 3 3 3-3" stroke="#2066bd" strokeWidth="1.5" />
-                )}
-              </svg>
-            </i>
-            {name}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 // Keep the editable DOCX boundary in step with the student frame. Only
 // adjacent generated prompts have a page break owned by the previous frame.
@@ -689,7 +621,8 @@ export function useChoiceTools(
   const content = (inserts: ReactNode) => (
     <>
       <AnswerSizeTools
-        value={question?.answerSize}
+        layout="ribbon"
+        value={question?.answerSize ?? 'auto'}
         busy={busy}
         change={(size) => void resizeAnswer(size)}
       />

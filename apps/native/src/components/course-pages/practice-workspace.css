@@ -76,8 +76,7 @@
   width: 100%;
 }
 
-.pp-answer-header .pp-header-submit,
-.pp-top-answer-actions .pp-header-submit {
+.pp-answer-header .pp-header-submit {
   height: 32px;
   flex: none;
   margin-left: auto;
@@ -277,9 +276,7 @@
   }
   .pp-answer-header .pp-header-submit,
   .pp-answer-header .pp-run-button,
-  .pp-statement-tabs .pp-run-button,
-  .pp-top-answer-actions .pp-header-submit,
-  .pp-top-answer-actions .pp-run-button {
+  .pp-statement-tabs .pp-run-button {
     padding-inline: 8px;
   }
 }

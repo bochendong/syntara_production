@@ -188,8 +188,11 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  container: preview/inline-size;
   border-left: 1px solid #e7e7e9;
+}
+.course-preview,
+.cf-bank-standalone {
+  container: preview/inline-size;
   background: white;
   color: #1c1e22;
   --cp-ui-font:
@@ -203,7 +206,7 @@
 .course-preview [hidden] {
   display: none;
 }
-.course-preview
+:is(.course-preview, .cf-bank-standalone)
   svg:not(
     :where(
       .superdoc-wrapper *,
@@ -218,7 +221,7 @@
   stroke-width: 1.7;
   flex: none;
 }
-.course-preview
+:is(.course-preview, .cf-bank-standalone)
   svg:not(
     :where(
       .superdoc-wrapper *,
@@ -235,7 +238,7 @@
 }
 /* Handout controls have their own style. The Word editor inside an answer
    uses the same button defaults as the standalone document. */
-.course-preview
+:is(.course-preview, .cf-bank-standalone)
   :not(
     :where(
       .superdoc-wrapper *,
@@ -673,7 +676,7 @@
   border-color: #a0aaba;
   box-shadow: 0 0 0 3px #acb9d126;
 }
-.course-preview .cp-search input:focus-visible {
+:is(.course-preview, .cf-bank-standalone) .cp-search input:focus-visible {
   outline: 0;
 }
 
@@ -1335,6 +1338,47 @@
 }
 
 /* The bank shares the folder toolbar and keeps its own scrolling content. */
+.cf-bank-standalone {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+.cf-bank-standalone .pb-progress-sidebar.ba-sidebar {
+  background: #f7f8fa;
+  box-shadow: none;
+  border: 1px solid #eceef2;
+  backdrop-filter: none;
+}
+.cf-bank-standalone .ba-book-button {
+  padding: 6px 10px;
+  color: #245ea7;
+  background: #fff;
+  border-color: #e1e7ef;
+  box-shadow: none;
+}
+.cf-bank-standalone .ba-book-button i {
+  background: #245ea7;
+}
+.cf-bank-standalone :is(.ba-stats, .ba-book-button, .ba-marble) img {
+  display: none;
+}
+.cf-bank-standalone .ba-stats span {
+  grid-template-columns: 1fr;
+  text-align: center;
+}
+.cf-bank-standalone .ba-marble {
+  height: 22px;
+  border-radius: 5px;
+  background: #e8edf4;
+}
+.cf-bank-standalone .ba-marble b {
+  color: #4d617e;
+  text-shadow: none;
+  font-size: 11px;
+}
+.cf-bank-standalone .ba-marble:not(:has(b)) {
+  background: center / contain no-repeat url('../assets/course-files/folder.png');
+}
 .cf-bank > .pb-page.pb-redesigned {
   flex: 1;
   background: white;
@@ -1343,14 +1387,14 @@
 .cf-bank .pb-page .pb-column {
   width: 100%;
 }
-.cf-bank .pb-redesigned .pb-column:has(> .pb-bank-body) {
+.cf-bank:not(.cf-bank-standalone) .pb-redesigned .pb-column:has(> .pb-bank-body) {
   height: auto;
 }
-.cf-bank .pb-redesigned .pb-chapter-body.pb-bank-body {
+.cf-bank:not(.cf-bank-standalone) .pb-redesigned .pb-chapter-body.pb-bank-body {
   display: block;
   margin-top: 0;
 }
-.cf-bank .pb-bank-body > .pb-chapter-main {
+.cf-bank:not(.cf-bank-standalone) .pb-bank-body > .pb-chapter-main {
   overflow: visible;
 }
 .cf-bank .pb-bank-toolbar:first-child {
@@ -1533,7 +1577,7 @@
   background: #f7f8fa;
 }
 .cf-bank .pb-list .pb-row {
-  grid-template-columns: 22px 25px minmax(0, 1fr) 25px;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
   gap: 9px;
   padding: 7px 10px;
   border: 0;
@@ -1546,7 +1590,7 @@
   padding: 7px 0 7px 10px;
   gap: 9px;
 }
-.cf-bank :is(.pb-row-marble, .pb-row-marble img, .pb-row-play, .mb-num img) {
+.cf-bank .mb-num img {
   width: 25px;
   height: 25px;
   filter: none;
@@ -1563,9 +1607,18 @@
   color: #737984;
   font-size: 11.5px;
 }
-.cf-bank .pb-row-play {
-  background: transparent;
-  color: #2267b8;
+.cf-bank .pb-list .lay-item > .pb-row {
+  padding-right: 48px;
+}
+.cf-bank .pb-row-status {
+  color: #637184;
+  font-size: 12px;
+}
+.cf-bank .is-passed .pb-row-status {
+  color: #167044;
+}
+.cf-bank .is-failed .pb-row-status {
+  color: #ba3434;
 }
 .cf-bank .pb-filter-result,
 .cf-bank .pb-series-summary {
@@ -1602,10 +1655,6 @@
   .cf-bank .mb-list .mb-row:hover {
     background: #f1f1f2;
     transform: none;
-  }
-  .cf-bank .pb-row:hover .pb-row-play {
-    background: #216bd5;
-    color: white;
   }
 }
 .cf-bank-actions button {
@@ -1650,6 +1699,11 @@
 @container preview (max-width: 579px) {
   .cf-bank .cf-path button:not(:first-child) img {
     display: none;
+  }
+}
+@media (pointer: coarse) {
+  .cf-bank .cf-bar input[type='search'] {
+    font-size: 16px;
   }
 }
 @container preview (max-width: 469px) {

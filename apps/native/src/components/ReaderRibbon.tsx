@@ -10,17 +10,14 @@ import {
   Minus,
   Plus,
 } from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Popover } from 'radix-ui';
-import { practiceFold } from './problem-bank/PracticeRibbon';
+import {
+  practiceFold,
+  PracticeNavigation,
+  BankQuestionControls,
+  questionLabel,
+} from './problem-bank/PracticeRibbon';
 import { SheetCell, progressStatus } from './problem-bank/answer-sheet';
 import ExamPageTools from './word-editor/ExamPageTools';
 import type { LocalProblem } from '../domain/models';
@@ -164,10 +161,6 @@ export type BankNavigation = {
   renderSheet: () => ReactNode;
   tools?: ReactNode;
 };
-
-function questionLabel(index: number, count: number, part?: string) {
-  return `第 ${index + 1} 题${part ? '（' + part + '）' : ''}，共 ${count} 题`;
-}
 
 function QuestionPicker({
   problems,
@@ -429,32 +422,7 @@ export default function ReaderRibbon(props: Props) {
     pen(name === '绘图' ? 'pen' : undefined);
     if (name !== '绘图' && name !== '示例代码') selectTab(name);
   }
-  const questionIndex = navigation?.index ?? index;
-  const questionCount = navigation?.total ?? count;
   const showQuestions = active === '试题' && !!problems?.length;
-  const questionNav = showQuestions && (
-    <div className="wr-commands rr-nav" role="group" aria-label="题目导航">
-      <button
-        title="上一题"
-        aria-label="上一题"
-        disabled={!questionIndex || navigation?.disabled}
-        onClick={() => (navigation ? navigation.move(-1) : jump(index - 1))}
-      >
-        <ChevronLeft />
-        上一题
-      </button>
-      {!navigation && <QuestionPicker {...{ problems, part, practice, jump, index }} />}
-      <button
-        title="下一题"
-        aria-label="下一题"
-        disabled={questionIndex === questionCount - 1 || navigation?.disabled}
-        onClick={() => (navigation ? navigation.move(1) : jump(index + 1))}
-      >
-        <ChevronRight />
-        下一题
-      </button>
-    </div>
-  );
   const display = (
     <ExamPageTools
       canvas={scroll}
@@ -517,7 +485,16 @@ export default function ReaderRibbon(props: Props) {
             <PythonTools book={notebook} />
           ) : (
             <>
-              {!navigation && questionNav}
+              {!navigation && showQuestions && (
+                <PracticeNavigation
+                  position={index + 1}
+                  total={count}
+                  locked={false}
+                  move={(delta) => jump(index + delta)}
+                >
+                  <QuestionPicker {...{ problems, part, practice, jump, index }} />
+                </PracticeNavigation>
+              )}
               {showQuestions && navigation?.tools}
               {contextual && (
                 <div
@@ -568,26 +545,16 @@ export default function ReaderRibbon(props: Props) {
               )}
               {ask}
               {navigation && showQuestions && (
-                <div
-                  className="rr-bank-sheet"
-                  style={
-                    {
-                      '--rr-columns':
-                        questionCount <= 10 ? questionCount : Math.ceil(questionCount / 2),
-                    } as CSSProperties
-                  }
-                  title={`${questionLabel(questionIndex, questionCount, navigation.part)}，${navigation.passed} 题通过`}
-                >
-                  <div className="rr-bank-summary">
-                    答题卡
-                    <small>
-                      {navigation.passed} / {questionCount} 通过
-                    </small>
-                  </div>
-                  {navigation.renderSheet()}
-                </div>
+                <BankQuestionControls
+                  position={navigation.index + 1}
+                  total={navigation.total}
+                  passed={navigation.passed}
+                  part={navigation.part}
+                  locked={navigation.disabled}
+                  move={navigation.move}
+                  renderSheet={navigation.renderSheet}
+                />
               )}
-              {navigation && questionNav}
             </>
           )}
         </WordRibbonStrip>

@@ -8,9 +8,7 @@ import type { LocalProblemPart } from './multipart-problem';
 // private solutions: a student without a key must get the same writing space.
 export function bankAnswerSize(problem: LocalProblem, part?: LocalProblemPart): WordAnswerSize {
   const content = part?.content ?? problem.publicContent;
-  const preset =
-    readAnswerSize(content.handoutAnswerSize) ??
-    readAnswerSize(problem.publicContent.handoutAnswerSize);
+  const preset = readAnswerSize(content.handoutAnswerSize, problem.publicContent.handoutAnswerSize);
   if (preset) return preset;
   const kind = part?.type ?? problem.type;
   const prompt = typeof content.stem === 'string' ? content.stem : '';
@@ -81,6 +79,8 @@ export function bankAnswerSize(problem: LocalProblem, part?: LocalProblemPart): 
 // a printed exercise to a generic short_answer. Controls always take priority.
 export function mappedAnswerSize(problem: LocalProblem, subject?: string): WordAnswerSize {
   const { title, type, publicContent: content } = problem;
+  const preset = readAnswerSize(content.handoutAnswerSize);
+  if (preset) return preset;
   if (type !== 'short_answer' && type !== 'proof') return bankAnswerSize(problem);
   const text = String(content.stem ?? '');
   if (subject === 'PHL245') {

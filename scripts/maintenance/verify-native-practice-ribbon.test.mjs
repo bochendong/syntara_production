@@ -182,7 +182,8 @@ test('non-Word questions retain one complete practice ribbon', () => {
   assert.match(html, /data-tab="试题"/);
   assert.match(html, /重置、答案/);
   assert.match(html, /记录/);
-  assert.match(html, /答题卡/);
+  assert.match(html, /rr-bank-sheet.*选择题号.*上一题.*下一题/);
+  assert.doesNotMatch(html, />答题卡<\/button>/);
   assert.doesNotMatch(html, /视图/);
   assert.match(html, /试卷.*分栏/);
 });

@@ -1,14 +1,8 @@
 import { useState } from 'react';
-import { wordAnswerSizes } from '../../../../../lib/word-answer-size';
+import { wordAnswerSizeLabels } from '../../../../../lib/word-answer-size';
+import { AnswerSizeTools } from '../AnswerSizeTools';
 import type { ProblemDraftItem } from '../../data/platform-api-client';
 import { changeDraftSize, draftAnswerAreas, type DraftSizes } from './draft-answer-size';
-
-const options = {
-  small: ['小', '1/8 页'],
-  medium: ['中', '1/4 页'],
-  large: ['大', '1/2 页'],
-  auto: ['自动', '铺满剩余'],
-};
 
 export function DraftAnswerSize({
   problem,
@@ -54,25 +48,19 @@ export function DraftAnswerSize({
                 disabled={busy}
                 onClick={() => setIndex(entry.index)}
               >
-                {entry.label} · {value ? options[value][0] : '原布局'}
+                {entry.label} · {value ? wordAnswerSizeLabels[value].name : '原布局'}
               </button>
             );
           })}
         </div>
       )}
-      <div className="pd-size-options" role="group" aria-label={area.label + '作答区大小'}>
-        {wordAnswerSizes.map((size) => (
-          <button
-            key={size}
-            type="button"
-            disabled={disabled}
-            aria-pressed={selected === size}
-            onClick={() => onChange(changeDraftSize(changes, area, size))}
-          >
-            {options[size][0]} · {options[size][1]}
-          </button>
-        ))}
-      </div>
+      <AnswerSizeTools
+        layout="draft"
+        label={area.label + '作答区大小'}
+        value={selected}
+        busy={disabled}
+        change={(size) => onChange(changeDraftSize(changes, area, size))}
+      />
       <div className="pd-size-footer">
         <p>
           {pendingFigure

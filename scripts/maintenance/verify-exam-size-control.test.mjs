@@ -5,6 +5,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
+const { AnswerSizeTools } = load('../../apps/native/src/components/AnswerSizeTools.tsx');
+const { bankAnswerSize, mappedAnswerSize } = load('../../apps/native/src/data/response-size.ts');
+const { wordAnswerSizes } = load('../../lib/word-answer-size.ts');
 const { DraftAnswerSize } = load(
   '../../apps/native/src/components/problem-bank/DraftAnswerSize.tsx',
 );
@@ -47,6 +50,61 @@ const grouped = {
 function render(problem, changes = new Map(), props = {}) {
   return renderToStaticMarkup(createElement(DraftAnswerSize, { problem, changes, ...props }));
 }
+
+test('Word and draft controls share presets, descriptions and pressed states', () => {
+  for (const value of wordAnswerSizes) {
+    const ribbon = renderToStaticMarkup(
+      createElement(AnswerSizeTools, { layout: 'ribbon', value }),
+    );
+    const draft = render(row, new Map([[-1, value]]));
+    const controls = (html) =>
+      [...html.matchAll(/title="([^"]+)" aria-label="([^"]+)" aria-pressed="(true|false)"/g)].map(
+        ([, title, detail, pressed]) => [title, detail, pressed],
+      );
+    const buttons = controls(ribbon);
+    assert.deepEqual(controls(draft), buttons);
+    assert.deepEqual(
+      buttons.map(([, detail]) => detail),
+      ['小 · 1/8 页', '中 · 1/4 页', '大 · 1/2 页', '自动 · 铺满剩余'],
+    );
+    assert.deepEqual(
+      buttons.map(([, , pressed]) => pressed),
+      wordAnswerSizes.map((size) => String(size === value)),
+    );
+    assert.equal(ribbon.match(/<svg/g)?.length, 4);
+    assert.doesNotMatch(draft, /<svg/);
+  }
+});
+
+test('teacher choices survive a practice preview and override subject-specific layout hints', () => {
+  const legacy = {
+    ...row,
+    title: '证明',
+    publicContent: { ...row.publicContent, stem: '证明下列命题。' },
+  };
+  assert.equal(mappedAnswerSize(legacy), 'large');
+  const [area] = draftAnswerAreas(legacy.publicContent);
+  for (const size of wordAnswerSizes) {
+    const edited = sizedDraft(legacy, changeDraftSize(new Map(), area, size));
+    const [preview] = draftWordPaper([edited]).problems;
+    assert.equal(bankAnswerSize(preview), size);
+    assert.equal(mappedAnswerSize(preview), size);
+  }
+});
+
+test('invalid part sizes inherit the parent while explicit Auto overrides it', () => {
+  const exercise = structuredClone(grouped);
+  const [first, second] = exercise.publicContent.parts;
+  first.content.handoutAnswerSize = 'invalid';
+  second.content.handoutAnswerSize = 'auto';
+  const [a, b] = draftAnswerAreas(exercise.publicContent);
+  assert.equal(a.inherited, true);
+  assert.equal(b.inherited, false);
+  assert.equal(a.size, 'medium');
+  assert.equal(b.size, 'auto');
+  assert.equal(bankAnswerSize(exercise, first), a.size);
+  assert.equal(bankAnswerSize(exercise, second), b.size);
+});
 
 test('a legacy draft has no selected size until the teacher explicitly chooses one', () => {
   const html = render(row);

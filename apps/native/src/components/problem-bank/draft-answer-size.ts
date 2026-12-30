@@ -12,8 +12,13 @@ export function draftAnswerAreas(content: Content): Area[] {
   if (content.type !== 'multipart') return [{ index: -1, label: '本题', size: parent }];
   if (!Array.isArray(content.parts)) return [];
   return content.parts.map(({ label, content: part }: Part, index) => {
-    const size = readAnswerSize(part.handoutAnswerSize);
-    return { index, label: '小问 ' + label, size: size ?? parent, inherited: !size && !!parent };
+    const size = readAnswerSize(part.handoutAnswerSize, parent);
+    return {
+      index,
+      label: '小问 ' + label,
+      size,
+      inherited: !!size && size !== part.handoutAnswerSize,
+    };
   });
 }
 

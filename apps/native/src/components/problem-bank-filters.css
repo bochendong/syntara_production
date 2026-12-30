@@ -437,33 +437,6 @@
   font-size: 14px;
 }
 
-.pb-redesigned.pb-page > .pb-start {
-  left: 50%;
-}
-
-.pb-redesigned .pb-hero {
-  grid-template-columns: minmax(0, 1fr);
-  margin-top: 0;
-}
-
-.pb-redesigned .pb-wall {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-}
-
-.pb-redesigned .pb-wall-card {
-  min-height: 122px;
-  justify-content: space-between;
-}
-
-@container pb-page (min-width: 600px) {
-  .pb-redesigned .pb-hero,
-  .pb-redesigned .pb-wall {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-}
-
 @container pb-page (min-width: 800px) {
   .pb-filter-desktop {
     display: flex;
@@ -483,18 +456,6 @@
   }
 }
 
-@container pb-page (min-width: 1050px) {
-  .pb-redesigned .pb-wall {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-  }
-
-  .pb-redesigned .pb-wall-card {
-    min-height: 142px;
-    padding: 18px;
-  }
-}
-
 @container pb-page (max-width: 599px) {
   .pb-filter-bar .pb-search input {
     font-size: 16px;
@@ -502,53 +463,6 @@
 
   .pb-redesigned .pb-scroll {
     padding-inline: 16px;
-  }
-
-  .pb-redesigned .pb-hero-card.is-mistakes {
-    min-height: 60px;
-    grid-template-columns: 28px minmax(0, 1fr) 30px;
-    gap: 10px;
-    padding-block: 10px;
-  }
-
-  .pb-redesigned .is-mistakes .pb-hero-stack,
-  .pb-redesigned .is-mistakes .pb-hero-stack img {
-    width: 28px;
-    height: 28px;
-  }
-
-  .pb-redesigned .is-mistakes .pb-hero-stack img {
-    position: static;
-    animation: none;
-    transform: none;
-  }
-
-  .pb-redesigned .is-mistakes .pb-hero-stack img:not(:first-child) {
-    display: none;
-  }
-
-  .pb-redesigned .is-mistakes .pb-hero-copy {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .pb-redesigned .is-mistakes .pb-hero-copy strong {
-    font-size: 16px;
-  }
-
-  .pb-redesigned .is-mistakes .pb-hero-go {
-    width: 30px;
-    height: 30px;
-  }
-
-  .pb-redesigned .pb-wall-title {
-    font-size: 12px;
-  }
-
-  .pb-redesigned .pb-wall-go {
-    min-height: 44px;
   }
 }
 

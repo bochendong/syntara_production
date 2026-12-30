@@ -1,7 +1,7 @@
 import type { ProblemContentLanguage } from '../../../lib/problem-language';
 import type { NotebookProblemPublicContent } from '../../../../../../lib/problem-bank/schema';
 import { useState } from 'react';
-import { Columns2, FileDown, FileText } from 'lucide-react';
+import { FileDown } from 'lucide-react';
 import { marksText, type PaperEdition } from './edition';
 import type { ComponentPropsWithRef } from 'react';
 
@@ -91,30 +91,5 @@ export function PaperDownload({
       </button>
       {error ? <small role="alert">导出失败，请重试</small> : null}
     </>
-  );
-}
-export function PaperTools({
-  paper,
-  onToggle,
-  children,
-}: {
-  paper: boolean;
-  onToggle: () => void;
-  children: React.ReactNode;
-}) {
-  const label = paper ? '分栏' : '试卷';
-  return (
-    <div className="ut-tools">
-      <button
-        type="button"
-        onClick={onToggle}
-        title={'切换到' + label + '视图'}
-        aria-label={'切换到' + label + '视图'}
-      >
-        {paper ? <Columns2 size={16} /> : <FileText size={16} />}
-        <span>{label}</span>
-      </button>
-      {children}
-    </div>
   );
 }

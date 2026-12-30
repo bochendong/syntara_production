@@ -1,11 +1,6 @@
 .wl-reader {
   container: practice / inline-size;
 }
-.reader-ribbon.practice-ribbon {
-  --wr-command-height: 56px;
-  --wr-command-icon: 26px;
-  --wr-caption: 500 11px/14px -apple-system, 'PingFang SC', sans-serif;
-}
 .cp-reader-slot:empty,
 .rr-document-actions:empty {
   display: none;

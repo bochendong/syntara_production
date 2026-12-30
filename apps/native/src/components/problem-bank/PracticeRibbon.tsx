@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   ChevronDown,
   ChevronLeft,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { ProblemContentLanguage } from '../../lib/problem-language';
 import { RibbonExtension, type ExtraRibbonTab } from '../word-editor/ribbon-extension';
+import WordRibbonHeader from '../WordRibbonHeader';
 import '../word-editor.css';
 import './practice-ribbon.css';
 
@@ -20,6 +21,7 @@ type Props = {
   total: number;
   passed: number;
   title?: string;
+  exit?: ReactNode;
   handout?: boolean;
   locked: boolean;
   back: () => void;
@@ -44,18 +46,13 @@ type Props = {
   paper: boolean;
   children?: ReactNode;
   setPaper: (paper: boolean) => void;
-  renderSheet: (done: () => void) => ReactNode;
+  renderSheet: (done?: () => void) => ReactNode;
 };
 
-export function PracticeHeader({
+function PracticeHeader({
   destination,
   back,
   locked,
-  tabs,
-  active,
-  collapsed,
-  home,
-  select,
   wordHost,
   position,
   total,
@@ -65,12 +62,7 @@ export function PracticeHeader({
 }: Pick<Props, 'locked' | 'position' | 'total' | 'title' | 'children'> & {
   destination: string;
   back?: () => void;
-  tabs: string[];
-  active: string;
-  collapsed: boolean;
-  home?: (node: HTMLButtonElement | null) => void;
-  select: (name: string) => void;
-  wordHost?: (node: HTMLDivElement | null) => void;
+  wordHost: (node: HTMLDivElement | null) => void;
   status?: ReactNode;
 }) {
   return (
@@ -89,24 +81,7 @@ export function PracticeHeader({
             <span>{destination}</span>
           </button>
         )}
-        {wordHost ? (
-          <div className="pr-word-host" ref={wordHost} />
-        ) : (
-          <div className="wr-tabs" role="group" aria-label="做题功能区">
-            {tabs.map((name) => (
-              <button
-                key={name}
-                ref={name === '试题' ? home : undefined}
-                type="button"
-                aria-pressed={active === name}
-                aria-expanded={active === name && !collapsed}
-                onClick={() => select(name)}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="pr-word-host" ref={wordHost} />
       </div>
       <span className="pr-position" role="status" aria-atomic="true">
         {status ?? (
@@ -141,7 +116,7 @@ export function PracticeNavigation({
   children,
 }: Pick<Props, 'locked' | 'position' | 'total' | 'move'> & { children?: ReactNode }) {
   return (
-    <nav className="wr-commands pr-navigation" aria-label="题目导航">
+    <div className="wr-commands rr-nav" role="group" aria-label="题目导航">
       <button
         type="button"
         aria-label="上一题"
@@ -163,7 +138,42 @@ export function PracticeNavigation({
         <ChevronRight aria-hidden="true" />
         下一题
       </button>
-    </nav>
+    </div>
+  );
+}
+
+export function questionLabel(index: number, count: number, part?: string) {
+  return `第 ${index + 1} 题${part ? '（' + part + '）' : ''}，共 ${count} 题`;
+}
+
+export function BankQuestionControls({
+  position,
+  total,
+  passed,
+  part,
+  locked,
+  move,
+  renderSheet,
+}: Pick<Props, 'position' | 'total' | 'passed' | 'locked' | 'move' | 'renderSheet'> & {
+  part?: string;
+}) {
+  return (
+    <>
+      <div
+        className="rr-bank-sheet"
+        style={{ '--rr-columns': total <= 10 ? total : Math.ceil(total / 2) } as CSSProperties}
+        title={questionLabel(position - 1, total, part) + '，' + passed + ' 题通过'}
+      >
+        <div className="rr-bank-summary">
+          答题卡
+          <small>
+            {passed} / {total} 通过
+          </small>
+        </div>
+        {renderSheet()}
+      </div>
+      <PracticeNavigation {...{ locked, position, total, move }} />
+    </>
   );
 }
 
@@ -184,6 +194,7 @@ export function PracticeRibbon({
   total,
   passed,
   title,
+  exit,
   handout,
   locked,
   back,
@@ -233,12 +244,10 @@ export function PracticeRibbon({
       root.removeEventListener('focusin', followInk, true);
     };
   }, [ink]);
-  const [home, setHome] = useState<HTMLButtonElement | null>(null);
   const tabs = [
     '试题',
     ...(ink ? ['手写'] : []),
     ...(download ? ['文件'] : []),
-    '答题卡',
     ...(classroom ? ['课堂'] : []),
   ];
   const active = tabs.includes(selected) ? selected : '试题';
@@ -291,13 +300,16 @@ export function PracticeRibbon({
           </button>
           {submit}
         </div>
-        <PracticeNavigation {...{ locked, position, total, move }} />
+        {word && <PracticeNavigation {...{ locked, position, total, move }} />}
         {pageTools}
         {questionTools && <div className="wr-commands">{questionTools}</div>}
         {languages}
         {!word && layout}
       </div>
-      {agent && <div className="wr-commands">{agent}</div>}
+      {word && agent && <div className="wr-commands">{agent}</div>}
+      {!word && (
+        <BankQuestionControls {...{ locked, position, total, passed, move, renderSheet }} />
+      )}
     </>
   );
   function tools(tab: string, done: () => void, pageTools?: ReactNode) {
@@ -335,27 +347,47 @@ export function PracticeRibbon({
         data-word={word || undefined}
         data-collapsed={(!word && collapsed) || undefined}
       >
-        <PracticeHeader
-          destination={destination}
-          back={back}
-          locked={locked}
-          tabs={tabs}
-          active={active}
-          collapsed={collapsed}
-          home={setHome}
-          select={(name) => {
-            select(name);
-            collapse(false);
-          }}
-          wordHost={word ? setHost : undefined}
-          position={position}
-          total={total}
-          title={title}
-        >
-          {points}
-          {photo}
-          {!word && practiceFold(!collapsed, () => collapse(!collapsed))}
-        </PracticeHeader>
+        {word ? (
+          <PracticeHeader
+            destination={destination}
+            back={back}
+            locked={locked}
+            wordHost={setHost}
+            position={position}
+            total={total}
+            title={title}
+          >
+            {points}
+            {photo}
+          </PracticeHeader>
+        ) : (
+          <WordRibbonHeader
+            practice
+            tabs={tabs}
+            active={active}
+            select={(name) => {
+              select(name);
+              collapse(false);
+            }}
+            expanded={!collapsed}
+          >
+            {exit ?? (
+              <button
+                type="button"
+                className="pr-bank"
+                aria-label={'返回' + destination}
+                disabled={locked}
+                onClick={back}
+              >
+                <FolderOpen size={17} />
+              </button>
+            )}
+            {points}
+            {photo}
+            {agent}
+            {practiceFold(!collapsed, () => collapse(!collapsed))}
+          </WordRibbonHeader>
+        )}
         {((!word && !collapsed) || handwriting) && (
           <div
             className="wr-strip"
@@ -381,12 +413,7 @@ export function PracticeRibbon({
                 <div id={handwriting.headerId} className="pp-handwriting-page-slot" />
               </div>
             )}
-            {!word &&
-              !collapsed &&
-              tools(active, () => {
-                select('试题');
-                home?.focus({ preventScroll: true });
-              })}
+            {!word && !collapsed && tools(active, () => select('试题'))}
           </div>
         )}
       </header>
