@@ -72,9 +72,13 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
   // Capture the actual screen position before temporarily removing the
   // page heights. Measuring an unpadded sheet as the anchor drifts on every
   // keystroke, even when the answer did not grow.
-  const active = document.activeElement
-    ?.closest<HTMLElement>('.hl-entry')
-    ?.closest<HTMLElement>('.hl-unit:not([data-review])');
+  // Bank keys and history only take space while open. A tall review can
+  // move its whole subquestion to the next sheet. Keep the clicked heading
+  // in place in both directions, including when Escape closes a review.
+  const focused = document.activeElement;
+  const active =
+    focused?.closest<HTMLElement>('.wl-bank .hl-heading') ??
+    focused?.closest('.hl-entry')?.closest<HTMLElement>('.hl-unit:not([data-review])');
   const pane = el.parentElement!;
   const anchor = active && el.contains(active) ? active.getBoundingClientRect().top : undefined;
   const units = Array.from(el.querySelectorAll<HTMLElement>('[data-unit]'));
