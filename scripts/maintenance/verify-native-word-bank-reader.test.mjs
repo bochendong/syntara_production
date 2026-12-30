@@ -90,7 +90,7 @@ test('Word sheets share the document nib picker and color presets without docume
   assert.doesNotMatch(sheet, /纸上书写|本机笔记|完成书写|保存正文和笔迹|ink-color-bead|钢笔/);
 });
 
-function renderBankQuestion(overrides, zoom = 0, page = {}) {
+function renderBankQuestion(overrides, zoom = 0, page = {}, reader = {}) {
   return renderToStaticMarkup(
     createElement(BankReader, {
       temporaryInk: true,
@@ -99,6 +99,7 @@ function renderBankQuestion(overrides, zoom = 0, page = {}) {
       session: {},
       problem: { title: 'Example' },
       navigation: { index: 0, total: 1, renderSheet: () => null },
+      ...reader,
       pages: [
         {
           draftKey: 'test-' + (overrides.number ?? 1),
@@ -120,6 +121,32 @@ function renderBankQuestion(overrides, zoom = 0, page = {}) {
 }
 
 const bankPaper = { width: 816, height: 1056, multiPage: true };
+
+test('the Word handwriting shortcut belongs only to the active writable bank response', () => {
+  const written = { kind: 'text', text: '' };
+  const render = (page = {}, reader = {}, prompt = {}) =>
+    renderBankQuestion(
+      prompt,
+      0,
+      { kind: 'text', written, ...page },
+      { allowAnswerInk: true, ...reader },
+    );
+  const shortcut = /title="在试卷上手写作答"/;
+  const proof = render();
+  assert.match(proof, shortcut);
+  assert.doesNotMatch(proof, /退出手写|新页面|ink-answer-editor/);
+  const prompt = { part: { label: 'b', prompt: 'Prove this statement.' } };
+  assert.match(render({ kind: 'proof' }, { active: 'b' }, prompt), shortcut);
+  assert.doesNotMatch(render({ kind: 'proof' }, { active: 'a' }, prompt), shortcut);
+  assert.doesNotMatch(render({}, { allowAnswerInk: false }), shortcut);
+  for (const page of [
+    { show: true },
+    { kind: 'code' },
+    { attachment: 'drawing' },
+    { written: undefined },
+  ])
+    assert.doesNotMatch(render(page), shortcut);
+});
 
 test('manual zoom fits as many complete sheets as the reader can hold including their gutters', () => {
   const at = (width, zoom) => readingView(bankPaper, zoom, { width, height: 750 });

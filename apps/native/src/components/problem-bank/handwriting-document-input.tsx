@@ -27,6 +27,42 @@ export type HandwritingPageEditorProps = {
 };
 export const TemporaryInkContext = createContext<TemporaryInk | undefined>(undefined);
 
+// The old lined sheets are stored separately from Word ink. Keep a way back
+// to existing answers without starting new drafts in the old editor.
+export function SavedHandwritingTool({
+  draftKey,
+  disabled,
+  open,
+}: {
+  draftKey: string;
+  disabled: boolean;
+  open: () => void;
+}) {
+  const temporaryInk = useContext(TemporaryInkContext);
+  const [savedKey, setSavedKey] = useState<string>();
+  useEffect(() => {
+    let cancelled = false;
+    void readHandwritingDraft(draftKey, temporaryInk)
+      .then((draft) => {
+        if (!cancelled && handwritingHasContent(draft)) setSavedKey(draftKey);
+      })
+      .catch(() => {
+        // The original editor reports storage errors and lets the user retry.
+        if (!cancelled) setSavedKey(draftKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftKey, temporaryInk]);
+  return savedKey === draftKey ? (
+    <div className="wr-commands">
+      <button type="button" onClick={open} disabled={disabled} title="继续在原来的横线纸上作答">
+        旧手写草稿
+      </button>
+    </div>
+  ) : null;
+}
+
 export function HandwritingDocumentInput({
   draftKey,
   headerContainerId,

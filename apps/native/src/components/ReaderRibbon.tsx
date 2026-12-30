@@ -8,6 +8,7 @@ import {
   Maximize,
   MessageSquareQuote,
   Minus,
+  PenLine,
   Plus,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -70,6 +71,7 @@ type Props = {
   writing: boolean;
   pen: (mode?: Pen) => void;
   inkReady: boolean;
+  handwrite?: boolean;
   tools?: ReactNode;
 };
 
@@ -513,6 +515,19 @@ export default function ReaderRibbon(props: Props) {
                 >
                   <QuestionPicker {...{ problems, part, practice, jump, index }} />
                 </PracticeNavigation>
+              )}
+              {showQuestions && navigation && props.handwrite && (
+                <div className="wr-commands">
+                  <button
+                    type="button"
+                    onClick={() => void select('绘图')}
+                    disabled={navigation.disabled || !inkReady}
+                    title="在试卷上手写作答"
+                  >
+                    <PenLine />
+                    手写
+                  </button>
+                </div>
               )}
               {showQuestions && navigation?.tools}
               {contextual && (

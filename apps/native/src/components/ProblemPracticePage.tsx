@@ -10,7 +10,10 @@ import { DrawingAttachment, ExamDrawing } from './problem-bank/ExamDrawing';
 import { writtenGridCells } from './problem-bank/written-grid';
 import { problemAttemptHasMistake } from '../data/problem-attempt-history';
 import { HandwritingAnswerInput } from './problem-bank/handwriting-answer-input';
-import { TemporaryInkContext } from './problem-bank/handwriting-document-input';
+import {
+  SavedHandwritingTool,
+  TemporaryInkContext,
+} from './problem-bank/handwriting-document-input';
 import { handwritingDraftKey } from '../data/handwriting-draft';
 import { visibleCodeTests } from '../../../../lib/problem-bank/visible-code-tests';
 import { PhotoAnswerInput } from './problem-bank/photo-answer-input';
@@ -748,6 +751,11 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
         }
       />
     ) : null;
+  const handwritingKey = handwritingDraftKey(
+    classroomDraftAccount(accountStorageKey('syntara.handwriting.v1'), answerEditor.draftScope),
+    currentProblem.courseId,
+    currentProblem.id,
+  );
   const partControls = (label?: string) => (
     <MultipartPractice
       responseOnly={wordView && !!label}
@@ -755,11 +763,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
       parts={parts}
       handwritingMode={handwritingMode}
       handwritingHeaderId={handwritingHeaderId}
-      handwritingKey={handwritingDraftKey(
-        classroomDraftAccount(accountStorageKey('syntara.handwriting.v1'), answerEditor.draftScope),
-        currentProblem.courseId,
-        currentProblem.id,
-      )}
+      handwritingKey={handwritingKey}
       formulaRef={label ? undefined : partFormulaRef}
       navigationTarget={label ? undefined : multipart.partNavigationTarget}
       activePartLabel={label ?? activePart?.label}
@@ -1466,18 +1470,31 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
             renderSheet,
             tools: (
               <>
-                {!attempt && !readingPaper && writtenResponse && (
-                  <div className="wr-commands">
-                    <button
-                      type="button"
-                      onClick={toggleWriting}
+                {!attempt &&
+                  !readingPaper &&
+                  writtenResponse &&
+                  (handout || drawing ? (
+                    <div className="wr-commands">
+                      <button
+                        type="button"
+                        onClick={toggleWriting}
+                        disabled={submitting || snapshotBusy || photoBusy}
+                      >
+                        <PenLine />
+                        {drawing ? '绘图作答' : '手写'}
+                      </button>
+                    </div>
+                  ) : (
+                    <SavedHandwritingTool
+                      draftKey={
+                        writtenPart
+                          ? JSON.stringify([handwritingKey, writtenPart.label])
+                          : handwritingKey
+                      }
                       disabled={submitting || snapshotBusy || photoBusy}
-                    >
-                      <PenLine />
-                      {drawing ? '绘图' : '手写'}
-                    </button>
-                  </div>
-                )}
+                      open={toggleWriting}
+                    />
+                  ))}
                 {renderClassroomStats && (
                   <div className="wr-commands">
                     <button type="button" onClick={() => word.before(() => setRightTab('stats'))}>
@@ -2113,14 +2130,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
                   answer?.kind === 'text' ? (
                     <HandwritingAnswerInput
                       key={`${currentProblem.id}:${handwritingReset}`}
-                      draftKey={handwritingDraftKey(
-                        classroomDraftAccount(
-                          accountStorageKey('syntara.handwriting.v1'),
-                          answerEditor.draftScope,
-                        ),
-                        currentProblem.courseId,
-                        currentProblem.id,
-                      )}
+                      draftKey={handwritingKey}
                       handwriting={handwritingMode}
                       headerContainerId={handwritingHeaderId}
                       disabled={loading || submitting || snapshotBusy}

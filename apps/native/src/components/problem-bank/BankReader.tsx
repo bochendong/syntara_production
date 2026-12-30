@@ -465,6 +465,7 @@ export default function BankReader(props: Props) {
   const [focus, setFocus] = useState(false);
   const [mode, pen] = useState<Pen>();
   const [target, setTarget] = useState<ReaderTarget>();
+  const activePage = pages.find((item) => item.prompt.part?.label === props.active);
   const { course, title } = pages[0].prompt;
   const marks = useBankParagraphMarks();
   const ink = usePaperInk(
@@ -564,6 +565,14 @@ export default function BankReader(props: Props) {
               quote={() => {}}
               writing={!!mode}
               inkReady={ink.value.ready}
+              handwrite={
+                props.allowAnswerInk &&
+                activePage?.written?.kind === 'text' &&
+                supportsAnswerInk(activePage.kind) &&
+                !activePage.attachment &&
+                !activePage.show &&
+                !activePage.submitted
+              }
             />
             {mode && (
               <div className="bank-ink-actions">
