@@ -1,5 +1,15 @@
 # 分支与测试服状态
 
+## 2026-12-29 聊天、题库与 Word 整合
+
+测试服从 `codex/staging-next` 发布 [`1c427e77`](https://github.com/bochendong/syntara_production/commit/1c427e77d439091acb09659a5e007923959bb86d)，Railway 部署号为 `9c253619-09bf-489c-8296-0144b56ede0d`。[健康检查](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与提交一致。[网页入口](https://native-api-staging-staging-95a1.up.railway.app/test/app)及相关静态资源共 116 项与本地构建的 SHA-256 一致，未登录访问课程和工作区文件接口均返回 401。此前的 `f9da5747`、`2769d795` 和 `92488967` 分别核对了 37、114 和 116 项资源。`1c427e77` 相比 `92488967` 仅更新了网页代码题的回归用例。
+
+- 聊天使用纸飞机发送按钮和新的加载动效。课程与聊天可以置顶，三个区域支持拖拽排序，打开聊天会保留课程列表的折叠状态。
+- 独立题库和工作空间共用文件夹与工具栏。双击章节或套题进入首题。题库与 Word 共用阅读工具和作答区尺寸，题库直接显示答题卡，上一题、下一题在最右侧。未展开的答案和记录不影响题库作答框高度。
+- 网页和客户端共用代码题题面，保留示例里的教师要求。拆分后的五组题库快照已核对内容与顺序，未向测试库重复导入。
+- 在只读预览中实测两个入口、390 像素宽工具栏、21 题答题卡和切题。演示题第 2 题打开和收起答案、记录后作答框保持 230 像素。没有提交或重置线上作答。
+- 根项目、Native 和 Vite 类型检查及网页构建通过。回归测试 740 项全部通过，包含 63 份讲义的 5,513 个非空 Word 公式。另用临时 PostgreSQL 验证试卷草稿、权限和发布流程。
+
 ## 2026-12-29 测试服基线
 
 Railway 从 `codex/staging-next` 发布了 [`548a5c3d`](https://github.com/bochendong/syntara_production/commit/548a5c3dadd541e6744dbcceeb8e0f4e595d8622)，部署 ID 为 `19db2898-3474-4ef9-a3bf-a6fb07051329`。[健康接口](https://native-api-staging-staging-95a1.up.railway.app/api/health) 返回 `staging` 和 `ok`，[版本接口](https://native-api-staging-staging-95a1.up.railway.app/api/native/v1/version) 与发布提交一致。网页入口和静态资源共 30 项的 SHA-256 与本地构建一致，匿名访问课程列表返回 401。无待执行的数据库迁移。
@@ -270,7 +280,7 @@ MAT102 双语讲义的学习进度已统一：24 个语言版本按 12 本讲义
 
 | 用途 | 分支或标签 | 内容 |
 | --- | --- | --- |
-| 测试服源码基线 | `codex/staging-baseline` | 2026-12-28 的 `b9eef64a`，对应 Railway 部署 `c5e5f5c5` |
+| 测试服源码基线 | `codex/staging-baseline` | 最新核验的提交和 Railway 部署号见本文顶部 |
 | 工作区整理前的部署提交 | `4bd8e22b` | 2026-12-26，Railway 部署 `0ef984e5` |
 | 上一次发布标记 | `staging/2026-10-25-b8d0b5c6` | 布局修复前的发布，继续保留 |
 | 测试服主要发布分支 | `codex/staging-next` | GitHub 是发布源；已授权目标仓库并启用自动部署 |
