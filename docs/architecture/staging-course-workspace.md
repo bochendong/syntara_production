@@ -19,14 +19,18 @@
 | --- | --- | --- |
 | 课程选择、分栏、文档标签 | `App.tsx`、`components/ChatDesk.tsx`、`components/CourseWorkspace.tsx` | 切课后，旧请求不能清空新聊天。提问时保留右侧练习。 |
 | 普通聊天和课程聊天的侧栏 | `components/PhoneChatDrawer.tsx`、`components/ConversationList.tsx` | 两个入口直接使用共享抽屉。列表先显示本地会话，再请求下一页。 |
-| 题目卡、附件、笔记与记忆引用 | `course-workspace/CourseChatMessage.tsx` | 引用序号和发送给模型的证据顺序一致。 |
+| 手机导航、抽屉和手势 | `course-workspace/useCourseNavigation.ts` | 保留返回聊天的路径和要定位的记忆条目。 |
+| 文档标签与同步 | `course-workspace/useCourseDocuments.ts` | 按账号和课程区分权限和同步状态。 |
+| 消息流、题目卡和资料引用 | `course-workspace/CourseMessageStream.tsx`、`CourseChatMessage.tsx`、`open-course-evidence.ts` | 引用序号和发送给模型的证据顺序一致。 |
 | 课程工具、学习进度、浮动卡片 | `course-workspace/CourseToolsPanel.tsx`、`CourseLearningProgressPanel.tsx`、`LearningFloatCard.tsx` | 桌面和移动面板共用参数，分别处理折叠和关闭。 |
 | 日历类别、日期、旧数据、去重 | `lib/course-schedule.ts`、`domain/learning-experiences.ts` | 普通课程与研究课程共用六个存储值。全天事件保留本地日期。 |
 | 日程编辑和复习计划 | `course-workspace/CourseCalendarDialogs.tsx`、`useCourseCalendar.ts`、`data/calendar-sync.ts` | 编辑、删除和导入通过现有同步队列写入。日历提案按课程区分 ID。 |
 | 资料导入 | `course-workspace/useCourseImports.ts` | 工具面板直接导入本机。资料页按课程来源决定是否写入账号。纯文本课纲可离线解析。 |
 | 学习进度 | `course-workspace/useCourseProgress.ts`、`lib/notebook-translations.ts`、`data/progress-sync.ts` | 同一讲义的双语版本共用进度，过期保存回调不能覆盖最新操作。 |
 | AI 能力与偏好 | `course-workspace/usePlatformAiAccess.ts`、`data/ai-client.ts`、`lib/use-response-strength.ts` | 网页每轮检查只发一次能力请求。登录状态变化后重新获取，桌面端另查设备配置。 |
-| AI 提议的写入 | `ai/learning-proposals.ts`、`components/CourseWorkspace.tsx` | 先校验访问模式、确认状态和当前工作区。提案函数只计算改动。学习记忆仅在当前会话内合并。 |
+| AI 提议的写入 | `ai/learning-proposals.ts`、`course-workspace/useCourseLearningActions.ts` | 先校验访问模式、确认状态和当前工作区。提案函数只计算改动。学习记忆仅在当前会话内合并。 |
+
+`course-workspace/useCoursePractice.ts` 处理题库、搜索和复习计划的入口。
 
 ## 聊天与 Word 的边界
 

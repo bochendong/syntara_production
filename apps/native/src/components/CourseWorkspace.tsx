@@ -1,7 +1,6 @@
 import { ChatSplitButton, useChatPane, useChatTabStatus } from './ChatDesk';
-import { ChatVideo } from './ChatVideo';
-import { StudyContext, useStudySession, type StudyOptions } from './chat-rich/StudyWorkspace';
-import { ChatInteraction, useInteractionLog } from './chat-rich/chat-interaction';
+import { useStudySession, type StudyOptions } from './chat-rich/StudyWorkspace';
+import { useInteractionLog } from './chat-rich/chat-interaction';
 import { AttachmentStrip } from './FileVisual';
 import { useChatAttachments } from './useChatAttachments';
 import { loadChatLecture } from '../data/workspace-chat-files';
@@ -16,44 +15,30 @@ import {
   useState,
   type ChangeEvent,
   type Ref,
-  type TouchEvent as ReactTouchEvent,
 } from 'react';
 import {
   ArrowLeft,
-  BookOpen,
-  Brain,
-  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   CloudUpload,
   Cpu,
-  Dices,
-  FileText,
-  FileQuestion,
-  FolderUp,
   Menu,
+  BookOpen,
+  CalendarDays,
+  FileQuestion,
+  MessageCircle,
+  Target,
   PanelLeft,
   PanelRight,
-  MessageCircle,
   Plus,
-  Presentation,
   Search,
   Camera,
   Compass,
   Trash2,
   SquarePen,
-  Target,
-  X,
 } from 'lucide-react';
-import {
-  COURSE_AVATAR_PRESETS,
-  pickRandomCourseAvatarId,
-  readStoredCourseAvatarId,
-  resolveNativeCourseAvatar,
-  profileThemeForAvatar,
-  writeStoredCourseAvatarId,
-} from '../assets';
+import { resolveNativeCourseAvatar, profileThemeForAvatar } from '../assets';
 import { ChatScopePicker } from './ChatScopePicker';
 import {
   ChatSidebarToggle,
@@ -71,7 +56,6 @@ import { LearningWorkspaceTabs } from './LearningWorkspaceTabs';
 import type { CourseLearningPage, CourseOpenTarget } from '../lib/native-launch';
 import {
   problemChatCard,
-  problemChatTitle,
   type ProblemChatAttachment,
   type ProblemChatCard,
   type ProblemChatRequest,
@@ -83,35 +67,16 @@ import {
 import './problem-chat-card.css';
 import type { GeneralChatClient } from '../data/general-chat';
 import { browserApp } from '../data/browser-runtime';
-import { visibleWorkspace } from '../ai/workspace';
-import { confirmOrganization } from '../ai/workspace-organize';
-import { confirmFileChange } from '../ai/workspace-edit';
-import { undoChange } from '../data/workspace-history';
-import type { WorkspaceAgentAccess } from '../ai/types';
-import { readCourseLayers } from '../lib/course-layers';
 import { getNativeMiniLecture } from '../data/platform-api-client';
-import { questionPath } from '../../../../lib/student-chat-files';
-import {
-  type WorkspaceFolder,
-  isNoteFolder,
-  isHandoutFolder,
-  studentSessions,
-  workspaceFolders,
-  bankFolders,
-} from '../lib/course-files';
-import { workspaceCitation } from '../lib/chat-citation';
+import { type WorkspaceFolder, isNoteFolder, isHandoutFolder } from '../lib/course-files';
 import type { StudentRecords } from './course-files/types';
-import { openSavedFile, openTemporaryFile } from './course-files/useFileOpening';
-import { ArchivedPractice } from './chat-rich/ArchivedPractice';
-import { type PracticeCopy, listChatFiles } from '../data/chat-temporary-files';
-import { listWorkspaceFiles, listWorkspaceFolders } from '../data/workspace-files';
+import type { PracticeCopy } from '../data/chat-temporary-files';
 import { supportedAiModels, type SupportedAiModel } from '../data/ai-client';
 import { CHAT_ATTACH_ACCEPT, type ChatFileSource } from '../data/chat-files';
 import { miniLectureManifestToRuntime } from '../data/mini-lecture-persistence';
 import type { NativeSyncedMiniLecture } from '../data/platform-api-contracts';
 import { deleteChat, useChatDeleted } from '../lib/chat-deletion';
-import { isPlatformCourse, pushConversation } from '../data/chat-sync';
-import { deleteCourseMemory, loadNotebookForReading, syncAppMemories } from '../data/course-sync';
+import { deleteCourseMemory } from '../data/course-sync';
 import { getLocalRepository } from '../data/repository';
 import { usePlatformCourseMeta } from '../lib/use-platform-course-meta';
 import { type PersistedMiniLectureDeck } from '../domain/learning-experiences';
@@ -123,28 +88,12 @@ import {
   saveCoursePreferences,
 } from '../lib/course-preferences';
 import { CourseSettings } from './CourseSettings';
-import { CoursePreview, useCoursePreview } from './CoursePreview';
+import { CoursePreview } from './CoursePreview';
 import { AgentAccessPicker } from './AgentAccessPicker';
-import { LocalResourceViewer, type LocalResourceDocument } from './LocalResourceViewer';
+import { LocalResourceViewer } from './LocalResourceViewer';
 import { MiniLectureClassroom } from './MiniLectureClassroom';
-import { NativeLearningActions } from './NativeLearningActions';
-import {
-  practiceTab,
-  recommendedPracticeIds,
-  practiceLaunchForResults,
-} from '../data/problem-practice-scope';
-import { LearningEmptyState } from './LearningEmptyState';
-import { RecallThinking } from './RecallThinking';
-import { GlassLoadMore, GlassSkeletonRows, useListWindow, GlassSpinner } from './GlassLoadMore';
-import {
-  STALE_FRESHNESS,
-  markMemoryReviewed,
-  memoryFreshness,
-  readReviewedMap,
-} from '../lib/memory-freshness';
+import { GlassSkeletonRows, useListWindow, GlassSpinner } from './GlassLoadMore';
 import { useChatFileDrop } from '../lib/use-chat-file-drop';
-import { NativeReviewPlanCard } from './NativeReviewPlanCard';
-import { NativeWorkspaceDialog } from './NativeWorkspaceDialog';
 import {
   PhoneCalendarPage,
   PhoneClassroomPage,
@@ -155,25 +104,17 @@ import {
 } from './PhonePages';
 import { PhoneNotesPage } from './NotebookShelfPage';
 import { notebookAccentFor } from '../lib/notebook-reading';
-import { ChatRichText, ProblemBankPage, StandaloneProblemBank } from './DeferredPanels';
+import { ProblemBankPage, StandaloneProblemBank } from './DeferredPanels';
 import type { ProblemBankLaunch } from './ProblemBankPage';
 import type { ProblemPracticePageProps } from './ProblemPracticePage';
 import { CourseUpdateCard } from './CourseLayerControls';
-import { citedEvidence } from './chat-rich/chat-segments';
 import type {
   LocalConversation,
   LocalCourseSearchResult,
   LocalCourseSummary,
   LocalCourseWorkspace,
-  LocalMessage,
-  LocalNotebook,
-  LocalProblem,
 } from '../domain/models';
-import type {
-  NativeTeachingEvidence,
-  NativeLearningAction,
-  NativeReviewPlan,
-} from '../domain/teaching';
+import type { NativeTeachingEvidence } from '../domain/teaching';
 import { writePhoneLastChat } from '../lib/phone-last-chat';
 import { useBackDismiss } from '../lib/use-back-dismiss';
 import {
@@ -183,15 +124,10 @@ import {
 } from '../lib/onboarding';
 import { usePhoneKeyboardInset } from '../lib/use-phone-keyboard';
 import { useCompactLayout, usePhoneLayout } from '../lib/use-phone-layout';
-import { PhoneChatDrawer, type DrawerLearningAction } from './PhoneChatDrawer';
-import {
-  ConversationListEnd,
-  SessionsPanel,
-  formatRelativeTime,
-  useRemoteConversationSearch,
-} from './ConversationList';
-import { ChatMessageContent, ProblemChatCardChip } from './course-workspace/CourseChatMessage';
-import { LearningFloatCard, type LearningFloatSection } from './course-workspace/LearningFloatCard';
+import { PhoneChatDrawer } from './PhoneChatDrawer';
+import { SessionsPanel, useRemoteConversationSearch } from './ConversationList';
+import { ProblemChatCardChip } from './course-workspace/CourseChatMessage';
+import { LearningFloatCard } from './course-workspace/LearningFloatCard';
 import {
   CourseToolsPanel,
   courseTools,
@@ -204,46 +140,28 @@ import { usePlatformAiAccess } from './course-workspace/usePlatformAiAccess';
 import { useCourseImports } from './course-workspace/useCourseImports';
 import { useResponseStrength } from '../lib/use-response-strength';
 import { errorMessage } from '../lib/error-message';
-import {
-  isWorkspaceWrite,
-  payloadRecord,
-  payloadText,
-  payloadStringList,
-  memoryProposal,
-} from '../ai/learning-proposals';
 import { useCourseConversation } from './course-workspace/useCourseConversation';
 import { useCourseRefresh } from './course-workspace/useCourseRefresh';
 import { COURSE_DRAFT_LIMIT, quotePrefix } from '../lib/chat-quote';
 import { selectedQuote, useQuotedDraft } from './course-workspace/ComposerQuotes';
 import { useCourseChatSend } from './course-workspace/useCourseChatSend';
 import { useMessageWindow } from './course-workspace/useMessageWindow';
-
-// 我的页收藏架点了别的课的罐子：换课后直接打开那门课的学习记忆。
-const OPEN_PHONE_PAGE_KEY = 'syntara.open-phone-page';
-
-function readOpenPhonePage(): 'memory' | 'problems' | null {
-  try {
-    const page = window.sessionStorage.getItem(OPEN_PHONE_PAGE_KEY);
-    return page === 'memory' || page === 'problems' ? page : null;
-  } catch {
-    return null;
-  }
-}
-
-type MobilePanel = 'sessions' | 'tools' | 'progress' | null;
-/** 去掉再加回一个 class，让同一个动画可以连续重播。 */
+import { useCourseLearningActions } from './course-workspace/useCourseLearningActions';
+import { useLearningFloatSections } from './course-workspace/useLearningFloatSections';
+import { useCourseSettingsDraft } from './course-workspace/useCourseSettingsDraft';
+import { CourseAvatarDialog } from './course-workspace/CourseAvatarDialog';
+import { CourseConversationDialog } from './course-workspace/CourseConversationDialog';
+import { CourseMessageStream } from './course-workspace/CourseMessageStream';
+import { openCourseEvidence } from './course-workspace/open-course-evidence';
+import { useCourseDocuments } from './course-workspace/useCourseDocuments';
+import { useCourseLibrary } from './course-workspace/useCourseLibrary';
+import { useCourseNavigation } from './course-workspace/useCourseNavigation';
+import { useCoursePractice } from './course-workspace/useCoursePractice';
 
 const AI_MODEL_STORAGE_KEY = 'syntara.native.openai.model';
 const LEFT_RAIL_STORAGE_KEY = 'syntara.native.chat.left-rail-collapsed';
 const RIGHT_RAIL_STORAGE_KEY = 'syntara.native.chat.right-rail-collapsed';
 
-function readAgentAccess(key: string): WorkspaceAgentAccess {
-  try {
-    return localStorage.getItem(key) === 'read' ? 'read' : 'confirm';
-  } catch {
-    return 'read';
-  }
-}
 function readStoredBoolean(key: string): boolean {
   return window.localStorage.getItem(key) === 'true';
 }
@@ -290,20 +208,6 @@ type CourseWorkspaceProps = {
   onProblemChatHandled?: (id: number) => void;
   onWorkspaceChanged: () => Promise<void>;
 };
-
-/** 日程离今天几天，卡片里只说“今天 / 明天 / N 天后”。 */
-function daysUntilLabel(date: string, today: string) {
-  const days = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
-  return days <= 0 ? '今天' : days === 1 ? '明天' : `${days} 天后`;
-}
-
-const FLOAT_SOURCE_TYPES = new Set([
-  'notebook',
-  'course_material',
-  'source',
-  'memory',
-  'problem_bank',
-]);
 
 export function CourseWorkspace({
   studentRecords,
@@ -374,13 +278,11 @@ export function CourseWorkspace({
     scopeReady,
     historyError,
     retryHistory,
-    miniLectureDecksByMessageId,
     miniLectureLoadingDeckId,
     setMiniLectureLoadingDeckId,
     activeMiniLecture,
     setActiveMiniLecture,
     miniLectureLoadRequestRef,
-    olderMessageCursor,
     busy,
     busyRef,
     setBusy,
@@ -405,17 +307,11 @@ export function CourseWorkspace({
   // 手机端做题困难：聊天里不出现练习和复习题单；课堂讲解可以用。
   const phoneLayout = usePhoneLayout();
   const compactLayout = useCompactLayout();
-  // 手机和窄窗口：点顶栏中间的课程名弹出学习菜单。
-  const [headerMenuAnchor, setHeaderMenuAnchor] = useState<HTMLButtonElement | null>(null);
   const courseMeta = usePlatformCourseMeta();
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [activeTool, setActiveTool] = useState<CourseTool>('overview');
-  const [mobilePanel, setMobilePanel] = useState<MobilePanel>(null);
   const workspaceRef = useRef<HTMLElement | null>(null);
 
-  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
-  // 从侧边栏进的二级页面，返回时回到打开的侧边栏；从聊天里进的直接回聊天。
-  const phonePageFromDrawerRef = useRef(false);
   // iPad 和桌面：侧边栏常驻，可以用聊天页左上角的按钮收起。
   const [localSidebarCollapsed, setLocalSidebarCollapsed] = useState(false);
   const splitSidebarCollapsed = chatShell?.collapsed ?? localSidebarCollapsed;
@@ -440,10 +336,6 @@ export function CourseWorkspace({
     return () => window.removeEventListener(ONBOARDING_PREFILL_EVENT, prefill);
   }, [focused, maxLength, setInput]);
 
-  const [resourceBusy, setResourceBusy] = useState(false);
-  const [resource, setResource] = useState<LocalResourceDocument | null>(null);
-  const notebookLoadRequestRef = useRef(0);
-
   const platformAiAccess = usePlatformAiAccess();
   const [aiModel] = useState<SupportedAiModel>(readStoredAiModel);
   const [phoneResponseStrength, changePhoneResponseStrength] = useResponseStrength();
@@ -455,9 +347,6 @@ export function CourseWorkspace({
     setPreferences(next);
   };
   const courseStrength = preferences.strength ?? phoneResponseStrength;
-  const [librarySearchQuery, setLibrarySearchQuery] = useState('');
-  const [librarySearchResults, setLibrarySearchResults] = useState<LocalCourseSearchResult[]>([]);
-  const [librarySearchBusy, setLibrarySearchBusy] = useState(false);
   const [leftRailCollapsed, setLeftRailCollapsed] = useState(() =>
     readStoredBoolean(LEFT_RAIL_STORAGE_KEY),
   );
@@ -467,42 +356,47 @@ export function CourseWorkspace({
   const [allConversationsOpen, setAllConversationsOpen] = useState(false);
   const [conversationSearchQuery, setConversationSearchQuery] = useState('');
 
-  const [memoryDialogOpen, setMemoryDialogOpen] = useState(false);
-  const [focusedMemoryId, setFocusedMemoryId] = useState<string | null>(null);
-  // 学习页在右侧标签中保持挂载，切换时保留搜索和滚动位置。
-  const [phonePage, setPhonePageState] = useState<
-    | 'profile'
-    | 'materials'
-    | 'notes'
-    | 'progress'
-    | 'memory'
-    | 'calendar'
-    | 'classroom'
-    | 'problems'
-    | null
-  >(() => initialPage ?? (managed ? null : readOpenPhonePage()));
-
-  const [cloud, setCloud] = useState({
-    scope: '',
-    status: '',
-    manage: false,
-    teacherHandoutsVisible: false,
+  const navigation = useCourseNavigation({
+    workspace,
+    pane,
+    initialPage,
+    phoneLayout,
+    compactLayout,
+    onOpenProblemBank,
+    onSwitchCourse,
   });
-  const currentCloud = cloud.scope === wordScope ? cloud : null;
-  // Only the initial desktop course entry opens a companion. Closing its tab
-  // or returning to a single chat must not recreate the old inline preview.
-  const showOnEntry = !compactLayout && !initialConversationId && !phonePage;
-  const initialCompanion = useRef(showOnEntry && pane && !managed ? pane : null);
-  useLayoutEffect(() => {
-    const initial = initialCompanion.current;
-    initial?.openBeside(initial.key, workspace.course.id);
-    initialCompanion.current = null;
-  }, [workspace.course.id]);
-  const preview = useCoursePreview(
-    pane ? pane.startFiles : showOnEntry,
-    currentCloud?.manage || currentCloud?.teacherHandoutsVisible,
+  const {
+    phonePage,
+    setPhonePage,
+    learningPages,
+    closeLearningPage,
+    closePhonePage,
+    mobilePanel,
+    setMobilePanel,
+    closePanel,
+    headerMenuAnchor,
+    setHeaderMenuAnchor,
+    openMemoryDialog,
+    openNotebookLibrary,
+    openProblemBank,
+    courseToolActions,
+    uploadFromPage,
+  } = navigation;
+
+  const {
+    preview,
+    currentCloud,
+    activeScope,
+    agentAccess,
+    setAgentAccess,
+    onTeacherVisibilityChange,
+  } = useCourseDocuments({
+    accountId,
+    courseId: workspace.course.id,
     wordScope,
-  );
+    pane,
+    showOnEntry: !compactLayout && !initialConversationId && !phonePage,
+  });
   const { openWorkspace, setExpanded: setWorkspaceExpanded } = preview;
   const studySession = useStudySession(selectedConversationId);
   const [archive, setArchive] = useState<{
@@ -514,60 +408,11 @@ export function CourseWorkspace({
     archive?.scope === wordScope && archive.conversation === selectedConversationId
       ? archive.item
       : null;
-  useEffect(() => {
-    if (!accountId) return;
-    let active = true;
-    let stop: (() => void) | undefined;
-    const courseId = workspace.course.id;
-    const update = (changes: Partial<typeof cloud>) => {
-      if (active)
-        setCloud((prev) => ({
-          ...(prev.scope === wordScope
-            ? prev
-            : { scope: wordScope, status: '', manage: false, teacherHandoutsVisible: false }),
-          ...changes,
-        }));
-    };
-    void getLocalRepository()
-      .then(async (repository) => {
-        if (!(await isPlatformCourse(repository, courseId))) return;
-        const { enableWorkspaceSync } = await import('../data/workspace-cloud');
-        if (active)
-          stop = enableWorkspaceSync(
-            wordScope,
-            (status) => update({ status }),
-            (manage, teacherHandoutsVisible) => update({ manage, teacherHandoutsVisible }),
-          );
-      })
-      .catch(() => update({ status: '文件同步未连接，改动已留在本机。' }));
-    return () => {
-      active = false;
-      stop?.();
-    };
-  }, [wordScope, accountId, workspace.course.id]);
-  const activeScope = useRef<string | null>(wordScope);
-  useLayoutEffect(() => {
-    activeScope.current = wordScope;
-    return () => {
-      activeScope.current = null;
-    };
-  }, [wordScope]);
-  const accessKey = 'syntara.workspace-agent.v1:' + wordScope;
-  const [accessByCourse, setAccessByCourse] = useState<Record<string, WorkspaceAgentAccess>>({});
-  const agentAccess = accessByCourse[accessKey] ?? readAgentAccess(accessKey);
   const teacherOwner = !!teacherAccount && courseMeta[workspace.course.id]?.isOwner === true;
   const canAskStudents =
     (teacherOwner ||
       (!!teacherAccount && courseMeta[workspace.course.id]?.accessRole === 'owner')) &&
     courseMeta[workspace.course.id]?.visibility !== 'private';
-  const setAgentAccess = (value: WorkspaceAgentAccess) => {
-    setAccessByCourse((prev) => ({ ...prev, [accessKey]: value }));
-    try {
-      localStorage.setItem(accessKey, value);
-    } catch {
-      /* Keep the session preference. */
-    }
-  };
   const { openNote, openAttachment, openQuestion } = preview;
   const previewOpen = preview.shown && !phonePage;
   const currentSource = previewOpen
@@ -580,65 +425,12 @@ export function CourseWorkspace({
     onProblemBankVisibilityChange?.(problemBankVisible);
     return () => onProblemBankVisibilityChange?.(false);
   }, [problemBankVisible, onProblemBankVisibilityChange]);
-  const [learningPages, setLearningPages] = useState<CourseLearningPage[]>(() => {
-    const page = initialPage ?? (managed ? null : readOpenPhonePage());
-    return page && page !== 'calendar' ? [page] : [];
-  });
-  const setPhonePage = useCallback(
-    (page: typeof phonePage) => {
-      if (page && page !== 'profile' && page !== 'calendar') {
-        // 手机和窄窗口没有标签：一次只开一页，返回就回到聊天。
-        setLearningPages((pages) =>
-          compactLayout ? [page] : pages.includes(page) ? pages : [...pages, page],
-        );
-      }
-      setPhonePageState(page);
-    },
-    [compactLayout],
-  );
-  const activeLearningPage =
-    phonePage && phonePage !== 'profile' && phonePage !== 'calendar'
-      ? phonePage
-      : learningPages.at(-1);
-  const closeLearningPage = (page: CourseLearningPage) => {
-    const index = learningPages.indexOf(page);
-    const remaining = learningPages.filter((item) => item !== page);
-    setLearningPages(remaining);
-    if (activeLearningPage === page)
-      setPhonePageState(remaining[index] ?? remaining[index - 1] ?? null);
-  };
-  // 笔记 / 题库页的上传键：文件交给资料页，用同一条整理队列。
-  const [pendingMaterialUpload, setPendingMaterialUpload] = useState<{
-    kind: CourseMaterialKind;
-    files: File[];
-  } | null>(null);
-  const uploadFromPage = (kind: CourseMaterialKind, files: File[]) => {
-    setPendingMaterialUpload({ kind, files });
-    setPhonePage('materials');
-  };
-
-  const [reviewPlanStatusRevision, setReviewPlanStatusRevision] = useState(0);
-  const [busyLearningActionId, setBusyLearningActionId] = useState<string | null>(null);
   const [conversationToDelete, setConversationToDelete] = useState<LocalConversation | null>(null);
-  const [courseNameDraft, setCourseNameDraft] = useState(workspace.course.name);
-  const [courseCodeDraft, setCourseCodeDraft] = useState(workspace.course.courseCode || '');
-  const [courseDescriptionDraft, setCourseDescriptionDraft] = useState(
-    workspace.course.description,
-  );
-  const [courseAvatarIdDraft, setCourseAvatarIdDraft] = useState<string | null>(() =>
-    readStoredCourseAvatarId(workspace.course.id),
-  );
-  const [avatarDialog, setAvatarDialog] = useState<'draft' | 'workspace' | null>(null);
-  const [avatarPickerId, setAvatarPickerId] = useState<string | null>(() =>
-    readStoredCourseAvatarId(workspace.course.id),
-  );
-  const [avatarPickerPage, setAvatarPickerPage] = useState(0);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
   const chatDropTargetRef = useRef<HTMLElement>(null);
   const problemUploadInputRef = useRef<HTMLInputElement>(null);
   const noteUploadInputRef = useRef<HTMLInputElement>(null);
   const syllabusInputRef = useRef<HTMLInputElement>(null);
-  const focusedMemoryRef = useRef<HTMLElement | null>(null);
 
   const platformReady =
     platformAiAccess.status === 'ready' && platformAiAccess.capabilities?.available === true;
@@ -646,44 +438,16 @@ export function CourseWorkspace({
   const syllabusAvailable =
     platformReady && platformAiAccess.capabilities?.capabilities.syllabus === true;
 
-  useEffect(() => {
-    if (activeTool !== 'settings') return;
-    setCourseNameDraft(workspace.course.name);
-    setCourseCodeDraft(workspace.course.courseCode || '');
-    setCourseDescriptionDraft(workspace.course.description);
-    setCourseAvatarIdDraft(readStoredCourseAvatarId(workspace.course.id));
-  }, [
+  const courseSettings = useCourseSettingsDraft({
+    course: workspace.course,
     activeTool,
-    workspace.course.courseCode,
-    workspace.course.description,
-    workspace.course.id,
-    workspace.course.name,
-  ]);
-
-  const avatarPageSize = 21;
-  const avatarPageCount = Math.max(1, Math.ceil(COURSE_AVATAR_PRESETS.length / avatarPageSize));
-  const avatarPresetsOnPage = useMemo(() => {
-    const start = avatarPickerPage * avatarPageSize;
-    return COURSE_AVATAR_PRESETS.slice(start, start + avatarPageSize);
-  }, [avatarPickerPage]);
-
-  const openAvatarPicker = useCallback(
-    (mode: 'draft' | 'workspace' = 'draft') => {
-      setAvatarPickerId(
-        mode === 'workspace' ? readStoredCourseAvatarId(workspace.course.id) : courseAvatarIdDraft,
-      );
-      setAvatarPickerPage(0);
-      setAvatarDialog(mode);
-    },
-    [courseAvatarIdDraft, workspace.course.id],
-  );
-
-  const confirmAvatarPicker = useCallback(() => {
-    if (avatarDialog === 'workspace')
-      writeStoredCourseAvatarId(workspace.course.id, avatarPickerId);
-    setCourseAvatarIdDraft(avatarPickerId);
-    setAvatarDialog(null);
-  }, [avatarPickerId, avatarDialog, workspace.course.id]);
+    busy,
+    setBusy,
+    setNotice,
+    setError,
+    onWorkspaceChanged,
+  });
+  const { courseAvatarIdDraft } = courseSettings.fields;
 
   const {
     conversationPage,
@@ -694,7 +458,6 @@ export function CourseWorkspace({
     setUpdateNote,
     courseDataRevision,
   } = useCourseRefresh({ workspace, wordScope, visible, onWorkspaceChanged, conversation });
-  const closePanel = useCallback(() => setMobilePanel(null), []);
   const {
     scheduleItems,
     scheduleIdSet,
@@ -755,33 +518,23 @@ export function CourseWorkspace({
       : undefined,
   );
 
-  useEffect(() => {
-    const query = librarySearchQuery.trim();
-    if (!query) {
-      setLibrarySearchResults([]);
-      setLibrarySearchBusy(false);
-      return;
-    }
-    let cancelled = false;
-    setLibrarySearchBusy(true);
-    const timer = window.setTimeout(() => {
-      void getLocalRepository()
-        .then((repository) => repository.searchCourse(workspace.course.id, query))
-        .then((results) => {
-          if (!cancelled) setLibrarySearchResults(results);
-        })
-        .catch((cause) => {
-          if (!cancelled) setError(errorMessage(cause));
-        })
-        .finally(() => {
-          if (!cancelled) setLibrarySearchBusy(false);
-        });
-    }, 140);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [librarySearchQuery, workspace.course.id]);
+  const {
+    resourceBusy,
+    resource,
+    closeResource,
+    openNotebook,
+    openNotebookById,
+    librarySearchQuery,
+    setLibrarySearchQuery,
+    librarySearchResults,
+    librarySearchBusy,
+  } = useCourseLibrary({
+    courseId: workspace.course.id,
+    notebooks: workspace.notebooks,
+    openNote,
+    closePanel,
+    setError,
+  });
 
   const selectedConversation = useMemo(
     () =>
@@ -825,10 +578,10 @@ export function CourseWorkspace({
   const openAllConversations = useCallback(() => {
     setConversationSearchQuery('');
     setAllConversationsOpen(true);
-    setMobilePanel(null);
-  }, []);
+    closePanel();
+  }, [closePanel]);
 
-  const handleImageSelection = useCallback(
+  const handleAttachmentSelection = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       const files = Array.from(event.target.files || []);
       event.target.value = '';
@@ -855,16 +608,6 @@ export function CourseWorkspace({
     attachToChat,
   );
 
-  const handleAttachmentSelection = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(event.target.files || []);
-      event.target.value = '';
-      setError(null);
-      void addChatAttachments(files).catch((cause) => setError(errorMessage(cause)));
-    },
-    [addChatAttachments],
-  );
-
   const createConversation = useCallback(() => {
     if (busyRef.current) return;
     changeConversation(null);
@@ -872,13 +615,14 @@ export function CourseWorkspace({
     setDraft('');
     resetAttachments();
     setError(null);
-    setMobilePanel(null);
+    closePanel();
     setPhonePage(null);
     if (!compactLayout && !inDesk) {
       setWorkspaceExpanded(false);
       openWorkspace();
     }
   }, [
+    closePanel,
     busyRef,
     changeConversation,
     setDraft,
@@ -893,48 +637,17 @@ export function CourseWorkspace({
   const selectConversation = useCallback(
     (conversationId: string) => {
       if (conversationId === selection.current.id) {
-        setMobilePanel(null);
+        closePanel();
         setPhonePage(null);
         return;
       }
       setAttachedProblem(null);
       changeConversation(conversationId);
-      setMobilePanel(null);
+      closePanel();
       setPhonePage(null);
     },
-    [selection, changeConversation, setPhonePage],
+    [selection, changeConversation, closePanel, setPhonePage],
   );
-
-  const saveCourseSettings = useCallback(async () => {
-    if (!courseNameDraft.trim() || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const repository = await getLocalRepository();
-      await repository.updateCourse({
-        id: workspace.course.id,
-        name: courseNameDraft,
-        description: courseDescriptionDraft,
-        courseCode: courseCodeDraft || null,
-      });
-      writeStoredCourseAvatarId(workspace.course.id, courseAvatarIdDraft);
-      await onWorkspaceChanged();
-      setNotice('课程信息已更新，并保存在当前设备。');
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setBusy(false);
-    }
-  }, [
-    busy,
-    courseAvatarIdDraft,
-    setBusy,
-    courseCodeDraft,
-    courseDescriptionDraft,
-    courseNameDraft,
-    onWorkspaceChanged,
-    workspace.course.id,
-  ]);
 
   useChatDeleted(({ courseId, id }) => {
     if (courseId !== workspace.course.id) return;
@@ -960,75 +673,27 @@ export function CourseWorkspace({
     } finally {
       setBusy(false);
     }
-  }, [accountId, busy, conversationToDelete, setBusy, wordScope]);
+  }, [accountId, activeScope, busy, conversationToDelete, setBusy, wordScope]);
 
-  const openNotebook = useCallback(async (notebook: LocalNotebook) => {
-    const requestId = ++notebookLoadRequestRef.current;
-    setResourceBusy(true);
-    setError(null);
-    try {
-      const repository = await getLocalRepository();
-      const document = await loadNotebookForReading(repository, notebook.id);
-      if (!document) throw new Error('本地找不到这个笔记本。');
-      if (requestId !== notebookLoadRequestRef.current) return;
-      setResource({ kind: 'notebook', document });
-      setMobilePanel(null);
-    } catch (cause) {
-      if (requestId === notebookLoadRequestRef.current) setError(errorMessage(cause));
-    } finally {
-      if (requestId === notebookLoadRequestRef.current) setResourceBusy(false);
-    }
-  }, []);
-
-  const openNotebookById = useCallback(
-    (notebookId: string, chunkId?: string) => {
-      const notebook = workspace.notebooks.find(({ id }) => id === notebookId);
-      if (notebook) openNote(notebook, chunkId ? { chunkId } : undefined);
-    },
-    [openNote, workspace.notebooks],
-  );
-
-  // 课程菜单打开独立题库，工作空间则在预览栏内打开同一套题库。
-  const openProblemBank = useCallback(() => {
-    if (phoneLayout) onOpenProblemBank();
-    else setPhonePage('problems');
-    setMobilePanel(null);
-  }, [onOpenProblemBank, phoneLayout, setPhonePage]);
-
-  const { show: showDocument, tabs: openDocuments } = preview;
-  const openPracticeFromBank = useCallback(
-    (launch: ProblemBankLaunch) => {
-      const problem = workspace.problems.find((item) => item.id === launch.initialProblemId);
-      if (!problem) return;
-      showDocument(
-        practiceTab(openDocuments, problem, {
-          ...launch,
-          preferredLanguage: preferences.language,
-        }),
-      );
-    },
-    [showDocument, openDocuments, preferences.language, workspace.problems],
-  );
+  const {
+    openPracticeFromBank,
+    openProblem,
+    openReviewPlanProblem,
+    reviewPlanStatusRevision,
+    refreshReviewPracticeStatus,
+  } = useCoursePractice({
+    problems: workspace.problems,
+    preview,
+    preferredLanguage: preferences.language,
+    closePanel,
+    onOpenPractice,
+  });
   const askFromBank = (attachment: ProblemChatAttachment, move: ProblemCoachMove) => {
     if (pane) return pane.askProblem({ attachment, move });
     preview.hide();
     setLocalProblemChat({ id: 0, attachment, move });
   };
   const practiceTools = { gameInvite, onAskAgent: phoneLayout ? undefined : askFromBank };
-
-  const openNotebookLibrary = useCallback(() => {
-    setMobilePanel(null);
-    setPhonePage('notes');
-  }, [setPhonePage]);
-
-  const openMemoryDialog = useCallback(
-    (memoryId: string | null = null) => {
-      setFocusedMemoryId(memoryId);
-      setMobilePanel(null);
-      setPhonePage('memory');
-    },
-    [setPhonePage],
-  );
 
   function openArchivedPractice(item: PracticeCopy) {
     if (activeScope.current !== wordScope) return;
@@ -1058,159 +723,25 @@ export function CourseWorkspace({
     preview.browse();
   }
 
-  async function openWorkspaceSource(item: NativeTeachingEvidence) {
-    const { workspaceKind: kind, workspaceFolder: folder, courseId } = item.metadata ?? {};
-    const citation = workspaceCitation(item.metadata);
-    const id = item.sourceId;
-    setError(null);
-    try {
-      if (courseId && courseId !== workspace.course.id) throw Error();
-      const current = visibleWorkspace(workspace, readCourseLayers(workspace.course.id));
-      if (!kind || kind === 'folder') {
-        // Older replies only recorded a folder and a label. Never guess by filename.
-        const directory = ([...workspaceFolders, ...bankFolders, '临时文件'] as const).find(
-          (name) => name === folder,
-        );
-        if (
-          directory &&
-          !(phoneLayout && ['题库', '题目', '错题本', '题库草稿', '课堂'].includes(directory))
-        ) {
-          openFolder(directory);
-          return;
-        }
-      } else if (id) {
-        if (kind === 'studentQuestions' && id === questionPath && canAskStudents) {
-          openFolder(questionPath);
-          return;
-        }
-        if (kind === 'directory') {
-          const directory = (await listWorkspaceFolders(wordScope)).find((row) => row.id === id);
-          if (!directory || activeScope.current !== wordScope) throw Error();
-          openFolder(directory.id);
-          return;
-        }
-        if (kind === 'temporary') {
-          const row = (await listChatFiles(wordScope)).find((file) => file.id === id);
-          if (!row || activeScope.current !== wordScope) throw Error();
-          return await openTemporaryFile(
-            preview,
-            wordScope,
-            row,
-            (id) => void openMiniLecture({ id }),
-            openArchivedPractice,
-          );
-        }
-        if (kind === 'file') {
-          const opened = preview.tabs.find(
-            (tab) => tab.id === id && (tab.kind === 'doc' || tab.kind === 'ink'),
-          );
-          if (opened) return preview.show(opened, citation);
-          const file = (await listWorkspaceFiles(wordScope)).find((f) => f.id === id);
-          if (!file || activeScope.current !== wordScope) throw Error();
-          return await openSavedFile(preview, wordScope, file, citation);
-        }
-        if (kind === 'notebook') {
-          const note = current.notebooks.find((n) => n.id === id);
-          if (note) return openNote(note, citation);
-        }
-        if (kind === 'problem' && !phoneLayout) {
-          const problem = current.problems.find((p) => p.id === id);
-          if (problem) return openQuestion(problem);
-        }
-        if (kind === 'memory' && current.memories.some((m) => m.id === id))
-          return openMemoryDialog(id);
-        if (kind === 'chat' && current.conversations.some((c) => c.id === id))
-          return openWorkspaceChat(id);
-        if (
-          kind === 'session' &&
-          !phoneLayout &&
-          studentRecords &&
-          studentSessions(workspace.course.id, studentRecords.state).some((s) => s.id === id)
-        )
-          return studentRecords.openSession(id);
-      }
-      throw Error();
-    } catch {
-      setError('无法打开引用的资料，请在当前课程工作空间确认它仍然可用。');
-    }
+  function openWorkspaceSource(item: NativeTeachingEvidence) {
+    return openCourseEvidence(item, {
+      workspace,
+      wordScope,
+      activeScope,
+      phoneLayout,
+      studentRecords,
+      canAskStudents,
+      preview,
+      openMemoryDialog,
+      openArchivedPractice,
+      openWorkspaceChat,
+      openFolder,
+      openMiniLecture,
+      setError,
+    });
   }
 
-  const openCourseJar = useCallback(
-    (courseId: string) => {
-      if (courseId === workspace.course.id) {
-        setFocusedMemoryId(null);
-        setPhonePage('memory');
-        return;
-      }
-      if (pane) return pane.openTool(courseId, 'memory');
-      try {
-        window.sessionStorage.setItem(OPEN_PHONE_PAGE_KEY, 'memory');
-      } catch {
-        // 存不了就只换课，不自动打开记忆页。
-      }
-      onSwitchCourse(courseId);
-    },
-    [onSwitchCourse, setPhonePage, workspace.course.id, pane],
-  );
-
-  useEffect(() => {
-    try {
-      window.sessionStorage.removeItem(OPEN_PHONE_PAGE_KEY);
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const closeMemoryDialog = useCallback(() => {
-    setMemoryDialogOpen(false);
-    setFocusedMemoryId(null);
-  }, []);
-
-  useEffect(() => {
-    if (!memoryDialogOpen || !focusedMemoryId) return;
-    const frame = window.requestAnimationFrame(() => {
-      focusedMemoryRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      focusedMemoryRef.current?.focus({ preventScroll: true });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [focusedMemoryId, memoryDialogOpen]);
-
   const isResearchCourse = workspace.course.purpose === 'research';
-
-  const openProblem = useCallback(
-    (problem: LocalProblem) => {
-      const published = workspace.problems.filter((item) => item.status === 'published');
-      const pool = published.some((item) => item.id === problem.id)
-        ? published
-        : workspace.problems.filter((item) => item.status !== 'archived');
-      const ids = (pool.length ? pool : [problem]).map((item) => item.id);
-      openPracticeFromBank({
-        problemIds: ids,
-        initialProblemId: problem.id,
-      });
-      setMobilePanel(null);
-    },
-    [openPracticeFromBank, workspace.problems],
-  );
-
-  const refreshReviewPracticeStatus = useCallback(() => {
-    setReviewPlanStatusRevision((current) => current + 1);
-  }, []);
-
-  const openReviewPlanProblem = useCallback(
-    (problemId: string, plan: NativeReviewPlan) => {
-      const requestedIds = [...new Set(plan.tasks.flatMap((task) => task.problemIds ?? []))];
-      const availableIds = requestedIds.filter((id) =>
-        workspace.problems.some((problem) => problem.id === id),
-      );
-      if (!availableIds.includes(problemId)) return;
-      onOpenPractice(
-        { problemIds: availableIds, initialProblemId: problemId },
-        refreshReviewPracticeStatus,
-      );
-    },
-    [onOpenPractice, refreshReviewPracticeStatus, workspace.problems],
-  );
 
   const openSearchResult = useCallback(
     (result: LocalCourseSearchResult) => {
@@ -1275,226 +806,23 @@ export function CourseWorkspace({
     [miniLectureLoadRequestRef, setActiveMiniLecture, setMiniLectureLoadingDeckId],
   );
 
-  const executeLearningAction = useCallback(
-    async (message: LocalMessage, action: NativeLearningAction, undo = false) => {
-      if (busyLearningActionId) return;
-      if (
-        undo &&
-        (action.status !== 'completed' ||
-          !action.result?.output?.undoable ||
-          action.result.output.undone)
-      )
-        return;
-      if (
-        isWorkspaceWrite(action.kind) &&
-        (agentAccess === 'read' ||
-          (!undo && action.status === 'completed') ||
-          action.status === 'cancelled')
-      ) {
-        setError('Agent 当前无法执行此更改，请检查工作空间权限和建议状态。');
-        return;
-      }
-      if (action.kind === 'practice.propose_generation') {
-        const requested = payloadStringList(payloadRecord(action.payload).problemIds);
-        const selected =
-          message.metadata?.problemSelection?.problems.map((item) => item.problemId) ?? [];
-        const saved = payloadStringList(payloadRecord(action.result?.output).problemIds);
-        const problemIds = recommendedPracticeIds(
-          requested.length ? requested : saved,
-          selected,
-          workspace.problems,
-        );
-        const launch = practiceLaunchForResults(
-          problemIds.map((id) => ({ id })),
-          problemIds[0],
-          action.label,
-        );
-        if (!launch) {
-          setError('本次推荐的题目在当前课程题库中不可用，请重新选择。');
-          return;
-        }
-        setError(null);
-        onOpenPractice(launch, refreshReviewPracticeStatus);
-        return;
-      }
-      setBusyLearningActionId(action.id);
-      setError(null);
-      const payload = payloadRecord(action.payload);
-      let summary = '';
-      let output: Record<string, unknown> | undefined;
-      try {
-        const repository = await getLocalRepository();
-        if (activeScope.current !== wordScope) throw new Error('课程已切换，请重新打开聊天。');
-        if (undo) {
-          summary =
-            '已撤销' +
-            (await undoChange(
-              wordScope,
-              action.id,
-              preview.tabs.map((tab) => tab.id),
-            ));
-          output = { ...action.result?.output, undone: true, undoable: false };
-        } else if (action.kind === 'workspace.propose_edit') {
-          summary = await confirmFileChange(
-            wordScope,
-            action.id,
-            payload,
-            preview.tabs.map((tab) => tab.id),
-          );
-          output = { undoable: true };
-        } else if (action.kind === 'workspace.propose_move') {
-          if (activeScope.current !== wordScope) throw new Error('工作空间已切换，请重新整理。');
-          const count = await confirmOrganization(
-            wordScope,
-            payload,
-            preview.tabs.map((tab) => tab.id),
-            action.id,
-          );
-          summary = '已移动 ' + count + ' 份个人文件';
-          output = { count, undoable: true };
-        } else if (action.kind === 'note.propose_write') {
-          const { confirmWorkspaceNote } = await import('../ai/workspace-word');
-          const name = await confirmWorkspaceNote(
-            wordScope,
-            workspace.course.id,
-            message.id,
-            payload,
-            preview.tabs.map((tab) => tab.id),
-            action.id,
-          );
-          summary = '已保存到个人笔记 · ' + name;
-          output = { name, undoable: true };
-        } else if (
-          action.kind === 'calendar.propose_add' ||
-          action.kind === 'calendar.propose_update' ||
-          action.kind === 'calendar.propose_delete'
-        ) {
-          const change = await applyCalendarProposal(repository, message.id, action);
-          summary =
-            change.type === 'delete'
-              ? '已从本机日历删除指定事项。'
-              : '已写入本机日历：' + change.event.title;
-          output = { eventId: change.event.id };
-        } else if (action.kind === 'calendar.search' || action.kind === 'calendar.start_recent') {
-          openCalendarDialog();
-          summary = '已打开本机课程日历。';
-        } else if (action.kind === 'memory.search') {
-          openMemoryDialog();
-          summary = '已打开本机学习记忆。';
-        } else if (action.kind === 'memory.propose_write') {
-          const visible = visibleWorkspace(workspace, readCourseLayers(workspace.course.id));
-          const proposal = memoryProposal(visible, message.conversationId, action);
-          const memory = await repository.upsertStudyMemory(proposal.memory);
-          if (proposal.existingId)
-            markMemoryReviewed(proposal.existingId, proposal.memory.updatedAt);
-          await onWorkspaceChanged();
-          void syncAppMemories(repository, workspace.course.id).catch((cause) =>
-            console.warn('[memory-sync] push failed', cause),
-          );
-          summary = `已写入本机学习记忆：${memory.title}`;
-          output = { memoryId: memory.id };
-        } else if (action.kind === 'review_mode.request_choice') {
-          setDraft('我想要讲解后再练题，请按这个方式继续。');
-          summary = '已把复习方式带回输入框，仍由你确认发送。';
-        } else if (action.kind === 'learner_progress.request_confirmation') {
-          setDraft(
-            payloadText(payload, 'question', 'prompt') || '请根据我的本机记录确认学习进度。',
-          );
-          summary = '已把进度确认问题带回输入框。';
-        } else if (action.kind === 'web.search') {
-          summary = '联网检索必须由平台在教学回合中完成；当前只展示已返回的检索证据。';
-          setNotice(summary);
-        } else {
-          throw new Error('这个教学动作尚没有原生执行器。');
-        }
-
-        const nextAction: NativeLearningAction = {
-          ...action,
-          status: 'completed',
-          result: {
-            status: 'completed',
-            executor: 'native-client',
-            executedAt: Date.now(),
-            summary,
-            input: payload,
-            output,
-          },
-        };
-        const nextMetadata = {
-          ...(message.metadata ?? {}),
-          schemaVersion: 1 as const,
-          learningActions: (message.metadata?.learningActions ?? []).map((item) =>
-            item.id === action.id ? nextAction : item,
-          ),
-        };
-        await repository.updateMessageMetadata(message.id, nextMetadata);
-        const conversation = workspace.conversations.find(
-          (item) => item.id === message.conversationId,
-        );
-        if (conversation)
-          void pushConversation(repository, conversation).catch((cause) =>
-            console.warn('[chat-sync] card update queued', cause),
-          );
-        setMessages((current) =>
-          current.map((item) =>
-            item.id === message.id ? { ...item, metadata: nextMetadata } : item,
-          ),
-        );
-        if (action.kind !== 'memory.propose_write') setNotice(summary);
-      } catch (cause) {
-        const failure = errorMessage(cause);
-        if (undo) {
-          setError(failure);
-          return;
-        }
-        const nextMetadata = {
-          ...(message.metadata ?? {}),
-          schemaVersion: 1 as const,
-          learningActions: (message.metadata?.learningActions ?? []).map((item) =>
-            item.id === action.id
-              ? {
-                  ...item,
-                  status: 'failed' as const,
-                  result: {
-                    status: 'failed' as const,
-                    executor: 'native-client' as const,
-                    executedAt: Date.now(),
-                    summary: failure,
-                    input: payload,
-                    error: failure,
-                  },
-                }
-              : item,
-          ),
-        };
-        const repository = await getLocalRepository();
-        await repository.updateMessageMetadata(message.id, nextMetadata).catch(() => undefined);
-        setMessages((current) =>
-          current.map((item) =>
-            item.id === message.id ? { ...item, metadata: nextMetadata } : item,
-          ),
-        );
-        setError(failure);
-      } finally {
-        setBusyLearningActionId(null);
-      }
-    },
-    [
-      setMessages,
-      setDraft,
-      busyLearningActionId,
-      agentAccess,
-      wordScope,
-      preview.tabs,
-      workspace,
-      onOpenPractice,
-      onWorkspaceChanged,
-      openMemoryDialog,
-      refreshReviewPracticeStatus,
-      applyCalendarProposal,
-      openCalendarDialog,
-    ],
-  );
+  const learningActions = useCourseLearningActions({
+    workspace,
+    agentAccess,
+    wordScope,
+    activeScope,
+    tabs: preview.tabs,
+    setMessages,
+    setError,
+    setNotice,
+    setDraft,
+    onOpenPractice,
+    onWorkspaceChanged,
+    openMemoryDialog,
+    refreshReviewPracticeStatus,
+    applyCalendarProposal,
+    openCalendarDialog,
+  });
 
   const composerFormRef = useRef<HTMLFormElement | null>(null);
   const [autoSendTick, setAutoSendTick] = useState(0);
@@ -1519,35 +847,35 @@ export function CourseWorkspace({
     return Array.from(questions.values());
   }, [attachedProblem, messages, workspace.course.id]);
   const handledProblemChatRequestRef = useRef<ProblemChatRequest | null>(null);
-  const { send, stopReply, stoppedReply, problemMoveRef, thinkingRecall, recentFiles } =
-    useCourseChatSend({
-      context: {
-        workspace,
-        wordScope,
-        activeScope,
-        currentSource,
-        dirty: preview.dirty,
-        studentRecords,
-        courseLearningState,
-        scheduleItems,
-        courseStrength,
-        phoneLayout,
-        aiModel,
-        agentAccess,
-        canAskStudents,
-      },
-      conversation,
-      attachments,
-      draft,
-      setDraft,
-      chatAvailable,
-      unavailableMessage: platformAiAccess.message,
-      attachedProblem,
-      interactionLog,
-      setNotice,
-      setError,
-      onWorkspaceChanged,
-    });
+  const chatSend = useCourseChatSend({
+    context: {
+      workspace,
+      wordScope,
+      activeScope,
+      currentSource,
+      dirty: preview.dirty,
+      studentRecords,
+      courseLearningState,
+      scheduleItems,
+      courseStrength,
+      phoneLayout,
+      aiModel,
+      agentAccess,
+      canAskStudents,
+    },
+    conversation,
+    attachments,
+    draft,
+    setDraft,
+    chatAvailable,
+    unavailableMessage: platformAiAccess.message,
+    attachedProblem,
+    interactionLog,
+    setNotice,
+    setError,
+    onWorkspaceChanged,
+  });
+  const { send, stopReply, problemMoveRef } = chatSend;
 
   useEffect(() => {
     if (!problemChatRequest || handledProblemChatRequestRef.current === problemChatRequest || busy)
@@ -1672,20 +1000,11 @@ export function CourseWorkspace({
       onOpenProblemBank={openProblemBank}
       onOpenSearchResult={openSearchResult}
       onSearchQueryChange={setLibrarySearchQuery}
-      onSaveCourseSettings={() => void saveCourseSettings()}
       onToolChange={setActiveTool}
       onUploadNotes={() => noteUploadInputRef.current?.click()}
       onUploadProblems={() => problemUploadInputRef.current?.click()}
       onUploadSyllabus={openSyllabusPicker}
-      courseNameDraft={courseNameDraft}
-      courseCodeDraft={courseCodeDraft}
-      courseDescriptionDraft={courseDescriptionDraft}
-      courseAvatarIdDraft={courseAvatarIdDraft}
-      onCourseNameDraftChange={setCourseNameDraft}
-      onCourseCodeDraftChange={setCourseCodeDraft}
-      onCourseDescriptionDraftChange={setCourseDescriptionDraft}
-      onOpenAvatarPicker={openAvatarPicker}
-      courseSettingsBusy={busy}
+      {...courseSettings.fields}
     />
   );
 
@@ -1744,15 +1063,7 @@ export function CourseWorkspace({
 
   const hasMessages = messages.length > 0 || !!openPractice;
 
-  const {
-    conversationContentRef,
-    visibleMessageCount,
-    olderMessagesState,
-    messageWindowStart,
-    loadOlderMessages,
-    scrollToBottomIfPinned,
-    handleConversationScroll,
-  } = useMessageWindow(
+  const messageWindow = useMessageWindow(
     conversation,
     workspace.course.id,
     pendingAttachments.length,
@@ -1760,31 +1071,10 @@ export function CourseWorkspace({
     wordScope,
     pane?.visible !== false,
   );
-  const closePhonePage = () => {
-    setPhonePage(null);
-    // 没有标签时，返回就是离开这一页。
-    if (compactLayout) setLearningPages([]);
-    if (phonePageFromDrawerRef.current) setMobilePanel('sessions');
-    phonePageFromDrawerRef.current = false;
-  };
-  // 空页面的「去聊天」：直接回到聊天，不再打开抽屉。
-  const backToChat = () => {
-    phonePageFromDrawerRef.current = false;
-    closePhonePage();
-  };
-  useImperativeHandle(
-    chatHomeRef,
-    () => () => {
-      phonePageFromDrawerRef.current = false;
-      setMobilePanel(null);
-      setHeaderMenuAnchor(null);
-      setPhonePage(null);
-    },
-    [setPhonePage],
-  );
+  const { conversationContentRef, scrollToBottomIfPinned, handleConversationScroll } =
+    messageWindow;
+  useImperativeHandle(chatHomeRef, () => navigation.returnToChat, [navigation.returnToChat]);
 
-  const visibleMessages = messages.slice(messageWindowStart);
-  if (stoppedReply) visibleMessages.push(stoppedReply);
   const emptyChat = scopeReady && !historyError && !busy && !hasMessages;
 
   // 安卓返回键：依次关掉最上层的确认框、阅读器、课堂、二级页面和抽屉。
@@ -1796,8 +1086,8 @@ export function CourseWorkspace({
       ? (preview.back ?? preview.hide)
       : preview.hide,
   );
-  useBackDismiss(!!avatarDialog, () => setAvatarDialog(null), 50);
-  useBackDismiss(Boolean(resource), () => setResource(null));
+  useBackDismiss(!!courseSettings.picker, courseSettings.closeAvatarPicker, 50);
+  useBackDismiss(Boolean(resource), closeResource);
   useBackDismiss(Boolean(activeMiniLecture), () => setActiveMiniLecture(null));
   useBackDismiss(Boolean(phonePage), closePhonePage);
   useBackDismiss(
@@ -1826,292 +1116,24 @@ export function CourseWorkspace({
     return () => observer.disconnect();
   }, [draft]);
 
-  // 手指在聊天记录上划动时收起键盘，和 ChatGPT 一样。
-  const dismissKeyboardOnDrag = (event: ReactTouchEvent<HTMLDivElement>) => {
-    const start = swipeStartRef.current;
-    const touch = event.touches[0];
-    if (!phoneLayout || !start || !touch) return;
-    if (Math.abs(touch.clientY - start.y) < 12) return;
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && active.closest('.conversation-composer')) active.blur();
-  };
-
-  // 从屏幕左边缘往右划打开侧边栏；打开后往左划关上。
-  const handleWorkspaceTouchStart = (event: ReactTouchEvent<HTMLElement>) => {
-    const touch = event.touches[0];
-    if (!touch || event.touches.length > 1) {
-      swipeStartRef.current = null;
-      return;
-    }
-    swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
-  };
-
-  const handleWorkspaceTouchEnd = (event: ReactTouchEvent<HTMLElement>) => {
-    const start = swipeStartRef.current;
-    swipeStartRef.current = null;
-    const touch = event.changedTouches[0];
-    if (!phoneLayout || !start || !touch || phonePage) return;
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    if (mobilePanel === 'sessions') {
-      if (dx < 0) setMobilePanel(null);
-    } else if (!mobilePanel && dx > 0 && start.x <= 28) {
-      setMobilePanel('sessions');
-    }
-  };
-
-  // 手机上侧边栏是抽屉，打开二级页面时先收起、返回时再打开；iPad 和桌面上侧边栏常驻。
-  const openFromDrawer = (open: () => void) => {
-    if (phoneLayout) {
-      phonePageFromDrawerRef.current = true;
-      setMobilePanel(null);
-    }
-    open();
-  };
   // 各端提供相同的题库和资料入口；加入课程的内容仍写入私有层。
   const materialKinds: CourseMaterialKind[] = ['notes', 'problems'];
   const enrolledCourse = courseMeta[workspace.course.id]?.accessRole === 'enrolled';
-  const courseToolActions: DrawerLearningAction[] = [
-    { id: 'materials', label: '上传', icon: FolderUp, open: () => setPhonePage('materials') },
-    {
-      id: 'notes',
-      folder: '笔记',
-      label: '笔记',
-      icon: BookOpen,
-      open: openNotebookLibrary,
-      count: workspace.notebooks.length,
-    },
-    { id: 'progress', label: '学习进度', icon: Target, open: () => setPhonePage('progress') },
-    {
-      id: 'memory',
-      folder: '记忆',
-      label: '学习记忆',
-      icon: Brain,
-      open: () => openMemoryDialog(),
-      count: workspace.memories.length,
-    },
-    {
-      id: 'classroom',
-      folder: '课堂',
-      label: '课堂',
-      icon: Presentation,
-      open: () => setPhonePage('classroom'),
-    },
-    {
-      id: 'problems',
-      folder: '题库',
-      label: '题库',
-      icon: FileQuestion,
-      open: openProblemBank,
-      count: workspace.problems.length,
-    },
-  ];
-
-  const floatSections = useMemo<LearningFloatSection[]>(() => {
-    if (phoneLayout) return [];
-    const sections: LearningFloatSection[] = [];
-    const today = new Date().toLocaleDateString('en-CA');
-    const horizon = new Date(Date.now() + 14 * 86_400_000).toLocaleDateString('en-CA');
-    const upcoming = scheduleItems
-      .filter((item) => item.status === 'active' && item.date >= today && item.date <= horizon)
-      .sort((left, right) => left.date.localeCompare(right.date))
-      .slice(0, 2);
-    if (upcoming.length) {
-      sections.push({
-        id: 'upcoming',
-        title: '接下来',
-        rows: upcoming.map((item) => ({
-          id: item.id,
-          tool: 'calendar',
-          icon: CalendarDays,
-          label: item.title,
-          hint: daysUntilLabel(item.date, today),
-          open: openCalendarDialog,
-        })),
-      });
-    }
-
-    // 这次聊天产出的：推荐的题、复习计划、课堂、记下的记忆，各取最新一份。
-    const outputs: LearningFloatSection['rows'] = [];
-    const scrollTo = (messageId: string) =>
-      document
-        .querySelector(`[data-message-id="${CSS.escape(messageId)}"]`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const assistantMessages = messages.filter((message) => message.role === 'assistant').reverse();
-    const selection = assistantMessages.find(
-      (message) => message.metadata?.problemSelection?.problems.length,
-    )?.metadata?.problemSelection;
-    const selectedIds = (selection?.problems ?? [])
-      .map(({ problemId }) => problemId)
-      .filter((id) => workspace.problems.some((problem) => problem.id === id));
-    if (selectedIds.length) {
-      outputs.push({
-        id: 'problems',
-        tool: 'problems',
-        icon: FileQuestion,
-        label: selection?.title || '推荐的题',
-        hint: `${selectedIds.length} 道`,
-        open: () => onOpenPractice({ problemIds: selectedIds, initialProblemId: selectedIds[0] }),
-      });
-    }
-    const planMessage = assistantMessages.find((message) => message.metadata?.reviewPlan);
-    const plan = planMessage?.metadata?.reviewPlan;
-    if (planMessage && plan) {
-      outputs.push({
-        id: 'plan',
-        tool: 'progress',
-        icon: Target,
-        label: plan.title || '复习计划',
-        hint: plan.tasks.length ? `${plan.tasks.length} 项` : undefined,
-        open: () => scrollTo(planMessage.id),
-      });
-    }
-    const lectureDeck = assistantMessages
-      .map((message) => miniLectureDecksByMessageId.get(message.id))
-      .find(Boolean);
-    if (lectureDeck) {
-      outputs.push({
-        id: 'lecture',
-        tool: 'classroom',
-        icon: Presentation,
-        label: lectureDeck.title || '这次的课堂',
-        open: () => void openMiniLecture(lectureDeck),
-      });
-    }
-    const caught = selectedConversationId
-      ? workspace.memories.filter((memory) => memory.conversationId === selectedConversationId)
-      : [];
-    if (caught.length) {
-      outputs.push({
-        id: 'caught',
-        tool: 'memory',
-        icon: Brain,
-        label: '记下的记忆',
-        hint: `${caught.length} 颗`,
-        open: () => openMemoryDialog(caught[0].id),
-      });
-    }
-    if (outputs.length) sections.push({ id: 'outputs', title: '这次聊天', rows: outputs });
-
-    // 回答引用到的笔记、资料、记忆和题，能在本机打开的才列出来。
-    const sources: LearningFloatSection['rows'] = chatQuestions.map((question) => ({
-      id: 'problem_bank:' + question.id,
-      tool: 'problems',
-      icon: FileQuestion,
-      label: problemChatTitle(question.title).name,
-      open: () => openQuestion(question),
-    }));
-    for (const file of [...pendingFiles, ...(recentFiles?.files ?? [])]) {
-      sources.push({
-        id: file.id,
-        tool: 'notes',
-        icon: FileText,
-        label: file.name,
-        open: () => openAttachment(file),
-      });
-    }
-    const seen = new Set(sources.map((row) => row.id));
-    for (const message of assistantMessages) {
-      const candidates = message.metadata?.evidence ?? [];
-      const references =
-        message.metadata?.aiVersion === 'native-v2'
-          ? citedEvidence(message.text, candidates)
-          : candidates;
-      for (const evidence of references) {
-        const sourceId =
-          evidence.sourceType === 'notebook' && typeof evidence.metadata?.notebookId === 'string'
-            ? evidence.metadata.notebookId
-            : evidence.sourceId;
-        if (!FLOAT_SOURCE_TYPES.has(evidence.sourceType) || !sourceId) continue;
-        const key = `${evidence.sourceType}:${sourceId}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-
-        if (evidence.sourceType === 'memory') {
-          const memory = workspace.memories.find(({ id }) => id === sourceId);
-          if (memory)
-            sources.push({
-              id: key,
-              tool: 'memory',
-              icon: Brain,
-              label: memory.title,
-              open: () => openMemoryDialog(memory.id),
-            });
-        } else if (evidence.sourceType === 'problem_bank') {
-          const problem = workspace.problems.find(({ id }) => id === sourceId);
-          if (problem)
-            sources.push({
-              id: key,
-              tool: 'problems',
-              icon: FileQuestion,
-              label: problem.title,
-              open: () => openProblem(problem),
-            });
-        } else {
-          const notebook = workspace.notebooks.find(({ id }) => id === sourceId);
-          if (notebook)
-            sources.push({
-              id: key,
-              tool: 'notes',
-              icon: BookOpen,
-              label: notebook.name,
-              open: () => openNote(notebook),
-            });
-        }
-      }
-    }
-    if (sources.length) {
-      sections.push({
-        id: 'sources',
-        title: '来源',
-        count: sources.length > 3 ? sources.length : undefined,
-        rows: sources,
-      });
-    }
-
-    // 好几天没复习、已经起雾的记忆。
-    const reviewed = readReviewedMap();
-    const stale = workspace.memories
-      .map((memory) => ({ memory, freshness: memoryFreshness(memory, reviewed) }))
-      .filter(({ freshness }) => freshness < STALE_FRESHNESS)
-      .sort((left, right) => left.freshness - right.freshness);
-    if (stale.length) {
-      sections.push({
-        id: 'review',
-        title: '该复习',
-        count: stale.length,
-        rows: stale.slice(0, 2).map(({ memory }) => ({
-          id: memory.id,
-          tool: 'memory',
-          icon: Brain,
-          label: memory.title,
-          open: () => openMemoryDialog(memory.id),
-        })),
-      });
-    }
-    return sections;
-  }, [
-    messages,
-    miniLectureDecksByMessageId,
-    onOpenPractice,
-    openCalendarDialog,
-    openMemoryDialog,
-    openMiniLecture,
-    openNote,
-    openQuestion,
-    chatQuestions,
-    openAttachment,
-    pendingFiles,
-    recentFiles,
-    openProblem,
+  const floatSections = useLearningFloatSections({
     phoneLayout,
+    workspace,
+    conversation,
+    preview,
     scheduleItems,
-    selectedConversationId,
-    workspace.memories,
-    workspace.notebooks,
-    workspace.problems,
-  ]);
+    openCalendarDialog,
+    pendingFiles,
+    recentFiles: chatSend.recentFiles,
+    chatQuestions,
+    openMemoryDialog,
+    openProblem,
+    openMiniLecture,
+    onOpenPractice,
+  });
 
   // Resume the existing preview instead of opening a second copy of a document or practice.
   const resumePreview = preview.tabs.length > 0 || preview.practice;
@@ -2176,7 +1198,7 @@ export function CourseWorkspace({
       onCreateCourseChat={pane ? pane.openCourse : onCreateCourseChat}
       onOpenCourseTool={(id, page) => {
         if (pane) pane.openTool(id, page);
-        else if (id === workspace.course.id) openFromDrawer(() => setPhonePage(page));
+        else if (id === workspace.course.id) navigation.openFromDrawer(() => setPhonePage(page));
         else onOpenCourseTool(id, page);
       }}
       newChatDisabled={busy}
@@ -2256,8 +1278,8 @@ export function CourseWorkspace({
         if (event.currentTarget.contains(event.target)) pane?.focus();
       }}
       data-preview={previewOpen ? (previewCoversChat ? 'full' : 'split') : undefined}
-      onTouchStart={phoneLayout ? handleWorkspaceTouchStart : undefined}
-      onTouchEnd={phoneLayout ? handleWorkspaceTouchEnd : undefined}
+      onTouchStart={phoneLayout ? navigation.handleWorkspaceTouchStart : undefined}
+      onTouchEnd={phoneLayout ? navigation.handleWorkspaceTouchEnd : undefined}
       className={`course-workspace${phonePage === 'problems' ? ' is-bank-active' : ''}${compactLayout ? ' is-compact' : ''}${chatShell ? ' has-persistent-sidebar' : ''}${!compactLayout || learningPages.length ? ' has-learning-tabs' : ''}${!phoneLayout && hasMessages ? ' has-learning-rail' : ''}${phonePage && phonePage !== 'profile' && phonePage !== 'calendar' ? ' is-learning-active' : ''}${leftRailCollapsed ? ' workspace-left-collapsed' : ''}${
         rightRailCollapsed ? ' workspace-right-collapsed' : ''
       }${phoneLayout && mobilePanel === 'sessions' ? ' phone-drawer-open' : ''}${
@@ -2399,7 +1421,7 @@ export function CourseWorkspace({
           className="conversation-content"
           aria-busy={!scopeReady}
           onScroll={handleConversationScroll}
-          onTouchMove={phoneLayout ? dismissKeyboardOnDrag : undefined}
+          onTouchMove={phoneLayout ? navigation.dismissKeyboardOnDrag : undefined}
         >
           {historyError ? (
             <div role="alert" className="chat-history-status">
@@ -2419,176 +1441,35 @@ export function CourseWorkspace({
               {compactLayout ? emptyChatSuggestions : null}
             </div>
           ) : (
-            <StudyContext.Provider value={study}>
-              <div
-                className="message-stream"
-                aria-label={selectedConversation?.title || '当前会话'}
-              >
-                {messageWindowStart > 0 || olderMessageCursor ? (
-                  <GlassLoadMore
-                    placement="start"
-                    rootMargin="480px 0px 0px 0px"
-                    state={messageWindowStart > 0 ? 'idle' : olderMessagesState}
-                    onLoadMore={loadOlderMessages}
-                    watchKey={`${messages.length}:${visibleMessageCount}`}
-                  />
-                ) : null}
-                {visibleMessages.map((message, offset) => {
-                  const index = messageWindowStart + offset;
-                  let askedBy = '';
-                  for (let back = index - 1; back >= 0 && message.role === 'assistant'; back -= 1) {
-                    if (messages[back].role === 'user') {
-                      askedBy = messages[back].text;
-                      break;
-                    }
-                  }
-                  const nonLectureActions = (message.metadata?.learningActions ?? []).filter(
-                    (action) =>
-                      (agentAccess !== 'read' ||
-                        !isWorkspaceWrite(action.kind) ||
-                        action.status === 'completed') &&
-                      action.kind !== 'classroom.propose_temporary_explanation' &&
-                      action.kind !== 'image.propose_generation' &&
-                      !(phoneLayout && action.kind === 'practice.propose_generation'),
-                  );
-                  return (
-                    <article
-                      className={`chat-message chat-message-${message.role}`}
-                      key={message.id}
-                      data-message-id={message.id}
-                    >
-                      {message.role !== 'user' ? (
-                        <img
-                          src={resolveNativeCourseAvatar(
-                            workspace.course.id,
-                            workspace.course.courseCode,
-                            courseAvatarIdDraft,
-                          )}
-                          alt=""
-                          aria-hidden
-                        />
-                      ) : null}
-                      <div>
-                        {message === stoppedReply ? (
-                          <>
-                            {message.text && <ChatRichText text={message.text} />}
-                            <small className="chat-stopped" role="status">
-                              已停止生成
-                            </small>
-                          </>
-                        ) : message.id.startsWith('stream-') && !message.text ? (
-                          <RecallThinking
-                            recall={
-                              thinkingRecall?.messageId === message.id ? thinkingRecall : null
-                            }
-                          />
-                        ) : (
-                          <ChatInteraction.Provider
-                            value={{
-                              messageId:
-                                message.role === 'assistant' && !message.id.startsWith('stream-')
-                                  ? message.id
-                                  : undefined,
-                              report: interactionLog.report,
-                              ask:
-                                !busy && message.role === 'assistant'
-                                  ? (prompt, image) => void send(undefined, { prompt, image })
-                                  : undefined,
-                            }}
-                          >
-                            <ChatMessageContent
-                              message={message}
-                              attachments={
-                                recentFiles?.sentAt === message.createdAt
-                                  ? recentFiles.files
-                                  : undefined
-                              }
-                              onPreview={openAttachment}
-                              onOpenWorkspace={openWorkspaceSource}
-                              onOpenNotebookId={openNotebookById}
-                              onOpenMemoryId={openMemoryDialog}
-                              activeQuestionId={activeQuestionId}
-                              onToggleQuestion={toggleQuestion}
-                            />
-                          </ChatInteraction.Provider>
-                        )}
-                        {message.metadata?.reviewPlan && !phoneLayout ? (
-                          <NativeReviewPlanCard
-                            courseId={workspace.course.id}
-                            plan={message.metadata.reviewPlan}
-                            problems={workspace.problems}
-                            addedScheduleIds={scheduleIdSet}
-                            statusRevision={reviewPlanStatusRevision}
-                            onOpenProblem={openReviewPlanProblem}
-                            onToggleCalendar={toggleReviewPlanCalendar}
-                          />
-                        ) : null}
-                        {nonLectureActions.length ? (
-                          <NativeLearningActions
-                            actions={nonLectureActions}
-                            busyActionId={busyLearningActionId}
-                            compact
-                            onViewMemory={(memoryId) => {
-                              const memory = visibleWorkspace(
-                                workspace,
-                                readCourseLayers(workspace.course.id),
-                              ).memories.find((item) => item.id === memoryId);
-                              if (!memory) return setError('这条记忆已删除或不可用。');
-                              preview.show({
-                                kind: 'memory',
-                                id: 'memory:' + memoryId,
-                                memoryId,
-                                name: memory.title || memory.text,
-                              });
-                            }}
-                            onExecute={(action) => void executeLearningAction(message, action)}
-                            onUndo={
-                              agentAccess === 'confirm'
-                                ? (action) => void executeLearningAction(message, action, true)
-                                : undefined
-                            }
-                          />
-                        ) : null}
-                        {accountId &&
-                        message.role === 'assistant' &&
-                        !message.id.startsWith('stream-') &&
-                        askedBy.trim() &&
-                        message.text.trim() ? (
-                          <ChatVideo
-                            key={JSON.stringify([wordScope, message.id])}
-                            scope={wordScope}
-                            messageId={message.id}
-                            question={askedBy}
-                            reply={message.text}
-                            available={chatAvailable}
-                          />
-                        ) : null}
-                        <time>{formatRelativeTime(message.createdAt)}</time>
-                      </div>
-                    </article>
-                  );
-                })}
-                {openPractice && (
-                  <ChatInteraction.Provider
-                    value={{
-                      messageId: openPractice.id,
-                      report: (summary) =>
-                        interactionLog.report(summary + '\n归档练习：' + openPractice.context),
-                      ask: busy
-                        ? undefined
-                        : (prompt, image) => void send(undefined, { prompt, image }),
-                    }}
-                  >
-                    <ArchivedPractice
-                      key={openPractice.id}
-                      item={openPractice}
-                      study={study}
-                      close={() => setArchive(null)}
-                    />
-                  </ChatInteraction.Provider>
-                )}
-              </div>
-            </StudyContext.Provider>
+            <CourseMessageStream
+              workspace={workspace}
+              wordScope={wordScope}
+              agentAccess={agentAccess}
+              phoneLayout={phoneLayout}
+              accountId={accountId}
+              courseAvatarUrl={courseAvatarUrl}
+              title={selectedConversation?.title || '当前会话'}
+              chatAvailable={chatAvailable}
+              conversation={conversation}
+              chatSend={chatSend}
+              messageWindow={messageWindow}
+              learningActions={learningActions}
+              interactionLog={interactionLog}
+              reviewPlanStatusRevision={reviewPlanStatusRevision}
+              study={study}
+              preview={preview}
+              openPractice={openPractice}
+              onClosePractice={() => setArchive(null)}
+              activeQuestionId={activeQuestionId}
+              toggleQuestion={toggleQuestion}
+              openMemoryDialog={openMemoryDialog}
+              openWorkspaceSource={openWorkspaceSource}
+              openNotebookById={openNotebookById}
+              openReviewPlanProblem={openReviewPlanProblem}
+              scheduleIdSet={scheduleIdSet}
+              toggleReviewPlanCalendar={toggleReviewPlanCalendar}
+              setError={setError}
+            />
           )}
         </div>
 
@@ -2776,7 +1657,7 @@ export function CourseWorkspace({
               preview={preview}
               agentAccess={agentAccess}
               onAgentAccess={setAgentAccess}
-              onAvatar={() => openAvatarPicker('workspace')}
+              onAvatar={() => courseSettings.openAvatarPicker('workspace')}
               onWorkspaceChanged={onWorkspaceChanged}
             />
           }
@@ -2802,11 +1683,7 @@ export function CourseWorkspace({
           syncEnabled={!!currentCloud}
           canManageHandouts={currentCloud?.manage === true}
           teacherHandoutsVisible={currentCloud?.teacherHandoutsVisible === true}
-          onTeacherVisibilityChange={(teacherHandoutsVisible) =>
-            setCloud((prev) =>
-              prev.scope === wordScope ? { ...prev, teacherHandoutsVisible } : prev,
-            )
-          }
+          onTeacherVisibilityChange={onTeacherVisibilityChange}
           onOpenPractice={openArchivedPractice}
           teacherOwner={teacherOwner}
           canBrowseStudents={teacherOwner || canAskStudents}
@@ -2866,8 +1743,8 @@ export function CourseWorkspace({
                   onOpenNotes={() => setPhonePage('notes')}
                   onOpenProblems={() => setPhonePage('problems')}
                   kinds={materialKinds}
-                  initialUpload={pendingMaterialUpload}
-                  onInitialUploadTaken={() => setPendingMaterialUpload(null)}
+                  initialUpload={navigation.pendingMaterialUpload}
+                  onInitialUploadTaken={() => navigation.setPendingMaterialUpload(null)}
                 />
               ) : null}
               {page === 'notes' ? (
@@ -2899,7 +1776,7 @@ export function CourseWorkspace({
                   onOpenDeck={(deck) => void openMiniLecture(deck)}
                   onOpenRemoteDeck={openRemoteMiniLecture}
                   onBack={() => closeLearningPage(page)}
-                  onChat={backToChat}
+                  onChat={navigation.backToChat}
                 />
               ) : null}
               {page === 'problems' ? (
@@ -2923,12 +1800,12 @@ export function CourseWorkspace({
                   backgroundUrl={profileThemeForAvatar(courseAvatarUrl)?.galaxyUrl}
                   notebooks={workspace.notebooks}
                   memories={workspace.memories}
-                  focusedMemoryId={focusedMemoryId}
+                  focusedMemoryId={navigation.focusedMemoryId}
                   onBack={() => {
                     closeLearningPage(page);
-                    setFocusedMemoryId(null);
+                    navigation.setFocusedMemoryId(null);
                   }}
-                  onChat={backToChat}
+                  onChat={navigation.backToChat}
                 />
               ) : null}
             </>
@@ -2970,97 +1847,19 @@ export function CourseWorkspace({
       ) : null}
 
       {allConversationsOpen ? (
-        <div className="native-dialog-layer">
-          <button
-            type="button"
-            className="native-dialog-backdrop"
-            onClick={() => setAllConversationsOpen(false)}
-            aria-label="关闭全部会话"
-          />
-          <section
-            className="native-action-dialog native-conversation-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="native-all-conversations-title"
-          >
-            <header>
-              <div>
-                <span>当前课程</span>
-                <h2 id="native-all-conversations-title">全部会话</h2>
-              </div>
-              <button
-                type="button"
-                className="round-ghost-button"
-                onClick={() => setAllConversationsOpen(false)}
-                aria-label="关闭"
-              >
-                <X size={17} />
-              </button>
-            </header>
-            <label className="native-dialog-search">
-              <Search size={16} />
-              <input
-                type="search"
-                value={conversationSearchQuery}
-                onChange={(event) => setConversationSearchQuery(event.target.value)}
-                placeholder="搜索会话标题"
-                autoFocus
-              />
-            </label>
-            <nav className="native-conversation-results" aria-label="全部课程会话">
-              {filteredConversations.length ? (
-                filteredConversations.slice(0, allConversationsWindow.count).map((conversation) => (
-                  <button
-                    type="button"
-                    key={conversation.id}
-                    className={
-                      conversation.id === selectedConversationId
-                        ? 'native-conversation-result native-conversation-result-active'
-                        : 'native-conversation-result'
-                    }
-                    onClick={() => {
-                      selectConversation(conversation.id);
-                      setAllConversationsOpen(false);
-                    }}
-                  >
-                    <MessageCircle size={15} />
-                    <span>
-                      <strong>{conversation.title}</strong>
-                      <small>{formatRelativeTime(conversation.updatedAt)}</small>
-                    </span>
-                    <ChevronRight size={14} />
-                  </button>
-                ))
-              ) : (
-                <LearningEmptyState title="没有找到匹配的会话" compact />
-              )}
-              {filteredConversations.length ? (
-                <ConversationListEnd
-                  listWindow={allConversationsWindow}
-                  paging={conversationSearchQuery.trim() ? undefined : conversationPaging}
-                  length={filteredConversations.length}
-                />
-              ) : null}
-            </nav>
-            <footer>
-              <span>
-                共 {Math.max(conversationPage.totalCount, workspace.conversations.length)} 个会话
-              </span>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => {
-                  setAllConversationsOpen(false);
-                  void createConversation();
-                }}
-                disabled={busy}
-              >
-                <Plus size={15} />
-                新对话
-              </button>
-            </footer>
-          </section>
-        </div>
+        <CourseConversationDialog
+          query={conversationSearchQuery}
+          onSearch={setConversationSearchQuery}
+          conversations={filteredConversations}
+          listWindow={allConversationsWindow}
+          paging={conversationPaging}
+          totalCount={Math.max(conversationPage.totalCount, workspace.conversations.length)}
+          selectedConversationId={selectedConversationId}
+          busy={busy}
+          onSelect={selectConversation}
+          onCreate={createConversation}
+          onClose={() => setAllConversationsOpen(false)}
+        />
       ) : null}
 
       <MiniLectureClassroom
@@ -3076,193 +1875,11 @@ export function CourseWorkspace({
           setActiveMiniLecture(null);
         }}
       />
-      {memoryDialogOpen ? (
-        <NativeWorkspaceDialog
-          open={memoryDialogOpen}
-          onClose={closeMemoryDialog}
-          title="学习记忆"
-          description="查看平台对本课程学习状态的理解。"
-          labelledBy="native-memory-title"
-        >
-          <div className="native-workspace-panel">
-            <header className="native-workspace-panel-header">
-              <div>
-                <h2 id="native-memory-title">学习记忆</h2>
-                <p>用于记录掌握点、薄弱点和下一步学习动作。</p>
-              </div>
-              <button
-                type="button"
-                className="round-ghost-button"
-                onClick={closeMemoryDialog}
-                aria-label="关闭"
-              >
-                <X size={17} />
-              </button>
-            </header>
-            <div className="native-workspace-panel-body">
-              <div className="native-memory-summary">
-                <span>
-                  <Brain size={18} />
-                </span>
-                <div>
-                  <strong>{workspace.memories.length} 条本机记忆</strong>
-                  <small>仅保存在当前设备。</small>
-                </div>
-              </div>
-              <div className="native-memory-list">
-                {workspace.memories.length ? (
-                  [...workspace.memories]
-                    .sort((left, right) => {
-                      if (left.id === focusedMemoryId) return -1;
-                      if (right.id === focusedMemoryId) return 1;
-                      return right.updatedAt - left.updatedAt;
-                    })
-                    .map((memory) => (
-                      <article
-                        key={memory.id}
-                        ref={memory.id === focusedMemoryId ? focusedMemoryRef : undefined}
-                        className={memory.id === focusedMemoryId ? 'is-focused' : undefined}
-                        tabIndex={memory.id === focusedMemoryId ? -1 : undefined}
-                      >
-                        <header>
-                          <span>{memory.kind || memory.targetType || '学习状态'}</span>
-                          <time>{formatRelativeTime(memory.updatedAt)}</time>
-                        </header>
-                        <h3>{memory.title}</h3>
-                        <p>{memory.text}</p>
-                        {memory.reason ? <small>{memory.reason}</small> : null}
-                      </article>
-                    ))
-                ) : (
-                  <LearningEmptyState
-                    title="当前课程还没有学习记忆"
-                    hint="完成对话、做题或确认学习进度后会逐步积累。"
-                    compact
-                  />
-                )}
-              </div>
-            </div>
-          </div>
-        </NativeWorkspaceDialog>
-      ) : null}
-
-      {avatarDialog ? (
-        <div className="native-dialog-layer">
-          <button
-            type="button"
-            className="native-dialog-backdrop"
-            onClick={() => setAvatarDialog(null)}
-            aria-label="关闭头像选择"
-          />
-          <section
-            className="native-action-dialog native-avatar-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="native-avatar-dialog-title"
-          >
-            <header>
-              <div>
-                <span>当前课程</span>
-                <h2 id="native-avatar-dialog-title">更换课程头像</h2>
-              </div>
-              <button
-                type="button"
-                className="round-ghost-button"
-                onClick={() => setAvatarDialog(null)}
-                aria-label="关闭"
-              >
-                <X size={17} />
-              </button>
-            </header>
-            <p className="native-avatar-dialog-copy">
-              {avatarDialog === 'workspace'
-                ? '确认后仅更改这门课在本机的头像。'
-                : '确认后请在课程设置中点击保存。'}
-            </p>
-            <div className="native-avatar-preview-row">
-              <div className="native-avatar-preview">
-                <img
-                  src={resolveNativeCourseAvatar(
-                    workspace.course.id,
-                    courseCodeDraft || workspace.course.courseCode,
-                    avatarPickerId,
-                  )}
-                  alt=""
-                  aria-hidden
-                />
-                <div>
-                  <strong>预览</strong>
-                  <small>
-                    {avatarPickerPage + 1} / {avatarPageCount}
-                  </small>
-                </div>
-              </div>
-              <div className="native-avatar-preview-actions">
-                <button
-                  type="button"
-                  className="round-outline-button"
-                  onClick={() => setAvatarPickerId(pickRandomCourseAvatarId())}
-                  aria-label="随机头像"
-                >
-                  <Dices size={15} />
-                </button>
-                <button
-                  type="button"
-                  className="round-outline-button"
-                  disabled={avatarPickerPage <= 0}
-                  onClick={() => setAvatarPickerPage((page) => Math.max(0, page - 1))}
-                  aria-label="上一页头像"
-                >
-                  <ChevronLeft size={15} />
-                </button>
-                <button
-                  type="button"
-                  className="round-outline-button"
-                  disabled={avatarPickerPage >= avatarPageCount - 1}
-                  onClick={() =>
-                    setAvatarPickerPage((page) => Math.min(avatarPageCount - 1, page + 1))
-                  }
-                  aria-label="下一页头像"
-                >
-                  <ChevronRight size={15} />
-                </button>
-              </div>
-            </div>
-            <div className="native-avatar-grid">
-              {avatarPresetsOnPage.map((preset) => {
-                const selected = avatarPickerId === preset.id;
-                return (
-                  <button
-                    type="button"
-                    key={preset.id}
-                    className={
-                      selected
-                        ? 'native-avatar-option native-avatar-option-active'
-                        : 'native-avatar-option'
-                    }
-                    onClick={() => setAvatarPickerId(preset.id)}
-                    aria-label="选择课程头像"
-                    aria-pressed={selected}
-                  >
-                    <img src={preset.url} alt="" aria-hidden />
-                  </button>
-                );
-              })}
-            </div>
-            <footer>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => setAvatarDialog(null)}
-              >
-                取消
-              </button>
-              <button type="button" className="primary-dialog-button" onClick={confirmAvatarPicker}>
-                确认
-              </button>
-            </footer>
-          </section>
-        </div>
+      {courseSettings.picker ? (
+        <CourseAvatarDialog
+          picker={courseSettings.picker}
+          onClose={courseSettings.closeAvatarPicker}
+        />
       ) : null}
 
       {conversationToDelete ? (
@@ -3289,7 +1906,7 @@ export function CourseWorkspace({
         hidden
         accept="image/*"
         multiple
-        onChange={handleImageSelection}
+        onChange={handleAttachmentSelection}
         tabIndex={-1}
       />
       <input
@@ -3342,7 +1959,7 @@ export function CourseWorkspace({
           conversationCount={courses.reduce((sum, course) => sum + course.conversationCount, 0)}
           responseStrength={phoneResponseStrength}
           onResponseStrengthChange={changePhoneResponseStrength}
-          onOpenCourseJar={openCourseJar}
+          onOpenCourseJar={navigation.openCourseJar}
           onBack={closePhonePage}
         />
       ) : null}
@@ -3365,7 +1982,7 @@ export function CourseWorkspace({
               ? notebookAccentFor(workspace.notebooks, resource.document.notebook.id)
               : undefined
           }
-          onClose={() => setResource(null)}
+          onClose={closeResource}
         />
       ) : null}
       <CourseCalendarDialogs calendar={calendar} isResearchCourse={isResearchCourse} />

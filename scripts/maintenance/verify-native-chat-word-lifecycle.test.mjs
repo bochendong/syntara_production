@@ -282,6 +282,117 @@ test('a failed user save restores the draft, a failed stream leaves the saved us
   );
 });
 
+test('learning pages retain desktop tabs and return phone users to the drawer', () => {
+  const { useCourseNavigation } = load('course-workspace/useCourseNavigation', {
+    'lucide-react': {},
+  });
+  for (const phoneLayout of [true, false]) {
+    let step = 0;
+    const result = renderHook(() => {
+      const nav = useCourseNavigation({
+        workspace: { course: { id: 'course' }, notebooks: [], problems: [], memories: [] },
+        initialPage: 'notes',
+        phoneLayout,
+        compactLayout: phoneLayout,
+      });
+      // Drive the real React state and refs through successive renders of the same workspace.
+      if (step === 0) {
+        step++;
+        nav.openFromDrawer(() => nav.openMemoryDialog('memory-1'));
+      } else if (step === 1) {
+        step++;
+        assert.equal(nav.phonePage, 'memory');
+        assert.equal(nav.focusedMemoryId, 'memory-1');
+        assert.deepEqual(nav.learningPages, phoneLayout ? ['memory'] : ['notes', 'memory']);
+        nav.closePhonePage();
+      }
+      return nav;
+    });
+    assert.equal(step, 2);
+    assert.equal(result.phonePage, null);
+    assert.equal(result.mobilePanel, phoneLayout ? 'sessions' : null);
+    assert.deepEqual(result.learningPages, phoneLayout ? [] : ['notes', 'memory']);
+  }
+});
+
+test('evidence opens visible memories and ignores foreign or stale file references', async () => {
+  const files = Promise.withResolvers();
+  const opened = [];
+  const failures = [];
+  const { openCourseEvidence } = load('course-workspace/open-course-evidence', {
+    '../../lib/chat-citation': load('../lib/chat-citation'),
+    '../../ai/workspace': {
+      visibleWorkspace: () => ({ memories: [{ id: 'visible' }], notebooks: [{ id: 'note' }] }),
+    },
+    '../../lib/course-layers': { readCourseLayers: () => ({}) },
+    '../../../../../lib/student-chat-files': {},
+    '../../lib/course-files': folders,
+    '../../data/chat-temporary-files': {},
+    '../../data/workspace-files': { listWorkspaceFiles: () => files.promise },
+    '../course-files/useFileOpening': { openSavedFile: () => opened.push('file') },
+  });
+  const activeScope = { current: 'a' };
+  const open = (sourceId, workspaceKind, courseId = 'a', location) =>
+    openCourseEvidence(
+      { sourceId, metadata: { workspaceKind, courseId, ...location } },
+      {
+        workspace: { course: { id: 'a' } },
+        wordScope: 'a',
+        activeScope,
+        preview: {
+          tabs: [{ kind: 'doc', id: 'existing' }],
+          show: (tab, citation) => opened.push([tab.id, citation]),
+          openNote: (note, citation) => opened.push([note.id, citation]),
+        },
+        openMemoryDialog: (id) => opened.push(id),
+        setError: (error) => error && failures.push(error),
+      },
+    );
+  await open('visible', 'memory');
+  await open('hidden', 'memory');
+  await open('visible', 'memory', 'b');
+  await open('note', 'notebook', 'a', { workspaceParagraph: '52-14ab' });
+  await open('existing', 'file', 'a', { workspacePage: 4 });
+  const pending = open('doc', 'file');
+  activeScope.current = 'b';
+  files.resolve([{ id: 'doc' }]);
+  await pending;
+  assert.deepEqual(opened, [
+    'visible',
+    ['note', { paragraph: '52-14ab' }],
+    ['existing', { page: 4 }],
+  ]);
+  assert.equal(failures.length, 3);
+});
+
+test('practice opens published peers and limits review to distinct available problems', () => {
+  const { useCoursePractice } = load('course-workspace/useCoursePractice', {
+    '../../data/problem-practice-scope': { practiceTab: (_, __, launch) => launch },
+  });
+  const launches = [];
+  const problems = ['published', 'draft', 'published', 'archived'].map((status, id) => ({
+    id: String(id),
+    status,
+  }));
+  const practice = renderHook(() =>
+    useCoursePractice({
+      problems,
+      preview: { tabs: [], show: (launch) => launches.push(launch) },
+      preferredLanguage: 'en',
+      closePanel() {},
+      onOpenPractice: (launch) => launches.push(launch),
+    }),
+  );
+  practice.openProblem(problems[0]);
+  const plan = { tasks: [{ problemIds: ['2', 'missing', '2', '0'] }] };
+  practice.openReviewPlanProblem('missing', plan);
+  practice.openReviewPlanProblem('2', plan);
+  assert.deepEqual(launches, [
+    { initialProblemId: '0', problemIds: ['0', '2'], preferredLanguage: 'en' },
+    { initialProblemId: '2', problemIds: ['2', '0'] },
+  ]);
+});
+
 test('a sleeping Word tab consumes its position once and an old cleanup cannot detach its successor', () => {
   const session = { position: { top: 45 } };
   const previous = registerWordCapture(session, () => null);
