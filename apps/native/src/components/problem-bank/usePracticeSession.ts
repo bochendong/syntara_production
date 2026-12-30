@@ -15,6 +15,7 @@ import {
 } from '../../lib/practice-game-notify';
 import { prepareProblemHandwriting } from '../../data/handwriting-answer';
 import type { AnswerInk, InkSubmission } from './word-ink-answer';
+import { matchesGradedChoice } from './word-attempt-data';
 import { answerDiagram } from '../../data/answer-diagram';
 import { writtenGrid, writtenGridText } from './written-grid';
 import { bankResetTimes } from '../../data/problem-bank-round';
@@ -208,6 +209,8 @@ export type ProblemPracticePageProps = {
 
 export type RightTab = 'answer' | 'code' | 'tests' | 'history' | 'solution' | 'stats';
 type WordReview =
+  | { kind: 'editing'; problemId: string }
+  | { kind: 'graded'; problemId: string; id: string }
   | { kind: 'history'; problemId: string; id?: string }
   | { kind: 'solution'; problemId: string };
 
@@ -889,17 +892,31 @@ export function usePracticeSession({
     document?.problem.id === currentId &&
     (isMultipart ? !!sheetPart : !!answer);
   const review = canShowWord && wordReview?.problemId === currentId ? wordReview : null;
+  const attempts = document?.problem.id === currentId ? document.attempts : undefined;
+  // Bind the result to this exact submission, never a different history row or snapshot.
+  const restoredChoice =
+    canShowWord &&
+    !review &&
+    !previewStore &&
+    !solutionTab &&
+    answer?.kind === 'choice' &&
+    matchesGradedChoice(attemptsForEditor[0], answer.selectedOptionIds);
+  const graded =
+    review?.kind === 'graded'
+      ? attempts?.find((row) => row.id === review.id)
+      : restoredChoice
+        ? attemptsForEditor[0]
+        : undefined;
   const readingHistory = review?.kind === 'history';
   const readingSolution =
     !!canShowWord && (solutionTab || (review?.kind === 'solution' && solutionSeen));
-  const readingPaper = readingHistory || readingSolution;
+  const readingPaper = !!graded || readingHistory || readingSolution;
   const wordView = canShowWord && (!handwritingMode || readingPaper);
   const historyOpen = wordView ? readingHistory : rightTab === 'history';
   const examples =
     previewStore && (historyOpen || wordView)
       ? (previewLocale?.history ?? previewHistory)?.get(currentId)
       : undefined;
-  const attempts = document?.problem.id === currentId ? document.attempts : undefined;
   // The picker and the paper must measure the same attempts for each part,
   // even before a student first opens history.
   const reviews = useMemo(() => {
@@ -926,12 +943,14 @@ export function usePracticeSession({
   }, [displayedProblem, wordView, parts, attempts, examples]);
   const { records = [], exampleCount = 0 } = (readingHistory && reviews.get(reviewPart)) || {};
   const replay =
+    graded ??
     (readingHistory ? records.find((item) => item.id === review.id) : undefined) ??
     records.find((item) => !item.result?.event) ??
     records[0];
   const reviewing = solutionTab || readingSolution || !!replay;
   function closeReview() {
-    setWordReview(null);
+    setSubmissionNotice(null);
+    setWordReview({ kind: 'editing', problemId: currentId });
     setReviewPart(undefined);
     if (solutionTab) setRightTab(isCode ? 'code' : 'answer');
   }
@@ -1379,6 +1398,8 @@ export function usePracticeSession({
   const toggleChoice = useCallback(
     (optionId: string) => {
       if (!currentProblem) return;
+      // Matching a previous selection while editing is not a new submission.
+      setWordReview({ kind: 'editing', problemId: currentProblem.id });
       setFeedback(null);
       setAnswer((current) => ({
         kind: 'choice',
@@ -1441,9 +1462,13 @@ export function usePracticeSession({
             ? draftNotice
             : handout && grade.status === 'pending'
               ? { tone: 'neutral', title: '作答已保存', description: '可在记录中查看。' }
-              : submissionFeedback([grade]),
+              : submissionFeedback([grade], false, !wordView),
         );
-        setFeedback(grade.feedback);
+        if (wordView && !handout && grade.status !== 'pending') {
+          setReviewPart(undefined);
+          setWordReview({ kind: 'graded', problemId: currentProblem.id, id: saved.attempt.id });
+          setFeedback(null);
+        } else setFeedback(grade.feedback);
         const status: ProblemStatus = grade.status === 'pending' ? 'pending' : grade.status;
         const nextStatuses = new Map(statuses);
         nextStatuses.set(currentProblem.id, status);
@@ -1497,6 +1522,7 @@ export function usePracticeSession({
       launch.teacherPreview,
       previewStore,
       handout,
+      wordView,
     ],
   );
 
@@ -1629,8 +1655,17 @@ export function usePracticeSession({
                     part.gradedAt === now ? part : { ...part, status: 'pending' as const },
                   ),
                 true,
+                !wordView,
               ),
         );
+        const gradedPart = results.find(
+          (part) =>
+            completedLabels.has(part.label) && part.gradedAt === now && part.status !== 'pending',
+        );
+        if (wordView && gradedPart) {
+          setReviewPart(gradedPart.label);
+          setWordReview({ kind: 'graded', problemId: currentProblem.id, id: saved.attempt.id });
+        }
         setPartDrafts((current) => {
           const next = { ...current };
           for (const label of completedLabels) delete next[label];
@@ -1679,6 +1714,7 @@ export function usePracticeSession({
       orderedIds,
       partDrafts,
       lessonStore,
+      wordView,
       emptyCodeParts,
       activeDraft,
       parts,
@@ -2161,6 +2197,7 @@ export function usePracticeSession({
       attemptsForEditor,
       solutionTab,
       readingHistory,
+      readingGrade: !!graded,
       readingSolution,
       readingPaper,
       historyOpen,

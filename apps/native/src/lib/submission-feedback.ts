@@ -11,7 +11,11 @@ type GradedAnswer = {
 };
 
 /** Only include the questions submitted now, never the other unanswered parts. */
-export function submissionFeedback(results: GradedAnswer[], multipart = false): SubmissionFeedback {
+export function submissionFeedback(
+  results: GradedAnswer[],
+  multipart = false,
+  showPercentage = true,
+): SubmissionFeedback {
   const scope = multipart
     ? results.length === 1
       ? `小问 (${results[0].label?.replace(/^[（(]|[）)]$/g, '')})：`
@@ -25,7 +29,7 @@ export function submissionFeedback(results: GradedAnswer[], multipart = false): 
         : results.every((item) => item.status === 'failed')
           ? 'failed'
           : 'partial';
-  const score = results.length === 1 ? results[0].score : null;
+  const score = showPercentage && results.length === 1 ? results[0].score : null;
   const scoreText =
     status !== 'pending' && score !== null && Number.isFinite(score)
       ? `得分 ${Math.round(Math.max(0, Math.min(1, score)) * 100)}%。`

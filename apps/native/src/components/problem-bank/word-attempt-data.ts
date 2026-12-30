@@ -18,6 +18,24 @@ import { gradeLocalPart, type LocalPartAnswer } from '../../data/multipart-probl
 import type { LocalProblem, LocalProblemAttempt } from '../../domain/models';
 
 type RecordValue = Record<string, unknown>;
+
+/** A reopened choice may have a newer unsubmitted draft. Never grade it from an older selection. */
+export function matchesGradedChoice(attempt: LocalProblemAttempt | undefined, selection: string[]) {
+  if (
+    !attempt ||
+    attempt.result?.event ||
+    !['passed', 'partial', 'failed'].includes(attempt.status)
+  )
+    return false;
+  const saved = attempt.answer.selectedOptionIds;
+  return (
+    attempt.answer.kind === 'choice' &&
+    Array.isArray(saved) &&
+    selection.length > 0 &&
+    selection.length === saved.length &&
+    selection.every((id) => saved.includes(id))
+  );
+}
 type AttemptAnswer = LocalPartAnswer & { hasImages?: boolean; sourceCode?: string };
 export type WordAttemptData = {
   answer: AttemptAnswer;

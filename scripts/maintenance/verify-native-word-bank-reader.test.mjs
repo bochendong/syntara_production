@@ -650,6 +650,45 @@ test('the reference and previous memory answers use the same read-only stack and
   assert.doesNotMatch(attempt, /one integer/);
 });
 
+test('a student submission keeps the editable draft and marks the selected option on the paper', () => {
+  const problem = {
+    type: 'choice',
+    publicContent: {
+      type: 'choice',
+      options: [
+        { id: 'B', label: 'Even' },
+        { id: 'C', label: 'All' },
+      ],
+    },
+    grading: { correctOptionIds: ['C'] },
+  };
+  const attempt = {
+    id: 'current',
+    kind: 'submit',
+    status: 'failed',
+    score: 0,
+    answer: { kind: 'choice', selectedOptionIds: ['B'] },
+    result: { feedback: '选项不正确。' },
+  };
+  const html = renderBankQuestion({}, 0, {
+    show: true,
+    result: { score: 0, status: 'failed', justSubmitted: true },
+    response: 'original draft',
+    reviews: createElement(ReviewViews, {
+      options: { problem, locale: 'zh-CN', showPercentage: false },
+      reference: false,
+      records: [attempt],
+      mode: 'history',
+      selected: attempt.id,
+    }),
+  });
+  assert.match(html, /class="bank-marks" data-verdict="failed">0 \/ 1 pt</);
+  assert.match(html, /class="hl-box" data-verdict="failed"/);
+  assert.match(html, /你的作答.*修改作答.*hl-draft" inert="".*original draft.*hl-review">/s);
+  assert.match(html, /data-mark="false" data-selected="true".*Even.*选项不正确。/s);
+  assert.doesNotMatch(html, /data-mark="true"| · 0%/);
+});
+
 test('opening a graded Word table keeps feedback inside the inactive frame until layout is ready', () => {
   const html = renderBankQuestion({ question: 'Find the value.' }, 0.75, {
     kind: 'table',

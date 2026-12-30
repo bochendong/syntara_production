@@ -181,6 +181,24 @@
 .bank-stem + .bank-stem {
   margin-top: 0.5em;
 }
+.wl-bank :is(.hl-box, .bank-marks)[data-verdict='passed'] {
+  --bank-grade: #14734c;
+}
+.wl-bank :is(.hl-box, .bank-marks)[data-verdict='partial'] {
+  --bank-grade: #9b590d;
+}
+.wl-bank :is(.hl-box, .bank-marks)[data-verdict='failed'] {
+  --bank-grade: #bb343c;
+}
+.wl-bank .hl-unit .hl-box[data-verdict] {
+  border-color: color-mix(in srgb, var(--bank-grade) 50%, white);
+}
+.wl-bank .bank-marks[data-verdict] {
+  color: var(--bank-grade);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .bank-marks {
   float: right;
   color: #52627a;

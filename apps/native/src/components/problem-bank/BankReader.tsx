@@ -28,6 +28,7 @@ import './bank-reader.css';
 
 type Session = ReturnType<typeof useExamWord>;
 type Blanks = Extract<LocalProblemAnswer, { kind: 'blanks' }>;
+type Grade = { score: number | null; status: string };
 export type BankPage = {
   draftKey: string;
   answerSize: WordAnswerSize;
@@ -45,7 +46,8 @@ export type BankPage = {
   tests?: AnswerTests;
   attachment?: ReactNode;
   reviews: ReactNode;
-  submitted?: { score: number | null; status: string; reference: boolean; toggle: () => void };
+  result?: Grade & { justSubmitted: boolean };
+  submitted?: Grade & { reference: boolean; toggle: () => void };
   hasKey: boolean;
   canSubmit: boolean;
   feedback?: string;
@@ -115,7 +117,7 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
           <ProblemImageAssets images={[image]} />
         </div>
       ));
-  const badge = (marks?: number | null, grade?: BankPage['submitted']) => {
+  const badge = (marks?: number | null, grade?: Grade) => {
     if (marks == null) return null;
     const earned = grade?.score == null ? null : Number((grade.score * marks).toFixed(2));
     return (
@@ -143,7 +145,10 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
               {...unit}
               data-exercise={index ? undefined : 0}
             >
-              {!index && (part ? badge(totalMarks) : badge(points ?? totalMarks, item.submitted))}
+              {!index &&
+                (part
+                  ? badge(totalMarks)
+                  : badge(points ?? totalMarks, item.submitted ?? item.result))}
               <div className="bank-stem">
                 <ProblemRichText content={section} />
               </div>
@@ -160,7 +165,7 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
             {...unit}
             data-subquestion={continuation || undefined}
           >
-            {badge(points, item.submitted)}
+            {badge(points, item.submitted ?? item.result)}
             <div className="bank-stem">
               <span>{formatPartLabel(part.label)}</span>
               <ProblemRichText content={part.prompt} />
@@ -347,7 +352,7 @@ function Response({
           <div
             className="hl-box"
             inert={opening}
-            data-verdict={submitted?.status}
+            data-verdict={submitted?.status ?? item.result?.status}
             {...partActivation(item, reader)}
           >
             {submitted ? (
@@ -371,6 +376,7 @@ function Response({
             ) : (
               <AnswerHeading
                 show={!!show}
+                graded={item.result?.justSubmitted}
                 history={show && reader.history}
                 tests={item.tests}
                 returnToAnswer={reader.closeReview}

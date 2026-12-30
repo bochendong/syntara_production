@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createJiti } from 'jiti';
 
 const load = createJiti(import.meta.url);
-const { wordAttemptData } = load(
+const { wordAttemptData, matchesGradedChoice } = load(
   '../../apps/native/src/components/problem-bank/word-attempt-data.ts',
 );
 const { wordSolutionProblem } = load(
@@ -19,6 +19,19 @@ const history = buildWordPreviewHistory(Date.UTC(2026, 11, 27));
 const problem = (name) => fixtures.find((item) => item.id === 'handwriting-qa-' + name);
 const first = (name) => history.get(problem(name).id)[1];
 const read = (name) => wordAttemptData(first(name), problem(name));
+
+test('only a matching graded choice reopens marked, never a new draft, reset or pending result', () => {
+  const attempt = { answer: { kind: 'choice', selectedOptionIds: ['B'] }, status: 'failed' };
+  assert.equal(matchesGradedChoice(attempt, ['B']), true);
+  assert.equal(matchesGradedChoice(attempt, ['C']), false);
+  assert.equal(matchesGradedChoice(attempt, []), false);
+  assert.equal(matchesGradedChoice({ ...attempt, status: 'pending' }, ['B']), false);
+  assert.equal(
+    matchesGradedChoice({ ...attempt, result: { event: 'answer_reset' } }, ['B']),
+    false,
+  );
+  assert.equal(matchesGradedChoice(undefined, ['B']), false);
+});
 
 test('preview submissions keep their own text, scores, feedback and code', () => {
   for (const item of fixtures) {

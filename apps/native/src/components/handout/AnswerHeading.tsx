@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { Eye, History, ListChecks, RotateCcw, SendHorizontal } from 'lucide-react';
+import { Eye, History, ListChecks, Pencil, RotateCcw, SendHorizontal } from 'lucide-react';
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import type { LocalProblem } from '../../domain/models';
 import { problemOptions } from '../../data/local-problem-grading';
@@ -39,6 +39,7 @@ export type AnswerTests = { active: boolean; toggle: () => void };
 
 export function AnswerHeading({
   show,
+  graded,
   history,
   tests,
   returnToAnswer,
@@ -55,6 +56,7 @@ export function AnswerHeading({
   reset,
 }: {
   show: boolean;
+  graded?: boolean;
   history?: ReactNode;
   tests?: AnswerTests;
   returnToAnswer: () => void;
@@ -72,7 +74,7 @@ export function AnswerHeading({
 }) {
   const activeButton = useRef<HTMLButtonElement>(null);
   const inHistory = !!history;
-  const inSolution = show && !inHistory;
+  const inSolution = show && !inHistory && !graded;
   useLayoutEffect(() => {
     // After an asynchronous save the button may have lost focus while
     // disabled. Keep Esc local without revealing a different paper region.
@@ -83,7 +85,7 @@ export function AnswerHeading({
     <div className="hl-heading">
       {show && (
         <div className="hl-caption">
-          <strong>{history ? '作答记录' : '参考答案'}</strong>
+          <strong>{graded ? '你的作答' : history ? '作答记录' : '参考答案'}</strong>
           {history}
         </div>
       )}
@@ -142,15 +144,27 @@ export function AnswerHeading({
           <RotateCcw />
           重置
         </button>
-        <button
-          type="button"
-          className="hl-send"
-          disabled={show || busy || !canSubmit}
-          onClick={() => void submit()}
-        >
-          <SendHorizontal />
-          {busy && !show ? '提交中' : '提交'}
-        </button>
+        {graded ? (
+          <button
+            type="button"
+            ref={activeButton}
+            className="hl-send"
+            disabled={busy}
+            onClick={returnToAnswer}
+          >
+            <Pencil /> 修改作答
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="hl-send"
+            disabled={show || busy || !canSubmit}
+            onClick={() => void submit()}
+          >
+            <SendHorizontal />
+            {busy && !show ? '提交中' : '提交'}
+          </button>
+        )}
       </div>
     </div>
   );

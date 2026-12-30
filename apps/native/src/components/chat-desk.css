@@ -206,6 +206,7 @@
 }
 .chat-desk-bar {
   position: absolute;
+  z-index: 39;
   inset: auto 0 0;
   height: var(--desk-height);
   border-top: 1px solid #e6eaf0;
@@ -223,6 +224,9 @@
     width: 34px;
     height: 34px;
     border-radius: 50%;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
   }
   .chat-desk-split,
   .chat-desk-files {
@@ -271,6 +275,29 @@
   svg {
     flex: none;
     stroke-width: 1.75;
+  }
+}
+/* The two end controls sit outside the horizontally scrolling tabs. Keep
+   them on an opaque layer while WebKit resizes or scrolls either pane. */
+@media (pointer: coarse), (any-pointer: coarse) {
+  .chat-desk-bar[data-header='true']
+    .chat-desk-group
+    > :is(.chat-sidebar-toggle, .chat-desk-split) {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    color: #1d324e;
+    background: #fff;
+    touch-action: manipulation;
+  }
+  .chat-desk-bar[data-header='true'] :is(.chat-sidebar-toggle, .chat-desk-split) > svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    stroke-width: 2;
   }
 }
 .course-workspace.is-split > .conversation-workspace > .phone-chat-header:has(.chat-desk-inline) {

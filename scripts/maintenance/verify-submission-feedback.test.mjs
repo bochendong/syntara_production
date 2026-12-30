@@ -50,6 +50,12 @@ test('an incomplete batch never claims success and an empty batch remains pendin
   );
 });
 
+test('Word submissions show the score on the question, not again in the notice', () => {
+  const result = submissionFeedback([{ status: 'failed', score: 0 }], false, false);
+  assert.equal(result.title, '答错了');
+  assert.doesNotMatch(result.description, /得分|%/);
+});
+
 test('score presentation clamps finite scores and avoids invalid percentages', () => {
   assert.match(submissionFeedback([{ status: 'passed', score: 2 }]).description, /100%/);
   assert.match(submissionFeedback([{ status: 'failed', score: -1 }]).description, /0%/);

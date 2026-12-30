@@ -1027,6 +1027,13 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
       toggle: () => submitted.toggleReference(label ?? ''),
     };
   }
+  function resultFor(label?: string): BankPage['result'] {
+    if (!replay || reviewState.reviewPart !== label) return;
+    const review = reviewState.reviews.get(label);
+    if (!review) return;
+    const { score, status } = wordAttemptData(replay, review.problem, label);
+    return { score, status, justSubmitted: reviewState.readingGrade };
+  }
   function reviewsFor(
     grade: ReturnType<typeof submittedFor>,
     layout?: WordPartLayout,
@@ -1056,7 +1063,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
           matrix,
           locale: language,
           selectedIds: grade ? grade.selectedIds : selectedIds,
-          showPercentage: !grade,
+          showPercentage: false,
           partLabel: label,
           overviewProblem: layout && layout === wordParts.at(-1) ? displayedProblem : undefined,
         }}
@@ -1072,7 +1079,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
               : 'history'
             : !active
               ? 'answer'
-              : reviewState.readingHistory
+              : reviewState.readingHistory || reviewState.readingGrade
                 ? 'history'
                 : 'solution'
         }
@@ -1237,6 +1244,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
           canSubmit: word.dirty || answerEditor.hasAnswer,
           feedback: feedback ?? undefined,
           submitted: grade,
+          result: resultFor(),
           show: !!attempt || readingPaper,
           prompt: {
             ...prompt,
@@ -1328,6 +1336,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
             ? undefined
             : result?.feedback,
         submitted: grade,
+        result: resultFor(label),
         show: !!attempt || (readingPaper && reviewState.reviewPart === label),
         prompt: {
           ...prompt,
