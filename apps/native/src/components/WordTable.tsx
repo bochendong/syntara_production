@@ -46,6 +46,7 @@ import {
   type TableResult,
   type BorderChoice,
   type BorderCommand,
+  type BorderMark,
   type BorderPen,
 } from './word-table';
 
@@ -190,10 +191,6 @@ export function TableGrid({
           >
             <TableIcon name="table" />
             插入表格…
-          </button>
-          <button type="button" disabled title="当前编辑器暂不支持手绘表格">
-            <TableIcon name="draw" />
-            绘制表格
           </button>
           <button
             type="button"
@@ -523,7 +520,7 @@ export function TableTools({
   const action = (
     icon: IconName,
     text: string,
-    click: (() => void) | undefined,
+    click: () => void,
     disabled = false,
     tip = text,
   ) => (
@@ -579,7 +576,7 @@ export function TableTools({
           check(await d.tables.setShading({ nodeId: cell.nodeId, color }, direct));
       }),
     );
-  const [marks, setMarks] = useState<Set<BorderChoice>>(new Set());
+  const [marks, setMarks] = useState<Set<BorderMark>>(new Set());
   const [drawing, setDrawing] = useState(false);
   const [painting, setPainting] = useState(false);
   const border = { lineStyle, lineWeightPt: weight, color: ink };
@@ -633,7 +630,6 @@ export function TableTools({
     };
   }, [doc, layout, canvas, revision, nodeId, cells, inspection]);
   function changeBorder(choice: BorderChoice, pen: BorderPen, shadeColor?: string, toggle = true) {
-    if (choice === 'diagonalUp' || choice === 'diagonalDown') return;
     void act(async (d) => {
       const all = (await d.tables.getCells(table)).cells;
       const ids = new Set(cells.map((c) => c.nodeId));
@@ -1214,10 +1210,6 @@ export function TableTools({
               ))}
             </Menu>
           </div>
-          <div className="wt-set wt-draw">
-            {action('draw', '绘制表格', undefined, true, '绘制表格（暂不支持手绘）')}
-            {action('erase', '橡皮擦', undefined, true, '橡皮擦（暂不支持擦除单条边框）')}
-          </div>
           <div className="wt-set wt-remove">
             <Menu label="删除" icon="delete">
               {(['shiftLeft', 'shiftUp'] as const).map((mode, i) => (
@@ -1398,7 +1390,6 @@ export function TableTools({
             )}
           </div>
           <div className="wt-set wt-space">
-            {action('direction', '文字方向', undefined, true, '文字方向（暂不支持竖排）')}
             <Menu label="单元格边距" icon="margin">
               <strong>单元格边距</strong>
               {[0, 0.1, 0.19, 0.25, 0.5].map((n) => (
@@ -1495,7 +1486,6 @@ export function TableTools({
                   </button>
                 ))}
               </Menu>
-              {action('formula', '公式', undefined, true, '公式（暂不支持表格计算域）')}
             </div>
           </div>
         </>

@@ -1,12 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App';
-import './tailwind.css';
-import './components/marble-tokens.css';
-import './styles.css';
-import './components/compact-layout.css';
-import './components/avatar-theme.css';
-import './components/chat-visual-hierarchy.css';
+import App from './workspace-entry';
 
 if ('__TAURI_INTERNALS__' in window) {
   document.documentElement.classList.add('tauri-runtime');

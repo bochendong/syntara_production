@@ -1,8 +1,14 @@
 import { spawnSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 
-// The public home page embeds real App pages (problem bank, classroom, notes,
-// memories, calendar) filled with bundled demo content. Built for every
-// environment because the home page is public everywhere.
+// app/page.tsx renders the 2D landing on staging. Only the 3D home embeds
+// this demo. Clear Vite's generated output if a checkout switched environments.
+if (process.env.SYNTARA_APP_ENV === 'staging' && !process.argv.includes('--force')) {
+  rmSync(new URL('../../public/home-showcase/', import.meta.url), { recursive: true, force: true });
+  console.log('Home showcase: skipped on staging.');
+  process.exit(0);
+}
+
 const result = spawnSync(
   'pnpm',
   ['--filter', '@syntara/native', 'exec', 'vite', 'build', '--config', 'vite.showcase.config.ts'],

@@ -450,12 +450,9 @@ export default function StoreCourseDetailPage() {
         <PurchaseConfirmDialog
           open={coursePurchaseOpen}
           onOpenChange={setCoursePurchaseOpen}
-          itemTypeLabel="课程"
-          itemName={course.name}
+          courseName={course.name}
           countSummary={`包含 ${course.notebooks.length} 个章节${pages ? `，共 ${pages} 页内容` : ''}。`}
-          note="加入后可在课程列表中找到，学习进度会保存在你的账号里。"
           busy={buying}
-          confirmLabel="获取课程"
           onConfirm={handleBuy}
         />
         {needsApproval && course.admission ? (

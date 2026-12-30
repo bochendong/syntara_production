@@ -12,14 +12,26 @@ import { CoursePublishDialog } from './components/CoursePublishDialog';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, Plus, Store } from 'lucide-react';
 
-import { CourseWorkspace } from './components/CourseWorkspace';
+// General chat uses the preview toolbar even without a course. Practice and
+// handout ribbons extend the Word base and must follow it in the cascade.
+import './components/word-editor.css';
+import './components/course-preview.css';
 import { ChatWorkspaceShell } from './components/ChatWorkspaceShell';
 import { LearningEmptyState } from './components/LearningEmptyState';
 import { GeneralChatWorkspace } from './components/GeneralChatWorkspace';
 import { GlassSpinner } from './components/GlassLoadMore';
 import { NativeAuthGate } from './components/NativeAccountControl';
 import { NotebookLibraryPage } from './components/NotebookLibraryPage';
-import { StandaloneProblemBank, type ProblemBankLaunch } from './components/ProblemBankPage';
+import type { ProblemBankLaunch } from './components/ProblemBankPage';
+import {
+  AdminPage,
+  ClassroomPage,
+  CourseFiles,
+  CourseWorkspace,
+  StandaloneProblemBank,
+  StorePage,
+  TeachPage,
+} from './components/DeferredPanels';
 import { ProblemPracticePage } from './components/PracticePage';
 import { PracticeOverlay } from './components/PracticeOverlay';
 import { NativeToast } from './components/NativeToast';
@@ -36,7 +48,6 @@ import { readPhoneLastChat } from './lib/phone-last-chat';
 import { CourseProblemBanksPage } from './components/CourseProblemBanksPage';
 import { GlobalCalendarApp } from './components/GlobalCalendarApp';
 import { PhoneConfirm, PhoneProfilePage } from './components/PhonePages';
-import { StorePage } from './components/StorePage';
 import {
   ClassroomLiveBadge,
   classroomAvailable,
@@ -45,9 +56,6 @@ import {
 } from './components/ClassroomPanel';
 import { syncCourseData } from './data/course-sync';
 import { syncCourseProblems } from './data/problem-sync';
-import { ClassroomPage } from './components/ClassroomPage';
-import { TeachPage } from './components/TeachPage';
-import { AdminPage } from './components/AdminPage';
 import { GamePage } from './components/GamePage';
 import { GameNudge, useGameStudy } from './components/GameNudge';
 import { gameStreakHint } from './lib/game-nudge';
@@ -85,7 +93,7 @@ function updateWithPlatformTransition(update: () => void) {
   update();
 }
 
-function AuthenticatedApp({
+export function AuthenticatedApp({
   accountId,
   accountRole,
 }: {
@@ -271,6 +279,9 @@ function AuthenticatedApp({
 
   const openCourse = useCallback(
     (courseId: string, conversationId?: string, target?: CourseOpenTarget, draft = '') => {
+      void CourseWorkspace.preload();
+      // A fresh desktop course opens the file pane beside the chat.
+      if (!compactLayout && !conversationId && !target?.page) void CourseFiles.preload();
       navigationRequest.current += 1;
       // Chat navigation must commit together with its loaded workspace, without a page transition.
       setGlobalPage(null);
@@ -284,7 +295,7 @@ function AuthenticatedApp({
       setNewEventDate(target?.createEvent ? target.date : undefined);
       setSurface('course');
     },
-    [],
+    [compactLayout],
   );
 
   // Native courses remain account-scoped. The isolated browser preview may use bundled courses.
@@ -299,6 +310,8 @@ function AuthenticatedApp({
   );
   const openRecentCourse = useCallback(
     async (courseId: string, target?: CourseOpenTarget) => {
+      // Start the course code alongside the local conversation lookup.
+      void CourseWorkspace.preload();
       const request = ++navigationRequest.current;
       try {
         const latest = await (await getLocalRepository()).latestCourseConversation(courseId);
@@ -716,7 +729,9 @@ function AuthenticatedApp({
   if (surface === 'launch') {
     content = (
       <div className="launch-state launch-state-light">
-        {launchCourses.length ? (
+        {/* With no courses the browser routes straight to general chat. Keep
+            loading instead of painting the empty course chooser for one frame. */}
+        {launchCourses.length || (browserApp && globalPage === null) ? (
           <>
             <GlassSpinner size={32} />
             <strong role="status">正在打开聊天</strong>
@@ -1136,15 +1151,7 @@ function App() {
   return (
     <>
       <div className="native-window-drag-region" data-tauri-drag-region aria-hidden />
-      <NativeAuthGate>
-        {(user) => (
-          <AuthenticatedApp
-            key={user ? `${user.id}:${user.role}` : 'preview'}
-            accountId={user?.id ?? null}
-            accountRole={user?.role ?? null}
-          />
-        )}
-      </NativeAuthGate>
+      <NativeAuthGate workspace={AuthenticatedApp} />
     </>
   );
 }

@@ -102,7 +102,6 @@ type Pane = {
   openCourse: (id: string) => void;
   startSplit: () => void;
   hasChat: boolean;
-  openFiles: () => void;
   openTool: (id: string, page: CourseLearningPage) => void;
   changeScope: (id: string | null, draft: string) => void;
   open: (courseId: string | null, id?: string | null, draft?: string) => void;
@@ -901,7 +900,6 @@ export function ChatDesk({
             },
             openTool: openCourse,
             changeScope: (id, draft) => changeScope(t, id, draft),
-            openFiles: () => open(t.side, t.courseId, null, '', true),
             open: (id, conversationId, draft) => open('navigation', id, conversationId, draft),
           };
           return (

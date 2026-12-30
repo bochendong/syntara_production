@@ -5,18 +5,14 @@ import {
   Pencil,
   MousePointer2,
   Paintbrush,
-  Eraser,
   PaintBucket,
   ArrowDownAZ,
-  Sigma,
   FileText,
   BetweenHorizontalStart,
 } from 'lucide-react';
 
 type IconName =
   | 'table'
-  | 'draw'
-  | 'erase'
   | 'convert'
   | 'select'
   | 'grid'
@@ -35,10 +31,8 @@ type IconName =
   | 'rows'
   | 'columns'
   | 'margin'
-  | 'direction'
   | 'sort'
   | 'repeat'
-  | 'formula'
   | 'shade'
   | 'border'
   | 'styles'
@@ -55,7 +49,6 @@ export function TableIcon({ name, color }: { name: IconName; color?: string }) {
   const add = ['above', 'below', 'left', 'right'].includes(name);
   const row = name === 'above' || name === 'below';
   const lines = name === 'grid' || name === 'border' || name === 'styles';
-  const pen = name === 'draw' || name === 'styles' || name === 'pen';
   const axis =
     name === 'height' ||
     name === 'width' ||
@@ -66,10 +59,8 @@ export function TableIcon({ name, color }: { name: IconName; color?: string }) {
   const Simple = {
     shade: PaintBucket,
     sort: ArrowDownAZ,
-    formula: Sigma,
     text: FileText,
     brush: Paintbrush,
-    erase: Eraser,
     break: BetweenHorizontalStart,
   };
   const Glyph = Simple[name as keyof typeof Simple];
@@ -100,13 +91,6 @@ export function TableIcon({ name, color }: { name: IconName; color?: string }) {
           <path d="M3 4v24m26-24v24M3 7h26M3 25h26" />
           {(name === 'columns' || name === 'rows') && <path d="M12 7v18m8-18v18" stroke="#999" />}
           <path d="M5 16h22m-17-5-5 5 5 5m12-10 5 5-5 5" stroke={blue} strokeWidth="2" />
-        </g>
-      ) : name === 'direction' ? (
-        <g>
-          <path d="M2 5h28m-5-4 5 4-5 4M27 12v18m-4-4 4 4 4-4" stroke={blue} />
-          <text x="4" y="27" fontSize="21" fontFamily="Georgia" fill={grey} stroke="none">
-            A
-          </text>
         </g>
       ) : name === 'pen' ? (
         <>
@@ -197,7 +181,7 @@ export function TableIcon({ name, color }: { name: IconName; color?: string }) {
                   )}
                 </>
               )}
-              {pen && (
+              {name === 'styles' && (
                 <Pencil
                   width="21"
                   height="21"

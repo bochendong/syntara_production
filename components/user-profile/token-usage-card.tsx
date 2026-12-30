@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Sparkles } from 'lucide-react';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useAuthStore } from '@/lib/store/auth';
@@ -214,8 +213,6 @@ function formatPercent(value: number) {
   return `${value.toFixed(value >= 10 ? 0 : 1)}%`;
 }
 
-type TokenCardVariant = 'card' | 'tab';
-
 function RefreshTokenButton({ loading, onClick }: { loading: boolean; onClick: () => void }) {
   return (
     <Button
@@ -232,13 +229,7 @@ function RefreshTokenButton({ loading, onClick }: { loading: boolean; onClick: (
   );
 }
 
-export function TokenUsageAccountPanel({
-  variant = 'card',
-  localDemo = false,
-}: {
-  variant?: TokenCardVariant;
-  localDemo?: boolean;
-}) {
+export function TokenUsageAccountPanel({ localDemo = false }: { localDemo?: boolean }) {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
   const [usage, setUsage] = useState<ProfileUsageResponse | null>(() =>
     localDemo ? LOCAL_DEMO_USAGE : null,
@@ -294,7 +285,7 @@ export function TokenUsageAccountPanel({
   };
 
   const body = (
-    <div className={variant === 'card' ? 'mt-4 space-y-3' : 'space-y-3'}>
+    <div className="space-y-3">
       {!isLoggedIn ? (
         <div className="rounded-xl border border-dashed border-muted-foreground/25 bg-background/50 px-3 py-3 text-xs leading-relaxed text-muted-foreground">
           登录后可以查看你自己的 token 用量趋势；本地体验模式下如已填写账号，也会按当前用户 ID
@@ -519,36 +510,15 @@ export function TokenUsageAccountPanel({
     </div>
   );
 
-  if (variant === 'tab') {
-    return (
-      <>
-        <div className="mb-2 flex flex-col items-end gap-1 sm:flex-row sm:items-start sm:justify-between">
-          <p className="w-full text-left text-xs text-muted-foreground sm:order-first sm:max-w-[28rem]">
-            统计当前账号的模型调用和 Token 用量，成本按模型单价估算。
-          </p>
-          <RefreshTokenButton loading={usageLoading} onClick={refresh} />
-        </div>
-        {body}
-      </>
-    );
-  }
-
   return (
-    <Card className="p-5 !gap-0 shadow-xl border-muted/40 backdrop-blur-xl bg-white/80 dark:bg-slate-900/80">
-      <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-4">
-        <div>
-          <h2 className="text-base font-semibold text-foreground">Token 用量</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            统计当前账号的模型调用和 Token 用量，成本按模型单价估算。
-          </p>
-        </div>
+    <>
+      <div className="mb-2 flex flex-col items-end gap-1 sm:flex-row sm:items-start sm:justify-between">
+        <p className="w-full text-left text-xs text-muted-foreground sm:order-first sm:max-w-[28rem]">
+          统计当前账号的模型调用和 Token 用量，成本按模型单价估算。
+        </p>
         <RefreshTokenButton loading={usageLoading} onClick={refresh} />
       </div>
       {body}
-    </Card>
+    </>
   );
-}
-
-export function TokenUsageCard() {
-  return <TokenUsageAccountPanel variant="card" />;
 }

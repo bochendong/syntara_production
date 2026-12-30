@@ -9,7 +9,7 @@ import {
   type TemporaryFile,
   type PracticeCopy,
 } from '../data/chat-temporary-files';
-import { ChatRichText } from './chat-rich/ChatRichText';
+import { ChatRichText } from './DeferredPanels';
 import { ChatInteraction, type ChatInteractionActions } from './chat-rich/chat-interaction';
 import './general-files.css';
 

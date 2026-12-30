@@ -137,7 +137,7 @@ export function AdminConsole({
               <AdminActivationCodesSection key={refreshKey} />
             ) : null}
             {section === 'students' ? (
-              <AdminStudentsSection key={refreshKey} refreshKey={refreshKey} />
+              <AdminStudentsSection key={refreshKey} refreshKey={refreshKey} staging={staging} />
             ) : null}
             {section === 'courses' ? <AdminCoursesSection key={refreshKey} /> : null}
             {section === 'image' ? (

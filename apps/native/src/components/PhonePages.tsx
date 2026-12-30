@@ -77,7 +77,7 @@ import {
   type LoadMoreState,
   GlassSpinner,
 } from './GlassLoadMore';
-import { ProblemRichText } from './problem-bank/problem-rich-text';
+import { ProblemRichText } from './DeferredPanels';
 import {
   STALE_FRESHNESS,
   markMemoryReviewed,

@@ -13,11 +13,12 @@ function nativeWeb() {
 
 // Only negotiate files produced together by this build. Missing or stale
 // fingerprints must not get a Content-Encoding header on an HTML error.
-function compressedScripts() {
+function compressedAssets() {
   const dir = join(process.cwd(), 'public/native-web/assets');
   if (!nativeWeb() || !existsSync(dir)) return [];
   const names = readdirSync(dir).filter(
-    (name) => /^\w[\w.-]*-[\w-]{8}\.m?js$/.test(name) && existsSync(join(dir, name + '.br')),
+    (name) =>
+      /^\w[\w.-]*-[\w-]{8}\.(?:m?js|css)$/.test(name) && existsSync(join(dir, name + '.br')),
   );
   return names.map((name) => ({
     source: '/native-web/assets/' + name,
@@ -48,7 +49,7 @@ const nextConfig: NextConfig = {
         source: String.raw`/native-web/assets/:file(\w[\w.-]*-[\w-]{8}\.(?:m?js|css|woff2?|ttf|otf|png|webp)$)`,
         headers: [{ key: 'Cache-Control', value: immutable }],
       },
-      ...compressedScripts().flatMap((rule) => [
+      ...compressedAssets().flatMap((rule) => [
         { source: rule.source, headers: [{ key: 'Vary', value: 'Accept-Encoding' }] },
         {
           source: rule.source,
@@ -59,7 +60,12 @@ const nextConfig: NextConfig = {
           ...rule,
           headers: [
             { key: 'Content-Encoding', value: 'br' },
-            { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+            {
+              key: 'Content-Type',
+              value: rule.source.endsWith('.css')
+                ? 'text/css; charset=utf-8'
+                : 'application/javascript; charset=utf-8',
+            },
           ],
         },
       ]),
@@ -67,7 +73,7 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return {
-      beforeFiles: compressedScripts().map((rule) => ({
+      beforeFiles: compressedAssets().map((rule) => ({
         ...rule,
         destination: rule.source + '.br',
       })),
@@ -78,6 +84,16 @@ const nextConfig: NextConfig = {
   transpilePackages: ['mathml2omml', 'pptxgenjs'],
   serverExternalPackages: ['@napi-rs/canvas', 'pyodide', 'quickjs-emscripten', '@mathjax/src'],
   webpack(config, { isServer, webpack }) {
+    // Tailwind discovers a different source tree on staging. A cached build
+    // must not carry those selectors across environments (or config edits).
+    if (config.cache?.type === 'filesystem') {
+      const scope = process.env.SYNTARA_APP_ENV === 'staging' ? 'staging' : 'full';
+      config.cache.version = `${config.cache.version ?? ''}|tailwind-${scope}`;
+      config.cache.buildDependencies = {
+        ...config.cache.buildDependencies,
+        postcss: [join(process.cwd(), 'postcss.config.mjs')],
+      };
+    }
     if (!isServer) {
       config.plugins.push(
         new webpack.NormalModuleReplacementPlugin(/^node:/, (resource: { request: string }) => {

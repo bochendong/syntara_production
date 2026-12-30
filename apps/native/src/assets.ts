@@ -5,6 +5,7 @@ import {
 import avatarThemeHues from '../../../lib/constants/marble-avatar-theme-hues.json';
 import { resolveAccountAvatar } from './lib/account-avatar';
 import { readPlatformCourseMeta } from './lib/platform-course-meta';
+import defaultAvatarIcon from './assets/icons/default-avatar.webp?url';
 
 const avatarModules = import.meta.glob('../../../public/avatars/marble-collection-v1/*.webp', {
   eager: true,
@@ -157,6 +158,11 @@ export function nativeAccountAvatarUrl(
     courseAvatarUrlById('R01') ||
     ''
   );
+}
+
+/** The rail and drawer display a 30px icon. Leave theme URLs and custom avatars intact. */
+export function navigationAvatarUrl(avatarUrl: string | null | undefined) {
+  return !avatarUrl || avatarUrl === courseAvatarUrlById('R01') ? defaultAvatarIcon : avatarUrl;
 }
 
 export function pickRandomCourseAvatarId(): string {

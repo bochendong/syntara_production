@@ -14,7 +14,7 @@ export function NotificationCenterUsageCard({ className }: { className?: string 
       )}
     >
       <div id="notification-center-token" className="scroll-mt-4">
-        <TokenUsageAccountPanel variant="tab" />
+        <TokenUsageAccountPanel />
       </div>
     </Card>
   );

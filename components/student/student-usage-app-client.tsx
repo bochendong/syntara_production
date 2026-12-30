@@ -35,7 +35,7 @@ export function StudentUsageAppClient() {
       accentClassName="bg-gradient-to-br from-violet-400 via-violet-600 to-violet-900"
     >
       <div className="p-4 sm:p-6">
-        <TokenUsageAccountPanel variant="tab" />
+        <TokenUsageAccountPanel />
       </div>
     </StudentAppShell>
   );

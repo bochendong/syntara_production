@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { X, FolderOpen } from 'lucide-react';
 import type { PracticeCopy } from '../../data/chat-temporary-files';
 import type { StudyOptions } from './StudyWorkspace';
-import { ChatRichText } from './ChatRichText';
+import { ChatRichText } from '../DeferredPanels';
 
 export function ArchivedPractice({
   item,

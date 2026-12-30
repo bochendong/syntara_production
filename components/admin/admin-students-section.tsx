@@ -56,7 +56,13 @@ function courseLabel(course: CourseOption) {
     .join(' · ');
 }
 
-export function AdminStudentsSection({ refreshKey = 0 }: { refreshKey?: number }) {
+export function AdminStudentsSection({
+  staging,
+  refreshKey = 0,
+}: {
+  staging: boolean;
+  refreshKey?: number;
+}) {
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [courses, setCourses] = useState<CourseOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -434,7 +440,7 @@ export function AdminStudentsSection({ refreshKey = 0 }: { refreshKey?: number }
                         >
                           改为学生
                         </Button>
-                      ) : (
+                      ) : !staging ? (
                         <Button
                           variant="outline"
                           size="sm"
@@ -448,7 +454,7 @@ export function AdminStudentsSection({ refreshKey = 0 }: { refreshKey?: number }
                           )}
                           进入学生页面
                         </Button>
-                      )}
+                      ) : null}
                       {student.role === 'STUDENT' ? (
                         <Button
                           variant="outline"

@@ -5,7 +5,8 @@ import { problemChatCard, problemChatTitle, type ProblemChatCard } from '../../l
 import type { NativeTeachingEvidence } from '../../domain/teaching';
 import { chatImageThumbnails } from '../../data/chat-images';
 import { chatFileChips, type PendingChatFile } from '../../data/chat-files';
-import { ChatRichText, type ChatRichMemory, type ChatRichSource } from '../chat-rich/ChatRichText';
+import type { ChatRichMemory, ChatRichSource } from '../chat-rich/ChatRichText';
+import { ChatRichText } from '../DeferredPanels';
 import type { LocalMessage } from '../../domain/models';
 
 export function ChatMessageContent({

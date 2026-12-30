@@ -39,6 +39,7 @@ const pendingReview = {
   CourseSettings: ['CourseSettings'],
   CourseStudentsView: ['CourseStudentsView'],
   CourseUploadSheet: ['CourseUploadSheet'],
+  DeferredPanels: ['DeferredPanel'],
   FileVisual: ['FileVisual', 'AttachmentCard', 'AttachmentStrip'],
   GameNudge: ['GameNudge'],
   GamePage: ['GamePage'],
@@ -246,8 +247,7 @@ export const nativeUiParityManifest = [
     web: [],
     components: ['LearningWorkspaceTabs'],
     parity: 'intentional-native',
-    reason:
-      'Shared responsive learning tabs keep chat visible in the App browser and native shell.',
+    reason: 'Shared learning page header, tool menu and return-to-chat navigation.',
   },
   {
     native: 'apps/native/src/components/CourseToolsMenu.tsx',
@@ -288,7 +288,7 @@ export const nativeUiParityManifest = [
   {
     native: 'apps/native/src/components/NativeAccountControl.tsx',
     web: ['app/native-login/native-login-page-client.tsx', 'app/login/page.tsx'],
-    components: ['NativeAuthGate'],
+    components: ['NativeAuthLoading', 'NativeAuthGate'],
     parity: 'needs-review',
   },
   ...Object.entries({

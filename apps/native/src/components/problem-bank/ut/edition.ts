@@ -80,9 +80,7 @@ export function paperEdition(p: LocalProblem, language?: string): PaperEdition |
   };
 }
 
-export function marksText(marks: number, zh: boolean) {
-  return zh ? '[' + marks + ' 分]' : '[' + marks + (marks === 1 ? ' mark]' : ' marks]');
-}
+export { marksText } from './paper-size';
 
 // Keep both drafts intact while switching, but only ever grade the visible mode.
 export function activeResponse<

@@ -25,11 +25,21 @@ export default defineConfig({
   // assets. Only alias the root used by the SDK and its React wrapper. Desktop and
   // mobile retain the packaged engine for offline use and custom protocol URLs.
   resolve: {
-    alias: web ? [{ find: /^superdoc$/, replacement: 'superdoc/url' }] : [],
+    alias: web
+      ? [
+          { find: /^superdoc$/, replacement: 'superdoc/url' },
+          // Only the hosted App needs a network boundary before the workspace.
+          {
+            find: /^\/src\/main\.tsx$/,
+            replacement: fileURLToPath(new URL('./src/web-main.tsx', import.meta.url)),
+          },
+        ]
+      : [],
   },
   build: web
     ? {
         copyPublicDir: false,
+        manifest: true,
         // The per-file guard below fails the build above 500 kB for app code.
         chunkSizeWarningLimit: vendorLimitKB,
         rollupOptions: { output: { manualChunks: webChunks() } },

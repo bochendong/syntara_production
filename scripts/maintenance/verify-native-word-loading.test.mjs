@@ -130,15 +130,23 @@ test('worker hints are scoped, deduplicated, and retry after a failed request', 
   }
 });
 
-test('only styles statically reachable from the web entry share the initial cascade', () => {
+test('login and workspace keep their static CSS without preloading editors or course tools', () => {
+  const workspace = '/app/apps/native/src/workspace-entry.ts';
+  const shared = '/app/apps/native/src/data/browser-runtime.ts';
   const ids = new Map([
-    ['entry', { isEntry: true, importedIds: ['app'], dynamicallyImportedIds: ['editor'] }],
+    [
+      'entry',
+      { isEntry: true, importedIds: [shared, 'login.css'], dynamicallyImportedIds: [workspace] },
+    ],
+    [workspace, { importedIds: ['app', shared, 'login.css'], dynamicallyImportedIds: ['editor'] }],
     ['app', { importedIds: ['layout', 'base.css'] }],
     ['layout', { importedIds: ['app', 'layout.css'] }],
     ['editor', { importedIds: ['editor.css'] }],
   ]);
   const chunks = webChunks();
   const api = { getModuleIds: () => ids.keys(), getModuleInfo: (id) => ids.get(id) };
+  assert.equal(chunks(shared, api), 'auth');
+  assert.equal(chunks('login.css', api), 'login-styles');
   assert.equal(chunks('layout.css', api), 'app-styles');
   assert.equal(chunks('base.css', api), 'app-styles');
   assert.equal(chunks('editor.css', api), undefined);

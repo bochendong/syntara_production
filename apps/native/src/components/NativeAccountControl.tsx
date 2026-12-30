@@ -9,11 +9,11 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 
 import { nativeChannel } from '../channel';
 import { DEFAULT_TESTER_EMAIL } from '../../../../lib/constants/tester-login';
-import loginBackgroundUrl from '../../../../public/background/login.png?url';
+import loginBackgroundUrl from '../assets/login.webp?url';
 import {
   getNativeDeviceIdentity,
   loadNativeAuthSession,
@@ -42,10 +42,30 @@ function errorMessage(error: unknown): string {
   return String(error);
 }
 
+export function NativeAuthLoading({ verifying }: { verifying: boolean }) {
+  return (
+    <main className="native-auth-gate is-loading">
+      <div className="native-auth-loading" role="status">
+        <span className="native-auth-mark">
+          <Sparkles size={23} />
+        </span>
+        <strong>Syntara</strong>
+        <span>
+          <GlassSpinner size={15} />
+          {verifying ? '正在验证登录状态' : '正在载入 Learn'}
+        </span>
+      </div>
+    </main>
+  );
+}
+
 export function NativeAuthGate({
-  children,
+  workspace: Workspace,
 }: {
-  children: (user: NativeAuthSession['user'] | null) => ReactNode;
+  workspace: ComponentType<{
+    accountId: string | null;
+    accountRole: NativeAuthSession['user']['role'] | null;
+  }>;
 }) {
   const [session, setSession] = useState<NativeAuthSession | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
@@ -80,7 +100,8 @@ export function NativeAuthGate({
     void loadNativeAuthSession()
       .then((stored) => {
         if (!cancelled) setSession(stored);
-        return validateNativeAuthSession();
+        // The browser already checked the server. A 401/403 has no cached session.
+        return browserApp ? stored : validateNativeAuthSession();
       })
       .then((validated) => {
         if (!cancelled) setSession(validated);
@@ -189,24 +210,17 @@ export function NativeAuthGate({
     }
   }, [authorization]);
 
-  if (sessionLoading) {
+  if (sessionLoading) return <NativeAuthLoading verifying />;
+  if (session || browserPreviewUnlocked) {
+    const user = session?.user;
     return (
-      <main className="native-auth-gate is-loading">
-        <div className="native-auth-loading" role="status">
-          <span className="native-auth-mark">
-            <Sparkles size={23} />
-          </span>
-          <strong>Syntara</strong>
-          <span>
-            <GlassSpinner size={15} />
-            正在验证登录状态
-          </span>
-        </div>
-      </main>
+      <Workspace
+        key={user ? `${user.id}:${user.role}` : 'preview'}
+        accountId={user?.id ?? null}
+        accountRole={user?.role ?? null}
+      />
     );
   }
-
-  if (session || browserPreviewUnlocked) return children(session?.user ?? null);
 
   if (browserApp && error) {
     return (

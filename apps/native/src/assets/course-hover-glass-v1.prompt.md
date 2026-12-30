@@ -1,7 +1,7 @@
 # Course sidebar hover artwork
 
 Generated with the built-in ImageGen tool, with transparent background enabled.
-Asset: `apps/native/src/assets/course-hover-glass-v1.png`.
+Asset: `apps/native/src/assets/course-hover-glass-v1.webp`.
 The neutral glass texture is composited over the existing scene matching each row's resolved course avatar; catalog colors come from the same avatar palette used by the store. Custom avatars supply their own image as the backdrop. Text and controls stay above the fading artwork.
 
 ## Final generation prompt

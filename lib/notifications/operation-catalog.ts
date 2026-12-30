@@ -256,7 +256,7 @@ export const NOTIFICATION_OPERATION_CATALOG: readonly NotificationOperation[] = 
     trigger: '用户从创建页提交生成任务、取消任务，或后台任务完成/失败。',
     surfaces: ['toast', 'notification-banner'],
     outcomes: ['success', 'error', 'info'],
-    sourceFiles: ['components/create/create-notebook-composer.tsx'],
+    sourceFiles: ['components/create/use-create-notebook-workspace-controller.tsx'],
   },
   {
     id: 'generation.classroom-resume-media-sync',
@@ -286,11 +286,7 @@ export const NOTIFICATION_OPERATION_CATALOG: readonly NotificationOperation[] = 
     sourceFiles: [
       'components/stage.tsx',
       'components/header.tsx',
-      'components/stage/slide-narration-editor.tsx',
       'components/audio/speech-button.tsx',
-      'components/audio/tts-config-popover.tsx',
-      'components/gamification/live2d-companion-data.ts',
-      'components/roundtable/index.tsx',
     ],
   },
   {
@@ -314,7 +310,6 @@ export const NOTIFICATION_OPERATION_CATALOG: readonly NotificationOperation[] = 
       'components/slide-renderer/Editor/Canvas/ShapeCreateCanvas.tsx',
       'components/slide-renderer/components/element/ProsemirrorEditor.tsx',
       'lib/hooks/use-canvas-operations.ts',
-      'components/generation/media-popover.tsx',
     ],
   },
   {
@@ -334,7 +329,6 @@ export const NOTIFICATION_OPERATION_CATALOG: readonly NotificationOperation[] = 
     surfaces: ['toast', 'notification-banner', 'confirm-dialog'],
     outcomes: ['success', 'error'],
     sourceFiles: [
-      'components/problem-bank/problem-bank-view.tsx',
       'components/problem-bank/course-problem-bank-view.tsx',
       'components/problem-bank/problem-edit-dialog.tsx',
     ],
@@ -347,7 +341,6 @@ export const NOTIFICATION_OPERATION_CATALOG: readonly NotificationOperation[] = 
     surfaces: ['toast'],
     outcomes: ['success', 'error'],
     sourceFiles: [
-      'components/problem-bank/problem-bank-view.tsx',
       'components/problem-bank/course-problem-bank-view.tsx',
       'components/problem-bank/problem-edit-dialog.tsx',
     ],
@@ -376,7 +369,7 @@ export const NOTIFICATION_OPERATION_CATALOG: readonly NotificationOperation[] = 
       'lib/learning/study-memory.ts',
       'components/scene-renderers/quiz-view.tsx',
       'app/review/[id]/loading/page.tsx',
-      'components/create/create-notebook-composer.tsx',
+      'components/create/use-create-notebook-workspace-controller.tsx',
     ],
   },
   {
@@ -402,25 +395,13 @@ export const NOTIFICATION_OPERATION_CATALOG: readonly NotificationOperation[] = 
     ],
   },
   {
-    id: 'profile.avatar-upload',
-    domain: 'profile',
-    label: '个人头像上传',
-    trigger: '用户上传头像时文件过大或文件类型不合法。',
-    surfaces: ['toast'],
-    outcomes: ['error'],
-    sourceFiles: ['components/create/greeting-bar.tsx'],
-  },
-  {
     id: 'settings.general',
     domain: 'settings',
-    label: '通用设置',
-    trigger: '用户清理本地缓存或尝试调用未配置模型。',
+    label: '模型配置提醒',
+    trigger: '用户在模型尚未配置时发起课堂提问。',
     surfaces: ['toast'],
-    outcomes: ['success', 'error'],
-    sourceFiles: [
-      'components/settings/general-settings.tsx',
-      'components/chat/use-chat-sessions.ts',
-    ],
+    outcomes: ['error'],
+    sourceFiles: ['components/stage.tsx'],
   },
   {
     id: 'whiteboard.history',

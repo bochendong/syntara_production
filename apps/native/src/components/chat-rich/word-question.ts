@@ -1,13 +1,13 @@
 import {
   examPaper,
   examMarksPosition,
+  marksText,
   examBodyWidth,
   answerBoxInset,
 } from '../problem-bank/ut/paper-size';
 import type { NotebookProblemImageAsset } from '../../../../../lib/problem-bank/schema';
 import { wordFont } from '../../data/word-defaults';
 import { wordDocument, paragraphDocument } from '../../ai/workspace-word';
-import { marksText } from '../problem-bank/ut/edition';
 import { formatEquationRuns } from '../word-equation-edit';
 import { minimumLine } from '../word-cell-math';
 import { measureCellSource } from '../word-cell-render';

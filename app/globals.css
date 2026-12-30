@@ -4,6 +4,12 @@
 @import '../styles/syntara-ui-tokens.css';
 @import '../lib/code/code.css';
 
+/* Shared dependencies of the routes exposed by staging middleware. */
+@source "../components/{admin,ai-elements,brand,course-space,courses,generation,home,notifications,problem-bank,slide-renderer,store,teacher,ui}/**/*.{js,ts,tsx,jsx}";
+@source "../components/*.{ts,tsx}";
+@source "../configs";
+@source "../lib";
+@source "../features";
 @source "../node_modules/streamdown/dist/*.js";
 @source "../node_modules/@streamdown/code/dist/*.js";
 

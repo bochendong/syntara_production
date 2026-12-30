@@ -167,9 +167,14 @@ requireMatch(
 );
 
 requireMatch(
-  'components/settings/system-llm-panel.tsx',
-  /日常语言模型[\s\S]*?GPT-5\.6 Sol[\s\S]*?笔记本整理模型[\s\S]*?GPT-5\.6 Sol/,
-  'shared teacher/student settings must expose Sol for both language fallback and notebook generation.',
+  'components/admin/admin-global-llm-config-card.tsx',
+  /\[modelId, setModelId\] = useState\('gpt-5\.6-sol'\)[\s\S]*?label="默认模型"[\s\S]*?讲义[\s\S]*?value=\{modelId\}/,
+  'the admin model selector must start with Sol for lecture and general tasks.',
+);
+requireMatch(
+  'apps/native/src/components/CourseWorkspace.tsx',
+  /function readStoredAiModel\(\)[\s\S]*?supportedAiModels\.some\([\s\S]*?: 'gpt-5\.6-sol';/,
+  'the course workspace must fall back to Sol when no supported model is saved.',
 );
 
 for (const relativePath of [

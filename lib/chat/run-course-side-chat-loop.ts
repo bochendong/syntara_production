@@ -1,6 +1,5 @@
 /**
  * 侧栏课程聊天：无 StreamBuffer，直接消费 /api/chat 的 SSE 并更新消息列表。
- * 行为与 use-chat-sessions 中的 agent loop 对齐（含 director 多轮）。
  */
 
 import type { UIMessage } from 'ai';

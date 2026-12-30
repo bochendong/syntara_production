@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Trash2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { CourseLearningPage } from '../lib/native-launch';
 import { useBackDismiss } from '../lib/use-back-dismiss';
 import { LearningToolIcon } from './LearningToolIcon';
@@ -47,10 +47,6 @@ export function CourseToolsMenu({
   onSelect,
   onClose,
   align = 'end',
-  wide = false,
-  onDelete,
-  deleteDisabled = false,
-  deleteOnboarding,
 }: {
   anchor: HTMLButtonElement;
   courseName: string;
@@ -58,10 +54,6 @@ export function CourseToolsMenu({
   onClose: () => void;
   /** 'center'：从聊天顶栏中间的标题往下展开。 */
   align?: 'start' | 'end' | 'center';
-  wide?: boolean;
-  onDelete?: () => void;
-  deleteDisabled?: boolean;
-  deleteOnboarding?: string;
 }) {
   return (
     <GlassMenu
@@ -69,28 +61,13 @@ export function CourseToolsMenu({
       label={`${courseName}学习工具`}
       align={align}
       onClose={onClose}
-      items={[
-        ...tools.map(({ page, label }) => ({
-          key: page,
-          label,
-          icon: <LearningToolIcon tool={page} />,
-          onboarding: `tool-${page}`,
-          onSelect: () => onSelect(page),
-        })),
-        ...(wide && onDelete
-          ? [
-              {
-                key: 'delete',
-                label: '删除课程',
-                icon: <Trash2 size={17} strokeWidth={1.7} aria-hidden />,
-                destructive: true,
-                disabled: deleteDisabled,
-                onboarding: deleteOnboarding,
-                onSelect: onDelete,
-              },
-            ]
-          : []),
-      ]}
+      items={tools.map(({ page, label }) => ({
+        key: page,
+        label,
+        icon: <LearningToolIcon tool={page} />,
+        onboarding: `tool-${page}`,
+        onSelect: () => onSelect(page),
+      }))}
     />
   );
 }

@@ -1,5 +1,5 @@
 import { StudyItem } from './StudyWorkspace';
-import { ChatActivity } from './ChatActivity';
+import { ChatActivity } from '../DeferredPanels';
 import { memo, useMemo, type MouseEvent } from 'react';
 import {
   BookOpen,

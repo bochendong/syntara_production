@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
+import { nativeTransferAssets, shouldCompressNativeAsset } from './native-web-assets.mjs';
 if (
   process.env.SYNTARA_APP_ENV !== 'staging' ||
   process.env.SYNTARA_NATIVE_ACCESS_POLICY !== 'google-test'
@@ -29,12 +30,15 @@ const result = spawnSync(
 );
 if (result.status !== 0) process.exit(result.status ?? 1);
 // Keep the originals for clients without Brotli, range requests and static
-// previews. Compress only the heavy, fingerprinted JavaScript files once.
+// previews. Precompress startup assets and large lazy scripts once.
 const assets = new URL('../../public/native-web/assets/', import.meta.url);
+const entry = nativeTransferAssets(
+  JSON.parse(readFileSync(new URL('../.vite/manifest.json', assets), 'utf8')),
+);
 for (const file of readdirSync(assets)) {
-  if (!/^\w[\w.-]*-[\w-]{8}\.m?js$/.test(file)) continue;
+  if (!/\.(?:m?js|css)$/.test(file)) continue;
   const source = new URL(file, assets);
-  if (statSync(source).size < 500_000) continue;
+  if (!shouldCompressNativeAsset(file, statSync(source).size, entry)) continue;
   const compressed = brotliCompressSync(readFileSync(source), {
     params: {
       [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_TEXT,

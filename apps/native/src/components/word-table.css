@@ -480,25 +480,8 @@
     min-width: 40px;
     padding-inline: 1px;
   }
-  .wt-tools .wt-distribute span,
-  .wt-tools .wt-draw span {
+  .wt-tools .wt-distribute span {
     display: none;
-  }
-  .wt-tools .wt-draw button > i {
-    height: 20px;
-  }
-  .wt-tools .wt-draw {
-    flex-direction: column;
-    justify-content: center;
-  }
-  .word-ribbon .wt-tools .wt-draw > button {
-    height: 26px;
-    min-width: 24px;
-    justify-content: center;
-  }
-  .word-pane .word-ribbon .wr-strip .wt-draw svg.wt-icon {
-    width: 18px;
-    height: 18px;
   }
 }
 @container table-bar (max-width:1010px) {
@@ -510,8 +493,7 @@
   .wt-tools .wt-data .wt-stack span {
     display: none;
   }
-  .wt-tools .wt-insert,
-  .wt-tools .wt-space {
+  .wt-tools .wt-insert {
     display: grid;
     grid-template-rows: repeat(2, 29px);
     grid-auto-flow: column;
@@ -567,8 +549,7 @@
   .wt-tools .wt-pen {
     width: 93px;
   }
-  .wt-tools .wt-size > .wt-icon,
-  .wt-tools .wt-draw {
+  .wt-tools .wt-size > .wt-icon {
     display: none;
   }
   .wt-size input {

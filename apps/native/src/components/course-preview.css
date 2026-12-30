@@ -103,32 +103,14 @@
   justify-self: end;
   gap: 8px;
 }
-.course-workspace:has(> .conversation-workspace .cp-trigger)
-  .learning-workspace-bar:not(.is-compact) {
-  padding-inline: 64px 166px;
-}
-@media (min-width: 1300px) {
-  .course-workspace:not([data-preview]):has(> .conversation-workspace .cp-trigger)
-    .learning-workspace-bar:not(.is-compact) {
-    padding-left: 166px;
-  }
-}
 @media (min-width: 1100px) and (max-width: 1439px) {
-  .course-workspace[data-preview='split']:has(> .conversation-workspace .cp-trigger)
-    .learning-workspace-bar:not(.is-compact) {
-    padding-inline: 62px 100px;
-  }
   .course-workspace[data-preview='split'] .cp-chat-actions .phone-chat-new {
     width: 34px;
     padding: 0;
     border-radius: 50%;
   }
-  .course-workspace[data-preview='split'] .cp-chat-actions .phone-chat-new span,
-  .course-workspace[data-preview='split'] .learning-workspace-tab [role='tab'] svg {
+  .course-workspace[data-preview='split'] .cp-chat-actions .phone-chat-new span {
     display: none;
-  }
-  .course-workspace[data-preview='split'] .learning-workspace-tab [role='tab'] {
-    padding-inline: 9px;
   }
 }
 @media (max-width: 1099px) {

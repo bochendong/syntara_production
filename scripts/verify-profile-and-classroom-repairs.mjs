@@ -47,6 +47,8 @@ const db = {
   courseForumPost: { findMany: async () => [] },
 };
 const insights = load('lib/server/course-agent-learner-insights.ts', {
+  './student-chat-files': { recentCourseQuestions: async () => [] },
+  '../student-chat-files': load('lib/student-chat-files.ts'),
   '@/lib/profile/phone': phone,
   '@/lib/server/repositories/course-enrollment-repository': {},
   '@/lib/server/memory-learner-analytics': { buildLearnerAnalytics: async () => ({}) },
@@ -124,6 +126,9 @@ const ssoDb = {
 };
 process.env.NEXTAUTH_SECRET = 'test-only-no-production-secret';
 const sso = load('lib/server/speedup-sso.ts', {
+  '@/lib/course-space/course-display-name': load('lib/course-space/course-display-name.ts'),
+  '@/lib/constants/marble-avatars': { MARBLE_AVATAR_URLS: ['/avatars/fixture.webp'] },
+  '@/lib/server/native-initial-profile': load('lib/server/native-initial-profile.ts'),
   'next-auth/jwt': {
     encode: async ({ token }) => {
       assert.equal(token.name, '小林');
@@ -211,10 +216,11 @@ assert.equal(savedName, '林同学');
 await assert.rejects(hook.saveName(' '), /姓名/);
 for (const file of [
   'components/user-profile/profile-card.tsx',
-  'components/create/greeting-bar.tsx',
   'components/learn/learn-home-dock-apps.tsx',
 ]) {
-  assert.match(readFileSync(file, 'utf8'), /await saveName\(/);
+  const source = readFileSync(file, 'utf8');
+  assert.match(source, /useProfileName\(\)/);
+  assert.match(source, /await saveName\(/);
 }
 console.log(
   'PASS profile persistence, teacher lookup, phone privacy/ambiguity, SSO and stale-session preservation, duplicate/error saves',

@@ -23,7 +23,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { bundledMarbleAvatar, nativeAccountAvatarUrl, resolveNativeCourseAvatar } from '../assets';
+import { bundledMarbleAvatar, navigationAvatarUrl, resolveNativeCourseAvatar } from '../assets';
 import { ChatSidebarToggle, useChatWorkspaceShell } from './ChatWorkspaceShell';
 import { CourseToolsMenu, GlassMenu } from './CourseToolsMenu';
 import type { CourseLearningPage } from '../lib/native-launch';
@@ -244,7 +244,7 @@ export function PhoneChatDrawer<
       : teachesCourse(accountRole, courseMeta[selectedCourseId])
         ? '老师版'
         : '测试版';
-  const accountAvatar = navigation?.avatarUrl || nativeAccountAvatarUrl(null, null);
+  const accountAvatar = navigationAvatarUrl(navigation?.avatarUrl);
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [coursesOpen, setCoursesOpen] = useDrawerDisclosure('syntara.drawer-courses-open', true);

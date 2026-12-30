@@ -11,6 +11,11 @@ export const examPaper = {
 export const examBodyWidth = examPaper.width - 2 * examPaper.side;
 export const examMarksPosition = examBodyWidth - 20;
 
+// Word questions only need the score label, not the exam edition catalog.
+export function marksText(marks: number, zh: boolean) {
+  return zh ? '[' + marks + ' 分]' : '[' + marks + (marks === 1 ? ' mark]' : ' marks]');
+}
+
 // A short written response starts with about ten lines of writing space.
 export const answerBoxInset = 210;
 export const answerBoxHeight = 4800;

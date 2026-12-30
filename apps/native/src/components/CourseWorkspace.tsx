@@ -63,7 +63,6 @@ import {
 import { CourseToolsMenu } from './CourseToolsMenu';
 import { ChatAurora } from './ChatAurora';
 import { ChatFlight } from './ChatFlight';
-import { ChatRichText } from './chat-rich/ChatRichText';
 import { ChatSendButton } from './ChatSendButton';
 import './empty-chat-layout.css';
 import { CourseMaterialsPage, type CourseMaterialKind } from './CourseMaterialsPage';
@@ -101,7 +100,8 @@ import {
   bankFolders,
 } from '../lib/course-files';
 import { workspaceCitation } from '../lib/chat-citation';
-import { type StudentRecords, openSavedFile, openTemporaryFile } from './CourseFiles';
+import type { StudentRecords } from './course-files/types';
+import { openSavedFile, openTemporaryFile } from './course-files/useFileOpening';
 import { ArchivedPractice } from './chat-rich/ArchivedPractice';
 import { type PracticeCopy, listChatFiles } from '../data/chat-temporary-files';
 import { listWorkspaceFiles, listWorkspaceFolders } from '../data/workspace-files';
@@ -155,7 +155,8 @@ import {
 } from './PhonePages';
 import { PhoneNotesPage } from './NotebookShelfPage';
 import { notebookAccentFor } from '../lib/notebook-reading';
-import { ProblemBankPage, StandaloneProblemBank, type ProblemBankLaunch } from './ProblemBankPage';
+import { ChatRichText, ProblemBankPage, StandaloneProblemBank } from './DeferredPanels';
+import type { ProblemBankLaunch } from './ProblemBankPage';
 import type { ProblemPracticePageProps } from './ProblemPracticePage';
 import { CourseUpdateCard } from './CourseLayerControls';
 import { citedEvidence } from './chat-rich/chat-segments';
@@ -2112,7 +2113,6 @@ export function CourseWorkspace({
     workspace.problems,
   ]);
 
-  const openFiles = managed && !preview.tabs.length ? pane.openFiles : preview.reopen;
   // Resume the existing preview instead of opening a second copy of a document or practice.
   const resumePreview = preview.tabs.length > 0 || preview.practice;
   const newPaneChat = () => (pane ? pane.open(workspace.course.id) : createConversation());
@@ -2339,8 +2339,9 @@ export function CourseWorkspace({
             )}
             {!phonePage && !previewCoversChat && pane?.singleTabs}
           </div>
+          {/* Keep the middle grid cell so desktop chat actions stay on the right. */}
           <div className="phone-chat-title">
-            {compactLayout ? (
+            {compactLayout && (
               <button
                 type="button"
                 className="phone-chat-title-button"
@@ -2360,24 +2361,6 @@ export function CourseWorkspace({
                   <small>{currentConversationTitle}</small>
                 </span>
               </button>
-            ) : (
-              <span>
-                <strong>
-                  {pane?.split && !phonePage ? (
-                    <button
-                      type="button"
-                      className="chat-course-files"
-                      onClick={openFiles}
-                      title="打开课程工作空间"
-                    >
-                      {workspace.course.courseCode || workspace.course.name}
-                    </button>
-                  ) : (
-                    workspace.course.courseCode || workspace.course.name
-                  )}
-                </strong>
-                <small>{currentConversationTitle}</small>
-              </span>
             )}
           </div>
           <div className="cp-chat-actions">
@@ -2872,8 +2855,6 @@ export function CourseWorkspace({
           activePage={
             phonePage && phonePage !== 'profile' && phonePage !== 'calendar' ? phonePage : null
           }
-          onSelect={setPhonePage}
-          onChat={() => setPhonePage(null)}
           renderPage={(page) => (
             <>
               {page === 'materials' ? (

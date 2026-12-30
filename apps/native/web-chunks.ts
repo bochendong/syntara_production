@@ -17,41 +17,50 @@ const featureRoots = new Map(
     'components/handout/symbol-sources.ts': 'handout-sources',
     'components/ChatDesk.tsx': 'chat-ui',
     'components/PhonePages.tsx': 'shared-pages',
-    'components/chat-rich/ChatRichText.tsx': 'chat-rich',
-    'components/problem-bank/ut/edition.ts': 'practice-editions',
-    'components/ProblemBankPage.tsx': 'problem-bank',
-    'components/TeachPage.tsx': 'classroom',
-    'components/CourseWorkspace.tsx': 'course-workspace',
+    // Group the data, not the helpers also used by the course picker.
+    'components/problem-bank/ut/editions.json': 'practice-editions',
+    'components/problem-bank/ut/placements.json': 'practice-editions',
   }),
 );
 
 // Preserve the cascade of the original single entry. Walk static edges only:
 // editor and preview styles must still arrive with their lazy modules.
 export function webChunks(): Rollup.GetManualChunk {
-  let entryStyles: Set<string> | undefined;
+  let login: Set<string> | undefined;
+  let workspace: Set<string> | undefined;
   return (id, { getModuleIds, getModuleInfo }) => {
-    if (id.endsWith('.css')) {
-      if (!entryStyles) {
-        const seen = new Set(
-          Array.from(getModuleIds()).filter((key) => getModuleInfo(key)?.isEntry),
-        );
+    if (!login || !workspace) {
+      const reachable = (roots: string[]) => {
+        const seen = new Set(roots);
         seen.forEach((key) => {
           for (const dep of getModuleInfo(key)?.importedIds ?? []) seen.add(dep);
         });
-        entryStyles = new Set(Array.from(seen).filter((key) => key.endsWith('.css')));
-      }
-      if (entryStyles.has(id)) return 'app-styles';
+        return seen;
+      };
+      const ids = Array.from(getModuleIds());
+      login = reachable(ids.filter((key) => getModuleInfo(key)?.isEntry));
+      workspace = reachable(ids.filter((key) => key.endsWith('/src/workspace-entry.ts')));
+    }
+    if (id.endsWith('.css')) {
+      if (login.has(id)) return 'login-styles';
+      if (workspace.has(id)) return 'app-styles';
       return;
     }
     if (id.endsWith('/lib/paper-runtime.ts')) return 'paper-runtime';
-    if (id.includes('/apps/native/src/')) return featureRoots.get(id.split('/apps/native/src/')[1]);
+    if (id.includes('/apps/native/src/')) {
+      const source = id.split('/apps/native/src/')[1];
+      // Shared helpers must stay on the login side of the dynamic import.
+      if (login.has(id) && source !== 'web-main.tsx') return 'auth';
+      return featureRoots.get(source);
+    }
     if (id === '\0commonjsHelpers.js' || id === '\0vite/preload-helper.js') return 'react-runtime';
     const pkg = id.split('/node_modules/').pop()!;
     if (/^(?:react\/|react-dom\/(?:index|client|cjs\/react-dom(?:-client)?\.production))/.test(pkg))
       return 'react-runtime';
     if (pkg === 'katex/dist/katex.mjs') return 'math-runtime';
     if (pkg.startsWith('@lezer/python/')) return 'python-parser';
-    if (/^(?:dexie\/|zod\/|@tauri-apps\/api\/core\.js)/.test(pkg)) return 'local-data';
+    if (pkg === '@tauri-apps/api/core.js') return 'auth';
+    if (/^(?:dexie\/|zod\/)/.test(pkg)) return 'local-data';
     if (pkg.startsWith('@streamdown/code/')) return 'markdown-code';
     if (pkg.startsWith('zrender/')) return 'chart-canvas';
     if (pkg.startsWith('vue/') || pkg.startsWith('@vue/')) return 'word-vue';

@@ -15,25 +15,18 @@ import { Button } from '@/components/ui/button';
 interface PurchaseConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  itemTypeLabel: '课程' | '笔记本';
-  itemName: string;
-  countSummary?: string;
-  note?: string;
-  busy?: boolean;
-  confirmLabel?: string;
-  onConfirm: () => Promise<boolean | void> | boolean | void;
+  courseName: string;
+  countSummary: string;
+  busy: boolean;
+  onConfirm: () => Promise<boolean>;
 }
 
-/** Confirmation for adding a shared course or copying a notebook without credits. */
 export function PurchaseConfirmDialog({
   open,
   onOpenChange,
-  itemTypeLabel,
-  itemName,
+  courseName,
   countSummary,
-  note,
-  busy = false,
-  confirmLabel,
+  busy,
   onConfirm,
 }: PurchaseConfirmDialogProps) {
   return (
@@ -43,25 +36,25 @@ export function PurchaseConfirmDialog({
           <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-700">
             <BookOpen className="size-5" />
           </div>
-          <AlertDialogTitle>确认加入{itemTypeLabel}</AlertDialogTitle>
+          <AlertDialogTitle>确认加入课程</AlertDialogTitle>
           <AlertDialogDescription>
-            你将把「{itemName}」
-            {itemTypeLabel === '笔记本' ? '复制到自己的资料库' : '加入自己的课程列表'}。
+            你将把「{courseName}」加入自己的课程列表。
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {countSummary ? <p className="text-sm text-muted-foreground">{countSummary}</p> : null}
-        {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
+        <p className="text-sm text-muted-foreground">{countSummary}</p>
+        <p className="text-sm text-muted-foreground">
+          加入后可在课程列表中找到，学习进度会保存在你的账号里。
+        </p>
         <AlertDialogFooter>
           <AlertDialogCancel type="button">取消</AlertDialogCancel>
           <Button
             type="button"
             disabled={busy}
             onClick={async () => {
-              const result = await onConfirm();
-              if (result !== false) onOpenChange(false);
+              if (await onConfirm()) onOpenChange(false);
             }}
           >
-            {busy ? '处理中…' : confirmLabel || `确认加入${itemTypeLabel}`}
+            {busy ? '处理中…' : '获取课程'}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

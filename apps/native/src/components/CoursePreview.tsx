@@ -44,12 +44,12 @@ import type {
   LocalProblem,
 } from '../domain/models';
 import { assetResolver, MarkdownBlock, NotebookPageView } from './LocalResourceViewer';
-import { ChatProblemPeek } from './problem-bank/ChatProblemPeek';
+import { ChatProblemPeek, CourseFiles } from './DeferredPanels';
 import { refreshCourseLayers } from '../lib/course-layers';
 import { useMemoryLibrary, type MemoryLibrary } from './useMemoryLibrary';
 import { MemoryView } from './MemoryView';
 import { studentFolder, type HandoutFolder, type CourseFolder } from '../lib/course-files';
-import { CourseFiles, type CourseFilesProps } from './CourseFiles';
+import type { CourseFilesProps } from './course-files/types';
 import { WorkspaceFrame, type Source } from './WorkspaceFrame';
 import { ProblemPracticePage, type ProblemPracticePageProps } from './PracticePage';
 import './course-preview.css';

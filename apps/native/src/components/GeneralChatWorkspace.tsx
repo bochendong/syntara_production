@@ -20,7 +20,7 @@ import { ChatSendButton } from './ChatSendButton';
 import { GlassSkeletonRows } from './GlassLoadMore';
 import { RecallThinking } from './RecallThinking';
 import { PhoneChatDrawer } from './PhoneChatDrawer';
-import { ChatRichText } from './chat-rich/ChatRichText';
+import { ChatRichText } from './DeferredPanels';
 import { generalChatClient, type GeneralChatClient } from '../data/general-chat';
 import type { ChatResponseStrength } from '../data/ai-client';
 import type { LocalCourseSummary } from '../domain/models';

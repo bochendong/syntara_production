@@ -14,7 +14,11 @@ assert.doesNotMatch(
   'Native UI assets must remain in Railway uploads',
 );
 assert.ok(existsSync(path.join(root, 'apps/native/src/assets/marbles/r-blue-swirl.webp')));
-assert.match(app, /from '\.\/components\/CourseWorkspace'/);
+assert.match(app, /<CourseWorkspace\b/);
+assert.match(
+  read('apps/native/src/components/DeferredPanels.tsx'),
+  /import\('\.\/CourseWorkspace'\)\)\.CourseWorkspace/,
+);
 assert.match(app, /useState<AppSurface>\('launch'\)/);
 assert.match(app, /<AppNavigationRail/);
 assert.match(app, /onOpenCalendar: \(\) => setGlobalPage\('calendar'\)/);

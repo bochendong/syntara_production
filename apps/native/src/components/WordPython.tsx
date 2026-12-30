@@ -65,15 +65,6 @@ export function PythonTools({ book: b }: { book: Notebook }) {
       <div className="wr-commands">
         <div className="wr-stack wc-properties">
           <label className="wr-row">
-            语言
-            <span className="wr-select">
-              <select aria-label="语言">
-                <option>Python</option>
-              </select>
-              <ChevronDown size={13} />
-            </span>
-          </label>
-          <label className="wr-row">
             字号
             <span className="wr-select">
               <select

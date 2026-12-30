@@ -41,6 +41,9 @@ const db = {
   },
 };
 const auth = load('lib/server/auth.ts', {
+  '@/lib/constants/marble-avatars': { MARBLE_AVATAR_URLS: ['/avatars/fixture.webp'] },
+  '@/lib/server/native-initial-profile': load('lib/server/native-initial-profile.ts'),
+  '@/lib/server/native-access-policy': load('lib/server/native-access-policy.ts'),
   '@/lib/server/prisma-safe': { getOptionalPrisma: () => db, isDatabaseAvailable: () => true },
   '@/lib/server/password-hash': { verifyPassword: async () => true },
 });

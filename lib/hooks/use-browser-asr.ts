@@ -9,8 +9,6 @@ import { createLogger } from '@/lib/logger';
 
 const log = createLogger('BrowserASR');
 
-// Note: Window.SpeechRecognition declaration is in components/ai-elements/prompt-input.tsx
-
 export type ASRErrorCode =
   | 'not-supported'
   | 'no-speech'

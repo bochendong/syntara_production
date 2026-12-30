@@ -10,26 +10,8 @@ function StagePanelLoading() {
   );
 }
 
-export const ProblemBankView = dynamic(
-  () => import('@/components/problem-bank/problem-bank-view').then((mod) => mod.ProblemBankView),
-  { ssr: false, loading: StagePanelLoading },
-);
-
-export const ClassroomSlideCanvasEditor = dynamic(
-  () =>
-    import('@/components/stage/classroom-slide-canvas-editor').then(
-      (mod) => mod.ClassroomSlideCanvasEditor,
-    ),
-  { ssr: false, loading: StagePanelLoading },
-);
-
 export const SlideElementInspector = dynamic(
   () =>
     import('@/components/stage/slide-element-inspector').then((mod) => mod.SlideElementInspector),
-  { ssr: false, loading: StagePanelLoading },
-);
-
-export const RawDataPanel = dynamic(
-  () => import('@/components/stage/raw-data-panel').then((mod) => mod.RawDataPanel),
   { ssr: false, loading: StagePanelLoading },
 );

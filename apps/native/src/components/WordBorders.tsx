@@ -2,14 +2,19 @@ import { useRef, useState, useEffect, Fragment } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { Check } from 'lucide-react';
 import { Down } from './WordTableIcon';
-import { borderGroups, type BorderChoice, type BorderCommand, type BorderPen } from './word-table';
+import {
+  borderGroups,
+  type BorderChoice,
+  type BorderCommand,
+  type BorderMark,
+  type BorderPen,
+} from './word-table';
 import './word-borders.css';
 
 export function BorderGlyph({ name }: { name: BorderCommand | 'brush' | 'pen' | 'bucket' }) {
   const frame = 'M1 1H29V29H1Z';
   const outside = name === 'outside' || name === 'all';
   const cross = name === 'inside' || name === 'all';
-  const diagonal = name === 'diagonalDown' || name === 'diagonalUp';
   const paths: Partial<Record<BorderCommand, string>> = {
     bottom: 'M0 29H30',
     top: 'M0 1H30',
@@ -17,8 +22,6 @@ export function BorderGlyph({ name }: { name: BorderCommand | 'brush' | 'pen' | 
     right: 'M29 0V30',
     insideH: 'M4 15H26',
     insideV: 'M15 4V26',
-    diagonalDown: 'M4 4L26 26',
-    diagonalUp: 'M4 26L26 4',
     settings: 'M0 1H30M0 29H30',
   };
   const pen = (
@@ -78,7 +81,7 @@ export function BorderGlyph({ name }: { name: BorderCommand | 'brush' | 'pen' | 
             strokeDasharray={outside ? undefined : '2 2'}
             opacity={outside ? 1 : 0.76}
           />
-          {!diagonal && name !== 'settings' && (
+          {name !== 'settings' && (
             <path
               d={cross ? 'M1 15H29M15 1V29' : 'M4 15H26M15 4V26'}
               strokeDasharray={cross ? undefined : '2 2'}
@@ -94,7 +97,7 @@ export function BorderGlyph({ name }: { name: BorderCommand | 'brush' | 'pen' | 
 
 type Props = {
   resume: () => void;
-  checked: ReadonlySet<BorderChoice>;
+  checked: ReadonlySet<BorderMark>;
   refresh: () => void;
   grid: boolean;
   draw: boolean;
@@ -153,7 +156,6 @@ export default function WordBorders({
               <Fragment key={i}>
                 {i > 0 && <DropdownMenu.Separator className="wb-divider" />}
                 {group.map(([key, text]) => {
-                  const unavailable = key === 'diagonalUp' || key === 'diagonalDown';
                   const command =
                     key === 'settings' || key === 'rule' || key === 'draw' || key === 'grid';
                   const active =
@@ -161,8 +163,6 @@ export default function WordBorders({
                   return (
                     <DropdownMenu.Item
                       key={key}
-                      disabled={unavailable}
-                      title={unavailable ? '当前编辑器暂不支持写入斜框线' : undefined}
                       className="wb-item"
                       aria-label={text}
                       onSelect={() => {
@@ -233,11 +233,7 @@ export function BorderDialog({
                   .slice(0, 3)
                   .flat()
                   .map(([key, title]) => (
-                    <option
-                      key={key}
-                      value={key}
-                      disabled={key === 'diagonalUp' || key === 'diagonalDown'}
-                    >
+                    <option key={key} value={key}>
                       {title}
                     </option>
                   ))}

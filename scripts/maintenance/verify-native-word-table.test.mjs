@@ -163,7 +163,7 @@ test('Table gallery maps 105 distinct styles to their DOCX theme and family', ()
 test('Border gallery orders the commands and checks a boxed single cell like Mac Word', () => {
   assert.deepEqual(
     borderGroups.map((group) => group.length),
-    [4, 4, 4, 1, 3],
+    [4, 4, 2, 1, 3],
   );
   assert.deepEqual(
     borderGroups[0].map(([key]) => key),
@@ -175,6 +175,32 @@ test('Border gallery orders the commands and checks a boxed single cell like Mac
   assert.deepEqual(
     borderMarks(plan, () => false),
     new Set(['none']),
+  );
+});
+test('diagonals in existing documents remain visible but are not editing commands', () => {
+  assert.deepEqual(
+    borderGroups.flat().map(([key]) => key),
+    [
+      'bottom',
+      'top',
+      'left',
+      'right',
+      'none',
+      'all',
+      'outside',
+      'inside',
+      'insideH',
+      'insideV',
+      'rule',
+      'draw',
+      'grid',
+      'settings',
+    ],
+  );
+  const plan = borderPlan([selection.cells[0]]);
+  assert.deepEqual(
+    borderMarks(plan, (stroke) => stroke.edge.startsWith('diagonal')),
+    new Set(['diagonalDown', 'diagonalUp']),
   );
 });
 test('Row, column, merged and noncontiguous border actions stay on the selected owners', () => {

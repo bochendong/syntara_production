@@ -191,8 +191,6 @@ export const borderGroups = [
   [
     ['insideH', '内部横框线'],
     ['insideV', '内部竖框线'],
-    ['diagonalDown', '斜下框线'],
-    ['diagonalUp', '斜上框线'],
   ],
   [['rule', '水平线']],
   [
@@ -201,10 +199,13 @@ export const borderGroups = [
     ['settings', '边框和底纹…'],
   ],
 ] as const;
+// Imported cells can have diagonals, but the editor can only write straight edges.
+type Diagonal = 'diagonalDown' | 'diagonalUp';
 export type BorderCommand = (typeof borderGroups)[number][number][0];
 export type BorderChoice = Exclude<BorderCommand, 'rule' | 'grid' | 'settings' | 'draw'>;
+export type BorderMark = BorderChoice | Diagonal;
 type Side = 'top' | 'bottom' | 'left' | 'right';
-type Edge = Side | 'diagonalDown' | 'diagonalUp';
+type Edge = Side | Diagonal;
 type Stroke = { nodeId: string; edge: Edge };
 type Cell = TableTarget['cells'][number];
 export type BorderPen = { lineStyle: string; lineWeightPt: number; color: string };
@@ -212,7 +213,7 @@ export type BorderPen = { lineStyle: string; lineWeightPt: number; color: string
 // Classify edges by actual cell membership, including merged owners. Never
 // expand a text selection into every cell in its bounding box.
 export function borderPlan(cells: readonly Cell[]) {
-  const result: Record<BorderChoice, Stroke[]> = {
+  const result: Record<BorderMark, Stroke[]> = {
     top: [],
     bottom: [],
     left: [],
@@ -255,8 +256,8 @@ export function borderPlan(cells: readonly Cell[]) {
   return result;
 }
 export function borderMarks(plan: ReturnType<typeof borderPlan>, visible: (s: Stroke) => boolean) {
-  const checked = new Set<BorderChoice>();
-  for (const key of Object.keys(plan) as BorderChoice[]) {
+  const checked = new Set<BorderMark>();
+  for (const key of Object.keys(plan) as BorderMark[]) {
     if (key === 'none' || key === 'all' || key === 'inside') continue;
     if (plan[key].length && plan[key].every(visible)) checked.add(key);
   }

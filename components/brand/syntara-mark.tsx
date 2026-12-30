@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
 /** Inline Syntara mark for nav / headers (matches app/icon.svg). */
@@ -12,8 +13,10 @@ export function SyntaraMark({ className }: { className?: string }) {
       )}
       aria-hidden
     >
-      <img
+      <Image
         src="/brand/syntara-mark.png"
+        width={64}
+        height={64}
         alt=""
         className="size-[86%] object-contain"
         draggable={false}

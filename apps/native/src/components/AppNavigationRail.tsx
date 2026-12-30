@@ -10,7 +10,7 @@ import {
   UserRound,
   Store,
 } from 'lucide-react';
-import { nativeAccountAvatarUrl } from '../assets';
+import { navigationAvatarUrl } from '../assets';
 import type { AppNavigation } from './app-navigation-context';
 import './app-navigation-rail.css';
 import './game-nudge.css';
@@ -30,7 +30,7 @@ export function AppNavigationRail({
   onOpenAdmin,
 }: AppNavigation & { onOpenChat: () => void }) {
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
-  const image = avatarUrl || nativeAccountAvatarUrl(null, null);
+  const image = navigationAvatarUrl(avatarUrl);
   return (
     <nav className="app-navigation-rail" aria-label="全局导航">
       <button
