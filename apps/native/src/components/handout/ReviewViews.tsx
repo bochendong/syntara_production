@@ -13,6 +13,7 @@ const ReviewBody = memo(function ReviewBody(options: PanelOptions) {
 // occupy the same grid cell. Only the current view is readable or interactive.
 // Use the real renderers so wrapped text, math, diagrams and photos all count.
 export function ReviewViews({
+  activeOnly,
   options,
   reference,
   records,
@@ -21,6 +22,7 @@ export function ReviewViews({
   program,
   template,
 }: {
+  activeOnly?: boolean;
   options: Omit<PanelOptions, 'replay'>;
   reference: boolean;
   records: LocalProblemAttempt[];
@@ -29,15 +31,22 @@ export function ReviewViews({
   program?: ReactNode;
   template?: ReactNode;
 }) {
+  // A bank question has a reserved answer frame. A private key or a previous
+  // submission must not enlarge it until the reader opens that specific view.
+  // Continuous handouts still reserve all views to keep annotations in place.
+  if (activeOnly && mode === 'answer') return null;
+  const attempts = activeOnly
+    ? records.filter((item) => mode === 'history' && item.id === selected)
+    : records;
   return (
     <>
-      {reference && (
+      {reference && (!activeOnly || mode === 'solution') && (
         <div className="hl-review" inert={mode !== 'solution'}>
           {template}
           {program ?? <ReviewBody {...options} />}
         </div>
       )}
-      {records.map((replay) => (
+      {attempts.map((replay) => (
         <div
           className="hl-review"
           key={replay.id}
