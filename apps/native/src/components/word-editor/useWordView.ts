@@ -1,23 +1,12 @@
 import { wordWatermarkRules } from '../word-relationships';
 import { paintWordPictures } from '../word-picture';
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { useContext, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import type { PageMetricsSnapshot } from 'superdoc/ui';
 import type { SuperDocInstance } from '@superdoc/react';
-import { accountStorageKey } from '../../data/browser-runtime';
+import { PaperParagraphMarks, readParagraphMarks, saveParagraphMarks } from './paragraph-marks';
 import { alignDocumentCaret } from '../word-equation-edit';
 import { bindWordZoom } from '../word-zoom';
 import type { WordDocument } from './useWordDocument';
-
-const paragraphMarksKey = 'syntara.native.word.paragraph-marks.v1';
-
-function showParagraphMarks(key: string, defaultVisible: boolean) {
-  try {
-    const value = localStorage.getItem(accountStorageKey(key));
-    return value === 'true' || (value !== 'false' && defaultVisible);
-  } catch {
-    return defaultVisible;
-  }
-}
 
 export function useWordView({
   instance,
@@ -38,27 +27,25 @@ export function useWordView({
   editorFile?: File;
   document: WordDocument;
 }) {
-  const marksKey = paragraphMarksKey + (answer ? '.answer' : handout ? '.handout' : '');
+  const paper = useContext(PaperParagraphMarks);
+  const scope = answer ? 'answer' : handout ? 'handout' : 'document';
   const [layoutOptions] = useState(() => ({
-    showFormattingMarks: !readOnly && showParagraphMarks(marksKey, handout),
+    showFormattingMarks: paper?.visible ?? (!readOnly && readParagraphMarks(scope)),
   }));
   useEffect(() => {
-    if (!instance || !active) return;
+    if (!instance || (!active && !paper)) return;
     // Document tabs stay mounted. Apply the latest view preference on return.
-    instance.setShowFormattingMarks(!readOnly && showParagraphMarks(marksKey, handout));
-    if (readOnly) return;
+    instance.setShowFormattingMarks(paper?.visible ?? (!readOnly && readParagraphMarks(scope)));
+    if (readOnly || !active) return;
     function remember({ showFormattingMarks }: { showFormattingMarks: boolean }) {
-      try {
-        localStorage.setItem(accountStorageKey(marksKey), String(showFormattingMarks));
-      } catch {
-        // The editor can still toggle marks when storage is unavailable.
-      }
+      if (paper) paper.setVisible(showFormattingMarks);
+      else saveParagraphMarks(scope, showFormattingMarks);
     }
     instance.on('formatting-marks-change', remember);
     return () => {
       instance.off('formatting-marks-change', remember);
     };
-  }, [active, instance, readOnly, marksKey, handout]);
+  }, [active, instance, readOnly, scope, paper]);
   useEffect(() => {
     if (active && instance && canvas.current) return alignDocumentCaret(canvas.current, instance);
   }, [active, instance, canvas]);

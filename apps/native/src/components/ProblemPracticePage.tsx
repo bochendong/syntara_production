@@ -29,6 +29,7 @@ import {
   FileCode2,
   FileText,
   Eye,
+  Languages,
   Minus,
   Play,
   PenLine,
@@ -44,12 +45,7 @@ import {
   emptyAnswerForProblem,
   problemTypeLabel,
 } from '../data/local-problem-grading';
-import {
-  formatPartLabel,
-  multipartParts,
-  partAnswerHasContent,
-  partDraftIsDirty,
-} from '../data/multipart-problem';
+import { multipartParts, partAnswerHasContent, partDraftIsDirty } from '../data/multipart-problem';
 import { gradeNativeCode } from '../data/platform-api-client';
 import { queueProblemTestRun } from '../data/problem-sync';
 import { getLocalRepository } from '../data/repository';
@@ -58,7 +54,7 @@ import { isPrivateProblem } from '../lib/course-layers';
 import { PracticeClassroomPicker } from './problem-bank/PracticeClassroomPicker';
 import type { LocalProblem } from '../domain/models';
 import { cn } from '../lib/cn';
-import { CodeBlock, codeLanguageLabel } from '../../../../lib/code';
+import { CodeBlock } from '../../../../lib/code';
 import { writtenCode } from './problem-bank/written-code';
 import { CodeSlots, InlineCodeBlanks } from '../../../../lib/code/slots';
 import { NativeCodePlayground } from './problem-bank/native-code-playground';
@@ -82,7 +78,13 @@ import {
 } from './problem-bank/problem-presentation';
 import { ProblemImageAssets, ProblemRichText } from './problem-bank/problem-rich-text';
 import type { NotebookProblemPublicContent } from './problem-bank/types';
-import { SheetCell, STATUS_MARBLES, type ProblemStatus } from './problem-bank/answer-sheet';
+import {
+  progressStatus,
+  SheetCell,
+  STATUS_MARBLES,
+  type ProblemStatus,
+} from './problem-bank/answer-sheet';
+import { wordAttemptData } from './problem-bank/word-attempt-data';
 import { DIFFICULTY_MARBLES, marbleImages } from '../lib/learning-action-marbles';
 import './course-pages.css';
 import { PaperDownload, PracticePanes } from './problem-bank/ut/PaperTools';
@@ -113,8 +115,6 @@ import { MultipartPractice, PartSubmitButton } from './problem-bank/multipart-pr
 import { LearningEmptyState } from './LearningEmptyState';
 import { AttemptHistory } from './problem-bank/attempt-history';
 import { NativeToast } from './NativeToast';
-import { ContentLanguageSwitch } from './ContentLanguageSwitch';
-import { ProblemSolutionConfirmation } from './problem-bank/ProblemSolutionConfirmation';
 import { ProblemAgentAskMenu } from './problem-bank/ProblemAgentCoach';
 import {
   usePracticeSession,
@@ -297,14 +297,8 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
     resetPart,
     setResetConfirm,
   } = submission;
-  const {
-    publicTestReceipts,
-    blockedCodePart,
-    hiddenConfirm,
-    setRunAllTarget,
-    previewCode,
-    debugRunning,
-  } = codeRunner;
+  const { publicTestReceipts, blockedCodePart, setRunAllTarget, previewCode, debugRunning } =
+    codeRunner;
   const {
     closeReview,
     historySyncing,
@@ -416,7 +410,13 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
     (item) => (item.kind === 'answer' || item.kind === 'submit') && !item.result?.event,
   );
 
-  const passed = orderedIds.filter((id) => statuses.get(id) === 'passed').length;
+  const submitted = launch.teacherPreview ? props.previewSubmission : undefined;
+  const attempt = submitted?.attempts.get(currentId);
+  const sheetStatus = (id: string) =>
+    submitted
+      ? (progressStatus(submitted.attempts.get(id)?.status) ?? undefined)
+      : statuses.get(id);
+  const passed = orderedIds.filter((id) => sheetStatus(id) === 'passed').length;
   const renderSheet = (done?: () => void) => (
     <div
       className={done ? 'pr-sheet-grid' : 'rr-bank-grid'}
@@ -430,8 +430,9 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
             size={done ? 'sm' : 'inline'}
             disabled={snapshotBusy || submitting || photoBusy}
             number={launch.numbers?.[id] ?? index + 1}
-            status={statuses.get(id)}
+            status={sheetStatus(id)}
             previouslyIncorrect={
+              !submitted &&
               !submission.mistakeRoundId &&
               (progress.mistakes.has(id) ||
                 (document?.problem.id === id && document.attempts.some(problemAttemptHasMistake)))
@@ -463,27 +464,10 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
         problemId={currentProblem.id}
       />
     ) : null;
-  const photoInput = (
+  const splitPhotoInput = (
     <PhotoAnswerInput
       key={answerEditor.handwritingModeKey}
       draftPreview={draftPreview}
-      bankParts={
-        wordView && writtenPart && wordParts.length > 1
-          ? {
-              root: word.root,
-              active: writtenPart.label,
-              eligible: wordParts.filter((p) => p.written && !p.fields).map((p) => p.part.label),
-              select: (label) => setPartSelection({ problemId: currentProblem.id, label }),
-            }
-          : undefined
-      }
-      submissionLabel={
-        wordView
-          ? writtenPart
-            ? `图片作答 ${formatPartLabel(writtenPart.label)}`
-            : '图片作答'
-          : undefined
-      }
       maxImageBytes={writtenPart ? 180 * 1024 : undefined}
       disabled={loading || submitting || snapshotBusy}
       onBusyChange={answerEditor.setPhotoBusy}
@@ -979,6 +963,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
     return isCode ? (
       <WordCodeAnswer
         {...codeActions}
+        testsTab={!draftPreview}
         editor={previewCode ? codeEditorFor() : codeEditor}
         tests={codeTests}
         debug={debugConsole}
@@ -992,40 +977,12 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
           tests ? 'is-code-tests' : 'is-code-editor',
         )}
       >
-        {(structuredRacket || code) && (
-          <div
-            className="pp-tabs"
-            role="group"
-            aria-label="代码作答"
-            data-panel-label={
-              tests
-                ? '测试'
-                : structuredRacket
-                  ? 'Racket'
-                  : codeLanguageLabel(activePartCode?.language)
-            }
-          >
-            {(['answer', 'tests'] as const).map((id) => (
-              <button
-                key={id}
-                type="button"
-                className={cn('pp-tab', id === (tests ? 'tests' : 'answer') && 'is-active')}
-                aria-pressed={id === (tests ? 'tests' : 'answer')}
-                disabled={draftPreview}
-                title={draftPreview && id === 'tests' ? '草稿试做不运行测试' : undefined}
-                onClick={() => setRightTab(id)}
-              >
-                {id === 'answer' ? (booleanTable ? '作答' : '代码') : '测试'}
-              </button>
-            ))}
-          </div>
-        )}
         {layout ? partControls(layout.part.label) : answerControls}
       </div>
     );
   }
   const responseTools = draftPreview ? null : isCode ? (
-    <WordCodeTools {...codeActions} />
+    <WordCodeTools {...codeActions} testsTab={wordView} />
   ) : activePartCode || structuredRacket ? (
     <button
       type="button"
@@ -1054,7 +1011,23 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
       );
     return sheetPart ? source : (wordFields?.inline?.question ?? wordFields?.prompt ?? source);
   };
-  function reviewsFor(layout?: WordPartLayout, template?: ReactNode) {
+  function submittedFor(label?: string) {
+    const review = reviewState.reviews.get(label);
+    if (!submitted || !attempt || !review) return;
+    const { score, status, answer } = wordAttemptData(attempt, review.problem, label);
+    return {
+      score,
+      status,
+      selectedIds: answer.selectedOptionIds,
+      reference: submitted.reference === (label ?? ''),
+      toggle: () => submitted.toggleReference(label ?? ''),
+    };
+  }
+  function reviewsFor(
+    grade: ReturnType<typeof submittedFor>,
+    layout?: WordPartLayout,
+    template?: ReactNode,
+  ) {
     if (!displayedProblem) return null;
     const label = layout?.part.label;
     const active = readingPaper && reviewState.reviewPart === label;
@@ -1068,23 +1041,36 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
         ? answer.selectedOptionIds
         : undefined;
     const code =
-      !layout && isCode && answer?.kind === 'code' ? reviewState.solution?.code : undefined;
+      !grade && !layout && isCode && answer?.kind === 'code'
+        ? reviewState.solution?.code
+        : undefined;
     return (
       <ReviewViews
-        activeOnly
         options={{
           problem,
           fields,
           matrix,
           locale: language,
-          selectedIds,
+          selectedIds: grade ? grade.selectedIds : selectedIds,
+          showPercentage: !grade,
           partLabel: label,
           overviewProblem: layout && layout === wordParts.at(-1) ? displayedProblem : undefined,
         }}
         reference={!!reviewState.keys.get(label)}
         records={records}
-        mode={!active ? 'answer' : reviewState.readingHistory ? 'history' : 'solution'}
-        selected={replay?.id}
+        pendingSnapshot={reviewState.pendingSnapshot}
+        mode={
+          grade
+            ? grade.reference
+              ? 'solution'
+              : 'history'
+            : !active
+              ? 'answer'
+              : reviewState.readingHistory
+                ? 'history'
+                : 'solution'
+        }
+        selected={attempt?.id ?? replay?.id}
         template={template}
         program={
           code ? (
@@ -1161,6 +1147,19 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
       ) : null}
     </>
   );
+  function testsFor(label?: string): BankPage['tests'] {
+    if (draftPreview) return;
+    const active = !readingPaper && rightTab === 'tests' && sheetPart?.label === label;
+    return {
+      active,
+      toggle() {
+        if (readingPaper) closeReview();
+        if (label) setPartSelection({ problemId: currentId, label });
+        setLeftTab('description');
+        setRightTab(active ? (isCode ? 'code' : 'answer') : 'tests');
+      },
+    };
+  }
   function examPages(problem: LocalProblem): BankPage[] {
     const prompt = {
       course: sheetEdition.course,
@@ -1182,6 +1181,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
         !matrix && !handout && writtenResponse && currentProblem?.type === 'short_answer'
           ? writtenCode(prompt.question, text)
           : undefined;
+      const grade = submittedFor();
       const response = template ? (
         <div className="word-code-answer">
           <div className="word-code-editor">
@@ -1230,7 +1230,8 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
           hasKey: !!reviewState.keys.get(undefined),
           canSubmit: word.dirty || answerEditor.hasAnswer,
           feedback: feedback ?? undefined,
-          show: readingPaper,
+          submitted: grade,
+          show: !!attempt || readingPaper,
           prompt: {
             ...prompt,
             question: template?.prompt ?? matrix?.prompt ?? prompt.question,
@@ -1243,6 +1244,8 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
               : wordChoiceInstruction(wordContent, language),
           },
           response,
+          tests: isCode || structuredRacket ? testsFor() : undefined,
+          inlineBlanks: !!wordFields?.inline,
 
           attachment: drawing && answer?.kind === 'text' && (
             <DrawingAttachment
@@ -1254,6 +1257,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
             />
           ),
           reviews: reviewsFor(
+            grade,
             undefined,
             template && <ProblemRichText content={template.printedTemplate} />,
           ),
@@ -1272,6 +1276,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
       const draftKey = wordEditor.wordKeyFor(label);
       const draft = partDrafts[label] ?? savedParts.answers[label];
       const result = savedParts.results.find((r) => r.label === label);
+      const grade = submittedFor(label);
       return {
         draftKey,
         answerSize: bankAnswerSize(
@@ -1316,7 +1321,8 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
           (partDrafts[label] && !partAnswerHasContent(partDrafts[label]))
             ? undefined
             : result?.feedback,
-        show: readingPaper && reviewState.reviewPart === label,
+        submitted: grade,
+        show: !!attempt || (readingPaper && reviewState.reviewPart === label),
         prompt: {
           ...prompt,
           continuation: index > 0,
@@ -1337,8 +1343,10 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
           answerHint: wordChoiceInstruction(layout.content, language),
         },
         response: responseFor(layout),
+        tests: part.type === 'code' ? testsFor(label) : undefined,
+        inlineBlanks: !!fields?.inline,
 
-        reviews: reviewsFor(layout),
+        reviews: reviewsFor(grade, layout),
 
         changed: (instance) =>
           word.changedPart(
@@ -1357,6 +1365,35 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
       };
     });
   }
+  const nextLanguage = language === 'zh-CN' ? 'en-US' : 'zh-CN';
+  const languageBusy = submitting || snapshotBusy;
+  const languageTitle = navigation.canSwitchLanguage
+    ? nextLanguage === 'zh-CN'
+      ? '切换到中文'
+      : 'Switch to English'
+    : nextLanguage === 'zh-CN'
+      ? '本题暂无中文译文'
+      : '本题暂无英文译文';
+  const languageTool = (
+    <div
+      className="wr-commands bank-language"
+      role="group"
+      aria-label="题目语言"
+      title={languageTitle}
+    >
+      <button
+        type="button"
+        lang={nextLanguage}
+        title={languageTitle}
+        disabled={!navigation.canSwitchLanguage || languageBusy}
+        aria-busy={languageBusy}
+        onClick={() => word.before(() => navigation.chooseLanguage(nextLanguage))}
+      >
+        {languageBusy ? <GlassSpinner /> : <Languages aria-hidden="true" />}
+        {nextLanguage === 'zh-CN' ? '中文' : 'English'}
+      </button>
+    </div>
+  );
   const editor =
     wordView && displayedProblem ? (
       <Suspense
@@ -1370,6 +1407,8 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
         <BankReader
           temporaryInk={draftPreview}
           key={JSON.stringify([wordEditor.wordKey, language, handwritingReset])}
+          zoom={paperLayout.zoom}
+          setZoom={paperLayout.setZoom}
           session={word}
           problem={displayedProblem}
           pages={examPages(currentProblem)}
@@ -1398,10 +1437,17 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
             })
           }
           error={error || solutionError || answerEditor.draftError}
-          codeTools={responseTools}
+          codeTools={isCode ? responseTools : null}
           actions={
             <>
               {exitButton}
+              {launch.teacherPreview &&
+                props.previewPicker?.((action) =>
+                  word.before(() => {
+                    closeReview();
+                    action();
+                  }),
+                )}
               {classroom}
               {points}
               {agent}
@@ -1417,8 +1463,8 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
             renderSheet,
             tools: (
               <>
-                {!readingPaper && writtenResponse && (
-                  <div className="wr-commands bank-writing">
+                {!attempt && !readingPaper && writtenResponse && (
+                  <div className="wr-commands">
                     <button
                       type="button"
                       onClick={toggleWriting}
@@ -1427,7 +1473,6 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
                       <PenLine />
                       {drawing ? '绘图' : '手写'}
                     </button>
-                    {photoInput}
                   </div>
                 )}
                 {renderClassroomStats && (
@@ -1438,16 +1483,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
                     </button>
                   </div>
                 )}
-                {navigation.canSwitchLanguage && (
-                  <div className="wr-commands bank-language">
-                    <ContentLanguageSwitch
-                      label="题目语言"
-                      value={language}
-                      onChange={(value) => word.before(() => navigation.chooseLanguage(value))}
-                      busy={submitting || snapshotBusy}
-                    />
-                  </div>
-                )}
+                {languageTool}
               </>
             ),
           }}
@@ -1532,9 +1568,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
           history={reviewState.historyOpen}
           reviewTools={reviewTools}
           toggleHistory={reviewState.toggleHistory}
-          language={navigation.canSwitchLanguage ? language : undefined}
-          changeLanguage={(value) => word.before(() => navigation.chooseLanguage(value))}
-          languageBusy={submitting || snapshotBusy}
+          languageTool={languageTool}
           paper={paper}
           setPaper={(value) =>
             word.before(() => {
@@ -1973,7 +2007,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
                       <PenLine size={14} /> {handwritingMode ? '退出' : '手写'}
                     </button>
                     <span id={handwritingHeaderId} className="pp-handwriting-page-slot" />
-                    {!handwritingMode ? photoInput : null}
+                    {!handwritingMode ? splitPhotoInput : null}
                   </div>
                 ) : null}
                 {isCode && rightTab === 'tests' ? <span ref={setRunAllTarget} /> : null}
@@ -2004,7 +2038,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
               </div>
             </header>
 
-            {solutionError && hiddenConfirm === null ? (
+            {solutionError ? (
               <p role="alert" className="native-problem-practice-error">
                 {solutionError}
               </p>
@@ -2202,18 +2236,6 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
                 if (saved) setResetConfirm(false);
               });
           }}
-        />
-      ) : null}
-      {hiddenConfirm !== null ? (
-        <ProblemSolutionConfirmation
-          subject="隐藏测试"
-          busy={snapshotBusy}
-          error={solutionError}
-          onCancel={() => {
-            codeRunner.setHiddenConfirm(null);
-            reviewState.setSolutionError(null);
-          }}
-          onConfirm={(remember) => void codeRunner.revealHiddenTests(hiddenConfirm, remember)}
         />
       ) : null}
     </>

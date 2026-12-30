@@ -4,7 +4,7 @@ import { visibleCodeTests } from '../../../../../lib/problem-bank/visible-code-t
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import { useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, FlaskConical, Loader2, SendHorizontal } from 'lucide-react';
+import { ChevronLeft, ChevronRight, SendHorizontal } from 'lucide-react';
 
 import {
   formatPartLabel,
@@ -26,7 +26,7 @@ import { CodeSlots } from '../../../../../lib/code/slots';
 import { NativeCodePlayground } from './native-code-playground';
 import type { ServerCodeTestRun } from './native-code-tests';
 import type { RevealedHiddenTests } from '../../data/platform-api-client';
-import { CodeBlock, Console } from '../../../../../lib/code';
+import { CodeBlock } from '../../../../../lib/code';
 import {
   codeSlotTemplateFor,
   defaultCodeAnswerFor,
@@ -45,7 +45,7 @@ import {
   type PartEditorRegistration,
 } from '../../../../../lib/problem-bank/part-text-answer';
 
-/** 代码小问「运行公开测试」的结果：每个测试过没过。 */
+/** 代码小问的公开测试结果。 */
 export type PartCodeRun = {
   feedback?: string;
   passed: number;
@@ -59,11 +59,6 @@ type RunHiddenCodePart = (
   caseIds?: string[],
 ) => ReturnType<ServerCodeTestRun>;
 
-function caseName(id: string) {
-  return id.replace(/^.*\.test_/, '').replace(/_/g, ' ');
-}
-
-/** 大题里的代码小问：玻璃编辑器 + 自己试 + 运行公开测试（不算提交）。 */
 // Two adjacent multiline blanks at the same indentation have no unique
 // boundary in the assembled program. Keep their original split on the local
 // answer object across navigation. Symbols never enter JSON submissions.
@@ -95,11 +90,7 @@ function PartCode({
   const content = part.content as unknown as NotebookProblemPublicCode;
   const slots = useMemo(() => codeSlotTemplateFor(content), [content]);
   const code = answer.code ?? defaultCodeAnswerFor(content);
-  const [running, setRunning] = useState(false);
-  const [run, setRun] = useState<(PartCodeRun & { code: string }) | null>(null);
   const samples = Array.isArray(content.sampleIO) ? content.sampleIO : [];
-  const stale = run && run.code !== code;
-  // Racket 小问不能在浏览器跑：公开测试一律交给服务器（和「运行公开测试」同一入口）
   const serverRuns = isRacketLanguage(content.language);
   return (
     <div className="pp-code-workspace mp-code-workspace">
@@ -150,74 +141,6 @@ function PartCode({
             onRunHiddenTests ? (code, ids) => onRunHiddenTests(part.label, code, ids) : undefined
           }
         />
-        {onRun ? (
-          <div className="space-y-2">
-            <button
-              type="button"
-              disabled={disabled || running}
-              onClick={async () => {
-                setRunning(true);
-                try {
-                  const result = await onRun(part.label, code);
-                  if (result)
-                    setRun({ ...result, code, cases: content.assessExamples ? [] : result.cases });
-                } finally {
-                  setRunning(false);
-                }
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-sky-200 bg-gradient-to-b from-white to-sky-50 px-3 text-xs font-semibold text-sky-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_3px_rgba(14,165,233,0.2)] transition hover:to-sky-100 disabled:opacity-60"
-            >
-              {running ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <FlaskConical className="size-3.5" />
-              )}
-              运行公开测试
-            </button>
-            {run ? (
-              <div className={stale ? 'space-y-1.5 opacity-60' : 'space-y-1.5'}>
-                <p className="text-xs font-medium text-slate-600">
-                  {run.total
-                    ? `公开测试 ${run.passed}/${run.total} 通过${stale ? '（代码已改动）' : ''}`
-                    : run.feedback}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {run.cases.map((item) => (
-                    <span
-                      key={item.id}
-                      className={
-                        item.passed
-                          ? 'inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] text-emerald-800'
-                          : 'inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-mono text-[11px] text-rose-800'
-                      }
-                    >
-                      <span
-                        className={
-                          item.passed
-                            ? 'size-2 rounded-full bg-emerald-500'
-                            : 'size-2 rounded-full bg-rose-500'
-                        }
-                      />
-                      {caseName(item.id)}
-                    </span>
-                  ))}
-                </div>
-                {run.cases
-                  .filter((item) => !item.passed && item.detail)
-                  .slice(0, 2)
-                  .map((item) => (
-                    <Console
-                      error
-                      key={item.id}
-                      className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 font-mono text-[11px] text-rose-800"
-                    >
-                      <b>{caseName(item.id)}</b> {item.detail}
-                    </Console>
-                  ))}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
       </div>
     </div>
   );

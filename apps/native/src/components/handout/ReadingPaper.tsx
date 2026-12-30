@@ -15,6 +15,7 @@ import { readAnswerSize } from '../../../../../lib/word-answer-size';
 import { practicePages } from '../../data/handout-layout';
 import { InkRegion } from '../InkRegion';
 import { alignDerivations } from '../lesson-math';
+import { pageGap, readingGrid, readingView } from './reading-layout';
 import '../word-lesson.css';
 
 type ReaderPaper = {
@@ -26,6 +27,7 @@ type ReaderPaper = {
   right: number;
   layout?: SpeedUpLayout;
   speedUp?: boolean;
+  multiPage?: boolean;
 };
 
 // Keep the original page IDs for notes and ink. Continuations belong to
@@ -68,7 +70,7 @@ function responseSize(unit: HTMLElement, height: number) {
   };
 }
 
-function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
+function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[], capacity: number) {
   // Capture the actual screen position before temporarily removing the
   // page heights. Measuring an unpadded sheet as the anchor drifts on every
   // keystroke, even when the answer did not grow.
@@ -84,8 +86,8 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
   const units = Array.from(el.querySelectorAll<HTMLElement>('[data-unit]'));
   alignDerivations(units);
   const space = p.height - p.top - p.bottom;
-  const step = p.height + 20;
-  const ratio = el.getBoundingClientRect().width / p.width || 1;
+  const step = p.height + pageGap;
+  const ratio = el.getBoundingClientRect().width / parseFloat(el.style.width) || 1;
   el.toggleAttribute('data-measuring', true);
   const metrics = units.map((u) => {
     const height = u.getBoundingClientRect().height / ratio;
@@ -114,34 +116,45 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[]) {
   });
   el.removeAttribute('data-measuring');
   const { starts, heights, continuations } = practicePages(metrics, space, step);
-  const extra = new Map<number, number>();
-  for (const note of notes) extra.set(note.source, (extra.get(note.source) ?? 0) + 1);
+  const sheets = readingSheets(continuations, notes);
+  const grid = readingGrid(p, sheets, capacity);
+  const origins = grid.cells.filter((_, i) => !sheets[i].id && !sheets[i].part);
   let used = 0,
-    pages = 1;
+    source = 0;
   for (const [i, unit] of units.entries()) {
     if (metrics[i].panel) unit.style.setProperty('--hl-height', heights[i] + 'px');
     const split = i > 0 && starts.has(i);
     const lift = starts.has(i) ? metrics[i].lift : 0;
-    unit.style.marginTop =
-      (split ? (1 + continuations[pages - 1] + (extra.get(pages) ?? 0)) * step - used : 0) -
-      lift +
-      'px';
-    if (split) pages++;
-    unit.dataset.inkPage = String(pages);
+    if (split) source++;
+    const origin = origins[source];
+    unit.dataset.inkPage = String(source + 1);
+    const gap = split ? origin.top - origins[source - 1].top - used : 0;
     used = (split ? 0 : used) - lift;
+    if (grid.columns > 1) {
+      const block = unit.closest<HTMLElement>('.wl-response-unit') ?? unit;
+      block.style.setProperty('--unit-top', origin.top + p.top + used + 'px');
+      block.style.setProperty('--unit-left', origin.left + p.left + 'px');
+      unit.style.marginTop = '0px';
+    } else unit.style.marginTop = gap - lift + 'px';
     used += heights[i];
   }
-  el.style.minHeight = readingSheets(continuations, notes).length * step - 20 + 'px';
+  el.style.minHeight = grid.height + 'px';
   if (active && anchor !== undefined) {
     const delta = active.getBoundingClientRect().top - anchor;
     if (Math.abs(delta) > 1) pane.scrollTop += delta;
   }
-  return continuations;
+  return continuations.length ? continuations : [0];
 }
 // A collapsed viewport still reports its 22px top and bottom padding.
 const hasPaperArea = (pane: HTMLElement) => pane.clientWidth > 0 && pane.clientHeight > 44;
 
-export type PageState = { index: number; count: number; scale: number };
+export type PageState = {
+  index: number;
+  count: number;
+  scale: number;
+  columns?: number;
+  rows?: readonly number[];
+};
 export type ReadingControls = {
   page: PageState;
   onPage: (state: PageState) => void;
@@ -164,7 +177,7 @@ export function ReadingPaper({
   setZoom,
   children,
 }: ReadingControls & {
-  refreshPageRef: RefObject<(() => void) | null>;
+  refreshPageRef: RefObject<((requested?: number) => void) | null>;
   paper: ReaderPaper;
   notes: NotePage[];
   filename: string;
@@ -174,8 +187,10 @@ export function ReadingPaper({
   const ref = useRef<HTMLDivElement>(null);
   const [continuations, setContinuations] = useState([0]);
   const sheets = useMemo(() => readingSheets(continuations, notes), [continuations, notes]);
-  const [fit, setFit] = useState(1);
-  const scale = zoom > 0 ? zoom : fit;
+  const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  const { scale, capacity } = readingView(p, zoom, viewport);
+  const grid = useMemo(() => readingGrid(p, sheets, capacity), [p, sheets, capacity]);
+  const spread = grid.columns > 1;
   const previousScale = useRef(scale);
   useEffect(() => {
     const el = ref.current!;
@@ -193,21 +208,33 @@ export function ReadingPaper({
   // the last visible offset in sheet coordinates so the last page stays put.
   const position = useRef(0);
   const previousZoom = useRef(zoom);
+  const previousGrid = useRef(grid);
+  const selection = useRef<{ index: number; scrollTop: number } | null>(null);
   useLayoutEffect(() => {
     const scroller = ref.current!.parentElement!;
     const factor = scale / previousScale.current;
-    const wholePage = zoom === -1 && previousZoom.current !== zoom;
+    const wholePage = zoom < 0 && previousZoom.current !== zoom;
+    const old = previousGrid.current;
+    const reflow = grid.columns !== old.columns;
+    previousGrid.current = grid;
     previousZoom.current = zoom;
-    if (factor !== 1 || wholePage) {
-      if (wholePage) position.current = (page.index - 1) * (p.height + 20);
+    if (factor !== 1 || wholePage || reflow) {
+      const top = grid.cells[page.index - 1]?.top ?? 0;
+      if (wholePage) position.current = top;
+      else if (reflow) {
+        const offset = position.current - (old.cells[page.index - 1]?.top ?? 0);
+        position.current = top + Math.max(0, offset);
+      }
       scroller.scrollTop = position.current * scale;
+      if (p.multiPage && (wholePage || reflow || selection.current))
+        selection.current = { index: page.index, scrollTop: scroller.scrollTop };
       scroller.scrollLeft = Math.max(
         0,
         (scroller.scrollLeft + scroller.clientWidth / 2) * factor - scroller.clientWidth / 2,
       );
       previousScale.current = scale;
     }
-  }, [scale, zoom, page.index, p.height]);
+  }, [scale, zoom, page.index, p.multiPage, grid]);
   const lecture = filename.match(/(?:lecture|lec|第)\s*0*(\d+)/i)?.[1];
   useLayoutEffect(() => {
     const el = ref.current!,
@@ -218,25 +245,29 @@ export function ReadingPaper({
     const visible = () => hasPaperArea(scroller);
     function layout() {
       if (!visible()) return;
-      const next = paginate(el, p, notes);
+      const next = paginate(el, p, notes, capacity);
       setContinuations((current) =>
         current.length === next.length && next.every((n, i) => n === current[i]) ? current : next,
       );
     }
-    const resize = new ResizeObserver(() => {
+    function measure() {
       if (!visible()) return;
-      const width = (scroller.clientWidth - 24) / p.width;
-      const height = (scroller.clientHeight - 42) / p.height;
-      setFit(Math.max(0.3, Math.min(1, width, zoom === -1 ? height : Infinity)));
+      if (zoom <= 0 || p.multiPage) {
+        const width = scroller.clientWidth,
+          height = scroller.clientHeight;
+        setViewport((v) => (v.width === width && v.height === height ? v : { width, height }));
+      }
       layout();
-    });
+    }
+    const resize = new ResizeObserver(measure);
     function observe() {
       resize.disconnect();
       resize.observe(scroller);
       // A full-page frame masks the natural size of a reference while its
       // diagram or image loads. Repack once that inner height settles.
       for (const u of el.querySelectorAll('[data-unit], .hl-entry > .hl-review')) resize.observe(u);
-      layout();
+      // Fit the new paper before its first paint instead of flashing at 100% on each turn.
+      measure();
     }
     // A full-height frame can mask a shrinking field from ResizeObserver.
     // Only remeasure after a line-height change or a panel switch.
@@ -275,7 +306,7 @@ export function ReadingPaper({
     // A reader remount (edit, then read, or a change of audience) should
     // preserve the page. Later zoom changes use the precise scroll offset.
     if (resumePage.current > 1) {
-      position.current = (resumePage.current - 1) * (p.height + 20);
+      position.current = (resumePage.current - 1) * (p.height + pageGap);
       scroller.scrollTop = position.current * previousScale.current;
       resumePage.current = 1;
     }
@@ -286,46 +317,65 @@ export function ReadingPaper({
       resize.disconnect();
       observer.disconnect();
     };
-  }, [p, zoom, notes]);
+  }, [p, zoom, notes, capacity, spread, scale]);
   useEffect(() => {
     const el = ref.current!,
       scroller = el.parentElement!;
-    function update() {
+    const { columns, rows } = grid;
+    const count = rows.length;
+    function update(requested?: number) {
       if (!hasPaperArea(scroller)) return;
       position.current = scroller.scrollTop / scale;
-      const count = Math.max(
-        1,
-        Math.round((parseFloat(el.style.minHeight || '0') + 20) / (p.height + 20)),
+      // A jump may target the right page or a row already fully visible.
+      // Keep that exact page until the user actually scrolls away.
+      if (requested) selection.current = { index: requested, scrollTop: scroller.scrollTop };
+      if (selection.current && selection.current.scrollTop !== scroller.scrollTop)
+        selection.current = null;
+      const step = (p.height + pageGap) * scale;
+      const inset = Math.min(scroller.clientHeight * 0.36, step * 0.5);
+      const row = Math.max(
+        0,
+        Math.min(rows[count - 1], Math.floor((scroller.scrollTop + inset) / step)),
       );
-      const index = Math.min(
-        count,
-        Math.max(
-          1,
-          1 +
-            Math.floor(
-              (scroller.scrollTop + scroller.clientHeight * 0.36) / ((p.height + 20) * scale),
-            ),
-        ),
-      );
-      if (index !== page.index || count !== page.count || scale !== page.scale)
-        onPage({ index, count, scale });
+      const current = rows[page.index - 1] === row ? page.index : rows.indexOf(row) + 1;
+      const index = Math.min(count, selection.current?.index ?? current);
+      if (
+        index !== page.index ||
+        count !== page.count ||
+        scale !== page.scale ||
+        (p.multiPage && rows !== page.rows)
+      )
+        onPage({ index, count, scale, ...(p.multiPage && { columns, rows }) });
     }
-    const ro = new ResizeObserver(update);
+    function selectSheet(event: PointerEvent) {
+      const bounds = el.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) / scale;
+      const y = (event.clientY - bounds.top) / scale;
+      const index = grid.cells.findIndex(
+        ({ left, top }) => x >= left && x < left + p.width && y >= top && y < top + p.height,
+      );
+      if (index >= 0) update(index + 1);
+    }
+    const sync = () => update();
+    const ro = new ResizeObserver(sync);
     ro.observe(el);
     ro.observe(scroller);
     refreshPageRef.current = update;
-    scroller.addEventListener('scroll', update);
+    scroller.addEventListener('scroll', sync);
+    if (columns > 1) el.addEventListener('pointerdown', selectSheet, true);
     update();
     return () => {
       refreshPageRef.current = null;
       ro.disconnect();
-      scroller.removeEventListener('scroll', update);
+      scroller.removeEventListener('scroll', sync);
+      el.removeEventListener('pointerdown', selectSheet, true);
     };
-  }, [p, onPage, page, scale, refreshPageRef]);
+  }, [p, onPage, page, scale, refreshPageRef, grid]);
   return (
     <div
       ref={ref}
       className="wl-pages"
+      data-spread={spread || undefined}
       data-speed-up-reading={p.speedUp || undefined}
       data-speed-up={!!p.layout || undefined}
       style={{
@@ -333,19 +383,31 @@ export function ReadingPaper({
         ['--wl-left' as string]: p.left + 'px',
         ['--wl-right' as string]: p.right + 'px',
         ['--wl-step-limit' as string]: Math.max(64, p.height - p.top - p.bottom - 160) + 'px',
-        width: p.width,
+        ['--unit-width' as string]: p.width - p.left - p.right + 'px',
+        width: grid.width,
+        minHeight: grid.height,
         zoom: scale,
         padding: [p.top, p.right, p.bottom, p.left].map((v) => v + 'px').join(' '),
-        background:
-          'repeating-linear-gradient(white 0 ' +
-          p.height +
-          'px,#edf0f4 ' +
-          p.height +
-          'px ' +
-          (p.height + 20) +
-          'px)',
+        background: spread
+          ? 'transparent'
+          : 'repeating-linear-gradient(white 0 ' +
+            p.height +
+            'px,#edf0f4 ' +
+            p.height +
+            'px ' +
+            (p.height + pageGap) +
+            'px)',
       }}
     >
+      {spread &&
+        grid.cells.map(({ top, left }, i) => (
+          <div
+            key={'paper-' + i}
+            className="wl-page-background"
+            aria-hidden="true"
+            style={{ top, left, width: p.width, height: p.height }}
+          />
+        ))}
       {sheets.map(
         ({ more, printed }, i) =>
           more && (
@@ -353,7 +415,11 @@ export function ReadingPaper({
               key={'seam-' + printed}
               className="hl-sheet-seam"
               aria-hidden="true"
-              style={{ top: i * (p.height + 20) + p.height - 1 }}
+              style={{
+                top: grid.cells[i].top + p.height - 1,
+                left: grid.cells[i].left,
+                width: p.width,
+              }}
             />
           ),
       )}
@@ -362,9 +428,16 @@ export function ReadingPaper({
           className="word-ink-sheet"
           key={id || 'ink-' + source + '-' + part}
           data-source={source}
+          data-row={grid.cells[i].row}
+          data-column={grid.cells[i].column}
           data-continuation={part || undefined}
           data-note={id || undefined}
-          style={{ top: i * (p.height + 20), height: p.height }}
+          style={{
+            top: grid.cells[i].top,
+            left: grid.cells[i].left,
+            width: p.width,
+            height: p.height,
+          }}
         >
           <InkRegion
             anchor={id ? 'note:' + id : 'page:' + source + (part ? ':part:' + part : '')}
@@ -383,7 +456,7 @@ export function ReadingPaper({
                 key={'band-' + source + '-' + part}
                 className="wl-sheet-art"
                 style={{
-                  top: index * (p.height + 20),
+                  top: grid.cells[index].top,
                   height: p.height,
                   clipPath: more
                     ? 'inset(0 0 ' + p.bottom + 'px)'
@@ -411,9 +484,9 @@ export function ReadingPaper({
                 key={'page-' + n}
                 aria-hidden="true"
                 style={{
-                  top: n * (p.height + 20) + Math.min(20, p.top - 43),
-                  left: p.left,
-                  right: p.right,
+                  top: grid.cells[n].top + Math.min(20, p.top - 43),
+                  left: grid.cells[n].left + p.left,
+                  right: grid.width - p.width - grid.cells[n].left + p.right,
                 }}
               >
                 <strong>{course}</strong>

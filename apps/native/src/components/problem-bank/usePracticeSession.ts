@@ -124,10 +124,8 @@ import { submissionFeedback, type SubmissionFeedback } from '../../lib/submissio
 import { syncAppMemories } from '../../data/course-sync';
 import { problemSolution } from '../../lib/problem-solution';
 import {
+  problemLearningAttempt,
   saveProblemLearningSnapshot,
-  solutionReminderKey,
-  skipsSolutionReminder,
-  rememberSolutionReminder,
   type ProblemLearningEvent,
 } from '../../data/problem-learning-snapshot';
 import { problemCoachText, problemCoachTextForSend } from './ProblemAgentCoach';
@@ -185,6 +183,12 @@ export type ProblemPracticePageProps = {
   teacherPracticeStore?: ReturnType<typeof createTeacherPracticeStore>;
   /** A preview picker must flush the current Word sheet before switching questions. */
   previewNavigationRef?: Ref<(id: string) => void>;
+  previewPicker?: (before: (action: () => void) => void) => ReactNode;
+  previewSubmission?: {
+    attempts: ReadonlyMap<string, LocalProblemDocument['attempts'][number]>;
+    reference?: string;
+    toggleReference: (label: string) => void;
+  };
   /** Read-only demo rows. Never restore these as answers or count them as progress. */
   previewHistory?: ReadonlyMap<string, LocalProblemDocument['attempts']>;
   /** Offline samples may have a different chart and example feedback in each language. */
@@ -407,7 +411,6 @@ export function usePracticeSession({
     },
     40,
   );
-  const [hiddenConfirm, setHiddenConfirm] = useState<string | null>(null);
   const [revealedHiddenTests, setRevealedHiddenTests] = useState<
     Record<string, RevealedHiddenTests>
   >({});
@@ -514,6 +517,8 @@ export function usePracticeSession({
   useQuestionTurn(practiceRoot, currentIndex, loading);
   const currentProblem = problemMap.get(currentId) || null;
   const [splitStudy, setSplitStudy] = useState(false);
+  // Each question mounts a fresh reader, but the zoom mode belongs to this practice tab.
+  const [zoom, setZoom] = useState(0);
   const paper = !splitStudy;
   useEffect(() => {
     if (paper && !loading) panesRef.current?.scrollTo(0, 0);
@@ -1185,7 +1190,6 @@ export function usePracticeSession({
     };
     snapshotSequence.current += 1;
     setSnapshotBusy(false);
-    setHiddenConfirm(null);
     setResetConfirm(false);
     setResetPart(undefined);
     setPartRevisions({});
@@ -1772,12 +1776,15 @@ export function usePracticeSession({
       if (sequence === snapshotSequence.current) setSnapshotBusy(false);
     }
   };
+  const snapshotAnswer = useMemo<LocalProblemAnswer | null>(
+    () =>
+      isMultipart ? { kind: 'parts', parts: { ...savedParts.answers, ...partDrafts } } : answer,
+    [isMultipart, savedParts.answers, partDrafts, answer],
+  );
   // 「问 Agent」交给主聊天：发送时现读最新的作答，完整解答答完才记求助。
   const coachInputs = {
     problem: displayedProblem ?? currentProblem,
-    answer: isMultipart
-      ? ({ kind: 'parts', parts: { ...savedParts.answers, ...partDrafts } } as LocalProblemAnswer)
-      : answer,
+    answer: snapshotAnswer,
     latestAttempt: attemptsForEditor[0],
     runOutput: [debugResult.output, debugResult.error].filter(Boolean).join('\n'),
     solutionSeen,
@@ -1838,6 +1845,26 @@ export function usePracticeSession({
     return result;
   }, [displayedProblem, wordParts, wordFields, isMultipart, language]);
   const hasReference = !!keys.get(sheetPart?.label);
+  // Opening the first reference records an ungraded copy of the current
+  // draft. Reserve its space before the click, even for a multi-part draft.
+  const pendingSnapshot = useMemo(() => {
+    if (
+      !wordView ||
+      solutionSeen ||
+      !currentProblem ||
+      !snapshotAnswer ||
+      ![...keys.values()].some(Boolean)
+    )
+      return;
+    return problemLearningAttempt({
+      id: 'pending-solution-view',
+      event: 'solution_viewed',
+      problem: currentProblem,
+      answer: snapshotAnswer,
+      progress: null,
+      at: 0,
+    });
+  }, [wordView, solutionSeen, currentProblem, snapshotAnswer, keys]);
   const requestSolution = async (label?: string) => {
     setReviewPart(label);
     setSubmissionNotice(null);
@@ -1849,19 +1876,14 @@ export function usePracticeSession({
       showSolution();
       return;
     }
-    if (!answer) return;
-    await persistLearningAction(
-      'solution_viewed',
-      isMultipart ? { kind: 'parts', parts: { ...savedParts.answers, ...partDrafts } } : answer,
-    );
+    if (!answer || !snapshotAnswer) return;
+    await persistLearningAction('solution_viewed', snapshotAnswer);
   };
 
-  const revealHiddenTests = async (part: string, remember: boolean) => {
-    if (!currentProblem || !answer || snapshotBusy) return;
-    const saved = await persistLearningAction(
-      'hidden_tests_viewed',
-      isMultipart ? { kind: 'parts', parts: { ...savedParts.answers, ...partDrafts } } : answer,
-    );
+  const requestHiddenTests = async (part = '') => {
+    if (!currentProblem || !answer || !snapshotAnswer || snapshotBusy || revealedHiddenTests[part])
+      return;
+    const saved = await persistLearningAction('hidden_tests_viewed', snapshotAnswer);
     if (!saved) return;
     const sequence = snapshotSequence.current;
     setSnapshotBusy(true);
@@ -1875,36 +1897,12 @@ export function usePracticeSession({
           });
       if (sequence !== snapshotSequence.current) return;
       setRevealedHiddenTests((current) => ({ ...current, [part]: result }));
-      setHiddenConfirm(null);
-      if (remember) {
-        try {
-          rememberSolutionReminder(
-            window.localStorage,
-            `${solutionReminderKey(accountStorageKey('syntara.problem-preferences'))}:hidden-tests`,
-          );
-        } catch {
-          // The reveal succeeded even if the optional reminder preference could not be saved.
-        }
-      }
     } catch (cause) {
       if (sequence === snapshotSequence.current)
         setSolutionError(cause instanceof Error ? cause.message : '隐藏测试暂时无法读取，请重试。');
     } finally {
       if (sequence === snapshotSequence.current) setSnapshotBusy(false);
     }
-  };
-  const requestHiddenTests = (part = '') => {
-    setSubmissionNotice(null);
-    if (revealedHiddenTests[part] || snapshotBusy) return;
-    setSolutionError(null);
-    setHiddenConfirm(part);
-    if (
-      skipsSolutionReminder(
-        window.localStorage,
-        `${solutionReminderKey(accountStorageKey('syntara.problem-preferences'))}:hidden-tests`,
-      )
-    )
-      void revealHiddenTests(part, false);
   };
   const runHiddenTests = (part: string, code: string, caseIds?: string[]) => {
     if (!currentProblem) return Promise.reject(new Error('题目不可用，请重试。'));
@@ -2035,6 +2033,8 @@ export function usePracticeSession({
     },
     paperLayout: {
       paper,
+      zoom,
+      setZoom,
       setSplitStudy,
       stackedPanes,
       practiceRef,
@@ -2112,10 +2112,7 @@ export function usePracticeSession({
       blockedCodePart,
       publicTestRequired,
       setPublicTestRequired,
-      hiddenConfirm,
-      setHiddenConfirm,
       revealedHiddenTests,
-      revealHiddenTests,
       requestHiddenTests,
       runHiddenTests,
       runAllTarget,
@@ -2156,6 +2153,7 @@ export function usePracticeSession({
       historyOpen,
       examples,
       reviews,
+      pendingSnapshot,
       records,
       exampleCount,
       replay,

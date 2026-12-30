@@ -1,16 +1,17 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Pilcrow } from 'lucide-react';
 import type { LocalProblem } from '../../domain/models';
 import type { LocalProblemAnswer } from '../../data/local-problem-grading';
 import { formatPartLabel } from '../../data/multipart-problem';
 import type { NotePage, Pen } from '../../data/paper-ink';
 import { PaperInk, usePaperInk } from '../PaperInk';
 import ReaderRibbon, { type BankNavigation, type ReaderTarget } from '../ReaderRibbon';
-import { ReadingPaper } from '../handout/ReadingPaper';
+import { ReadingPaper, type ReadingControls } from '../handout/ReadingPaper';
+import { PaperParagraphMarks, useBankParagraphMarks } from '../word-editor/paragraph-marks';
 import WrittenAnswer, { type Written } from '../handout/WrittenAnswer';
 import type { WordAnswerTable } from '../chat-rich/word-table-answer';
-import { AnswerHeading } from '../handout/AnswerHeading';
+import { AnswerHeading, type AnswerTests } from '../handout/AnswerHeading';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import type { WordQuestion } from '../chat-rich/word-question';
 import type { useExamWord } from './use-exam-word';
@@ -18,6 +19,7 @@ import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory
 import type { WordAnswerSize } from '../../../../../lib/word-answer-size';
 import { bankPromptSections } from './word-exam-prompt';
 import { MemoryCanvas } from '../MemoryCanvas';
+import { ReaderBlanks } from '../handout/ReaderBlanks';
 import { MemoryAnswer } from '../handout/MemoryAnswer';
 import { emptySketch } from '../memory-sketch';
 import './bank-reader.css';
@@ -37,14 +39,17 @@ export type BankPage = {
   blanks?: Blanks;
   editBlanks?: (next: Blanks) => void;
   response?: ReactNode;
+  inlineBlanks?: boolean;
+  tests?: AnswerTests;
   attachment?: ReactNode;
   reviews: ReactNode;
+  submitted?: { score: number | null; status: string; reference: boolean; toggle: () => void };
   hasKey: boolean;
   canSubmit: boolean;
   feedback?: string;
   show?: boolean;
 };
-type Props = {
+type Props = Pick<ReadingControls, 'zoom' | 'setZoom'> & {
   temporaryInk?: boolean;
   session: Session;
   problem: LocalProblem;
@@ -63,11 +68,19 @@ type Props = {
   showHistory: (part?: string) => void;
   reset: (part?: string) => void;
 };
-const paper = { width: 816, height: 1056, top: 90, bottom: 86, left: 96, right: 96 };
+// Leave 15px between the running header rule and the first line box on each sheet.
+const paper = {
+  width: 816,
+  height: 1056,
+  top: 64,
+  bottom: 86,
+  left: 96,
+  right: 96,
+  multiPage: true,
+};
 const notes: NotePage[] = [];
 
-// The ribbon's photo button must target the same part whether its question,
-// figure or answer box was selected. Do not retarget a file being processed.
+// Keep the active part in sync with its question, figure and answer box.
 function partActivation(item: BankPage, reader: Props) {
   const label = item.prompt.part?.label;
   if (!label || reader.active === label || item.show || reader.busy) return;
@@ -78,13 +91,12 @@ function partActivation(item: BankPage, reader: Props) {
 function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
   const { prompt } = item;
   const { part, continuation, question, images, points, totalMarks, language } = prompt;
-  const number = prompt.sourceQuestion ?? prompt.number;
   const sections = part ? [question] : bankPromptSections(question);
   // A long common stem, its figures and the first subquestion can exceed a
   // page together. Make each a real pagination unit so the reader can move
   // the complete figure without covering part of it with the page seam.
   // The outer wrapper also covers the unused space before a page break.
-  // Clicking that space must not select the following question for a photo.
+  // Clicking that space must not select the following question.
   const unit = {
     ...partActivation(item, reader),
     'data-unit': '',
@@ -100,13 +112,17 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
           <ProblemImageAssets images={[image]} />
         </div>
       ));
-  const badge = (marks?: number | null) =>
-    marks != null && (
-      <small className="bank-marks">
+  const badge = (marks?: number | null, grade?: BankPage['submitted']) => {
+    if (marks == null) return null;
+    const earned = grade?.score == null ? null : Number((grade.score * marks).toFixed(2));
+    return (
+      <small className="bank-marks" data-verdict={earned == null ? undefined : grade?.status}>
+        {earned != null && earned + ' / '}
         {marks}
         {language === 'en-US' ? (marks === 1 ? ' pt' : ' pts') : ' 分'}
       </small>
     );
+  };
   return (
     <div
       className="bank-prompt"
@@ -123,11 +139,8 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
               {...unit}
               data-exercise={index ? undefined : 0}
             >
-              {!index && badge(part ? totalMarks : (points ?? totalMarks))}
+              {!index && (part ? badge(totalMarks) : badge(points ?? totalMarks, item.submitted))}
               <div className="bank-stem">
-                <span aria-hidden={index > 0} style={index ? { visibility: 'hidden' } : undefined}>
-                  {number}.
-                </span>
                 <ProblemRichText content={section} />
               </div>
             </div>
@@ -142,7 +155,7 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
             {...unit}
             data-subquestion={continuation || undefined}
           >
-            {badge(points)}
+            {badge(points, item.submitted)}
             <div className="bank-stem">
               <span>{formatPartLabel(part.label)}</span>
               <ProblemRichText content={part.prompt} />
@@ -174,7 +187,7 @@ function BlankTools({ entry }: { entry: HTMLDivElement | null }) {
   );
   const index = current ? fields.indexOf(current) : -1;
   return (
-    <>
+    <div className="wr-commands">
       <button type="button" disabled={index <= 0} onClick={() => fields[index - 1]?.focus()}>
         <ChevronLeft />
         上一空
@@ -187,7 +200,7 @@ function BlankTools({ entry }: { entry: HTMLDivElement | null }) {
         <ChevronRight />
         下一空
       </button>
-    </>
+    </div>
   );
 }
 
@@ -200,7 +213,7 @@ function Response({
   tools?: ReaderTarget;
   reader: Props;
 }) {
-  const { prompt, kind, written, memory, blanks, editBlanks, show } = item;
+  const { prompt, kind, written, memory, blanks, editBlanks, show, submitted } = item;
   const part = prompt.part?.label;
   const alternate = useRef<Blanks>(undefined);
   const [entry, bindEntry] = useState<HTMLDivElement | null>(null);
@@ -214,7 +227,7 @@ function Response({
         ? '表格填空'
         : written
           ? '简答'
-          : program && reader.codeTools
+          : program && (reader.codeTools || item.tests)
             ? '代码'
             : kind === 'blanks' || kind === 'table'
               ? '填空'
@@ -248,28 +261,59 @@ function Response({
             diagram ? 'memory' : written && !item.grid ? 'written' : program ? 'program' : 'control'
           }
         >
-          <div className="hl-box" {...partActivation(item, reader)}>
-            <AnswerHeading
-              show={!!show}
-              history={show && reader.history}
-              returnToAnswer={reader.closeReview}
-              hint={prompt.answerHint}
-              feedback={item.feedback}
-              part={!!part}
-              busy={reader.busy}
-              canSubmit={item.canSubmit}
-              hasKey={item.hasKey}
-              submit={() => reader.submit(part)}
-              toggleAnswer={() => reader.openAnswer(part)}
-              showHistory={() => reader.showHistory(part)}
-              reset={() => reader.reset(part)}
-            />
+          <div
+            className="hl-box"
+            data-verdict={submitted?.status}
+            {...partActivation(item, reader)}
+          >
+            {submitted ? (
+              <div className="hl-heading">
+                <div className="hl-caption">
+                  <strong>{submitted.reference ? '参考答案' : '你的作答'}</strong>
+                </div>
+                {item.hasKey && (
+                  <div className="hl-tools">
+                    <button
+                      type="button"
+                      aria-pressed={submitted.reference}
+                      onClick={submitted.toggle}
+                    >
+                      <Eye aria-hidden="true" />
+                      {submitted.reference ? '查看作答' : '答案'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <AnswerHeading
+                show={!!show}
+                history={show && reader.history}
+                tests={item.tests}
+                returnToAnswer={reader.closeReview}
+                hint={prompt.answerHint}
+                feedback={item.feedback}
+                part={!!part}
+                busy={reader.busy}
+                canSubmit={item.canSubmit}
+                hasKey={item.hasKey}
+                submit={() => reader.submit(part)}
+                toggleAnswer={() => reader.openAnswer(part)}
+                showHistory={() => reader.showHistory(part)}
+                reset={() => reader.reset(part)}
+              />
+            )}
             {selected && (reader.error || reader.session.error) && (
               <div role="alert">{reader.session.error || reader.error}</div>
             )}
             <div className="hl-entry" ref={bindEntry} data-answer-tab={tab}>
-              {tools && tab === '代码' && createPortal(reader.codeTools, tools.host)}
-              {tools && tab === '填空' && createPortal(<BlankTools entry={entry} />, tools.host)}
+              {tools?.tab === '代码' &&
+                tab === '代码' &&
+                reader.codeTools &&
+                createPortal(reader.codeTools, tools.host)}
+              {tools &&
+                !item.inlineBlanks &&
+                tab === '填空' &&
+                createPortal(<BlankTools entry={entry} />, tools.host)}
               <div className="hl-draft" inert={!!show}>
                 {written ? (
                   <WrittenAnswer
@@ -301,6 +345,10 @@ function Response({
                       );
                     }}
                   />
+                ) : item.inlineBlanks ? (
+                  <ReaderBlanks tools={!show ? tools : undefined}>
+                    <div className="word-response-body">{item.response}</div>
+                  </ReaderBlanks>
                 ) : (
                   <div className="word-response-body">{item.response}</div>
                 )}
@@ -322,15 +370,17 @@ export default function BankReader(props: Props) {
     problem,
     navigation,
     actions,
+    zoom,
+    setZoom,
   } = props;
   const scroll = useRef<HTMLDivElement>(null);
-  const refreshPageRef = useRef<(() => void) | null>(null);
+  const refreshPageRef = useRef<((requested?: number) => void) | null>(null);
   const [page, onPage] = useState({ index: 1, count: 1, scale: 1 });
-  const [zoom, setZoom] = useState(0);
   const [focus, setFocus] = useState(false);
   const [mode, pen] = useState<Pen>();
   const [target, setTarget] = useState<ReaderTarget>();
-  const { course, title, number, sourceQuestion } = pages[0].prompt;
+  const { course, title } = pages[0].prompt;
+  const marks = useBankParagraphMarks();
   const ink = usePaperInk(
     problem.title,
     props.temporaryInk ? undefined : 'bank:' + pages[0].draftKey,
@@ -343,7 +393,10 @@ export default function BankReader(props: Props) {
   );
   return (
     <div className="word-surface bank-surface" ref={root}>
-      <section className="word-pane wl-workspace wl-bank">
+      <section
+        className="word-pane wl-workspace wl-bank"
+        data-paragraph-marks={marks.visible || undefined}
+      >
         <div
           className="wl-reader"
           onKeyDown={(e) => {
@@ -359,8 +412,24 @@ export default function BankReader(props: Props) {
               {...{ focus, setFocus, scroll, page, zoom, setZoom, setTarget, navigation, pen }}
               finishRef={finishRef}
               problems={[problem]}
-              onNavigate={() => refreshPageRef.current?.()}
-              header={{ active: true, actions }}
+              onNavigate={(requested) => refreshPageRef.current?.(requested)}
+              header={{
+                active: true,
+                actions: (
+                  <>
+                    {actions}
+                    <button
+                      type="button"
+                      title="段落标记"
+                      aria-label="试题段落标记"
+                      aria-pressed={marks.visible}
+                      onClick={() => marks.setVisible(!marks.visible)}
+                    >
+                      <Pilcrow />
+                    </button>
+                  </>
+                ),
+              }}
               excerpt=""
               quote={() => {}}
               writing={!!mode}
@@ -376,10 +445,13 @@ export default function BankReader(props: Props) {
               <ReadingPaper
                 {...{ refreshPageRef, paper, notes, course, zoom, page, onPage, setZoom }}
                 filename={title}
-                runningTitle={title || '第 ' + (sourceQuestion ?? number) + ' 题'}
+                runningTitle={title}
               >
                 {pages.map((item) => (
-                  <Fragment key={item.draftKey + ':' + (item.revision ?? 0)}>
+                  <PaperParagraphMarks.Provider
+                    key={item.draftKey + ':' + (item.revision ?? 0)}
+                    value={marks}
+                  >
                     <Prompt item={item} reader={props} />
                     {item.memory && !item.memory.editable && (
                       <div className="wl-static" data-unit="" data-keep="true" data-question="1">
@@ -396,7 +468,7 @@ export default function BankReader(props: Props) {
                       reader={props}
                       tools={target?.part === item.prompt.part?.label ? target : undefined}
                     />
-                  </Fragment>
+                  </PaperParagraphMarks.Provider>
                 ))}
               </ReadingPaper>
             </div>

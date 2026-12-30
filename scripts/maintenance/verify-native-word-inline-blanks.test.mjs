@@ -7,11 +7,14 @@ import { createJiti } from 'jiti';
 
 const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { extensions } = createRequire(import.meta.url);
-const { WordInlineBlanks } = (() => {
+const { WordInlineBlanks, ReaderBlanks } = (() => {
   const css = extensions['.css'];
   try {
     extensions['.css'] = () => {};
-    return load('../../apps/native/src/components/problem-bank/WordInlineBlanks.tsx');
+    return {
+      ...load('../../apps/native/src/components/problem-bank/WordInlineBlanks.tsx'),
+      ...load('../../apps/native/src/components/handout/ReaderBlanks.tsx'),
+    };
   } finally {
     if (css) extensions['.css'] = css;
     else delete extensions['.css'];
@@ -36,6 +39,25 @@ const { buildAdditionalPreviewProblems } = load(
 const questions = buildAdditionalPreviewProblems({}, 'local');
 const fixture = (id) => questions.find((item) => item.id === 'local-' + id);
 const edit = () => {};
+test('the reader reopens a saved math blank with the Word equation editor', () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      ReaderBlanks,
+      null,
+      createElement(WordInlineBlanks, {
+        content: wordFieldsFor(fixture('fill-inline').publicContent).inline,
+        values: { derivative: 'x^2' },
+        locale: 'zh-CN',
+        onChange: edit,
+      }),
+    ),
+  );
+  assert.match(
+    html,
+    /<button [^>]*class="word-blank is-equation"[^>]*data-blank-id="derivative"[^>]*>.*data-syntara-math="inline"/,
+  );
+});
+
 function render(fields, values, onChange, commands = createRef()) {
   return renderToStaticMarkup(
     createElement(

@@ -7,24 +7,28 @@ export const MAX_ZOOM = 300;
 type Point = { x: number; y: number };
 type Gesture = Event & { scale: number; clientX?: number; clientY?: number };
 
-// Capture a page-relative point once. Page margins and gaps don't necessarily
-// scale with the text, so scaling scrollTop alone drifts on longer documents.
-function pageAnchor(canvas: HTMLElement, point: Point) {
-  const pages = canvas.querySelectorAll<HTMLElement>('.superdoc-page');
-  const flow = canvas.closest<HTMLElement>('.exam-word-flow');
-  // Several parts can share a row. Use the nearest sheet when pinching
-  // between them, even if the gesture starts outside the white paper.
+// Several sheets can share a row. Include the gutters when pinching between them.
+function nearestPage(pages: NodeListOf<HTMLElement>, point: Point, includeGutters: boolean) {
   let nearest: { page: HTMLElement; rect: DOMRect; distance: number } | undefined;
   for (const page of pages) {
     const rect = page.getBoundingClientRect();
     if (!rect.width || !rect.height) continue;
     const y = Math.max(0, rect.top - point.y, point.y - rect.bottom);
-    if (!flow && y) continue;
+    if (!includeGutters && y) continue;
     const x = Math.max(0, rect.left - point.x, point.x - rect.left - rect.width);
     const distance = x * x + y * y;
     if (!nearest || distance < nearest.distance) nearest = { page, rect, distance };
     if (!distance) break;
   }
+  return nearest;
+}
+
+// Capture a page-relative point once. Page margins and gaps don't necessarily
+// scale with the text, so scaling scrollTop alone drifts on longer documents.
+function pageAnchor(canvas: HTMLElement, point: Point) {
+  const pages = canvas.querySelectorAll<HTMLElement>('.superdoc-page');
+  const flow = canvas.closest<HTMLElement>('.exam-word-flow');
+  const nearest = nearestPage(pages, point, !!flow);
   if (!nearest) return;
   const { page, rect } = nearest;
   // SuperDoc can introduce an inner scroll host in paginated mode.
@@ -116,13 +120,19 @@ export function bindWordZoom(
     if (next === value) return;
     if (!frame) {
       if (reader) {
-        const pages = canvas.querySelector<HTMLElement>('.wl-pages');
-        if (!pages) return;
-        const box = pages.getBoundingClientRect();
+        // A bank sheet can move to a different row as the zoom changes.
+        const sheet = canvas.closest('.wl-bank')
+          ? nearestPage(canvas.querySelectorAll<HTMLElement>('.word-ink-sheet'), point, true)
+          : undefined;
+        const anchor = sheet?.page ?? canvas.querySelector<HTMLElement>('.wl-pages');
+        if (!anchor) return;
+        const box = sheet?.rect ?? anchor.getBoundingClientRect();
+        if (!box.width || !box.height) return;
         const x = (point.x - box.left) / box.width,
           y = (point.y - box.top) / box.height;
         restore = (target) => {
-          const rect = pages.getBoundingClientRect();
+          const rect = anchor.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
           canvas.scrollLeft += rect.left + x * rect.width - target.x;
           canvas.scrollTop += rect.top + y * rect.height - target.y;
         };

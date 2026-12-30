@@ -23,9 +23,22 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     title: '简答题 · 解释单射',
     publicContent: {
       type: 'short_answer',
+      translations: {
+        'en-US': {
+          stem: 'Explain in your own words what makes a function injective. Give one injective and one non-injective example. You may use text, equations, pictures or handwriting.',
+        },
+      },
       stem: '用自己的话解释函数的「单射」性质，并给出一个单射和一个非单射的例子。可以使用文字、公式、图片或手写。',
     },
     grading: {
+      presentation: {
+        'en-US': {
+          analysis:
+            'If $2a=2b$, dividing by $2$ gives $a=b$. To disprove injectivity, find two distinct inputs with the same output.',
+          referenceAnswer:
+            'An injective function maps distinct inputs to distinct outputs. On the real numbers, $f(x)=2x$ is injective, but $g(x)=x^2$ is not because $g(1)=g(-1)=1$.',
+        },
+      },
       type: 'short_answer',
       referenceAnswer:
         '单射把不同的输入映射到不同的输出。在实数集上，$f(x)=2x$ 是单射，$g(x)=x^2$ 不是单射，因为 $g(1)=g(-1)=1$。',
@@ -39,10 +52,21 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     title: '计算题 · 定积分',
     publicContent: {
       type: 'calculation',
+      translations: {
+        'en-US': {
+          stem: 'Evaluate $\\displaystyle\\int_0^2(3x^2+1)\\,dx$. Show your work and give the final result.',
+        },
+      },
       stem: '计算定积分 $\\displaystyle\\int_0^2(3x^2+1)\\,dx$。请给出计算过程与最终结果。',
       showWork: true,
     },
     grading: {
+      presentation: {
+        'en-US': {
+          analysis:
+            'An antiderivative is $F(x)=x^3+x$. The fundamental theorem of calculus gives $F(2)-F(0)=(8+2)-(0+0)=10$.',
+        },
+      },
       type: 'calculation',
       referenceAnswer: '10',
       acceptedForms: ['10', '10.0'],
@@ -56,6 +80,7 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     title: '单选题 · 函数值',
     publicContent: {
       type: 'choice',
+      translations: { 'en-US': { stem: 'Let $f(x)=2x+1$. What is $f(3)$?' } },
       stem: '设 $f(x)=2x+1$，则 $f(3)$ 等于多少？',
       selectionMode: 'single',
       options: [
@@ -65,13 +90,21 @@ export const problemPreviewFixtures: PreviewFixture[] = [
         { id: 'D', label: '$8$' },
       ],
     },
-    grading: { type: 'choice', correctOptionIds: ['C'], analysis: '$f(3)=2\\cdot3+1=7$。' },
+    grading: {
+      presentation: { 'en-US': { analysis: '$f(3)=2\\cdot3+1=7$.' } },
+      type: 'choice',
+      correctOptionIds: ['C'],
+      analysis: '$f(3)=2\\cdot3+1=7$。',
+    },
   },
   {
     id: 'multiple-choice',
     title: '多选题 · 单射函数',
     publicContent: {
       type: 'choice',
+      translations: {
+        'en-US': { stem: 'Each function has domain $\\mathbb R$. Select all injective functions.' },
+      },
       stem: '以下函数的定义域均为 $\\mathbb R$。选择所有单射函数。',
       selectionMode: 'multiple',
       options: [
@@ -82,6 +115,12 @@ export const problemPreviewFixtures: PreviewFixture[] = [
       ],
     },
     grading: {
+      presentation: {
+        'en-US': {
+          analysis:
+            'A and C are strictly increasing. B gives the same value at $-1$ and $1$, and D gives the same value at $0$ and $\\pi$.',
+        },
+      },
       type: 'choice',
       correctOptionIds: ['A', 'C'],
       analysis:
@@ -93,6 +132,15 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     title: '判断题 · 连续与可导',
     publicContent: {
       type: 'choice',
+      translations: {
+        'en-US': {
+          stem: 'True or false? Every function that is continuous at a point is differentiable there.',
+          options: [
+            { id: 'A', label: 'True' },
+            { id: 'B', label: 'False' },
+          ],
+        },
+      },
       stem: '判断：函数在一点连续，则它在该点一定可导。',
       selectionMode: 'single',
       options: [
@@ -101,6 +149,12 @@ export const problemPreviewFixtures: PreviewFixture[] = [
       ],
     },
     grading: {
+      presentation: {
+        'en-US': {
+          analysis:
+            'The function $f(x)=|x|$ is continuous at $0$, but its left and right derivatives are $-1$ and $1$.',
+        },
+      },
       type: 'choice',
       correctOptionIds: ['B'],
       analysis:
@@ -113,6 +167,12 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     publicContent: {
       type: 'fill_blank',
       blankLayout: 'inline',
+      translations: {
+        'en-US': {
+          stemTemplate:
+            "Let $f(x)=x^2$. Then $f(3)=$ {{value}}, the derivative is $f'(x)=$ {{derivative}}, and $f'(2)=$ {{slope}}.",
+        },
+      },
       stemTemplate:
         "设 $f(x)=x^2$。则 $f(3)=$ {{value}}，导函数 $f'(x)=$ {{derivative}}，且 $f'(2)=$ {{slope}}。",
       blanks: [
@@ -122,6 +182,12 @@ export const problemPreviewFixtures: PreviewFixture[] = [
       ],
     },
     grading: {
+      presentation: {
+        'en-US': {
+          analysis:
+            "Substitute $3$ to get $f(3)=9$. The power rule gives $f'(x)=2x$, so $f'(2)=4$.",
+        },
+      },
       type: 'fill_blank',
       blanks: [
         { id: 'value', acceptedAnswers: ['9'], caseSensitive: false },
@@ -138,6 +204,17 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     publicContent: {
       type: 'fill_blank',
       blankLayout: 'figure',
+      translations: {
+        'en-US': {
+          stemTemplate: 'Use the diagram to fill in the result at [1].',
+          assetTexts: [
+            {
+              id: 'function-flow',
+              alt: 'Multiply the input x = 3 by 2 and enter the result in box 1.',
+            },
+          ],
+        },
+      },
       stemTemplate: '根据下图的函数流程，填写编号 [1] 处的结果。',
       assets: {
         images: [
@@ -166,6 +243,11 @@ export const problemPreviewFixtures: PreviewFixture[] = [
       ],
     },
     grading: {
+      presentation: {
+        'en-US': {
+          analysis: 'Follow the arrows. Multiplying the input by $2$ gives $3\\times 2=6$.',
+        },
+      },
       type: 'fill_blank',
       blanks: [{ id: 'output', acceptedAnswers: ['6'], caseSensitive: false }],
       analysis: '沿箭头从左往右读，输入是 $3$，中间的运算是乘以 $2$，所以输出 $3\\times 2=6$。',
@@ -176,6 +258,12 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     title: '代码题 · 完整函数',
     publicContent: {
       type: 'code',
+      translations: {
+        'en-US': {
+          stem: 'Implement `sum_positive(numbers)` to return the sum of the positive integers in the list. Return `0` for an empty list. Leave the input list unchanged.',
+          constraints: ['Return an integer. Do not print the result.'],
+        },
+      },
       stem: '实现 `sum_positive(numbers)`，返回列表中所有正数的和。空列表返回 `0`，并且不要修改输入列表。',
       language: 'python',
       starterCode:
@@ -208,6 +296,12 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     title: '代码补全 · 固定代码与空位',
     publicContent: {
       type: 'code',
+      translations: {
+        'en-US': {
+          stem: 'Complete `count_even(numbers)` to return the number of even integers in the list. Edit only the highlighted blanks.',
+          constraints: ['Keep the loop and return statement.'],
+        },
+      },
       stem: '补全 `count_even(numbers)`，返回列表中偶数的个数。只需编辑高亮空位。',
       language: 'python',
       template:
@@ -244,6 +338,15 @@ export const problemPreviewFixtures: PreviewFixture[] = [
     title: '表格题 · Python 输出追踪',
     publicContent: {
       type: 'table',
+      translations: {
+        'en-US': {
+          stem: 'Run each row independently and enter the output. Write `ERROR` if an error occurs or `NOTHING` if there is no output.',
+          tableColumns: [
+            { id: 'code', header: 'Code' },
+            { id: 'output', header: 'Output' },
+          ],
+        },
+      },
       stem: '各行代码独立运行，填写输出结果。如果发生错误，填写 `ERROR`；没有输出，填写 `NOTHING`。',
       setupCode: 'values = [2, 4, 6]',
       columns: [
@@ -260,6 +363,12 @@ export const problemPreviewFixtures: PreviewFixture[] = [
       runnable: true,
     },
     grading: {
+      presentation: {
+        'en-US': {
+          analysis:
+            'Each row starts with `values = [2, 4, 6]`.\nRow 1 prints the second element, `4`.\nRow 2 prints `6 + 3`, which is `9`.\nRow 3 modifies the list without printing, so enter `NOTHING`.\nRow 4 uses the original list. Index `3` raises `IndexError`, so enter `ERROR`.',
+        },
+      },
       type: 'table',
       cells: ['4', '9', 'NOTHING', 'ERROR'].map((value, index) => ({
         rowId: `r${index + 1}`,
@@ -303,9 +412,23 @@ export function buildAdditionalPreviewProblems(
   mixedParts.push({
     label: 'g',
     points: 5,
-    content: { type: 'proof', stem: '证明：对于任意偶整数 $n$，$n^2$ 仍然是偶数。' },
+    content: {
+      type: 'proof',
+      stem: '证明：对于任意偶整数 $n$，$n^2$ 仍然是偶数。',
+      translations: {
+        'en-US': { stem: 'Prove that if $n$ is an even integer, then $n^2$ is even.' },
+      },
+    },
     grading: {
       type: 'proof',
+      presentation: {
+        'en-US': {
+          referenceProof:
+            'Since $n$ is even, $n=2k$ for some integer $k$. Then $n^2=2(2k^2)$, which is even because $2k^2$ is an integer.',
+          analysis:
+            'Express the square as twice an integer. Using an arbitrary integer $k$ covers positive and negative even integers as well as zero.',
+        },
+      },
       referenceProof:
         '因为 $n$ 是偶数，所以存在整数 $k$ 使 $n=2k$。于是 $n^2=(2k)^2=2(2k^2)$。由于 $2k^2$ 是整数，$n^2$ 是偶数。',
       analysis:
@@ -327,6 +450,12 @@ export function buildAdditionalPreviewProblems(
       publicContent: {
         type: 'multipart',
         stem: '本题共七个小问。请分别作答，计算题和证明题需写出过程。',
+        translations: {
+          'en-US': {
+            title: 'Mixed practice',
+            stem: 'Answer all seven parts separately. Show your work for calculations and proofs.',
+          },
+        },
         parts: mixedParts.map(({ grading: _grading, ...part }) => part),
       },
       grading: {
@@ -351,6 +480,13 @@ export function buildPreviewProblems(
       type: gradingCheck ? 'short_answer' : 'proof',
       publicContent: {
         type: gradingCheck ? 'short_answer' : 'proof',
+        translations: gradingCheck
+          ? undefined
+          : {
+              'en-US': {
+                stem: 'Prove that if $f:A \\to B$ and $g:B \\to C$ are injective, then $g \\circ f$ is injective.',
+              },
+            },
         stem: gradingCheck
           ? '计算 $2+2$，只写出结果。'
           : '证明：若 $f:A \\to B$ 与 $g:B \\to C$ 都是单射，则 $g \\circ f$ 也是单射。',
@@ -359,6 +495,14 @@ export function buildPreviewProblems(
         ? { referenceAnswer: '4', points: 5 }
         : {
             type: 'proof',
+            presentation: {
+              'en-US': {
+                referenceProof:
+                  'Let $x_1,x_2\\in A$ satisfy $g(f(x_1))=g(f(x_2))$. Since $g$ is injective, $f(x_1)=f(x_2)$. Injectivity of $f$ gives $x_1=x_2$, as required.',
+                analysis:
+                  'Apply the definition of injectivity first to the outer function and then to the inner function.',
+              },
+            },
             referenceProof:
               '设 $x_1,x_2\\in A$ 且 $(g\\circ f)(x_1)=(g\\circ f)(x_2)$。由于 $g$ 是单射，得 $f(x_1)=f(x_2)$。再由 $f$ 的单射性，得 $x_1=x_2$。因此 $g\\circ f$ 是单射。',
             analysis:
@@ -373,13 +517,18 @@ export function buildPreviewProblems(
       publicContent: {
         type: 'multipart',
         stem: '设 $f(x)=x^2$。请回答下面各问。',
+        translations: { 'en-US': { stem: 'Let $f(x)=x^2$. Answer the following questions.' } },
         parts: [
           {
             label: 'i',
             type: 'short_answer',
             points: 5,
             prompt: '在实数集上，$f$ 是单射吗？说明理由。',
-            content: { type: 'short_answer', stem: '在实数集上是单射吗？' },
+            content: {
+              type: 'short_answer',
+              stem: '在实数集上是单射吗？',
+              translations: { 'en-US': { stem: 'Is $f$ injective on the real numbers? Explain.' } },
+            },
           },
           {
             label: 'ii',
@@ -390,6 +539,13 @@ export function buildPreviewProblems(
               : '限制定义域为非负实数后，证明 $f$ 是单射。',
             content: {
               type: gradingCheck ? 'short_answer' : 'proof',
+              translations: gradingCheck
+                ? undefined
+                : {
+                    'en-US': {
+                      stem: 'Prove that $f$ is injective on the nonnegative real numbers.',
+                    },
+                  },
               stem: gradingCheck
                 ? '计算 $2+2$，只写出结果。'
                 : '限制定义域为非负实数后，证明 $f$ 是单射。',
@@ -405,6 +561,12 @@ export function buildPreviewProblems(
             grading: {
               type: 'short_answer',
               referenceAnswer: '不是。$1$ 和 $-1$ 不同，但 $f(1)=f(-1)=1$。',
+              presentation: {
+                'en-US': {
+                  referenceAnswer: 'No. The inputs $1$ and $-1$ are distinct, but $f(1)=f(-1)=1$.',
+                  analysis: 'For any $a>0$, the distinct inputs $a$ and $-a$ have the same square.',
+                },
+              },
               analysis:
                 '平方会消去符号，所以对任意 $a>0$ 都有 $f(a)=f(-a)$。这两个不同的输入均在实数定义域内，构成反例。',
             },
@@ -415,6 +577,14 @@ export function buildPreviewProblems(
               ? { type: 'short_answer', referenceAnswer: '4' }
               : {
                   type: 'proof',
+                  presentation: {
+                    'en-US': {
+                      referenceProof:
+                        'If $x,y\\ge 0$ and $x^2=y^2$, then $x=\\sqrt{x^2}=\\sqrt{y^2}=y$. Thus the restriction is injective.',
+                      analysis:
+                        'Use $\\sqrt{x^2}=|x|$ and the fact that both inputs are nonnegative.',
+                    },
+                  },
                   referenceProof:
                     '若 $x,y\\ge 0$ 且 $x^2=y^2$，则 $x=\\sqrt{x^2}=\\sqrt{y^2}=y$。因此 $f$ 限制在非负实数上是单射。',
                   analysis:
@@ -434,6 +604,15 @@ export function buildPreviewProblems(
       publicContent: {
         type: 'table',
         stem: 'Evaluate each expression independently. Use Python floor division and remainder rules. Each row is worth 0.5 marks.',
+        translations: {
+          'zh-CN': {
+            stem: '请独立计算每个表达式的值，遵循 Python 的向下取整除法与取余规则。每行 0.5 分。',
+            tableColumns: [
+              { id: 'expression', header: '表达式' },
+              { id: 'value', header: '值' },
+            ],
+          },
+        },
         columns: [
           { id: 'expression', role: 'given', cellKind: 'code', header: 'Expression' },
           { id: 'value', role: 'answer', cellKind: 'python_value', header: 'Value' },
@@ -451,6 +630,12 @@ export function buildPreviewProblems(
           acceptedAnswers: [value],
           matcher: 'python_value',
         })),
+        presentation: {
+          'zh-CN': {
+            analysis:
+              '(a) 幂运算优先，所以 `-2 ** 2` 等于 `-(2 ** 2)`，结果为 `-4`。\n(b) $17/(-3)$ 向下取整为 $-6$。\n(c) 余数为 $17-(-3)(-6)=-1$，与除数同号。\n(d) 括号使 $-2$ 成为底数，所以 $(-2)^2=4$。',
+          },
+        },
         analysis: [
           '(a) Exponentiation comes first, so `-2 ** 2` means `-(2 ** 2)`, giving `-4`.',
           '(b) Floor division rounds $17/(-3)$ down to $-6$.',

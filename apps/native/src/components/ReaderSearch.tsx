@@ -17,7 +17,7 @@ function matches(root: HTMLElement, query: string) {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (
         !n.nodeValue ||
-        n.parentElement?.closest('[hidden],.sr-only,.katex-mathml,select,textarea')
+        n.parentElement?.closest('[hidden],[inert],.sr-only,.katex-mathml,select,textarea')
       )
         continue;
       segments.push({ node: n, offset: text.length });

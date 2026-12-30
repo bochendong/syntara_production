@@ -14,21 +14,7 @@ export type ProblemProgressSnapshot = Pick<
   'status' | 'score' | 'attemptedCount'
 >;
 
-export function solutionReminderKey(accountKey: string) {
-  return `${accountKey}:solution-view-confirmation:v1`;
-}
-export function skipsSolutionReminder(storage: Pick<Storage, 'getItem'>, key: string): boolean {
-  try {
-    return storage.getItem(key) === 'skip';
-  } catch {
-    return false;
-  }
-}
-export function rememberSolutionReminder(storage: Pick<Storage, 'setItem'>, key: string) {
-  storage.setItem(key, 'skip');
-}
-
-export function problemLearningArchive(input: {
+type SnapshotInput = {
   problem: LocalProblem;
   answer: LocalProblemAnswer;
   progress: LocalProblemProgress | null;
@@ -37,7 +23,11 @@ export function problemLearningArchive(input: {
   mistakeRoundId?: string;
   at: number;
   id: string;
-}): { archive: SyntaraArchiveV1; attempt: LocalProblemAttempt } {
+};
+
+// The paper can measure the first solution snapshot without creating an
+// archive, saving anything or adding it to the history picker.
+export function problemLearningAttempt(input: SnapshotInput): LocalProblemAttempt {
   const { problem, answer, progress, event, at, id } = input;
   const snapshot: ProblemProgressSnapshot | null = progress
     ? { status: progress.status, score: progress.score, attemptedCount: progress.attemptedCount }
@@ -48,11 +38,11 @@ export function problemLearningArchive(input: {
       : event === 'hidden_tests_viewed'
         ? '查看隐藏测试前保存的作答快照（未评分）'
         : '重置后的作答草稿（未评分）';
-  const attempt: LocalProblemAttempt = {
+  return {
     id,
     problemId: problem.id,
     kind: event,
-    answer: structuredClone(answer) as unknown as Record<string, unknown>,
+    answer,
     result: {
       event,
       progressSnapshot: snapshot,
@@ -65,6 +55,14 @@ export function problemLearningArchive(input: {
     createdAt: at,
     updatedAt: at,
   };
+}
+
+export function problemLearningArchive(input: SnapshotInput): {
+  archive: SyntaraArchiveV1;
+  attempt: LocalProblemAttempt;
+} {
+  const { problem, answer, progress, event, at } = input;
+  const attempt = problemLearningAttempt({ ...input, answer: structuredClone(answer) });
   const memories: LocalStudyMemory[] = [];
   if (event === 'solution_viewed' || event === 'hidden_tests_viewed') {
     const target = event === 'solution_viewed' ? '参考答案' : '隐藏测试';
@@ -94,7 +92,7 @@ export function problemLearningArchive(input: {
         0,
         1200,
       ),
-      reason: `用户确认查看${target}，保留查看前的思路以支持后续个性化讲解。`,
+      reason: `用户请求查看${target}，保留查看前的思路以支持后续个性化讲解。`,
       question:
         String(problem.publicContent.stem ?? problem.publicContent.stemTemplate ?? '').slice(
           0,

@@ -63,23 +63,14 @@ test('the question tab owns the page commands without duplicating the Word ribbo
     assert.ok(html.includes(command));
     const [header, strip] = html.split('</header>');
     assert.match(header, /第 3 题，共 14 题/);
-    for (const text of [
-      '重置、答案',
-      '记录',
-      '上一题',
-      '下一题',
-      '提交本题',
-      '单页',
-      '多页',
-      '缩放',
-    ]) {
+    for (const text of ['重置、答案', '记录', '上一题', '下一题', '提交本题', '单页', '缩放']) {
       assert.ok(!header.includes(text));
       assert.equal(strip.includes(text), tab === '试题');
     }
   }
 });
 
-test('page buttons follow navigation and reflect the shared exam mode', () => {
+test('a single page command follows navigation and switches the shared exam mode', () => {
   function Editor() {
     return useContext(RibbonExtension).tools(
       '试题',
@@ -95,16 +86,14 @@ test('page buttons follow navigation and reflect the shared exam mode', () => {
         createElement(ExamSection.Provider, { value: view && { view } }, createElement(Editor)),
       ),
     );
-    assert.match(html, /下一题.*单页.*多页.*清除选择/);
+    assert.match(html, /下一题.*(?:单页|多页).*清除选择/);
     const buttons = [
       ...html.matchAll(/<button ([^>]*)>(?:(?!<\/button>).)*(单页|多页)<\/button>/g),
     ];
-    assert.equal(buttons.length, 2);
-    for (const [, attrs, label] of buttons) {
-      const selected = view === (label === '单页' ? 'page' : 'multiple');
-      assert.equal(attrs.includes('aria-pressed="true"'), selected);
-      assert.equal(attrs.includes('disabled=""'), !view);
-    }
+    assert.equal(buttons.length, 1);
+    const [, attrs, label] = buttons[0];
+    assert.equal(label, !view || view === 'multiple' ? '单页' : '多页');
+    assert.equal(attrs.includes('disabled=""'), !view);
   }
 });
 

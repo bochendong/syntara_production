@@ -5,8 +5,8 @@ import type { LocalProblem, LocalProblemAttempt } from '../../domain/models';
 import type { ProblemContentLanguage } from '../../lib/problem-language';
 import { wordAttemptData } from './word-attempt-data';
 import type { WordFields } from './word-fields';
-import type { writtenGrid } from './written-grid';
-import { wordSolutionOverview, wordSolutionTable } from './word-solution-data';
+import { type writtenGrid, writtenGridCells } from './written-grid';
+import { wordSolutionContent, wordSolutionOverview, wordSolutionTable } from './word-solution-data';
 import { wordAttemptPanels } from './WordAttempt';
 import { WordInlineBlanks } from './WordInlineBlanks';
 import { wordSolutionPanels } from './WordSolution';
@@ -84,6 +84,7 @@ export function wordReviewPanels({
   matrix,
   locale,
   replay,
+  showPercentage,
   selectedIds,
   partLabel,
   overviewProblem,
@@ -93,6 +94,7 @@ export function wordReviewPanels({
   matrix?: ReturnType<typeof writtenGrid>;
   locale: ProblemContentLanguage;
   replay?: LocalProblemAttempt;
+  showPercentage?: boolean;
   selectedIds?: string[];
   partLabel?: string;
   overviewProblem?: LocalProblem;
@@ -100,6 +102,7 @@ export function wordReviewPanels({
   if (replay) {
     return wordAttemptPanels({
       paperAttemptId: replay.id,
+      showPercentage,
       problem,
       fields,
       matrix,
@@ -107,7 +110,12 @@ export function wordReviewPanels({
       data: wordAttemptData(replay, problem, partLabel),
     });
   }
-  const table = wordSolutionTable(problem, fields);
+  let table = wordSolutionTable(problem, fields);
+  if (matrix && !table) {
+    const cells = writtenGridCells(matrix.table, wordSolutionContent(problem, locale).answer);
+    // A prose-only reference must remain prose if it doesn't match the grid.
+    if (Object.keys(cells).length > 1) table = { content: matrix.table, cells };
+  }
   const panels = wordSolutionPanels({
     inline: true,
     problem,

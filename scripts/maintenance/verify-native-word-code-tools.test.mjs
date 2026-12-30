@@ -50,6 +50,14 @@ test('code ribbon and paper actions toggle panels independently of running code'
   }
 });
 
+test('a dedicated Tests tab replaces both test toggles without removing Run or Debug', () => {
+  for (const inline of [undefined, { tests: 'test-panel', debug: 'output-panel' }]) {
+    const { html } = controls({ inline, testsTab: true });
+    assert.match(html.join(''), /调试.*运行/);
+    assert.doesNotMatch(html.join(''), /测试|返回代码/);
+  }
+});
+
 test('only a running Python program exposes Stop, busy answers disable every action', () => {
   const python = controls({ running: true });
   assert.match(python.html[2], /停止/);

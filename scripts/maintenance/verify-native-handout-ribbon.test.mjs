@@ -37,6 +37,15 @@ function render(props = {}) {
   );
 }
 
+function renderBank(zoom, page) {
+  return render({
+    notebook: undefined,
+    navigation: { index: 0, total: 3, passed: 0, disabled: false, renderSheet: () => null },
+    zoom,
+    page: { index: 1, count: 4, scale: 0.4, ...page },
+  });
+}
+
 test('the reader starts on answering with question, page and zoom controls in one ribbon', () => {
   const html = render();
   assert.equal(html.match(/class="wr-strip"/g)?.length, 1);
@@ -126,6 +135,56 @@ test('bank navigation places previous and next after the inline answer sheet', (
   assert.match(html, /页面显示.*专注阅读.*rr-bank-sheet.*答题卡.*2 \/ 21 通过.*上一题".*下一题"/);
   assert.match(html, /第 2 题，曾经做错过，现已通过.*aria-current="true">2<\/button>/);
   assert.doesNotMatch(html, /rr-number|sheet-cell-orb/);
+});
+
+test('the bank offers one page toggle showing the destination alongside fit width', () => {
+  assert.doesNotMatch(render(), /多页|value="0\.(25|3|4)"/);
+  const single = renderBank(0, { count: 1 });
+  assert.match(
+    single,
+    /<button [^>]*title="单页显示完整页面" aria-pressed="false">.*单页<\/button>/,
+  );
+  assert.doesNotMatch(single, /多页<\/button>/);
+  assert.match(single, /<option value="-2" disabled="">多页/);
+  for (const [zoom, page, destination] of [
+    [0, {}, '多页'],
+    [-1, {}, '多页'],
+    [-2, { count: 1 }, '单页'],
+    [-2, { columns: 2 }, '单页'],
+    [0.4, { columns: 2 }, '单页'],
+    [0.75, { columns: 1 }, '多页'],
+  ]) {
+    const html = renderBank(zoom, page);
+    const modes = [
+      ...html.matchAll(/<button ([^>]*)>(?:(?!<\/button>).)*(单页|多页|适应宽度)<\/button>/g),
+    ];
+    assert.deepEqual(
+      modes.map(([, , name]) => name),
+      [destination, '适应宽度'],
+    );
+    for (const [, attrs, name] of modes) {
+      assert.equal(attrs.includes('aria-pressed="true"'), name === '适应宽度' && zoom === 0);
+      assert.ok(!attrs.includes('disabled'));
+    }
+    assert.match(
+      html,
+      /整页<\/option>.*多页<\/option>.*25%<\/option>.*30%<\/option>.*40%<\/option>/,
+    );
+    assert.ok(html.includes('<option value="' + zoom + '" selected="">'));
+  }
+});
+
+test('page arrows follow rows while the picker keeps each physical page selectable', () => {
+  const first = renderBank(0.4, { columns: 2, index: 2 });
+  assert.match(first, /aria-label="上一页"[^>]*disabled="".*1–2 \/ 4 页/);
+  assert.doesNotMatch(first, /aria-label="下一页"[^>]*disabled/);
+  assert.match(first, /跳转页码.*第 1 页.*value="2" selected="">第 2 页.*第 3 页.*第 4 页/);
+  const last = renderBank(-2, { columns: 2, index: 3 });
+  assert.match(last, /3–4 \/ 4 页.*aria-label="下一页"[^>]*disabled/);
+  assert.doesNotMatch(last, /aria-label="上一页"[^>]*disabled/);
+  const continuation = renderBank(-2, { columns: 2, index: 3, rows: [0, 0, 1, 2] });
+  assert.match(continuation, />3 \/ 4 页/);
+  assert.doesNotMatch(continuation, /aria-label="[上下]一页"[^>]*disabled/);
 });
 
 test('loading a question or a subquestion never selects its answer field', () => {

@@ -60,7 +60,12 @@ export function answerTableCells(body: Element, content: NotebookProblemPublicTa
 
 export async function insertAnswerTable(
   sheet: Awaited<ReturnType<typeof wordDocument>>,
-  { content, cells, embeddedHeight }: WordAnswerTable & { embeddedHeight?: number },
+  {
+    content,
+    cells,
+    embeddedHeight,
+    rowMinima,
+  }: WordAnswerTable & { embeddedHeight?: number; rowMinima?: number[] },
   width: number,
   restoring: boolean,
   picture = promptPictures(sheet),
@@ -150,7 +155,8 @@ export async function insertAnswerTable(
     // Keep a wrapped heading together. Answer rows must grow and split
     // across pages, even when one cell alone is taller than the sheet.
     if (!i) rowProps.append(w('cantSplit'));
-    rowProps.append(w('trHeight', { val: String(i ? rowHeight : headerHeight), hRule: 'atLeast' }));
+    const minimum = Math.max(i ? rowHeight : headerHeight, rowMinima?.[i] ?? 0);
+    rowProps.append(w('trHeight', { val: String(minimum), hRule: 'atLeast' }));
     if (!i) rowProps.append(w('tblHeader'));
     tr.append(rowProps);
     table.append(tr);

@@ -6,7 +6,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReaderTarget } from '../ReaderRibbon';
 import { WordAttemptPicker } from '../problem-bank/WordAttemptPicker';
-import { ChevronLeft, ChevronRight, Eraser } from 'lucide-react';
+import { ReaderBlanks } from './ReaderBlanks';
 import { submitHandout, type HandoutPractice } from '../../data/handout-exam';
 import {
   handoutPartDraft,
@@ -118,7 +118,6 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   const show = mode !== 'answer';
   const history = mode === 'history';
   const [selected, select] = useState<string>();
-  const response = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [resetting, setResetting] = useState(false);
   useLayoutEffect(() => {
@@ -126,7 +125,6 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
   }, [resetting]);
   const [records, setRecords] = useState<ReturnType<typeof store.attempts>>(initial.records ?? []);
   const [version, setVersion] = useState(0);
-  const [blank, setBlank] = useState<HTMLElement>();
   const [error, setError] = useState(initial.error);
   const [verdict, setVerdict] = useState<string>();
   const [feedback, setFeedback] = useState('');
@@ -245,14 +243,6 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
     setPendingWord(false);
     dialog.current?.close();
   }
-  const blanks =
-    targetTools?.tab === '填空' && answer.kind === 'blanks'
-      ? Array.from(
-          response.current?.querySelectorAll<HTMLElement>('.hl-draft [data-blank-id]') ?? [],
-        )
-      : [];
-  const current = blank ? blanks.indexOf(blank) : -1;
-  const key = blank?.dataset.blankId;
   const images = questionImages(publicContent)?.filter(
     (im) =>
       im.role === 'option' ||
@@ -277,7 +267,6 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
     ) : null;
   return (
     <section
-      ref={response}
       className="hl-response"
       aria-label={
         '第 ' + problem.order + ' 题' + (part ? formatPartLabel(part.label) : '') + '作答'
@@ -309,48 +298,6 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
             </footer>
           </dialog>,
           document.body,
-        )}
-      {targetTools?.tab === '填空' &&
-        !show &&
-        !busy &&
-        answer.kind === 'blanks' &&
-        fields?.inline &&
-        createPortal(
-          <>
-            <button
-              type="button"
-              disabled={current <= 0}
-              onClick={() => blanks[current - 1]?.focus()}
-            >
-              <ChevronLeft />
-              上一空
-            </button>
-            <button
-              type="button"
-              disabled={current >= blanks.length - 1}
-              onClick={() => blanks[current + 1]?.focus()}
-            >
-              <ChevronRight />
-              下一空
-            </button>
-            <button
-              type="button"
-              disabled={!key || current < 0}
-              onClick={() => {
-                if (key) {
-                  write({
-                    kind: 'blanks',
-                    blanks: editWordBlank(fields.inline, answer.blanks, key, ''),
-                  });
-                  blank?.focus();
-                }
-              }}
-            >
-              <Eraser />
-              清空此处
-            </button>
-          </>,
-          targetTools.host,
         )}
       <div
         className="hl-unit"
@@ -434,10 +381,6 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
                           ? '填空'
                           : undefined
             }
-            onFocusCapture={(event) => {
-              if (answer.kind === 'blanks' && !memory)
-                setBlank(event.target.closest<HTMLElement>('[data-blank-id]') ?? undefined);
-            }}
             data-short-options={shortOptions || undefined}
             inert={busy}
           >
@@ -475,18 +418,20 @@ export function HandoutResponse({ problem: parent, part, handout, pageBreak, tar
                   onLayout={(layout) => store.writeMemoryLayout?.(id, layout)}
                 />
               ) : fields?.inline && answer.kind === 'blanks' ? (
-                <WordInlineBlanks
-                  multiline
-                  content={fields.inline}
-                  values={answer.blanks}
-                  locale="zh-CN"
-                  onChange={(key, value) =>
-                    write({
-                      kind: 'blanks',
-                      blanks: editWordBlank(fields.inline, answer.blanks, key, value),
-                    })
-                  }
-                />
+                <ReaderBlanks tools={!show && !busy ? targetTools : undefined}>
+                  <WordInlineBlanks
+                    multiline
+                    content={fields.inline}
+                    values={answer.blanks}
+                    locale="zh-CN"
+                    onChange={(key, value) =>
+                      write({
+                        kind: 'blanks',
+                        blanks: editWordBlank(fields.inline, answer.blanks, key, value),
+                      })
+                    }
+                  />
+                </ReaderBlanks>
               ) : answer.kind === 'text' ||
                 (answer.kind === 'table' && fields?.kind === 'table') ? (
                 <WrittenAnswer

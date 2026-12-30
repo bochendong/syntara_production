@@ -587,15 +587,9 @@ test('the next AI prompt sees freshly persisted help memory even when its mounte
   });
   assert.match(prompt, /查看了参考答案/);
 });
-test('remember preferences are account-scoped and code drafts retain timestamps for reset/reopen ordering', () => {
+test('code drafts retain timestamps for reset/reopen ordering', () => {
   const values = new Map();
   const storage = { getItem: (k) => values.get(k) ?? null, setItem: (k, v) => values.set(k, v) };
-  const a = learning.solutionReminderKey('account-a'),
-    b = learning.solutionReminderKey('account-b');
-  assert.equal(learning.skipsSolutionReminder(storage, a), false);
-  learning.rememberSolutionReminder(storage, a);
-  assert.equal(learning.skipsSolutionReminder(storage, a), true);
-  assert.equal(learning.skipsSolutionReminder(storage, b), false);
   drafts.saveProblemCodeDraft(storage, 'draft', 'starter');
   assert.equal(drafts.readProblemCodeDraft(storage, 'draft'), 'starter');
   assert(drafts.readProblemCodeDraftRecord(storage, 'draft').savedAt > 0);

@@ -8,6 +8,7 @@ import './word-code-answer.css';
 type CodePanel = 'code' | 'debug' | 'tests';
 
 export type WordCodeActions = {
+  testsTab?: boolean;
   language: string;
   panel: CodePanel;
   onPanelChange: (panel: CodePanel) => void;
@@ -19,6 +20,7 @@ export type WordCodeActions = {
 // The same actions are available in Home or beside the program when the
 // ribbon is folded or showing another tab. Opening Tests only changes views.
 export function WordCodeTools({
+  testsTab,
   language,
   panel,
   onPanelChange,
@@ -50,7 +52,7 @@ export function WordCodeTools({
   return (
     <>
       {toggle('debug', '调试', Terminal)}
-      {toggle('tests', '测试', ListChecks)}
+      {!testsTab && toggle('tests', '测试', ListChecks)}
       <button
         type="button"
         className={inline ? 'pp-run-button' : 'wr-code-run'}
@@ -83,9 +85,10 @@ export function WordCodeAnswer({
   const debugId = useId();
   const testsId = useId();
   const root = useRef<HTMLDivElement>(null);
-  const { panel, language } = actions;
+  const { panel, language, testsTab } = actions;
+  const testing = testsTab && panel === 'tests';
   useLayoutEffect(() => {
-    if (panel === 'code') return;
+    if (panel === 'code' || testing) return;
     const frame = requestAnimationFrame(() => {
       if (panelHost) {
         panelHost.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -96,7 +99,7 @@ export function WordCodeAnswer({
         ?.scrollIntoView({ block: 'start', inline: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [panel, panelHost]);
+  }, [panel, panelHost, testing]);
   // Keep custom test inputs and results mounted while editing. Handouts
   // can paginate these panels independently of the editor and action bar.
   const panels = (
@@ -104,15 +107,27 @@ export function WordCodeAnswer({
       <div id={debugId} className="word-code-panel" hidden={panel !== 'debug'}>
         {debug}
       </div>
-      <div id={testsId} className="word-code-panel" hidden={panel !== 'tests'}>
+      <div
+        id={testsId}
+        className="word-code-panel"
+        hidden={!testsTab && panel !== 'tests'}
+        inert={testsTab && !testing}
+      >
         {tests}
       </div>
     </>
   );
   return (
-    <div ref={root} className="word-code-answer" contentEditable={false}>
-      <div className="word-code-editor">{editor}</div>
-      <div className="word-code-controls">
+    <div
+      ref={root}
+      className="word-code-answer"
+      data-tests-tab={testsTab || undefined}
+      contentEditable={false}
+    >
+      <div className="word-code-editor" inert={testing}>
+        {editor}
+      </div>
+      <div className="word-code-controls" inert={testing}>
         <span>{codeLanguageLabel(language)}</span>
         <WordCodeTools {...actions} inline={{ debug: debugId, tests: testsId }} />
       </div>

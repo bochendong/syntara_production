@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { Eye, History, RotateCcw, SendHorizontal } from 'lucide-react';
+import { Eye, History, ListChecks, RotateCcw, SendHorizontal } from 'lucide-react';
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import type { LocalProblem } from '../../domain/models';
 import { problemOptions } from '../../data/local-problem-grading';
@@ -35,9 +35,12 @@ export function hasWordReference(
   const table = wordSolutionTable(problem, fields) ?? wordControlTable(problem);
   return !!table && Object.values(table.cells).some((value) => value?.trim());
 }
+export type AnswerTests = { active: boolean; toggle: () => void };
+
 export function AnswerHeading({
   show,
   history,
+  tests,
   returnToAnswer,
   hint,
   feedback,
@@ -53,6 +56,7 @@ export function AnswerHeading({
 }: {
   show: boolean;
   history?: ReactNode;
+  tests?: AnswerTests;
   returnToAnswer: () => void;
   hint?: ReactNode;
   feedback?: ReactNode;
@@ -84,7 +88,7 @@ export function AnswerHeading({
         </div>
       )}
       <span className="hl-caption" inert={show}>
-        <strong>作答</strong>
+        <strong>{tests?.active ? '测试' : '作答'}</strong>
         {hint && !feedback && <small>{hint}</small>}
         {feedback && (
           <span className="hl-feedback" data-status={verdict} role="status">
@@ -93,15 +97,18 @@ export function AnswerHeading({
         )}
       </span>
       <div className="hl-tools" role="group" aria-label={part ? '小问操作' : '本题操作'}>
-        <button
-          type="button"
-          className="hl-send"
-          disabled={show || busy || !canSubmit}
-          onClick={() => void submit()}
-        >
-          <SendHorizontal />
-          {busy && !show ? '提交中' : '提交'}
-        </button>
+        {tests && (
+          <button
+            type="button"
+            title={tests.active ? '返回代码' : '查看测试'}
+            disabled={busy}
+            aria-pressed={tests.active}
+            onClick={tests.toggle}
+          >
+            <ListChecks />
+            测试
+          </button>
+        )}
         {hasKey && (
           <button
             ref={inSolution ? activeButton : undefined}
@@ -134,6 +141,15 @@ export function AnswerHeading({
         >
           <RotateCcw />
           重置
+        </button>
+        <button
+          type="button"
+          className="hl-send"
+          disabled={show || busy || !canSubmit}
+          onClick={() => void submit()}
+        >
+          <SendHorizontal />
+          {busy && !show ? '提交中' : '提交'}
         </button>
       </div>
     </div>

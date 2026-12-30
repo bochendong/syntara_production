@@ -12,6 +12,7 @@ import type { ProblemContentLanguage } from '../../lib/problem-language';
 import type { WordAnswerTable } from '../chat-rich/word-table-answer';
 import { useWordReviewGrid } from '../word-editor/WordResponseLayer';
 import { NativeTableAnswer } from './native-table-answer';
+import { WordReviewTable } from './WordReviewTable';
 import { CodeReferenceEditor } from '../../../../../lib/code/slots';
 import { ProblemMemoryModel } from './problem-memory-diagram';
 import { MemoryCanvas } from '../MemoryCanvas';
@@ -100,7 +101,7 @@ function cellValue({ value, code }: { value: string; code: boolean }) {
 
 function GridSolution({ table, locale }: { table: WordAnswerTable; locale: Props['locale'] }) {
   const { cells, continued, inline } = useWordReviewGrid();
-  if (inline) return <ControlSolution table={table} locale={locale} />;
+  if (inline) return <WordReviewTable grid={table} locale={locale} />;
   const grid = wordSolutionGrid(table);
   return (
     <>

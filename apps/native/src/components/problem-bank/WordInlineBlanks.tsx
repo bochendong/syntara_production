@@ -85,6 +85,8 @@ function BlankAnswer({
         type="button"
         ref={connect}
         className="word-blank is-equation"
+        data-blank-id={id}
+        style={{ minWidth: width }}
         aria-label={label + ' · ' + value}
         title={wordKeyLabel('编辑公式', 'formula')}
         onFocus={select}
@@ -138,6 +140,8 @@ export function WordInlineBlanks({
   onChange,
 }: Props) {
   const { template, blanks, figure, figures } = content;
+  const commands = useContext(BlankEquationContext);
+  const reasonField = useRef<BlankField['current']>(null);
   const [failedImages, setFailedImages] = useState(() => new Set<string>());
   const used = new Set<string>();
   const zh = locale === 'zh-CN';
@@ -322,6 +326,15 @@ export function WordInlineBlanks({
                     }
                     placeholder={hint}
                     value={reason}
+                    onFocus={(event) => {
+                      reasonField.current = {
+                        element: event.currentTarget,
+                        canUseMath: false,
+                        source: reason,
+                        write: (next) => onChange(reasonId, next),
+                      };
+                      commands?.current?.select(reasonField);
+                    }}
                     onChange={(event) => onChange(reasonId, event.currentTarget.value)}
                   />
                 ) : reason ? (

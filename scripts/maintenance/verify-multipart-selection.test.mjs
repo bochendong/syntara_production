@@ -39,7 +39,9 @@ const mocks = {
   '../../../../../lib/code/slots': {
     CodeSlots: () => React.createElement('div', { 'data-answer': 'code' }),
   },
-  './native-code-playground': { NativeCodePlayground: stub },
+  './native-code-playground': {
+    NativeCodePlayground: () => React.createElement('div', { 'data-tests': 'playground' }),
+  },
   '../../../../../lib/code': { CodeBlock: stub },
   '../../../../../lib/problem-bank/code-slots': codeSlots,
   '../../../../../lib/problem-bank/use-part-formula-editor': {
@@ -103,6 +105,7 @@ for (const paged of [false, true]) {
           error: null,
           onChange: stub,
           onSubmit: stub,
+          onRunCode: stub,
         }),
       );
       assert.equal((html.match(/<article/g) ?? []).length, 1);
@@ -110,7 +113,11 @@ for (const paged of [false, true]) {
       assert.equal(formulaPart, part.label);
       if (['short_answer', 'proof', 'calculation'].includes(part.type))
         assert.match(html, /saved draft/);
-      if (part.type === 'code') assert.match(html, /data-answer="code"/);
+      if (part.type === 'code') {
+        assert.match(html, /data-answer="code"/);
+        assert.match(html, /data-tests="playground"/);
+        assert.doesNotMatch(html, /运行公开测试/);
+      }
       if (part.type === 'table') assert.match(html, /data-answer="table"/);
       if (part.type === 'choice') assert.match(html, /Option A/);
       if (part.type === 'fill_blank') assert.match(html, /填这一空/);

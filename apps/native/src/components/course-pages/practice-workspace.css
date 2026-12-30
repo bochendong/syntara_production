@@ -368,17 +368,6 @@
   font-size: 14px;
   line-height: 1.8;
 }
-.pp-solution-remember {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 13px;
-}
-.pp-solution-remember input {
-  width: 16px;
-  height: 16px;
-  accent-color: #2563eb;
-}
 .pp-solution-confirm-actions {
   display: flex;
   justify-content: flex-end;

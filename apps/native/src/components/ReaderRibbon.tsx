@@ -19,7 +19,8 @@ import {
   questionLabel,
 } from './problem-bank/PracticeRibbon';
 import { SheetCell, progressStatus } from './problem-bank/answer-sheet';
-import ExamPageTools from './word-editor/ExamPageTools';
+import ExamPageTools, { type MultiplePages } from './word-editor/ExamPageTools';
+import type { PageState } from './handout/ReadingPaper';
 import type { LocalProblem } from '../domain/models';
 import type { HandoutPractice } from '../data/handout-exam';
 import './course-pages/problem-bank-sheet.css';
@@ -52,11 +53,11 @@ export type ReaderTarget = {
 type Props = {
   focus: boolean;
   setFocus: (focus: boolean) => void;
-  onNavigate: () => void;
+  onNavigate: (requested?: number) => void;
   finishRef?: ReaderTarget['finishWord'];
   setTarget: (target?: ReaderTarget) => void;
   header?: ReaderHeader;
-  page: { index: number; count: number; scale: number };
+  page: PageState;
   zoom: number;
   setZoom: (value: number) => void;
   scroll: RefObject<HTMLDivElement | null>;
@@ -72,9 +73,16 @@ type Props = {
   tools: ReactNode;
 };
 
-const levels = [0.5, 0.65, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+const readerLevels = [0.5, 0.65, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+const bankLevels = [0.25, 0.3, 0.4, ...readerLevels];
 
-function Zoom({ zoom, setZoom, page }: Pick<Props, 'zoom' | 'setZoom' | 'page'>) {
+function Zoom({
+  zoom,
+  setZoom,
+  page,
+  multiple,
+}: Pick<Props, 'zoom' | 'setZoom' | 'page'> & { multiple?: MultiplePages }) {
+  const levels = multiple ? bankLevels : readerLevels;
   const ratio = zoom > 0 ? zoom : page.scale;
   const prev = levels.filter((v) => v < ratio - 0.001).at(-1);
   const next = levels.find((v) => v > ratio + 0.001);
@@ -88,6 +96,11 @@ function Zoom({ zoom, setZoom, page }: Pick<Props, 'zoom' | 'setZoom' | 'page'>)
         <select aria-label="讲义缩放" value={zoom} onChange={(e) => setZoom(+e.target.value)}>
           <option value={0}>适合页宽</option>
           <option value={-1}>整页</option>
+          {multiple && (
+            <option value={-2} disabled={multiple.disabled}>
+              多页
+            </option>
+          )}
           {zoom > 0 && !levels.includes(zoom) && (
             <option value={zoom}>{Math.round(zoom * 100)}%</option>
           )}
@@ -106,45 +119,42 @@ function Zoom({ zoom, setZoom, page }: Pick<Props, 'zoom' | 'setZoom' | 'page'>)
 }
 
 function PagePicker({
-  page: { index, count },
+  page: { index, count, columns = 1, rows },
   scroll,
   onNavigate,
 }: Pick<Props, 'page' | 'scroll' | 'onNavigate'>) {
+  // Continuation sheets can occupy a row on their own in a two-column view.
+  const sheetRows = rows ?? Array.from({ length: count }, (_, i) => Math.floor(i / columns));
+  const row = sheetRows[index - 1];
+  const first = sheetRows.indexOf(row) + 1;
+  const last = sheetRows.lastIndexOf(row) + 1;
+  const previous = sheetRows.indexOf(row - 1) + 1;
+  const next = sheetRows.indexOf(row + 1) + 1;
   function go(n: number) {
     const pane = scroll.current;
     const sheet = pane?.querySelectorAll('.word-ink-sheet')[n - 1];
     if (pane && sheet) {
       pane.scrollBy(0, sheet.getBoundingClientRect().top - pane.getBoundingClientRect().top - 22);
       // The browser may deliver the scroll event after the next zoom command.
-      onNavigate();
+      onNavigate(n);
     }
   }
   return (
     <div className="rr-stepper">
-      <button
-        aria-label="上一页"
-        title="上一页"
-        disabled={index <= 1}
-        onClick={() => go(index - 1)}
-      >
+      <button aria-label="上一页" title="上一页" disabled={!previous} onClick={() => go(previous)}>
         <ChevronLeft />
       </button>
       <label>
-        {index} / {count} 页 <ChevronDown />
+        {first === last ? index : first + '–' + last} / {count} 页 <ChevronDown />
         <select aria-label="跳转页码" value={index} onChange={(e) => go(+e.target.value)}>
-          {Array.from({ length: count }, (_, i) => (
+          {sheetRows.map((_, i) => (
             <option key={i} value={i + 1}>
               第 {i + 1} 页
             </option>
           ))}
         </select>
       </label>
-      <button
-        aria-label="下一页"
-        title="下一页"
-        disabled={index >= count}
-        onClick={() => go(index + 1)}
-      >
+      <button aria-label="下一页" title="下一页" disabled={!next} onClick={() => go(next)}>
         <ChevronRight />
       </button>
     </div>
@@ -271,9 +281,14 @@ function useExercise(
       const target = event.target;
       if (
         !(target instanceof Element) ||
-        target.closest('.wl-scroll dialog, .hl-tools, .ink-panel, .word-ink-sheet, .wp-cell')
+        target.closest('.wl-scroll dialog, .we-surface, .ink-panel, .word-ink-sheet, .wp-cell')
       )
         return;
+      if (target.closest('.hl-tools')) {
+        if (event.type === 'pointerdown' && pane?.querySelector('.rr-blanks .we-surface'))
+          void finishWord.current?.();
+        return;
+      }
       // Word owns clicks within the formula surface. Commit before another
       // question can detach its ribbon and unmount the live math field.
       if (finishWord.current && !target.closest('.hl-word:has(.we-surface)')) {
@@ -423,12 +438,14 @@ export default function ReaderRibbon(props: Props) {
     if (name !== '绘图' && name !== '示例代码') selectTab(name);
   }
   const showQuestions = active === '试题' && !!problems?.length;
+  const spread = zoom === -2 || (page.columns ?? 1) > 1;
+  const multiple = navigation && { active: spread, disabled: !spread && page.count < 2 };
   const display = (
     <ExamPageTools
       canvas={scroll}
       editor={null}
       percent={Math.round((zoom > 0 ? zoom : page.scale) * 100)}
-      reader={{ zoom, setZoom }}
+      reader={{ zoom, setZoom, multiple }}
     />
   );
   const actions = header && (
@@ -502,7 +519,7 @@ export default function ReaderRibbon(props: Props) {
                   className={
                     active === '内存图'
                       ? 'wr-commands rr-palette'
-                      : wordTab
+                      : wordTab || active === '填空'
                         ? 'rr-word-strip'
                         : 'wr-commands rr-context'
                   }
@@ -510,11 +527,11 @@ export default function ReaderRibbon(props: Props) {
                   aria-label="作答工具"
                 />
               )}
-              {!wordTab && (
+              {!wordTab && active !== '填空' && (
                 <>
                   {display}
                   <div className="wr-commands rr-display" role="group" aria-label="缩放和显示设置">
-                    <Zoom {...{ page, zoom, setZoom }} />
+                    <Zoom {...{ page, zoom, setZoom, multiple }} />
                     <PagePicker {...{ page, scroll, onNavigate }} />
                   </div>
                 </>
@@ -535,7 +552,7 @@ export default function ReaderRibbon(props: Props) {
                   />
                 </div>
               )}
-              {!wordTab && (
+              {!wordTab && active !== '填空' && (
                 <div className="wr-commands rr-focus">
                   <button aria-label="专注阅读" title="收起工具栏" onClick={() => setFocus(true)}>
                     <Maximize />

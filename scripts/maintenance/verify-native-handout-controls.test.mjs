@@ -72,7 +72,7 @@ test('an unpublished or empty reference has no review button, even with a draft'
   ]) {
     assert.deepEqual(
       controls(item).map((b) => b.label),
-      ['提交', '记录', '重置'],
+      ['记录', '重置', '提交'],
     );
     assert.doesNotMatch(render(item), /查看参考答案|暂无参考答案/);
   }
@@ -89,14 +89,14 @@ test('a reference for this question, released choice or subpart enables review o
     const buttons = controls(item);
     assert.deepEqual(
       buttons.map((b) => b.label),
-      ['提交', '答案', '记录', '重置'],
+      ['答案', '记录', '重置', '提交'],
     );
     assert.deepEqual(
       buttons.map((b) => b.disabled),
-      [true, false, false, false],
+      [false, false, false, true],
     );
   }
-  assert.equal(controls({ draft: { kind: 'text', text: 'my proof' } })[0].disabled, false);
+  assert.equal(controls({ draft: { kind: 'text', text: 'my proof' } }).at(-1).disabled, false);
 });
 
 test('a previous illustrated handout draft remains visible inline', () => {

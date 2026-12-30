@@ -6,13 +6,14 @@ import { tableDraftKey, useExamWord } from '../problem-bank/use-exam-word';
 import type { WordAnswerTable } from '../chat-rich/word-table-answer';
 import { writtenNotes } from '../problem-bank/written-grid';
 import { observeWrittenFlow } from './written-flow';
+import { followDraftRows, reviewRowMinima } from './answer-rows';
 import { observeAnswerCode, answerCodeStyles } from './answer-code';
 import './written-answer.css';
 
 export type Written = Extract<LocalProblemAnswer, { kind: 'text' | 'table' }>;
 export type WrittenHandle = { flush: () => Promise<Written | undefined> };
 
-async function openWord(answer: Written, grid?: WordAnswerTable) {
+async function openWord(answer: Written, grid?: WordAnswerTable, rowMinima?: number[]) {
   const { DocumentEditor } = await import('../WordEditor');
   const type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   let bytes: Uint8Array<ArrayBuffer>;
@@ -49,7 +50,7 @@ async function openWord(answer: Written, grid?: WordAnswerTable) {
       const { insertAnswerTable } = await import('../chat-rich/word-table-answer');
       await insertAnswerTable(
         sheet,
-        { ...grid, embeddedHeight: pageHeight - 2 * margin },
+        { ...grid, embeddedHeight: pageHeight - 2 * margin, rowMinima },
         8640,
         !!source,
       );
@@ -57,7 +58,7 @@ async function openWord(answer: Written, grid?: WordAnswerTable) {
     zip.file('word/document.xml', new XMLSerializer().serializeToString(doc));
     bytes = new Uint8Array(await zip.generateAsync({ type: 'arraybuffer' }));
   }
-  return { DocumentEditor, file: new File([bytes], '作答.docx', { type }) };
+  return { DocumentEditor, file: new File([bytes], '作答.docx', { type }), rowMinima };
 }
 
 // The handout store is local JSON. Preserve the actual Word file, including
@@ -79,6 +80,7 @@ export default function WrittenAnswer({
   write,
   onPending,
   preview,
+  previewLabel,
   session,
   ref,
 }: {
@@ -88,6 +90,7 @@ export default function WrittenAnswer({
   write?: (answer: Written) => void;
   onPending?: (value: boolean) => void;
   preview?: boolean;
+  previewLabel?: string;
   session?: Pick<ReturnType<typeof useExamWord>, 'changed' | 'flush'>;
   ref?: Ref<WrittenHandle>;
 }) {
@@ -140,29 +143,47 @@ export default function WrittenAnswer({
     [flush, finish],
   );
   useEffect(() => {
-    let live = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     const el = root.current!;
+    let stop: (() => void) | undefined;
+    let revision = 0;
+    async function load(rows?: number[]) {
+      const version = ++revision;
+      try {
+        const value = await openWord(initial, initialGrid, rows);
+        if (!signal.aborted && version === revision) setOpened(value);
+      } catch {
+        if (!signal.aborted && version === revision) setFailed(true);
+      }
+    }
+    // Measure the next sheet's tables before a page turn. An implicit viewport
+    // root clips the margin at the bank's own scrolling container.
+    const bankScroll = initialGrid ? el.closest('.wl-bank .wl-scroll') : null;
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         observer.disconnect();
-        void openWord(initial, initialGrid).then(
-          (value) => {
-            if (live) setOpened(value);
-          },
-          () => {
-            if (live) setFailed(true);
-          },
-        );
+        if (!initialGrid) return void load();
+        const count = initialGrid.content.rows.length + 1;
+        if (preview) {
+          stop = followDraftRows(el, count, load);
+          void load();
+        } else {
+          void Promise.resolve(reviewRowMinima(el, count, signal)).then((rows) => {
+            if (!signal.aborted) void load(rows);
+          });
+        }
       },
-      { rootMargin: '600px' },
+      { root: bankScroll, rootMargin: bankScroll ? '1200px' : '600px' },
     );
     observer.observe(el);
     return () => {
-      live = false;
+      controller.abort();
+      stop?.();
       observer.disconnect();
     };
-  }, [initial, initialGrid, root]);
+  }, [initial, initialGrid, preview, root]);
 
   return (
     <>
@@ -180,10 +201,11 @@ export default function WrittenAnswer({
         data-grid={!!initialGrid || undefined}
         data-preview={preview || undefined}
         ref={root}
-        aria-label={preview ? '作答记录正文' : '解答输入框'}
+        aria-label={preview ? (previewLabel ?? '作答记录正文') : '解答输入框'}
       >
         {opened ? (
           <opened.DocumentEditor
+            key={opened.rowMinima?.join(',')}
             name={opened.file.name}
             file={opened.file}
             active={!!tools}

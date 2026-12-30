@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { extensions } = createRequire(import.meta.url);
 const {
+  BankReader,
   AnswerHeading,
   hasWordReference,
   WordAttemptPicker,
@@ -19,6 +20,7 @@ const {
   try {
     for (const key of ['.css', '.webp']) extensions[key] = () => {};
     return {
+      BankReader: load('../../apps/native/src/components/problem-bank/BankReader.tsx').default,
       ...load('../../apps/native/src/components/handout/AnswerHeading.tsx'),
       ...load('../../apps/native/src/components/handout/ReviewViews.tsx'),
       ...load('../../apps/native/src/components/problem-bank/WordAttemptPicker.tsx'),
@@ -35,10 +37,129 @@ const { gradeLocalProblem, restoreProblemAnswer, answerHasContent } = load(
 );
 const { gradeLocalPart } = load('../../apps/native/src/data/multipart-problem.ts');
 const { practicePages } = load('../../apps/native/src/data/handout-layout.ts');
+const { readingGrid, readingView } = load(
+  '../../apps/native/src/components/handout/reading-layout.ts',
+);
 const { wordAttemptData } = load(
   '../../apps/native/src/components/problem-bank/word-attempt-data.ts',
 );
 const { wordFieldsFor } = load('../../apps/native/src/components/problem-bank/word-fields.ts');
+
+function renderBankQuestion(overrides, zoom = 0, page = {}) {
+  return renderToStaticMarkup(
+    createElement(BankReader, {
+      temporaryInk: true,
+      zoom,
+      setZoom: () => {},
+      session: {},
+      problem: { title: 'Example' },
+      navigation: { index: 0, total: 1, renderSheet: () => null },
+      pages: [
+        {
+          draftKey: 'test-' + (overrides.number ?? 1),
+          kind: 'choice',
+          ...page,
+          prompt: {
+            course: 'CSC108',
+            title: 'Practice 01',
+            number: 1,
+            points: 1,
+            question: 'What is the type of 3.14?',
+            language: 'en-US',
+            ...overrides,
+          },
+        },
+      ],
+    }),
+  );
+}
+
+const bankPaper = { width: 816, height: 1056, multiPage: true };
+
+test('manual zoom fits as many complete sheets as the reader can hold including their gutters', () => {
+  const at = (width, zoom) => readingView(bankPaper, zoom, { width, height: 750 });
+  // 12px on each side, two half-size pages and one half-size gutter.
+  assert.deepEqual(at(849, 0.5), { scale: 0.5, capacity: 1 });
+  assert.deepEqual(at(850, 0.5), { scale: 0.5, capacity: 2 });
+  assert.deepEqual(at(850, 0.501), { scale: 0.501, capacity: 1 });
+  assert.deepEqual(at(850, 0.25), { scale: 0.25, capacity: 3 });
+  assert.deepEqual(at(437, 0.25), { scale: 0.25, capacity: 2 });
+  assert.equal(at(1800, 0).capacity, 1);
+  assert.equal(at(1800, -1).capacity, 1);
+  assert.equal(
+    readingView({ ...bankPaper, multiPage: false }, 0.4, { width: 1200, height: 800 }).capacity,
+    1,
+  );
+});
+
+test('multiple pages fit both dimensions and keep a single page at the same scale between questions', () => {
+  for (const viewport of [
+    { width: 524, height: 750 },
+    { width: 1600, height: 500 },
+  ]) {
+    const { scale, capacity } = readingView(bankPaper, -2, viewport);
+    const sheets = Array.from({ length: 5 }, () => ({ part: 0 }));
+    const grid = readingGrid(bankPaper, sheets, capacity);
+    assert.equal(grid.columns, 2);
+    assert.deepEqual(grid.rows, [0, 0, 1, 1, 2]);
+    assert.ok(grid.width * scale <= viewport.width - 24 + 0.001);
+    assert.ok(bankPaper.height * scale <= viewport.height - 44 + 0.001);
+    assert.equal(grid.cells[1].left - grid.cells[0].left, 836);
+    assert.equal(grid.cells[2].top - grid.cells[0].top, 1076);
+    assert.equal(grid.height, 3 * 1076 - 20);
+    const single = readingGrid(bankPaper, sheets.slice(0, 1), capacity);
+    assert.equal(single.width, bankPaper.width);
+    assert.equal(single.height, bankPaper.height);
+    assert.equal(single.columns, 1);
+  }
+});
+
+test('a growing editor stays in its column without covering the next question part', () => {
+  const sheets = [0, 0, 1, 2, 0, 0].map((part) => ({ part }));
+  const grid = readingGrid(bankPaper, sheets, 3);
+  assert.deepEqual(grid.rows, [0, 0, 1, 2, 3, 3]);
+  assert.deepEqual(
+    grid.cells.map(({ column }) => column),
+    [0, 1, 1, 1, 0, 1],
+  );
+  assert.equal(grid.cells[3].top - grid.cells[1].top, 2 * 1076);
+  assert.equal(grid.width, 1652);
+  const narrow = readingGrid(bankPaper, sheets, 1);
+  assert.deepEqual(narrow.rows, [0, 1, 2, 3, 4, 5]);
+  assert.equal(narrow.height, 6 * 1076 - 20);
+});
+
+test('a new question opens at the practice zoom and retains automatic fit modes', () => {
+  for (const number of [1, 2]) {
+    const manual = renderBankQuestion({ number }, 1.25);
+    assert.match(manual, /class="wl-pages"[^>]*zoom:1\.25;/);
+    assert.match(manual, /<option value="1.25" selected="">125%<\/option>/);
+  }
+  assert.match(
+    renderBankQuestion({ number: 2 }, -1),
+    /<option value="-1" selected="">整页<\/option>/,
+  );
+  assert.match(
+    renderBankQuestion({ number: 2 }, 0),
+    /<option value="0" selected="">适合页宽<\/option>/,
+  );
+});
+
+test('bank prompts start at the margin below the header and show nonprinting marks by default', () => {
+  const single = renderBankQuestion({});
+  assert.match(single, /data-paragraph-marks="true"/);
+  assert.match(single, /class="wl-pages"[^>]*padding:64px /);
+  assert.match(single, /<strong>CSC108<\/strong><em>Practice 01<\/em>/);
+  assert.match(single, /1 pt<\/small><div class="bank-stem"><div class="prose /);
+  assert.match(single, /<p>What is the type of 3\.14\?<\/p>/);
+  const parts = renderBankQuestion({
+    title: '',
+    sourceQuestion: '12',
+    part: { label: 'a', prompt: 'Explain.' },
+  });
+  assert.doesNotMatch(parts, /<em>第 12 题|>12\.</);
+  assert.match(parts, /class="bank-stem"><span>\(a\)<\/span>/);
+});
 
 test('shared control row never advertises an absent reference or analysis alone', () => {
   const problem = {
@@ -56,7 +177,7 @@ test('shared control row never advertises an absent reference or analysis alone'
       }),
     );
   assert.doesNotMatch(markup(), /查看参考答案|>答案</);
-  assert.match(markup(), /提交.*记录.*重置/);
+  assert.match(markup(), /记录.*重置.*提交<\/button>/);
   problem.grading.referenceAnswer = '42';
   assert.match(markup(), /查看参考答案/);
   const choice = {
@@ -179,7 +300,7 @@ test('the answer and its analysis share a single inline body, with no empty seco
   assert.doesNotMatch(display(''), /hl-review-detail|暂无解析/);
 });
 
-test('continuous handouts keep the reference, analysis and all attempts in place', () => {
+test('handouts and bank questions keep the reference, analysis and every attempt in place', () => {
   const problem = {
     type: 'short_answer',
     publicContent: { type: 'short_answer' },
@@ -226,40 +347,117 @@ test('continuous handouts keep the reference, analysis and all attempts in place
   assert.deepEqual(render('answer', undefined, false), initial.slice(1));
 });
 
-test('bank frame sizing ignores inactive keys and attempts, including on return to the draft', () => {
+test('the bank keeps the draft, explanation and all attempts in one grid cell while switching views', () => {
   const problem = {
-    type: 'short_answer',
-    publicContent: { type: 'short_answer' },
-    grading: { referenceAnswer: 'long-reference', analysis: 'full-explanation' },
+    type: 'choice',
+    publicContent: {
+      type: 'choice',
+      options: [
+        { id: 'A', label: 'int' },
+        { id: 'B', label: 'float' },
+      ],
+    },
+    grading: { correctOptionIds: ['B'], analysis: 'full-explanation' },
   };
-  const records = ['newest', 'earlier'].map((id) => ({
+  const records = ['newest', 'earlier'].map((id, i) => ({
     id,
-    answer: { kind: 'text', text: id + '-text' },
+    answer: { kind: 'choice', selectedOptionIds: [i ? 'A' : 'B'] },
     kind: 'submit',
     status: 'passed',
     score: 1,
     result: { feedback: id + '-feedback' },
   }));
-  const render = (mode, selected) =>
-    renderToStaticMarkup(
-      createElement(ReviewViews, {
-        activeOnly: true,
+  const render = (mode, selected) => {
+    const html = renderBankQuestion({}, 0, {
+      show: mode !== 'answer',
+      response: 'draft-choices',
+      hasKey: true,
+      reviews: createElement(ReviewViews, {
         options: { problem, locale: 'zh-CN' },
         records,
         reference: true,
         mode,
         selected,
       }),
+    });
+    return html.split('<div class="hl-entry"')[1];
+  };
+  const draft = render('answer');
+  assert.match(
+    draft,
+    /hl-draft.*draft-choices.*full-explanation.*newest-feedback.*earlier-feedback/s,
+  );
+  assert.equal(draft.match(/class="hl-review" inert=""/g)?.length, 3);
+  const content = (html) => html.replaceAll(' inert=""', '');
+  for (const html of [
+    render('solution'),
+    render('history', 'newest'),
+    render('history', 'earlier'),
+    render('history', 'unavailable'),
+    render('answer', 'earlier'),
+  ]) {
+    assert.equal(content(html), content(draft));
+  }
+});
+
+test('first solution view replaces the invisible sizing copy with the same saved snapshot only in answered parts', () => {
+  const { problemLearningAttempt, problemLearningArchive } = load(
+    '../../apps/native/src/data/problem-learning-snapshot.ts',
+  );
+  const problem = {
+    id: 'question',
+    type: 'short_answer',
+    title: 'test',
+    tags: [],
+    publicContent: { type: 'short_answer' },
+    grading: {},
+  };
+  const input = {
+    problem,
+    event: 'solution_viewed',
+    progress: null,
+    id: 'sizing',
+    at: 0,
+    answer: { kind: 'parts', parts: { a: { text: 'current work' } } },
+  };
+  const pendingSnapshot = problemLearningAttempt(input);
+  const render = (partLabel, props) =>
+    renderToStaticMarkup(
+      createElement(ReviewViews, {
+        options: { problem, locale: 'zh-CN', partLabel },
+        reference: false,
+        records: [],
+        mode: 'answer',
+        ...props,
+      }),
     );
-  assert.equal(render('answer'), '');
-  const solution = render('solution', 'newest');
-  assert.match(solution, /long-reference.*full-explanation/s);
-  assert.doesNotMatch(solution, /newest|earlier|inert/);
-  const record = render('history', 'earlier');
-  assert.match(record, /earlier-text.*earlier-feedback/s);
-  assert.doesNotMatch(record, /newest|long-reference|full-explanation|inert/);
-  assert.equal(render('history', 'unavailable'), '');
-  assert.equal(render('answer', 'earlier'), '');
+  const before = render('a', { pendingSnapshot });
+  assert.match(before, /hl-review" inert="".*current work.*快照.*未评分/s);
+  assert.equal(render('b', { pendingSnapshot }), '');
+  assert.equal(render('a', { pendingSnapshot, mode: 'history', selected: 'sizing' }), before);
+  const { attempt } = problemLearningArchive({ ...input, id: 'saved', at: 123 });
+  assert.equal(render('a', { records: [attempt], mode: 'solution' }), before);
+  assert.doesNotMatch(
+    render('a', { records: [attempt], mode: 'history', selected: attempt.id }),
+    / inert=""/,
+  );
+});
+
+test('code tests toggle in the answer heading before the review controls, not in the ribbon', () => {
+  for (const active of [false, true]) {
+    const html = renderBankQuestion({ part: { label: 'f', prompt: 'Complete the function.' } }, 0, {
+      kind: 'code',
+      hasKey: true,
+      tests: { active, toggle() {} },
+    });
+    const [ribbon, answer] = html.split('class="hl-heading"');
+    assert.doesNotMatch(ribbon, />测试<\/button>/);
+    assert.match(
+      answer,
+      /小问操作.*测试<\/button>.*答案<\/button>.*记录<\/button>.*重置<\/button>.*提交<\/button>/s,
+    );
+    assert.ok(answer.includes('aria-pressed="' + active + '"'));
+  }
 });
 
 test('the same answer and history controls stay in place and indicate the active view', () => {
@@ -281,10 +479,10 @@ test('the same answer and history controls stay in place and indicate the active
       ],
     );
     assert.deepEqual(controls, [
-      ['提交', mode !== 'draft', undefined],
       ['答案', false, String(mode === 'solution')],
       ['记录', false, String(mode === 'history')],
       ['重置', mode !== 'draft', undefined],
+      ['提交', mode !== 'draft', undefined],
     ]);
     assert.doesNotMatch(html, /返回作答|hl-return/);
   }
@@ -379,7 +577,7 @@ test('the reference and previous memory answers use the same read-only stack and
   assert.doesNotMatch(attempt, /one integer/);
 });
 
-test('the in-frame table review typesets math, preserves code and scores only the saved cells', () => {
+test('Word tables keep the draft grid for reviews while dedicated table controls retain their renderer', () => {
   const content = {
     type: 'table',
     stem: 'Fill in the last column.',
@@ -434,11 +632,37 @@ test('the in-frame table review typesets math, preserves code and scores only th
       ],
     },
   };
-  const reference = display();
+  const fields = wordFieldsFor(content);
+  const options = { problem, fields, locale: 'en-US' };
+  const key = wordReviewPanels(options).solution.props.table;
+  assert.equal(key.content, fields.table);
+  assert.deepEqual(key.cells, { 'a:value': '\\sqrt{8}' });
+  for (const replay of [
+    undefined,
+    attempt,
+    { ...attempt, answer: { ...attempt.answer, wordDocx: 'saved' } },
+  ]) {
+    const html = display(replay);
+    assert.match(html, /word-review-table/);
+    assert.doesNotMatch(html, /native-table-answer|obsolete-cell|<input|<textarea/);
+    if (!replay) continue;
+    const { data, fields: original } = wordReviewPanels({ ...options, replay }).solution.props;
+    assert.equal(original.table, key.content);
+    assert.equal(data.answer.wordDocx, replay.answer.wordDocx);
+    assert.deepEqual(original.toCells(data.answer.cells), {
+      'a:value': '\\sqrt{3}',
+      'a:output': '$x^2$',
+      'b:value': '![ignore](https://invalid.test/stored.png)',
+    });
+    assert.equal(data.marks['a:value'], false);
+    assert.equal(data.marks['a:output'], true);
+  }
+  const controls = { ...content, answerOptions: { 'a:value': ['A', 'B'] } };
+  const reference = display(undefined, controls);
   assert.match(reference, /sqrt.*>8</s);
   assert.doesNotMatch(reference, /data-mark=/);
-  for (const table of [content, { ...content, answerOptions: { 'a:value': ['A', 'B'] } }]) {
-    const html = display(attempt, table);
+  {
+    const html = display(attempt, controls);
     assert.match(html, /native-table-answer/);
     assert.match(html, /color:#0000DC[^>]*>if/);
     assert.match(html, /\n[\s\S]*color:#0369A1[^>]*>print/);
@@ -452,6 +676,38 @@ test('the in-frame table review typesets math, preserves code and scores only th
       />8<|a:value|obsolete-cell|<img[^>]*invalid\.test|<(textarea|button|select|input)/,
     );
   }
+});
+
+test('a matching short-answer matrix reuses Word for both reviews without dropping unrelated prose', () => {
+  const { writtenGrid, writtenGridText } = load(
+    '../../apps/native/src/components/problem-bank/written-grid.ts',
+  );
+  const publicContent = {
+    type: 'short_answer',
+    stem: 'Payoffs.\n| A / B | C | D |\n| --- | --- | --- |\n| E | 待填写 | 待填写 |\n| F | 待填写 | 待填写 |',
+  };
+  const matrix = writtenGrid(publicContent);
+  const text = writtenGridText(matrix.table, { '1:c1': '(3,4)', '2:c2': '(1,2)' });
+  const problem = { type: 'short_answer', publicContent, grading: { referenceAnswer: text } };
+  const display = (value) =>
+    renderToStaticMarkup(
+      createElement(
+        AnswerReview,
+        wordReviewPanels({
+          problem,
+          matrix,
+          locale: 'en-US',
+          replay: value && {
+            id: 'saved',
+            status: 'pending',
+            answer: { kind: 'text', text: value },
+          },
+        }),
+      ),
+    );
+  assert.match(display(), /word-review-table/);
+  assert.match(display(text), /word-review-table/);
+  assert.match(display('Saved in prose'), /Saved in prose/);
 });
 
 test('shell examples stay in the prompt and use ordinary Word cells, including runtime', () => {

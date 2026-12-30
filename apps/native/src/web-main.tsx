@@ -5,7 +5,20 @@ import './components/marble-tokens.css';
 import './styles/base.css';
 import './styles/account-and-launch.css';
 
-type WorkspaceModule = typeof import('./workspace-entry');
+type WorkspaceModule = Pick<typeof import('./workspace-entry'), 'AuthenticatedApp'>;
+
+function loadWorkspace(): Promise<WorkspaceModule> {
+  if (
+    import.meta.env.PROD &&
+    import.meta.env.VITE_SYNTARA_CHANNEL === 'staging' &&
+    new URLSearchParams(location.search).get('preview') === 'submitted'
+  ) {
+    return import('./qa/handwriting-preview').then(({ Preview }) => ({
+      AuthenticatedApp: Preview,
+    }));
+  }
+  return import('./workspace-entry');
+}
 
 function Workspace(props: ComponentProps<WorkspaceModule['AuthenticatedApp']>) {
   // Mount immediately on import completion. A Suspense fallback here delays
@@ -13,7 +26,7 @@ function Workspace(props: ComponentProps<WorkspaceModule['AuthenticatedApp']>) {
   const [entry, setEntry] = useState<WorkspaceModule | 'failed'>();
   useEffect(() => {
     let active = true;
-    void import('./workspace-entry').then(
+    void loadWorkspace().then(
       (module) => {
         if (active) setEntry(module);
       },

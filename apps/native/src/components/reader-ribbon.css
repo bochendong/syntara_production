@@ -96,10 +96,6 @@
 .reader-ribbon .rr-palette:empty {
   display: none;
 }
-.reader-ribbon .bank-language .content-language-switch button {
-  font: var(--wr-caption);
-  padding-inline: clamp(3px, 1cqi, 8px);
-}
 .reader-ribbon .rr-number span {
   display: inline-flex;
   align-items: center;
@@ -173,7 +169,7 @@
   }
 }
 @container practice (max-width: 555px) {
-  .reader-ribbon .wr-strip[data-tab='试题'] .rr-display {
+  .reader-ribbon .wr-strip[data-tab='试题']:not(:has(.rr-bank-sheet)) .rr-display {
     display: none;
   }
   .reader-ribbon .wr-strip .rr-palette {
@@ -350,6 +346,46 @@
 .word-ribbon .rr-stepper label svg {
   width: 12px;
   height: 12px;
+}
+/* Keep zoom and page selection accessible in the split workspace. */
+@container practice (max-width: 515px) {
+  .wl-bank .reader-ribbon .wr-strip[data-tab='试题'] {
+    padding-inline: 4px;
+  }
+  .wl-bank .reader-ribbon .wr-strip[data-tab='试题'] .wr-commands > button {
+    min-width: 34px;
+    padding-inline: 1px;
+  }
+  .wl-bank .rr-bank-sheet {
+    min-width: 28px;
+  }
+  .wl-bank .rr-stepper button {
+    min-width: 21px;
+  }
+  .wl-bank .rr-stepper label {
+    min-width: 0;
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+}
+@container practice (max-width: 415px) {
+  .wl-bank .rr-stepper button {
+    display: none;
+  }
+}
+@container practice (max-width: 385px) {
+  .wl-bank .reader-ribbon .wr-strip[data-tab='试题'] .wr-commands > button {
+    min-width: 30px;
+    font-size: 10px;
+  }
+  .wl-bank .bank-language > button {
+    width: 32px;
+  }
+  .wl-bank .rr-stepper label {
+    padding: 0;
+    gap: 0;
+    font-size: 10px;
+  }
 }
 .word-ribbon .rr-stepper label:hover {
   background: var(--wr-hover);
@@ -542,4 +578,34 @@
 ::highlight(reader-find) {
   background-color: #ffdc79;
   color: #162442;
+}
+
+/* The reader owns the outer ribbon. The formula tools take the full
+   strip, just as it does inside a written Word response. */
+.word-ribbon.reader-ribbon > .wr-strip[data-tab='填空']:has(.we-mode) {
+  display: contents;
+}
+.reader-ribbon [data-tab='填空'] .rr-word-strip > .word-ribbon {
+  --wr-command-height: inherit;
+  --wr-strip-height: inherit;
+}
+.reader-ribbon [data-tab='填空'] .we-format button[aria-pressed] {
+  height: calc((var(--wr-command-height) - 2px) / 3);
+}
+.rr-blanks {
+  position: relative;
+  min-width: 0;
+}
+.rr-blanks > .we-surface {
+  zoom: calc(1 / var(--wl-scale, 1));
+  inset-block: -90px;
+  pointer-events: none;
+  overflow: visible;
+}
+.rr-blanks .we-entry {
+  pointer-events: auto;
+}
+.rr-blanks > [role='alert'] {
+  color: #a42b25;
+  font: 14px/1.5 system-ui;
 }

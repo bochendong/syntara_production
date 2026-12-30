@@ -1,0 +1,39 @@
+.rr-document-actions .qa-grade {
+  margin-inline: 8px;
+  color: #52647b;
+  font:
+    500 13px/1.4 system-ui,
+    sans-serif;
+}
+.qa-grade b {
+  color: #174fa5;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+:is(.hl-box, .bank-marks)[data-verdict='passed'] {
+  --qa-grade: #14734c;
+}
+:is(.hl-box, .bank-marks)[data-verdict='partial'] {
+  --qa-grade: #9b590d;
+}
+:is(.hl-box, .bank-marks)[data-verdict='failed'] {
+  --qa-grade: #bb343c;
+}
+.hl-unit .hl-box[data-verdict] {
+  border-color: color-mix(in srgb, var(--qa-grade) 50%, white);
+}
+.bank-marks[data-verdict] {
+  color: var(--qa-grade);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@container (max-width:640px) {
+  .rr-document-actions:has(.qa-grade) select {
+    max-width: 20vw;
+  }
+  .qa-grade {
+    font-size: 0 !important;
+    margin-inline: 0 !important;
+  }
+}

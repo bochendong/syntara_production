@@ -104,6 +104,48 @@ test('an overview pinch follows the closest part even across a gutter', (t) => {
   assert.equal(canvas.scrollTop, 200);
 });
 
+test('a bank pinch and Ctrl+wheel follow the same sheet as rows reflow', (t) => {
+  const { canvas, send, wheel, values, flush } = setup(t, true);
+  canvas.closest = (selector) => (selector === '.wl-bank' ? canvas : null);
+  const sheets = Array.from({ length: 6 }, (_, i) => ({
+    getBoundingClientRect() {
+      const scale = (values.at(-1) ?? 100) / 100;
+      const width = 520 * scale,
+        height = 720 * scale;
+      const columns = scale <= 0.5 ? 2 : 1;
+      const left = (i % columns) * (width + 30) - canvas.scrollLeft;
+      const top = Math.floor(i / columns) * (height + 30) - canvas.scrollTop;
+      return { left, top, bottom: top + height, width, height };
+    },
+  }));
+  canvas.querySelectorAll = (selector) => (selector === '.word-ink-sheet' ? sheets : []);
+  // The midpoint is 400px into page four. It moves from row four to row two.
+  canvas.scrollTop = 3 * 750 + 200;
+  const touch = (clientX) => ({ target: canvas, clientX, clientY: 200 });
+  send('touchstart', { touches: [touch(180), touch(380)] });
+  send('touchmove', { touches: [touch(230), touch(330)] });
+  send('touchend');
+  flush();
+  assert.deepEqual(values, [50]);
+  assert.equal(canvas.scrollTop, 390);
+  // At 50% both columns fit, so horizontal scroll is clamped to zero.
+  // x=280 in the gutter is 10px from page four and 20px from page three.
+  canvas.scrollLeft = 0;
+  wheel(-Math.log(2) / 0.01);
+  flush();
+  assert.equal(canvas.scrollTop, 3 * 750 + 200);
+});
+
+test('a bank without ink sheets falls back to the reader page container', (t) => {
+  const { canvas, wheel, flush } = setup(t, true);
+  canvas.closest = (selector) => (selector === '.wl-bank' ? canvas : null);
+  canvas.querySelectorAll = () => [];
+  wheel(-Math.log(2) / 0.01);
+  flush();
+  assert.equal(canvas.scrollTop, 600);
+  assert.equal(canvas.scrollLeft, 200);
+});
+
 test('ordinary scroll, single touch and the equation editor leave the zoom untouched', (t) => {
   const { canvas, send, wheel, flush, values } = setup(t);
   assert.equal(wheel(50, false), false);

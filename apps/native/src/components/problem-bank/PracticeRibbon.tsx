@@ -10,7 +10,6 @@ import {
   History,
   Keyboard,
 } from 'lucide-react';
-import type { ProblemContentLanguage } from '../../lib/problem-language';
 import { RibbonExtension, type ExtraRibbonTab } from '../word-editor/ribbon-extension';
 import WordRibbonHeader from '../WordRibbonHeader';
 import '../word-editor.css';
@@ -40,9 +39,7 @@ type Props = {
   history: boolean;
   reviewTools?: ReactNode;
   toggleHistory: () => void;
-  language?: ProblemContentLanguage;
-  changeLanguage: (language: ProblemContentLanguage) => void;
-  languageBusy: boolean;
+  languageTool: ReactNode;
   paper: boolean;
   children?: ReactNode;
   setPaper: (paper: boolean) => void;
@@ -213,9 +210,7 @@ export function PracticeRibbon({
   history,
   reviewTools,
   toggleHistory,
-  language,
-  changeLanguage,
-  languageBusy,
+  languageTool,
   paper,
   children,
   setPaper,
@@ -254,22 +249,6 @@ export function PracticeRibbon({
   const extra: ExtraRibbonTab[] = ['试题', '答题卡'];
   if (classroom) extra.push('课堂');
 
-  const languages = language && (
-    <div className="wr-commands pr-languages" role="group" aria-label="题目语言">
-      {(['zh-CN', 'en-US'] as const).map((value) => (
-        <button
-          key={value}
-          type="button"
-          lang={value}
-          aria-pressed={value === language}
-          disabled={languageBusy}
-          onClick={() => changeLanguage(value)}
-        >
-          {value === 'zh-CN' ? '中文' : 'English'}
-        </button>
-      ))}
-    </div>
-  );
   const layout = !handout && (
     <div className="wr-commands" role="group" aria-label="题目布局">
       <button type="button" aria-pressed={paper} onClick={() => setPaper(true)}>
@@ -303,7 +282,7 @@ export function PracticeRibbon({
         {word && <PracticeNavigation {...{ locked, position, total, move }} />}
         {pageTools}
         {questionTools && <div className="wr-commands">{questionTools}</div>}
-        {languages}
+        {languageTool}
         {!word && layout}
       </div>
       {word && agent && <div className="wr-commands">{agent}</div>}

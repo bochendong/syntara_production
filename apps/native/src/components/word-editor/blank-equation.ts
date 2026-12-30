@@ -10,6 +10,8 @@ export type BlankField = RefObject<{
   write: (source: string) => void;
 } | null>;
 
+export type BlankEquationStart = 'math' | 'latex' | 'text' | { template: string };
+
 export type BlankCommands = {
   select: (field: BlankField) => void;
   open: (field: BlankField) => void;
@@ -65,7 +67,9 @@ function visibleField(canvas: HTMLElement | null, field: BlankField | null) {
 
 function blanks(root: HTMLElement | null) {
   return Array.from(
-    root?.querySelectorAll<HTMLElement>('.word-blank:not(.is-answer)') ?? [],
+    root?.querySelectorAll<HTMLElement>(
+      '.word-blank:not(.is-answer), .word-truth-reason[data-blank-id]',
+    ) ?? [],
   ).filter((element) => !element.closest('[hidden],[inert]') && element.getClientRects().length);
 }
 
@@ -83,6 +87,7 @@ export function useBlankEquation(
   const selected = selection?.field ?? null;
   const [draft, setDraft] = useState<{
     source: string;
+    start?: BlankEquationStart;
     anchor: { x: number; y: number; blank: BlankField };
   } | null>(null);
 
@@ -115,7 +120,7 @@ export function useBlankEquation(
     );
   }
 
-  function open(field = selected) {
+  function open(field = selected, start?: BlankEquationStart) {
     const root = canvas.current;
     const target = visibleField(root, field);
     if (!field || !target?.canUseMath || !root || !commands || draft) return;
@@ -124,6 +129,7 @@ export function useBlankEquation(
     activate(field);
     setDraft({
       source: target.source,
+      start,
       anchor: { x: rect.left - outer.left, y: rect.top - outer.top, blank: field },
     });
   }

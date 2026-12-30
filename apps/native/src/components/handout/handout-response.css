@@ -172,7 +172,9 @@
   stroke-width: 1.75;
 }
 /* The embedded Word editor owns its controls, including equation grips. */
-.wl-pages .hl-response button:not(:where(.hl-word *)) {
+.wl-pages
+  .hl-response
+  button:not(:where(.hl-word *, .rr-blanks .word-blank, .rr-blanks .we-surface *)) {
   font: inherit;
   padding: 4px 7px;
   background: transparent;
@@ -184,7 +186,12 @@
   color: #41596f;
   cursor: pointer;
 }
-.wl-pages .hl-response button:not(:where(.hl-word *)):enabled:is(:hover, [aria-pressed='true']) {
+.wl-pages
+  .hl-response
+  button:not(:where(.hl-word *, .rr-blanks .word-blank, .rr-blanks .we-surface *)):enabled:is(
+    :hover,
+    [aria-pressed='true']
+  ) {
   color: var(--speed-blue);
   background: #edf5fc;
 }
@@ -197,7 +204,7 @@
   color: white;
   background: #205bb8;
   padding-inline: 11px;
-  margin-right: 4px;
+  margin-left: 4px;
   border-radius: 5px;
 }
 .wl-pages .hl-response button.hl-send:disabled {
@@ -279,6 +286,9 @@
 .hl-review > .word-response-body {
   min-width: 0;
   padding: 2px 0 8px;
+}
+.hl-review > .word-response-body:has(.word-review-table) {
+  padding-top: 0;
 }
 .hl-review-detail {
   margin-top: 7px;

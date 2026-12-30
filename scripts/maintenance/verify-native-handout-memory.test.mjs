@@ -113,7 +113,7 @@ test('a Word memory question uses the platform diagram and keeps the Python list
   assert.equal(html.match(/data-blank-id=/g).length, 5);
   assert.match(
     html,
-    /class="hl-heading".*?提交<\/button>.*?答案<\/button>.*?记录<\/button>.*?重置<\/button>/s,
+    /class="hl-heading".*?答案<\/button>.*?记录<\/button>.*?重置<\/button>.*?提交<\/button>/s,
   );
   assert.match(html, /<button[^>]*title="查看参考答案"[^>]*aria-pressed="false">/);
   assert.doesNotMatch(html, /<button[^>]*title="查看参考答案"[^>]*disabled/);

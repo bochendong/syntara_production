@@ -33,6 +33,7 @@ import type { WordFields } from './word-fields';
 import { racketBooleanTable } from './word-racket-choices';
 import { wordSolutionGrid } from './word-solution-data';
 import { CodeBlock, Console, InlineCode } from '../../../../../lib/code';
+import { WordReviewTable } from './WordReviewTable';
 import { WordInlineBlanks } from './WordInlineBlanks';
 import {
   answerColumnOffset,
@@ -51,6 +52,7 @@ type Props = {
   matrix?: ReturnType<typeof writtenGrid>;
   data: WordAttemptData;
   paperAttemptId?: string;
+  showPercentage?: boolean;
 };
 
 function markIcon(mark: boolean | undefined, zh: boolean) {
@@ -68,52 +70,6 @@ function fieldValue(value: string) {
     <span dangerouslySetInnerHTML={{ __html: renderMathToHtml(value) }} />
   ) : (
     value || '—'
-  );
-}
-
-// Word repaints table fragments when the reader zooms or repaginates.
-// Decorate only graded cells, without replacing the saved runs or pictures.
-function RecordedGrid({ fields, data, locale }: Props & { fields: WordFields }) {
-  const table = fields.table;
-  const decorate = useCallback(
-    (root: HTMLDivElement | null) => {
-      if (!root) return;
-      const offset = answerColumnOffset(table);
-      const paint = () => {
-        for (const el of root.querySelectorAll<HTMLElement>('.ts-tchrome-cell[data-sd-cell-id]')) {
-          const match = /\.r(\d+)\.c(\d+)$/.exec(el.dataset.sdCellId ?? '');
-          if (!match) continue;
-          const i = Number(match[1]) - 1,
-            j = Number(match[2]) - offset;
-          if (!editableAnswerCell(table, i, j)) continue;
-          const correct = data.marks[tableCellKey(table.rows[i].id, table.columns[j].id)];
-          if (typeof correct === 'boolean') el.dataset.mark = String(correct);
-          else delete el.dataset.mark;
-        }
-      };
-      paint();
-      const observer = new MutationObserver(paint);
-      observer.observe(root, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['data-sd-cell-id'],
-      });
-      return () => observer.disconnect();
-    },
-    [data.marks, table],
-  );
-  const docx = data.answer.wordDocx;
-  return (
-    <div ref={decorate}>
-      <Suspense fallback={locale === 'zh-CN' ? '正在打开表格…' : 'Opening table…'}>
-        <WrittenPreview
-          key={docx}
-          answer={{ kind: 'table', cells: data.answer.cells ?? {}, wordDocx: docx }}
-          preview
-        />
-      </Suspense>
-    </div>
   );
 }
 
@@ -147,7 +103,15 @@ function GridAttempt({ fields, data, locale }: Props & { fields: WordFields }) {
   const { cells, continued, inline } = useWordReviewGrid();
   const content = fields.table;
   const values = fields.toCells(data.answer.cells);
-  if (inline) return <TableReplay content={content} data={data} locale={locale} values={values} />;
+  if (inline || data.answer.wordDocx)
+    return (
+      <WordReviewTable
+        grid={{ content, cells: values }}
+        marks={data.marks}
+        wordDocx={data.answer.wordDocx}
+        locale={locale}
+      />
+    );
   const grid = wordSolutionGrid({ content, cells: values });
   const zh = locale === 'zh-CN';
   function markAt(key: string, row: number) {
@@ -321,6 +285,18 @@ function WrittenAttempt({ problem, data, locale, matrix, paperAttemptId }: Props
       />
     );
   }
+  if (matrix && (answer.wordDocx || answer.text) && !answer.images?.length && !answer.handwriting) {
+    const cells = writtenGridCells(matrix.table, answer.text ?? '');
+    if (answer.wordDocx || Object.keys(cells).length > 1)
+      return (
+        <WordReviewTable
+          grid={{ content: matrix.table, cells }}
+          marks={marks}
+          wordDocx={answer.wordDocx}
+          locale={locale}
+        />
+      );
+  }
   if (answer.wordDocx)
     return (
       <Suspense fallback={answer.text}>
@@ -470,14 +446,12 @@ function WordAttempt(props: Props) {
       data-multiple={problem.publicContent.selectionMode === 'multiple' || undefined}
       aria-label={locale === 'zh-CN' ? '历史作答' : 'Submitted answer'}
     >
-      {fields?.kind === 'table' && data.answer.wordDocx ? (
-        <RecordedGrid {...props} fields={fields} />
+      {fields?.kind === 'table' ? (
+        <GridAttempt {...props} fields={fields} />
       ) : data.answer.wordDocx ||
         (problem.publicContent.handoutConverted &&
           (data.answer.text || data.answer.handwriting || data.answer.images?.length)) ? (
         <WrittenAttempt {...props} />
-      ) : fields?.kind === 'table' ? (
-        <GridAttempt {...props} fields={fields} />
       ) : fields?.inline ? (
         <WordInlineBlanks
           content={fields.inline}
@@ -500,7 +474,7 @@ const record = (value: unknown): Record<string, unknown> =>
     : {};
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value : undefined);
 
-function AttemptFeedback({ data, locale }: Props) {
+function AttemptFeedback({ data, locale, showPercentage = true }: Props) {
   const zh = locale === 'zh-CN';
   const { status, score, result } = data;
   const labels: Record<string, string> = {
@@ -550,7 +524,8 @@ function AttemptFeedback({ data, locale }: Props) {
             ? '本次未作答'
             : 'No answer submitted'
           : (labels[status] ?? (zh ? '作答记录' : 'Submission'))}
-        {typeof score === 'number' &&
+        {showPercentage &&
+          typeof score === 'number' &&
           Number.isFinite(score) &&
           ' · ' + Math.round(score * 100) + '%'}
       </h4>

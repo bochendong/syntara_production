@@ -331,18 +331,8 @@
   margin-block: calc((36px - var(--wr-command-icon)) / 2);
 }
 
-:is(.practice-ribbon, .word-ribbon[data-extended]) .pr-languages {
-  flex-direction: column;
-  justify-content: space-evenly;
-  gap: 1px;
-}
-
-:is(.practice-ribbon, .word-ribbon[data-extended]) .wr-commands.pr-languages > button {
-  justify-content: center;
-  font-size: 12px;
-  height: 28px;
-  min-width: 58px;
-  padding: 0 5px;
+.practice-ribbon .bank-language > button {
+  width: 44px;
 }
 
 .word-ribbon[data-extended][data-response-only]:not([data-collapsed]) > .wr-strip[data-tab='开始'] {

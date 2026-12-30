@@ -19,6 +19,9 @@ const { writtenGrid, writtenGridCells, writtenGridText, writtenNotes } = load(
 const { wordDocument } = load('../../apps/native/src/ai/workspace-word.ts');
 const { equation } = load('../../apps/native/src/components/word-insert.ts');
 const { paintCodeLines } = load('../../apps/native/src/components/handout/answer-code.ts');
+const { wordRowHeights, tallestRows } = load(
+  '../../apps/native/src/components/handout/answer-rows.ts',
+);
 const { examplePaper, pythonColors } = load('../../lib/code/format.ts');
 
 test('live Word code colors survive split runs, wrapped comments and multiline strings', () => {
@@ -112,6 +115,52 @@ const prompt = {
   question: 'Give the Python value of each expression.',
   table: { content, cells: {} },
 };
+
+test('draft and read-only Word copies share row minima, including wrapped and split rows', async () => {
+  const view = (cells) => ({
+    querySelectorAll: () =>
+      cells.map(([id, height]) => ({
+        dataset: { sdCellId: 'tbl:00000001.' + id },
+        style: { height: height + 'px' },
+      })),
+  });
+  const header = ['r0.c0', 33.3333];
+  const reference = view([
+    header,
+    ['r1.c0', 84],
+    ['r1.c1', 84],
+    ['r2.c0', 42],
+    header,
+    ['r3.c0', 42],
+    ['r4.c0', 42],
+  ]);
+  const record = view([
+    header,
+    ['r1.c0', 42],
+    ['r2.c0', 58],
+    header,
+    ['r2.c0', 40],
+    ['r3.c0', 42],
+    ['r4.c0', 42],
+  ]);
+  assert.equal(wordRowHeights(view([header]), 5), undefined);
+  const rowMinima = tallestRows([wordRowHeights(reference, 5), wordRowHeights(record, 5)]);
+  assert.deepEqual(rowMinima, [500, 1260, 1470, 630, 630]);
+  for (const cells of [{}, { 'a:value': '4' }, { 'b:value': '9' }]) {
+    const { source } = await practiceDocument({ text: '' }, prompt);
+    const sheet = await wordDocument(source);
+    await insertAnswerTable(sheet, { content, cells, rowMinima }, 8640, false);
+    const heights = byName(sheet.body, 'trHeight');
+    assert.deepEqual(
+      heights.map((h) => Number(val(h))),
+      rowMinima,
+    );
+    assert.ok(heights.every((h) => val(h, 'hRule') === 'atLeast'));
+    const restored = readTableCells(sheet.body, content, []);
+    for (const { id } of content.rows)
+      assert.equal(restored[id + ':value'], cells[id + ':value'] ?? '');
+  }
+});
 
 test('editable payoff matrix and follow-up prose form one short answer, without the locked stem', async () => {
   const stem =

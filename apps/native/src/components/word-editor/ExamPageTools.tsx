@@ -5,6 +5,8 @@ import { Popover } from 'radix-ui';
 import { paperLayout } from './exam-zoom';
 import { ExamSection } from './ribbon-extension';
 
+export type MultiplePages = { active: boolean; disabled: boolean };
+
 export default function ExamPageTools({
   canvas,
   editor,
@@ -15,10 +17,15 @@ export default function ExamPageTools({
   canvas: RefObject<HTMLDivElement | null>;
   editor: SuperDocInstance | null;
   percent: number;
-  reader?: { zoom: number; setZoom: (value: number) => void };
+  reader?: { zoom: number; setZoom: (value: number) => void; multiple?: MultiplePages };
   children?: ReactNode;
 }) {
   const section = useContext(ExamSection);
+  const multiple = reader?.multiple;
+  // Show the destination. A one-page question can still fit its whole sheet.
+  const canSwitch = reader ? !!multiple && !multiple.disabled : !!section;
+  const toMultiple = canSwitch && !(reader ? multiple?.active : section?.view === 'multiple');
+  const PageIcon = toMultiple ? BookOpen : File;
   const [fit, setFit] = useState<number>();
   // A standalone question has the same paper size, but no shared grid controller.
   useEffect(() => {
@@ -37,34 +44,26 @@ export default function ExamPageTools({
     <div className="wr-commands" role="group" aria-label="页面显示">
       <button
         type="button"
-        aria-pressed={
-          reader ? reader.zoom === -1 : section ? section.view === 'page' : percent === fit
-        }
+        title={toMultiple ? '切换到多页并排显示' : '单页显示完整页面'}
+        aria-pressed={canSwitch ? undefined : reader ? reader.zoom === -1 : percent === fit}
         disabled={!reader && !section && (!editor || !fit)}
         onClick={() => {
-          if (reader) reader.setZoom(-1);
-          else if (section) section.zoom.select('page');
+          if (reader) reader.setZoom(toMultiple ? -2 : -1);
+          else if (section) section.zoom.select(toMultiple ? 'multiple' : 'page');
           else if (fit) editor?.setZoom(fit);
         }}
       >
-        <File />
-        单页
+        <PageIcon />
+        {toMultiple ? '多页' : '单页'}
       </button>
-      {reader ? (
-        <button type="button" aria-pressed={reader.zoom === 0} onClick={() => reader.setZoom(0)}>
-          <MoveHorizontal />
-          适应宽度
-        </button>
-      ) : (
+      {reader && (
         <button
           type="button"
-          aria-pressed={section?.view === 'multiple'}
-          disabled={!section}
-          title={section ? '并排显示多个页面' : '当前题目只有一页'}
-          onClick={() => section?.zoom.select('multiple')}
+          aria-pressed={!multiple?.active && reader.zoom === 0}
+          onClick={() => reader.setZoom(0)}
         >
-          <BookOpen />
-          多页
+          <MoveHorizontal />
+          适应宽度
         </button>
       )}
       {children && (

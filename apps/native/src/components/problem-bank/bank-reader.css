@@ -16,6 +16,22 @@
 .wl-bank .bank-prompt {
   display: flow-root;
 }
+.wl-bank .wl-pages[data-spread] {
+  box-shadow: none;
+}
+.wl-bank .wl-page-background {
+  position: absolute;
+  background: white;
+  box-shadow: 0 1px 4px #21324720;
+  pointer-events: none;
+}
+/* Position the original fields, keeping the editor, selection and ink alive. */
+.wl-bank .wl-pages[data-spread] :is(.wl-static[data-unit], .wl-response-unit) {
+  position: absolute;
+  top: var(--unit-top);
+  left: var(--unit-left);
+  width: var(--unit-width);
+}
 .wl-bank .bank-prompt:lang(en) {
   font-family: system-ui, sans-serif;
 }
@@ -54,6 +70,24 @@
 .bank-stem .prose > :last-child {
   margin-bottom: 0;
 }
+/* Match Word's nonprinting paragraph ends without changing line wraps or copied text. */
+@media screen {
+  .wl-bank[data-paragraph-marks]
+    .bank-stem
+    > .prose
+    > :is(p, blockquote, h1, h2, h3, h4, h5, h6)::after,
+  .wl-bank[data-paragraph-marks] .bank-stem li:not(:has(ol, ul))::after {
+    content: '';
+    display: inline-block;
+    width: 0.64em;
+    height: 0.64em;
+    margin-inline: var(--sd-formatting-paragraph-mark-gap)
+      calc(-0.64em - var(--sd-formatting-paragraph-mark-gap));
+    background: var(--sd-formatting-mark-color);
+    mask: var(--return-mark) center / contain no-repeat;
+    pointer-events: none;
+  }
+}
 .bank-stem .prose pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -84,7 +118,7 @@
   margin-left: 12px;
   font-size: 14px;
 }
-.wl-bank .hl-draft > .word-response-body {
+.wl-bank :is(.hl-draft, .rr-blanks) > .word-response-body {
   min-width: 0;
   padding: 3px 0 13px;
 }
@@ -126,6 +160,65 @@
 .wl-bank .hl-unit[data-kind='code'] .word-code-answer {
   overflow: visible;
 }
+/* Carry the shared answer row's spare height down to the editor. Keep the
+   code's natural height as the minimum so long programs still paginate. */
+.wl-bank .hl-unit[data-kind='code'] .hl-draft > .word-response-body,
+.wl-bank .hl-draft .word-response.pp-code-body,
+.wl-bank .hl-draft .word-code-answer {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+/* Stack the mounted panels in the same row so switching the answer view
+   preserves the answer's height, editor draft and custom test cases. */
+.wl-bank .hl-draft .word-code-answer[data-tests-tab] {
+  display: grid;
+  grid-template: 1fr auto auto / minmax(0, 1fr);
+}
+.wl-bank .word-code-answer[data-tests-tab] > .word-code-editor {
+  grid-area: 1 / 1;
+}
+.wl-bank .word-code-answer[data-tests-tab] > .word-code-controls {
+  grid-area: 2 / 1;
+}
+.wl-bank .word-code-answer[data-tests-tab] > .word-code-panel {
+  grid-area: 3 / 1;
+}
+.wl-bank .word-code-answer[data-tests-tab] > .word-code-panel:last-child {
+  grid-area: 1 / 1 / -1 / 2;
+  border-top: 0;
+}
+.wl-bank .word-code-answer[data-tests-tab] > [inert] {
+  visibility: hidden;
+}
+/* The handout can load the flex-based practice workspace after the bank.
+   Own this grid here so the hidden tests never stack below the editor. */
+.wl-bank .hl-draft .mp-code-workspace {
+  display: grid;
+  grid-template: auto / minmax(0, 1fr);
+  gap: 0;
+}
+.wl-bank .hl-draft .mp-code-workspace > :is(.pp-code-edit-region, .pp-code-test-region) {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.wl-bank .hl-draft .is-code-editor .mp-code-workspace > .pp-code-test-region {
+  display: block;
+  visibility: hidden;
+}
+.wl-bank .hl-draft .is-code-tests .mp-code-workspace > .pp-code-edit-region {
+  display: flex;
+  visibility: hidden;
+}
+.wl-bank .hl-draft .pp-code-body .mp-card,
+.wl-bank .hl-draft .mp-code-workspace,
+.wl-bank .hl-draft .word-code-editor {
+  flex: 1 0 auto;
+}
+.wl-bank .hl-draft .code-answer-editor {
+  min-height: var(--code-content-height, var(--word-editor-height));
+  height: auto;
+}
 /* Use the same code metrics as a Word handout. Size all layers together
    so the caret, highlighting and gutter stay aligned after wrapping. */
 .wl-bank .hl-unit[data-kind='code'] .word-response-body {
@@ -140,29 +233,6 @@
 }
 .wl-bank .hl-response .word-response-body .native-table-scroll {
   max-height: none;
-}
-.wl-bank .bank-writing .pp-photo-answer button.pp-photo-upload {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  gap: 3px;
-  height: 56px;
-  min-width: 52px;
-  padding: 6px 5px 3px;
-  background: transparent;
-  color: inherit;
-  font: 500 11px/15px system-ui;
-  border: 0;
-  box-shadow: none;
-}
-.wl-bank .bank-writing .pp-photo-answer button.pp-photo-upload:hover {
-  background: #edf2fb;
-}
-.wl-bank .bank-writing button.pp-photo-upload svg {
-  width: 24px;
-  height: 24px;
-  stroke-width: 1.55;
 }
 .wl-bank .bank-stem .katex:not(.katex-display .katex) {
   white-space: nowrap;

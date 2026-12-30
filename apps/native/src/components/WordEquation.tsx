@@ -26,7 +26,11 @@ import {
 } from './word-equation-layout';
 import { wordClipboardText } from './word-unicode-math';
 import { wordShortcut } from './word-shortcuts';
-import { positionBlankEquation, type BlankField } from './word-editor/blank-equation';
+import {
+  positionBlankEquation,
+  type BlankField,
+  type BlankEquationStart,
+} from './word-editor/blank-equation';
 import {
   memo,
   useEffect,
@@ -194,6 +198,88 @@ function Gallery({ index, add }: { index: number; add: (tex: string) => void }) 
         </>
       )}
     </>
+  );
+}
+
+function EquationModes({
+  ready,
+  raw,
+  textMode,
+  math,
+  latex,
+  text,
+}: {
+  ready: boolean;
+  raw: boolean;
+  textMode: boolean;
+  math: () => void;
+  latex: () => void;
+  text: () => void;
+}) {
+  return (
+    <div className="we-format" role="group" aria-label="公式输入模式">
+      <WordRibbonTip label="可视化输入数学符号">
+        <button type="button" aria-pressed={!raw && !textMode} disabled={!ready} onClick={math}>
+          Unicode
+        </button>
+      </WordRibbonTip>
+      <button type="button" aria-pressed={raw} onClick={latex}>
+        LaTeX
+      </button>
+      <WordRibbonTip label="在公式中输入普通文字">
+        <button
+          type="button"
+          aria-pressed={!raw && textMode}
+          disabled={raw || !ready}
+          onClick={text}
+        >
+          文本
+        </button>
+      </WordRibbonTip>
+    </div>
+  );
+}
+
+// Show Word's actual galleries on focus, but leave the native blank in charge of
+// plain typing, selection and Tab until the user chooses an equation command.
+export function BlankEquationTools({ open }: { open: (start: BlankEquationStart) => void }) {
+  const [menu, setMenu] = useState<number | null>(null);
+  return (
+    <div
+      className="we-mode"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setMenu(null);
+      }}
+    >
+      <div className="we-strip-slot">
+        <Tools
+          add={(template) => open({ template })}
+          menu={menu}
+          setMenu={setMenu}
+          controls={
+            <EquationModes
+              ready
+              raw={false}
+              textMode={false}
+              math={() => open('math')}
+              latex={() => open('latex')}
+              text={() => open('text')}
+            />
+          }
+          convert={
+            <div className="we-conversion">
+              <h4>当前公式</h4>
+              <button type="button" onClick={() => open('math')}>
+                专业型
+              </button>
+              <button type="button" onClick={() => open('latex')}>
+                线性（LaTeX）
+              </button>
+            </div>
+          }
+        />
+      </div>
+    </div>
   );
 }
 
@@ -737,11 +823,21 @@ type EquationDestination =
     }
   | { writeSource: (source: string) => void };
 
+function insertTemplate(node: MathfieldElement, tex: string, focus: boolean, cell = false) {
+  node.insert(templateLatex(tex, 'visual'), {
+    format: 'latex',
+    mode: 'math',
+    selectionMode: !cell && matrixStart.test(tex) ? 'after' : 'placeholder',
+    focus,
+  });
+}
+
 export default function WordEquation({
   canvas,
   protectedBlocks,
   anchor,
   initialSource = '',
+  initialAction,
   initialPixels,
   initialFormat = {},
   originalXml,
@@ -756,6 +852,7 @@ export default function WordEquation({
   protectedBlocks?: ReadonlySet<string>;
   anchor: EquationAnchor | null;
   initialSource?: string;
+  initialAction?: BlankEquationStart;
   initialPixels: number;
   initialFormat?: EquationFormat;
   originalXml?: string;
@@ -780,7 +877,7 @@ export default function WordEquation({
   );
   const [context, setContext] = useState<EquationMenuTarget | null>(null);
   const [textMode, setTextMode] = useState(false);
-  const [raw, setRaw] = useState(false);
+  const [raw, setRaw] = useState(initialAction === 'latex');
   const [ready, setReady] = useState(false);
   const [source, setSource] = useState(initialSource);
   const [original, setOriginal] = useState(initialSource);
@@ -910,6 +1007,11 @@ export default function WordEquation({
           selectionMode: anchor?.edge === 'start' ? 'before' : 'after',
         });
         setOriginal(node.value);
+        if (initialAction !== 'latex') setSource(node.value);
+      }
+      if (initialAction === 'text') node.mode = 'text';
+      if (typeof initialAction === 'object') {
+        insertTemplate(node, initialAction.template, false);
         setSource(node.value);
       }
       styleMathField(node, separation);
@@ -926,14 +1028,13 @@ export default function WordEquation({
       container.replaceChildren();
       setMode('edit');
       setRaw(true);
-      requestAnimationFrame(() => textarea.current?.focus());
     });
     return () => {
       cancelled = true;
       field.current = null;
       container.replaceChildren();
     };
-  }, [anchor?.edge, anchor?.cell, anchor?.blank, canvas, initialSource, separation]);
+  }, [anchor?.edge, anchor?.cell, anchor?.blank, canvas, initialSource, initialAction, separation]);
 
   useLayoutEffect(() => {
     field.current?.toggleAttribute('data-custom-font', !!font);
@@ -1158,6 +1259,10 @@ export default function WordEquation({
     (raw ? textarea : field).current?.focus();
   }
 
+  useLayoutEffect(() => {
+    if (raw) textarea.current?.focus();
+  }, [raw]);
+
   function switchMode() {
     setMenu(null);
 
@@ -1165,7 +1270,6 @@ export default function WordEquation({
       setSource((field.current?.value ?? source).replace(/\\placeholder\{\}/g, '□'));
       setMode('edit');
       setRaw(true);
-      requestAnimationFrame(() => textarea.current?.focus());
     } else {
       const node = field.current;
       if (!node) return;
@@ -1191,12 +1295,7 @@ export default function WordEquation({
         input.setSelectionRange(next.start, next.end);
       });
     } else if (field.current) {
-      field.current.insert(templateLatex(tex, 'visual'), {
-        format: 'latex',
-        mode: 'math',
-        selectionMode: !anchor?.cell && matrixStart.test(tex) ? 'after' : 'placeholder',
-        focus: true,
-      });
+      insertTemplate(field.current, tex, true, !!anchor?.cell);
       setSource(field.current.value);
     }
   }
@@ -1855,44 +1954,27 @@ export default function WordEquation({
           menu={menu}
           setMenu={setMenu}
           controls={
-            <div className="we-format" role="group" aria-label="公式输入模式">
-              <WordRibbonTip label="可视化输入数学符号">
-                <button
-                  type="button"
-                  aria-pressed={!raw && !textMode}
-                  disabled={!ready}
-                  onClick={() => {
-                    if (raw) switchMode();
-                    else {
-                      edit();
-                      if (field.current) field.current.mode = 'math';
-                    }
-                  }}
-                >
-                  Unicode
-                </button>
-              </WordRibbonTip>
-              <button type="button" aria-pressed={raw} onClick={() => !raw && switchMode()}>
-                LaTeX
-              </button>
-              <WordRibbonTip label="在公式中输入普通文字">
-                <button
-                  type="button"
-                  aria-pressed={!raw && textMode}
-                  disabled={raw || !ready}
-                  onClick={() => {
-                    const node = field.current;
-                    if (node) {
-                      edit();
-                      node.mode = node.mode === 'text' ? 'math' : 'text';
-                      setTextMode(node.mode === 'text');
-                    }
-                  }}
-                >
-                  文本
-                </button>
-              </WordRibbonTip>
-            </div>
+            <EquationModes
+              ready={ready}
+              raw={raw}
+              textMode={textMode}
+              math={() => {
+                if (raw) switchMode();
+                else {
+                  edit();
+                  if (field.current) field.current.mode = 'math';
+                }
+              }}
+              latex={() => !raw && switchMode()}
+              text={() => {
+                const node = field.current;
+                if (node) {
+                  edit();
+                  node.mode = node.mode === 'text' ? 'math' : 'text';
+                  setTextMode(node.mode === 'text');
+                }
+              }}
+            />
           }
           convert={
             <div className="we-conversion">
