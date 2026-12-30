@@ -179,7 +179,7 @@ test('the answer and its analysis share a single inline body, with no empty seco
   assert.doesNotMatch(display(''), /hl-review-detail|暂无解析/);
 });
 
-test('the reference, analysis and every loaded attempt contribute to layout before opening', () => {
+test('continuous handouts keep the reference, analysis and all attempts in place', () => {
   const problem = {
     type: 'short_answer',
     publicContent: { type: 'short_answer' },
@@ -224,6 +224,42 @@ test('the reference, analysis and every loaded attempt contribute to layout befo
     });
   }
   assert.deepEqual(render('answer', undefined, false), initial.slice(1));
+});
+
+test('bank frame sizing ignores inactive keys and attempts, including on return to the draft', () => {
+  const problem = {
+    type: 'short_answer',
+    publicContent: { type: 'short_answer' },
+    grading: { referenceAnswer: 'long-reference', analysis: 'full-explanation' },
+  };
+  const records = ['newest', 'earlier'].map((id) => ({
+    id,
+    answer: { kind: 'text', text: id + '-text' },
+    kind: 'submit',
+    status: 'passed',
+    score: 1,
+    result: { feedback: id + '-feedback' },
+  }));
+  const render = (mode, selected) =>
+    renderToStaticMarkup(
+      createElement(ReviewViews, {
+        activeOnly: true,
+        options: { problem, locale: 'zh-CN' },
+        records,
+        reference: true,
+        mode,
+        selected,
+      }),
+    );
+  assert.equal(render('answer'), '');
+  const solution = render('solution', 'newest');
+  assert.match(solution, /long-reference.*full-explanation/s);
+  assert.doesNotMatch(solution, /newest|earlier|inert/);
+  const record = render('history', 'earlier');
+  assert.match(record, /earlier-text.*earlier-feedback/s);
+  assert.doesNotMatch(record, /newest|long-reference|full-explanation|inert/);
+  assert.equal(render('history', 'unavailable'), '');
+  assert.equal(render('answer', 'earlier'), '');
 });
 
 test('the same answer and history controls stay in place and indicate the active view', () => {

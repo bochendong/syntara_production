@@ -1061,8 +1061,6 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
     const review = reviewState.reviews.get(label);
     if (!review) return null;
     const { problem, records } = review;
-    const selected = active && replay ? records.findIndex((item) => item.id === replay.id) : -1;
-    const visible = records.slice(0, Math.max(historyVisibleCount, selected + 1));
     const fields = layout ? layout.fields : wordFields;
     const selectedIds = layout
       ? (partDrafts[layout.part.label] ?? savedParts.answers[layout.part.label])?.selectedOptionIds
@@ -1073,6 +1071,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
       !layout && isCode && answer?.kind === 'code' ? reviewState.solution?.code : undefined;
     return (
       <ReviewViews
+        activeOnly
         options={{
           problem,
           fields,
@@ -1083,7 +1082,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
           overviewProblem: layout && layout === wordParts.at(-1) ? displayedProblem : undefined,
         }}
         reference={!!reviewState.keys.get(label)}
-        records={visible}
+        records={records}
         mode={!active ? 'answer' : reviewState.readingHistory ? 'history' : 'solution'}
         selected={replay?.id}
         template={template}
