@@ -102,7 +102,7 @@ type StatementSection = {
   codeLanguage?: string;
   language?: string;
 };
-type CodeStatementInput = {
+export type CodeStatementInput = {
   stem: string;
   language?: string;
   template?: string;

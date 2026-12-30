@@ -84,6 +84,34 @@ const content = draft.publicContent;
 const answers = /47371|94742|Example detail|示例答案/;
 const render = (component, props) => renderToStaticMarkup(createElement(component, props));
 
+test('both problem banks render the same code, constraints and sample results', () => {
+  const statement = {
+    ...content,
+    assessExamples: undefined,
+    language: 'python',
+    statementSections: [
+      {
+        id: 'instructions',
+        kind: 'examples',
+        title: 'Trace this call',
+        items: ['Keep the list.'],
+        code: 'print(42)',
+      },
+    ],
+    sampleIO: [{ input: 'values.append(1)', output: 'None', explanation: 'The list changes.' }],
+    constraints: ['0 < n < 10'],
+  };
+  for (const component of [CodeProblemStatement, ProblemStatement]) {
+    const html = render(component, { content: statement, locale: 'en-US' });
+    assert.match(html, /Trace this call/);
+    assert.match(html, /Keep the list\./);
+    assert.match(html, /data-code="block"/);
+    assert.match(html, /data-code="inline"/);
+    assert.match(html, /data-code="console".*Return value:.*None/s);
+    assert.equal(html.split('The list changes.').length, 2);
+  }
+});
+
 test('assessed calls stay out of both languages, web, native, Word and the downloadable paper', async () => {
   assert.equal(content.assessExamples, true);
   for (const locale of ['en-US', 'zh-CN']) {
