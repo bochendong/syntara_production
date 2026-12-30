@@ -21,6 +21,8 @@ import { gradeNativeAnswer, gradeNativeCode } from '../../data/platform-api-clie
 import { isPlatformCourse } from '../../data/chat-sync';
 import { pendingCodeSubmission, clearPendingCodeSubmission } from '../../data/code-submission-id';
 import { problemAiGradeRequest } from '../../data/problem-ai-grading';
+import { assessWordInk } from '../../data/word-ink-grading';
+import type { InkSubmission } from './word-ink-answer';
 import { queueProblemAttempt } from '../../data/problem-sync';
 import { getLocalRepository } from '../../data/repository';
 import type { LocalProblem, LocalProblemDocument } from '../../domain/models';
@@ -93,6 +95,7 @@ type GradingContext = {
   language: ProblemContentLanguage;
 };
 export async function gradeAndSaveAnswer({
+  ink,
   launch,
   draftPreview,
   handout,
@@ -107,6 +110,7 @@ export async function gradeAndSaveAnswer({
   answerGrid,
   answerToSubmit,
 }: GradingContext & {
+  ink?: InkSubmission;
   handout?: HandoutPractice;
   structuredRacket: ReturnType<typeof racketAnswerSpec>;
   isTestDesign: boolean;
@@ -116,7 +120,15 @@ export async function gradeAndSaveAnswer({
   answerToSubmit: LocalProblemAnswer;
 }) {
   let submittedAnswer = answerToSubmit;
-  if (
+  if (ink) {
+    if (
+      answerToSubmit.kind === 'choice' ||
+      answerToSubmit.kind === 'code' ||
+      answerToSubmit.kind === 'parts'
+    )
+      throw new Error('此题不支持手写判分。');
+    submittedAnswer = { ...answerToSubmit, images: ink.images };
+  } else if (
     !handout &&
     (answerToSubmit.kind === 'text' || answerToSubmit.kind === 'table') &&
     answerToSubmit.wordDocx &&
@@ -130,7 +142,7 @@ export async function gradeAndSaveAnswer({
       images: await bankWordImages(answerToSubmit.wordDocx, undefined, answerGrid),
     };
   }
-  if (answerToSubmit.kind === 'text' && answerToSubmit.handwriting) {
+  if (!ink && answerToSubmit.kind === 'text' && answerToSubmit.handwriting) {
     const images = await prepareHandwritingAnswers(
       answerToSubmit.handwriting,
       undefined,
@@ -147,8 +159,21 @@ export async function gradeAndSaveAnswer({
   const lessonSubmission = handout
     ? await submitHandout(handout, currentProblem.id, submittedAnswer)
     : undefined;
+  const inkGrade =
+    ink &&
+    (await assessWordInk(
+      currentProblem,
+      stem,
+      ink,
+      language,
+      draftPreview || import.meta.env.VITE_SYNTARA_STAGING_PREVIEW === true
+        ? undefined
+        : gradeNativeAnswer,
+    ));
   let grade =
-    lessonSubmission?.grade ?? gradeLocalProblem(groupExamProblem(currentProblem), submittedAnswer);
+    inkGrade ??
+    lessonSubmission?.grade ??
+    gradeLocalProblem(groupExamProblem(currentProblem), submittedAnswer);
   if (!draftPreview && submittedAnswer.kind === 'code') {
     if (!previewStore && !(await isPlatformCourse(repository, currentProblem.courseId))) {
       throw new Error('这道代码题需要连接课程服务器才能提交和判分。');
@@ -187,6 +212,7 @@ export async function gradeAndSaveAnswer({
   }
   let tableCells: Array<{ key: string; correct: boolean }> | undefined;
   if (
+    !ink &&
     currentProblem.type === 'table' &&
     submittedAnswer.kind === 'table' &&
     (!draftPreview || (!isTestDesign && canGradeDraftTable(currentProblem.grading)))
@@ -238,7 +264,7 @@ export async function gradeAndSaveAnswer({
             .join('、');
     }
   }
-  if (structuredRacket?.mode === 'template' && submittedAnswer.kind === 'text') {
+  if (!ink && structuredRacket?.mode === 'template' && submittedAnswer.kind === 'text') {
     const checks = checkRacketTemplate(
       submittedAnswer.text,
       String(currentProblem.grading.referenceAnswer || ''),
@@ -253,8 +279,9 @@ export async function gradeAndSaveAnswer({
     };
   }
   let aiGradingError: string | null = null;
-  if (draftPreview && grade.status === 'pending') grade.feedback = draftNotice.description;
+  if (!ink && draftPreview && grade.status === 'pending') grade.feedback = draftNotice.description;
   if (
+    !ink &&
     !draftPreview &&
     !handout &&
     import.meta.env.VITE_SYNTARA_STAGING_PREVIEW !== true &&
@@ -312,6 +339,7 @@ export async function gradeAndSaveAnswer({
             classSessionId: launch.classSessionId ?? null,
             feedback: grade.feedback,
             autoGraded: grade.autoGraded,
+            ...(inkGrade ? { wordInk: true, annotations: inkGrade.annotations } : {}),
             ...(tableCells ? { cells: tableCells } : {}),
             ...(serverCodeId ? { serverCodeId, serverCodeResult } : {}),
             gradingProvider: structuredRacket
@@ -342,6 +370,7 @@ export async function gradeAndSaveAnswer({
 }
 
 export async function gradeAndSaveParts({
+  inkParts,
   launch,
   draftPreview,
   previewStore,
@@ -356,6 +385,7 @@ export async function gradeAndSaveParts({
   activeDraft,
   labels,
 }: GradingContext & {
+  inkParts?: Map<string, InkSubmission>;
   displayedProblem: LocalProblem | null;
   parts: ReturnType<typeof multipartParts>;
   savedParts: ReturnType<typeof latestPartState>;
@@ -375,6 +405,39 @@ export async function gradeAndSaveParts({
       const carried: LocalPartResult = before
         ? { ...before, share }
         : { label: part.label, status: 'pending', score: 0, share, submissions: 0 };
+      const ink = inkParts?.get(part.label);
+      if (ink && labels.includes(part.label)) {
+        const grade = await assessWordInk(
+          {
+            ...currentProblem,
+            type: part.type,
+            publicContent: part.content,
+            grading: part.grading,
+            sourceMarks: part.points,
+          },
+          partQuestionText(displayedProblem ?? currentProblem, index),
+          ink,
+          language,
+          draftPreview || import.meta.env.VITE_SYNTARA_STAGING_PREVIEW === true
+            ? undefined
+            : gradeNativeAnswer,
+        );
+        answers[part.label] = {
+          ...(partDrafts[part.label] ?? savedParts.answers[part.label]),
+          images: ink.images,
+        };
+        return {
+          label: part.label,
+          share,
+          status: grade.status,
+          score: grade.score ?? 0,
+          feedback: grade.feedback,
+          submissions: (before?.submissions ?? 0) + 1,
+          gradedAt: now,
+          wordInk: true,
+          annotations: grade.annotations,
+        };
+      }
       let draft = photoDrafts?.[part.label] ?? activeDraft(part.label, partDrafts[part.label]);
       if (!draft || !labels.includes(part.label) || !partAnswerHasContent(draft)) return carried;
       if (
@@ -517,9 +580,14 @@ export async function gradeAndSaveParts({
   const completedLabels = new Set(results.filter((r) => r.gradedAt === now).map((r) => r.label));
   if (!completedLabels.size)
     throw new Error(results.find((r) => r.feedback)?.feedback ?? '这一问尚未完成批改，请重试。');
-  const overall = aggregatePartResults(results);
+  const awaitingInk = results.some((part) => part.wordInk && part.status === 'pending');
+  const overall = awaitingInk
+    ? { status: 'pending' as const, score: null }
+    : aggregatePartResults(results);
   const passedCount = results.filter((item) => item.status === 'passed').length;
-  const summary = `答对 ${passedCount}/${results.length} 个小问。`;
+  const summary = awaitingInk
+    ? '手写作答待复核。'
+    : `答对 ${passedCount}/${results.length} 个小问。`;
   const repository = await getLocalRepository();
   const saved = await (previewStore ?? repository).saveProblemAttempt({
     problemId: currentProblem.id,
@@ -532,7 +600,10 @@ export async function gradeAndSaveParts({
       classSessionId: launch.classSessionId ?? null,
       feedback: summary,
       autoGraded: results.every((item) => item.status !== 'pending'),
-      gradingProvider: 'local',
+      gradingProvider:
+        inkParts?.size && results.some((r) => r.wordInk && r.status !== 'pending')
+          ? 'syntara-platform-ai'
+          : 'local',
       // The snapshot includes older answers too. Only the submitted parts get a new record.
       submittedLabels: [...completedLabels],
       parts: results,

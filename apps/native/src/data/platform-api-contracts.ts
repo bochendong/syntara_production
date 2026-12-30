@@ -295,6 +295,7 @@ export interface NativeMiniLectureManifest {
 }
 
 export interface NativeGradeRequest {
+  inkPages?: number;
   question: string;
   userAnswer: string;
   images?: PhotoAnswerImage[];
@@ -308,6 +309,7 @@ export interface NativeGradeRequest {
 }
 
 export interface NativeGradeResponse {
+  annotations?: import('../../../../lib/problem-bank/ink-annotations').InkAnnotation[];
   score: number;
   comment: string;
   diagnosis?: {

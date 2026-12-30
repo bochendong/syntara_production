@@ -1201,7 +1201,7 @@
     --ink-palette-height: 48px;
     --word-page-gap: calc(var(--ink-palette-height) + 2 * var(--ink-palette-gap));
   }
-  .word-pane[data-writing] > .word-canvas > .paper-options > .ink-tools {
+  .word-pane[data-writing] > :is(.word-canvas, .wl-reader) > .paper-options > .ink-tools {
     top: calc(var(--ink-palette-gap) - var(--word-page-gap));
     height: var(--ink-palette-height);
     padding: 3px 5px;
@@ -1297,7 +1297,7 @@
     }
   }
   @container ink-workspace (min-width: 540px) {
-    .word-pane[data-writing] > .word-canvas > .paper-options > .ink-tools {
+    .word-pane[data-writing] > :is(.word-canvas, .wl-reader) > .paper-options > .ink-tools {
       max-width: calc(100% - clamp(184px, 28cqi, 220px));
     }
   }

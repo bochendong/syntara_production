@@ -11,17 +11,22 @@ const compile = (file) =>
   ts.transpileModule(readFileSync(file, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   }).outputText;
-const runtime = moduleUrl(
-  "export const browserAccountId=()=>{throw new Error('No browser-app profile')};",
-);
-const { browserGrade } = await import(
-  moduleUrl(
-    compile('apps/native/src/data/browser-platform.ts').replaceAll(
-      "'./browser-runtime'",
-      `'${runtime}'`,
-    ),
-  )
-);
+function loadBrowser(account) {
+  const runtime = moduleUrl(
+    'export const browserAccountId=' +
+      account +
+      ', previewChat=false, carryPracticeEntry=url=>url;',
+  );
+  return import(
+    moduleUrl(
+      compile('apps/native/src/data/browser-platform.ts')
+        .replaceAll("'./browser-runtime'", "'" + runtime + "'")
+        .replaceAll("'../lib/native-launch'", "'" + runtime + "'")
+        .replaceAll('import.meta.env.VITE_SYNTARA_SHOWCASE', "'0'"),
+    )
+  );
+}
+const { browserGrade } = await loadBrowser("()=>{throw new Error('No browser-app profile')}");
 
 test('standalone browser grading forwards image-only and four-page answers with cookie auth', async () => {
   const original = globalThis.fetch;
@@ -263,15 +268,7 @@ test('proxy permits only one in-flight grade and releases the slot after complet
 });
 
 test('signed-in browser app sends images through its account-checked same-origin grading endpoint', async () => {
-  const browserRuntime = moduleUrl("export const browserAccountId=()=> 'browser-user';");
-  const { browserCommand } = await import(
-    moduleUrl(
-      compile('apps/native/src/data/browser-platform.ts').replaceAll(
-        "'./browser-runtime'",
-        `'${browserRuntime}'`,
-      ),
-    )
-  );
+  const { browserCommand } = await loadBrowser("()=> 'browser-user'");
   const original = globalThis.fetch;
   try {
     globalThis.fetch = async (path, init) => {

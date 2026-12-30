@@ -1,6 +1,35 @@
+.phone-drawer-recent {
+  display: flow-root;
+  position: relative;
+}
 .phone-drawer-recent > .phone-drawer-section-toggle {
   justify-content: flex-start;
   gap: 6px;
+}
+.phone-drawer-recent:has(> .phone-drawer-retry) > .phone-drawer-section-toggle {
+  margin-right: 38px;
+}
+.phone-drawer-recent .phone-drawer-retry {
+  position: absolute;
+  top: 12px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+.phone-drawer-retry:enabled:is(:hover, :focus-visible) {
+  background: rgb(15 23 42 / 5%);
+  color: #334155;
+}
+.phone-drawer-retry:disabled {
+  cursor: default;
 }
 
 /* The row owns its hover/pressed surface, including the trailing action. */

@@ -109,3 +109,25 @@
   margin: 8px 0 0;
   font-size: 14px;
 }
+
+.word-attempt-ink > div {
+  position: relative;
+}
+.word-attempt-ink img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.word-attempt-ink span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font:
+    bold 17px/1 system-ui,
+    sans-serif;
+  color: #bb2b26;
+  text-shadow: 0 0 3px white;
+  cursor: help;
+}
+.word-attempt-ink span[data-correct='true'] {
+  color: #067450;
+}

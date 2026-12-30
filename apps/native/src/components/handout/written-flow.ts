@@ -38,6 +38,13 @@ export function observeWrittenFlow(root: HTMLElement) {
     const pages = root.querySelectorAll<HTMLElement>('.superdoc-page');
     const last = pages[pages.length - 1];
     if (!last) return;
+    // The SDK creates an empty page before laying out its first table. Its
+    // temporary paragraph is not the height of the student's response.
+    if (
+      root.hasAttribute('data-grid') &&
+      !root.querySelector('.ts-tchrome-cell[data-sd-cell-id]')?.getBoundingClientRect().height
+    )
+      return;
     // Include table borders, floating pictures and the last empty paragraph
     // after Enter. Let an unpainted continuation enter the SDK's viewport.
     let bottom = last.getBoundingClientRect().top;

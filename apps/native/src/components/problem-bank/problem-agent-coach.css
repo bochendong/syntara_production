@@ -1,116 +1,119 @@
-/* 做题页「问 Agent」：顶栏弹珠按钮 + 一排快捷提问（交给课程主聊天）。 */
-.pac-trigger {
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px 0 4px;
-  border: 1px solid rgb(255 255 255 / 75%);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 68%);
-  box-shadow:
-    0 6px 18px rgb(15 23 42 / 8%),
-    inset 0 1px 0 rgb(255 255 255 / 90%);
-  backdrop-filter: blur(var(--glass-blur-sm));
-  color: #334155;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-}
-.pac-trigger img {
-  width: 28px;
-  height: 28px;
-  transition: transform 0.3s ease;
-}
-.pac-trigger:hover img {
-  transform: rotate(14deg);
-}
-.pac-trigger.is-open {
-  border-color: rgb(var(--marble-purple-rgb) / 45%);
-  background: var(--marble-purple-light);
-  color: var(--marble-purple-ink);
-}
-.pac-trigger.is-busy img {
-  animation: pac-spin 1.6s linear infinite;
-}
-.pac-trigger:disabled {
-  opacity: 0.5;
-}
-
 .pac-ask {
   position: relative;
+  display: flex;
+  align-items: center;
+}
+.pac-ask button {
+  display: inline-flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: #242b35;
+  font:
+    500 13px/20px -apple-system,
+    'PingFang SC',
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pac-ask svg {
+  flex: none;
+  stroke-width: 1.7;
+}
+.word-actions .pac-ask .pac-trigger {
+  height: 30px;
+  padding-inline: 7px;
+  gap: 5px;
+  border-radius: 5px;
+}
+.word-actions .pac-ask .pac-trigger .pac-bubble {
+  width: 23px;
+  height: 23px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pac-trigger:enabled[aria-expanded='false'] .pac-bubble circle {
+    animation: pac-wave 2.1s ease-in-out infinite;
+  }
+  .pac-trigger:enabled[aria-expanded='false'] .pac-bubble circle:nth-child(2) {
+    animation-delay: 130ms;
+  }
+  .pac-trigger:enabled[aria-expanded='false'] .pac-bubble circle:nth-child(3) {
+    animation-delay: 260ms;
+  }
+  .pac-trigger .pac-bubble {
+    transition: transform 180ms ease-out;
+  }
+  .pac-trigger:enabled:is(:hover, :focus-visible) .pac-bubble {
+    transform: translateY(-1px) rotate(-6deg);
+  }
+}
+@keyframes pac-wave {
+  0%,
+  24%,
+  100% {
+    transform: translateY(0);
+  }
+  12% {
+    transform: translateY(-3px);
+  }
+}
+.pac-ask .pac-trigger .pac-chevron {
+  width: 12px;
+  height: 12px;
+  margin-left: -2px;
+}
+.wr-commands .pac-trigger .pac-chevron {
+  display: none;
+}
+.pac-ask button:enabled:is(:hover, :focus-visible) {
+  background: var(--wr-hover, #e9edf3);
+}
+.pac-ask .pac-trigger[aria-expanded='true']:enabled {
+  background: #e4eeff;
+  color: var(--word-blue, #205bb8);
 }
 .pac-menu {
   position: absolute;
   z-index: 40;
-  top: calc(100% + 8px);
+  top: calc(100% + 3px);
   right: 0;
-  display: grid;
-  min-width: 168px;
-  gap: 6px;
-  padding: 8px;
-  border: 1px solid rgb(255 255 255 / 75%);
-  border-radius: var(--radius-md);
-  background: rgb(255 255 255 / 86%);
-  box-shadow:
-    0 18px 44px rgb(15 23 42 / 16%),
-    inset 0 1px 0 rgb(255 255 255 / 90%);
-  backdrop-filter: blur(var(--glass-blur-lg)) saturate(1.4);
-  animation: pac-in 0.16s ease-out;
+  min-width: 162px;
+  padding: 4px;
+  border: 1px solid #d7dce3;
+  border-radius: 7px;
+  background: white;
+  box-shadow: 0 4px 14px #182a421f;
 }
-.pac-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 10px 0 4px;
-  border: 1px solid rgb(255 255 255 / 75%);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 70%);
-  color: #334155;
-  font-size: 12px;
-  font-weight: 550;
-  cursor: pointer;
-}
-.pac-chip img {
-  width: 22px;
-  height: 22px;
-}
-.pac-chip:disabled {
-  opacity: 0.5;
-}
-.pac-chip.is-confirming {
-  border-color: rgb(var(--marble-pink-rgb) / 45%);
-  background: var(--marble-pink-light);
-  color: var(--marble-pink-ink);
-}
-.pac-menu .pac-chip {
+.pac-ask .pac-menu .pac-chip {
+  display: flex;
   justify-content: flex-start;
   width: 100%;
-  height: 34px;
-  white-space: nowrap;
+  height: 33px;
+  padding: 0 10px;
+  gap: 10px;
+  border-radius: 4px;
+  font-weight: 400;
+}
+.pac-ask .pac-menu .pac-chip svg {
+  width: 16px;
+  height: 16px;
+}
+.pac-menu .pac-chip.is-confirming {
+  color: var(--word-blue, #205bb8);
+  font-weight: 600;
 }
 .pac-menu .pac-chip-free {
-  gap: 6px;
-  padding-left: 10px;
-  color: #475569;
+  position: relative;
+  margin-top: 9px;
 }
-@keyframes pac-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.pac-chip-free::before {
+  content: '';
+  position: absolute;
+  inset: -5px 5px auto;
+  border-top: 1px solid #e2e6ec;
 }
-@keyframes pac-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pac-trigger img,
-  .pac-menu {
-    animation: none !important;
-    transition: none !important;
+@container practice (max-width: 440px) {
+  .word-actions .pac-trigger span {
+    display: none;
   }
 }

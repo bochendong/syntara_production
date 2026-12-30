@@ -70,7 +70,7 @@ type Props = {
   writing: boolean;
   pen: (mode?: Pen) => void;
   inkReady: boolean;
-  tools: ReactNode;
+  tools?: ReactNode;
 };
 
 const readerLevels = [0.5, 0.65, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
@@ -410,6 +410,7 @@ export default function ReaderRibbon(props: Props) {
           ? '试题'
           : '视图';
   const collapsed = focus && !writing && !notebook?.active;
+  const bankDrawing = writing && !!navigation;
   const wordTab = active === '简答' || active === '表格填空';
   const wordTabs = useRef<HTMLDivElement>(null);
   const host = useCallback(
@@ -431,6 +432,7 @@ export default function ReaderRibbon(props: Props) {
     [index, part, active, setTarget, selectTab, finishWord],
   );
   async function select(name: string) {
+    if (bankDrawing && name === '绘图') return;
     if (finishWord.current && !(await finishWord.current())) return;
     setFocus(false);
     notebook?.activate(name === '示例代码');
@@ -494,7 +496,7 @@ export default function ReaderRibbon(props: Props) {
         {collapsed && practiceFold(false, () => setFocus(false))}
         {(notebook || navigation) && <ReaderSearch canvas={scroll} />}
       </WordRibbonHeader>
-      {(notebook || navigation) && !collapsed && (
+      {(notebook || navigation) && !collapsed && !bankDrawing && (
         <WordRibbonStrip tab={active}>
           {writing ? (
             tools

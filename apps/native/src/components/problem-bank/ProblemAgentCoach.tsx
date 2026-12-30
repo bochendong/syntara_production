@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  BookOpenText,
+  ChevronDown,
+  Lightbulb,
+  ListChecks,
+  MessageCircle,
+} from 'lucide-react';
 
 import {
   problemPublicContent,
@@ -8,7 +15,6 @@ import {
   type LocalProblemAnswer,
 } from '../../data/local-problem-grading';
 import type { LocalProblem, LocalProblemAttempt } from '../../domain/models';
-import { marbleImages, type MarbleColor } from '../../lib/learning-action-marbles';
 import { cn } from '../../lib/cn';
 import {
   PROBLEM_COACH_CHIPS,
@@ -17,12 +23,12 @@ import {
 import { draftChangeNote, numberCodeLines } from '../../../../../lib/chat/explain-method';
 import './problem-agent-coach.css';
 
-const CHIP_MARBLE: Record<Exclude<ProblemCoachMove, 'ask'>, MarbleColor> = {
-  hint: 'amber',
-  next: 'green',
-  check: 'blue',
-  solution: 'pink',
-};
+const chipIcons = {
+  hint: Lightbulb,
+  next: ArrowRight,
+  check: ListChecks,
+  solution: BookOpenText,
+} satisfies Record<Exclude<ProblemCoachMove, 'ask'>, typeof Lightbulb>;
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
 const str = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
@@ -222,6 +228,30 @@ export function problemCoachText(input: {
   return clip(sections.filter(Boolean).join('\n\n'), 11_800);
 }
 
+function AgentBubble() {
+  const gradient = useId();
+  return (
+    <svg className="pac-bubble" viewBox="0 0 24 24" aria-hidden="true" stroke="none">
+      <defs>
+        <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#279bf5" />
+          <stop offset=".55" stopColor="#2661dc" />
+          <stop offset="1" stopColor="#5145c9" />
+        </linearGradient>
+      </defs>
+      <path
+        fill={`url(#${gradient})`}
+        d="M11.5 3C5.4 3 1 6.6 1 11.8c0 2.7 1.3 5 3.5 6.6l-.9 3.2c-.15.55.4.95.89.73l4.5-2.05c.8.15 1.65.22 2.51.22 6 0 10.5-3.6 10.5-8.7S17.5 3 11.5 3Z"
+      />
+      <g fill="white">
+        <circle cx="6.7" cy="12" r="1.45" />
+        <circle cx="11.5" cy="12" r="1.45" />
+        <circle cx="16.3" cy="12" r="1.45" />
+      </g>
+    </svg>
+  );
+}
+
 /**
  * 做题顶栏的「问 Agent」：点开是一排快捷提问。选一个就把这道题交给课程主聊天
  * （做题页收成右下角的弹珠），「在聊天里问」只挂上题目卡片、聚焦输入框。
@@ -283,18 +313,22 @@ export function ProblemAgentAskMenu({
     <div className="pac-ask" ref={rootRef}>
       <button
         type="button"
-        className={cn('pac-trigger', open && 'is-open')}
+        className="pac-trigger"
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="向 Agent 询问这道题"
+        title="向 Agent 询问这道题"
         disabled={disabled}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        <img src={marbleImages.purple} alt="" />问 Agent
+        <AgentBubble />
+        <span>问 Agent</span>
+        <ChevronDown className="pac-chevron" aria-hidden="true" />
       </button>
       {open ? (
         <div className="pac-menu" role="menu" aria-label="问 Agent">
           {PROBLEM_COACH_CHIPS.map((chip) => {
+            const Icon = chipIcons[chip.move];
             const confirming = chip.move === 'solution' && confirmSolution;
             return (
               <button
@@ -304,7 +338,7 @@ export function ProblemAgentAskMenu({
                 className={cn('pac-chip', confirming && 'is-confirming')}
                 onClick={() => ask(chip.move)}
               >
-                <img src={marbleImages[CHIP_MARBLE[chip.move]]} alt="" />
+                <Icon aria-hidden="true" />
                 {confirming ? '再点一下' : chip.zh}
               </button>
             );
@@ -315,7 +349,7 @@ export function ProblemAgentAskMenu({
             className="pac-chip pac-chip-free"
             onClick={() => ask('ask')}
           >
-            <MessageCircle size={15} />
+            <MessageCircle aria-hidden="true" />
             在聊天里问
           </button>
         </div>

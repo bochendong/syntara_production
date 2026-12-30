@@ -4,6 +4,7 @@ import type { SuperDocInstance } from '@superdoc/react';
 import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
 import { tableAnswerColumns, tableCellKey } from '../../../../../lib/problem-bank/table-problem';
 import { isWrittenGrid, writtenNotes } from './written-grid';
+import type { AnswerInk } from './word-ink-answer';
 
 type Draft = { text: string; word: Blob };
 type Publish = (text: string, cells?: Record<string, string>, wordDocx?: string) => void;
@@ -74,6 +75,7 @@ export function useExamWord(
   const locked = useRef(false);
   const finishRef = useRef<(() => Promise<boolean>) | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const answerInkRef = useRef<AnswerInk | null>(null);
   const publish = useRef(onText);
   useLayoutEffect(() => {
     publish.current = onText;
@@ -211,6 +213,7 @@ export function useExamWord(
     documents,
     scratch,
     root,
+    answerInkRef,
     finishRef,
     dirty,
     isPending,

@@ -7,6 +7,7 @@ import ts from 'typescript';
 const jiti = createJiti(import.meta.url, { alias: { '@': path.resolve('.') } });
 const parser = await jiti.import('../../features/practice/server/grading-response.ts');
 const photo = await jiti.import('../../lib/problem-bank/photo-answer.ts');
+const annotations = await jiti.import('../../lib/problem-bank/ink-annotations.ts');
 const code = ts.transpileModule(readFileSync('features/practice/server/grade-answer.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
@@ -16,6 +17,7 @@ function setup(replies, context) {
   const mocks = {
     './grading-response': parser,
     '@/lib/problem-bank/photo-answer': photo,
+    '@/lib/problem-bank/ink-annotations': annotations,
     '@/lib/ai/llm': {
       callLLM: async (args) => {
         calls.push(args);
@@ -154,4 +156,25 @@ test('an already-authenticated native or bearer context is retained', async () =
   assert.equal((await s.grade()).score, 90);
   assert.equal(s.calls.length, 1);
   assert.equal(s.contexts.length, 0);
+});
+
+test('Word ink grades only the answer pages and validates annotation coordinates', async () => {
+  const image = { mimeType: 'image/png', size: 3, dataUrl: 'data:image/png;base64,YWJj' };
+  const mark = { page: 1, x: 0.25, y: 0.7, correct: false, note: 'Check the sign.' };
+  const s = setup([
+    JSON.stringify({
+      score: 75,
+      comment: 'One error.',
+      annotations: [mark, { ...mark, page: 2 }, { ...mark, x: -1 }],
+    }),
+  ]);
+  await assert.rejects(s.grade({ images: [image], inkPages: 2 }), /page count/);
+  assert.equal(s.calls.length, 0);
+  assert.deepEqual(await s.grade({ images: [image, image], inkPages: 1 }), {
+    score: 75,
+    comment: 'One error.',
+    annotations: [mark],
+  });
+  assert.equal(s.calls[0].messages[0].content.filter((c) => c.type === 'image').length, 2);
+  assert.match(s.calls[0].system, /LAST 1 image/);
 });

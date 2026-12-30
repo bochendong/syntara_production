@@ -16,6 +16,75 @@
 .wl-bank .bank-prompt {
   display: flow-root;
 }
+.wl-bank .hl-unit[aria-busy] {
+  position: relative;
+}
+.wl-bank .hl-unit[aria-busy='true'] > .hl-box {
+  opacity: 0;
+}
+.wl-bank .bank-grid-skeleton {
+  position: absolute;
+  /* Keep the flex container's natural top padding at every answer size. */
+  inset-inline: 0;
+  overflow: hidden;
+  pointer-events: none;
+  padding: 18px 22px 14px;
+  border: 1px solid #dce4ef;
+  background: linear-gradient(#edf2f8 0 0) 22px 51px / calc(100% - 44px) 34px no-repeat;
+}
+.wl-bank .bank-grid-skeleton::before {
+  content: '';
+  display: block;
+  width: 84px;
+  height: 14px;
+  background: #dce6f3;
+  border-radius: 4px;
+  margin-bottom: 52px;
+}
+.wl-bank .bank-grid-skeleton > span {
+  display: block;
+  height: 40px;
+  border-bottom: 1px solid #e6ecf4;
+  background:
+    linear-gradient(#e5ebf4 0 0) 3% center / 14px 10px no-repeat,
+    linear-gradient(#e5ebf4 0 0) 13% center / var(--line, 23%) 10px no-repeat,
+    linear-gradient(#e5ebf4 0 0) 62% center / 10% 10px no-repeat;
+}
+.wl-bank .bank-grid-skeleton > span:nth-child(even) {
+  --line: 31%;
+}
+.wl-bank .hl-unit[aria-busy='false'] > .bank-grid-skeleton {
+  opacity: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wl-bank .bank-grid-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 25%, #ffffffd9 50%, transparent 75%);
+    animation: bank-grid-sweep 1s linear infinite;
+  }
+  .wl-bank .hl-unit[aria-busy='false'] > .bank-grid-skeleton::after {
+    animation-play-state: paused;
+  }
+  .wl-bank .hl-unit[aria-busy='false'] > .bank-grid-skeleton {
+    transition:
+      opacity 120ms ease-out,
+      visibility 0s 120ms;
+  }
+  .wl-bank .hl-unit[aria-busy='false'] > .hl-box {
+    transition: opacity 160ms ease-out;
+  }
+}
+@keyframes bank-grid-sweep {
+  from {
+    transform: translateX(-85%);
+  }
+  to {
+    transform: translateX(85%);
+  }
+}
 .wl-bank .wl-pages[data-spread] {
   box-shadow: none;
 }
@@ -287,4 +356,119 @@
   padding: 0;
   border: none;
   box-shadow: none;
+}
+
+/* Keep the page annotation sheet behind answer controls, even with the pen active. */
+.wl-bank .hl-box {
+  position: relative;
+  z-index: 11;
+}
+.wl-bank .paper-region[data-answer-ink] {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.wl-bank .paper-region[data-answer-ink] > .paper-surface {
+  z-index: 10;
+  overflow: hidden;
+}
+.wl-bank .hl-unit[data-review] .paper-region[data-answer-ink] > :not(.hl-entry) {
+  display: none;
+}
+.wl-bank .paper-region[data-answer-ink][data-pen]::after {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  content: '';
+}
+
+/* The palette floats above the scrollport. Only the first sheet needs clearance. */
+.wl-bank[data-writing] > .wl-reader {
+  --ink-palette-height: 48px;
+  --ink-palette-gap: 8px;
+  --word-page-gap: 0px;
+  --ink-float: #fff;
+}
+.wl-bank[data-writing] .reader-ribbon {
+  margin-bottom: 0;
+}
+.wl-bank[data-writing] > .wl-reader > .wl-scroll {
+  --wl-tool-inset: 72px;
+  padding-top: calc(22px + var(--wl-tool-inset));
+  scroll-padding-top: var(--wl-tool-inset);
+}
+.bank-ink-actions {
+  position: relative;
+  flex: none;
+  height: 0;
+  z-index: 21;
+  & > [role='group'] {
+    position: absolute;
+    top: var(--ink-palette-gap);
+    left: 8px;
+    display: flex;
+    background: var(--ink-float);
+    border: var(--ink-edge);
+    border-radius: 15px;
+    box-shadow: var(--ink-shadow);
+    overflow: hidden;
+  }
+  & button {
+    display: grid;
+    place-items: center;
+    height: calc(var(--ink-palette-height) - 2px);
+    width: clamp(32px, 6cqi, 45px);
+    padding: 0;
+    background: transparent;
+    color: var(--ink-icon);
+    border: 0;
+    cursor: pointer;
+    &:disabled {
+      color: #a0a1a4;
+      cursor: default;
+    }
+    &:enabled:hover {
+      background: var(--ink-hover);
+    }
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+  & svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.7;
+  }
+  & > small {
+    position: absolute;
+    top: 64px;
+    left: 8px;
+    background: var(--ink-float);
+    color: #a3312d;
+  }
+}
+.wl-bank[data-writing] .paper-options > .ink-tools {
+  /* Anchor the five tools at the start of the full 702px pen palette.
+     Eraser and lasso options can shrink the right edge without moving them. */
+  inset-inline: max(clamp(92px, 14cqi, 110px), 50% - 351px) auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+  & .word-nibs {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--ink-float);
+  }
+}
+@container practice (max-width: 539px) {
+  .wl-bank[data-writing] .paper-options > .ink-tools {
+    inset-inline-start: 84px;
+    max-width: calc(100% - 94px);
+  }
+}
+@container practice (max-width: 440px) {
+  .wl-bank[data-writing] .paper-options > .ink-tools .ink-color-palette {
+    flex-shrink: 0;
+  }
 }

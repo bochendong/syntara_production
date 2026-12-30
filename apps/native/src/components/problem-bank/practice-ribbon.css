@@ -325,7 +325,7 @@
   min-width: 48px;
 }
 
-:is(.practice-ribbon, .word-ribbon[data-extended]) .pac-trigger img {
+:is(.practice-ribbon, .word-ribbon[data-extended]) .wr-commands .pac-trigger > svg:first-child {
   width: var(--wr-command-icon);
   height: var(--wr-command-icon);
   margin-block: calc((36px - var(--wr-command-icon)) / 2);

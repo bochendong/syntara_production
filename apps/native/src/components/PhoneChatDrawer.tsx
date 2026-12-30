@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Plus,
   Radio,
+  RotateCw,
   GraduationCap,
   ShieldCheck,
   Search,
@@ -46,7 +47,7 @@ import { usePlatformCourseMeta } from '../lib/use-platform-course-meta';
 import { PendingCourseApplications } from './PendingCourseApplications';
 import { marbleImages } from '../lib/learning-action-marbles';
 import { LearningToolIcon } from './LearningToolIcon';
-import { useListWindow } from './GlassLoadMore';
+import { GlassSpinner, useListWindow } from './GlassLoadMore';
 import type { LocalConversation, LocalCourseSummary } from '../domain/models';
 import { drawerCourseOrder, orderDrawerItems, useDrawerPins } from '../lib/phone-pinned-chats';
 import { useDrawerReorder } from '../lib/use-drawer-reorder';
@@ -388,6 +389,8 @@ export function PhoneChatDrawer<
   );
   const recentConversations = orderDrawerItems(unpinnedChats, orders.recent, chatKey);
   const recentWindow = useListWindow(recentConversations.length, keyword);
+  const recentPaging = keyword ? undefined : onOpenRecentChat ? history.paging : paging;
+  const loadingRecent = recentPaging?.state === 'loading';
   useRemoteConversationSearch(query, onOpenRecentChat ? history.search : onRemoteSearch);
 
   const deletionBlocked = (chat: RecentChat) =>
@@ -907,6 +910,22 @@ export function PhoneChatDrawer<
             <h3>最近</h3>
             <ChevronDown size={14} strokeWidth={1.8} aria-hidden />
           </summary>
+          {recentPaging && (loadingRecent || recentPaging.state === 'error') && (
+            <button
+              type="button"
+              className="phone-drawer-retry"
+              aria-label={loadingRecent ? '正在加载最近聊天' : '重新加载最近聊天'}
+              title={loadingRecent ? '正在加载最近聊天' : '部分聊天加载失败，点击重试'}
+              disabled={loadingRecent}
+              onClick={() => void recentPaging.onLoadMore()}
+            >
+              {loadingRecent ? (
+                <GlassSpinner size={14} />
+              ) : (
+                <RotateCw size={14} strokeWidth={1.8} aria-hidden />
+              )}
+            </button>
+          )}
           {recentConversations.length ? (
             <>
               {recentConversations
@@ -925,7 +944,7 @@ export function PhoneChatDrawer<
           )}
           <ConversationListEnd
             listWindow={recentWindow}
-            paging={keyword ? undefined : onOpenRecentChat ? history.paging : paging}
+            paging={recentPaging?.state === 'idle' ? recentPaging : undefined}
             length={allConversations.length}
           />
         </details>

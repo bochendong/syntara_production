@@ -109,7 +109,10 @@ export function InkRegion({
   freeze,
   page,
   legacy,
+  answerLocked,
 }: {
+  /** A Word answer keeps its editor mounted while viewing another attempt. */
+  answerLocked?: boolean;
   page?: number;
   legacy?: boolean;
   anchor?: string;
@@ -149,7 +152,9 @@ export function InkRegion({
   };
   /** Ink under this region in its own px, with older notes that hang on single paragraphs. */
   function strokesOn(el: HTMLElement, sheet: PaperSheet) {
-    const strokes = visible.map((mark) => markStroke(mark, sheet));
+    const strokes = visible.map((mark) =>
+      markStroke(mark, answerLocked === undefined ? sheet : { ...sheet, height: mark.height }),
+    );
     if (!page) return strokes;
     const paper = el.getBoundingClientRect();
     const scale = sheet.width / paper.width;
@@ -227,6 +232,7 @@ export function InkRegion({
     const flipped = e.button === 5;
     if (
       legacy ||
+      answerLocked ||
       !ready ||
       !settings ||
       !e.isPrimary ||
@@ -236,7 +242,8 @@ export function InkRegion({
       (!mode && e.pointerType !== 'pen')
     )
       return;
-    if ((e.target as Element).closest('button,input,select,[data-ink-grab]')) return;
+    if ((e.target as Element).closest('button,select,[data-ink-grab]')) return;
+    if (answerLocked === undefined && (e.target as Element).closest('input')) return;
     e.stopPropagation();
     const el = e.currentTarget;
     const start = inkPoint(el.getBoundingClientRect(), e);
@@ -365,7 +372,13 @@ export function InkRegion({
     <div
       ref={region}
       className="paper-region"
-      data-pen={mode}
+      data-pen={answerLocked ? undefined : mode}
+      data-answer-ink={answerLocked === undefined ? undefined : true}
+      style={
+        answerLocked === undefined
+          ? undefined
+          : { minHeight: visible.reduce((height, mark) => Math.max(height, mark.height), 0) }
+      }
       data-paper-page={page}
       data-legacy-ink={legacy ? anchor : undefined}
       onPointerDownCapture={down}

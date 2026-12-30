@@ -217,19 +217,22 @@ export function InkOptions({
 }) {
   if (tool === 'lasso')
     return (
-      <Group label="套索" className="ink-lasso-options">
-        <span>圈住笔迹来移动或修改</span>
-        {onSelectAll && (
-          <button
-            type="button"
-            className="ink-text-button"
-            disabled={!canSelect}
-            onClick={onSelectAll}
-          >
-            全选
-          </button>
-        )}
-      </Group>
+      <>
+        {penPicker}
+        <Group label="套索" className="ink-lasso-options">
+          <span>圈住笔迹来移动或修改</span>
+          {onSelectAll && (
+            <button
+              type="button"
+              className="ink-text-button"
+              disabled={!canSelect}
+              onClick={onSelectAll}
+            >
+              全选
+            </button>
+          )}
+        </Group>
+      </>
     );
   if (tool === 'eraser') {
     const { eraser } = settings;
@@ -237,6 +240,7 @@ export function InkOptions({
       onSettings({ ...settings, eraser: { ...eraser, ...patch } });
     return (
       <>
+        {penPicker}
         <Group label="橡皮模式" className="ink-segments">
           <button type="button" aria-pressed={!eraser.whole} onClick={() => set({ whole: false })}>
             标准

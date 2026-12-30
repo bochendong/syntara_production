@@ -13,6 +13,7 @@ import {
   tableCellKey,
 } from '../../../../../lib/problem-bank/table-problem';
 import { gradeLocalProblem } from '../../data/local-problem-grading';
+import { inkAnnotations } from '../../../../../lib/problem-bank/ink-annotations';
 import { gradeLocalPart, type LocalPartAnswer } from '../../data/multipart-problem';
 import type { LocalProblem, LocalProblemAttempt } from '../../domain/models';
 
@@ -232,6 +233,10 @@ export function wordAttemptData(
     graded && typeof savedScore === 'number' && Number.isFinite(savedScore) ? savedScore : null;
   const answer = missing ? {} : savedAnswer(raw);
   const result: RecordValue = missing ? {} : (syncedAttemptResult(publicResult(detail)) ?? {});
+  if (!missing && detail.wordInk && answer.images?.length) {
+    result.wordInk = true;
+    result.annotations = inkAnnotations(detail.annotations, answer.images.length);
+  }
   if (event) result.event = event;
   return {
     answer,

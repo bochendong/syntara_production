@@ -14,6 +14,7 @@ import {
   type PracticeGameStatus,
 } from '../../lib/practice-game-notify';
 import { prepareProblemHandwriting } from '../../data/handwriting-answer';
+import type { AnswerInk, InkSubmission } from './word-ink-answer';
 import { answerDiagram } from '../../data/answer-diagram';
 import { writtenGrid, writtenGridText } from './written-grid';
 import { bankResetTimes } from '../../data/problem-bank-round';
@@ -246,7 +247,7 @@ function useQuestionTurn(root: HTMLElement | null, index: number, loading: boole
     if (!root || !direction || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
       return;
     const sheet = root.querySelector('.bank-surface .wl-scroll, .native-problem-practice-panes');
-    if (!sheet?.animate) return;
+    if (!sheet?.animate || sheet.querySelector('.bank-grid-opening')) return;
     // Let the old sheet move out while reading, without delaying a fast load.
     const rest = { transform: 'translateX(0)', opacity: 1 };
     const animation = loading
@@ -1392,12 +1393,12 @@ export function usePracticeSession({
   );
 
   const submitAnswer = useCallback(
-    async (images?: PhotoAnswerImage[]) => {
+    async (images?: PhotoAnswerImage[], pen?: AnswerInk) => {
       const answerToSubmit: LocalProblemAnswer | null = images
         ? { kind: 'text', text: '', images }
         : activeAnswer;
       if (!currentProblem || !answerToSubmit || submitting) return;
-      if (images ? !answerHasContent(answerToSubmit) : !hasAnswer) return;
+      if (!pen && (images ? !answerHasContent(answerToSubmit) : !hasAnswer)) return;
       if (
         !draftPreview &&
         answerToSubmit.kind === 'code' &&
@@ -1418,6 +1419,7 @@ export function usePracticeSession({
       setError(null);
       try {
         const { grade, saved } = await gradeAndSaveAnswer({
+          ink: await pen?.capture(),
           launch: { classSessionId: launch.classSessionId, teacherPreview: launch.teacherPreview },
           draftPreview,
           handout,
@@ -1550,7 +1552,7 @@ export function usePracticeSession({
 
   /** 大题：只批改这几问，其余小问沿用上次结果，再存成一条完整的作答。 */
   const submitParts = useCallback(
-    async (requested: string[], photoDrafts?: Record<string, LocalPartAnswer>) => {
+    async (requested: string[], photoDrafts?: Record<string, LocalPartAnswer>, pen?: AnswerInk) => {
       if (!currentProblem || !isMultipart || submitting || snapshotBusy) return;
       const labels = requested.filter((label) => !emptyCodeParts.has(label));
       if (!labels.length) return;
@@ -1594,7 +1596,12 @@ export function usePracticeSession({
           });
           return;
         }
+        const inkParts = new Map<string, InkSubmission>();
+        for (const label of labels) {
+          if (pen?.has(label)) inkParts.set(label, await pen.capture(label));
+        }
         const { saved, now, overall, results, completedLabels } = await gradeAndSaveParts({
+          inkParts,
           launch: { classSessionId: launch.classSessionId, teacherPreview: launch.teacherPreview },
           draftPreview,
           previewStore,
@@ -1736,6 +1743,7 @@ export function usePracticeSession({
           ),
           temporaryInk,
         );
+        word.answerInkRef.current?.clear();
         word.clear();
         roundDrafts.current.delete(draftId);
         for (const label of [undefined, ...parts.map((part) => part.label)]) {
@@ -1936,15 +1944,20 @@ export function usePracticeSession({
     )
     .map(({ label }) => label);
   const submitWritten = useAfterWordSave(word.before, (label?: string) => {
+    const pen = word.answerInkRef.current ?? undefined;
     if (label) {
-      if (dirtyLabels.includes(label)) void submitParts([label]);
+      if (dirtyLabels.includes(label) || pen?.has(label)) void submitParts([label], undefined, pen);
       else setError('请先填写作答内容。');
       return;
     }
     if (isMultipart) {
-      if (dirtyLabels.length) void submitParts(dirtyLabels);
+      const labels = parts
+        .map((part) => part.label)
+        .filter((key) => dirtyLabels.includes(key) || pen?.has(key));
+      if (labels.length) void submitParts(labels, undefined, pen);
       else setError('请先填写作答内容。');
-    } else if (hasAnswer) void submitAnswer();
+    } else if (pen?.has()) void submitAnswer(undefined, pen);
+    else if (hasAnswer) void submitAnswer();
     else setError('请先写下解答。');
   });
   const askAfterSave = useAfterWordSave(word.before, askAgent);

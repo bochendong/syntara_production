@@ -1057,8 +1057,10 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
           overviewProblem: layout && layout === wordParts.at(-1) ? displayedProblem : undefined,
         }}
         reference={!!reviewState.keys.get(label)}
-        records={records}
-        pendingSnapshot={reviewState.pendingSnapshot}
+        // A graded paper can only toggle this submission and its reference.
+        // Other attempts would open extra Word editors and affect the frame.
+        records={grade ? records.filter((record) => record.id === attempt?.id) : records}
+        pendingSnapshot={grade ? undefined : reviewState.pendingSnapshot}
         mode={
           grade
             ? grade.reference
@@ -1297,7 +1299,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
                   kind: 'text',
                   text: draft?.text ?? '',
                   wordDocx: draft?.wordDocx,
-                  images: draft?.images,
+                  images: result?.wordInk ? undefined : draft?.images,
                   handwriting: draft?.handwriting,
                 }
               : undefined,
@@ -1405,6 +1407,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
         }
       >
         <BankReader
+          allowAnswerInk={!handout}
           temporaryInk={draftPreview}
           key={JSON.stringify([wordEditor.wordKey, language, handwritingReset])}
           zoom={paperLayout.zoom}
@@ -1440,7 +1443,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
           codeTools={isCode ? responseTools : null}
           actions={
             <>
-              {exitButton}
+              {(!embedded || launch.teacherPreview) && exitButton}
               {launch.teacherPreview &&
                 props.previewPicker?.((action) =>
                   word.before(() => {
@@ -2217,6 +2220,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
           }}
           onConfirm={() => {
             if (resetPart) {
+              word.answerInkRef.current?.clear(resetPart);
               publicTestReceipts.current.delete(JSON.stringify([currentProblem.id, resetPart]));
               word.documents.delete(wordEditor.wordKeyFor(resetPart));
               setPartDrafts((current) => ({ ...current, [resetPart]: {} }));

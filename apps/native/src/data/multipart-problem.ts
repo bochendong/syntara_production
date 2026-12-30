@@ -48,6 +48,8 @@ export type LocalProblemPart = {
 };
 
 export type LocalPartResult = {
+  wordInk?: boolean;
+  annotations?: import('../../../../lib/problem-bank/ink-annotations').InkAnnotation[];
   label: string;
   status: 'pending' | 'passed' | 'failed' | 'partial';
   /** 这一问的得分率 0–1 */

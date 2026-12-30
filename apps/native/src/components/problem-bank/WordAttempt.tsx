@@ -4,6 +4,7 @@ import {
   testDesignTitles,
 } from '../../../../../lib/problem-bank/csc108-test-design';
 import { MemoryCanvas } from '../MemoryCanvas';
+import { inkAnnotations } from '../../../../../lib/problem-bank/ink-annotations';
 import { needsWidePaper } from '../memory-graph';
 import { combineSketch, drawingBase } from '../memory-sketch';
 import { NativeTableAnswer } from './native-table-answer';
@@ -439,6 +440,36 @@ function WrittenAttempt({ problem, data, locale, matrix, paperAttemptId }: Props
 
 function WordAttempt(props: Props) {
   const { fields, data, locale, problem } = props;
+  const sheets = data.answer.images;
+  if (data.result.wordInk && sheets?.length) {
+    const notes = inkAnnotations(data.result.annotations, sheets.length);
+    return (
+      <section
+        className="word-attempt-ink"
+        aria-label={locale === 'zh-CN' ? '手写作答' : 'Handwritten answer'}
+      >
+        {sheets.map((image, index) => (
+          <div key={image.id}>
+            <img src={image.dataUrl} alt={image.name} />
+            {notes.map(
+              (note, i) =>
+                note.page === index + 1 && (
+                  <span
+                    key={i}
+                    style={{ left: note.x * 100 + '%', top: note.y * 100 + '%' }}
+                    data-correct={note.correct}
+                    title={note.note}
+                    aria-label={note.note}
+                  >
+                    {note.correct ? '✓' : '✗'}
+                  </span>
+                ),
+            )}
+          </div>
+        ))}
+      </section>
+    );
+  }
   return (
     <section
       className="word-response word-solution word-attempt"

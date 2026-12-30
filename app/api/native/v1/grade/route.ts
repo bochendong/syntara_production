@@ -18,6 +18,7 @@ export const maxDuration = 120;
 const requestSchema = z
   .object({
     question: z.string().trim().min(1).max(20_000),
+    inkPages: z.number().int().min(1).max(4).optional(),
     images: z
       .array(notebookProblemAttemptImageSchema.refine(isValidPhotoAnswerUpload))
       .max(4)

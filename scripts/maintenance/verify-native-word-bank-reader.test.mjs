@@ -9,6 +9,7 @@ const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { extensions } = createRequire(import.meta.url);
 const {
   BankReader,
+  usePaperInk,
   AnswerHeading,
   hasWordReference,
   WordAttemptPicker,
@@ -20,6 +21,7 @@ const {
   try {
     for (const key of ['.css', '.webp']) extensions[key] = () => {};
     return {
+      usePaperInk: load('../../apps/native/src/components/PaperInk.tsx').usePaperInk,
       BankReader: load('../../apps/native/src/components/problem-bank/BankReader.tsx').default,
       ...load('../../apps/native/src/components/handout/AnswerHeading.tsx'),
       ...load('../../apps/native/src/components/handout/ReviewViews.tsx'),
@@ -44,6 +46,49 @@ const { wordAttemptData } = load(
   '../../apps/native/src/components/problem-bank/word-attempt-data.ts',
 );
 const { wordFieldsFor } = load('../../apps/native/src/components/problem-bank/word-fields.ts');
+
+test('Word sheets share the document nib picker and color presets without document save controls', () => {
+  function Drawing({ document, mode = 'pen' }) {
+    const { strokeActions, options } = usePaperInk('Example', undefined, {
+      mode,
+      pen: () => {},
+      ribbon: document,
+      ...(document ? { word: { initial: [], note: false } } : { wordTools: true, syncInk: false }),
+    });
+    return createElement('div', null, !document && strokeActions, options);
+  }
+  const sheet = renderToStaticMarkup(createElement(Drawing, { document: false }));
+  const doc = renderToStaticMarkup(createElement(Drawing, { document: true }));
+  assert.doesNotMatch(doc, /aria-label="(橡皮|套索)"/);
+  for (const [mode, active, options] of [
+    ['pen', '铅笔', '笔画粗细'],
+    ['erase', '橡皮', '橡皮模式'],
+    ['lasso', '套索', '圈住笔迹'],
+  ]) {
+    const html = renderToStaticMarkup(createElement(Drawing, { document: false, mode }));
+    const picker = html.match(/aria-label="绘图工具"(.*?)<\/div>/)?.[1];
+    for (const label of ['铅笔', '圆珠笔', '荧光笔', '橡皮', '套索']) {
+      assert.match(
+        picker,
+        new RegExp('aria-label="' + label + '"[^>]*aria-pressed="' + (label === active) + '"'),
+      );
+    }
+    assert.ok(html.includes(options));
+  }
+  for (const label of ['铅笔', '圆珠笔', '荧光笔', '笔画粗细', '铅笔颜色预设'])
+    assert.ok(doc.includes('aria-label="' + label + '"'));
+  for (const label of [
+    '铅笔',
+    '圆珠笔',
+    '荧光笔',
+    '笔画粗细',
+    '铅笔颜色预设',
+    '撤销笔画',
+    '重做笔画',
+  ])
+    assert.ok(sheet.includes('aria-label="' + label + '"'));
+  assert.doesNotMatch(sheet, /纸上书写|本机笔记|完成书写|保存正文和笔迹|ink-color-bead|钢笔/);
+});
 
 function renderBankQuestion(overrides, zoom = 0, page = {}) {
   return renderToStaticMarkup(
@@ -148,6 +193,7 @@ test('a new question opens at the practice zoom and retains automatic fit modes'
 test('bank prompts start at the margin below the header and show nonprinting marks by default', () => {
   const single = renderBankQuestion({});
   assert.match(single, /data-paragraph-marks="true"/);
+  assert.doesNotMatch(single, /aria-label="试题段落标记"/);
   assert.match(single, /class="wl-pages"[^>]*padding:64px /);
   assert.match(single, /<strong>CSC108<\/strong><em>Practice 01<\/em>/);
   assert.match(single, /1 pt<\/small><div class="bank-stem"><div class="prose /);
@@ -575,6 +621,23 @@ test('the reference and previous memory answers use the same read-only stack and
   assert.match(attempt, /data-mark="false"[^>]*>id7</);
   assert.match(attempt, /try again/);
   assert.doesNotMatch(attempt, /one integer/);
+});
+
+test('opening a graded Word table keeps feedback inside the inactive frame until layout is ready', () => {
+  const html = renderBankQuestion({ question: 'Find the value.' }, 0.75, {
+    kind: 'table',
+    written: { kind: 'table', cells: {} },
+    grid: { content: { columns: [], rows: [{ id: 'a' }, { id: 'b' }] }, cells: {} },
+    submitted: { score: 1, status: 'correct', reference: false },
+    show: true,
+    reviews: createElement('div', { className: 'hl-review-detail' }, 'Correct result'),
+  });
+  assert.match(html, /Find the value\./);
+  assert.match(html, /class="hl-unit" aria-busy="true"/);
+  assert.match(html, /role="status">Opening table…/);
+  assert.match(html, /class="bank-grid-skeleton" aria-hidden="true"><span><\/span><span><\/span>/);
+  assert.match(html, /class="hl-box" inert=""[^>]*>[\s\S]*?Correct result/);
+  assert.doesNotMatch(renderBankQuestion({}), /bank-grid-opening/);
 });
 
 test('Word tables keep the draft grid for reviews while dedicated table controls retain their renderer', () => {

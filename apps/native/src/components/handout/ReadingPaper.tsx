@@ -145,8 +145,11 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[], capacity: 
   }
   return continuations.length ? continuations : [0];
 }
-// A collapsed viewport still reports its 22px top and bottom padding.
-const hasPaperArea = (pane: HTMLElement) => pane.clientWidth > 0 && pane.clientHeight > 44;
+// Moving a floating toolbar's clearance into scrollable padding must not
+// change fit-page zoom or the threshold for advancing the current page.
+const paperHeight = (pane: HTMLElement) =>
+  pane.clientHeight - (parseFloat(getComputedStyle(pane).getPropertyValue('--wl-tool-inset')) || 0);
+const hasPaperArea = (pane: HTMLElement) => pane.clientWidth > 0 && paperHeight(pane) > 44;
 
 export type PageState = {
   index: number;
@@ -254,7 +257,7 @@ export function ReadingPaper({
       if (!visible()) return;
       if (zoom <= 0 || p.multiPage) {
         const width = scroller.clientWidth,
-          height = scroller.clientHeight;
+          height = paperHeight(scroller);
         setViewport((v) => (v.width === width && v.height === height ? v : { width, height }));
       }
       layout();
@@ -324,7 +327,8 @@ export function ReadingPaper({
     const { columns, rows } = grid;
     const count = rows.length;
     function update(requested?: number) {
-      if (!hasPaperArea(scroller)) return;
+      const height = paperHeight(scroller);
+      if (!scroller.clientWidth || height <= 44) return;
       position.current = scroller.scrollTop / scale;
       // A jump may target the right page or a row already fully visible.
       // Keep that exact page until the user actually scrolls away.
@@ -332,7 +336,7 @@ export function ReadingPaper({
       if (selection.current && selection.current.scrollTop !== scroller.scrollTop)
         selection.current = null;
       const step = (p.height + pageGap) * scale;
-      const inset = Math.min(scroller.clientHeight * 0.36, step * 0.5);
+      const inset = Math.min(height * 0.36, step * 0.5);
       const row = Math.max(
         0,
         Math.min(rows[count - 1], Math.floor((scroller.scrollTop + inset) / step)),

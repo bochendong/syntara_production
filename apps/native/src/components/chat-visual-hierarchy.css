@@ -105,7 +105,8 @@
   margin-top: 8px;
 }
 
-.phone-drawer .phone-drawer-courses .phone-drawer-create {
+.phone-drawer .phone-drawer-courses .phone-drawer-create,
+.phone-drawer .phone-drawer-recent .phone-drawer-retry {
   top: 8px;
 }
 
@@ -231,7 +232,8 @@
       padding-block: 4px;
     }
 
-    .phone-drawer-courses .phone-drawer-create {
+    .phone-drawer-courses .phone-drawer-create,
+    .phone-drawer-recent .phone-drawer-retry {
       top: 6px;
       height: 26px;
       gap: 5px;

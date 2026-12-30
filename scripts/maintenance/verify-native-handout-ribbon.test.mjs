@@ -79,6 +79,23 @@ test('handwriting replaces the strip and leaves a way back to the exercises', ()
   assert.doesNotMatch(html, /题目操作|试题工具/);
 });
 
+test('bank drawing shares the question header and leaves the strip free for the pen palette', () => {
+  const html = render({
+    notebook: undefined,
+    navigation: { index: 0, total: 3, passed: 0, disabled: false },
+    header: { actions: '问 Agent' },
+    writing: true,
+    tools: createElement('button', null, '完成书写'),
+  });
+  assert.match(html, /practice-ribbon reader-ribbon/);
+  assert.match(
+    html,
+    /class="wr-header".*试题<.*aria-pressed="true"[^>]*>绘图<.*class="word-actions".*问 Agent.*aria-label="查找"/,
+  );
+  assert.doesNotMatch(html, /class="wr-strip"|完成书写|纸上书写/);
+  assert.match(html, /aria-pressed="true" aria-expanded="true">绘图<\/button>/);
+});
+
 test('even a single editable memory question waits for canvas interaction', () => {
   const publicContent = {
     type: 'fill_blank',

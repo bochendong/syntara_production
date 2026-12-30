@@ -1,4 +1,5 @@
 import { isValidPhotoAnswerUpload } from '@/lib/problem-bank/photo-answer';
+import { inkAnnotations, type InkAnnotation } from '@/lib/problem-bank/ink-annotations';
 import type { NextRequest } from 'next/server';
 
 import { GradingResponseError, parseGradingJsonObject } from './grading-response';
@@ -7,6 +8,7 @@ import { resolveModelFromHeaders } from '@/lib/server/resolve-model';
 import { getRequestContext, runWithRequestContext } from '@/lib/server/request-context';
 
 export interface GradeQuizAnswerInput {
+  inkPages?: number;
   question: string;
   userAnswer: string;
   images?: { dataUrl: string; mimeType: string; size: number }[];
@@ -20,6 +22,7 @@ export interface GradeQuizAnswerInput {
 }
 
 export interface GradeQuizAnswerResult {
+  annotations?: InkAnnotation[];
   score: number;
   comment: string;
 }
@@ -92,6 +95,14 @@ function parseGradeResponse(text: string, input: GradeQuizAnswerInput): GradeQui
   return {
     score,
     comment: comment.trim(),
+    ...(input.inkPages
+      ? {
+          annotations: inkAnnotations(
+            (parsed as Record<string, unknown>).annotations,
+            input.inkPages,
+          ),
+        }
+      : {}),
   };
 }
 
@@ -102,6 +113,13 @@ export async function gradeQuizAnswer(
   if (!Number.isInteger(input.points) || input.points < 1 || input.points > 100) {
     throw new Error('Grading points must be an integer from 1 to 100.');
   }
+  if (
+    input.inkPages !== undefined &&
+    (!Number.isInteger(input.inkPages) ||
+      input.inkPages < 1 ||
+      input.inkPages > (input.images?.length ?? 0))
+  )
+    throw new Error('Invalid handwritten answer page count.');
   if (
     input.images &&
     (input.images.length > 4 || input.images.some((image) => !isValidPhotoAnswerUpload(image)))
@@ -119,6 +137,11 @@ export async function gradeQuizAnswer(
           maxRetries: 1,
           system:
             systemPrompt +
+            (input.inkPages
+              ? '\nFor handwritten submissions, the LAST ' +
+                input.inkPages +
+                ' image(s) are the answer; earlier images contain only the question. Ignore preprinted material and crossed-out work. Give a concise breakdown of credit and deductions by step, blank, table cell or diagram feature in comment. Include an additional JSON field "annotations": [{"page":1,"x":0.5,"y":0.5,"correct":true,"note":"brief reason and credit"}]. Use 1-based ANSWER page numbers and fractional x,y from the top left of that answer image, placing marks beside the relevant writing. Omit uncertain locations. If an essential step is unreadable or information is missing, return readable=false instead of awarding zero.'
+              : '') +
             '\nReturn one complete JSON object. Escape backslashes in LaTeX as JSON requires (for example "\\\\frac{a}{b}"). Use escaped newlines inside strings. Do not put literal newlines inside a quoted JSON string.' +
             (input.images?.length
               ? '\nIf essential answer content is illegible, include "readable": false in the JSON response instead of guessing a grade.'
