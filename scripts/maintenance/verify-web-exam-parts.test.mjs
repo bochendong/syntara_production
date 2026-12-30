@@ -132,7 +132,12 @@ test('a code part reuses the visible sections, samples and constraints before th
       ...code,
       statementSections: [
         { id: 'task', kind: 'overview', title: 'Task', body: 'Visible challenge' },
-        { id: 'examples', kind: 'examples', title: 'Examples', body: 'Replaced examples' },
+        {
+          id: 'examples',
+          kind: 'examples',
+          title: 'Examples',
+          body: 'Verified examples are shown below.',
+        },
       ],
     },
   ]);
@@ -145,7 +150,27 @@ test('a code part reuses the visible sections, samples and constraints before th
     assert.equal(html.split(text).length - 1, 1, text);
     assert.ok(html.indexOf(text) < html.indexOf('<textarea'), text);
   }
-  assert.ok(!html.includes('Original challenge') && !html.includes('Replaced examples'));
+  assert.ok(!html.includes('Original challenge'));
+  assert.ok(!html.includes('Verified examples are shown below.'));
+});
+
+test('a code part keeps teacher instructions next to sample results even in the examples section', () => {
+  const direction = 'Do not reset the counter between calls.';
+  const html = render([
+    {
+      ...code,
+      statementSections: [
+        { id: 'task', kind: 'overview', title: 'Task', body: 'Visible challenge' },
+        { id: 'examples', kind: 'examples', title: 'Examples', body: direction },
+      ],
+    },
+  ]);
+  const editor = html.indexOf('<textarea');
+  for (const text of [direction, 'Counter().read()', 'Initial reading']) {
+    assert.equal(html.split(text).length - 1, 1, text);
+    assert.ok(html.indexOf(text) < editor, text);
+  }
+  assert.ok(!html.includes('Original challenge'));
 });
 
 const photo = {
