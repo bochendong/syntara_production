@@ -30,13 +30,15 @@ async function openWord(answer: Written, grid?: WordAnswerTable) {
         );
     const { doc, body, zip, element } = sheet;
     const section = element('sectPr');
+    const pageHeight = 11040;
+    const margin = 60;
     section.append(
-      element('pgSz', { w: '8760', h: '11040' }),
+      element('pgSz', { w: '8760', h: String(pageHeight) }),
       element('pgMar', {
-        top: '60',
-        bottom: '60',
-        left: '60',
-        right: '60',
+        top: String(margin),
+        bottom: String(margin),
+        left: String(margin),
+        right: String(margin),
         header: '0',
         footer: '0',
         gutter: '0',
@@ -45,7 +47,12 @@ async function openWord(answer: Written, grid?: WordAnswerTable) {
     if (!source) body.append(section);
     if (grid) {
       const { insertAnswerTable } = await import('../chat-rich/word-table-answer');
-      await insertAnswerTable(sheet, grid, 8640, !!source);
+      await insertAnswerTable(
+        sheet,
+        { ...grid, embeddedHeight: pageHeight - 2 * margin },
+        8640,
+        !!source,
+      );
     }
     zip.file('word/document.xml', new XMLSerializer().serializeToString(doc));
     bytes = new Uint8Array(await zip.generateAsync({ type: 'arraybuffer' }));

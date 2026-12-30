@@ -4,6 +4,13 @@ import { examplePaper, wordExampleLines } from '../../../../../lib/code/format';
 
 type WordElement = Awaited<ReturnType<typeof wordDocument>>['element'];
 
+const lineHeight = 330;
+const cellInset = 50;
+
+export function codeCellHeight(lines: number) {
+  return lines * lineHeight + 2 * cellInset;
+}
+
 // Use real paragraphs inside the existing lock. A second table would change
 // the answer grid's ordinal, and a runnable notebook cell would expose outputs.
 export function appendWordCode(
@@ -11,11 +18,12 @@ export function appendWordCode(
   parent: Element,
   lines: string[],
   language: string,
-  layout: 'block' | 'cell' = 'block',
+  layout: 'block' | 'cell' | 'compact-cell' = 'block',
   cellHalfPoints = 21,
 ) {
   const block = layout === 'block';
-  const spacing = block ? '180' : '50';
+  const compact = layout === 'compact-cell';
+  const spacing = block ? '180' : compact ? '0' : String(cellInset);
   // A monospaced data preview needs the same size on every line. Fit a
   // complete row into the A4 text width before wrapping at the 8.5 pt floor.
   const columns =
@@ -47,7 +55,7 @@ export function appendWordCode(
       w('spacing', {
         before: first ? spacing : '0',
         after: last ? spacing : '0',
-        line: '330',
+        line: compact ? '255' : String(lineHeight),
         lineRule: 'atLeast',
       }),
     );

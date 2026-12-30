@@ -278,6 +278,52 @@ test('the answer is one Word table with locked row labels, headers and given exp
   }
 });
 
+test('only dense embedded grids tighten the supplied code, leaving answer cells editable', async () => {
+  const rows = Array.from({ length: 8 }, (_, index) => ({
+    id: String(index + 1),
+    cells: {
+      expression: 'def scale(x):\n    y = x * 2\n    return y\nprint(scale(' + index + '))',
+    },
+  }));
+  const grid = { ...content, rows };
+  const cells = Object.fromEntries(rows.map(({ id }) => [id + ':value', '']));
+  cells['1:value'] = Array.from({ length: 60 }, (_, i) => 'line ' + i).join('\n');
+  const { source } = await practiceDocument({ text: '' }, prompt);
+  const sheet = await wordDocument(source);
+  const inspect = (height, body = sheet.body) => {
+    const row = byName(body, 'tr')[1];
+    const [, given, editable] = byName(row, 'tc');
+    assert.equal(val(byName(given, 'lock')[0]), 'sdtContentLocked');
+    assert.equal(byName(given, 'p').length, 4);
+    const spacing = byName(given, 'spacing');
+    assert.equal(spacing.length, 4);
+    for (const line of spacing) {
+      assert.equal(val(line, 'line'), height);
+      assert.equal(val(line, 'lineRule'), 'atLeast');
+    }
+    assert.equal(byName(editable, 'lock').length, 0);
+    assert.equal(byName(editable, 'p').length, 60);
+    assert.equal(val(byName(editable, 'spacing')[0], 'line'), '280');
+    assert.equal(byName(row, 'cantSplit').length, 0);
+  };
+  await insertAnswerTable(sheet, { content: grid, cells }, 8640, false);
+  inspect('330');
+  const embeddedHeight = 10920;
+  await insertAnswerTable(
+    sheet,
+    { content: { ...grid, rows: rows.slice(0, 2) }, cells, embeddedHeight },
+    8640,
+    false,
+  );
+  inspect('330');
+  await insertAnswerTable(sheet, { content: grid, cells, embeddedHeight }, 8640, false);
+  inspect('255');
+  const reopened = await wordDocument(await save(sheet));
+  await insertAnswerTable(reopened, { content: grid, cells: {}, embeddedHeight }, 8640, true);
+  inspect('255', reopened.body);
+  assert.deepEqual(readTableCells(reopened.body, grid, []), cells);
+});
+
 test('a long answer grid repeats its intact header and lets each editable row split', async () => {
   const table = {
     ...content,
