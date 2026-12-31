@@ -18,6 +18,18 @@ export function practiceTabLabel(problem: Question, launch: ProblemBankLaunch) {
   };
 }
 
+export function practiceStatusPath(
+  course: string | undefined,
+  problem: Pick<LocalProblem, 'id' | 'title' | 'chapterName'>,
+  launch: ProblemBankLaunch,
+) {
+  const folder = launch.freshRound ? '错题本' : '题目';
+  const group = launch.title?.trim() || problem.chapterName?.trim();
+  return [course, '题库', folder, group !== folder && group, practiceTabLabel(problem, launch).name]
+    .filter(Boolean)
+    .join(' › ');
+}
+
 // A second click resumes the live answer. Different filters, ordering and
 // mistake rounds must keep their own answer sheet and navigation.
 export function findPracticeTab(

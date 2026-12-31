@@ -1,13 +1,4 @@
-import {
-  Download,
-  Eye,
-  EyeOff,
-  Users,
-  FilePlus2,
-  Settings,
-  Plus,
-  WandSparkles,
-} from 'lucide-react';
+import { Download, Users, FilePlus2, Settings, Plus, WandSparkles } from 'lucide-react';
 import folderIcon from '../../assets/course-files/folder.png?url';
 import noteIcon from '../../assets/course-files/book.svg?url';
 import inkIcon from '../../assets/course-files/handwriting.svg?url';
@@ -18,7 +9,6 @@ import type { LocalNotebook } from '../../domain/models';
 import {
   type WorkspaceFolder,
   folderTrail,
-  handoutFolder,
   courseSharingHint,
   isHandoutFolder,
 } from '../../lib/course-files';
@@ -56,8 +46,7 @@ export function DocumentResults({
     layered,
   } = files;
   const { navigate, fileView } = preview;
-  const { visible, folder, local, managing, canManageHandouts, actions, changeVisibility } =
-    directory;
+  const { visible, folder, local, managing, canManageHandouts, actions } = directory;
   const { fileItem } = actions;
   const {
     handoutActions,
@@ -73,7 +62,7 @@ export function DocumentResults({
     filesOnly,
   } = listing;
   const { readSaved, openSaved, readTab } = opening;
-  const { additions, newHandouts, noteFolder, convert, setChoosing, progress } = transfers;
+  const { additions, newHandouts, noteFolder, convert, setChoosing } = transfers;
   const sharedCourse = courseVisibility
     ? courseVisibility === 'public'
     : layered || canManageHandouts;
@@ -109,7 +98,7 @@ export function DocumentResults({
         {...(entry ? handoutActions.props(entry) : {})}
         {...fileItem(
           note.name,
-          () => preview.openNote({ ...note, id: original }),
+          () => preview.openNote({ ...note, id: original }, undefined, !!entry),
           read,
           entry
             ? [
@@ -192,7 +181,11 @@ export function DocumentResults({
         syncLabel={fileLabels?.get(item.id)}
         detail={
           item.folder === '讲义'
-            ? handoutFolder(item)
+            ? item.draft
+              ? '草稿'
+              : item.teacherHandout && !visible
+                ? '未公开'
+                : '讲义'
             : folderTrail(item.folder, local)
                 .map((part) => part.name)
                 .join(' / ')
@@ -236,15 +229,6 @@ export function DocumentResults({
               {...actions.item(name, () => navigate(name), [
                 ...newHandouts(name),
                 ...handoutActions.pasteActions(name),
-                ...(name === '老师讲义' && managing
-                  ? [
-                      {
-                        label: visible ? '对学生隐藏…' : '设为学生可见…',
-                        icon: visible ? EyeOff : Eye,
-                        run: () => changeVisibility(!!progress),
-                      },
-                    ]
-                  : []),
               ])}
               {...folderAppearance(name)}
               singleClick={name === '设置'}

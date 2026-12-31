@@ -105,7 +105,7 @@ export default function WorkspaceSaveDialog({
           ? wordSaveLocations(local, canManageHandouts)
           : fileLocations(local, current);
         setLocations(entries);
-        const preferred = here ?? newHandout ?? initialFolder;
+        const preferred = here === '老师讲义' ? '草稿' : (here ?? newHandout ?? initialFolder);
         setFolder(entries.find((entry) => entry.id === preferred)?.id ?? '笔记');
         if (word && saveAs && current) setLabel(initialName.slice(0, 87) + ' 副本');
       },
@@ -188,9 +188,7 @@ export default function WorkspaceSaveDialog({
                 : selected
                   ? selected === '草稿'
                     ? '保存到「草稿」，学生不可见。'
-                    : selected === '老师讲义'
-                      ? '保存到「老师讲义」，学生能否查看取决于文件夹设置。'
-                      : '保存到「学生讲义」并同步后，本课程学生可见。'
+                    : '保存到「讲义」并同步后，本课程学生可见。'
                   : copying
                     ? '创建独立副本，原文件保持不变。'
                     : original && original !== folder

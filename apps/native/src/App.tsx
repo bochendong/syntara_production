@@ -123,6 +123,7 @@ export function AuthenticatedApp({
   const [practiceSession, setPracticeSession] = useState<{
     id: number;
     launch: ProblemBankLaunch;
+    courseName: string;
     problems: LocalCourseWorkspace['problems'];
     onReturn?: () => void;
   } | null>(null);
@@ -436,10 +437,10 @@ export function AuthenticatedApp({
   const startPractice = useCallback(
     (
       launch: ProblemBankLaunch,
-      problems: LocalCourseWorkspace['problems'],
+      { course, problems }: LocalCourseWorkspace,
       onReturn?: () => void,
     ) => {
-      const courseId = problems.find((problem) => problem.id === launch.initialProblemId)?.courseId;
+      const courseId = course.id;
       const preferredLanguage =
         courseId && !launch.teacherPreview
           ? readCoursePreferences(accountId, courseId).language
@@ -448,6 +449,7 @@ export function AuthenticatedApp({
       setPracticeSession((previous) => ({
         id: (previous?.id ?? 0) + 1,
         launch: { ...launch, preferredLanguage },
+        courseName: course.courseCode || course.name,
         problems,
         onReturn,
       }));
@@ -457,7 +459,7 @@ export function AuthenticatedApp({
 
   const openPractice = useCallback(
     (launch: ProblemBankLaunch, onReturn?: () => void) => {
-      if (workspace) startPractice(launch, workspace.problems, onReturn);
+      if (workspace) startPractice(launch, workspace, onReturn);
     },
     [startPractice, workspace],
   );
@@ -543,7 +545,7 @@ export function AuthenticatedApp({
       setWorkspace(loaded);
       startPractice(
         { problemIds: available, initialProblemId: problemId, title, classSessionId },
-        loaded.problems,
+        loaded,
       );
     },
     [courses, loadCourses, openCourse, selectedCourseId, startPractice, surface],
@@ -710,9 +712,7 @@ export function AuthenticatedApp({
       onOpenProblemBank={openProblemBank}
       gameInvite={gameInvite}
       linkedPractice={tab ? undefined : linkedPractice}
-      onOpenPractice={
-        tab ? (launch, back) => startPractice(launch, workspace.problems, back) : openPractice
-      }
+      onOpenPractice={tab ? (launch, back) => startPractice(launch, workspace, back) : openPractice}
       problemChatRequest={
         !tab && problemChatRequest?.attachment.courseId === workspace.course.id
           ? problemChatRequest
@@ -789,13 +789,14 @@ export function AuthenticatedApp({
       <div className="native-course-subview is-bank-active">
         <StandaloneProblemBank
           workspace={workspace}
-          canManageDrafts={
-            canAdmin ||
-            (accountRole === 'TEACHER' && courseMeta[workspace.course.id]?.accessRole === 'owner')
-          }
+          canManageDrafts={courseMeta[workspace.course.id]?.canEditMaterials === true}
           onBack={backFromProblemBank}
           preferredLanguage={readCoursePreferences(accountId, workspace.course.id).language}
-          onUpload={() => void openRecentCourse(workspace.course.id, { page: 'materials' })}
+          onUpload={
+            courseMeta[workspace.course.id]?.canEditMaterials
+              ? () => void openRecentCourse(workspace.course.id, { page: 'materials' })
+              : undefined
+          }
           onContentChanged={async () => {
             await syncCourseProblems(await getLocalRepository(), workspace.course.id);
             await refreshWorkspace();
@@ -931,6 +932,7 @@ export function AuthenticatedApp({
             }}
           >
             <ProblemPracticePage
+              courseName={practiceSession.courseName}
               problems={practiceSession.problems}
               launch={practiceSession.launch}
               onBack={minimizePractice}

@@ -220,6 +220,20 @@ test('empty Word boundaries preserve adjacent tables and text without crossing p
   assert.deepEqual(questionEdges(rows, 7, 7), { above: 0, below: 1056 });
 });
 
+test('an editable paragraph below the last option gets caret clearance without a second heading', () => {
+  const page = { left: 0, right: 816, top: 0, bottom: 1056 };
+  for (const scale of [0.5, 1, 1.1, 2]) {
+    const option = { ...page, top: 150, bottom: 230 };
+    const line = option.bottom + 8 * scale;
+    const box = questionBounds(page, scale, [option], 0, line, {
+      left: 0,
+      right: 0,
+      bodyFollows: true,
+    });
+    assert.ok(Math.abs(box.top + box.height - (line - scale)) < 0.01);
+  }
+});
+
 test('adjacent editor frames share the available gap at every zoom and heading threshold', () => {
   const page = { left: 0, right: 816, top: 0, bottom: 1056 };
   const insets = { left: 0, right: 0 };

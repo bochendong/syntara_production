@@ -383,14 +383,7 @@ export function CourseWorkspace({
     uploadFromPage,
   } = navigation;
 
-  const {
-    preview,
-    currentCloud,
-    activeScope,
-    agentAccess,
-    setAgentAccess,
-    onTeacherVisibilityChange,
-  } = useCourseDocuments({
+  const { preview, currentCloud, activeScope, agentAccess, setAgentAccess } = useCourseDocuments({
     accountId,
     courseId: workspace.course.id,
     wordScope,
@@ -408,6 +401,8 @@ export function CourseWorkspace({
     archive?.scope === wordScope && archive.conversation === selectedConversationId
       ? archive.item
       : null;
+  const canEditMaterials =
+    currentCloud?.manage ?? courseMeta[workspace.course.id]?.canEditMaterials === true;
   const teacherOwner = !!teacherAccount && courseMeta[workspace.course.id]?.isOwner === true;
   const canAskStudents =
     (teacherOwner ||
@@ -1252,14 +1247,18 @@ export function CourseWorkspace({
   usePublishChatSidebar(phoneDrawer, focused);
 
   const bankProps = {
-    canManageDrafts: currentCloud?.manage === true,
+    canManageDrafts: canEditMaterials,
     workspace,
     layered: enrolledCourse,
     onContentChanged: resyncCourseContent,
-    onUpload: materialKinds.includes('problems') ? () => setPhonePage('materials') : undefined,
-    onUploadFiles: materialKinds.includes('problems')
-      ? (files: File[]) => uploadFromPage('problems', files)
-      : undefined,
+    onUpload:
+      canEditMaterials && materialKinds.includes('problems')
+        ? () => setPhonePage('materials')
+        : undefined,
+    onUploadFiles:
+      canEditMaterials && materialKinds.includes('problems')
+        ? (files: File[]) => uploadFromPage('problems', files)
+        : undefined,
   };
 
   return (
@@ -1681,9 +1680,8 @@ export function CourseWorkspace({
           workspace={workspace}
           studentRecords={studentRecords}
           syncEnabled={!!currentCloud}
-          canManageHandouts={currentCloud?.manage === true}
+          canManageHandouts={canEditMaterials}
           teacherHandoutsVisible={currentCloud?.teacherHandoutsVisible === true}
-          onTeacherVisibilityChange={onTeacherVisibilityChange}
           onOpenPractice={openArchivedPractice}
           teacherOwner={teacherOwner}
           canBrowseStudents={teacherOwner || canAskStudents}

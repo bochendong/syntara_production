@@ -1,4 +1,5 @@
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { OriginalPartContext } from '../problem-bank/word-part';
+import { useContext, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import type { LocalProblemAnswer } from '../../data/local-problem-grading';
 import type { ReaderTarget } from '../ReaderRibbon';
 import { wordAnswerMedia } from '../problem-bank/WordAttempt';
@@ -98,7 +99,10 @@ export default function WrittenAnswer({
   // The bank can submit a new photo while the same Word editor stays mounted.
   // Keep its editable document stable, but show the current attachment.
   const media = session ? answer : initial;
-  const [initialGrid] = useState(grid);
+  const original = useContext(OriginalPartContext);
+  const [initialGrid] = useState(() =>
+    grid && original?.table ? { ...grid, original: original.table } : grid,
+  );
   const [opened, setOpened] = useState<Awaited<ReturnType<typeof openWord>>>();
   const [failed, setFailed] = useState(false);
   const latest = useRef(initial);

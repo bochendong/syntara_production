@@ -1,7 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Tooltip } from 'radix-ui';
-import { ChevronLeft, ChevronRight, Eraser } from 'lucide-react';
+import WordBlankTools from '../WordBlankTools';
+import { WordRibbonFrame } from '../WordRibbonHeader';
 import type { ReaderTarget } from '../ReaderRibbon';
 import {
   BlankEquationContext,
@@ -51,65 +51,40 @@ export function ReaderBlanks({ tools, children }: { tools?: ReaderTarget; childr
       {active &&
         createPortal(
           (draft || blank.available) && canvas.current ? (
-            <div className="word-ribbon">
+            <WordRibbonFrame as="div">
               <Suspense fallback={<span role="status">正在打开公式…</span>}>
-                <Tooltip.Provider
-                  delayDuration={320}
-                  skipDelayDuration={160}
-                  disableHoverableContent
-                >
-                  {draft ? (
-                    <WordEquation
-                      notice={setNotice}
-                      canvas={canvas.current}
-                      anchor={draft.anchor}
-                      initialSource={draft.source}
-                      initialAction={draft.start}
-                      initialPixels={18}
-                      scale={1}
-                      commit={commit}
-                      writeSource={blank.writeSource}
-                      close={(edge, point) =>
-                        blank.close(
-                          point,
-                          moving.current,
-                          edge === 'nextCell' ? 1 : edge === 'previousCell' ? -1 : 0,
-                        )
-                      }
-                    />
-                  ) : (
-                    <BlankEquationTools open={(start) => blank.open(undefined, start)} />
-                  )}
-                </Tooltip.Provider>
+                {draft ? (
+                  <WordEquation
+                    notice={setNotice}
+                    canvas={canvas.current}
+                    anchor={draft.anchor}
+                    initialSource={draft.source}
+                    initialAction={draft.start}
+                    initialPixels={18}
+                    scale={1}
+                    commit={commit}
+                    writeSource={blank.writeSource}
+                    close={(edge, point) =>
+                      blank.close(
+                        point,
+                        moving.current,
+                        edge === 'nextCell' ? 1 : edge === 'previousCell' ? -1 : 0,
+                      )
+                    }
+                  />
+                ) : (
+                  <BlankEquationTools open={(start) => blank.open(undefined, start)} />
+                )}
               </Suspense>
-            </div>
+            </WordRibbonFrame>
           ) : (
-            <div className="wr-commands" role="group" aria-label="填空操作">
-              {(!selection || selection.count > 1) && (
-                <>
-                  <button
-                    type="button"
-                    disabled={!selection || selection.index <= 0}
-                    onClick={() => blank.focus(-1)}
-                  >
-                    <ChevronLeft />
-                    上一空
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!!selection && selection.index >= selection.count - 1}
-                    onClick={() => blank.focus(1)}
-                  >
-                    <ChevronRight />
-                    下一空
-                  </button>
-                </>
-              )}
-              <button type="button" disabled={!selection} onClick={blank.clear}>
-                <Eraser />
-                清空此处
-              </button>
-            </div>
+            <WordBlankTools
+              standalone
+              index={selection?.index}
+              count={selection?.count}
+              focus={blank.focus}
+              clear={blank.clear}
+            />
           ),
           active.host,
         )}

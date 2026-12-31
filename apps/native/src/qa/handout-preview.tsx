@@ -213,7 +213,7 @@ function Preview() {
   }
   return (
     <main className="course-preview" style={{ display: 'flex', height: '100dvh' }}>
-      <section className="word-pane wl-workspace" data-mode="read">
+      <section className="word-pane wl-workspace" data-writing={mode} data-mode="read">
         <header className="wl-bar wl-preview-bar">
           <BookOpen size={19} />
           {library.length > 0 ? (
@@ -303,7 +303,6 @@ function Preview() {
           onPage={onPage}
           zoom={zoom}
           setZoom={setZoom}
-          quote={() => notify('本机预览不发送聊天消息。')}
           fallback={<p role="alert">请重新选择 Word 文档或返回示例。</p>}
         />
       </section>

@@ -157,14 +157,6 @@ export class AnswerTableBlocks extends Set<string> {
     return { index: cell ? this.cells.indexOf(cell) : -1, count: this.cells.length };
   }
 
-  cellRange(rowIndex: number, columnIndex: number) {
-    const cell = this.cells.find(
-      ({ first: { tableContext } }) =>
-        tableContext?.rowIndex === rowIndex && tableContext.columnIndex === columnIndex,
-    );
-    return cell && this.range(cell.first.nodeId, 'all');
-  }
-
   range(
     id?: string,
     action: 'all' | 'first' | 'next' | 'previous' = 'first',

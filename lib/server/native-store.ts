@@ -1,3 +1,4 @@
+import { ownsCourseMaterials } from './course-material-access';
 import type { PrismaClient } from '@/lib/server/generated-prisma';
 import { pickStableCourseAvatarUrl } from '@/lib/constants/course-avatars';
 import { normalizeCourseDisplay } from '@/lib/course-space/course-display-name';
@@ -177,6 +178,7 @@ export async function markNativeCourseSeen(
 
 export type NativeCourseStoreMeta = {
   isOwner: boolean;
+  canEditMaterials: boolean;
   organizationName: string | null;
   visibility: 'public' | 'private';
   contentVersion: number;
@@ -198,6 +200,8 @@ export async function loadNativeCourseStoreMeta(
       select: {
         id: true,
         ownerId: true,
+        claimedTeacherId: true,
+        externalBinding: { select: { id: true } },
         contentVersion: true,
         organizationId: true,
         listedInCourseStore: true,
@@ -223,6 +227,7 @@ export async function loadNativeCourseStoreMeta(
         course.id,
         {
           isOwner: course.ownerId === userId,
+          canEditMaterials: ownsCourseMaterials(userId, course),
           organizationName: course.organization?.name ?? null,
           visibility: course.organizationId || course.listedInCourseStore ? 'public' : 'private',
           contentVersion: course.contentVersion,

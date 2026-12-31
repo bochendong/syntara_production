@@ -78,7 +78,8 @@ test('Tab reaches the explanation as one range, without crossing the table on ed
   assert.deepEqual(grid.range('more', 'previous'), select('d'));
   assert.deepEqual(grid.range('more', 'all'), { ...select('why'), end: point('more', 6) });
   assert.equal(grid.coordinate('why'), undefined);
-  assert.deepEqual(grid.cellRange(2, 3), select('d'));
+  assert.deepEqual(grid.coordinate('d'), cell('d', 2, 3).tableContext);
+  assert.deepEqual(grid.range('d', 'all'), select('d'));
   assert.equal(atAnswerStart(select('why'), grid.firstBlock('why')), true);
   assert.equal(atAnswerStart(select('more'), grid.firstBlock('more')), false);
   assert.equal(selectionLocked(select('more', 'why'), grid), false);

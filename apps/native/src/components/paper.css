@@ -120,10 +120,6 @@
 .paper-pens {
   gap: 3px;
 }
-.paper-pens small {
-  font-size: 12px;
-  color: #55657b;
-}
 .pm {
   color: #203950;
   line-height: 1.8;

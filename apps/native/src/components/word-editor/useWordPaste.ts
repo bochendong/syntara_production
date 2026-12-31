@@ -50,7 +50,7 @@ export function useWordPaste({
   changed: () => void;
 }) {
   const { lesson, file, active } = props;
-  const workspace = 'answer' in props ? undefined : props;
+  const workspace = 'id' in props ? props : undefined;
   const answer = 'answer' in props;
   const { dirty, readOnly = false } = workspace ?? {};
   // A paste into a new, untouched document can carry sections, headers,

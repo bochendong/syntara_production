@@ -74,13 +74,13 @@ export function WordCodeAnswer({
   editor,
   tests,
   debug,
-  panelHost,
+  debugHost,
   ...actions
 }: WordCodeActions & {
   editor: ReactNode;
   tests: ReactNode;
   debug: ReactNode;
-  panelHost?: HTMLElement;
+  debugHost?: HTMLElement;
 }) {
   const debugId = useId();
   const testsId = useId();
@@ -90,8 +90,8 @@ export function WordCodeAnswer({
   useLayoutEffect(() => {
     if (panel === 'code' || testing) return;
     const frame = requestAnimationFrame(() => {
-      if (panelHost) {
-        panelHost.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (debugHost) {
+        debugHost.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         return;
       }
       root.current
@@ -99,23 +99,11 @@ export function WordCodeAnswer({
         ?.scrollIntoView({ block: 'start', inline: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [panel, panelHost, testing]);
-  // Keep custom test inputs and results mounted while editing. Handouts
-  // can paginate these panels independently of the editor and action bar.
-  const panels = (
-    <>
-      <div id={debugId} className="word-code-panel" hidden={panel !== 'debug'}>
-        {debug}
-      </div>
-      <div
-        id={testsId}
-        className="word-code-panel"
-        hidden={!testsTab && panel !== 'tests'}
-        inert={testsTab && !testing}
-      >
-        {tests}
-      </div>
-    </>
+  }, [panel, debugHost, testing]);
+  const debugPanel = (
+    <div id={debugId} className="word-code-panel" hidden={panel !== 'debug'}>
+      {debug}
+    </div>
   );
   return (
     <div
@@ -131,7 +119,16 @@ export function WordCodeAnswer({
         <span>{codeLanguageLabel(language)}</span>
         <WordCodeTools {...actions} inline={{ debug: debugId, tests: testsId }} />
       </div>
-      {panelHost ? createPortal(panels, panelHost) : panels}
+      {debugHost ? createPortal(debugPanel, debugHost) : debugPanel}
+      {/* Keep custom inputs and results mounted while the editor is active. */}
+      <div
+        id={testsId}
+        className="word-code-panel"
+        hidden={!testsTab && panel !== 'tests'}
+        inert={testsTab && !testing}
+      >
+        {tests}
+      </div>
     </div>
   );
 }

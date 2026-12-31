@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronRight, FileText, FileUp, Pencil, RefreshCw, Send, Trash2 } from 'lucide-react';
 import folder from '../../assets/course-files/folder.png?url';
 import {
+  getProblemWord,
   getManagedProblemGroups,
   importProblemPdf,
   listProblemDrafts,
@@ -25,6 +26,7 @@ import { ProblemEditor, type ProblemGroupTargets } from '../CourseContentEditor'
 import { ProblemPreview } from '../CourseContentPreview';
 import { CourseModal } from '../CourseModal';
 import { ProblemPracticePage } from '../PracticePage';
+import { ProblemWordLoader } from './word-file';
 import { WordSurface } from '../WordOpening';
 import { draftGroupKey, draftWordPaper, groupDraftPapers } from './draft-word-paper';
 import '../course-content-manager.css';
@@ -74,6 +76,15 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
   const [sizes, setSizes] = useState<DraftSizes>(() => new Map());
   const [pendingFigure, setPendingFigure] = useState(false);
   const [paper, setPaper] = useState<ReturnType<typeof draftWordPaper> | null>(null);
+  // Draft previews use disposable practice IDs, never use those as storage keys.
+  const loadDraftWord = useCallback<typeof getProblemWord>(
+    async (_, __, source) => {
+      const row = items.find((item) => item.publicContent.wordSource === source);
+      if (!row) throw Error('请刷新题库草稿。');
+      return getProblemWord(courseId, row.id, source);
+    },
+    [courseId, items],
+  );
   // Keep only the last local source while this folder is open. A file name
   // alone cannot distinguish exam versions or a paper from its answer key.
   const [source, setSource] = useState<{ file: File; digest: string } | null>(null);
@@ -440,7 +451,14 @@ export function ProblemDraftFolder({ courseId, onChanged }: Props) {
         >
           <div className="pd-word-preview">
             <WordSurface name={paper.launch.title + '.docx'}>
-              <ProblemPracticePage {...paper} embedded draftPreview onBack={() => setPaper(null)} />
+              <ProblemWordLoader.Provider value={loadDraftWord}>
+                <ProblemPracticePage
+                  {...paper}
+                  embedded
+                  draftPreview
+                  onBack={() => setPaper(null)}
+                />
+              </ProblemWordLoader.Provider>
             </WordSurface>
           </div>
         </CourseModal>

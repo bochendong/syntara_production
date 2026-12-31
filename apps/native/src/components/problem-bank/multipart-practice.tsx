@@ -355,6 +355,7 @@ function PartPrompt({
                 <strong>{on ? <img src={marbleImages.blue} alt="" /> : option.id}</strong>
                 <span>
                   <ProblemRichText
+                    optionId={option.id}
                     content={option.label}
                     choicePrompt={part.prompt}
                     wordChoice={wordChoice}

@@ -432,6 +432,8 @@ export function StandaloneProblemBank({
         <ProblemPracticePage
           embedded
           problems={props.workspace.problems}
+          courseName={props.workspace.course.courseCode || props.workspace.course.name}
+          canEditMaterials={props.canManageDrafts}
           launch={{ ...inline, preferredLanguage }}
           onBack={back}
           {...practiceTools}

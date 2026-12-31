@@ -14,6 +14,7 @@ import type {
   NotebookProblemGradingTable,
 } from '../../../../../lib/problem-bank/schema';
 import {
+  isTableAnswerCell,
   tableAnswerKeys,
   tableCellKey,
   tableReferenceValues,
@@ -100,7 +101,7 @@ function repeatsTableAnswer(problem: LocalProblem, detail: string) {
       grid.content.rows
         .flatMap((row) =>
           grid.content.columns
-            .filter((c) => c.role === 'answer')
+            .filter((c) => isTableAnswerCell(c, row.id))
             .map((column) => {
               const label =
                 format === 'slash' ? row.id + ' / ' + column.id : '(' + row.id + ') ' + column.id;

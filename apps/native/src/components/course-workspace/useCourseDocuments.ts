@@ -95,15 +95,11 @@ export function useCourseDocuments({
       /* Keep the session preference. */
     }
   };
-  function onTeacherVisibilityChange(teacherHandoutsVisible: boolean) {
-    setCloud((prev) => (prev.scope === wordScope ? { ...prev, teacherHandoutsVisible } : prev));
-  }
   return {
     preview,
     currentCloud,
     activeScope,
     agentAccess,
     setAgentAccess,
-    onTeacherVisibilityChange,
   };
 }

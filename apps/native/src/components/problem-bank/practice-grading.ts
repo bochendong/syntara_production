@@ -419,7 +419,7 @@ export async function gradeAndSaveParts({
         ? { ...before, share }
         : { label: part.label, status: 'pending', score: 0, share, submissions: 0 };
       const ink = inkParts?.get(part.label);
-      if (ink && labels.includes(part.label)) {
+      if (ink && part.type !== 'choice' && part.type !== 'code' && labels.includes(part.label)) {
         const grade = await assessWordInk(
           {
             ...currentProblem,
@@ -429,7 +429,7 @@ export async function gradeAndSaveParts({
             sourceMarks: part.points,
           },
           partQuestionText(displayedProblem ?? currentProblem, index),
-          ink,
+          { ...ink, label: part.label },
           language,
           draftPreview || import.meta.env.VITE_SYNTARA_STAGING_PREVIEW === true
             ? undefined
@@ -538,6 +538,7 @@ export async function gradeAndSaveParts({
       if (draftPreview && grade.status === 'pending') grade.feedback = draftNotice.description;
       if (
         !draftPreview &&
+        !inkParts?.size &&
         import.meta.env.VITE_SYNTARA_STAGING_PREVIEW !== true &&
         grade.status === 'pending' &&
         (part.type === 'short_answer' ||

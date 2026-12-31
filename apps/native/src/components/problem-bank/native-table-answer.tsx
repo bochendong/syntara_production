@@ -5,6 +5,7 @@ import { ProblemRichText, ProblemTitleText } from './problem-rich-text';
 import { InlineCode, CodeBlock, Console } from '../../../../../lib/code';
 import { isTableEquation } from './table-equation';
 import {
+  isTableAnswerCell,
   tableAnswerColumns,
   tableCellKey,
   tableRowCode,
@@ -164,10 +165,16 @@ export function NativeTableAnswer({
                         onChange({
                           ...values,
                           ...Object.fromEntries(
-                            answerColumns.map((column) => [
-                              tableCellKey(row.id, column.id),
-                              values[tableCellKey(content.rows[index - 1].id, column.id)] ?? '',
-                            ]),
+                            answerColumns
+                              .filter(
+                                (column) =>
+                                  isTableAnswerCell(column, row.id) &&
+                                  isTableAnswerCell(column, content.rows[index - 1].id),
+                              )
+                              .map((column) => [
+                                tableCellKey(row.id, column.id),
+                                values[tableCellKey(content.rows[index - 1].id, column.id)] ?? '',
+                              ]),
                           ),
                         })
                       }
@@ -186,8 +193,9 @@ export function NativeTableAnswer({
                       {tableLabel(column.header)}
                     </span>
                   );
+                  const editable = isTableAnswerCell(column, row.id);
                   const result =
-                    column.role === 'answer' &&
+                    editable &&
                     results?.find((item) => item.key === tableCellKey(row.id, column.id));
                   const verdict = result && (
                     <span className="native-table-verdict" data-mark={result.correct}>
@@ -198,11 +206,10 @@ export function NativeTableAnswer({
                       )}
                     </span>
                   );
-                  if (column.role === 'given' || reference) {
-                    const value =
-                      column.role === 'given'
-                        ? (row.cells[column.id] ?? '')
-                        : (values[tableCellKey(row.id, column.id)] ?? '');
+                  if (!editable || reference) {
+                    const value = !editable
+                      ? (row.cells[column.id] ?? '')
+                      : (values[tableCellKey(row.id, column.id)] ?? '');
                     return (
                       <td
                         key={column.id}

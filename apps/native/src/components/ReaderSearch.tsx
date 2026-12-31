@@ -1,5 +1,4 @@
 import { useMemo, type RefObject } from 'react';
-import { Tooltip } from 'radix-ui';
 import WordSearch, { type FindController, type FindState } from './WordSearch';
 
 // Match within a printed paragraph or code block, even across syntax-highlight
@@ -124,9 +123,5 @@ function readerFind(canvas: RefObject<HTMLDivElement | null>): FindController {
 }
 export default function ReaderSearch({ canvas }: { canvas: RefObject<HTMLDivElement | null> }) {
   const search = useMemo(() => readerFind(canvas), [canvas]);
-  return (
-    <Tooltip.Provider delayDuration={320} skipDelayDuration={160} disableHoverableContent>
-      <WordSearch canvas={canvas} reader={search} replaceable={false} />
-    </Tooltip.Provider>
-  );
+  return <WordSearch canvas={canvas} reader={search} replaceable={false} />;
 }

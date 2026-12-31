@@ -1,3 +1,4 @@
+import { isTableAnswerCell } from '../../../../../lib/problem-bank/table-problem';
 import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
 import type { LocalizableProblemContent } from '../../../../../lib/problem-bank/i18n';
 
@@ -27,8 +28,7 @@ export function answerColumnOffset(table: NotebookProblemPublicTable) {
   return 1;
 }
 
-// Public table questions are editable by column. Only our own short-answer
-// grids also have protected examples and prefilled values within a column.
+// A Word question may mix printed cells and blanks in the same column.
 export function editableAnswerCell(
   table: NotebookProblemPublicTable,
   rowIndex: number,
@@ -38,7 +38,8 @@ export function editableAnswerCell(
   const column = table.columns[columnIndex];
   return (
     !!row &&
-    column?.role === 'answer' &&
+    !!column &&
+    isTableAnswerCell(column, row.id) &&
     (!isWrittenGrid(table) || !Object.hasOwn(row.cells, column.id))
   );
 }

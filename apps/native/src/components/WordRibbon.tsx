@@ -38,9 +38,9 @@ import { wordShortcut, wordKeyLabel, wordDocumentTarget } from './word-shortcuts
 import { wordFont } from '../data/word-defaults';
 import { examplePaper } from '../../../../lib/code/format';
 import { applyWordStyle, paragraphStyles } from './word-styles';
-import { Tooltip } from 'radix-ui';
+import WordBlankTools from './WordBlankTools';
 import WordRibbonStrip from './WordRibbonStrip';
-import WordRibbonHeader from './WordRibbonHeader';
+import WordRibbonHeader, { WordRibbonFrame } from './WordRibbonHeader';
 import type { AnswerProps } from './word-editor/types';
 import ExamPageTools from './word-editor/ExamPageTools';
 import { paperTabAt, practiceClickTab } from './word-editor/answer-hit';
@@ -68,50 +68,13 @@ import type {
   ToolbarSnapshotSlice,
   ZoomSlice,
 } from 'superdoc/ui';
-import {
-  CodeXml,
-  Crop,
-  AlignCenter,
-  AlignJustify,
-  AlignLeft,
-  AlignRight,
-  Bold,
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
-  Pilcrow,
-  Paintbrush,
-  Subscript,
-  Superscript,
-  AArrowUp,
-  AArrowDown,
-  AlignVerticalSpaceAround,
-  Eraser,
-  ImagePlus,
-  IndentDecrease,
-  IndentIncrease,
-  Italic,
-  List,
-  ListOrdered,
-  ListTree,
-  Pi,
-  Redo2,
-  Ruler,
-  ScanLine,
-  Strikethrough,
-  Table2,
-  Underline,
-  Undo2,
-  ZoomIn,
-  ZoomOut,
-  type LucideIcon,
-} from 'lucide-react';
-import WordColorButton, { type WordColorCommand } from './WordColorButton';
+import { CodeXml, Crop, Pilcrow, Ruler, ScanLine, type LucideIcon } from 'lucide-react';
+import WordFormattingTools, { defaultColors } from './WordFormattingTools';
 import WordSearch from './WordSearch';
-import WordStyles from './WordStyles';
-import WordFontSelect, { fontSizes } from './WordFontSelect';
+import { fontSizes } from './WordFontSelect';
 import { MIN_EXAM_ZOOM, MIN_ZOOM, MAX_ZOOM } from './word-zoom';
 import WordEquation, { EquationHover, type EquationAnchor } from './WordEquation';
+import WordInsertButton, { type QuickInsert } from './WordInsertButton';
 import WordInsertDialog, { type InsertKind } from './WordInsertDialog';
 import {
   extendedEquationTarget,
@@ -195,29 +158,13 @@ function GridNavigation({
       instance.focus({ restoreSelection: true, preventScroll: true });
   }
   return (
-    <div className="wr-commands wr-grid-nav" role="group" aria-label="作答格导航">
-      <button
-        type="button"
-        aria-label="上一空"
-        title="上一空 (Shift+Tab)"
-        disabled={!instance || index <= 0}
-        onClick={() => move('previous')}
-      >
-        <ChevronLeft />
-      </button>
-      <span aria-live="polite">
-        {index < 0 ? '–' : index + 1} / {count}
-      </span>
-      <button
-        type="button"
-        aria-label="下一空"
-        title="下一空 (Tab)"
-        disabled={!instance || index + 1 >= count}
-        onClick={() => move('next')}
-      >
-        <ChevronRight />
-      </button>
-    </div>
+    <WordBlankTools
+      grid
+      index={index}
+      count={count}
+      disabled={!instance}
+      focus={(step) => move(step < 0 ? 'previous' : 'next')}
+    />
   );
 }
 
@@ -242,10 +189,10 @@ export default function WordRibbon({
   blankCommands,
   instance: viewInstance,
   actions,
+  modeSwitch,
   renderSave,
   fileActions,
   viewActions,
-  lesson,
   notice,
   changed,
 }: {
@@ -264,6 +211,7 @@ export default function WordRibbon({
   blankCommands?: RefObject<BlankCommands | null>;
   instance: SuperDocInstance | null;
   actions: ReactNode;
+  modeSwitch?: ReactNode;
   renderSave?: (compact: boolean) => ReactNode;
   fileActions?: ReactNode;
   viewActions?: ReactNode;
@@ -272,7 +220,6 @@ export default function WordRibbon({
   pasteHistory?: { action: 'undo' | 'redo'; run: (action: 'undo' | 'redo') => void };
   chooseDocx?: () => void;
   onDraw: (enabled: boolean) => void;
-  lesson?: ReactNode;
   notice: (text: string) => void;
   changed: () => void;
 }) {
@@ -283,7 +230,7 @@ export default function WordRibbon({
   const instance = responseOnly ? null : viewInstance;
   const home = extension ? '试题' : responseOnly ? '视图' : '开始';
   const [expanded, setExpanded] = useState(true);
-  const [normalTab, setNormalTab] = useState<(typeof tabs)[number] | ExtraRibbonTab>(home);
+  const [normalTab, setNormalTab] = useState<(typeof tabs)[number] | ExtraRibbonTab | '题目'>(home);
   const [textField, setTextField] = useState<ReturnType<typeof answerField>>();
   // Reviewing affects every mounted subquestion, including those off screen.
   // Do not restore an old editing tab when a different part becomes active.
@@ -299,7 +246,14 @@ export default function WordRibbon({
   const [tableTab, setTableTab] = useState<(typeof tableTabs)[number] | null>(null);
   const picture = useWordPicture(canvas, instance, promptBlocks, notice, changed);
   const targetPicture = picture.selected ?? picture.side?.item;
-  const choice = useChoiceTools(instance, canvas, choiceEditor, notice, table);
+  const choice = useChoiceTools(
+    instance,
+    canvas,
+    choiceEditor,
+    notice,
+    () => selectTab('开始'),
+    table,
+  );
   const tab = notebook?.active
     ? '代码'
     : writing
@@ -634,30 +588,7 @@ export default function WordRibbon({
   }, [canvas, instance, formula, dialog, notice, scale, promptBlocks]);
   const tableActions = useRef<TableActions>(null);
   const context = useWordContext(canvas, formula || dialog ? null : instance, promptBlocks);
-  const [colors, setColors] = useState({ 'text-color': '#DC3030', 'highlight-color': 'yellow' });
-  function colorButton(id: WordColorCommand) {
-    return (
-      <WordColorButton
-        command={id}
-        value={colors[id]}
-        disabled={!instance}
-        apply={(value, name) => {
-          setColors((prev) => ({ ...prev, [id]: value }));
-          if (states?.[id]?.enabled === false) {
-            notice(
-              '已选' +
-                name +
-                '，选中文字后点击' +
-                (id === 'text-color' ? '字体颜色' : '高亮') +
-                '图标应用',
-            );
-            return;
-          }
-          void run(id, value);
-        }}
-      />
-    );
-  }
+  const [colors, setColors] = useState(defaultColors);
   const [mathSize, setMathSize] = useState<number>();
   const resizing = useRef(false);
   useEffect(() => {
@@ -957,27 +888,6 @@ export default function WordRibbon({
       </WordRibbonTip>
     );
   }
-  function font(id: 'font-family' | 'font-size', title: string) {
-    const active =
-      id === 'font-size'
-        ? (mathSize ?? (editingScript ? caretSize : undefined) ?? states?.[id]?.value)
-        : states?.[id]?.value;
-    const current =
-      typeof active === 'string' || typeof active === 'number'
-        ? String(active).replace(/pt$/, '')
-        : '';
-    return (
-      <WordFontSelect
-        id={id}
-        title={title}
-        value={current}
-        disabled={
-          !instance || (states?.[id]?.enabled === false && !(id === 'font-size' && mathSize))
-        }
-        onChange={(value) => void run(id, id === 'font-size' ? Number(value) : value)}
-      />
-    );
-  }
   function openInsert(kind: InsertKind | 'formula', source?: string) {
     if (!instance || (fixedGrid && kind !== 'formula' && !(richGrid && kind === 'image'))) return;
     const selection = instance.ui.selection.getSnapshot();
@@ -1177,7 +1087,7 @@ export default function WordRibbon({
       代码块
     </button>
   );
-  function insert(kind: InsertKind | 'formula', title: string, Icon: LucideIcon) {
+  function insert(kind: QuickInsert) {
     if (fixedGrid && kind !== 'formula' && !(richGrid && kind === 'image')) return null;
     if (kind === 'table')
       return (
@@ -1197,23 +1107,12 @@ export default function WordRibbon({
         />
       );
     return (
-      <button
-        type="button"
-        title={wordKeyLabel(title, kind)}
-        aria-label={title}
-        aria-haspopup={kind === 'formula' ? undefined : 'dialog'}
+      <WordInsertButton
+        kind={kind}
+        large={tab === '题目'}
         disabled={!instance && !(kind === 'formula' && blank.available)}
         onClick={() => (kind === 'formula' && blank.available ? blank.open() : openInsert(kind))}
-      >
-        {tab === '题目' ? (
-          <i>
-            <Icon className="wib-icon" />
-          </i>
-        ) : (
-          <Icon />
-        )}
-        {title}
-      </button>
+      />
     );
   }
   async function listLevel(level: number) {
@@ -1241,74 +1140,8 @@ export default function WordRibbon({
       notice('无法更改当前段落的列表级别。');
     }
   }
-  const layout = tab === '布局';
-  const lists = (
-    <div className={layout ? 'wr-commands' : 'wr-group wr-lists'}>
-      {command('bullet-list', '项目符号', List)}
-      {command('numbered-list', '编号', ListOrdered)}
-      <div className="wr-select wr-spacing">
-        <ListTree />
-        {layout && <span>多级列表</span>}
-        <WordRibbonTip label="多级列表">
-          <select
-            aria-label="多级列表"
-            disabled={!instance}
-            value=""
-            onChange={(e) => void listLevel(Number(e.target.value))}
-          >
-            <option disabled value="">
-              多级列表
-            </option>
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => (
-              <option key={level} value={level - 1}>
-                第 {level} 级
-              </option>
-            ))}
-          </select>
-        </WordRibbonTip>
-        <ChevronDown size={13} />
-      </div>
-    </div>
-  );
-  const alignment = (
-    <div className={layout ? 'wr-commands' : 'wr-group'}>
-      {command('text-align', '左对齐', AlignLeft, 'left')}
-      {command('text-align', '居中', AlignCenter, 'center')}
-      {command('text-align', '右对齐', AlignRight, 'right')}
-      {command('text-align', '两端对齐', AlignJustify, 'justify')}
-    </div>
-  );
-  const indentation = (
-    <>
-      {command('indent-decrease', '减少缩进', IndentDecrease)}
-      {command('indent-increase', '增加缩进', IndentIncrease)}
-    </>
-  );
-  const spacing = (
-    <div className="wr-select wr-spacing">
-      <AlignVerticalSpaceAround />
-      {layout && <span>行距</span>}
-      <WordRibbonTip label="行距">
-        <select
-          aria-label="行距"
-          value=""
-          disabled={!instance || states?.['line-height']?.enabled === false}
-          onChange={(e) => void run('line-height', Number(e.target.value))}
-        >
-          <option value="" disabled>
-            行距
-          </option>
-          {[1, 1.15, 1.5, 2].map((value) => (
-            <option key={value} value={value}>
-              {value} 倍行距
-            </option>
-          ))}
-        </select>
-      </WordRibbonTip>
-      <ChevronDown size={13} />
-    </div>
-  );
   const activeTab = editingEquation ? '公式' : tab;
+  const answerHome = handout ? (richGrid ? '表格填空' : '简答') : undefined;
   const tabList = useRef<HTMLDivElement>(null);
   const fieldTools = !reviewing && (extension?.inlineBlanks || !!blank.selection);
   const navigation =
@@ -1316,20 +1149,22 @@ export default function WordRibbon({
   const responseHome = !reviewing && (extension?.responseHome || fieldTools || !!textField);
   const visibleTabs = [
     ...(extension ? ['试题' as const] : []),
-    ...tabs.filter(
-      (name) =>
-        (!practice || name !== '视图') &&
-        (!responseOnly ||
-          (responseHome && name === '开始') ||
-          name === '视图' ||
-          name === '文件') &&
-        (!fixedGrid || (name !== '绘图' && name !== '布局')) &&
-        (name !== '文件' || renderSave || fileActions || extension?.file),
-    ),
+    ...(choiceEditor
+      ? (['开始', '插入', '布局', '题目'] as const)
+      : tabs.filter(
+          (name) =>
+            (!practice || name !== '视图') &&
+            (!responseOnly ||
+              (responseHome && name === '开始') ||
+              name === '视图' ||
+              name === '文件') &&
+            (!fixedGrid || (name !== '绘图' && name !== '布局')) &&
+            (name !== '文件' || renderSave || fileActions || extension?.file),
+        )),
     ...(extension?.tabs.filter((name) => name !== '试题') ?? []),
     ...(!fixedGrid && (table || formula?.anchor?.cell) ? tableTabs : []),
     ...(notebook?.current ? ['代码' as const] : []),
-    ...(choice.q ? ['题目' as const] : []),
+    ...(!choiceEditor && choice.q ? ['题目' as const] : []),
     ...(editingEquation ? ['公式' as const] : picture.selected ? ['图片格式' as const] : []),
   ];
   function selectTab(name: (typeof visibleTabs)[number]) {
@@ -1346,7 +1181,7 @@ export default function WordRibbon({
     }
     choice.activate(name === '题目');
     picture.setOpen(name === '图片格式');
-    if (name === '题目') {
+    if (name === '题目' && choice.q) {
       setTableTab(null);
       if (writing) onDraw(false);
       setExpanded(true);
@@ -1418,6 +1253,7 @@ export default function WordRibbon({
   }, [practice, canvas, viewInstance]);
   const header = (
     <WordRibbonHeader
+      inline={!!handout && !!headerHost}
       tabList={tabList}
       tabs={
         handout
@@ -1432,7 +1268,7 @@ export default function WordRibbon({
           : visibleTabs
       }
       contextual={handout ? '开始' : undefined}
-      homeLabel={richGrid ? '表格填空' : undefined}
+      homeLabel={answerHome}
       active={activeTab}
       practice={!!extension}
       expanded={extension ? expanded || !!editingEquation : undefined}
@@ -1456,10 +1292,10 @@ export default function WordRibbon({
         });
       }}
     >
+      {modeSwitch}
       {!handout && viewInstance && (
         <WordSearch instance={viewInstance} canvas={canvas} replaceable={!promptBlocks} />
       )}
-      {tab === '插入' && !formula && lesson}
       {actions}
       {!handout && viewActions}
       {extension?.fold(expanded || !!editingEquation, () => setExpanded(!expanded))}
@@ -1467,8 +1303,6 @@ export default function WordRibbon({
   );
   const pct = Math.round(zoom?.value || 100);
   const minZoom = extension && promptBlocks ? MIN_EXAM_ZOOM : MIN_ZOOM;
-  const sliderFrame = useRef(0);
-  useEffect(() => () => cancelAnimationFrame(sliderFrame.current), [viewInstance]);
   const [deleting, setDeleting] = useState<TableTarget>();
   async function confirmDelete(mode: DeleteMode) {
     setDeleting(undefined);
@@ -1731,68 +1565,6 @@ export default function WordRibbon({
   const displayTools = (tab === '视图' || tab === '试题') && (
     <>
       <div className="wr-commands">
-        <WordRibbonTip label="缩小">
-          <button
-            type="button"
-            aria-label="缩小"
-            disabled={!viewInstance || pct <= minZoom}
-            onClick={() => viewInstance?.setZoom(Math.max(minZoom, pct - 10))}
-          >
-            <ZoomOut />
-            缩小
-          </button>
-        </WordRibbonTip>
-        {extension && promptBlocks && (
-          <input
-            className="exam-zoom-slider"
-            type="range"
-            min={minZoom}
-            max={MAX_ZOOM}
-            value={pct}
-            aria-label="缩放比例"
-            aria-valuetext={pct + '%'}
-            disabled={!viewInstance}
-            onChange={(event) => {
-              const amount = event.currentTarget.valueAsNumber;
-              cancelAnimationFrame(sliderFrame.current);
-              sliderFrame.current = requestAnimationFrame(() => viewInstance?.setZoom(amount));
-            }}
-          />
-        )}
-        <WordRibbonTip label="恢复到 100%">
-          <button
-            type="button"
-            aria-label="恢复到 100%"
-            disabled={!viewInstance}
-            onClick={() => viewInstance?.setZoom(100)}
-          >
-            <strong>{pct}%</strong>重置
-          </button>
-        </WordRibbonTip>
-        <WordRibbonTip label="放大">
-          <button
-            type="button"
-            aria-label="放大"
-            disabled={!viewInstance || pct >= MAX_ZOOM}
-            onClick={() => viewInstance?.setZoom(Math.min(MAX_ZOOM, pct + 10))}
-          >
-            <ZoomIn />
-            放大
-          </button>
-        </WordRibbonTip>
-        <button
-          type="button"
-          disabled={!viewInstance}
-          aria-pressed={section ? section.view === 'width' : zoom?.mode === 'fit-width'}
-          onClick={() =>
-            section ? section.zoom.select('width') : viewInstance?.setZoomMode('fit-width')
-          }
-        >
-          <ScanLine />
-          适应宽度
-        </button>
-      </div>
-      <div className="wr-commands">
         <button type="button" aria-pressed={guides} onClick={() => onGuides(!guides)}>
           <Crop />
           页边距标记
@@ -1809,34 +1581,39 @@ export default function WordRibbon({
     </ExamPageTools>
   );
   const ribbon = (
-    <div
-      className="word-ribbon"
+    <WordRibbonFrame
+      as="div"
+      data-handout-editor={!!choiceEditor || undefined}
       data-extended={!!extension || undefined}
       data-response-only={responseOnly || undefined}
-      data-collapsed={(!expanded && !editingEquation) || undefined}
+      collapsed={!expanded && !editingEquation}
       onMouseDown={(e) => {
         // Preserve the document selection for buttons. Native selects need their mouse event.
         if (
           (e.target as Element).closest('button') &&
-          !(e.target as Element).closest('dialog') &&
+          !(e.target as Element).closest('.word-ribbon dialog') &&
           !dialog
         )
           e.preventDefault();
       }}
     >
-      <Tooltip.Provider delayDuration={320} skipDelayDuration={160} disableHoverableContent>
-        {/* Keep the document header mounted while switching the tool row. */}
-        {headerHost ? createPortal(header, headerHost) : header}
-        {instance && !!choiceEditor?.rows.length && (
+      {/* Keep the document header mounted while switching the tool row. */}
+      {headerHost ? createPortal(header, headerHost) : header}
+      {instance &&
+        choiceEditor &&
+        (!!choiceEditor.rows.length || !!choiceEditor.bank?.tableEnds?.length) && (
           <WordQuestionFrames
             instance={instance}
             canvas={canvas}
             rows={choiceEditor.rows}
-            solution={choice.solution}
+            tableEnds={choiceEditor.bank?.tableEnds}
+            bindings={choiceEditor.bank?.bindings}
+            continueAfter={choice.continueAfter}
+            solutions={choice.solutions}
             focusRequest={choice.focusRequest}
             clearRequest={choice.clearRequest}
-            focusAnswer={(row) => {
-              choice.focusAnswer(row);
+            focusAnswer={(row, blank) => {
+              choice.focusAnswer(row, blank);
               selectTab('题目');
             }}
             change={choice.update}
@@ -1851,571 +1628,487 @@ export default function WordRibbon({
             }}
           />
         )}
-        {!formula && !dialog && instance && canvas.current && (
-          <EquationHover
-            promptBlocks={promptBlocks}
-            key={scale}
-            canvas={canvas.current}
-            hovered={hovered}
-          />
-        )}
-        {blank.draft && canvas.current && (
-          <WordEquation
-            notice={notice}
-            canvas={canvas.current}
-            anchor={blank.draft.anchor}
-            initialSource={blank.draft.source}
-            initialPixels={18}
-            scale={scale}
-            commit={commitEquation}
-            writeSource={blank.writeSource}
-            close={(edge, point) => {
-              blank.close(
-                point,
-                movingSection.current,
-                edge === 'nextCell' ? 1 : edge === 'previousCell' ? -1 : 0,
-              );
-              if (point && extension) selectTab('试题');
-            }}
-          />
-        )}
-        {formula && canvas.current && (
-          <WordEquation
-            notice={notice}
-            canvas={canvas.current}
-            protectedBlocks={promptBlocks?.current}
-            anchor={formula.anchor}
-            initialSource={formula.source}
-            initialPixels={formula.fontSize}
-            initialFormat={formula.format}
-            originalXml={formula.xml}
-            scale={scale}
-            commit={commitEquation}
-            remove={async (extra) => {
-              if (!instance) throw new Error();
-              const { target, xml, blocks } = await extendedEquationTarget(
-                instance,
-                formula,
-                extra,
-                promptBlocks?.current,
-              );
-              if (selectionLocked(target, promptBlocks?.current)) throw new Error();
-              if (!xml) throw new Error();
-              const caret = extra?.endpoint
-                ? (await insertEquationRows(instance, target, [], xml, undefined, true, blocks))
-                    .selection
-                : await removeEquation(instance, target, xml);
-              changed();
-              return caret;
-            }}
-            insert={async (rows, extra) => {
-              if (!instance) throw new Error();
-              const { target, xml, blocks } = await extendedEquationTarget(
-                instance,
-                formula,
-                extra,
-                promptBlocks?.current,
-              );
-              if (selectionLocked(target, promptBlocks?.current)) throw new Error();
-              if (rows.length > 1 && target.start.kind === 'text')
-                await choice.extendLast(target.start.blockId);
-              // Snapshot before the write replaces the empty painted line.
-              const anchor = formula.anchor;
-              const center = !formula.xml && centerNewEquation(anchor?.paragraph);
-              const existing =
-                !formula.xml && rows.length === 1 && !paragraphContent(anchor?.paragraph)
-                  ? (anchor?.line?.getBoundingClientRect().height ?? 0) / scale
-                  : 0;
-              // The first paint can precede the asynchronous insertion result.
-              const cache = sources.current;
-              for (const { omml, source } of rows) {
-                if (!omml) continue;
-                cache.set(equationKey(omml), source);
-                if (cache.size > 100) cache.delete(cache.keys().next().value!);
-              }
-              const { selection } = await insertEquationRows(
-                instance,
-                target,
-                rows.map((row) => ({ ...row, length: row.omml ? equationLength(row.omml) : 0 })),
-                xml,
-                async (positions) => {
-                  // Never retry a successful write for a spacing failure.
-                  for (const { blockId, line } of positions) {
-                    if (!line) continue;
-                    try {
-                      await setEquationSpacing(instance, blockId, line, existing);
-                      if (center) {
-                        await instance.activeEditor?.doc?.format.paragraph.setAlignment(
-                          {
-                            target: { kind: 'block', nodeType: 'paragraph', nodeId: blockId },
-                            alignment: 'center',
-                          },
-                          { changeMode: 'direct' },
-                        );
-                      }
-                    } catch {
-                      notice('公式已保存，段落行距未调整');
-                    }
-                  }
-                },
-                !!extra,
-                blocks,
-                !!formula.anchor?.cell,
-              );
-              changed();
-              return selection;
-            }}
-            close={async (edge, point, written) => {
-              if (movingSection.current) {
-                setFormula(null);
-                return;
-              }
-              // A click in the margin may have no corresponding caret.
-              if (point && instance) {
-                try {
-                  // The equation overlay consumed the click. Only follow its
-                  // destination once the draft has successfully closed.
-                  if (practice && canvas.current && promptBlocks) {
-                    const nextTab = paperTabAt(
-                      canvas.current,
-                      point,
-                      instance,
-                      promptBlocks.current,
-                    );
-                    if (nextTab && nextTab !== tab) selectTab(nextTab);
-                  }
-                  const next = [
-                    ...(canvas.current?.querySelectorAll<HTMLElement>(
-                      '.ts-tchrome-cell .sd-math,.ts-table-origins .sd-math',
-                    ) ?? []),
-                  ].find((run) => {
-                    const rect = run.getBoundingClientRect();
-                    return (
-                      point.x >= rect.left &&
-                      point.x <= rect.right &&
-                      point.y >= rect.top &&
-                      point.y <= rect.bottom
-                    );
-                  });
-                  const block = next?.closest<HTMLElement>('[data-block-id]')?.dataset.blockId;
-                  if (block && next?.dataset.pmStart) {
-                    pendingCellClick.current = {
-                      block,
-                      offset: next.dataset.pmStart,
-                      x: point.x,
-                      y: point.y,
-                    };
-                    setFormula(null);
-                    return;
-                  }
-                  // Hit testing while the MathLive surface is mounted resolves
-                  // the overlay instead of the clicked document text.
-                  setFormula(null);
-                  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-                  const destination = point.destination;
-                  const para = destination
-                    ? canvas.current?.querySelector<HTMLElement>(
-                        '.ts-para[data-block-id="' + CSS.escape(destination.block) + '"]',
-                      )
-                    : null;
-                  const box = para?.getBoundingClientRect();
-                  const hit = await instance.ui.viewport.positionAt({
-                    x: point.x,
-                    y: box && destination ? box.top + destination.dy : point.y,
-                  });
-                  if (hit.status === 'resolved') {
-                    const end = hit.target.end;
-                    if (
-                      destination &&
-                      box &&
-                      end.kind === 'text' &&
-                      end.blockId !== destination.block &&
-                      para &&
-                      equationCell(para)?.parentElement?.classList.contains('ts-table-nested')
-                    ) {
-                      const pos = {
-                        ...end,
-                        blockId: destination.block,
-                        offset: nestedTextOffset(para, point.x, box.top + destination.dy),
-                      };
-                      instance.ui.selection.apply({ kind: 'selection', start: pos, end: pos });
-                    } else instance.ui.selection.apply(hit.target);
-                  }
-                  instance.focus({ restoreSelection: true, preventScroll: true });
-                  return;
-                } catch {
-                  // The write has already succeeded. Never retry it for a caret error.
-                }
-              }
-              if (!point && edge && instance) {
-                const { start, end } = written ?? formula.target;
-                if (
-                  edge === 'nextCell' ||
-                  edge === 'previousCell' ||
-                  edge === 'cellUp' ||
-                  edge === 'cellDown' ||
-                  edge === 'selectCellUp' ||
-                  edge === 'selectCellDown'
-                ) {
-                  // Resume the table's native navigation from the committed run.
-                  // The SDK owns merged cells, cell selection and last-row insertion.
-                  instance.ui.selection.apply({ kind: 'selection', start: end, end });
-                  setFormula(null);
-                  const key =
-                    edge === 'cellUp' || edge === 'selectCellUp'
-                      ? 'ArrowUp'
-                      : edge === 'cellDown' || edge === 'selectCellDown'
-                        ? 'ArrowDown'
-                        : 'Tab';
-                  requestAnimationFrame(() => {
-                    instance.focus({ restoreSelection: true, preventScroll: true });
-                    const host = canvas.current?.querySelector('[data-v2-ime-host]');
-                    host?.dispatchEvent(
-                      new KeyboardEvent('keydown', {
-                        key,
-                        code: key,
-                        shiftKey:
-                          edge === 'previousCell' ||
-                          edge === 'selectCellUp' ||
-                          edge === 'selectCellDown',
-                        bubbles: true,
-                        cancelable: true,
-                      }),
-                    );
-                  });
-                  return;
-                }
-                let pos = edge === 'before' || edge === 'delete' ? start : end;
-                let selection: SelectionTarget | undefined;
-                if (
-                  edge !== 'paragraph' &&
-                  edge !== 'before' &&
-                  edge !== 'after' &&
-                  edge !== 'select' &&
-                  edge !== 'delete'
-                ) {
+      {!formula && !dialog && instance && canvas.current && (
+        <EquationHover
+          promptBlocks={promptBlocks}
+          key={scale}
+          canvas={canvas.current}
+          hovered={hovered}
+        />
+      )}
+      {blank.draft && canvas.current && (
+        <WordEquation
+          notice={notice}
+          canvas={canvas.current}
+          anchor={blank.draft.anchor}
+          initialSource={blank.draft.source}
+          initialPixels={18}
+          scale={scale}
+          commit={commitEquation}
+          writeSource={blank.writeSource}
+          close={(edge, point) => {
+            blank.close(
+              point,
+              movingSection.current,
+              edge === 'nextCell' ? 1 : edge === 'previousCell' ? -1 : 0,
+            );
+            if (point && extension) selectTab('试题');
+          }}
+        />
+      )}
+      {formula && canvas.current && (
+        <WordEquation
+          notice={notice}
+          canvas={canvas.current}
+          protectedBlocks={promptBlocks?.current}
+          anchor={formula.anchor}
+          initialSource={formula.source}
+          initialPixels={formula.fontSize}
+          initialFormat={formula.format}
+          originalXml={formula.xml}
+          scale={scale}
+          commit={commitEquation}
+          remove={async (extra) => {
+            if (!instance) throw new Error();
+            const { target, xml, blocks } = await extendedEquationTarget(
+              instance,
+              formula,
+              extra,
+              promptBlocks?.current,
+            );
+            if (selectionLocked(target, promptBlocks?.current)) throw new Error();
+            if (!xml) throw new Error();
+            const caret = extra?.endpoint
+              ? (await insertEquationRows(instance, target, [], xml, undefined, true, blocks))
+                  .selection
+              : await removeEquation(instance, target, xml);
+            changed();
+            return caret;
+          }}
+          insert={async (rows, extra) => {
+            if (!instance) throw new Error();
+            const { target, xml, blocks } = await extendedEquationTarget(
+              instance,
+              formula,
+              extra,
+              promptBlocks?.current,
+            );
+            if (selectionLocked(target, promptBlocks?.current)) throw new Error();
+            if (rows.length > 1 && target.start.kind === 'text')
+              await choice.extendLast(target.start.blockId);
+            // Snapshot before the write replaces the empty painted line.
+            const anchor = formula.anchor;
+            const center = !formula.xml && centerNewEquation(anchor?.paragraph);
+            const existing =
+              !formula.xml && rows.length === 1 && !paragraphContent(anchor?.paragraph)
+                ? (anchor?.line?.getBoundingClientRect().height ?? 0) / scale
+                : 0;
+            // The first paint can precede the asynchronous insertion result.
+            const cache = sources.current;
+            for (const { omml, source } of rows) {
+              if (!omml) continue;
+              cache.set(equationKey(omml), source);
+              if (cache.size > 100) cache.delete(cache.keys().next().value!);
+            }
+            const { selection } = await insertEquationRows(
+              instance,
+              target,
+              rows.map((row) => ({ ...row, length: row.omml ? equationLength(row.omml) : 0 })),
+              xml,
+              async (positions) => {
+                // Never retry a successful write for a spacing failure.
+                for (const { blockId, line } of positions) {
+                  if (!line) continue;
                   try {
-                    const result = await equationBoundary(
-                      instance,
-                      written ?? formula.target,
-                      edge,
-                      promptBlocks?.current,
-                    );
-                    selection = result.selection;
-                    afterMath.current =
-                      edge === 'extendRight' && result.textOnly ? selection : null;
-                    if (result.changed) changed();
-                  } catch {
-                    pos = edge.endsWith('Left') ? start : end;
-                    notice('无法确认相邻内容的位置，请在正文中重试。');
-                  }
-                }
-                if (edge === 'paragraph' && pos.kind === 'text') {
-                  // Use the post-insert offset, not the painted width of a math run.
-                  // The paragraph below must not inherit a tall equation's line height.
-                  const doc = instance.activeEditor?.doc;
-                  try {
-                    if (!doc) throw new Error();
-                    const result = await doc.blocks.split(
-                      {
-                        target: { kind: 'block', nodeType: 'paragraph', nodeId: pos.blockId },
-                        offset: pos.offset,
-                      },
-                      { changeMode: 'direct' },
-                    );
-                    if (!result.success) throw new Error();
-                    pos = { ...pos, blockId: result.inserted.nodeId, offset: 0 };
-                    changed();
-                    if ((written || formula.xml) && result.inserted.nodeType === 'paragraph') {
-                      if (
-                        !formula.anchor?.cell &&
-                        (formula.anchor?.printed?.closest('[data-we-display]') ||
-                          (!formula.xml && centerNewEquation(formula.anchor?.paragraph)))
-                      ) {
-                        await doc.format.paragraph.setAlignment(
-                          {
-                            target: { ...result.inserted, nodeType: 'paragraph' },
-                            alignment: 'left',
-                          },
-                          { changeMode: 'direct' },
-                        );
-                      }
-                      await doc.format.paragraph.setSpacing(
+                    await setEquationSpacing(instance, blockId, line, existing);
+                    if (center) {
+                      await instance.activeEditor?.doc?.format.paragraph.setAlignment(
                         {
-                          target: { ...result.inserted, nodeType: 'paragraph' },
-                          lineRule: 'auto',
-                          line: 240,
+                          target: { kind: 'block', nodeType: 'paragraph', nodeId: blockId },
+                          alignment: 'center',
                         },
                         { changeMode: 'direct' },
                       );
                     }
                   } catch {
-                    notice(
-                      end.kind === 'text' && pos.blockId === end.blockId
-                        ? '换行未完成，请在正文中按回车重试。'
-                        : '已换行，段落间距未调整。',
-                    );
+                    notice('公式已保存，段落行距未调整');
                   }
                 }
-                instance.ui.selection.apply(
-                  selection ?? {
-                    kind: 'selection',
-                    start: edge === 'select' ? start : pos,
-                    end: pos,
-                  },
-                );
-              }
+              },
+              !!extra,
+              blocks,
+              !!formula.anchor?.cell,
+            );
+            changed();
+            return selection;
+          }}
+          close={async (edge, point, written) => {
+            if (movingSection.current) {
               setFormula(null);
-              if (instance) {
-                const resume = () =>
-                  instance.focus({ restoreSelection: !!edge, preventScroll: true });
-                // Restore focus synchronously so the next keystroke goes into the document.
-                if (edge === 'paragraph' || edge === 'delete' || edge?.startsWith('erase'))
-                  resume();
-                else requestAnimationFrame(resume);
+              return;
+            }
+            // A click in the margin may have no corresponding caret.
+            if (point && instance) {
+              try {
+                // The equation overlay consumed the click. Only follow its
+                // destination once the draft has successfully closed.
+                if (practice && canvas.current && promptBlocks) {
+                  const nextTab = paperTabAt(canvas.current, point, instance, promptBlocks.current);
+                  if (nextTab && nextTab !== tab) selectTab(nextTab);
+                }
+                const next = [
+                  ...(canvas.current?.querySelectorAll<HTMLElement>(
+                    '.ts-tchrome-cell .sd-math,.ts-table-origins .sd-math',
+                  ) ?? []),
+                ].find((run) => {
+                  const rect = run.getBoundingClientRect();
+                  return (
+                    point.x >= rect.left &&
+                    point.x <= rect.right &&
+                    point.y >= rect.top &&
+                    point.y <= rect.bottom
+                  );
+                });
+                const block = next?.closest<HTMLElement>('[data-block-id]')?.dataset.blockId;
+                if (block && next?.dataset.pmStart) {
+                  pendingCellClick.current = {
+                    block,
+                    offset: next.dataset.pmStart,
+                    x: point.x,
+                    y: point.y,
+                  };
+                  setFormula(null);
+                  return;
+                }
+                // Hit testing while the MathLive surface is mounted resolves
+                // the overlay instead of the clicked document text.
+                setFormula(null);
+                await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+                const destination = point.destination;
+                const para = destination
+                  ? canvas.current?.querySelector<HTMLElement>(
+                      '.ts-para[data-block-id="' + CSS.escape(destination.block) + '"]',
+                    )
+                  : null;
+                const box = para?.getBoundingClientRect();
+                const hit = await instance.ui.viewport.positionAt({
+                  x: point.x,
+                  y: box && destination ? box.top + destination.dy : point.y,
+                });
+                if (hit.status === 'resolved') {
+                  const end = hit.target.end;
+                  if (
+                    destination &&
+                    box &&
+                    end.kind === 'text' &&
+                    end.blockId !== destination.block &&
+                    para &&
+                    equationCell(para)?.parentElement?.classList.contains('ts-table-nested')
+                  ) {
+                    const pos = {
+                      ...end,
+                      blockId: destination.block,
+                      offset: nestedTextOffset(para, point.x, box.top + destination.dy),
+                    };
+                    instance.ui.selection.apply({ kind: 'selection', start: pos, end: pos });
+                  } else instance.ui.selection.apply(hit.target);
+                }
+                instance.focus({ restoreSelection: true, preventScroll: true });
+                return;
+              } catch {
+                // The write has already succeeded. Never retry it for a caret error.
               }
-            }}
+            }
+            if (!point && edge && instance) {
+              const { start, end } = written ?? formula.target;
+              if (
+                edge === 'nextCell' ||
+                edge === 'previousCell' ||
+                edge === 'cellUp' ||
+                edge === 'cellDown' ||
+                edge === 'selectCellUp' ||
+                edge === 'selectCellDown'
+              ) {
+                // Resume the table's native navigation from the committed run.
+                // The SDK owns merged cells, cell selection and last-row insertion.
+                instance.ui.selection.apply({ kind: 'selection', start: end, end });
+                setFormula(null);
+                const key =
+                  edge === 'cellUp' || edge === 'selectCellUp'
+                    ? 'ArrowUp'
+                    : edge === 'cellDown' || edge === 'selectCellDown'
+                      ? 'ArrowDown'
+                      : 'Tab';
+                requestAnimationFrame(() => {
+                  instance.focus({ restoreSelection: true, preventScroll: true });
+                  const host = canvas.current?.querySelector('[data-v2-ime-host]');
+                  host?.dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                      key,
+                      code: key,
+                      shiftKey:
+                        edge === 'previousCell' ||
+                        edge === 'selectCellUp' ||
+                        edge === 'selectCellDown',
+                      bubbles: true,
+                      cancelable: true,
+                    }),
+                  );
+                });
+                return;
+              }
+              let pos = edge === 'before' || edge === 'delete' ? start : end;
+              let selection: SelectionTarget | undefined;
+              if (
+                edge !== 'paragraph' &&
+                edge !== 'before' &&
+                edge !== 'after' &&
+                edge !== 'select' &&
+                edge !== 'delete'
+              ) {
+                try {
+                  const result = await equationBoundary(
+                    instance,
+                    written ?? formula.target,
+                    edge,
+                    promptBlocks?.current,
+                  );
+                  selection = result.selection;
+                  afterMath.current = edge === 'extendRight' && result.textOnly ? selection : null;
+                  if (result.changed) changed();
+                } catch {
+                  pos = edge.endsWith('Left') ? start : end;
+                  notice('无法确认相邻内容的位置，请在正文中重试。');
+                }
+              }
+              if (edge === 'paragraph' && pos.kind === 'text') {
+                // Use the post-insert offset, not the painted width of a math run.
+                // The paragraph below must not inherit a tall equation's line height.
+                const doc = instance.activeEditor?.doc;
+                try {
+                  if (!doc) throw new Error();
+                  const result = await doc.blocks.split(
+                    {
+                      target: { kind: 'block', nodeType: 'paragraph', nodeId: pos.blockId },
+                      offset: pos.offset,
+                    },
+                    { changeMode: 'direct' },
+                  );
+                  if (!result.success) throw new Error();
+                  pos = { ...pos, blockId: result.inserted.nodeId, offset: 0 };
+                  changed();
+                  if ((written || formula.xml) && result.inserted.nodeType === 'paragraph') {
+                    if (
+                      !formula.anchor?.cell &&
+                      (formula.anchor?.printed?.closest('[data-we-display]') ||
+                        (!formula.xml && centerNewEquation(formula.anchor?.paragraph)))
+                    ) {
+                      await doc.format.paragraph.setAlignment(
+                        {
+                          target: { ...result.inserted, nodeType: 'paragraph' },
+                          alignment: 'left',
+                        },
+                        { changeMode: 'direct' },
+                      );
+                    }
+                    await doc.format.paragraph.setSpacing(
+                      {
+                        target: { ...result.inserted, nodeType: 'paragraph' },
+                        lineRule: 'auto',
+                        line: 240,
+                      },
+                      { changeMode: 'direct' },
+                    );
+                  }
+                } catch {
+                  notice(
+                    end.kind === 'text' && pos.blockId === end.blockId
+                      ? '换行未完成，请在正文中按回车重试。'
+                      : '已换行，段落间距未调整。',
+                  );
+                }
+              }
+              instance.ui.selection.apply(
+                selection ?? {
+                  kind: 'selection',
+                  start: edge === 'select' ? start : pos,
+                  end: pos,
+                },
+              );
+            }
+            setFormula(null);
+            if (instance) {
+              const resume = () =>
+                instance.focus({ restoreSelection: !!edge, preventScroll: true });
+              // Restore focus synchronously so the next keystroke goes into the document.
+              if (edge === 'paragraph' || edge === 'delete' || edge?.startsWith('erase')) resume();
+              else requestAnimationFrame(resume);
+            }
+          }}
+        />
+      )}
+      <WordRibbonStrip
+        tab={tab}
+        label={tab === '开始' ? answerHome : undefined}
+        inert={!!editingEquation}
+      >
+        {extension &&
+          (tab === '试题' || tab === '答题卡' || tab === '课堂') &&
+          extension.tools(
+            tab,
+            () => {
+              selectTab(home);
+              tabList.current?.querySelector('button')?.focus({ preventScroll: true });
+            },
+            pageTools,
+          )}
+        {targetPicture && instance && (
+          <PictureTools
+            key={targetPicture.id}
+            controller={picture}
+            item={targetPicture}
+            visible={tab === '图片格式'}
           />
         )}
-        <WordRibbonStrip tab={tab} inert={!!editingEquation}>
-          {extension &&
-            (tab === '试题' || tab === '答题卡' || tab === '课堂') &&
-            extension.tools(
-              tab,
-              () => {
-                selectTab(home);
-                tabList.current?.querySelector('button')?.focus({ preventScroll: true });
-              },
-              pageTools,
-            )}
-          {targetPicture && instance && (
-            <PictureTools
-              key={targetPicture.id}
-              controller={picture}
-              item={targetPicture}
-              visible={tab === '图片格式'}
-            />
-          )}
-          {table && instance && (
-            <TableTools
-              ref={tableActions}
-              canvas={canvas}
-              key={table.id}
-              protectedBlocks={promptBlocks}
-              target={table}
-              instance={instance}
-              layout={tab === '表格布局' ? true : tab === '表格设计' ? false : null}
-              notice={notice}
-              changed={changed}
-            />
-          )}
-          {tab === '代码' && notebook && <PythonTools book={notebook} />}
-          {tab === '题目' &&
-            choice.tools(
-              <>
-                {insert('formula', '公式', Pi)}
-                {insert('table', '表格', Table2)}
-                {insert('image', '图片', ImagePlus)}
-                {codeButton}
-              </>,
-            )}
-          {tab === '文件' && (
-            <div className="wr-commands">
-              {renderSave?.(false)}
-              {fileActions}
-              {extension?.file}
-            </div>
-          )}
-          {tab === '开始' && responseOnly && (fieldTools || textField) && (
-            <div className="wr-commands" role="group" aria-label="填空操作">
-              {blank.available && insert('formula', '公式', Pi)}
-              {navigation && navigation.count > 1 && (
-                <>
-                  <button
-                    type="button"
-                    disabled={navigation.index <= 0}
-                    onClick={() => navigation.focus(-1)}
-                  >
-                    <ChevronLeft />
-                    上一空
-                  </button>
-                  <button
-                    type="button"
-                    disabled={navigation.index >= navigation.count - 1}
-                    onClick={() => navigation.focus(1)}
-                  >
-                    <ChevronRight />
-                    下一空
-                  </button>
-                </>
-              )}
-              {fieldTools && (
-                <button type="button" disabled={!blank.selection} onClick={blank.clear}>
-                  <Eraser />
-                  清空此处
-                </button>
-              )}
-            </div>
-          )}
-          {tab === '开始' &&
-            responseOnly &&
-            !fieldTools &&
-            !extension?.responseHome &&
-            textField && (
-              <div className="wr-commands" role="group" aria-label="文本操作">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (
-                      !canvas.current?.contains(textField.element) ||
-                      textField.element.closest('[hidden],[inert]')
-                    )
-                      return;
-                    textField.element.focus();
-                    textField.element.select();
-                  }}
-                >
-                  <ScanLine />
-                  全选本格
-                </button>
-              </div>
-            )}
-          {tab === '开始' && responseOnly && extension?.responseHome}
-          {tab === '开始' && !responseOnly && (
+        {table && instance && (
+          <TableTools
+            ref={tableActions}
+            canvas={canvas}
+            key={table.id}
+            protectedBlocks={promptBlocks}
+            target={table}
+            instance={instance}
+            layout={tab === '表格布局' ? true : tab === '表格设计' ? false : null}
+            notice={notice}
+            changed={changed}
+          />
+        )}
+        {tab === '代码' && notebook && <PythonTools book={notebook} />}
+        {tab === '题目' && choiceEditor?.bank?.tools}
+        {tab === '题目' && choice.insert && <div className="wr-commands">{choice.insert}</div>}
+        {tab === '题目' &&
+          choice.q &&
+          choice.tools(
             <>
-              {richGrid && promptBlocks?.current instanceof AnswerTableBlocks && (
-                <GridNavigation instance={instance} canvas={canvas} guard={promptBlocks.current} />
-              )}
-              <div className="wr-stack wr-history">
-                <div className="wr-row">
-                  {command('undo', '撤销', Undo2)}
-                  {command('redo', '重做', Redo2)}
-                </div>
-                <div className="wr-row">
-                  {command('copy-format', '格式刷', Paintbrush)}
-                  {renderSave?.(true)}
-                </div>
-              </div>
-              <div className="wr-stack wr-type">
-                <div className="wr-row wr-font">
-                  {font('font-family', '字体')}
-                  {font('font-size', '字号')}
-                  {command('grow-font', '增大字号', AArrowUp)}
-                  {command('shrink-font', '减小字号', AArrowDown)}
-                  {command('clear-formatting', '清除格式', Eraser)}
-                </div>
-                <div className="wr-row wr-colors">
-                  {command('bold', '加粗', Bold)}
-                  {command('italic', '斜体', Italic)}
-                  {command('underline', '下划线', Underline)}
-                  {command('strikethrough', '删除线', Strikethrough)}
-                  <WordRibbonTip label={wordKeyLabel('下标', 'subscript')}>
-                    <button
-                      type="button"
-                      aria-label="下标"
-                      aria-pressed={script === 'subscript'}
-                      disabled={!instance || !!formula || !!mathSize}
-                      onClick={() => void toggleInline('subscript')}
-                    >
-                      <Subscript />
-                    </button>
-                  </WordRibbonTip>
-                  <WordRibbonTip label={wordKeyLabel('上标', 'superscript')}>
-                    <button
-                      type="button"
-                      aria-label="上标"
-                      aria-pressed={script === 'superscript'}
-                      disabled={!instance || !!formula || !!mathSize}
-                      onClick={() => void toggleInline('superscript')}
-                    >
-                      <Superscript />
-                    </button>
-                  </WordRibbonTip>
-                  {colorButton('highlight-color')}
-                  {colorButton('text-color')}
-                </div>
-              </div>
-              <div className="wr-stack wr-paragraph">
-                <div className="wr-row">
-                  {lists}
-                  {indentation}
-                </div>
-                <div className="wr-row">
-                  {alignment}
-                  {spacing}
-                  {command('formatting-marks', '段落标记', Pilcrow)}
-                </div>
-              </div>
-              {!handout && (expanded || formula) && (
-                <WordStyles
-                  instance={instance}
-                  locked={answerLocked}
-                  disabled={!instance || !!formula || states?.['linked-style']?.enabled === false}
-                  notice={notice}
-                  changed={changed}
-                />
-              )}
-              <div className="wr-commands wr-shortcuts">
-                {richGrid && (
-                  <button
-                    type="button"
-                    title="切换代码格式和语法高亮"
-                    aria-label="代码"
-                    aria-pressed={codeActive}
-                    disabled={!instance || answerLocked()}
-                    onClick={() => {
-                      const family = states?.['font-family']?.value;
-                      if (!codeActive && typeof family === 'string' && family)
-                        previousFont.current = family;
-                      void run('font-family', codeActive ? previousFont.current : codeFont);
-                    }}
-                  >
-                    <CodeXml />
-                    代码
-                  </button>
-                )}
-                {insert('formula', '公式', Pi)}
-                {insert('image', '图片', ImagePlus)}
-                {insert('table', '表格', Table2)}
-              </div>
-            </>
-          )}
-          {/* Keep page portals and undo history alive when the tool row changes. */}
-          {drawing}
-          {tab === '插入' && (
-            <WordInsertBar
-              equationsOnly={fixedGrid}
-              canvas={canvas}
-              instance={instance}
-              promptBlocks={promptBlocks}
-              table={!!table}
-              openInsert={openInsert}
-              changed={changed}
-              notice={notice}
-            >
-              {insert('table', '表格', Table2)}
-              {choice.insert}
+              {insert('formula')}
+              {insert('table')}
+              {insert('image')}
               {codeButton}
-            </WordInsertBar>
+            </>,
           )}
-          {tab === '布局' && (
-            <>
-              {alignment}
-              {lists}
-              <div className="wr-commands">
-                {indentation}
-                {spacing}
-              </div>
-            </>
+        {tab === '文件' && (
+          <div className="wr-commands">
+            {renderSave?.(false)}
+            {fileActions}
+            {extension?.file}
+          </div>
+        )}
+        {tab === '开始' && responseOnly && (fieldTools || textField) && (
+          <WordBlankTools
+            index={navigation?.index}
+            count={navigation?.count ?? 0}
+            focus={navigation?.focus ?? blank.focus}
+            clear={fieldTools ? blank.clear : undefined}
+          >
+            {blank.available && insert('formula')}
+          </WordBlankTools>
+        )}
+        {tab === '开始' && responseOnly && !fieldTools && !extension?.responseHome && textField && (
+          <div className="wr-commands" role="group" aria-label="文本操作">
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  !canvas.current?.contains(textField.element) ||
+                  textField.element.closest('[hidden],[inert]')
+                )
+                  return;
+                textField.element.focus();
+                textField.element.select();
+              }}
+            >
+              <ScanLine />
+              全选本格
+            </button>
+          </div>
+        )}
+        {tab === '开始' && responseOnly && extension?.responseHome}
+        {tab === '开始' &&
+          !responseOnly &&
+          richGrid &&
+          promptBlocks?.current instanceof AnswerTableBlocks && (
+            <GridNavigation instance={instance} canvas={canvas} guard={promptBlocks.current} />
           )}
-          {tab === '视图' && (
-            <>
-              {section && pageTools}
-              {displayTools}
-            </>
-          )}
-        </WordRibbonStrip>
-      </Tooltip.Provider>
+        {((tab === '开始' && !responseOnly) || tab === '布局') && (
+          <WordFormattingTools
+            layout={tab === '布局'}
+            editor={{
+              instance,
+              states,
+              command,
+              run,
+              listLevel,
+              mathSize,
+              caretSize: editingScript ? caretSize : undefined,
+              script,
+              toggleInline,
+              formula: !!formula,
+              colors,
+              setColors,
+              notice,
+              changed,
+              answerLocked,
+              showStyles: !handout && !!(expanded || formula),
+            }}
+            insert={insert}
+            save={tab === '开始' && renderSave?.(true)}
+          >
+            {richGrid && (
+              <button
+                type="button"
+                title="切换代码格式和语法高亮"
+                aria-label="代码"
+                aria-pressed={codeActive}
+                disabled={!instance || answerLocked()}
+                onClick={() => {
+                  const family = states?.['font-family']?.value;
+                  if (!codeActive && typeof family === 'string' && family)
+                    previousFont.current = family;
+                  void run('font-family', codeActive ? previousFont.current : codeFont);
+                }}
+              >
+                <CodeXml />
+                代码
+              </button>
+            )}
+          </WordFormattingTools>
+        )}
+        {/* Keep page portals and undo history alive when the tool row changes. */}
+        {drawing}
+        {tab === '插入' && (
+          <WordInsertBar
+            equationsOnly={fixedGrid}
+            canvas={canvas}
+            instance={instance}
+            promptBlocks={promptBlocks}
+            table={!!table}
+            openInsert={openInsert}
+            changed={changed}
+            notice={notice}
+          >
+            {insert('table')}
+            {choice.insert}
+            {codeButton}
+          </WordInsertBar>
+        )}
+        {tab === '视图' && (
+          <>
+            {section && pageTools}
+            {displayTools}
+          </>
+        )}
+      </WordRibbonStrip>
+
       {context.menu && instance && (
         <WordContextMenu
           chooseDocx={chooseDocx}
@@ -2466,7 +2159,7 @@ export default function WordRibbon({
           }}
         />
       )}
-    </div>
+    </WordRibbonFrame>
   );
   const host = handout?.strip ?? section?.host;
   return host ? createPortal(ribbon, host) : ribbon;

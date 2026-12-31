@@ -17,7 +17,9 @@ const modules = {
     },
   },
   './exam-grading': await jiti.import('@/lib/server/notebook-problems/exam-grading.ts'),
-  '@/lib/problem-bank/blank-answer-variants': {},
+  '@/lib/problem-bank/blank-answer-variants': await jiti.import(
+    '@/lib/problem-bank/blank-answer-variants.ts',
+  ),
   '@/lib/problem-bank/numeric-answer': {},
   '@/lib/problem-bank/calculation-numeric-match': {},
   '@/lib/server/notebook-problems/judge': {},
@@ -359,4 +361,23 @@ test('legacy part weights are normalized once and malformed resubmission keeps t
   assert.equal(result.score, 80);
   assert.equal(result.result.parts[1].submissions, 1);
   assert.equal(result.result.parts[0].submissions, 2);
+});
+
+test('blank points distribute the question total while feedback counts correct fields', async () => {
+  const problem = {
+    type: 'fill_blank',
+    points: 8,
+    publicContent: { type: 'fill_blank' },
+    grading: {
+      type: 'fill_blank',
+      blanks: [
+        { id: 'a', acceptedAnswers: ['2'] },
+        { id: 'b', acceptedAnswers: ['5'], points: 3 },
+      ],
+    },
+  };
+  const result = await grade({ problem, answer: { blanks: { b: '5' } }, language });
+  assert.equal(result.score, 6);
+  assert.equal(result.status, 'partial');
+  assert.match(result.result.feedback, /1\/2/);
 });

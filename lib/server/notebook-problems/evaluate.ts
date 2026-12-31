@@ -1,7 +1,4 @@
-import {
-  countCorrectBlankAnswers,
-  samePythonFragment,
-} from '@/lib/problem-bank/blank-answer-variants';
+import { scoreBlankAnswers, samePythonFragment } from '@/lib/problem-bank/blank-answer-variants';
 import type { LanguageModel } from 'ai';
 import { callLLM } from '@/lib/ai/llm';
 import type {
@@ -315,7 +312,7 @@ export async function evaluateNotebookNonCodeProblem(args: {
 
   if (isNotebookFillBlankProblemRecord(problem)) {
     const filled = answer.blanks ?? {};
-    const correctBlanks = countCorrectBlankAnswers(
+    const { correct: correctBlanks, fraction } = scoreBlankAnswers(
       problem.grading,
       filled,
       (blank, userValue, candidate) => {
@@ -336,7 +333,7 @@ export async function evaluateNotebookNonCodeProblem(args: {
       },
     );
     const total = problem.grading.blanks.length;
-    const score = total > 0 ? (problem.points * correctBlanks) / total : 0;
+    const score = problem.points * fraction;
     return {
       status: scoreToStatus(score, problem.points),
       score,

@@ -1,3 +1,4 @@
+import { useWordPortal } from './word-editor/word-portal';
 import {
   useImperativeHandle,
   type Ref,
@@ -10,6 +11,7 @@ import {
 } from 'react';
 import { Popover } from 'radix-ui';
 import { Check, Ban } from 'lucide-react';
+import WordInsertButton from './WordInsertButton';
 import { TableIcon, Down } from './WordTableIcon';
 import type { ComponentProps } from 'react';
 type IconName = ComponentProps<typeof TableIcon>['name'];
@@ -109,6 +111,7 @@ export function TableGrid({
   canConvert: () => boolean;
   convert: () => void;
 }) {
+  const host = useWordPortal();
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
@@ -123,14 +126,10 @@ export function TableGrid({
         if (v) setIndex(0);
       }}
     >
-      <Popover.Trigger ref={trigger} disabled={disabled} aria-label="表格" title="插入表格">
-        <i className="wt-launch">
-          <TableIcon name="table" />
-          <Down />
-        </i>
-        表格
+      <Popover.Trigger asChild ref={trigger} disabled={disabled}>
+        <WordInsertButton kind="table" />
       </Popover.Trigger>
-      <Popover.Portal>
+      <Popover.Portal container={host}>
         <Popover.Content
           className="wt-popup wt-picker"
           aria-label="插入表格"
@@ -225,6 +224,7 @@ function Menu({
   extra?: string;
   disabled?: boolean;
 }) {
+  const host = useWordPortal();
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
   const closeMenu = () => {
@@ -253,7 +253,7 @@ function Menu({
           </>
         )}
       </Popover.Trigger>
-      <Popover.Portal>
+      <Popover.Portal container={host}>
         <Popover.Content
           className="wt-popup"
           align="start"

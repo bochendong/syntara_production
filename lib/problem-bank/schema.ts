@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { wordSourceSchema } from './word-source';
 import { wordAnswerSizes } from '../word-answer-size';
 import type { QuizQuestion, Scene } from '@/lib/types/stage';
 import { problemMemoryDiagramSchema, problemMemoryDiagramViewSchema } from './memory-diagram';
@@ -171,6 +172,7 @@ export const notebookProblemTranslationsSchema = z
   .optional();
 
 const notebookProblemPublicBaseSchema = z.object({
+  wordSource: wordSourceSchema.optional(),
   handoutAnswerSize: z.enum(wordAnswerSizes).optional(),
   contractVersion: notebookProblemContractVersionSchema.optional(),
   statementFormat: notebookProblemStatementFormatSchema.optional(),
@@ -298,6 +300,8 @@ export const notebookTableColumnSchema = z.object({
   header: z.string().trim().max(200).default(''),
   /// given = 题目给的格子；answer = 学生要填的格子
   role: z.enum(['given', 'answer']),
+  // Omitted for a uniform column. A mixed Word column lists only editable rows.
+  answerRowIds: z.array(z.string().min(1).max(64)).max(40).optional(),
   cellKind: z.enum(['code', 'text', 'python_value', 'output']).default('text'),
 });
 
@@ -550,6 +554,7 @@ export const notebookProblemGradingFillBlankSchema = z.object({
         id: z.string().trim().min(1).max(64),
         acceptedAnswers: z.array(z.string().trim().min(1).max(1000)).min(1).max(16),
         caseSensitive: z.boolean().default(false),
+        points: z.number().positive().max(1000).optional(),
         matcher: z
           .enum(['exact', 'normalized_exact', 'numeric_tolerance', 'python_tokens'])
           .optional(),
@@ -590,6 +595,7 @@ export const notebookTableCellGradingSchema = z.object({
   /// run_check：含 {answer} 的 Python 表达式，结果为 True 就算对
   check: z.string().max(4000).optional(),
   points: z.number().nonnegative().max(1000).optional(),
+  tolerance: z.number().finite().nonnegative().optional(),
 });
 
 export const notebookProblemGradingTableSchema = z.object({

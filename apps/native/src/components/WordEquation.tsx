@@ -240,13 +240,14 @@ function EquationModes({
   );
 }
 
+// Only a live equation gets .we-mode. Save and navigation guards rely on it.
 // Show Word's actual galleries on focus, but leave the native blank in charge of
 // plain typing, selection and Tab until the user chooses an equation command.
 export function BlankEquationTools({ open }: { open: (start: BlankEquationStart) => void }) {
   const [menu, setMenu] = useState<number | null>(null);
   return (
     <div
-      className="we-mode"
+      className="we-ribbon"
       onKeyDown={(event) => {
         if (event.key === 'Escape') setMenu(null);
       }}
@@ -1940,7 +1941,7 @@ export default function WordEquation({
   }, [mode, canvas]);
   return (
     <div
-      className="we-mode"
+      className="we-ribbon we-mode"
       onPointerDownCapture={() => {
         typingScript.current = false;
         navigation.reset();

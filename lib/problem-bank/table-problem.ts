@@ -1,3 +1,4 @@
+import { parseNumericScalar } from './numeric-answer';
 import { samePythonFragment } from './blank-answer-variants';
 import type {
   NotebookProblemPublicTable,
@@ -71,15 +72,25 @@ export function tableSetupNeedsDisplay(
   return normalize(blocks.join('\n\n')) !== normalize(setup);
 }
 
+export function isTableAnswerCell(column: NotebookTableColumn, rowId: string) {
+  return column.role === 'answer' && (!column.answerRowIds || column.answerRowIds.includes(rowId));
+}
+
 export function tableAnswerKeys(content: NotebookProblemPublicTable): string[] {
   const columns = tableAnswerColumns(content);
-  return content.rows.flatMap((row) => columns.map((column) => tableCellKey(row.id, column.id)));
+  return content.rows.flatMap((row) =>
+    columns
+      .filter((column) => isTableAnswerCell(column, row.id))
+      .map((column) => tableCellKey(row.id, column.id)),
+  );
 }
 
 /** 一行里第一个 code 格，就是这一行要运行的片段。 */
 export function tableRowCode(content: NotebookProblemPublicTable, rowId: string): string | null {
   const row = content.rows.find((item) => item.id === rowId);
-  const column = content.columns.find((item) => item.role === 'given' && item.cellKind === 'code');
+  const column = content.columns.find(
+    (item) => !isTableAnswerCell(item, rowId) && item.cellKind === 'code',
+  );
   const code = row && column ? row.cells[column.id] : undefined;
   return code?.trim() ? code : null;
 }
@@ -158,7 +169,20 @@ export function matchTableCellLocally(
     if (trimmed.toUpperCase() === 'NOTHING') return true;
   }
   if (isKeyword(trimmed, 'ERROR') || trimmed.toUpperCase() === 'NOTHING') return false;
-  if (cell.matcher === 'python_value' || cell.matcher === 'run_check') return null;
+  if (cell.matcher === 'run_check') return null;
+  const tolerance = cell.tolerance;
+  if (tolerance !== undefined) {
+    const actual = parseNumericScalar(trimmed);
+    if (
+      actual != null &&
+      cell.acceptedAnswers.some((value) => {
+        const expected = parseNumericScalar(value);
+        return expected != null && Math.abs(actual - expected) <= tolerance;
+      })
+    )
+      return true;
+  }
+  if (cell.matcher === 'python_value') return null;
   if (cell.matcher === 'python_tokens')
     return cell.acceptedAnswers.some((accepted) => samePythonFragment(trimmed, accepted));
   if (cell.matcher === 'sexp') {

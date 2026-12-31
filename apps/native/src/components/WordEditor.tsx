@@ -1,5 +1,5 @@
 import { type WordSession } from './word-session';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import '@superdoc/react/style.css';
 
 import type { WordEditorProps } from './word-editor/types';
@@ -56,9 +56,18 @@ export default function WordEditor(props: WordEditorProps) {
   );
 }
 function MountedWordEditor(props: WordEditorProps) {
-  return props.id.startsWith('handout:') && !props.newHandout ? (
-    <HandoutEditor {...props} />
-  ) : (
-    <DocumentEditor {...props} />
-  );
+  const [startPreview, setStartPreview] = useState(false);
+  const readAction = useRef<() => void>(null);
+  if (props.id.startsWith('handout:') && !props.newHandout)
+    return <HandoutEditor {...props} startPreview={startPreview} />;
+  if (props.newHandout && props.canManageHandouts && !props.readOnly)
+    return (
+      <DocumentEditor
+        {...props}
+        readAction={readAction}
+        readLesson={() => readAction.current?.()}
+        onCommit={() => setStartPreview(true)}
+      />
+    );
+  return <DocumentEditor {...props} />;
 }

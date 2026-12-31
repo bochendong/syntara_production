@@ -56,7 +56,7 @@ export function ReviewViews({
             fields={options.fields}
             matrix={options.matrix}
             locale={options.locale}
-            showPercentage={options.showPercentage}
+            showPercentage={options.showPercentage ?? false}
             replay={replay}
             partLabel={replay.answer.kind === 'parts' ? options.partLabel : undefined}
           />

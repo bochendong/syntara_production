@@ -1,23 +1,26 @@
 import { WordPending } from '../WordOpening';
-import { Eye, FilePenLine, Files } from 'lucide-react';
+import { WordModeButton } from '../WordRibbonActions';
 import { liveQuery } from 'dexie';
 import { useContext, useMemo, useEffect, useRef, useState } from 'react';
 import { readingKey, type Pen } from '../../data/paper-ink';
 import { WorkspaceDocumentHost } from '../WorkspaceHeaderSlot';
-import { speedUpCourse } from '../../data/handout-exam';
+
 import LessonReader from '../LessonReader';
-import { WordRevision } from '../WordRevision';
 import LessonDialog, { snapshot, storeLesson, type Snapshot } from '../LessonDialog';
 import { serializeBook } from '../../data/teaching-paper';
 import { publicBook } from '../../data/teaching';
-import { listWorkspaceFiles, importWorkspaceFile } from '../../data/workspace-files';
+import {
+  listWorkspaceFiles,
+  importWorkspaceFile,
+  loadWorkspaceFile,
+} from '../../data/workspace-files';
 import { gradeChoice } from '../../../../../lib/word-choice';
 import { isFill, gradeFill } from '../../../../../lib/word-question';
 
 import type { WordEditorProps } from './types';
 import { DocumentEditor } from './DocumentEditor';
 
-export function HandoutEditor(props: WordEditorProps) {
+export function HandoutEditor(props: WordEditorProps & { startPreview?: boolean }) {
   const { wordScope: scope, id, dirty, readOnly, active } = props;
   const workspaceHost = useContext(WorkspaceDocumentHost)(id);
   const [lesson, setLesson] = useState<Snapshot>();
@@ -25,14 +28,11 @@ export function HandoutEditor(props: WordEditorProps) {
   // scroll survive Cmd+S. External revisions must still replace the document.
   const [localSave, setLocalSave] = useState<{ source: Snapshot; saved: Snapshot }>();
   const [previous, remember] = useState<{ before: Snapshot; after: number }>();
-  const speedUp = !!speedUpCourse([props.courseName, props.courseTitle].join(' '));
-  // A new tab has no source file. Reopened interactive handouts can start
-  // in the reader as soon as their question metadata is available.
-  const [mode, setMode] = useState<'edit' | 'read'>();
+  const [mode, setMode] = useState<'edit' | 'read'>(props.startPreview ? 'read' : 'edit');
   const [tool, pen] = useState<Pen>();
-  const [preview, setPreview] = useState(false);
+  const [opening, setOpening] = useState(false);
   const readAction = useRef<() => void>(null);
-  const [dialog, show] = useState<{ quote?: string }>();
+  const [dialog, show] = useState(false);
   const [notice, setNotice] = useState('');
   const [zoom, setZoom] = useState(0);
   const [page, setPage] = useState({ index: 1, count: 1, scale: 1 });
@@ -65,7 +65,7 @@ export function HandoutEditor(props: WordEditorProps) {
             if (generation !== ticket) return;
             if (revision.current !== row.savedAt) {
               revision.current = row.savedAt;
-              show(undefined);
+              show(false);
             }
             if (readOnly) next.book = publicBook(next.book);
             setLesson((old) =>
@@ -91,31 +91,55 @@ export function HandoutEditor(props: WordEditorProps) {
       subscription.unsubscribe();
     };
   }, [scope, id, dirty, readOnly]);
-  const student = useMemo(() => lesson && { ...lesson, book: publicBook(lesson.book) }, [lesson]);
+  const preview = useMemo(() => lesson && { ...lesson, book: publicBook(lesson.book) }, [lesson]);
   if (!lesson || (readOnly && lesson.record.draft))
     return notice ? <p role="alert">{notice}</p> : <WordPending />;
+  // Older drafts with generated scenes must still be checked before publication.
   const pending = lesson.book.items.filter((i) => i.review && i.activity.kind === 'scene').length;
-  // Keep older unpublished drafts reviewable before publication.
-  const RevisionDialog = pending ? LessonDialog : WordRevision;
-  const published = !lesson.record.draft;
-  const canEdit = !readOnly && !published;
-  const openReader = props.file && (speedUp || lesson.book.fills?.some((q) => q.kind === 'memory'));
-  const editing = canEdit && (mode ? mode === 'edit' : !openReader);
+  const canEdit = !!props.canManageHandouts && !readOnly;
+  const editing = canEdit && lesson.record.draft && mode !== 'read';
   const input = localSave?.saved === lesson ? localSave.source : lesson;
-  const teacher = !readOnly && !preview;
-  const current = teacher ? lesson : student!;
-  const storage = readingKey(
-    scope,
-    id,
-    lesson.record.savedAt,
-    readOnly ? 'student' : preview ? 'preview' : 'teacher',
-  );
-  function open(quote?: string) {
+  const current = preview!;
+  const storage = readingKey(scope, id, lesson.record.savedAt, readOnly ? 'student' : 'teacher');
+  async function edit(source: Snapshot) {
+    if (!canEdit || opening) return;
+    pen(undefined);
+    if (source.record.draft) {
+      setMode('edit');
+      return;
+    }
+    if (!props.onOpenRevision) throw Error('当前工作空间无法打开修订稿。');
+    setOpening(true);
+    try {
+      // A published snapshot stays immutable. Resume the same revision on subsequent edits.
+      const draftId = id + ':revision:' + source.record.savedAt;
+      const draft = (await listWorkspaceFiles(scope, true)).find((row) => row.id === draftId);
+      if (draft && !draft.draft) throw Error('修订稿已发布，请打开最新版本。');
+      const file = draft
+        ? await loadWorkspaceFile(scope, draftId, draft.savedAt)
+        : new File([source.file], source.file.name.replace(/\.docx$/i, ' · 修订.docx'), {
+            type: source.file.type,
+          });
+      if (!draft)
+        await importWorkspaceFile(scope, file, '讲义', 'doc', [], {
+          canManage: true,
+          templated: source.record.templated,
+          activities: serializeBook(source.book),
+          revision: true,
+          destination: '草稿',
+          newDocumentId: draftId,
+        });
+      props.onOpenRevision(draftId, file);
+    } finally {
+      setOpening(false);
+    }
+  }
+  function open() {
     if (dirty) {
       setNotice('请先保存正文修改。');
       return;
     }
-    show({ quote });
+    show(true);
   }
   async function handle(work: () => Promise<void>) {
     setNotice('');
@@ -126,7 +150,11 @@ export function HandoutEditor(props: WordEditorProps) {
     }
   }
   return (
-    <section className="word-pane wl-workspace" data-mode={editing ? 'edit' : 'read'}>
+    <section
+      className="word-pane wl-workspace"
+      data-writing={editing ? undefined : tool}
+      data-mode={editing ? 'edit' : 'read'}
+    >
       {editing && (
         <div className="wl-bar">
           {canEdit && previous?.after === lesson.record.savedAt && !dirty && (
@@ -158,16 +186,11 @@ export function HandoutEditor(props: WordEditorProps) {
           file={input.file}
           lesson={lesson}
           readAction={readAction}
-          pendingReviews={pending}
+          pendingReview={pending ? { count: pending, open } : undefined}
           readLesson={() => {
             pen(undefined);
             readAction.current?.();
           }}
-          drawLesson={() => {
-            pen('pen');
-            readAction.current?.();
-          }}
-          onLesson={open}
           onCommit={(next, keepEditing) => {
             if (next !== lesson) remember(undefined);
             if (!next) return;
@@ -184,70 +207,28 @@ export function HandoutEditor(props: WordEditorProps) {
             workspaceHost,
             active,
             syncLabel: props.syncLabel,
-            actions: (
-              <>
-                {!readOnly && (
-                  <button
-                    aria-pressed={preview}
-                    aria-label="学生视角"
-                    title={preview ? '退出学生视角' : '学生视角'}
-                    onClick={() => {
-                      pen(undefined);
-                      setPreview(!preview);
-                    }}
-                  >
-                    <Eye />
-                    <span>学生视角</span>
-                  </button>
-                )}
-                {canEdit && (
-                  <button
-                    aria-label="编辑"
-                    title="编辑讲义"
-                    onClick={() => {
-                      setNotice('');
-                      pen(undefined);
-                      setMode('edit');
-                    }}
-                  >
-                    <FilePenLine />
-                    <span>编辑</span>
-                  </button>
-                )}
-                {published && teacher && (
-                  <button
-                    aria-label="新建修订稿"
-                    title="新建修订稿"
-                    onClick={() =>
-                      void handle(async () => {
-                        const file = new File(
-                          [lesson.file],
-                          lesson.file.name.replace(/\.docx$/i, ' · 修订.docx'),
-                          { type: lesson.file.type },
-                        );
-                        if (
-                          !(await importWorkspaceFile(scope, file, '讲义', 'doc', [], {
-                            canManage: true,
-                            templated: lesson.record.templated,
-                            activities: serializeBook(lesson.book),
-                            revision: true,
-                          }))
-                        )
-                          throw Error('已有相同修订稿。');
-                        setNotice('已创建修订稿，请在「草稿」中打开。');
-                      })
-                    }
-                  >
-                    <Files />
-                    <span>新建修订稿</span>
-                  </button>
-                )}
-              </>
+            location: {
+              course: props.courseName,
+              name: lesson.record.name,
+              draft: lesson.record.draft,
+            },
+            modeSwitch: canEdit && (
+              <WordModeButton
+                mode="编辑"
+                label="编辑讲义"
+                disabled={opening}
+                onClick={() => void handle(() => edit(lesson))}
+              />
             ),
           }}
           control={{ mode: tool, pen, syncInk: !!props.syncLabel && props.visible !== false }}
           answers={{
             storage,
+            gradeInk:
+              !lesson.record.draft && import.meta.env.VITE_SYNTARA_STAGING_PREVIEW !== true
+                ? async (request) =>
+                    (await import('../../data/platform-api-client')).gradeNativeAnswer(request)
+                : undefined,
             grade: async (q, selected, drawing) => {
               if (readOnly) {
                 const { submitChoice } = await import('../../data/workspace-cloud');
@@ -282,23 +263,18 @@ export function HandoutEditor(props: WordEditorProps) {
           zoom={zoom}
           storage={storage}
           fallback={<DocumentEditor {...props} file={current.file} lesson={current} readOnly />}
-          quote={(text) => {
-            if (!props.onQuote(props.name, text)) setNotice('引用超过 4000 字，请缩短草稿。');
-            else setNotice('已放入聊天输入框，可编辑后再发送。');
-          }}
         />
       )}
       {dialog && editing && active && (
-        <RevisionDialog
+        <LessonDialog
           key={'revision-' + lesson.record.savedAt}
           scope={scope}
           source={lesson}
-          {...dialog}
-          close={() => show(undefined)}
+          close={() => show(false)}
           onSaved={(next) => {
             remember({ before: lesson, after: next.record.savedAt });
             setLesson(next);
-            show(undefined);
+            show(false);
             setNotice('已保存到草稿。');
           }}
         />

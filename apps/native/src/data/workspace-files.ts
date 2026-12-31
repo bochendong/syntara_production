@@ -109,7 +109,7 @@ export async function importWorkspaceFile(
   return database.transaction('rw', files, content, directories, async () => {
     if (folder === '讲义') {
       if (!handout?.canManage || path.length)
-        throw new WorkspaceError('讲义只支持课程老师或管理员上传。');
+        throw new WorkspaceError('只有项目拥有者可以上传讲义。');
     } else {
       await checkFolder(scope, folder);
       if (path.length) {

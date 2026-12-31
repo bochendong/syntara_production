@@ -7,13 +7,14 @@ import { createJiti } from 'jiti';
 
 const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { extensions } = createRequire(import.meta.url);
-const { WordInlineBlanks, ReaderBlanks } = (() => {
+const { WordInlineBlanks, ReaderBlanks, FillTools } = (() => {
   const css = extensions['.css'];
   try {
     extensions['.css'] = () => {};
     return {
       ...load('../../apps/native/src/components/problem-bank/WordInlineBlanks.tsx'),
       ...load('../../apps/native/src/components/handout/ReaderBlanks.tsx'),
+      ...load('../../apps/native/src/components/WordFill.tsx'),
     };
   } finally {
     if (css) extensions['.css'] = css;
@@ -315,4 +316,80 @@ test('invalid source table layout still leaves every inline field usable', () =>
   const html = render(fields, { first: '1', second: '2' }, edit);
   assert.match(html, /value="2".*value="1"/);
   assert.doesNotMatch(html, /<table|\{\{/);
+});
+
+const { blankRanges } = load('../../apps/native/src/components/word-editor/blank-marks.ts');
+
+function paintedMarkers(parts, ids, bank) {
+  let start = 4;
+  const runs = parts.map((data) => {
+    const run = { node: { data, length: data.length }, start };
+    start += data.length;
+    return run;
+  });
+  return blankRanges(
+    runs,
+    ids.map((id) => ({ id })),
+    bank,
+  ).map(({ node, left, right, from, to }) => [node.data.slice(left, right), from, to]);
+}
+
+test('bank blank decoration keeps the caret span across runs and leaves punctuation and unrelated braces visible', () => {
+  assert.deepEqual(
+    paintedMarkers(['x = {{', '1}}，', '{{other}}', '{{ sum }}。'], ['1', 'sum'], true),
+    [
+      ['{{', 8, 13],
+      ['1}}', 8, 13],
+      ['{{ sum }}', 23, 32],
+    ],
+  );
+});
+
+test('handout blank decoration only covers declared fields and keeps adjacent blanks separate', () => {
+  assert.deepEqual(paintedMarkers(['〔空1〕〔空2〕〔空3〕{{1}}'], ['1', '2'], false), [
+    ['〔空1〕', 4, 8],
+    ['〔空2〕', 8, 12],
+  ]);
+});
+
+test('inline and ribbon answer changes preserve field identity, grading options and the original question', () => {
+  const { updateField } = load('../../apps/native/src/components/word-editor/blank-marks.ts');
+  const q = {
+    kind: 'fill',
+    stem: 'p1',
+    after: 'p2',
+    points: 3,
+    fields: [
+      { id: '1', points: 1, answer: '5' },
+      { id: 'sum', points: 2, answer: '7', aliases: ['seven'], tolerance: 0.01 },
+    ],
+  };
+  const changed = updateField(q, q.fields[1], { answer: '七' });
+  assert.equal(q.fields[1].answer, '7');
+  assert.deepEqual(changed, { ...q, fields: [q.fields[0], { ...q.fields[1], answer: '七' }] });
+  assert.equal(updateField(changed, changed.fields[1], { answer: '' }).fields[1].answer, '');
+});
+
+test('the ribbon targets the clicked field without a picker or a fallback to the first answer', () => {
+  for (const kind of ['fill', 'table']) {
+    const fields = [
+      { id: 'a', points: 1 },
+      { id: 'b', points: 3 },
+    ];
+    const ribbon = (field) =>
+      renderToStaticMarkup(
+        createElement(FillTools, {
+          instance: {},
+          q: { kind, fields },
+          inline: field && { field, blockId: 'p' },
+        }),
+      );
+    assert.doesNotMatch(ribbon('a'), /<select|选择空位/);
+    assert.match(ribbon('a'), /aria-label="每空分值"[^>]*value="1"/);
+    assert.match(ribbon('b'), /aria-label="每空分值"[^>]*value="3"/);
+    for (const empty of [undefined, 'given']) {
+      assert.match(ribbon(empty), /aria-label="每空分值"[^>]*disabled=""[^>]*value=""/);
+      assert.match(ribbon(empty), /<button[^>]*disabled=""[^>]*><i>.*?<\/i>设置答案<\/button>/);
+    }
+  }
 });

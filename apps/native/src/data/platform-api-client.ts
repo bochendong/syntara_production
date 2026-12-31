@@ -1902,12 +1902,20 @@ export function updateManagedCourseNote(
   });
 }
 /** 课程管理里改一道公有题；publicContent / grading 和网页题库的结构一致。 */
+export function getProblemWord(
+  courseId: string,
+  id: string,
+  source: string,
+): Promise<import('../../../../lib/problem-bank/word-source').ProblemWord> {
+  return invokeQuery('native_get_problems', { courseId, problemId: id, wordSource: source });
+}
 export function updateManagedCourseProblem(
   courseId: string,
   id: string,
   patch: {
     title?: string;
     draftRevision?: number;
+    wordFile?: import('../../../../lib/problem-bank/word-source').ProblemWord;
     confirmFigures?: true;
     status?: 'draft' | 'published';
     difficulty?: 'easy' | 'medium' | 'hard';

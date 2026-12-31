@@ -267,6 +267,16 @@ export function usePaperInk(
   const historyScope = word?.historyScope ?? scope;
   const inkStatus =
     syncInk && cloud && (state === '本机笔记' || state === '已存本机') ? cloud : state;
+  const wordStatus =
+    word && !word.note && ready && !state.includes('无法')
+      ? connected && connection
+        ? connection === '实时同步中' && (word.dirty || remoteInk)
+          ? '实时 · 待保存'
+          : connection
+        : word.dirty || remoteInk
+          ? '文档待保存'
+          : (word.syncLabel ?? '随文档保存')
+      : inkStatus;
   const inkError = state.includes('无法') || state.includes('未能') ? state : undefined;
   const strokeActions = (
     <StrokeActions
@@ -282,7 +292,6 @@ export function usePaperInk(
       {!mode ? (
         <>
           {scope && <NotebookHistory scope={scope} />}
-          {syncInk && cloud && <span role="status">{inkStatus}</span>}
           <button
             disabled={!ready}
             aria-label={control ? '手写' : '书写'}
@@ -295,28 +304,6 @@ export function usePaperInk(
         </>
       ) : (
         <>
-          <small
-            role="status"
-            data-error={inkError ? true : undefined}
-            data-live={(connected && connection === '实时同步中' && !word?.note) || undefined}
-            title={
-              word && !word.note
-                ? '保存 Word 后，正文页上的笔迹会随文档一起保存'
-                : syncInk && cloud
-                  ? '批注仅对本人可见，同一版本讲义可跨设备读取'
-                  : '批注只保存在本机'
-            }
-          >
-            {word && !word.note && ready && !state.includes('无法')
-              ? connected && connection
-                ? connection === '实时同步中' && (word.dirty || remoteInk)
-                  ? '实时 · 待保存'
-                  : connection
-                : word.dirty || remoteInk
-                  ? '文档待保存'
-                  : (word.syncLabel ?? '随文档保存')
-              : inkStatus}
-          </small>
           {word && !word.note && (
             <button
               type="button"
@@ -404,7 +391,9 @@ export function usePaperInk(
     },
     tools,
     options,
-    syncStatus: cloud,
+    historyButton: historyScope && <NotebookHistory scope={historyScope} />,
+    syncStatus: syncInk ? cloud : undefined,
+    wordStatus,
     record,
     undoStroke,
     redoStroke,

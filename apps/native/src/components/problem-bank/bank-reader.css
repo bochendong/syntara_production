@@ -16,75 +16,6 @@
 .wl-bank .bank-prompt {
   display: flow-root;
 }
-.wl-bank .hl-unit[aria-busy] {
-  position: relative;
-}
-.wl-bank .hl-unit[aria-busy='true'] > .hl-box {
-  opacity: 0;
-}
-.wl-bank .bank-grid-skeleton {
-  position: absolute;
-  /* Keep the flex container's natural top padding at every answer size. */
-  inset-inline: 0;
-  overflow: hidden;
-  pointer-events: none;
-  padding: 18px 22px 14px;
-  border: 1px solid #dce4ef;
-  background: linear-gradient(#edf2f8 0 0) 22px 51px / calc(100% - 44px) 34px no-repeat;
-}
-.wl-bank .bank-grid-skeleton::before {
-  content: '';
-  display: block;
-  width: 84px;
-  height: 14px;
-  background: #dce6f3;
-  border-radius: 4px;
-  margin-bottom: 52px;
-}
-.wl-bank .bank-grid-skeleton > span {
-  display: block;
-  height: 40px;
-  border-bottom: 1px solid #e6ecf4;
-  background:
-    linear-gradient(#e5ebf4 0 0) 3% center / 14px 10px no-repeat,
-    linear-gradient(#e5ebf4 0 0) 13% center / var(--line, 23%) 10px no-repeat,
-    linear-gradient(#e5ebf4 0 0) 62% center / 10% 10px no-repeat;
-}
-.wl-bank .bank-grid-skeleton > span:nth-child(even) {
-  --line: 31%;
-}
-.wl-bank .hl-unit[aria-busy='false'] > .bank-grid-skeleton {
-  opacity: 0;
-  visibility: hidden;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .wl-bank .bank-grid-skeleton::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(105deg, transparent 25%, #ffffffd9 50%, transparent 75%);
-    animation: bank-grid-sweep 1s linear infinite;
-  }
-  .wl-bank .hl-unit[aria-busy='false'] > .bank-grid-skeleton::after {
-    animation-play-state: paused;
-  }
-  .wl-bank .hl-unit[aria-busy='false'] > .bank-grid-skeleton {
-    transition:
-      opacity 120ms ease-out,
-      visibility 0s 120ms;
-  }
-  .wl-bank .hl-unit[aria-busy='false'] > .hl-box {
-    transition: opacity 160ms ease-out;
-  }
-}
-@keyframes bank-grid-sweep {
-  from {
-    transform: translateX(-85%);
-  }
-  to {
-    transform: translateX(85%);
-  }
-}
 .wl-bank .wl-pages[data-spread] {
   box-shadow: none;
 }
@@ -181,20 +112,8 @@
 .bank-stem + .bank-stem {
   margin-top: 0.5em;
 }
-.wl-bank :is(.hl-box, .bank-marks)[data-verdict='passed'] {
-  --bank-grade: #14734c;
-}
-.wl-bank :is(.hl-box, .bank-marks)[data-verdict='partial'] {
-  --bank-grade: #9b590d;
-}
-.wl-bank :is(.hl-box, .bank-marks)[data-verdict='failed'] {
-  --bank-grade: #bb343c;
-}
-.wl-bank .hl-unit .hl-box[data-verdict] {
-  border-color: color-mix(in srgb, var(--bank-grade) 50%, white);
-}
 .wl-bank .bank-marks[data-verdict] {
-  color: var(--bank-grade);
+  color: var(--answer-grade);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -204,13 +123,6 @@
   color: #52627a;
   margin-left: 12px;
   font-size: 14px;
-}
-.wl-bank :is(.hl-draft, .rr-blanks) > .word-response-body {
-  min-width: 0;
-  padding: 3px 0 13px;
-}
-.wl-bank .hl-unit[data-kind='choice'] .hl-entry {
-  flex: 0 0 auto;
 }
 .wl-bank .hl-unit[data-answer-size='small'] .hl-word:not([data-preview]) {
   flex-basis: 40px;
@@ -234,53 +146,6 @@
   .bank-stem
   ol:has(> li:nth-child(6)) {
   line-height: 1.5;
-}
-.wl-bank .hl-heading .hl-feedback {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.wl-bank .hl-box > [role='alert'] {
-  color: #a42b25;
-  font: 14px/1.5 system-ui;
-  margin: 4px 0;
-}
-.wl-bank .word-response-body .word-response {
-  max-height: none;
-  overflow: visible;
-}
-.wl-bank .hl-unit[data-kind='code'] .word-code-answer {
-  overflow: visible;
-}
-/* Carry the shared answer row's spare height down to the editor. Keep the
-   code's natural height as the minimum so long programs still paginate. */
-.wl-bank .hl-unit[data-kind='code'] .hl-draft > .word-response-body,
-.wl-bank .hl-draft .word-response.pp-code-body,
-.wl-bank .hl-draft .word-code-answer {
-  display: flex;
-  flex-direction: column;
-  flex: 1 0 auto;
-}
-/* Stack the mounted panels in the same row so switching the answer view
-   preserves the answer's height, editor draft and custom test cases. */
-.wl-bank .hl-draft .word-code-answer[data-tests-tab] {
-  display: grid;
-  grid-template: 1fr auto auto / minmax(0, 1fr);
-}
-.wl-bank .word-code-answer[data-tests-tab] > .word-code-editor {
-  grid-area: 1 / 1;
-}
-.wl-bank .word-code-answer[data-tests-tab] > .word-code-controls {
-  grid-area: 2 / 1;
-}
-.wl-bank .word-code-answer[data-tests-tab] > .word-code-panel {
-  grid-area: 3 / 1;
-}
-.wl-bank .word-code-answer[data-tests-tab] > .word-code-panel:last-child {
-  grid-area: 1 / 1 / -1 / 2;
-  border-top: 0;
-}
-.wl-bank .word-code-answer[data-tests-tab] > [inert] {
-  visibility: hidden;
 }
 /* The handout can load the flex-based practice workspace after the bank.
    Own this grid here so the hidden tests never stack below the editor. */
@@ -306,21 +171,8 @@
 .wl-bank .hl-draft .word-code-editor {
   flex: 1 0 auto;
 }
-.wl-bank .hl-draft .code-answer-editor {
-  min-height: var(--code-content-height, var(--word-editor-height));
-  height: auto;
-}
-/* Use the same code metrics as a Word handout. Size all layers together
-   so the caret, highlighting and gutter stay aligned after wrapping. */
 .wl-bank .hl-unit[data-kind='code'] .word-response-body {
   --word-editor-height: 15rem;
-}
-.wl-bank
-  .hl-entry
-  .code-answer-editor
-  :is(.code-answer-input, .code-answer-highlight, .code-answer-match, .code-answer-gutter) {
-  font-size: 13px;
-  line-height: 20px;
 }
 .wl-bank .hl-response .word-response-body .native-table-scroll {
   max-height: none;
@@ -380,16 +232,6 @@
   box-shadow: none;
 }
 
-/* Choice frames can extend to the foot of the page. Let the page ink sheet
-   cover that space, keeping only the controls above it for direct taps. */
-.wl-bank .hl-box,
-.wl-bank .hl-unit[data-kind='choice'] :is(.hl-heading, button.native-problem-choice) {
-  position: relative;
-}
-.wl-bank .hl-unit:not([data-kind='choice']) > .hl-box,
-.wl-bank .hl-unit[data-kind='choice'] :is(.hl-heading, button.native-problem-choice) {
-  z-index: 11;
-}
 .wl-bank .paper-region[data-answer-ink] {
   display: flex;
   flex: 1 0 auto;
@@ -403,24 +245,24 @@
 .wl-bank .hl-unit[data-review] .paper-region[data-answer-ink] > :not(.hl-entry) {
   display: none;
 }
-.wl-bank .paper-region[data-answer-ink][data-pen]::after {
-  position: absolute;
-  inset: 0;
-  z-index: 9;
-  content: '';
-}
 
-/* The palette floats above the scrollport. Only the first sheet needs clearance. */
-.wl-bank[data-writing] .reader-ribbon {
-  margin-bottom: 0;
+.wl-bank .bank-original {
+  display: flow-root;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.wl-bank .bank-ink-status {
-  font-size: 12px;
-  color: #526681;
-  margin-inline: 4px;
+/* A new Word paragraph can have no inline spacing. Use normal body
+   metrics instead of browser paragraph margins or the handout line grid. */
+.wl-bank [data-prose] .bank-original > p {
+  margin-block: 0;
+  line-height: 1.25;
+  min-height: 1lh;
 }
-.wl-bank[data-writing] > .wl-reader > .wl-scroll {
-  --wl-tool-inset: 72px;
-  padding-top: calc(22px + var(--wl-tool-inset));
-  scroll-padding-top: var(--wl-tool-inset);
+.wl-bank .bank-original img {
+  max-width: 100%;
+  object-fit: contain;
+}
+.wl-bank .bank-original table {
+  border-collapse: collapse;
+  max-width: 100%;
 }

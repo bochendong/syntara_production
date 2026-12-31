@@ -11,7 +11,8 @@ import {
   Keyboard,
 } from 'lucide-react';
 import { RibbonExtension, type ExtraRibbonTab } from '../word-editor/ribbon-extension';
-import WordRibbonHeader from '../WordRibbonHeader';
+import WordRibbonStrip from '../WordRibbonStrip';
+import WordRibbonHeader, { WordRibbonFrame, WordRibbonRow } from '../WordRibbonHeader';
 import '../word-editor.css';
 import './practice-ribbon.css';
 
@@ -63,45 +64,48 @@ function PracticeHeader({
   status?: ReactNode;
 }) {
   return (
-    <div className="wr-header">
-      <div className="pr-start">
-        {back && (
-          <button
-            type="button"
-            className="pr-bank"
-            disabled={locked}
-            onClick={back}
-            aria-label={'返回' + destination}
-            title={'返回' + destination}
-          >
-            <FolderOpen size={17} aria-hidden="true" />
-            <span>{destination}</span>
-          </button>
-        )}
-        <div className="pr-word-host" ref={wordHost} />
-      </div>
-      <span className="pr-position" role="status" aria-atomic="true">
-        {status ?? (
-          <>
-            {' '}
-            <span aria-hidden="true">
-              {position} / {total}
-            </span>
-            <span className="sr-only">
-              第 {position} 题，共 {total} 题
-            </span>
-          </>
-        )}{' '}
-      </span>
-      <div className="word-actions">
-        {title && (
-          <small className="pr-title" title={title}>
-            {title}
-          </small>
-        )}
-        {children}
-      </div>
-    </div>
+    <WordRibbonRow
+      start={
+        <div className="pr-start">
+          {back && (
+            <button
+              type="button"
+              className="pr-bank"
+              disabled={locked}
+              onClick={back}
+              aria-label={'返回' + destination}
+              title={'返回' + destination}
+            >
+              <FolderOpen size={17} aria-hidden="true" />
+              <span>{destination}</span>
+            </button>
+          )}
+          <div className="pr-word-host" ref={wordHost} />
+        </div>
+      }
+      center={
+        <span className="pr-position" role="status" aria-atomic="true">
+          {status ?? (
+            <>
+              {' '}
+              <span aria-hidden="true">
+                {position} / {total}
+              </span>
+              <span className="sr-only">
+                第 {position} 题，共 {total} 题
+              </span>
+            </>
+          )}{' '}
+        </span>
+      }
+    >
+      {title && (
+        <small className="pr-title" title={title}>
+          {title}
+        </small>
+      )}
+      {children}
+    </WordRibbonRow>
   );
 }
 
@@ -320,11 +324,11 @@ export function PracticeRibbon({
   }
   return (
     <>
-      <header
+      <WordRibbonFrame
         ref={header}
-        className="word-ribbon practice-ribbon"
+        className="practice-ribbon"
         data-word={word || undefined}
-        data-collapsed={(!word && collapsed) || undefined}
+        collapsed={!word && collapsed}
       >
         {word ? (
           <PracticeHeader
@@ -368,13 +372,7 @@ export function PracticeRibbon({
           </WordRibbonHeader>
         )}
         {((!word && !collapsed) || handwriting) && (
-          <div
-            className="wr-strip"
-            data-tab={active}
-            role="group"
-            aria-label={active + '工具'}
-            style={word ? { display: 'none' } : undefined}
-          >
+          <WordRibbonStrip tab={active} hidden={word}>
             {/* Keep the handwritten page selector mounted as its editor owns the portal. */}
             {handwriting && (
               <div className="pr-ink" hidden={active !== '手写'}>
@@ -393,9 +391,9 @@ export function PracticeRibbon({
               </div>
             )}
             {!word && !collapsed && tools(active, () => select('试题'))}
-          </div>
+          </WordRibbonStrip>
         )}
-      </header>
+      </WordRibbonFrame>
       {word && (
         <RibbonExtension.Provider
           value={{

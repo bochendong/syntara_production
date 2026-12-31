@@ -82,6 +82,7 @@ export async function readWorkspaceFiles(db: PrismaClient, userId: string, param
         )
         .map((row) => visibleItem(row, canManageHandouts)),
       canManageHandouts,
+      canEditMaterials: canManageHandouts,
       teacherHandoutsVisible,
     };
   }

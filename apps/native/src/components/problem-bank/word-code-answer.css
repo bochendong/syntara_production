@@ -151,15 +151,6 @@
   color: #205bb8;
 }
 
-/* Keep the language and footer height stable while the controls move to
-   Home. Only the single-question pane owns this strip. */
-.exam-word-page
-  .word-pane:has(> .word-ribbon:not([data-collapsed]) .wr-code-run)
-  .word-code-controls
-  > button {
-  visibility: hidden;
-}
-
 .word-ribbon .wr-commands > button.wr-code-run {
   color: #166534;
 }
@@ -169,37 +160,6 @@
 .word-ribbon > .wr-strip:has(.wr-code-run) {
   overflow-x: auto;
   scrollbar-width: thin;
-}
-
-/* Keep the panel heading in place as its toggle moves to the shared ribbon.
-   Other subquestions still need their own entry point. */
-.exam-word-sheet:has(.word-ribbon:not([data-collapsed]) .pr-code-panel)
-  :is(.exam-word-page, .exam-word-part[data-active])
-  .word-response
-  > .pp-tabs[data-panel-label] {
-  position: relative;
-  background: transparent;
-  box-shadow: none;
-}
-.exam-word-sheet:has(.word-ribbon:not([data-collapsed]) .pr-code-panel)
-  :is(.exam-word-page, .exam-word-part[data-active])
-  .word-response
-  > .pp-tabs[data-panel-label]
-  > button {
-  visibility: hidden;
-}
-.exam-word-sheet:has(.word-ribbon:not([data-collapsed]) .pr-code-panel)
-  :is(.exam-word-page, .exam-word-part[data-active])
-  .word-response
-  > .pp-tabs[data-panel-label]::before {
-  content: attr(data-panel-label);
-  position: absolute;
-  inset-inline-start: 6px;
-  color: #536579;
-  font-size: 13px;
-}
-.word-ribbon > .wr-strip:has(.pr-code-panel[aria-pressed='true']) > [aria-label='填空操作'] {
-  display: none;
 }
 
 .word-code-panel {

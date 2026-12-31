@@ -1,9 +1,10 @@
+import { useRef } from 'react';
 import { FilePlus2, PanelsTopLeft } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import type { ProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import type { LocalProblemAnswer } from '../../data/local-problem-grading';
 import type { ReaderTarget } from '../ReaderRibbon';
-import { drawingBase } from '../memory-sketch';
+import { drawingBase, emptySketch } from '../memory-sketch';
 import { MemoryCanvas } from '../MemoryCanvas';
 import { needsWidePaper, type Placement } from '../memory-graph';
 
@@ -22,13 +23,26 @@ export function MemoryAnswer({
   answer: Answer;
   targetTools?: ReaderTarget;
   busy: boolean;
-  toggleDrawing: () => void;
+  toggleDrawing?: (fallback: Answer) => void;
   write: (value: Answer) => void;
   initialLayout?: () => Placement | undefined;
   onLayout?: (layout: Placement) => void;
 }) {
+  const alternate = useRef<Answer>(undefined);
   const { drawing } = answer;
   const free = !!drawing?.free;
+  function switchDrawing() {
+    const fallback: Answer = {
+      kind: 'blanks',
+      blanks: {},
+      drawing: { free: !free, sketch: emptySketch(), layout: {} },
+    };
+    // The handout store can remember both modes across reading sessions.
+    if (toggleDrawing) return toggleDrawing(fallback);
+    const previous = alternate.current;
+    alternate.current = answer;
+    write(previous ?? fallback);
+  }
   return (
     <>
       {targetTools?.tab === '内存图' &&
@@ -40,7 +54,7 @@ export function MemoryAnswer({
             title={
               free ? '返回题图并保留自由绘制内容' : '打开空白调用栈和对象区，切换时自动保存当前模式'
             }
-            onClick={toggleDrawing}
+            onClick={switchDrawing}
           >
             {free ? <PanelsTopLeft /> : <FilePlus2 />}
             {free ? '返回题图' : '空白绘制'}

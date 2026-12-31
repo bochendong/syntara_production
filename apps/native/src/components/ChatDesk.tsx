@@ -36,6 +36,7 @@ import {
   tab,
   select,
   activateDeskTab,
+  closeFolder,
   askFromPractice,
   quoteFromHandout,
   move,
@@ -588,6 +589,10 @@ export function ChatDesk({
   }
   function close(item: ChatTab) {
     if (item.busy || state.tabs.length === 1) return;
+    if (documents.has(item.key)) {
+      navigate((s) => closeFolder(s, item.key));
+      return;
+    }
     if (item.unsaved && !window.confirm('此标签中还有未保存的内容，确定关闭并放弃修改吗？')) return;
     navigate((s) => remove(s, item.key));
   }
@@ -648,6 +653,7 @@ export function ChatDesk({
             .filter((t) => t.side === side)
             .map((t) => {
               if (t.document) return <PreviewSlot key={t.key} owner={t.key} register={register} />;
+              if (t.folderClosed && current !== t) return null;
               const merged = tabHeader && t.files;
               const title = merged ? '工作空间' : t.title;
               const selected =
@@ -694,17 +700,18 @@ export function ChatDesk({
                       <span>{title}</span>
                       {(t.busy || (t.unsaved && !(merged && t.previewTab))) && <i />}
                     </button>
-                    {state.tabs.length > 1 && !(merged && t.previewTab) && (
-                      <button
-                        type="button"
-                        disabled={t.busy}
-                        aria-label={'关闭标签 ' + title}
-                        title={t.busy ? '正在处理，请稍后关闭' : '关闭标签'}
-                        onClick={() => close(t)}
-                      >
-                        <X size={13} />
-                      </button>
-                    )}
+                    {state.tabs.length > 1 &&
+                      (!merged || !t.previewTab || documents.has(t.key)) && (
+                        <button
+                          type="button"
+                          disabled={t.busy}
+                          aria-label={'关闭标签 ' + title}
+                          title={t.busy ? '正在处理，请稍后关闭' : '关闭标签'}
+                          onClick={() => close(t)}
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
                   </div>
                   {merged && <PreviewSlot owner={t.key} register={register} />}
                 </Fragment>

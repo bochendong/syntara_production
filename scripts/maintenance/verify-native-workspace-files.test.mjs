@@ -264,7 +264,8 @@ test('drafts stay private across edits, conversions, stale publishes and deletio
     await rejected(read(user, shared), 404);
     await rejected(write(user, { ...publish, expectedRevision: 2 }), 403);
   }
-  assert.equal((await read('admin')).items.length, 2);
+  assert.equal((await read('admin')).items.length, 0);
+  assert.equal((await read('claimed')).items.length, 2);
   await write('teacher', { ...publish, id: converted.id });
   await rejected(write('teacher', { ...publish, id: converted.id, expectedRevision: 2 }), 409);
   await rejected(write('teacher', { ...converted, expectedRevision: 2 }), 409);
@@ -332,17 +333,17 @@ test('existing handouts with no draft marker remain available', async () => {
   assert.equal((await read('alice')).items.length, 1);
 });
 
-test('only course teachers and admins can publish, edit or delete shared handouts', async () => {
+test('only creators and claiming teachers can publish, edit or delete shared handouts', async () => {
   const { read, write } = fixture();
   let revision = 0;
-  for (const id of ['teacher', 'claimed', 'manager', 'admin']) {
+  for (const id of ['teacher', 'claimed']) {
     assert.equal((await read(id)).canManageHandouts, true);
     const { item } = await write(id, { ...handout, expectedRevision: revision });
     assert.equal(item.revision, ++revision);
   }
-  await write('manager', { ...shared, expectedRevision: revision, action: 'publish' });
+  await write('claimed', { ...shared, expectedRevision: revision, action: 'publish' });
   revision++;
-  for (const id of ['alice', 'ta']) {
+  for (const id of ['alice', 'ta', 'manager', 'admin']) {
     const list = await read(id);
     assert.equal(list.canManageHandouts, false);
     assert.deepEqual(
@@ -359,7 +360,7 @@ test('only course teachers and admins can publish, edit or delete shared handout
   await rejected(write('teacher', { ...handout, id: 'unprefixed' }), 400);
   await write('alice', { ...note, metadata: { ...metadata, folder: '讲义', localHandout: true } });
   assert.equal((await read('bob')).items.length, 1);
-  await write('admin', { ...shared, expectedRevision: revision, deleted: true });
+  await write('teacher', { ...shared, expectedRevision: revision, deleted: true });
   await rejected(read('alice', shared), 404);
 });
 

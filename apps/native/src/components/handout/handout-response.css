@@ -82,6 +82,7 @@
   color: inherit;
 }
 .hl-box {
+  position: relative;
   border: 1px solid #758396;
   padding: 13px 14px 0;
   background: white;
@@ -90,6 +91,94 @@
 .hl-draft {
   display: flex;
   flex-direction: column;
+}
+:is(.hl-response .hl-box, .wl-bank .bank-marks)[data-verdict='passed'] {
+  --answer-grade: #14734c;
+}
+:is(.hl-response .hl-box, .wl-bank .bank-marks)[data-verdict='partial'] {
+  --answer-grade: #9b590d;
+}
+:is(.hl-response .hl-box, .wl-bank .bank-marks)[data-verdict='failed'] {
+  --answer-grade: #bb343c;
+}
+.hl-response .hl-unit .hl-box[data-verdict] {
+  border-color: color-mix(in srgb, var(--answer-grade) 50%, white);
+}
+.hl-response .hl-unit[aria-busy] {
+  position: relative;
+}
+.hl-response .hl-unit[aria-busy='true'] > .hl-box {
+  opacity: 0;
+}
+.hl-response .bank-grid-skeleton {
+  position: absolute;
+  /* Keep the flex container's natural top padding at every answer size. */
+  inset-inline: 0;
+  overflow: hidden;
+  pointer-events: none;
+  padding: 18px 22px 14px;
+  border: 1px solid #dce4ef;
+  background: linear-gradient(#edf2f8 0 0) 22px 51px / calc(100% - 44px) 34px no-repeat;
+}
+.hl-response .bank-grid-skeleton::before {
+  content: '';
+  display: block;
+  width: 84px;
+  height: 14px;
+  background: #dce6f3;
+  border-radius: 4px;
+  margin-bottom: 52px;
+}
+.hl-response .bank-grid-skeleton > span {
+  display: block;
+  height: 40px;
+  border-bottom: 1px solid #e6ecf4;
+  background:
+    linear-gradient(#e5ebf4 0 0) 3% center / 14px 10px no-repeat,
+    linear-gradient(#e5ebf4 0 0) 13% center / var(--line, 23%) 10px no-repeat,
+    linear-gradient(#e5ebf4 0 0) 62% center / 10% 10px no-repeat;
+}
+.hl-response .bank-grid-skeleton > span:nth-child(even) {
+  --line: 31%;
+}
+.hl-response .hl-unit[aria-busy='false'] > .bank-grid-skeleton {
+  opacity: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hl-response .bank-grid-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 25%, #ffffffd9 50%, transparent 75%);
+    animation: bank-grid-sweep 1s linear infinite;
+  }
+  .hl-response .hl-unit[aria-busy='false'] > .bank-grid-skeleton::after {
+    animation-play-state: paused;
+  }
+  .hl-response .hl-unit[aria-busy='false'] > .bank-grid-skeleton {
+    transition:
+      opacity 120ms ease-out,
+      visibility 0s 120ms;
+  }
+  .hl-response .hl-unit[aria-busy='false'] > .hl-box {
+    transition: opacity 160ms ease-out;
+  }
+}
+@keyframes bank-grid-sweep {
+  from {
+    transform: translateX(-85%);
+  }
+  to {
+    transform: translateX(85%);
+  }
+}
+.hl-response :is(.hl-draft, .rr-blanks) > .word-response-body {
+  min-width: 0;
+  padding: 3px 0 13px;
+}
+.hl-response .hl-unit[data-kind='choice'] .hl-entry {
+  flex: 0 0 auto;
 }
 /* One auto-sized grid row takes the largest natural height, including
    async Word previews and image loads. Only the active view can receive
@@ -406,6 +495,40 @@
   max-height: 380px;
   object-fit: contain;
 }
+.hl-response .hl-unit[data-kind='code'] .word-code-answer {
+  overflow: visible;
+}
+/* Carry the shared answer row's spare height down to the editor. Keep the
+   code's natural height as the minimum so long programs still paginate. */
+.hl-response .hl-unit[data-kind='code'] .hl-draft > .word-response-body,
+.hl-response .hl-draft .word-response.pp-code-body,
+.hl-response .hl-draft .word-code-answer {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+/* Stack the mounted panels in the same row so switching the answer view
+   preserves the answer's height, editor draft and custom test cases. */
+.hl-response .hl-draft .word-code-answer[data-tests-tab] {
+  display: grid;
+  grid-template: 1fr auto auto / minmax(0, 1fr);
+}
+.hl-response .word-code-answer[data-tests-tab] > .word-code-editor {
+  grid-area: 1 / 1;
+}
+.hl-response .word-code-answer[data-tests-tab] > .word-code-controls {
+  grid-area: 2 / 1;
+}
+.hl-response .word-code-answer[data-tests-tab] > .word-code-panel {
+  grid-area: 3 / 1;
+}
+.hl-response .word-code-answer[data-tests-tab] > .word-code-panel:last-child {
+  grid-area: 1 / 1 / -1 / 2;
+  border-top: 0;
+}
+.hl-response .word-code-answer[data-tests-tab] > [inert] {
+  visibility: hidden;
+}
 .hl-entry .hl-program {
   position: relative;
   display: flex;
@@ -425,14 +548,13 @@
 .hl-program .word-code-editor {
   flex: 1 0 auto;
 }
-.hl-entry .hl-program .code-answer-editor {
+.hl-entry .code-answer-editor {
   flex: 1 1 auto;
   min-height: var(--code-content-height, var(--word-editor-height));
   height: auto;
   width: 100%;
 }
 .hl-entry
-  .hl-program
   .code-answer-editor
   :is(.code-answer-input, .code-answer-highlight, .code-answer-match, .code-answer-gutter) {
   font-size: 13px;
@@ -457,7 +579,7 @@
   font-size: 12px;
   line-height: 18px;
 }
-.wl-pages .hl-program .word-code-controls button.pp-run-button {
+.wl-pages .hl-response .word-code-controls button.pp-run-button {
   color: #166534;
   background: #eefaf1;
   padding-inline: 12px;
@@ -483,7 +605,7 @@
   overflow: hidden;
   resize: none;
 }
-.hl-entry .hl-program .code-answer-input {
+.hl-entry .code-answer-input {
   overflow-y: hidden;
 }
 
@@ -702,6 +824,7 @@
 }
 
 .hl-response .hl-feedback {
+  overflow-wrap: anywhere;
   white-space: normal;
   min-width: 0;
   font:

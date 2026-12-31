@@ -1702,7 +1702,8 @@ async function createCourseProblemsFromDraftsInternal(
   } else {
     const access = await findCourseAccess(prisma, args.userId, args.courseId);
     if (!access) throw new Error('Course not found');
-    if (access.assistant) await requireCourseMaterialWriter(prisma, args.userId, args.courseId);
+    if (access.assistant || access.role === 'owner')
+      await requireCourseMaterialWriter(prisma, args.userId, args.courseId);
     dataOwnerId = access.assistant ? access.ownerId : args.userId;
     privateOwnerId = access.assistant || access.role === 'owner' ? null : args.userId;
   }
@@ -2246,14 +2247,12 @@ export async function assignUnassignedCourseProblemsToNotebooks(args: {
   assignedProblemIds: string[];
   touchedNotebookIds: string[];
 }> {
-  const access = await findCourseAccess(prisma, args.userId, args.courseId);
-  if (!access || (!access.assistant && access.role !== 'owner'))
-    throw new Error('Course not found');
+  const course = await requireCourseMaterialWriter(prisma, args.userId, args.courseId);
 
   const notebooks = await prisma.notebook.findMany({
     where: {
       courseId: args.courseId,
-      ownerId: access.assistant ? access.ownerId : args.userId,
+      ownerId: course.ownerId,
       removedAt: null,
     },
     select: { id: true },

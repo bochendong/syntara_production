@@ -1,3 +1,4 @@
+import { ownsCourseMaterials } from './course-material-access';
 import { z } from 'zod';
 import { MARBLE_AVATAR_CATALOG } from '@/lib/constants/marble-avatars';
 import type { DbClient } from '@/lib/server/repositories/types';
@@ -57,7 +58,12 @@ export async function requireCourseManagement(db: DbClient, userId: string, cour
       ...(user.role === 'ADMIN'
         ? {}
         : user.role === 'TEACHING_ASSISTANT'
-          ? { teachingAssistants: { some: activeCourseTeachingAssistant(userId) } }
+          ? {
+              OR: [
+                { ownerId: userId, externalBinding: null },
+                { teachingAssistants: { some: activeCourseTeachingAssistant(userId) } },
+              ],
+            }
           : {
               OR: [
                 { ownerId: userId },
@@ -86,8 +92,8 @@ export async function canManageCourseContent(
 /** Classroom and draft preview privileges do not grant writes to shared handouts or questions. */
 export async function requireCourseMaterialWriter(db: DbClient, userId: string, courseId: string) {
   const course = await requireCourseManagement(db, userId, courseId);
-  if (course.assistant || !(await canEditCourseProfile(db, userId, course)))
-    throw new CourseAdmissionError(403, '只有本课程老师和管理员可以修改讲义或题面。');
+  if (!ownsCourseMaterials(userId, course))
+    throw new CourseAdmissionError(403, '只有项目拥有者可以修改讲义和题库。');
   return course;
 }
 
@@ -185,7 +191,7 @@ export async function getCoursePublication(db: DbClient, userId: string, courseI
     canPublish: await canEditPublication(db, userId, course),
     canEditProfile,
     canManageContent: course.assistant || canEditProfile,
-    canEditMaterials: !course.assistant && canEditProfile,
+    canEditMaterials: ownsCourseMaterials(userId, course),
     currentClass: currentClass
       ? {
           id: currentClass.id,

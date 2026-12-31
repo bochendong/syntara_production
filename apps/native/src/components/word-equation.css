@@ -1,16 +1,16 @@
 /* Share the existing ribbon row, including the practice editor's detached header. */
-.word-ribbon:has(> .we-mode) {
+.word-ribbon:has(> .we-ribbon) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
 .word-ribbon > .wr-strip[inert],
-.we-mode {
+.we-ribbon {
   grid-area: 2/1;
 }
 .word-ribbon > .wr-strip[inert] {
   visibility: hidden;
 }
-.we-mode {
+.we-ribbon {
   position: relative;
   height: var(--wr-strip-height);
 }
@@ -63,7 +63,7 @@
 .we-format button[aria-pressed] {
   padding: 0;
   font-size: 12px;
-  height: 21px;
+  height: calc((var(--wr-command-height) - 2px) / 3);
 }
 .we-tools button[aria-expanded='true'],
 .we-format button[aria-pressed='true'] {
@@ -568,7 +568,7 @@
   text-transform: none;
   font-style: italic;
 }
-.we-mode .wr-font {
+.we-ribbon .wr-font {
   margin-inline: 6px;
   font-size: 13px;
 }

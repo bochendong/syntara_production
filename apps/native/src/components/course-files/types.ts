@@ -33,7 +33,6 @@ export type CourseFilesProps = {
   canBrowseStudents: boolean;
   canManageHandouts?: boolean;
   teacherHandoutsVisible?: boolean;
-  onTeacherVisibilityChange: (visible: boolean) => void;
   fileLabels?: ReadonlyMap<string, string>;
   chatLabels?: ReadonlyMap<string, string>;
   onDeleteMemory: (id: string) => Promise<void>;

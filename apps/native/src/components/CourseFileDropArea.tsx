@@ -39,7 +39,6 @@ export function CourseFileDropArea({
   function blocked(id: WorkspaceFolder | null) {
     if (busy) return '正在处理文件，请稍后再上传。';
     if (uploadDestination(id, canManageHandouts)) return '';
-    if (id === '讲义' && canManageHandouts) return '请拖到具体的讲义文件夹。';
     if (!id) return '请拖到可上传的文件夹。';
     return '此文件夹只读，不能在这里上传。';
   }

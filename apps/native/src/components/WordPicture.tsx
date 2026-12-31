@@ -1114,7 +1114,7 @@ export function PictureTools({
               </>
             )}
           </div>,
-          document.body,
+          item.element.closest('dialog') ?? document.body,
         )}
     </>
   );

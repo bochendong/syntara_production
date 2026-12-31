@@ -12,6 +12,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { WordSyncStatus } from './WordStatusBar';
 import { currentSheet, useNotePages } from './NotePages';
 import { InkRegion } from './InkRegion';
 import { type PageEdit, PaperInk, usePaperInk } from './PaperInk';
@@ -41,6 +42,7 @@ export function WordPageInk({
   dirty,
   save,
   syncLabel,
+  statusHost,
   mode,
   pen,
 }: {
@@ -63,6 +65,7 @@ export function WordPageInk({
   dirty: boolean;
   save: () => void;
   syncLabel?: string;
+  statusHost: HTMLDivElement | null;
   mode?: Pen;
   pen: (tool?: Pen) => void;
 }) {
@@ -126,33 +129,37 @@ export function WordPageInk({
       lock(false);
     }
   }
-  const { value, tools, options, record, undoStroke, redoStroke } = usePaperInk(title, storage, {
-    mode,
-    pen,
-    ribbon: true,
-    word: {
-      initial,
-      changed,
-      dirty,
-      save,
-      syncLabel,
-      liveBase,
-      visible,
-      note: !!selected,
-      historyScope,
+  const { value, tools, options, record, undoStroke, redoStroke, wordStatus } = usePaperInk(
+    title,
+    storage,
+    {
+      mode,
+      pen,
+      ribbon: true,
+      word: {
+        initial,
+        changed,
+        dirty,
+        save,
+        syncLabel,
+        liveBase,
+        visible,
+        note: !!selected,
+        historyScope,
+      },
+      pageHistory: changePage,
+      extra: (
+        <WordPageMenu
+          current={() => {
+            const sheet = canvas.current ? currentSheet(canvas.current) : undefined;
+            const page = Number(sheet?.dataset.source);
+            return { sheet, page, paper: papers[anchorAt(page)] ?? 'current' };
+          }}
+          add={(position, paper, page) => void changePage(undefined, false, position, paper, page)}
+        />
+      ),
     },
-    pageHistory: changePage,
-    extra: (
-      <WordPageMenu
-        current={() => {
-          const sheet = canvas.current ? currentSheet(canvas.current) : undefined;
-          const page = Number(sheet?.dataset.source);
-          return { sheet, page, paper: papers[anchorAt(page)] ?? 'current' };
-        }}
-        add={(position, paper, page) => void changePage(undefined, false, position, paper, page)}
-      />
-    ),
-  });
+  );
   useImperativeHandle(snapshot, () => ({ ready: value.ready, marks: value.marks }), [
     value.ready,
     value.marks,
@@ -249,6 +256,7 @@ export function WordPageInk({
   return (
     <PaperInk.Provider value={value}>
       {mode && tools}
+      {mode && statusHost && createPortal(<WordSyncStatus label={wordStatus} />, statusHost)}
       {canvas.current && createPortal(options, canvas.current)}
       {sheets.map(({ node, page }) => {
         const anchor = anchorAt(page);

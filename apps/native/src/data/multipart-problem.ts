@@ -1,7 +1,7 @@
 import { hasDrawing } from '../components/memory-sketch';
 import { handwritingHasContent, type HandwritingAnswer } from './handwriting-draft';
 import {
-  countCorrectBlankAnswers,
+  scoreBlankAnswers,
   samePythonFragment,
 } from '../../../../lib/problem-bank/blank-answer-variants';
 import type { NotebookProblemGradingFillBlank } from '../../../../lib/problem-bank/schema';
@@ -201,7 +201,7 @@ export function gradeLocalPart(
         autoGraded: false,
       };
     }
-    const right = countCorrectBlankAnswers(
+    const { correct: right, fraction: score } = scoreBlankAnswers(
       part.grading as unknown as NotebookProblemGradingFillBlank,
       answer.blanks ?? {},
       (blank, actual, expected) =>
@@ -209,7 +209,6 @@ export function gradeLocalPart(
           ? samePythonFragment(actual, expected)
           : normalize(actual) === normalize(expected),
     );
-    const score = right / blanks.length;
     return {
       status: score >= 1 ? 'passed' : score > 0 ? 'partial' : 'failed',
       score,

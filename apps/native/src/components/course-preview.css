@@ -211,6 +211,8 @@
     :where(
       .superdoc-wrapper *,
       .ink-panel *,
+      .paper-surface *,
+      .paper-lasso,
       .pb-page *,
       .pp-document *,
       .ah *,
@@ -226,6 +228,8 @@
     :where(
       .superdoc-wrapper *,
       .ink-panel *,
+      .paper-surface *,
+      .paper-lasso,
       .pb-page *,
       .pp-document *,
       .ah *,

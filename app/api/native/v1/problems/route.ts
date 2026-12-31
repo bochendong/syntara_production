@@ -1,3 +1,5 @@
+import { wordSourceSchema } from '@/lib/problem-bank/word-source';
+import { readStoredProblemWord } from '@/lib/server/problem-word';
 import { CourseAdmissionError } from '@/lib/server/course-admissions';
 import { readManagedCourseProblems } from '@/lib/server/course-content-drafts';
 import { NextRequest, NextResponse } from 'next/server';
@@ -39,6 +41,17 @@ async function getContent(request: NextRequest, requestId: string) {
   const courseId = request.nextUrl.searchParams.get('courseId')?.trim();
   if (!courseId || courseId.length > 200) {
     return publicApiError(requestId, 400, 'invalid_request', 'courseId is required.');
+  }
+  const source = request.nextUrl.searchParams.get('wordSource');
+  if (source !== null) {
+    const id = request.nextUrl.searchParams.get('problemId')?.trim();
+    if (!id || id.length > 200 || !wordSourceSchema.safeParse(source).success)
+      throw new CourseAdmissionError(400, '无效的题目原稿。');
+    return publicApiSuccess(
+      requestId,
+      await readStoredProblemWord(prisma, principal.userId, courseId, id, source),
+      NO_STORE,
+    );
   }
   if (request.nextUrl.searchParams.get('overview') === '1') {
     const data = await readNativeBankOverview(prisma, principal.userId, courseId);

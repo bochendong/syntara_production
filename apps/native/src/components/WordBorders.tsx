@@ -1,3 +1,4 @@
+import { useWordPortal } from './word-editor/word-portal';
 import { useRef, useState, useEffect, Fragment } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { Check } from 'lucide-react';
@@ -115,6 +116,7 @@ export default function WordBorders({
   pen,
   configure,
 }: Props) {
+  const host = useWordPortal();
   const [last, setLast] = useState<BorderChoice>('bottom');
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -139,7 +141,7 @@ export default function WordBorders({
           <span>边框</span>
         </div>
 
-        <DropdownMenu.Portal>
+        <DropdownMenu.Portal container={host}>
           <DropdownMenu.Content
             className="wb-menu"
             aria-label="边框"

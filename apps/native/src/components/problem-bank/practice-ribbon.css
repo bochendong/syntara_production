@@ -1,10 +1,5 @@
 /* Use the document ribbon's tab underline, command sizing, dividers and elevation. */
 .practice-ribbon {
-  --word-blue: #205bb8;
-  --wr-command-height: 56px;
-  --wr-command-icon: 26px;
-  --wr-caption: 500 11px/14px -apple-system, 'PingFang SC', sans-serif;
-  --wr-strip-height: calc(var(--wr-command-height) + 10px);
   background: var(--chat-workspace-bg, #f4f6f8);
   margin-bottom: 6px;
 }
@@ -112,7 +107,7 @@
   }
 }
 .word-ribbon[data-extended] .wr-strip:is([data-tab='试题'], [data-tab='课堂'], [data-tab='答题卡']),
-.practice-ribbon .wr-strip[data-tab] {
+.practice-ribbon > .wr-strip[data-tab] {
   overflow: visible;
 }
 
@@ -249,7 +244,7 @@
   border-left: var(--wr-divider);
 }
 
-.pr-zoom > span {
+.pr-display-trigger > span {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -284,11 +279,6 @@
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-.pr-display .exam-zoom-slider {
-  min-width: 48px;
-  width: clamp(48px, 100vw - 266px, 132px);
 }
 
 .pr-display .wr-commands > button {

@@ -136,9 +136,12 @@ export function useFileListing(
   const docs = matchingDocuments(directory, needle, filesOnly);
   const notes = show('笔记') ? library.notes.filter((item) => matches(item.name)) : [];
   const notebookHandouts =
-    isHandoutFolder(folder) || (!!needle && (!folder || folder === '讲义'))
+    isHandoutFolder(folder) || folder === '讲义' || (!!needle && !folder)
       ? handoutActions.notes.filter(
-          (item) => (!isHandoutFolder(folder) || item.folder === folder) && matches(item.name),
+          (item) =>
+            (isHandoutFolder(folder)
+              ? item.folder === folder
+              : !!needle || item.folder !== '草稿') && matches(item.name),
         )
       : [];
   // Resolve the visible names first. A Word upload and a notebook share the

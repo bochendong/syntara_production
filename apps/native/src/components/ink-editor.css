@@ -1,10 +1,13 @@
-.ink-notebook .ink-note-bar,
+.ink-notebook .ink-note-bar > .wr-header,
 .ink-note-title {
   display: flex;
   align-items: center;
   gap: 7px;
 }
 .ink-notebook .ink-note-bar {
+  --wr-inset: 0px;
+}
+.ink-notebook .ink-note-bar > .wr-header {
   flex: none;
   min-height: 44px;
   padding: 6px 12px;

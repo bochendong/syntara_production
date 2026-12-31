@@ -115,8 +115,9 @@ export function useHandoutActions(
     if (folder !== preview.folder) preview.navigate(folder);
   }
   function pasteActions(folder: WorkspaceFolder | null): FileAction[] {
-    return clip && isHandoutFolder(folder)
-      ? [{ label: '粘贴', icon: ClipboardPaste, run: () => paste(folder) }]
+    const target = folder === '讲义' ? '学生讲义' : folder;
+    return manage && clip && isHandoutFolder(target)
+      ? [{ label: '粘贴', icon: ClipboardPaste, run: () => paste(target) }]
       : [];
   }
   function select(t: Target) {
@@ -206,10 +207,12 @@ export function useHandoutActions(
           : undefined,
     };
   }
+  const destination = preview.folder === '讲义' ? '学生讲义' : preview.folder;
   function onKeyDown(e: KeyboardEvent<HTMLElement>) {
     if (
       !clip ||
-      !isHandoutFolder(preview.folder) ||
+      !manage ||
+      !isHandoutFolder(destination) ||
       (e.target as HTMLElement).closest('input,textarea,dialog,[contenteditable]')
     )
       return;
@@ -220,7 +223,7 @@ export function useHandoutActions(
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v') {
       e.preventDefault();
       e.stopPropagation();
-      void paste(preview.folder).catch(failure);
+      void paste(destination).catch(failure);
     }
   }
   return {
@@ -231,6 +234,6 @@ export function useHandoutActions(
     pasteActions,
     document,
     onKeyDown,
-    focusOnOpen: !!clip && isHandoutFolder(preview.folder),
+    focusOnOpen: manage && !!clip && isHandoutFolder(destination),
   };
 }

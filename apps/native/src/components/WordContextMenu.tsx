@@ -147,7 +147,7 @@ function submenu(boundary: HTMLElement, label: string, children: ReactNode) {
         {label}
         <ChevronRight size={14} strokeWidth={2.4} />
       </Menu.SubTrigger>
-      <Menu.Portal>
+      <Menu.Portal container={boundary.closest('dialog') ?? undefined}>
         <Menu.SubContent
           className="wb-menu wc-menu"
           collisionPadding={6}
@@ -279,7 +279,7 @@ export default function WordContextMenu({
         aria-hidden
         tabIndex={-1}
       />
-      <Menu.Portal>
+      <Menu.Portal container={menu.boundary.closest('dialog') ?? undefined}>
         <Menu.Content
           className="wb-menu wc-menu"
           aria-label={target ? '表格快捷菜单' : '正文快捷菜单'}
@@ -396,6 +396,6 @@ export default function WordContextMenu({
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>,
-    document.body,
+    menu.boundary.closest('dialog') ?? document.body,
   );
 }

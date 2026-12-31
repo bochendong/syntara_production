@@ -259,3 +259,27 @@ test('the four interval-notation questions flow together unless a Word paragraph
     }
   }
 });
+
+test('Handout ink grade and captured box survive reopening and a sibling submission', async () => {
+  const store = open();
+  const images = [{ id: 'box', dataUrl: 'data:image/png;base64,AAAA' }];
+  const annotations = [{ page: 1, x: 0.5, y: 0.3, correct: false, note: 'Check step' }];
+  const grade = {
+    score: 0.5,
+    status: 'partial',
+    feedback: 'Check step',
+    annotations,
+    autoGraded: true,
+  };
+  await submitHandoutParts(store, problem, { b: { images } }, new Map([['b', grade]]));
+  await submitHandoutParts(store, problem, { a: { text: 'new answer' } });
+  const records = open().attempts(problem.id);
+  const b = wordAttemptData(records[0], problem, 'b');
+  assert.equal(b.score, 0.5);
+  assert.deepEqual(b.answer.images, images);
+  assert.equal(b.result.wordInk, true);
+  assert.deepEqual(b.result.annotations, annotations);
+  assert.equal(handoutPartRecords(records, 'b', false).length, 1);
+  assert.equal(wordAttemptData(records[0], problem, 'a').result.wordInk, undefined);
+  assert.equal(records[0].score, null);
+});

@@ -531,7 +531,11 @@ type Result = LocalGradeResult & {
   cells?: { key: string; correct: boolean }[];
   correctOptionIds?: string[];
 };
+export type HandoutInkGrade = Awaited<
+  ReturnType<typeof import('./word-ink-grading').assessWordInk>
+>;
 export type HandoutPractice = {
+  gradeInk?: typeof import('./platform-api-client').gradeNativeAnswer;
   store: HandoutStore;
   grade: (id: string, answer: LocalProblemAnswer) => Promise<Result>;
 };
@@ -540,8 +544,9 @@ export async function submitHandout(
   handout: HandoutPractice,
   problemId: string,
   answer: LocalProblemAnswer,
+  ink?: HandoutInkGrade,
 ) {
-  const grade = await handout.grade(problemId, answer);
+  const grade: Result = ink ?? (await handout.grade(problemId, answer));
   const { status, score, feedback, autoGraded, cells, correctOptionIds } = grade;
   const saved = await handout.store.saveProblemAttempt({
     problemId,
@@ -553,6 +558,7 @@ export async function submitHandout(
       feedback,
       autoGraded,
       gradingProvider: 'handout',
+      ...(ink && { wordInk: true, annotations: ink.annotations }),
       ...(cells && { cells }),
       ...(correctOptionIds && { correctOptionIds }),
     },

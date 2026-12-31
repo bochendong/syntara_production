@@ -130,6 +130,13 @@ async function readAnswerFiles(
     : wordAnswerBody(body, mode, ids).text;
   if (ids.length > available)
     throw new Error('每题最多提交 ' + MAX_CHAT_IMAGES + ' 张图片，手写作答占一张。');
+  return { text, files: await embeddedWordImages(zip, ids) };
+}
+
+export async function embeddedWordImages(
+  zip: Awaited<ReturnType<typeof wordDocument>>['zip'],
+  ids: string[],
+) {
   const files: File[] = [];
   if (ids.length) {
     const xml = await zip.file('word/_rels/document.xml.rels')?.async('string');
@@ -153,7 +160,7 @@ async function readAnswerFiles(
       );
     }
   }
-  return { text, files };
+  return files;
 }
 
 export async function readWordAnswer(file: Blob, available = MAX_CHAT_IMAGES) {

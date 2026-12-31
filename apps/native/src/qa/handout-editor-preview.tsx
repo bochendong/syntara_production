@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ProblemWordLoader } from '../components/problem-bank/word-file';
+
+import type { ProblemWord } from '../../../../lib/problem-bank/word-source';
+import { ProblemEditor } from '../components/CourseContentEditor';
+import { CourseModal } from '../components/CourseModal';
+import '../components/course-content-manager.css';
+import '../components/problem-bank/bank-problem-editor.css';
+import type { LocalProblem } from '../domain/models';
 import { CoursePreview, useCoursePreview } from '../components/CoursePreview';
 import { browserApp, setBrowserAccount } from '../data/browser-runtime';
 import type { LocalCourseWorkspace } from '../domain/models';
@@ -97,7 +105,6 @@ function Preview() {
         chatFiles={{ add: noop, startDrag: noop }}
         attachments={[]}
         questions={[]}
-        onTeacherVisibilityChange={noop}
         onDeleteMemory={async () => {}}
         onOpenPage={noop}
         onOpenPractice={noop}
@@ -112,4 +119,163 @@ function Preview() {
     </div>
   );
 }
-createRoot(document.getElementById('root')!).render(<Preview />);
+// Exercise the actual authoring component with a disposable, in-memory bank.
+const docs = new Map<string, ProblemWord>();
+async function loadPreviewWord(_: string, __: string, source: string) {
+  const doc = docs.get(source);
+  if (!doc) throw Error('预览原稿不存在');
+  return doc;
+}
+function BankPreview() {
+  const [problem, setProblem] = useState<LocalProblem>({
+    id: 'qa-bank',
+    courseId: 'qa',
+    notebookId: null,
+    status: 'draft',
+    difficulty: 'easy',
+    tags: [],
+    createdAt: 0,
+    updatedAt: 0,
+    title: '列表与函数',
+    type: 'multipart',
+    publicContent: {
+      type: 'multipart',
+      stem: '请完成下面四道题。',
+      assets: {
+        images: [
+          {
+            id: 'qa-image',
+            role: 'context',
+            alt: '列表图示',
+            src:
+              'data:image/svg+xml;charset=utf-8,' +
+              encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="36"><rect x="1" y="1" width="148" height="34" stroke="#557799" fill="#eef5ff"/><text x="25" y="24" font-size="18">[ 2, 5 ]</text></svg>',
+              ),
+          },
+        ],
+      },
+      parts: [
+        {
+          label: 'a',
+          points: 2,
+          content: {
+            type: 'choice',
+            stem: '列表 `[2, 5]` 中有几个元素？',
+            selectionMode: 'single',
+            options: [
+              { id: 'one', label: '1' },
+              { id: 'two', label: '2' },
+              { id: 'three', label: '3' },
+            ],
+          },
+        },
+        {
+          label: 'b',
+          points: 3,
+          content: { type: 'short_answer', stem: '已知 $f(x)=x^2$，请解释计算过程。' },
+        },
+        {
+          label: 'c',
+          points: 2,
+          content: {
+            type: 'table',
+            stem: '请填写输出。',
+            columns: [
+              { id: 'a', role: 'given', header: '输入', cellKind: 'text' },
+              { id: 'b', role: 'answer', header: '输出', cellKind: 'text' },
+            ],
+            rows: [
+              { id: 'r1', cells: { a: '示例数据' } },
+              { id: 'r2', cells: { a: '示例二' } },
+            ],
+          },
+        },
+        {
+          label: 'd',
+          points: 3,
+          content: {
+            type: 'fill_blank',
+            blankLayout: 'inline',
+            stemTemplate:
+              '已知 `a = [2, 5]`，请填写下列表达式的值。\n`a[0]` = {{1}}，`a[-1]` = {{2}}，`sum(a)` = {{3}}。',
+            blanks: [
+              { id: '1', answerKind: 'number' },
+              { id: '2', answerKind: 'number' },
+              { id: '3', answerKind: 'number' },
+            ],
+          },
+        },
+      ],
+    },
+    grading: {
+      type: 'multipart',
+      parts: [
+        { label: 'a', grading: { type: 'choice', correctOptionIds: ['two'] } },
+        { label: 'b', grading: { type: 'short_answer', referenceAnswer: '保留评分依据' } },
+        {
+          label: 'c',
+          grading: {
+            type: 'table',
+            cells: [{ rowId: 'r1', colId: 'b', acceptedAnswers: ['测试值'] }],
+          },
+        },
+        {
+          label: 'd',
+          grading: {
+            type: 'fill_blank',
+            blanks: [
+              { id: '1', acceptedAnswers: ['2'], matcher: 'numeric_tolerance' },
+              { id: '2', acceptedAnswers: ['5'], matcher: 'numeric_tolerance' },
+              { id: '3', acceptedAnswers: ['7'], matcher: 'numeric_tolerance' },
+            ],
+          },
+        },
+      ],
+    },
+  });
+  const [open, setOpen] = useState(true);
+  if (!open)
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>重新打开题目</button>
+
+        <pre>{JSON.stringify(problem, null, 2)}</pre>
+      </>
+    );
+  return (
+    <CourseModal title="编辑题目" onClose={() => setOpen(false)}>
+      <div className="bank-problem-editor">
+        <ProblemEditor
+          returnMode="做题"
+          courseId="qa"
+          targets={{ chapters: [], notebooks: [] }}
+          problem={problem}
+          onDirty={noop}
+          onClose={() => setOpen(false)}
+          onSaved={noop}
+          persist={async (_, __, { wordFile, ...patch }) => {
+            if (!wordFile) throw Error('缺少原稿');
+            const wordSource = crypto.randomUUID();
+            docs.set(wordSource, wordFile);
+            setProblem({
+              ...problem,
+              ...patch,
+              publicContent: { ...patch.publicContent, wordSource },
+            });
+            return { saved: true, wordSource };
+          }}
+        />
+      </div>
+    </CourseModal>
+  );
+}
+createRoot(document.getElementById('root')!).render(
+  params.has('bank') ? (
+    <ProblemWordLoader.Provider value={loadPreviewWord}>
+      <BankPreview />
+    </ProblemWordLoader.Provider>
+  ) : (
+    <Preview />
+  ),
+);

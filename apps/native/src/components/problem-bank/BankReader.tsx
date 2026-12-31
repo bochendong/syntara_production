@@ -1,20 +1,21 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Eye } from 'lucide-react';
+import { useWordPaper } from './word-paper';
+import { OriginalPartContext, type OriginalPart } from './word-part';
+import { WordPending } from '../WordOpening';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { LocalProblem } from '../../domain/models';
 import type { LocalProblemAnswer } from '../../data/local-problem-grading';
 import { formatPartLabel } from '../../data/multipart-problem';
 import type { NotePage, Pen } from '../../data/paper-ink';
 import { PaperInk, usePaperInk } from '../PaperInk';
-import { InkRegion } from '../InkRegion';
-import { answerAnchor, supportsAnswerInk, captureAnswerInk } from './word-ink-answer';
+import { useFrameInk } from './use-frame-ink';
+import { answerAnchor, supportsAnswerInk, captureAnswerInk, frameMarks } from './word-ink-answer';
 import ReaderRibbon, { type BankNavigation, type ReaderTarget } from '../ReaderRibbon';
 import { ReadingPaper, type ReadingControls } from '../handout/ReadingPaper';
 import { PaperParagraphMarks, useBankParagraphMarks } from '../word-editor/paragraph-marks';
-import WrittenAnswer, { type Written } from '../handout/WrittenAnswer';
+import type { Written } from '../handout/WrittenAnswer';
 import type { WordAnswerTable } from '../chat-rich/word-table-answer';
-import { AnswerHeading, type AnswerTests } from '../handout/AnswerHeading';
-import { GradingStatus } from './GradingStatus';
+import { AnswerFrame, type InlineDraft } from '../handout/AnswerFrame';
+import type { AnswerTests } from '../handout/AnswerHeading';
 import { BankPaperGallery, useBankPaper } from './BankPaperGallery';
 import type { SubmissionProgress } from './practice-grading';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
@@ -24,9 +25,6 @@ import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory
 import type { WordAnswerSize } from '../../../../../lib/word-answer-size';
 import { bankPromptSections } from './word-exam-prompt';
 import { MemoryCanvas } from '../MemoryCanvas';
-import { ReaderBlanks } from '../handout/ReaderBlanks';
-import { MemoryAnswer } from '../handout/MemoryAnswer';
-import { emptySketch } from '../memory-sketch';
 import './bank-reader.css';
 
 type Session = ReturnType<typeof useExamWord>;
@@ -45,7 +43,8 @@ export type BankPage = {
   blanks?: Blanks;
   editBlanks?: (next: Blanks) => void;
   response?: ReactNode;
-  inlineBlanks?: boolean;
+  inlineBlanks?: InlineDraft;
+  choiceOptions?: unknown;
   tests?: AnswerTests;
   attachment?: ReactNode;
   reviews: ReactNode;
@@ -97,7 +96,26 @@ function partActivation(item: BankPage, reader: Props) {
   return { onPointerDownCapture: activate, onFocusCapture: activate };
 }
 
-function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
+function OriginalRow({ row }: { row: HTMLElement }) {
+  return (
+    <div
+      className="bank-original"
+      ref={(host) => {
+        if (host && host.firstChild !== row) host.replaceChildren(row);
+      }}
+    />
+  );
+}
+
+function Prompt({
+  item,
+  reader,
+  original,
+}: {
+  item: BankPage;
+  reader: Props;
+  original?: Map<string, OriginalPart>;
+}) {
   const { prompt } = item;
   const { part, continuation, question, images, points, totalMarks, language } = prompt;
   const sections = part ? [question] : bankPromptSections(question);
@@ -132,6 +150,81 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
       </small>
     );
   };
+  if (original) {
+    const blocks = (label: string, marks: ReactNode) => {
+      const block = original.get(label);
+      if (!block) return null;
+      const text = label ? (part?.prompt ?? '') : question;
+      const inline = block.type === 'fill_blank' && item.inlineBlanks;
+      // The inline editor owns the template (including its images). Keep its
+      // introductory text in the Word paragraph, never print raw {{slot}} ids.
+      const overlay = inline || block.translated;
+      const first = label ? 1 : 0;
+      const rows = overlay ? block.prompt.slice(0, first + 1) : block.prompt;
+      const stem = block.stem?.trim();
+      // Examples and setup code stored as separate fields are not in a legacy stem.
+      const extra =
+        !overlay && stem && ['table', 'code'].includes(block.type)
+          ? (text.startsWith(stem)
+              ? text.slice(stem.length)
+              : block.type === 'code'
+                ? text.replace(stem, '')
+                : ''
+            ).trim()
+          : '';
+      return (
+        <>
+          {rows.map((row, i) => (
+            <div
+              className="wl-static wl-exercise"
+              key={label + ':' + i}
+              {...unit}
+              data-exercise={!label && !i ? 0 : undefined}
+              data-ink-prompt={label}
+              data-part={label || undefined}
+              data-keep={
+                row.dataset.keep || (i === rows.length - 1 && (label || !part) ? 'true' : undefined)
+              }
+              data-page={row.dataset.page}
+            >
+              {!i && marks}
+              {overlay && i === first ? (
+                <div
+                  className="bank-original"
+                  style={{ textAlign: row.style.textAlign as 'left' | 'center' | 'right' }}
+                >
+                  <ProblemRichText content={text} />
+                </div>
+              ) : (
+                <OriginalRow row={row} />
+              )}
+            </div>
+          ))}
+          {overlay && figures(label ? part?.images : images, label)}
+          {extra && (
+            <div className="wl-static wl-exercise" {...unit} data-ink-prompt={label}>
+              <ProblemRichText content={extra} />
+            </div>
+          )}
+        </>
+      );
+    };
+    return (
+      <div
+        className="bank-prompt"
+        lang={language}
+        data-part={part?.label}
+        data-subquestion={continuation || undefined}
+      >
+        {!continuation &&
+          blocks(
+            '',
+            part ? badge(totalMarks) : badge(points ?? totalMarks, item.submitted ?? item.result),
+          )}
+        {part && blocks(part.label, badge(points, item.submitted ?? item.result))}
+      </div>
+    );
+  }
   return (
     <div
       className="bank-prompt"
@@ -182,101 +275,6 @@ function Prompt({ item, reader }: { item: BankPage; reader: Props }) {
   );
 }
 
-function BlankTools({ entry }: { entry: HTMLDivElement | null }) {
-  const [current, set] = useState<HTMLElement>();
-  useEffect(() => {
-    if (!entry) return;
-    function sync() {
-      const active = document.activeElement;
-      if (active instanceof HTMLElement && entry?.contains(active)) set(active);
-    }
-    sync();
-    entry.addEventListener('focusin', sync);
-    return () => entry.removeEventListener('focusin', sync);
-  }, [entry]);
-  const fields = Array.from(
-    entry?.querySelectorAll<HTMLElement>(
-      '.hl-draft :is(textarea:enabled,input:enabled,select:enabled,[data-blank-id]:not(:disabled))',
-    ) ?? [],
-  );
-  const index = current ? fields.indexOf(current) : -1;
-  return (
-    <div className="wr-commands">
-      <button type="button" disabled={index <= 0} onClick={() => fields[index - 1]?.focus()}>
-        <ChevronLeft />
-        上一空
-      </button>
-      <button
-        type="button"
-        disabled={index + 1 >= fields.length}
-        onClick={() => fields[index + 1]?.focus()}
-      >
-        <ChevronRight />
-        下一空
-      </button>
-    </div>
-  );
-}
-
-// A Word table is painted in stages. Keep all views mounted for measurement,
-// then reveal the frame and feedback together, once per question.
-function useOpeningGrid(entry: HTMLElement | null, grid: boolean) {
-  const [opening, setOpening] = useState(grid);
-  useEffect(() => {
-    if (!entry || !opening) return;
-    let frame = 0;
-    let previous = '';
-    const finish = () => setOpening(false);
-    const check = () => {
-      frame = 0;
-      if (entry.querySelector('[role="alert"]')) return finish();
-      const views = entry.querySelectorAll('.hl-draft, .word-review-table');
-      const heights = Array.from(views, (view) => {
-        const table = view.querySelector<HTMLElement>('.hl-word[data-grid]');
-        return (
-          table?.querySelector('.ts-tchrome-cell') &&
-          table.style.getPropertyValue('--written-height')
-        );
-      });
-      if (heights.some((value) => !value)) {
-        previous = '';
-        return;
-      }
-      const size = heights.join(',') + ':' + entry.offsetHeight;
-      if (size === previous) return finish();
-      previous = size;
-      schedule();
-    };
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(check);
-    }
-    const observer = new MutationObserver(schedule);
-    observer.observe(entry, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ['style'],
-    });
-    schedule();
-    // Never block a question indefinitely on an unavailable editor or a
-    // virtualized long table. Offscreen questions can wait for their own turn.
-    let timeout = 0;
-    const visible = new IntersectionObserver((entries) => {
-      if (!entries.some((item) => item.isIntersecting)) return;
-      visible.disconnect();
-      timeout = window.setTimeout(finish, 4000);
-    });
-    visible.observe(entry);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.clearTimeout(timeout);
-      observer.disconnect();
-      visible.disconnect();
-    };
-  }, [entry, opening]);
-  return opening;
-}
-
 function Response({
   item,
   tools,
@@ -290,177 +288,71 @@ function Response({
   const part = prompt.part?.label;
   const phase = reader.submissionProgress?.get(part);
   const grading = phase === 'grading' && !show && !submitted;
-  const ink = useContext(PaperInk);
+
   const anchor =
     reader.allowAnswerInk && !submitted && supportsAnswerInk(kind) ? answerAnchor(part) : undefined;
-  const hasInk =
-    !!anchor && ink.marks.some((mark) => mark.anchor === anchor && mark.tool === 'pen');
-  const alternate = useRef<Blanks>(undefined);
-  const [entry, bindEntry] = useState<HTMLDivElement | null>(null);
-  const opening = useOpeningGrid(entry, !!written && !!item.grid);
-  const diagram = memory?.editable && blanks && editBlanks;
-  const program = kind === 'code';
-  const tab = show
-    ? undefined
-    : diagram
-      ? '内存图'
-      : item.grid
-        ? '表格填空'
-        : written
-          ? '简答'
-          : program && (reader.codeTools || item.tests)
-            ? '代码'
-            : kind === 'blanks' || kind === 'table'
-              ? '填空'
-              : undefined;
+  const { box, hasInk } = useFrameInk(!!anchor && !show, !part);
   const selected = reader.active === part;
-  useEffect(() => {
-    if (show) tools?.onReview();
-  }, [show, tools]);
   return (
     <div data-question="1" data-response={0} data-part={part} className="wl-response-unit">
-      <section
-        className="hl-response"
-        aria-label={
-          '第 ' +
-          (prompt.sourceQuestion ?? prompt.number) +
-          ' 题' +
-          (part ? formatPartLabel(part) : '') +
-          '作答'
+      <AnswerFrame
+        bank
+        number={prompt.sourceQuestion ?? prompt.number}
+        part={part}
+        kind={kind}
+        answerSize={item.answerSize}
+        language={prompt.language}
+        box={box}
+        legacyAnchor={anchor}
+        activation={partActivation(item, reader)}
+        tools={tools}
+        codeTools={reader.codeTools}
+        grading={grading}
+        error={selected && (reader.session.error || reader.error)}
+        heading={{
+          show: !!show || !!submitted,
+          submitted,
+          graded: item.result?.justSubmitted,
+          history: !submitted && show && reader.history,
+          tests: item.tests,
+          returnToAnswer: reader.closeReview,
+          hint: prompt.answerHint,
+          feedback: item.feedback,
+          verdict: submitted?.status ?? item.result?.status,
+          busy: reader.busy,
+          submitting: phase === 'submitting',
+          canSubmit: item.canSubmit || hasInk,
+          hasKey: item.hasKey,
+          submit: () => reader.submit(part),
+          toggleAnswer: () => reader.openAnswer(part),
+          showHistory: () => reader.showHistory(part),
+          reset: () => reader.reset(part),
+        }}
+        written={
+          written
+            ? {
+                answer: written,
+                grid: item.grid,
+                session: { changed: item.changed, flush: reader.session.flush },
+              }
+            : undefined
         }
+        memory={
+          memory?.editable && blanks && editBlanks
+            ? {
+                diagram: memory.diagram,
+                answer: blanks,
+                write: editBlanks,
+              }
+            : undefined
+        }
+        choiceOptions={item.choiceOptions}
+        inlineBlanks={item.inlineBlanks}
+        attachment={item.attachment}
+        reviews={item.reviews}
       >
-        <div
-          className="hl-unit"
-          aria-busy={written && item.grid ? opening : undefined}
-          data-unit=""
-          data-kind={kind}
-          data-answer-size={item.answerSize}
-          data-fill-page-end=""
-          data-bank-program={program || undefined}
-          data-empty={(!show && !item.canSubmit && !hasInk) || undefined}
-          data-memory={!!diagram || undefined}
-          data-review={show || undefined}
-          data-panel={
-            diagram ? 'memory' : written && !item.grid ? 'written' : program ? 'program' : 'control'
-          }
-        >
-          {opening && (
-            <span className="sr-only bank-grid-opening" role="status">
-              {prompt.language === 'en-US' ? 'Opening table…' : '正在打开表格…'}
-            </span>
-          )}
-          {written && item.grid && (
-            <div className="bank-grid-skeleton" aria-hidden="true">
-              {item.grid.content.rows.slice(0, 5).map((row) => (
-                <span key={row.id} />
-              ))}
-            </div>
-          )}
-          <div
-            className="hl-box"
-            inert={opening}
-            data-grading={grading || undefined}
-            data-verdict={submitted?.status ?? item.result?.status}
-            {...partActivation(item, reader)}
-          >
-            {submitted ? (
-              <div className="hl-heading">
-                <div className="hl-caption">
-                  <strong>{submitted.reference ? '参考答案' : '你的作答'}</strong>
-                </div>
-                {item.hasKey && (
-                  <div className="hl-tools">
-                    <button
-                      type="button"
-                      aria-pressed={submitted.reference}
-                      onClick={submitted.toggle}
-                    >
-                      <Eye aria-hidden="true" />
-                      {submitted.reference ? '查看作答' : '答案'}
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <AnswerHeading
-                show={!!show}
-                graded={item.result?.justSubmitted}
-                history={show && reader.history}
-                tests={item.tests}
-                returnToAnswer={reader.closeReview}
-                hint={prompt.answerHint}
-                feedback={item.feedback}
-                part={!!part}
-                busy={reader.busy}
-                submitting={phase === 'submitting'}
-                progress={grading && <GradingStatus />}
-                canSubmit={item.canSubmit || hasInk}
-                hasKey={item.hasKey}
-                submit={() => reader.submit(part)}
-                toggleAnswer={() => reader.openAnswer(part)}
-                showHistory={() => reader.showHistory(part)}
-                reset={() => reader.reset(part)}
-              />
-            )}
-            {selected && (reader.error || reader.session.error) && (
-              <div role="alert">{reader.session.error || reader.error}</div>
-            )}
-            <InkRegion anchor={anchor} answerLocked={!!show || reader.busy || opening}>
-              <div className="hl-entry" ref={bindEntry} data-answer-tab={tab}>
-                {tools?.tab === '代码' &&
-                  tab === '代码' &&
-                  reader.codeTools &&
-                  createPortal(reader.codeTools, tools.host)}
-                {tools &&
-                  !item.inlineBlanks &&
-                  tab === '填空' &&
-                  createPortal(<BlankTools entry={entry} />, tools.host)}
-                <div className="hl-draft" inert={!!show}>
-                  {written ? (
-                    <WrittenAnswer
-                      answer={written}
-                      grid={item.grid}
-                      tools={!show && tools?.tab === tab ? tools : undefined}
-                      session={{ changed: item.changed, flush: reader.session.flush }}
-                    />
-                  ) : diagram && memory && blanks ? (
-                    <MemoryAnswer
-                      diagram={memory.diagram}
-                      targetTools={show ? undefined : tools}
-                      busy={reader.busy}
-                      answer={blanks}
-                      write={editBlanks}
-                      toggleDrawing={() => {
-                        const previous = alternate.current;
-                        alternate.current = blanks;
-                        editBlanks(
-                          previous ?? {
-                            kind: 'blanks',
-                            blanks: {},
-                            drawing: {
-                              free: !blanks.drawing?.free,
-                              sketch: emptySketch(),
-                              layout: {},
-                            },
-                          },
-                        );
-                      }}
-                    />
-                  ) : item.inlineBlanks ? (
-                    <ReaderBlanks tools={!show ? tools : undefined}>
-                      <div className="word-response-body">{item.response}</div>
-                    </ReaderBlanks>
-                  ) : (
-                    <div className="word-response-body">{item.response}</div>
-                  )}
-                  {item.attachment}
-                </div>
-                {item.reviews}
-              </div>
-            </InkRegion>
-          </div>
-        </div>
-      </section>
+        {item.response}
+      </AnswerFrame>
     </div>
   );
 }
@@ -475,6 +367,8 @@ export default function BankReader(props: Props) {
     zoom,
     setZoom,
   } = props;
+  const originalDoc = useWordPaper(problem, pages[0].prompt.language);
+  const original = originalDoc.value?.parts;
   const scroll = useRef<HTMLDivElement>(null);
   const refreshPageRef = useRef<((requested?: number) => void) | null>(null);
   const [page, onPage] = useState({ index: 1, count: 1, scale: 1 });
@@ -498,8 +392,14 @@ export default function BankReader(props: Props) {
   const { answerInkRef } = props.session;
   useLayoutEffect(() => {
     if (!props.allowAnswerInk) return;
-    const marksFor = (label?: string) =>
-      ink.value.marks.filter((mark) => mark.anchor === answerAnchor(label));
+    const boxFor = (label?: string) =>
+      Array.from(root.current?.querySelectorAll<HTMLElement>('.wl-response-unit') ?? [])
+        .find((unit) => unit.dataset.part === label)
+        ?.querySelector<HTMLElement>('.hl-box');
+    const marksFor = (label?: string) => {
+      const box = boxFor(label);
+      return box ? frameMarks(box, ink.value.marks, !label) : [];
+    };
     answerInkRef.current = {
       has: (label) =>
         pages.some(
@@ -511,18 +411,23 @@ export default function BankReader(props: Props) {
         ) && marksFor(label).some((mark) => mark.tool === 'pen'),
       capture: (label) => {
         const item = pages.find((page) => page.prompt.part?.label === label);
-        if (!root.current || !item || !answerInkRef.current?.has(label))
+        const box = boxFor(label);
+        if (!box || !item || !answerInkRef.current?.has(label))
           throw new Error('无法读取当前作答，请重新打开试题。');
         return captureAnswerInk(
-          root.current,
-          marksFor(label),
+          box,
+          ink.value.marks,
+          'sheet',
           label,
           item.prompt.points ?? undefined,
         );
       },
       clear: (label) => {
         ink.value.select(undefined);
-        ink.value.commit({ remove: marksFor(label), add: [] });
+        const item = pages.find((page) => page.prompt.part?.label === label);
+        const box = boxFor(label);
+        if (box && item && supportsAnswerInk(item.kind))
+          ink.value.commit({ remove: frameMarks(box, ink.value.marks), add: [] });
       },
     };
     return () => {
@@ -580,20 +485,15 @@ export default function BankReader(props: Props) {
               onNavigate={(requested) => refreshPageRef.current?.(requested)}
               header={{
                 active: true,
+                inkStatus: ink.syncStatus,
                 actions: (
                   <>
-                    {mode && ink.syncStatus && (
-                      <small className="bank-ink-status" role="status">
-                        {ink.syncStatus}
-                      </small>
-                    )}
                     <BankPaperGallery {...stationery} compact />
                     {actions}
                   </>
                 ),
               }}
-              excerpt=""
-              quote={() => {}}
+              inkPalette={ink.options}
               writing={!!mode}
               inkReady={ink.value.ready}
               handwrite={
@@ -605,44 +505,84 @@ export default function BankReader(props: Props) {
                 !activePage.submitted
               }
             />
-            {ink.options}
             <div ref={scroll} className="wl-scroll">
-              <ReadingPaper
-                {...{ refreshPageRef, paper, notes, course, zoom, page, onPage, setZoom }}
-                background={stationery.paper === 'blank' ? undefined : stationery.paper}
-                filename={title}
-                runningTitle={title}
-              >
-                {pages.map((item) => (
-                  <PaperParagraphMarks.Provider
-                    key={item.draftKey + ':' + (item.revision ?? 0)}
-                    value={marks}
-                  >
-                    <Prompt item={item} reader={props} />
-                    {item.memory && !item.memory.editable && (
-                      <div
-                        className="wl-static"
-                        data-unit=""
-                        data-keep="true"
-                        data-question="1"
-                        data-ink-prompt={item.prompt.part?.label ?? ''}
+              {originalDoc.loading ? (
+                <WordPending />
+              ) : originalDoc.error ? (
+                <div role="alert">
+                  {originalDoc.error}{' '}
+                  <button type="button" onClick={originalDoc.retry}>
+                    重试
+                  </button>
+                </div>
+              ) : (
+                <ReadingPaper
+                  {...{
+                    refreshPageRef,
+                    paper: originalDoc.value?.paper ?? paper,
+                    notes,
+                    course,
+                    zoom,
+                    page,
+                    onPage,
+                    setZoom,
+                  }}
+                  background={stationery.paper === 'blank' ? undefined : stationery.paper}
+                  filename={title}
+                  runningTitle={title}
+                >
+                  {pages.map((item) => (
+                    <PaperParagraphMarks.Provider
+                      key={
+                        String(problem.publicContent?.wordSource ?? '') +
+                        item.draftKey +
+                        ':' +
+                        (item.revision ?? 0)
+                      }
+                      value={marks}
+                    >
+                      <Prompt item={item} reader={props} original={original} />
+                      {item.memory && !item.memory.editable && (
+                        <div
+                          className="wl-static"
+                          data-unit=""
+                          data-keep="true"
+                          data-question="1"
+                          data-ink-prompt={item.prompt.part?.label ?? ''}
+                        >
+                          <MemoryCanvas
+                            diagram={item.memory.diagram}
+                            values={{}}
+                            readOnly
+                            paperPreview
+                          />
+                        </div>
+                      )}
+                      <OriginalPartContext.Provider
+                        value={original?.get(item.prompt.part?.label ?? '')}
                       >
-                        <MemoryCanvas
-                          diagram={item.memory.diagram}
-                          values={{}}
-                          readOnly
-                          paperPreview
+                        <Response
+                          item={item}
+                          reader={props}
+                          tools={target?.part === item.prompt.part?.label ? target : undefined}
                         />
-                      </div>
-                    )}
-                    <Response
-                      item={item}
-                      reader={props}
-                      tools={target?.part === item.prompt.part?.label ? target : undefined}
-                    />
-                  </PaperParagraphMarks.Provider>
-                ))}
-              </ReadingPaper>
+                      </OriginalPartContext.Provider>
+                      {original?.get(item.prompt.part?.label ?? '')?.following.map((row, i) => (
+                        <div
+                          key={i}
+                          className="wl-static"
+                          data-unit=""
+                          data-prose="body"
+                          data-keep={row.dataset.keep}
+                          data-page={row.dataset.page}
+                        >
+                          <OriginalRow row={row} />
+                        </div>
+                      ))}
+                    </PaperParagraphMarks.Provider>
+                  ))}
+                </ReadingPaper>
+              )}
             </div>
           </PaperInk.Provider>
         </div>

@@ -1,3 +1,4 @@
+import { blankScoreFraction } from '../../../../../lib/problem-bank/blank-answer-variants';
 import type {
   NotebookProblemGradingFillBlank,
   NotebookProblemGradingTable,
@@ -153,13 +154,13 @@ function blankMarks(
             );
       return grade.status === 'passed';
     });
-    return { marks, right: marks.filter(Boolean).length };
+    return { marks, fraction: blankScoreFraction(spec.blanks, marks) };
   });
   // A variant describes a complete answer. Mixing individual matches across
   // variants would mark mutually inconsistent answers as correct.
-  const best = Math.max(...candidates.map((candidate) => candidate.right));
-  if (score !== null && Math.abs(score - best / spec.blanks.length) > 0.001) return [];
-  const winners = candidates.filter((candidate) => candidate.right === best);
+  const best = Math.max(...candidates.map((candidate) => candidate.fraction));
+  if (score !== null && Math.abs(score - best) > 0.001) return [];
+  const winners = candidates.filter((candidate) => candidate.fraction === best);
   return spec.blanks.map(({ id }, i) => {
     const value = winners[0].marks[i];
     return [

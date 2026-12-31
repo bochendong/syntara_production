@@ -15,25 +15,6 @@ type Pending = {
   table?: NotebookProblemPublicTable;
 };
 
-// Scrolling a multipart paper doesn't change the active editor. Put the
-// question's history on the sheet in view, even if the caret stayed higher up.
-export function visibleExamPart(root: HTMLElement | null) {
-  const flow = root?.querySelector('.exam-word-flow');
-  if (!flow) return;
-  const viewport = flow.getBoundingClientRect();
-  let visible = 0;
-  let label: string | undefined;
-  for (const part of flow.querySelectorAll<HTMLElement>('.exam-word-part')) {
-    const bounds = part.getBoundingClientRect();
-    const height = Math.min(viewport.bottom, bounds.bottom) - Math.max(viewport.top, bounds.top);
-    if (height > visible) {
-      visible = height;
-      label = part.dataset.part;
-    }
-  }
-  return label;
-}
-
 // Compare only answer values in sheet order. A missing key and an empty
 // answer are equivalent, including after visiting the split view.
 export function tableDraftKey(table: NotebookProblemPublicTable, cells: Record<string, string>) {

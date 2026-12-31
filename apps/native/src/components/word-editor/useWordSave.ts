@@ -41,7 +41,7 @@ export function useWordSave({
   collaboration: WordCollaboration;
 }) {
   const { name, lesson, readAction, onCommit } = props;
-  const workspace = 'answer' in props ? undefined : props;
+  const workspace = 'id' in props ? props : undefined;
   const { dirty, readOnly = false, session, workspaceTime } = workspace ?? {};
   const {
     room,
@@ -102,6 +102,14 @@ export function useWordSave({
     }
   }
   async function saveInPlace() {
+    if ('bank' in props) {
+      if (!props.bank.dirty) return;
+      if (canvas.current?.closest('.word-pane')?.querySelector('.we-mode')) {
+        setNotice('请先完成或取消公式，再保存题目。');
+        return;
+      }
+      return save();
+    }
     if (!workspace || readOnly || !loaded || busy || locating.current) return;
     if (outdated && workspace.onSavedCopy) return chooseFolder(true);
     locating.current = true;
@@ -132,7 +140,10 @@ export function useWordSave({
       setNotice('请先在公式选项里完成或取消公式，再切换到阅读');
       return;
     }
-    if (dirty || version.current !== savedVersion.current) {
+    if (workspace?.newHandout && workspace.canManageHandouts && !readOnly) {
+      // Preview never publishes an unsaved handout.
+      void save({ name: filename, folder: '讲义', handout: '草稿' }, true);
+    } else if (dirty || version.current !== savedVersion.current) {
       void save({ name: filename, folder: '讲义' }, true);
     } else if (lesson) {
       onCommit?.(lesson);
@@ -144,7 +155,7 @@ export function useWordSave({
     if (!instance || busy || !loaded || saving.current) return;
     saving.current = true;
     // The editor is inert while serializing, which blurs its input even on Cmd+S.
-    if (lesson && !readAfter && canvas.current) {
+    if ((lesson || 'bank' in props) && !readAfter && canvas.current) {
       const focused = canvas.current.ownerDocument.activeElement;
       if (canvas.current.contains(focused)) {
         // Inline question fields share the canvas but own their text selection.
@@ -182,6 +193,12 @@ export function useWordSave({
         papers,
         insertedIds,
       });
+      if ('bank' in props) {
+        if (current !== version.current) throw Error('题目已变化，请重新保存。');
+        await props.bank.save(blob, choices);
+        if (current !== version.current) props.bank.changed();
+        return;
+      }
       if (!destination) {
         await downloadWord(blob, filename, notebook, choices);
         setNotice('已请求下载，请检查下载列表');
@@ -231,6 +248,7 @@ export function useWordSave({
           else {
             onRename(id, name);
             onDirty(id, false);
+            if (readAfter) onCommit?.();
             onSaved(folder, handout);
           }
           return;
@@ -317,7 +335,9 @@ export function useWordSave({
             ? e.message
             : destination
               ? '保存失败，请重试。'
-              : '导出失败，请重试。',
+              : 'bank' in props
+                ? '保存题目失败，请重试。'
+                : '导出失败，请重试。',
         );
     } finally {
       saving.current = false;

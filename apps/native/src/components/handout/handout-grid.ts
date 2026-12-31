@@ -121,7 +121,7 @@ export function handoutGrid(problem: LocalProblem) {
     const marks = item.result?.cells;
     return {
       ...item,
-      answer: display(item.answer as LocalProblemAnswer),
+      answer: item.result?.wordInk ? item.answer : display(item.answer as LocalProblemAnswer),
       result: Array.isArray(marks)
         ? {
             ...item.result,

@@ -1,5 +1,6 @@
 import { pythonNamedValue } from '../../../../../lib/code/python-tokens';
-import { memo, useMemo } from 'react';
+import { OriginalPartContext } from './word-part';
+import { memo, useContext, useMemo } from 'react';
 import { parser as pythonParser } from '@lezer/python';
 import { ZoomableProblemImage } from '../../../../../lib/problem-bank/zoomable-problem-image';
 import {
@@ -827,6 +828,7 @@ export const ProblemRichText = memo(function ProblemRichText({
   className,
   choicePrompt,
   codeLanguage,
+  optionId,
   wordChoice,
   wordSolution,
 }: {
@@ -834,10 +836,14 @@ export const ProblemRichText = memo(function ProblemRichText({
   className?: string;
   choicePrompt?: string;
   codeLanguage?: string;
+  optionId?: string;
   wordChoice?: boolean;
   wordSolution?: boolean;
 }) {
+  const original = useContext(OriginalPartContext);
+  const rows = optionId && original?.choices.get(optionId);
   const html = useMemo(() => {
+    if (rows) return '';
     const rendered = renderProblemRichTextHtml(
       content ?? '',
       choicePrompt,
@@ -848,7 +854,17 @@ export const ProblemRichText = memo(function ProblemRichText({
       return rendered;
     const repaired = wordSolutionMath(content, rendered);
     return repaired === content ? rendered : renderProblemRichTextHtml(repaired);
-  }, [content, choicePrompt, codeLanguage, wordChoice, wordSolution]);
+  }, [content, choicePrompt, codeLanguage, wordChoice, wordSolution, rows]);
+  if (rows)
+    return (
+      <div
+        className="bank-original"
+        ref={(host) => {
+          if (host && host.childNodes.length === 0)
+            host.replaceChildren(...rows.map((row) => row.cloneNode(true)));
+        }}
+      />
+    );
   if (!html) return null;
   return (
     <div

@@ -754,40 +754,14 @@
   color: #0f172a;
   box-shadow: 0 2px 8px rgb(15 23 42 / 10%);
 }
-.cce-options,
 .cce-tests {
   display: grid;
   gap: 8px;
 }
-.cce-option,
 .cce-test {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.cce-option-key {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid rgb(15 23 42 / 10%);
-  border-radius: 999px;
-  background: #fff;
-  color: #334155;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.cce-option.is-correct .cce-option-key {
-  border-color: var(--marble-green-deep);
-  background: var(--marble-green-deep);
-  color: #fff;
-}
-.cce-option.is-correct input {
-  border-color: rgb(var(--marble-green-rgb) / 70%);
-  background: rgb(var(--marble-green-rgb) / 8%);
 }
 .cce-add {
   display: inline-flex;

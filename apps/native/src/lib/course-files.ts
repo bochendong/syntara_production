@@ -80,7 +80,8 @@ export function projectDirectory(
   canManageHandouts: boolean,
   visible: boolean,
 ) {
-  const handoutDirectories = visibleHandoutFolders(canManageHandouts, visible);
+  // Legacy storage destinations remain readable without exposing separate role folders.
+  const handoutDirectories: HandoutFolder[] = canManageHandouts ? ['草稿'] : [];
   const folder =
     isHandoutFolder(requestedFolder) && !handoutDirectories.includes(requestedFolder)
       ? '讲义'
@@ -103,7 +104,7 @@ export function matchingDocuments(
   return saved.filter((item) => {
     if (!item.name.toLowerCase().includes(needle)) return false;
     if (!folder) return !filesOnly || item.folder === '讲义' || isNoteFolder(item.folder);
-    if (folder === '讲义') return !!needle && item.folder === '讲义';
+    if (folder === '讲义') return item.folder === '讲义' && (!!needle || !item.draft);
     if (isHandoutFolder(folder)) return item.folder === '讲义' && handoutFolder(item) === folder;
     return item.folder === folder;
   });
@@ -149,6 +150,7 @@ export function folderTrail(id: WorkspaceFolder | null, local: LocalFolder[], gr
     if (groupName) trail.push({ id, name: groupName });
     id = '题目';
   }
+  if (isHandoutFolder(id) && id !== '草稿') id = '讲义';
   while (id) {
     if (!isLocalFolder(id)) {
       trail.unshift({ id, name: id });
@@ -220,11 +222,12 @@ export function handoutCreationTargets(
   canManage: boolean,
 ): readonly HandoutFolder[] {
   if (!canManage) return [];
-  if (folder === '讲义') return handoutFolders;
+  if (folder === '讲义') return ['学生讲义'];
   return isHandoutFolder(folder) ? [folder] : [];
 }
 
 export function uploadDestination(folder: WorkspaceFolder | null, canManageHandouts = false) {
+  if (folder === '讲义') return canManageHandouts ? ('学生讲义' as const) : null;
   if (isHandoutFolder(folder)) return canManageHandouts ? folder : null;
   return isNoteFolder(folder) ? folder : null;
 }
@@ -244,7 +247,9 @@ export function noteDirectoryPath(relativePath: string) {
 
 export function wordSaveLocations(local: LocalFolder[], manage: boolean) {
   const notes = saveLocations(local);
-  return manage ? [...handoutFolders.map((id) => ({ id, name: id })), ...notes] : notes;
+  return manage
+    ? [{ id: '学生讲义' as const, name: '讲义' }, { id: '草稿' as const, name: '草稿' }, ...notes]
+    : notes;
 }
 
 export function fileLocations(local: LocalFolder[], current?: CourseFolder | null) {

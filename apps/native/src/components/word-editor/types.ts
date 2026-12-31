@@ -1,4 +1,6 @@
+import type { BankFields } from '../problem-bank/word-fill-bindings';
 import type { NotebookProblemPublicTable } from '../../../../../lib/problem-bank/schema';
+import type { WordQuestion } from '../../../../../lib/word-question';
 import type { WordSession } from '../word-session';
 import type { ReactNode, Ref, RefObject } from 'react';
 import type { Mark } from '../../data/paper-ink';
@@ -13,6 +15,7 @@ export type WordEditorProps = WorkspaceEditorProps & {
   visible?: boolean;
   session?: WordSession;
   canManageHandouts?: boolean;
+  onOpenRevision?: (id: string, file: File) => void;
   onOpenDocx?: (file: File) => void;
   onBrowse?: () => void;
   courseTitle?: string;
@@ -39,14 +42,25 @@ export type AnswerProps = Pick<WordEditorProps, 'name' | 'file' | 'active'> & {
   };
 };
 
-export type DocumentEditorProps = (WordEditorProps | AnswerProps) & {
+export type BankAuthoring = {
+  rows: WordQuestion[];
+  tableEnds?: string[];
+  bindings: Map<string, BankFields>;
+  tools: ReactNode;
+  modeSwitch: ReactNode;
+  path: string;
+  dirty: boolean;
+  saved: boolean;
+  changed: () => void;
+  save: (document: Blob, rows: WordQuestion[]) => Promise<void>;
+};
+type ProblemProps = Pick<WordEditorProps, 'name' | 'active'> & { file: File; bank: BankAuthoring };
+export type DocumentEditorProps = (WordEditorProps | AnswerProps | ProblemProps) & {
   lesson?: Snapshot;
-  onLesson?: (quote?: string) => void;
   onCommit?: (next?: Snapshot, keepEditing?: boolean) => void;
   readAction?: Ref<() => void>;
-  drawLesson?: () => void;
   readLesson?: () => void;
-  pendingReviews?: number;
+  pendingReview?: { count: number; open: () => void };
 };
 export type EditorRefs = {
   editor: RefObject<SuperDocRef | null>;

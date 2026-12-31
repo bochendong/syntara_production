@@ -1,3 +1,4 @@
+import { isTableAnswerCell } from '../../../../../../lib/problem-bank/table-problem';
 import { examPaper, examMarksPosition } from './paper-size';
 import { tangentImage } from './tangent';
 import JSZip from 'jszip';
@@ -280,7 +281,7 @@ export async function examPaperFile(
           ...c.rows.map((row) =>
             c.columns.map((col) => {
               const value = row.cells[col.id] ?? '';
-              if (col.role === 'answer') {
+              if (isTableAnswerCell(col, row.id)) {
                 const slots = Math.max(1, Math.min(12, Math.floor(40 / c.columns.length) - 1));
                 return doc.field(col.header || response, run('_'.repeat(slots), '7E8A99'));
               }

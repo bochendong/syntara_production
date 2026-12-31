@@ -9,6 +9,7 @@ import { CodeFileChips } from './code-files';
 import { TableExpressionWorkspace } from './table-expression-workspace';
 import { runPythonRowsInBrowser, type BrowserRowResult } from '@/lib/client/browser-python';
 import {
+  isTableAnswerCell,
   tableAnswerColumns,
   tableCellKey,
   tableRowCode,
@@ -81,6 +82,7 @@ export function TableAnswerPanel({
     const row = content.rows[rowIndex];
     if (!previous || !row) return;
     for (const column of answerColumns) {
+      if (!isTableAnswerCell(column, row.id) || !isTableAnswerCell(column, previous.id)) continue;
       const key = tableCellKey(row.id, column.id);
       if (!values[key]?.trim()) onChange(key, values[tableCellKey(previous.id, column.id)] ?? '');
     }
@@ -160,7 +162,7 @@ export function TableAnswerPanel({
                   </td>
                 ) : null}
                 {content.columns.map((column) =>
-                  column.role === 'given' ? (
+                  !isTableAnswerCell(column, row.id) ? (
                     <td key={column.id} className="border-b border-slate-100 px-3 py-2">
                       <GivenCell column={column} value={row.cells[column.id] ?? ''} />
                     </td>

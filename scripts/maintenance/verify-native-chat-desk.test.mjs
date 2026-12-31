@@ -5,6 +5,7 @@ import {
   tab,
   enterCourse,
   activateDeskTab,
+  closeFolder,
   askFromPractice,
   quoteFromHandout,
   courseToolFolders,
@@ -592,6 +593,41 @@ test('two empty pickers merge into just the focused picker', () => {
   assert.equal(merged.left, 2);
   assert.equal(merged.tabs.length, 1);
   assert.equal(merged.previousSplit, undefined);
+});
+
+test('closing the workspace keeps the active editor, its draft and neighbouring questions', () => {
+  const [s] = syncDocuments([fixture()], 2, ['word', 'q1'], 3, { id: 'word' });
+  Object.assign(s.tabs[1], { unsaved: true, previewTab: 'folder' });
+  const merged = mergePanes(s);
+  const closed = closeFolder(merged, 2);
+  check([closed]);
+  assert.equal(active(closed, 'left'), active(merged, 'left'));
+  assert.equal(closed.tabs[1].folderClosed, true);
+  assert.equal(closed.tabs[1].unsaved, true);
+  const [next] = syncDocuments([closed], 2, ['q1'], 5);
+  assert.equal(active(next, 'left').document.id, 'q1');
+  const reopened = activateDeskTab(next, 2, true);
+  assert.equal(active(reopened, 'left').folderClosed, false);
+  assert.deepEqual(active(reopened, 'left').request, { browse: true });
+  assert.equal(reopened.tabs.length, 3);
+});
+
+test('closing a selected workspace follows the remaining pages and returns to chat', () => {
+  const [s] = syncDocuments([fixture()], 2, ['word'], 3);
+  const closed = closeFolder(s, 2);
+  assert.equal(closed.right, 3);
+  const restored = splitPanes(mergePanes(closed), 4);
+  assert.equal(restored.right, 3);
+  const [chat] = syncDocuments([restored], 2, [], 5);
+  check([chat]);
+  assert.deepEqual(
+    chat.tabs.map((t) => t.key),
+    [0],
+  );
+  const [alone] = syncDocuments([remove(closed, 0)], 2, [], 5);
+  check([alone]);
+  assert.equal(alone.left, 2);
+  assert.equal(active(alone, 'left').folderClosed, false);
 });
 
 test('dragging one question, a Word tab, or the folder moves only that tab', () => {

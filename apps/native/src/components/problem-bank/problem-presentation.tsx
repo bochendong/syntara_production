@@ -167,6 +167,7 @@ export function ProblemChoices({
             </strong>
             <span>
               <ProblemRichText
+                optionId={option.id}
                 content={option.label}
                 wordChoice={word}
                 choicePrompt={String(problem.publicContent.stem ?? '')}

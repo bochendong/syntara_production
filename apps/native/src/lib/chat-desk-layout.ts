@@ -27,6 +27,7 @@ export type ChatTab = Status & {
   draft: string;
   page?: CourseLearningPage;
   workspace: boolean;
+  folderClosed?: boolean;
   // The workspace owns the editor session. Each open page has its own
   // position and selection, even when two pages share the same workspace.
   document?: { owner: number; id: string };
@@ -75,10 +76,14 @@ export function activateDeskTab(state: Layout, key: number, browse = false): Lay
   const owner = state.tabs.find((t) => t.key === key);
   if (!owner) return state;
   const selected = select(state, owner);
-  if (!browse || !owner.files) return selected;
+  if ((!browse || !owner.files) && !owner.folderClosed) return selected;
   return {
     ...selected,
-    tabs: state.tabs.map((t) => (t === owner ? { ...t, request: { browse: true } } : t)),
+    tabs: state.tabs.map((t) =>
+      t === owner
+        ? { ...t, folderClosed: false, request: browse ? { browse: true } : t.request }
+        : t,
+    ),
   };
 }
 
@@ -145,7 +150,9 @@ export function splitPanes(state: Layout, pickerKey: number): Layout {
     saved.rightKeys.has(t.key) ? { ...t, side: 'right' as const } : t,
   );
   const restore = (side: Side) => {
-    const existing = tabs.find((t) => t.key === saved[side]) ?? tabs.find((t) => t.side === side);
+    const existing =
+      tabs.find((t) => t.key === saved[side] && !t.folderClosed) ??
+      tabs.find((t) => t.side === side && !t.folderClosed);
     if (existing) return existing.key;
     const next = picker(side);
     tabs.push(next);
@@ -159,11 +166,25 @@ export function splitPanes(state: Layout, pickerKey: number): Layout {
 // Closing and moving the selected tab both reveal its next neighbour, then
 // the preceding tab. Moving a background tab leaves the selection alone.
 function remainingSelection(state: Layout, key: number, side: Side) {
-  const strip = state.tabs.filter((t) => t.side === side);
+  const strip = state.tabs.filter(
+    (t) => t.side === side && (!t.folderClosed || t.key === key || t.key === state[side]),
+  );
   const index = strip.findIndex((t) => t.key === key);
   return state[side] === key
     ? (strip[index + 1] ?? strip[index - 1])
     : strip.find((t) => t.key === state[side]);
+}
+
+// The folder is a tab, but its workspace also hosts the open document editors.
+// Keep their owner mounted when dismissing just the folder.
+export function closeFolder(state: Layout, key: number): Layout {
+  const owner = state.tabs.find((t) => t.key === key && t.workspace);
+  if (!owner || !state.tabs.some((t) => t.document?.owner === key)) return state;
+  const tabs = state.tabs.map((t) => (t === owner ? { ...t, folderClosed: true } : t));
+  if (state[owner.side] !== key) return { ...state, tabs };
+  const sibling = remainingSelection(state, key, owner.side);
+  if (sibling) return { ...state, tabs, [owner.side]: sibling.key };
+  return onePane(tabs, owner.side === 'left' ? state.right! : state.left);
 }
 
 export function remove(state: Layout, key: number): Layout {
@@ -176,6 +197,16 @@ export function remove(state: Layout, key: number): Layout {
   const tabs = state.tabs.filter((t) => t.key !== key);
   const left = remainingSelection(state, key, 'left');
   const right = remainingSelection(state, key, 'right');
+  if (!left && !right) {
+    // The last document closed with only its hidden workspace left.
+    const fallback =
+      tabs.find((t) => t.key === state.tabs.find((item) => item.key === key)?.document?.owner) ??
+      tabs[0];
+    return onePane(
+      tabs.map((t) => (t === fallback ? { ...t, folderClosed: false } : t)),
+      fallback.key,
+    );
+  }
   if (!left || !right) return onePane(tabs, (left ?? right)!.key, state.previousSplit);
   return { ...state, tabs, left: left.key, right: right.key };
 }
@@ -257,6 +288,8 @@ export function syncDocuments(
     } else next = remove(next, t.key);
   }
   const current = next.tabs.find((t) => t.key === ownerKey)!;
+  if (!ids.length && current.folderClosed && !current.busy && !current.unsaved)
+    next = remove(next, ownerKey);
   const pages = new Map(next.tabs.filter(owned).map((t) => [t.document!.id, t]));
   const added: ChatTab[] = [];
   for (const id of ids) {
@@ -409,7 +442,12 @@ export function workspaceForChat(
   return {
     ...s,
     [side]: target.key,
-    tabs: request ? tabs.map((t) => (t === target ? { ...t, request } : t)) : tabs,
+    tabs:
+      request || target.folderClosed
+        ? tabs.map((t) =>
+            t === target ? { ...t, folderClosed: false, request: request ?? t.request } : t,
+          )
+        : tabs,
   };
 }
 
@@ -478,7 +516,9 @@ export function enterCourse(
       folder
         ? {
             ...selected,
-            tabs: s.tabs.map((t) => (t === workspace ? { ...t, request: { folder } } : t)),
+            tabs: s.tabs.map((t) =>
+              t === workspace ? { ...t, folderClosed: false, request: { folder } } : t,
+            ),
           }
         : selected,
     );

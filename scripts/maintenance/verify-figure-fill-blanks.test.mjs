@@ -3,9 +3,7 @@ import test from 'node:test';
 import { createJiti } from 'jiti';
 import path from 'node:path';
 const jiti = createJiti(import.meta.url, { alias: { '@': path.resolve('.') } });
-const { countCorrectBlankAnswers } = await jiti.import(
-  '../../lib/problem-bank/blank-answer-variants.ts',
-);
+const { scoreBlankAnswers } = await jiti.import('../../lib/problem-bank/blank-answer-variants.ts');
 const { emptyAnswerForProblem, answerHasContent, gradeLocalProblem } = await jiti.import(
   '../../apps/native/src/data/local-problem-grading.ts',
 );
@@ -44,20 +42,20 @@ const matches = (_blank, actual, expected) =>
 
 test('both coherent diagrams pass; independently valid but mixed IDs do not', () => {
   for (const filled of variants)
-    assert.equal(countCorrectBlankAnswers(grading, filled, matches), 3);
+    assert.equal(scoreBlankAnswers(grading, filled, matches).correct, 3);
   assert.ok(
-    countCorrectBlankAnswers(grading, { variable: 'id20', first: 'id2', second: 'id1' }, matches) <
+    scoreBlankAnswers(grading, { variable: 'id20', first: 'id2', second: 'id1' }, matches).correct <
       3,
   );
-  assert.equal(countCorrectBlankAnswers(grading, {}, matches), 0);
+  assert.equal(scoreBlankAnswers(grading, {}, matches).correct, 0);
 });
 test('ordinary blanks retain independent accepted answers', () => {
   assert.equal(
-    countCorrectBlankAnswers(
+    scoreBlankAnswers(
       { blanks: grading.blanks },
       { variable: 'id20', first: 'id2', second: 'id1' },
       matches,
-    ),
+    ).correct,
     3,
   );
 });

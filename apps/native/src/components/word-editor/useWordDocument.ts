@@ -50,7 +50,7 @@ export const preparedFiles = new PreparedWordFiles();
 
 export function useWordDocument(props: DocumentEditorProps) {
   const { file, lesson } = props;
-  const workspace = 'answer' in props ? undefined : props;
+  const workspace = 'id' in props ? props : undefined;
   const { readOnly = false, dirty } = workspace ?? {};
   const reading =
     readOnly && lesson && (lesson.record.templated || lesson.book.items.length)

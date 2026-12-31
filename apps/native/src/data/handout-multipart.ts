@@ -1,9 +1,11 @@
 import { readAnswerSize } from '../../../../lib/word-answer-size';
 import type { LocalProblem, LocalProblemAttempt } from '../domain/models';
 import type { PrintedParts } from './handout-printed-parts';
+import type { HandoutInkGrade } from './handout-exam';
 import type { HandoutStore } from './handout-practice-store';
 import type { LocalProblemAnswer } from './local-problem-grading';
 import {
+  aggregatePartResults,
   gradeLocalPart,
   multipartParts,
   partAnswerHasContent,
@@ -123,6 +125,7 @@ export async function submitHandoutParts(
   store: HandoutStore,
   problem: LocalProblem,
   drafts: Record<string, LocalPartAnswer>,
+  inkGrades?: ReadonlyMap<string, HandoutInkGrade>,
 ) {
   const parts = multipartParts(problem);
   const shares = partShares(parts);
@@ -140,10 +143,13 @@ export async function submitHandoutParts(
       return before ?? { label, share: shares[i], status: 'pending', score: 0, submissions: 0 };
     labels.push(label);
     answers[label] = draft;
-    const grade = part.type === 'fill_blank' ? gradeLocalPart(problem, part, draft) : undefined;
+    const ink = inkGrades?.get(label);
+    const grade =
+      ink ?? (part.type === 'fill_blank' ? gradeLocalPart(problem, part, draft) : undefined);
     return {
       label,
       share: shares[i],
+      ...(ink && { wordInk: true, annotations: ink.annotations }),
       status: grade?.status ?? 'pending',
       score: grade?.score ?? 0,
       feedback: grade?.feedback,
@@ -153,16 +159,24 @@ export async function submitHandoutParts(
   });
   if (!labels.length) throw Error('请先作答。');
   const current = store.readDraft(problem.id);
-  const feedback = '作答已保存';
+  const feedback =
+    labels
+      .map((label) => inkGrades?.get(label)?.feedback)
+      .filter(Boolean)
+      .join('\n') || '作答已保存';
+  const overall =
+    results.some((r) => r.wordInk) && results.every((r) => r.status !== 'pending')
+      ? aggregatePartResults(results)
+      : undefined;
   const saved = await store.saveProblemAttempt({
     problemId: problem.id,
     answer: { kind: 'parts', parts: answers },
-    status: 'pending',
-    score: null,
+    status: overall?.status ?? 'pending',
+    score: overall?.score ?? null,
     feedback,
     result: {
       feedback,
-      autoGraded: false,
+      autoGraded: !!overall,
       gradingProvider: 'handout',
       parts: results,
       submittedLabels: labels,

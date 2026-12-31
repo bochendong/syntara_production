@@ -6,7 +6,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const load = createJiti(import.meta.url);
-const { createExamDrafts, useExamWord, visibleExamPart } = load(
+const { createExamDrafts, useExamWord } = load(
   '../../apps/native/src/components/problem-bank/use-exam-word.ts',
 );
 const { practiceDocument } = load('../../apps/native/src/components/chat-rich/word-question.ts');
@@ -43,19 +43,6 @@ function session(onText = () => assert.fail('unexpected single-page update'), dr
   word.root.current = { isConnected: true, querySelector: () => null };
   return word;
 }
-
-test('history uses the sheet in view after scrolling past the active part', () => {
-  const part = (label, top, bottom) => ({
-    dataset: { part: label },
-    getBoundingClientRect: () => ({ top, bottom }),
-  });
-  const flow = {
-    getBoundingClientRect: () => ({ top: 100, bottom: 780 }),
-    querySelectorAll: () => [part('a', -640, 172), part('b', 188, 1000)],
-  };
-  assert.equal(visibleExamPart({ querySelector: () => flow }), 'b');
-  assert.equal(visibleExamPart({ querySelector: () => null }), undefined);
-});
 
 test('scratch work is scoped to each open part and stays outside answer exports', async () => {
   const word = session();

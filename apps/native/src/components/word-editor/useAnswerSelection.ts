@@ -4,7 +4,6 @@ import { selectionLocked } from '../word-context';
 import { wordDocumentTarget } from '../word-shortcuts';
 import { cellEndpoints, clearCellRange } from '../word-table-selection';
 import { AnswerTableBlocks, answerRange, atAnswerStart, mutatingKey } from './answer-selection';
-import { AnswerTableContext } from './answer-table-session';
 import { ExamSection } from './ribbon-extension';
 import { isWrittenGrid } from '../problem-bank/written-grid';
 import type { EditorRefs, AnswerProps } from './types';
@@ -36,24 +35,7 @@ export function useAnswerSelection({
   const promptBlocks = useRef<Set<string>>(table ? new AnswerTableBlocks() : new Set<string>());
   const firstAnswer = useRef<string | undefined>(undefined);
   const onCellTab = useRef<(() => void) | null>(null);
-  const attach = useContext(AnswerTableContext)?.attach;
   const continuous = !!useContext(ExamSection);
-  useLayoutEffect(() => {
-    const guard = promptBlocks.current;
-    const root = canvas.current;
-    if (
-      !attach ||
-      !active ||
-      readOnly ||
-      !instance ||
-      !root ||
-      !table ||
-      !(guard instanceof AnswerTableBlocks)
-    )
-      return;
-    attach({ instance, root, guard, table });
-    return () => attach(null);
-  }, [attach, active, readOnly, instance, canvas, table]);
   const selectBody = useCallback(
     async (doc: SuperDocInstance, root: HTMLElement, count: number, all: boolean) => {
       const content = await doc.activeEditor?.doc?.extract({});

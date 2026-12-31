@@ -192,6 +192,8 @@ export function CoursePreview({
               <ProblemPracticePage
                 embedded
                 launch={tab.launch}
+                courseName={course}
+                canEditMaterials={!!files.canManageHandouts}
                 problems={problems}
                 onProblemChange={(problem) => preview.updatePractice(tab.id, problem)}
                 onBack={() => {
@@ -246,6 +248,14 @@ export function CoursePreview({
                         quickReturn: preview.recentWord && active === tab.id,
                         resident: visible || (preview.shown && !pair && recent.includes(tab.id)),
                         canManageHandouts: !!files.canManageHandouts,
+                        onOpenRevision: (id: string, file: File) =>
+                          preview.show({
+                            kind: 'doc',
+                            id,
+                            name: file.name,
+                            file,
+                            initialFolder: '讲义',
+                          }),
                         onOpenDocx: (file: File) =>
                           preview.show({
                             kind: 'doc',
@@ -453,27 +463,31 @@ function DocumentView({
             ))}
           </div>
         )}
-        {active && hasExcerpt && source.kind !== 'problem' && (
-          <button
-            type="button"
-            className="cp-quote"
-            title="引用所选文字到聊天"
-            aria-label="引用到聊天"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              const selection = selectedPassage(toolbar.current);
-              const text = selection?.toString().trim();
-              if (!text) return;
-              if (onQuote(source.name, text)) {
-                setCopyStatus('');
-                selection?.removeAllRanges();
-              } else setCopyStatus('引用超过 4000 字，请缩短草稿。');
-            }}
-          >
-            <MessageSquareQuote />
-            <span>问 AI</span>
-          </button>
-        )}
+        {active &&
+          hasExcerpt &&
+          source.kind !== 'problem' &&
+          !source.id.startsWith('handout:') &&
+          !(source.kind === 'note' && source.handout) && (
+            <button
+              type="button"
+              className="cp-quote"
+              title="引用所选文字到聊天"
+              aria-label="引用到聊天"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                const selection = selectedPassage(toolbar.current);
+                const text = selection?.toString().trim();
+                if (!text) return;
+                if (onQuote(source.name, text)) {
+                  setCopyStatus('');
+                  selection?.removeAllRanges();
+                } else setCopyStatus('引用超过 4000 字，请缩短草稿。');
+              }}
+            >
+              <MessageSquareQuote />
+              <span>问 AI</span>
+            </button>
+          )}
         {content !== undefined && markdown && (
           <button
             type="button"

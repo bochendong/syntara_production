@@ -1,6 +1,9 @@
+import { useWordPortal } from './word-portal';
 import { useContext, useEffect, useState, type ReactNode, type RefObject } from 'react';
 import type { SuperDocInstance } from '@superdoc/react';
-import { MoveHorizontal, BookOpen, ChevronDown, File } from 'lucide-react';
+import { Settings2, BookOpen, ChevronDown, File } from 'lucide-react';
+import { WordRibbonFrame } from '../WordRibbonHeader';
+import WordRibbonStrip from '../WordRibbonStrip';
 import { Popover } from 'radix-ui';
 import { paperLayout } from './exam-zoom';
 import { ExamSection } from './ribbon-extension';
@@ -21,10 +24,10 @@ export default function ExamPageTools({
     zoom: number;
     setZoom: (value: number) => void;
     multiple?: MultiplePages;
-    showFitWidth: boolean;
   };
   children?: ReactNode;
 }) {
+  const host = useWordPortal();
   const section = useContext(ExamSection);
   const multiple = reader?.multiple;
   // Show the destination. A one-page question can still fit its whole sheet.
@@ -61,34 +64,26 @@ export default function ExamPageTools({
         <PageIcon />
         {toMultiple ? '多页' : '单页'}
       </button>
-      {reader?.showFitWidth && (
-        <button
-          type="button"
-          aria-pressed={!multiple?.active && reader.zoom === 0}
-          onClick={() => reader.setZoom(0)}
-        >
-          <MoveHorizontal />
-          适应宽度
-        </button>
-      )}
       {children && (
         <Popover.Root>
-          <Popover.Trigger className="pr-zoom" aria-label="缩放和显示设置" title="缩放和显示设置">
-            <strong>{percent}%</strong>
+          <Popover.Trigger className="pr-display-trigger" aria-label="显示设置" title="显示设置">
+            <Settings2 />
             <span>
-              缩放
+              显示
               <ChevronDown size={12} />
             </span>
           </Popover.Trigger>
-          <Popover.Portal>
+          <Popover.Portal container={host}>
             <Popover.Content
-              className="word-ribbon pr-display"
-              aria-label="缩放和显示设置"
+              asChild
+              aria-label="显示设置"
               sideOffset={8}
               collisionPadding={8}
               onOpenAutoFocus={(event) => event.preventDefault()}
             >
-              <div className="wr-strip">{children}</div>
+              <WordRibbonFrame as="div" className="pr-display">
+                <WordRibbonStrip tab="显示">{children}</WordRibbonStrip>
+              </WordRibbonFrame>
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>

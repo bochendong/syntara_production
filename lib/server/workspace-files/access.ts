@@ -1,3 +1,4 @@
+import { ownsCourseMaterials } from '../course-material-access';
 import type { z } from 'zod';
 import type { PrismaClient, NativeWorkspaceFile } from '@/lib/server/generated-prisma';
 import { findCourseAccess } from '@/lib/server/repositories/course-enrollment-repository';
@@ -21,15 +22,14 @@ export async function requireWorkspaceAccess(
     if ('bucket' in input && input.bucket !== 'chat') forbidden();
     return false;
   }
-  if (user.role === 'ADMIN') {
-    if (!(await db.course.findUnique({ where: { id: input.courseId }, select: { id: true } })))
-      forbidden();
-    return true;
-  }
-  const grant = await findCourseAccess(db, userId, input.courseId);
-  if (!grant) forbidden();
-  // Teaching assistants have read access. A personal course alone does not confer a teacher role.
-  return user.role === 'TEACHER' && grant.role === 'owner';
+  const course = await db.course.findUnique({
+    where: { id: input.courseId },
+    select: { ownerId: true, claimedTeacherId: true, externalBinding: { select: { id: true } } },
+  });
+  if (!course) forbidden();
+  if (ownsCourseMaterials(userId, course)) return true;
+  if (user.role !== 'ADMIN' && !(await findCourseAccess(db, userId, input.courseId))) forbidden();
+  return false;
 }
 
 export function isTeacherHandout(row: Pick<NativeWorkspaceFile, 'bucket' | 'metadata'>) {

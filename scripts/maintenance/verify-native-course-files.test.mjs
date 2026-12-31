@@ -35,7 +35,7 @@ import {
 
 test('new Word handouts target their folder and never grant write access to readers', () => {
   const all = ['学生讲义', '老师讲义', '草稿'];
-  assert.deepEqual(handoutCreationTargets('讲义', true), all);
+  assert.deepEqual(handoutCreationTargets('讲义', true), ['学生讲义']);
   for (const folder of all) {
     assert.deepEqual(handoutCreationTargets(folder, true), [folder]);
     assert.deepEqual(handoutCreationTargets(folder, false), []);
@@ -302,7 +302,7 @@ test('handout folders respect course visibility, legacy publications and draft p
   for (const folder of folders) {
     assert.deepEqual(
       folderTrail(folder, []).map((part) => part.id),
-      ['讲义', folder],
+      folder === '草稿' ? ['讲义', folder] : ['讲义'],
     );
   }
 });
@@ -335,7 +335,7 @@ test('only notes accept folders and handouts accept individual imports', async (
     assert.equal(uploadDestination(target), null);
     assert.equal(isNoteFolder(target), false);
   }
-  assert.equal(uploadDestination('讲义', true), null);
+  assert.equal(uploadDestination('讲义', true), '学生讲义');
   for (const target of ['学生讲义', '老师讲义', '草稿']) {
     assert.equal(uploadDestination(target, true), target);
     assert.equal(uploadDestination(target, false), null);
@@ -389,7 +389,7 @@ test('Word save destinations respect handout permissions and nested personal fol
   );
   assert.deepEqual(
     wordSaveLocations(folders, true).map((x) => x.id),
-    ['学生讲义', '老师讲义', '草稿', '笔记', 'local:a', 'local:b'],
+    ['学生讲义', '草稿', '笔记', 'local:a', 'local:b'],
   );
 });
 
@@ -411,6 +411,17 @@ test('a stale directory snapshot immediately loses drafts and closed teacher fil
   ];
   const manager = projectDirectory(rows, '草稿', true, false);
   assert.equal(manager.managing, true);
+  const owner = projectDirectory(rows, '讲义', true, false);
+  assert.deepEqual(owner.handoutDirectories, ['草稿']);
+  assert.deepEqual(matchingDocuments(owner, '', false), rows.slice(0, 2));
+  assert.deepEqual(
+    matchingDocuments(projectDirectory(rows, '学生讲义', false, true), '', false),
+    rows.slice(0, 2),
+  );
+  assert.deepEqual(
+    wordSaveLocations([], true).map((entry) => entry.name),
+    ['讲义', '草稿', '笔记'],
+  );
   assert.deepEqual(matchingDocuments(manager, '', false), rows.slice(2, 4));
   const reader = projectDirectory(rows, '草稿', false, true);
   assert.equal(reader.folder, '讲义');
@@ -418,9 +429,9 @@ test('a stale directory snapshot immediately loses drafts and closed teacher fil
   assert.deepEqual(matchingDocuments(reader, 'week', false), rows.slice(0, 2));
   const hidden = projectDirectory(rows, '老师讲义', false, false);
   assert.equal(hidden.folder, '讲义');
-  assert.deepEqual(hidden.handoutDirectories, ['学生讲义']);
+  assert.deepEqual(hidden.handoutDirectories, []);
   assert.deepEqual(hidden.saved, [rows[0], rows[4]]);
-  assert.deepEqual(matchingDocuments(hidden, '', false), []);
+  assert.deepEqual(matchingDocuments(hidden, '', false), [rows[0]]);
   assert.deepEqual(matchingDocuments(hidden, 'week', false), [rows[0]]);
   const root = projectDirectory(rows, null, false, false);
   assert.deepEqual(matchingDocuments(root, 'week', false), hidden.saved);

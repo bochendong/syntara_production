@@ -7,6 +7,7 @@ export const ExamSection = createContext<{
   zoom: ReturnType<typeof createExamZoom>;
   view: ExamView;
   host: HTMLDivElement | null;
+  statusHost: HTMLDivElement | null;
   finish: RefObject<(() => Promise<boolean>) | null>;
 } | null>(null);
 

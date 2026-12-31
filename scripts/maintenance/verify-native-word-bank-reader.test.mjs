@@ -9,6 +9,9 @@ const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { extensions } = createRequire(import.meta.url);
 const {
   BankReader,
+  HandoutResponse,
+  BlankEquationTools,
+  WordRibbonFrame,
   HandwritingPanel,
   usePaperInk,
   AnswerHeading,
@@ -28,6 +31,11 @@ const {
       usePaperInk: load('../../apps/native/src/components/PaperInk.tsx').usePaperInk,
       BankReader: load('../../apps/native/src/components/problem-bank/BankReader.tsx').default,
       ...load('../../apps/native/src/components/handout/AnswerHeading.tsx'),
+      ...load('../../apps/native/src/components/handout/HandoutResponse.tsx'),
+      WordRibbonFrame: load('../../apps/native/src/components/WordRibbonHeader.tsx')
+        .WordRibbonFrame,
+      BlankEquationTools: load('../../apps/native/src/components/WordEquation.tsx')
+        .BlankEquationTools,
       ...load('../../apps/native/src/components/handout/ReviewViews.tsx'),
       ...load('../../apps/native/src/components/problem-bank/WordAttemptPicker.tsx'),
       ...load('../../apps/native/src/components/problem-bank/WordReviewPanels.tsx'),
@@ -129,6 +137,70 @@ function renderBankQuestion(overrides, zoom = 0, page = {}, reader = {}) {
     }),
   );
 }
+
+test('handout and bank use the same Word draft, toolbar and review layout', () => {
+  const draft = { kind: 'text', text: 'Show your work' };
+  const store = { readDraft: () => draft, hasUnsavedDraft: () => false, attempts: () => [] };
+  const handout = renderToStaticMarkup(
+    createElement(HandoutResponse, {
+      problem: { id: 'local', order: 1, type: 'short_answer', publicContent: {}, grading: {} },
+      handout: { store },
+    }),
+  );
+  const bank = renderBankQuestion({}, 0, { kind: 'text', written: draft, canSubmit: true });
+  for (const html of [handout, bank]) {
+    assert.match(html, /class="hl-response" aria-label="第 1 题作答"/);
+    assert.match(html, /class="hl-unit"[^>]*data-panel="written"/);
+    assert.match(html, /class="hl-box"[^>]*><div class="hl-heading">/);
+    assert.match(html, /class="hl-tools".*?记录.*?重置.*?提交/s);
+    assert.match(html, /class="hl-entry" data-answer-tab="简答"><div class="hl-draft">/);
+    assert.equal(html.match(/class="hl-heading"/g)?.length, 1);
+  }
+  assert.doesNotMatch(handout, /data-fill-page-end/);
+  assert.match(bank, /data-fill-page-end/);
+});
+
+test('inline Word blanks share their input and equation-tool target in both readers', () => {
+  const publicContent = {
+    type: 'fill_blank',
+    stemTemplate: '请填空。\n- 第一项 {{first}}\n- 第二项 {{second}}',
+    blanks: [{ id: 'first' }, { id: 'second' }],
+  };
+  const values = { first: '42', second: '' };
+  const store = {
+    readDraft: () => ({ kind: 'blanks', blanks: values }),
+    hasUnsavedDraft: () => false,
+    attempts: () => [],
+  };
+  const handout = renderToStaticMarkup(
+    createElement(HandoutResponse, {
+      problem: { id: 'blanks', order: 1, type: 'fill_blank', publicContent, grading: {} },
+      handout: { store },
+    }),
+  );
+  const bank = renderBankQuestion({ language: 'zh-CN' }, 0, {
+    kind: 'blanks',
+    inlineBlanks: { content: wordFieldsFor(publicContent).inline, values, onChange: () => {} },
+  });
+  for (const html of [handout, bank]) {
+    assert.match(html, /class="hl-entry" data-answer-tab="填空"/);
+    assert.match(html, /class="rr-blanks"/);
+    assert.match(html, /<textarea[^>]+data-blank-id="first"[^>]*>42<\/textarea>/);
+    assert.match(html, /data-blank-id="second"/);
+  }
+});
+
+test('focusing an empty blank offers equations without starting an edit that blocks other parts', () => {
+  const tools = renderToStaticMarkup(
+    createElement(
+      WordRibbonFrame,
+      { as: 'div' },
+      createElement(BlankEquationTools, { open: () => {} }),
+    ),
+  );
+  assert.match(tools, /公式工具/);
+  assert.doesNotMatch(tools, /\bwe-mode\b|\bwe-surface\b/);
+});
 
 const bankPaper = { width: 816, height: 1056, multiPage: true };
 

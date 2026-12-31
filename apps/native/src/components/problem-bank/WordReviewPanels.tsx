@@ -12,45 +12,6 @@ import { WordInlineBlanks } from './WordInlineBlanks';
 import { wordSolutionPanels } from './WordSolution';
 import './exam-word-sheet.css';
 
-export function ExamScratchpad({
-  scratch,
-  draftKey,
-  locale = 'zh-CN',
-  hidden,
-}: {
-  scratch: Map<string, string>;
-  draftKey: string;
-  locale?: ProblemContentLanguage;
-  hidden?: boolean;
-}) {
-  const label = locale === 'en-US' ? 'Scratch work' : '草稿';
-  return (
-    <label
-      className="exam-scratchpad"
-      key={draftKey}
-      hidden={hidden}
-      contentEditable={false}
-      onPointerDown={(event) => event.stopPropagation()}
-      onMouseDown={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
-      onPaste={(event) => event.stopPropagation()}
-    >
-      <span>
-        {label}
-        <small>{locale === 'en-US' ? 'Not submitted' : '不提交'}</small>
-      </span>
-      <textarea
-        aria-label={label}
-        defaultValue={scratch.get(draftKey) ?? ''}
-        onChange={({ currentTarget }) => {
-          if (currentTarget.value) scratch.set(draftKey, currentTarget.value);
-          else scratch.delete(draftKey);
-        }}
-      />
-    </label>
-  );
-}
-
 export function nextChoice(problem: LocalProblem, selectedIds: string[], id: string): string[] {
   if (problemSelectionMode(problem) === 'single') return [id];
   const selected = new Set(selectedIds);

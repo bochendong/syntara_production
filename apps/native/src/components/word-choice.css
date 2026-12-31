@@ -1,3 +1,7 @@
+::highlight(word-blank-line) {
+  color: transparent;
+}
+
 .wc-tools {
   display: contents;
 }
@@ -67,12 +71,85 @@
   z-index: 2;
   overflow: visible;
 }
+.wq-layer .wq-blank-answer {
+  position: absolute;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  pointer-events: auto;
+  user-select: text;
+  appearance: none;
+  padding: 0 1px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1.3px solid #536579;
+  background: white;
+  color: #153968;
+  font: inherit;
+  line-height: normal;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+.wq-layer .wq-blank-answer[data-grid] {
+  border: 0;
+  padding-inline: 0.55em;
+  text-align: left;
+  background: #f6f9fe;
+}
+.wq-layer .wq-blank-answer:hover {
+  background: #f3f7fc;
+}
+.wq-layer .wq-blank-answer:focus {
+  outline: none;
+  background: #eef5ff;
+  border-bottom-color: #205bb8;
+  box-shadow: 0 1px #205bb8;
+  text-overflow: clip;
+}
+.wq-layer .wq-blank-answer[data-grid]:focus {
+  box-shadow: inset 0 0 0 1.5px #205bb8;
+}
+.word-pane[data-writing] .wq-blank-answer {
+  pointer-events: none;
+}
 .wq-frame {
   position: absolute;
   box-sizing: border-box;
   border: 1px solid #758396;
   color: #161d28;
   line-height: 1.5;
+}
+/* Keep the way out of a full-page answer in the margin, outside the Word flow. */
+.wq-continue {
+  position: absolute;
+  bottom: -1.1em;
+  left: calc(100% + 0.4em);
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0.45em 0.3em;
+  border: 0;
+  border-radius: 4px;
+  background: white;
+  color: #46658c;
+  font:
+    0.78em/1.3 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.word-pane .wq-continue svg.lucide {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+}
+.wq-continue:is(:hover, :focus-visible) {
+  background: #e6efff;
+  color: #1754a9;
+}
+.word-pane[data-writing] .wq-continue {
+  display: none;
 }
 .wq-frame .wq-tag,
 .wq-value {
@@ -138,8 +215,7 @@
   gap: 4px;
   text-align: left;
 }
-.wf-key input,
-.wf-select {
+.wf-key input {
   height: 28px;
   padding: 0 6px;
   box-sizing: border-box;
@@ -149,12 +225,13 @@
   background: white;
   width: 142px;
 }
-.wf-select {
-  width: 82px;
-}
 /* The reserved Word paragraph is behind the inline answer, not part of it. */
 .wq-frame:has(> .wq-preview) {
   background: white;
+  pointer-events: auto;
+}
+.word-pane[data-writing] .wq-frame {
+  pointer-events: none;
 }
 .wq-preview {
   position: absolute;

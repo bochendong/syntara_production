@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Check, Eye, Plus, X } from 'lucide-react';
+import { ProblemPracticePage } from './PracticePage';
+import { WordSurface } from './WordOpening';
+import { lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Eye, Plus, X } from 'lucide-react';
 import { updateManagedCourseNote, updateManagedCourseProblem } from '../data/platform-api-client';
 import type { NativeNotebookArchive } from '../data/platform-api-contracts';
 import type { LocalProblem } from '../domain/models';
@@ -7,7 +9,10 @@ import { difficultyLabel, problemTypeLabel } from '../data/local-problem-grading
 import { DIFFICULTY_MARBLES, marbleImages } from '../lib/learning-action-marbles';
 import { assetResolver, MarkdownBlock } from './LocalResourceViewer';
 import { ProblemRichText } from './problem-bank/problem-rich-text';
+import { CourseModal } from './CourseModal';
 import { sortedSections } from './CourseContentPreview';
+
+const BankWordDocument = lazy(() => import('./problem-bank/BankWordDocument'));
 
 type Json = Record<string, unknown>;
 const str = (value: unknown) => (typeof value === 'string' ? value : '');
@@ -352,118 +357,19 @@ function PieceEditor({
   const setContent = (patch: Json) => onChange({ ...content, ...patch }, grading);
   const setGrading = (patch: Json) => onChange(content, { ...grading, type, ...patch });
   const rich = (value: string) => <ProblemRichText content={value} className="ccp-rich" />;
-  const options = list(content.options);
-  const correct = Array.isArray(grading.correctOptionIds)
-    ? (grading.correctOptionIds as string[])
-    : [];
-  const multiple = content.selectionMode === 'multiple';
-  const nextOptionId = () => {
-    const used = new Set(options.map((option) => str(option.id)));
-    return 'ABCDEFGHIJKL'.split('').find((id) => !used.has(id)) ?? String(options.length + 1);
-  };
   const tests = list(content.publicTests);
-  const answerKey = type === 'proof' ? 'referenceProof' : 'referenceAnswer';
   return (
     <>
-      <MarkdownField
-        label="题干"
-        value={str(content.stem)}
-        onChange={(stem) => setContent({ stem })}
-        render={rich}
-      />
-      {type === 'choice' ? (
-        <div className="cce-field">
-          <span className="cce-field-head">
-            选项
-            <span className="cce-seg">
-              {(['single', 'multiple'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={(content.selectionMode ?? 'single') === mode}
-                  onClick={() => {
-                    setContent({ selectionMode: mode });
-                    if (mode === 'single' && correct.length > 1)
-                      onChange(
-                        { ...content, selectionMode: mode },
-                        { ...grading, type, correctOptionIds: correct.slice(0, 1) },
-                      );
-                  }}
-                >
-                  {mode === 'single' ? '单选' : '多选'}
-                </button>
-              ))}
-            </span>
-          </span>
-          <div className="cce-options">
-            {options.map((option, index) => {
-              const id = str(option.id);
-              const isCorrect = correct.includes(id);
-              return (
-                <div key={index} className={`cce-option${isCorrect ? ' is-correct' : ''}`}>
-                  <button
-                    type="button"
-                    className="cce-option-key"
-                    aria-pressed={isCorrect}
-                    aria-label={`把 ${id} 设为${isCorrect ? '错误' : '正确'}答案`}
-                    onClick={() =>
-                      setGrading({
-                        correctOptionIds: isCorrect
-                          ? correct.filter((item) => item !== id)
-                          : multiple
-                            ? [...correct, id]
-                            : [id],
-                      })
-                    }
-                  >
-                    {isCorrect ? <Check size={14} aria-hidden /> : id}
-                  </button>
-                  <input
-                    value={str(option.label)}
-                    placeholder={`选项 ${id}`}
-                    onChange={(event) =>
-                      setContent({
-                        options: options.map((item, i) =>
-                          i === index ? { ...item, label: event.target.value } : item,
-                        ),
-                      })
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="ccm-remove"
-                    aria-label={`删除选项 ${id}`}
-                    disabled={options.length <= 2}
-                    onClick={() =>
-                      onChange(
-                        { ...content, options: options.filter((_, i) => i !== index) },
-                        {
-                          ...grading,
-                          type,
-                          correctOptionIds: correct.filter((item) => item !== id),
-                        },
-                      )
-                    }
-                  >
-                    <X size={15} aria-hidden />
-                  </button>
-                </div>
-              );
-            })}
-            {options.length < 12 ? (
-              <button
-                type="button"
-                className="cce-add"
-                onClick={() =>
-                  setContent({ options: [...options, { id: nextOptionId(), label: '' }] })
-                }
-              >
-                <Plus size={14} aria-hidden /> 加一个选项
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+      {type === 'table' && (
+        <Field label="共享代码">
+          <textarea
+            className="is-mono"
+            rows={3}
+            value={str(content.setupCode)}
+            onChange={(event) => setContent({ setupCode: event.target.value })}
+          />
+        </Field>
+      )}
       {type === 'code' ? (
         <>
           <Field label="函数签名">
@@ -471,14 +377,6 @@ function PieceEditor({
               className="is-mono"
               value={str(content.functionSignature)}
               onChange={(event) => setContent({ functionSignature: event.target.value })}
-            />
-          </Field>
-          <Field label="初始代码">
-            <textarea
-              className="is-mono"
-              rows={6}
-              value={str(content.starterCode)}
-              onChange={(event) => setContent({ starterCode: event.target.value })}
             />
           </Field>
           <div className="cce-field">
@@ -538,27 +436,7 @@ function PieceEditor({
               ) : null}
             </div>
           </div>
-          <Field label="参考代码">
-            <textarea
-              className="is-mono"
-              rows={6}
-              value={str(grading.solutionCode)}
-              onChange={(event) => setGrading({ solutionCode: event.target.value })}
-            />
-          </Field>
         </>
-      ) : null}
-      {['short_answer', 'calculation', 'proof'].includes(type) ? (
-        <MarkdownField
-          label="参考答案"
-          rows={4}
-          value={str(grading[answerKey])}
-          onChange={(value) => setGrading({ [answerKey]: value })}
-          render={rich}
-        />
-      ) : null}
-      {['fill_blank', 'table'].includes(type) ? (
-        <p className="ccp-muted">这种题型的答案请在网页题库里改。</p>
       ) : null}
       <MarkdownField
         label="解析"
@@ -588,8 +466,8 @@ function cleanPiece(content: Json, grading: Json) {
   return { content: nextContent, grading: prune(grading, OPTIONAL_GRADING) };
 }
 
-/** 改题：名称、状态、难度、章节，加上题面和答案。没有作答区。 */
 export function ProblemEditor({
+  returnMode = '预览',
   draftRevision,
   courseId,
   problem,
@@ -597,17 +475,21 @@ export function ProblemEditor({
   onDirty,
   onClose,
   onSaved,
+  persist = updateManagedCourseProblem,
 }: {
   courseId: string;
+  returnMode?: '做题' | '预览';
   draftRevision?: number;
   problem: LocalProblem;
   targets: ProblemGroupTargets;
   onDirty: (dirty: boolean) => void;
-  /** 完成 / 放弃修改（有修改时由外面确认）。 */
   onClose: () => void;
-  /** 存好了；编辑框留着，外面刷新列表和预览。 */
   onSaved: () => void;
+  persist?: typeof updateManagedCourseProblem;
 }) {
+  const [practice, setPractice] = useState(false);
+  const [savedProblem, setSavedProblem] = useState(problem);
+  const [settings, setSettings] = useState(false);
   const [draft, setDraft] = useState(() => ({
     title: problem.title,
     status: problem.status === 'published' ? 'published' : 'draft',
@@ -618,154 +500,223 @@ export function ProblemEditor({
     grading: clone<Json>({ type: problem.type, ...problem.grading }),
   }));
   const [dirty, setDirty] = useState(false);
-  const [state, setState] = useState<SaveState>({ saving: false, savedAt: null, error: '' });
-  const edit = (patch: Partial<typeof draft>) => {
-    setDraft((current) => ({ ...current, ...patch }));
+  const [saved, setSaved] = useState(false);
+  const markDirty = () => {
     setDirty(true);
     onDirty(true);
   };
+  const edit = (patch: Partial<typeof draft>) => {
+    setDraft((current) => ({ ...current, ...patch }));
+    markDirty();
+  };
   const parts = list(draft.content.parts);
   const gradeParts = list(draft.grading.parts);
-  const save = async () => {
-    if (state.saving || !dirty) return;
-    if (!draft.title.trim()) return setState({ ...state, error: '名称不能为空' });
-    setState({ ...state, saving: true, error: '' });
-    try {
-      let content = draft.content;
-      let grading = draft.grading;
-      if (problem.type === 'multipart') {
-        const cleaned = parts.map((part) => {
-          const grade = gradeParts.find((item) => item.label === part.label);
-          const piece = cleanPiece(
-            part.content as Json,
-            (grade?.grading as Json) ?? { type: (part.content as Json).type },
-          );
-          return {
-            part: { ...part, content: piece.content },
-            grade: { label: part.label, grading: piece.grading },
-          };
-        });
-        content = prune({ ...content, parts: cleaned.map((item) => item.part) }, OPTIONAL_CONTENT);
-        grading = prune({ ...grading, parts: cleaned.map((item) => item.grade) }, OPTIONAL_GRADING);
-      } else {
-        ({ content, grading } = cleanPiece(content, grading));
-      }
-      await updateManagedCourseProblem(courseId, problem.id, {
-        draftRevision,
-        title: draft.title.trim(),
-        status: draft.status as 'draft' | 'published',
-        difficulty: draft.difficulty,
-        chapterId: draft.chapterId,
-        notebookId: draft.notebookId,
-        publicContent: content,
-        grading,
+  async function save(next: {
+    content: Json;
+    grading: Json;
+    wordFile: import('../../../../lib/problem-bank/word-source').ProblemWord;
+  }) {
+    if (!draft.title.trim()) throw Error('请在「题目」设置中填写名称。');
+    let { content, grading } = next;
+    if (problem.type === 'multipart') {
+      const keys = list(grading.parts);
+      const cleaned = list(content.parts).map((part) => {
+        const key = keys.find((item) => item.label === part.label);
+        const body = part.content as Json;
+        const piece = cleanPiece(body, (key?.grading as Json) ?? { type: body.type });
+        return {
+          part: { ...part, content: piece.content },
+          grade: { ...key, label: part.label, grading: piece.grading },
+        };
       });
-      setDirty(false);
-      setState({ saving: false, savedAt: Date.now(), error: '' });
-      onDirty(false);
-      onSaved();
-    } catch (cause) {
-      setState({
-        saving: false,
-        savedAt: state.savedAt,
-        error: cause instanceof Error ? cause.message : '网络错误',
+      content = prune({ ...content, parts: cleaned.map((row) => row.part) }, OPTIONAL_CONTENT);
+      grading = prune({ ...grading, parts: cleaned.map((row) => row.grade) }, OPTIONAL_GRADING);
+    } else ({ content, grading } = cleanPiece(content, grading));
+    const fields = {
+      title: draft.title.trim(),
+      status: draft.status as 'draft' | 'published',
+      difficulty: draft.difficulty,
+      chapterId: draft.chapterId,
+      notebookId: draft.notebookId,
+      publicContent: content,
+      grading,
+    };
+    const result = await persist(courseId, problem.id, {
+      ...fields,
+      wordFile: next.wordFile,
+      draftRevision,
+    });
+    if (
+      result &&
+      typeof result === 'object' &&
+      'wordSource' in result &&
+      typeof result.wordSource === 'string'
+    ) {
+      setSavedProblem({
+        ...problem,
+        ...fields,
+        publicContent: { ...content, wordSource: result.wordSource },
       });
     }
+    setDirty(false);
+    setSaved(true);
+    onDirty(false);
+    onSaved();
+  }
+  // Keep the published practice session mounted behind the dialog. Unreleased
+  // documents use a separate practice store and never write student attempts.
+  const switchMode = () => {
+    if (returnMode !== '做题' || !savedProblem.publicContent.wordSource) return onClose();
+    if (dirty && !window.confirm('放弃未保存的修改，试做上次保存的版本？')) return;
+    onDirty(false);
+    setDirty(false);
+    setDraft({
+      ...draft,
+      title: savedProblem.title,
+      chapterId: savedProblem.chapterId ?? null,
+      notebookId: savedProblem.notebookId,
+      status: savedProblem.status,
+      difficulty: savedProblem.difficulty,
+      content: savedProblem.publicContent,
+      grading: savedProblem.grading,
+    });
+    setPractice(true);
   };
-  useSaveShortcut(() => void save(), true);
-  return (
-    <div className="cce">
-      <div className="cce-meta">
-        <span className="cce-type">{problemTypeLabel(problem.type)}</span>
-        {draftRevision === undefined && (
-          <span className="cce-seg" aria-label="学生可见状态">
-            {(['draft', 'published'] as const).map((status) => (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={draft.status === status}
-                onClick={() => edit({ status })}
-              >
-                <img
-                  src={status === 'published' ? marbleImages.green : marbleImages.amber}
-                  alt=""
-                />
-                {status === 'published' ? '待发布' : '草稿'}
-              </button>
-            ))}
-          </span>
-        )}
-        <span className="cce-seg" aria-label="难度">
-          {(['easy', 'medium', 'hard'] as const).map((difficulty) => (
-            <button
-              key={difficulty}
-              type="button"
-              aria-pressed={draft.difficulty === difficulty}
-              onClick={() => edit({ difficulty })}
-            >
-              <img src={marbleImages[DIFFICULTY_MARBLES[difficulty]]} alt="" />
-              {difficultyLabel(difficulty)}
-            </button>
-          ))}
-        </span>
-        <ProblemGroupPicker
-          value={{ chapterId: draft.chapterId, notebookId: draft.notebookId }}
-          targets={targets}
-          onChange={(group) => edit(group)}
-        />
-      </div>
-      <Field label="名称">
-        <input
-          value={draft.title}
-          maxLength={200}
-          onChange={(event) => edit({ title: event.target.value })}
-        />
-      </Field>
-      {problem.type === 'multipart' ? (
-        <>
-          <MarkdownField
-            label="共同题干"
-            value={str(draft.content.stem)}
-            onChange={(stem) => edit({ content: { ...draft.content, stem } })}
-            render={(value) => <ProblemRichText content={value} className="ccp-rich" />}
+  if (practice)
+    return (
+      <div className="bank-draft-practice">
+        <WordSurface name={savedProblem.title + '.docx'}>
+          <ProblemPracticePage
+            embedded
+            draftPreview
+            problems={[savedProblem]}
+            launch={{
+              title: savedProblem.title,
+              problemIds: [problem.id],
+              initialProblemId: problem.id,
+              teacherPreview: true,
+            }}
+            onBack={onClose}
+            onEditDraft={() => setPractice(false)}
           />
-          {parts.map((part, index) => {
-            const grade = gradeParts.find((item) => item.label === part.label);
-            const partContent = part.content as Json;
-            return (
-              <section key={str(part.label) || index} className="cce-part">
-                <h4>小问 ({str(part.label)})</h4>
-                <PieceEditor
-                  content={partContent}
-                  grading={(grade?.grading as Json) ?? { type: partContent.type }}
-                  onChange={(content, grading) =>
-                    edit({
-                      content: {
-                        ...draft.content,
-                        parts: parts.map((item, i) => (i === index ? { ...item, content } : item)),
-                      },
-                      grading: {
-                        ...draft.grading,
-                        parts: [
-                          ...gradeParts.filter((item) => item.label !== part.label),
-                          { label: part.label, grading },
-                        ],
-                      },
-                    })
-                  }
-                />
-              </section>
-            );
-          })}
-        </>
-      ) : (
-        <PieceEditor
-          content={draft.content}
-          grading={draft.grading}
-          onChange={(content, grading) => edit({ content, grading })}
-        />
+        </WordSurface>
+      </div>
+    );
+  return (
+    <>
+      <div className="bank-word-document cf-bank-standalone">
+        <WordSurface name={draft.title + '.docx'}>
+          <BankWordDocument
+            courseId={courseId}
+            id={problem.id}
+            key={problem.id}
+            title={draft.title}
+            draft={draft}
+            dirty={dirty}
+            saved={saved}
+            markDirty={markDirty}
+            close={switchMode}
+            returnMode={returnMode}
+            settings={() => setSettings(true)}
+            save={save}
+          />
+        </WordSurface>
+      </div>
+      {settings && (
+        <CourseModal title="题目设置" onClose={() => setSettings(false)}>
+          <div className="cce">
+            <div className="cce-meta">
+              <span className="cce-type">{problemTypeLabel(problem.type)}</span>
+              {draftRevision === undefined && (
+                <span className="cce-seg" aria-label="学生可见状态">
+                  {(['draft', 'published'] as const).map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      aria-pressed={draft.status === status}
+                      onClick={() => edit({ status })}
+                    >
+                      <img
+                        src={status === 'published' ? marbleImages.green : marbleImages.amber}
+                        alt=""
+                      />
+                      {status === 'published' ? '待发布' : '草稿'}
+                    </button>
+                  ))}
+                </span>
+              )}
+              <span className="cce-seg" aria-label="难度">
+                {(['easy', 'medium', 'hard'] as const).map((difficulty) => (
+                  <button
+                    key={difficulty}
+                    type="button"
+                    aria-pressed={draft.difficulty === difficulty}
+                    onClick={() => edit({ difficulty })}
+                  >
+                    <img src={marbleImages[DIFFICULTY_MARBLES[difficulty]]} alt="" />
+                    {difficultyLabel(difficulty)}
+                  </button>
+                ))}
+              </span>
+              <ProblemGroupPicker
+                value={{ chapterId: draft.chapterId, notebookId: draft.notebookId }}
+                targets={targets}
+                onChange={(group) => edit(group)}
+              />
+            </div>
+            <Field label="名称">
+              <input
+                value={draft.title}
+                maxLength={200}
+                onChange={(event) => edit({ title: event.target.value })}
+              />
+            </Field>
+            {problem.type === 'multipart' ? (
+              <>
+                {parts.map((part, index) => {
+                  const grade = gradeParts.find((item) => item.label === part.label);
+                  const partContent = part.content as Json;
+                  return (
+                    <section key={str(part.label) || index} className="cce-part">
+                      <h4>小问 ({str(part.label)})</h4>
+                      <PieceEditor
+                        content={partContent}
+                        grading={(grade?.grading as Json) ?? { type: partContent.type }}
+                        onChange={(content, grading) =>
+                          edit({
+                            content: {
+                              ...draft.content,
+                              parts: parts.map((item, i) =>
+                                i === index ? { ...item, content } : item,
+                              ),
+                            },
+                            grading: {
+                              ...draft.grading,
+                              parts: [
+                                ...gradeParts.filter((item) => item.label !== part.label),
+                                { ...grade, label: part.label, grading },
+                              ],
+                            },
+                          })
+                        }
+                      />
+                    </section>
+                  );
+                })}
+              </>
+            ) : (
+              <PieceEditor
+                content={draft.content}
+                grading={draft.grading}
+                onChange={(content, grading) => edit({ content, grading })}
+              />
+            )}
+            <button type="button" className="ccm-primary" onClick={() => setSettings(false)}>
+              完成
+            </button>
+          </div>
+        </CourseModal>
       )}
-      <EditorActions dirty={dirty} state={state} onClose={onClose} onSave={() => void save()} />
-    </div>
+    </>
   );
 }

@@ -63,7 +63,8 @@ test('the question tab owns the page commands without duplicating the Word ribbo
     assert.ok(html.includes(command));
     const [header, strip] = html.split('</header>');
     assert.match(header, /第 3 题，共 14 题/);
-    for (const text of ['重置、答案', '记录', '上一题', '下一题', '提交本题', '单页', '缩放']) {
+    assert.doesNotMatch(html, /缩放|100%|适应宽度/);
+    for (const text of ['重置、答案', '记录', '上一题', '下一题', '提交本题', '单页', '显示设置']) {
       assert.ok(!header.includes(text));
       assert.equal(strip.includes(text), tab === '试题');
     }

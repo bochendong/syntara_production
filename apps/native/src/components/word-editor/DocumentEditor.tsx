@@ -3,8 +3,11 @@ import { PythonLayer } from '../WordPython';
 import { WordFirstPage } from '../WordOpening';
 import { WorkspaceHeaderSlot } from '../WorkspaceHeaderSlot';
 import WordRibbonTip from '../WordRibbonTip';
-import { BookOpen, Sparkles, Save, SaveAll, LoaderCircle } from 'lucide-react';
+import { Sparkles, SaveAll } from 'lucide-react';
+import { WordModeButton, WordSaveButton } from '../WordRibbonActions';
+import { WordRibbonFrame, WordRibbonRow } from '../WordRibbonHeader';
 import { WordPageInk } from '../WordPageInk';
+import { DocumentStatusBar, WordModeStatus, WordSyncStatus } from '../WordStatusBar';
 import type { Pen, Mark } from '../../data/paper-ink';
 import {
   useCallback,
@@ -36,17 +39,19 @@ import { useWordSave } from './useWordSave';
 const wordUi = { comments: false } as const;
 
 export function DocumentEditor(props: DocumentEditorProps) {
-  const { file, active, lesson, onLesson } = props;
+  const { file, active, lesson, pendingReview } = props;
   const answer = 'answer' in props ? props.answer : undefined;
-  const workspace = 'answer' in props ? undefined : props;
-  const { readOnly = false, dirty, syncLabel } = workspace ?? {};
+  const workspace = 'id' in props ? props : undefined;
+  const bank = 'bank' in props ? props.bank : undefined;
+  const authoring = !!bank || !!(workspace?.canManageHandouts && (lesson || workspace.newHandout));
+  const { readOnly = false, syncLabel } = workspace ?? {};
+  const dirty = bank?.dirty ?? workspace?.dirty;
   const editor = useRef<SuperDocRef>(null);
   const version = useRef(0);
   const ready = useRef(false);
-  const [choices, setChoices] = useState<WordQuestion[]>(() => [
-    ...(lesson?.book.choices ?? []),
-    ...(lesson?.book.fills ?? []),
-  ]);
+  const [choices, setChoices] = useState<WordQuestion[]>(
+    () => bank?.rows ?? [...(lesson?.book.choices ?? []), ...(lesson?.book.fills ?? [])],
+  );
   const [instance, setInstance] = useState<SuperDocInstance | null>(null);
   const paperZoom = useContext(ExamSection)?.zoom;
   useLayoutEffect(() => {
@@ -56,6 +61,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [tool, pen] = useState<Pen>();
+  const [statusHost, setStatusHost] = useState<HTMLDivElement | null>(null);
   const inkSnapshot = useRef<{ ready: boolean; marks: Mark[] } | null>(null);
   // The ribbon only needs to know if paste undo would discard ink. Keep the strokes
   // in the imperative snapshot so drawing doesn't rerender the entire editor.
@@ -130,7 +136,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
     active,
     readOnly: locked,
     answer: isAnswer,
-    handout: !!(lesson || workspace?.newHandout),
+    handout: !!(bank || lesson || workspace?.newHandout),
     editorFile,
     document,
     canvas,
@@ -204,7 +210,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
     }
     if (!loaded || busy || choosing) return;
     if (answer) return answer.draw();
-    if (lesson) return props.drawLesson?.();
+    if (bank || lesson || workspace?.newHandout) return;
     setNotice('');
     pen('pen');
   }
@@ -217,6 +223,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
 
     if (!paste.recordChange()) return;
     if (answer && instance) answer.changed(instance);
+    if (bank && !dirty) bank.changed();
     if (workspace && !dirty) workspace.onDirty(workspace.id, true);
     setNotice('');
   }
@@ -232,7 +239,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
       event.nativeEvent.isComposing ||
       event.nativeEvent.keyCode === 229 ||
       event.altKey ||
-      (event.target as Element).closest('dialog, [role="search"]')
+      (event.target as Element).closest('.word-pane dialog, [role="search"]')
     )
       return;
     if (
@@ -283,7 +290,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
       event.preventDefault();
       event.stopPropagation();
       if (answer) answer.save();
-      else if (event.shiftKey) chooseFolder(true);
+      else if (!bank && event.shiftKey) chooseFolder(true);
       else void saveInPlace();
     }
   }
@@ -333,22 +340,24 @@ export function DocumentEditor(props: DocumentEditorProps) {
       }
     >
       {embedded && !embedded.strip ? null : readOnly ? (
-        <div className="word-actions">
-          <span>讲义 · 只读</span>
-          <button type="button" disabled={!loaded || busy} onClick={() => void save()}>
-            导出
-          </button>
-          {active && <WorkspaceHeaderSlot />}
-        </div>
+        <WordRibbonFrame>
+          <WordRibbonRow start={<span>讲义 · 只读</span>}>
+            <button type="button" disabled={!loaded || busy} onClick={() => void save()}>
+              导出
+            </button>
+            {active && <WorkspaceHeaderSlot />}
+          </WordRibbonRow>
+        </WordRibbonFrame>
       ) : (
         <WordRibbon
           notebook={
             workspace?.canManageHandouts && (lesson || workspace.newHandout) ? notebook : undefined
           }
           choiceEditor={
-            workspace?.canManageHandouts && (lesson || workspace.newHandout)
+            authoring
               ? {
                   rows: choices,
+                  bank,
                   set: (next) => {
                     setChoices(next);
                     changed();
@@ -356,7 +365,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
                 }
               : undefined
           }
-          viewActions={active && <WorkspaceHeaderSlot />}
+          viewActions={!bank && active && <WorkspaceHeaderSlot />}
           canvas={canvas}
           headerHost={answer?.tools}
           handout={embedded}
@@ -387,6 +396,7 @@ export function DocumentEditor(props: DocumentEditorProps) {
                 initial={copy?.marks}
                 dirty={!!dirty}
                 syncLabel={outdated ? '文档已更新' : syncLabel}
+                statusHost={statusHost}
                 save={() => void saveInPlace()}
                 changed={changed}
                 canvas={canvas}
@@ -407,63 +417,50 @@ export function DocumentEditor(props: DocumentEditorProps) {
           }
           notice={setNotice}
           changed={changed}
-          lesson={
-            onLesson && (
-              <button
-                type="button"
-                disabled={!loaded || busy}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  const selection = instance?.ui.selection.getSnapshot();
-                  onLesson(
-                    selection?.status === 'ready' && !selection.empty
-                      ? selection.quotedText.trim()
-                      : undefined,
-                  );
-                }}
-              >
-                AI 改写
-              </button>
-            )
+          modeSwitch={
+            bank
+              ? bank.modeSwitch
+              : props.readLesson && (
+                  <WordModeButton
+                    mode="预览"
+                    label={dirty ? '保存草稿并预览' : '预览讲义'}
+                    disabled={!loaded || busy}
+                    onClick={props.readLesson}
+                  />
+                )
           }
           actions={
-            onLesson && (
-              <WordRibbonTip
-                label={
-                  props.pendingReviews ? `讲义助手 · ${props.pendingReviews} 项待审核` : '讲义助手'
-                }
-              >
+            pendingReview && (
+              <WordRibbonTip label={`讲义助手 · ${pendingReview.count} 项待审核`}>
                 <button
                   type="button"
                   aria-label="讲义助手"
                   disabled={!loaded || busy}
-                  onClick={() => onLesson()}
+                  onClick={pendingReview.open}
                 >
                   <Sparkles />
                   <span>讲义助手</span>
-                  {props.pendingReviews || null}
+                  {pendingReview.count}
                 </button>
               </WordRibbonTip>
             )
           }
           renderSave={
-            workspace &&
+            (workspace || bank) &&
             ((compact) => (
-              <WordRibbonTip
-                label={['保存到工作空间 (⌘/Ctrl S)', dirty ? '有未保存的修改' : syncLabel]
+              <WordSaveButton
+                label={[
+                  bank ? '保存题目 (⌘/Ctrl S)' : '保存到工作空间 (⌘/Ctrl S)',
+                  dirty ? '有未保存的修改' : syncLabel,
+                ]
                   .filter(Boolean)
                   .join(' · ')}
-              >
-                <button
-                  type="button"
-                  aria-label="保存到工作空间"
-                  disabled={!loaded || busy}
-                  onClick={() => void saveInPlace()}
-                >
-                  {busy ? <LoaderCircle /> : <Save />}
-                  {!compact && <span>保存</span>}
-                </button>
-              </WordRibbonTip>
+                actionName={bank ? '保存题目' : undefined}
+                compact={compact}
+                busy={busy}
+                disabled={!loaded || (!!bank && !dirty)}
+                onClick={() => void saveInPlace()}
+              />
             ))
           }
           fileActions={
@@ -480,19 +477,6 @@ export function DocumentEditor(props: DocumentEditorProps) {
                     >
                       <SaveAll />
                       <span>另存为</span>
-                    </button>
-                  </WordRibbonTip>
-                )}
-                {props.readLesson && (
-                  <WordRibbonTip label={dirty ? '保存草稿并阅读' : '阅读和手写批注'}>
-                    <button
-                      type="button"
-                      aria-label="阅读"
-                      disabled={!loaded || busy}
-                      onClick={props.readLesson}
-                    >
-                      <BookOpen />
-                      <span>阅读</span>
                     </button>
                   </WordRibbonTip>
                 )}
@@ -596,6 +580,36 @@ export function DocumentEditor(props: DocumentEditorProps) {
         )}
         <WordFirstPage key={'first-' + mountKey} canvas={canvas} ready={!preparing && loaded} />
       </div>
+      {!embedded && (
+        <DocumentStatusBar instance={instance} exam={isAnswer}>
+          {bank && <WordModeStatus mode="编辑模式" location={bank.path} />}
+          {workspace && (lesson || workspace.newHandout) && (
+            <WordModeStatus
+              mode={readOnly ? '预览模式' : '编辑模式'}
+              location={{
+                course: workspace.courseName,
+                name: lesson?.record.name ?? workspace.name,
+                draft: lesson ? lesson.record.draft : workspace.newHandout === '草稿',
+              }}
+            />
+          )}
+          {tool ? (
+            <div ref={setStatusHost} className="word-status-slot" />
+          ) : (
+            <WordSyncStatus
+              label={
+                outdated
+                  ? '文档已更新'
+                  : dirty
+                    ? '有未保存的修改'
+                    : bank?.saved
+                      ? '已保存'
+                      : syncLabel
+              }
+            />
+          )}
+        </DocumentStatusBar>
+      )}
       {workspace?.onOpenDocx && !readOnly && (
         <input
           hidden

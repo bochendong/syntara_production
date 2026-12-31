@@ -228,6 +228,23 @@ export async function copyCourseContentsTx(
         dedupeKey: input.problemOwnerId ? null : input.keys.get(problem.id),
       },
     });
+    const content = problem.publicContentJson;
+    if (
+      content &&
+      typeof content === 'object' &&
+      'wordSource' in content &&
+      typeof content.wordSource === 'string'
+    ) {
+      const { copyProblemWord } = await import('./problem-word');
+      await copyProblemWord(
+        tx,
+        input.sourceId,
+        problem.id,
+        input.targetId,
+        clone.id,
+        content.wordSource,
+      );
+    }
     if (problem.secret)
       await tx.notebookProblemSecret.create({
         data: {

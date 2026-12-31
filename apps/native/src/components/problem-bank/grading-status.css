@@ -18,7 +18,7 @@
   border-radius: 50%;
   background: currentColor;
 }
-.wl-bank .hl-box[data-grading]::before {
+.hl-response .hl-box[data-grading]::before {
   content: '';
   position: absolute;
   inset: -1px 0 auto;
@@ -37,7 +37,7 @@
   .pp-grading i:nth-child(3) {
     animation-delay: 0.28s;
   }
-  .wl-bank .hl-box[data-grading]::before {
+  .hl-response .hl-box[data-grading]::before {
     animation: pp-grading-sweep 2.2s ease-in-out infinite;
   }
 }

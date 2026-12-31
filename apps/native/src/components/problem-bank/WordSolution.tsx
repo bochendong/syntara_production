@@ -64,6 +64,7 @@ function ChoiceSolution({
             <strong>{optionLetter(problem, id)}</strong>
             <span>
               <ProblemRichText
+                optionId={id}
                 content={label}
                 wordChoice
                 choicePrompt={String(problem.publicContent.stem ?? '')}

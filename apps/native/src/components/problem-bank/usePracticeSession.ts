@@ -151,8 +151,11 @@ import {
 } from './practice-grading';
 
 export type ProblemPracticePageProps = {
+  courseName?: string;
+  canEditMaterials?: boolean;
   /** Unreleased questions have no platform identity. Keep all work in this window. */
   draftPreview?: boolean;
+  onEditDraft?: () => void;
   handout?: HandoutPractice & {
     drafts: ReturnType<typeof createExamDrafts>;
     scope: string;
@@ -269,6 +272,7 @@ function useQuestionTurn(root: HTMLElement | null, index: number, loading: boole
 }
 
 export function usePracticeSession({
+  canEditMaterials,
   problems: courseProblems,
   launch: requestedLaunch,
   draftPreview = false,
@@ -1915,15 +1919,30 @@ export function usePracticeSession({
       ![...keys.values()].some(Boolean)
     )
       return;
+    // The page capture is already reserved by its graded record. It is
+    // never an uploaded photo in the hypothetical solution-view draft.
+    let preview = snapshotAnswer;
+    if (snapshotAnswer.kind === 'parts') {
+      const parts = { ...snapshotAnswer.parts };
+      for (const { label, wordInk } of savedParts.results) {
+        if (
+          wordInk &&
+          parts[label]?.images === savedParts.answers[label]?.images &&
+          parts[label]?.images
+        )
+          parts[label] = { ...parts[label], images: undefined };
+      }
+      preview = { kind: 'parts', parts };
+    }
     return problemLearningAttempt({
       id: 'pending-solution-view',
       event: 'solution_viewed',
       problem: currentProblem,
-      answer: snapshotAnswer,
+      answer: preview,
       progress: null,
       at: 0,
     });
-  }, [wordView, solutionSeen, currentProblem, snapshotAnswer, keys]);
+  }, [wordView, solutionSeen, currentProblem, snapshotAnswer, keys, savedParts]);
   const requestSolution = async (label?: string) => {
     setReviewPart(label);
     setSubmissionNotice(null);
@@ -2031,6 +2050,7 @@ export function usePracticeSession({
       edition,
       chapterTitle,
       teacher,
+      canEditMaterials: canEditMaterials ?? courseMeta?.canEditMaterials === true,
       courseLayers,
       setCurrentId,
       goRelative,

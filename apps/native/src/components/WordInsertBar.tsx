@@ -1,3 +1,4 @@
+import { useWordPortal } from './word-editor/word-portal';
 import { useState, useRef, type ReactNode, type RefObject } from 'react';
 import { Popover } from 'radix-ui';
 import {
@@ -99,6 +100,7 @@ function Menu({
   primary?: () => void;
   disabled?: boolean;
 }) {
+  const host = useWordPortal();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const arrow = <ChevronDown size={10} strokeWidth={3} aria-hidden />;
@@ -156,7 +158,7 @@ function Menu({
       ) : (
         btn
       )}
-      <Popover.Portal>
+      <Popover.Portal container={host}>
         <Popover.Content
           className="wib-popup"
           aria-label={name + '选项'}

@@ -9,6 +9,9 @@
   min-width: 0;
   isolation: isolate;
   background: var(--chat-workspace-bg, #f4f5f7);
+}
+.word-pane,
+.word-ribbon {
   --word-blue: #205bb8;
   --wr-header-height: 32px;
   --word-command-height: 64px;
@@ -34,6 +37,7 @@
   padding-inline: var(--wr-inset);
   background: var(--chat-workspace-bg, #f5f5f5);
 }
+.word-ribbon .wr-strip[hidden],
 .word-ribbon[data-collapsed] > .wr-strip[data-tab] {
   display: none;
 }
@@ -43,7 +47,7 @@
 .wr-strip,
 .wr-group,
 .wr-font,
-.word-insert :is(header, footer, .wi-choices, .wi-note, .wi-table) {
+.word-insert :is(header, footer, .wi-choices, .wi-note) {
   display: flex;
   align-items: center;
 }
@@ -111,19 +115,6 @@
   height: 3px;
   border-radius: 2px;
   background: #2c579b;
-}
-.word-pane > .word-actions {
-  padding: 6px 14px;
-  color: #566575;
-}
-.word-pane > .word-actions > span {
-  margin-right: auto;
-}
-.word-pane > .word-actions button {
-  color: #175fa7;
-  padding-inline: 10px;
-  background: white;
-  border-radius: 7px;
 }
 .word-actions {
   gap: 5px;
@@ -617,16 +608,43 @@
 .wi-note button {
   color: var(--word-blue);
 }
-.wi-table {
-  gap: 10px;
-}
 .word-insert [role='alert'] {
   color: #b92330;
 }
 .word-ribbon > .wr-strip[data-tab='开始'] {
   display: grid;
-  grid-template-columns: 8fr 30fr 23fr 23fr 14fr;
+  --wr-home-columns: 8fr 30fr 23fr 23fr 14fr;
+  grid-template-columns: var(--wr-home-columns);
   padding-inline: 6px;
+}
+.word-ribbon > .wr-strip[data-tab='开始']:has(> .wr-grid-nav) {
+  grid-template-columns: auto var(--wr-home-columns);
+}
+.word-ribbon .wr-commands.wr-grid-nav {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 0 8px;
+  gap: 2px;
+  font: 500 13px/1 system-ui;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.word-ribbon .wr-strip .wr-commands.wr-grid-nav > button {
+  width: 28px;
+  min-width: 28px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.word-ribbon .wr-strip .wr-commands.wr-grid-nav > button > svg {
+  margin-block: 0;
+  width: 16px;
+  height: 16px;
+}
+.word-ribbon .wr-grid-nav span {
+  min-width: 40px;
+  text-align: center;
 }
 .wr-stack,
 .wr-row {
@@ -828,7 +846,7 @@
 }
 @container preview (max-width: 1120px) {
   .word-ribbon > .wr-strip[data-tab='开始'] {
-    grid-template-columns: 9fr 34fr 25fr 30fr;
+    --wr-home-columns: 9fr 34fr 25fr 30fr;
   }
   .wr-shortcuts {
     display: none;
@@ -839,19 +857,21 @@
 }
 @container preview (max-width: 940px) {
   .word-ribbon > .wr-strip[data-tab='开始'] {
-    grid-template-columns: 1fr 4fr 3fr 1fr;
+    --wr-home-columns: 1fr 4fr 3fr 1fr;
   }
   .word-ribbon .word-actions {
     gap: 3px;
   }
 }
-@container preview (max-width: 690px) {
+@container preview (max-width: 760px) {
   .word-ribbon > .wr-strip[data-tab='开始'] {
-    grid-template-columns: 1fr 4fr 1fr;
+    --wr-home-columns: 1fr 4fr 1fr;
   }
   .wr-stack.wr-paragraph {
     display: none;
   }
+}
+@container preview (max-width: 690px) {
   .word-ribbon .wr-tabs button {
     min-width: 38px;
     padding-inline: 6px;
@@ -915,7 +935,7 @@
     padding-inline: 4px;
   }
   .word-ribbon > .wr-strip[data-tab='开始'] {
-    grid-template-columns: auto 1fr auto;
+    --wr-home-columns: auto 1fr auto;
     padding-inline: 3px;
   }
   .word-ribbon .wr-row > button {
@@ -950,14 +970,27 @@
   }
 }
 @container preview (max-width: 396px) {
-  .word-ribbon > .wr-strip[data-tab='开始'] {
-    grid-template-columns: 1fr auto;
+  .word-ribbon[data-handout-editor] > .wr-strip[data-tab='开始'] {
+    padding-inline: 1px;
+    > .wr-history {
+      padding-right: 2px;
+    }
+    > .wr-type {
+      padding-inline: 2px;
+    }
+    .wr-row > button {
+      min-width: 24px;
+      padding-inline: 2px;
+    }
   }
-  .wr-history {
-    display: none;
-  }
-  .wr-history + .wr-stack {
-    border: none;
+  .word-ribbon:not([data-handout-editor]) > .wr-strip[data-tab='开始'] {
+    --wr-home-columns: 1fr auto;
+    > .wr-history {
+      display: none;
+    }
+    > .wr-history + .wr-stack {
+      border: none;
+    }
   }
   .word-ribbon .word-actions .word-primary {
     padding-inline: 5px;
@@ -975,6 +1008,75 @@
   .wr-type .wr-palette {
     left: 10px;
     top: 100%;
+  }
+}
+/* Answer editors have no Insert tab. Keep the same Home tracks and use the
+   last one for shortcuts, even when the Styles gallery isn't available. */
+.rr-word-strip .wr-shortcuts {
+  display: flex;
+  grid-column: -2;
+}
+@container preview (max-width: 875px) {
+  .word-ribbon > .wr-strip[data-tab='开始']:has(> .wr-grid-nav) {
+    --wr-home-columns: 1fr 4fr auto;
+    > .wr-paragraph {
+      display: none;
+    }
+  }
+}
+@container preview (max-width: 690px) {
+  .wr-strip:has(> .wr-grid-nav) .wr-commands.wr-grid-nav {
+    display: grid;
+    grid-template-columns: repeat(2, 28px);
+    gap: 0;
+    padding: 0;
+    > span {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+  }
+}
+@container preview (max-width: 590px) {
+  .rr-word-strip .word-ribbon > .wr-strip[data-tab='开始'] {
+    --wr-home-columns: 1fr auto;
+    > .wr-history {
+      display: none;
+    }
+    > .wr-type {
+      border: none;
+    }
+  }
+}
+@container preview (max-width: 465px) {
+  .rr-word-strip .word-ribbon .wr-strip .wr-commands.wr-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, 32px);
+    gap: 0;
+    padding-inline: 2px;
+    > button {
+      --wr-command-icon: 22px;
+      min-width: 0;
+      height: 32px;
+      padding: 0;
+      gap: 0;
+      font-size: 0;
+      overflow: hidden;
+      > svg {
+        margin-block: auto;
+      }
+      > i {
+        height: 32px;
+      }
+    }
+  }
+}
+@container preview (max-width: 375px) {
+  .wr-strip:has(> .wr-grid-nav) .wr-commands.wr-grid-nav {
+    grid-template-columns: 28px;
+    > span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
   }
 }
 .word-save .wsd-name {
@@ -1067,14 +1169,6 @@
     display: flex;
     gap: 2px;
     align-items: center;
-    & > small {
-      color: #55657b;
-      margin-inline: 6px;
-      white-space: nowrap;
-    }
-    & > small[data-error] {
-      color: #9c3430;
-    }
     & > button {
       display: grid;
       place-items: center;
@@ -1089,25 +1183,6 @@
         height: 18px;
         grid-area: 1 / 1;
       }
-    }
-  }
-}
-@container preview (max-width: 540px) {
-  .word-pane[data-writing] .wr-strip[data-tab='绘图'] .paper-pens > small {
-    position: absolute;
-    top: calc(100% + 64px);
-    right: 8px;
-    background: var(--ink-float);
-    padding: 3px 6px;
-    border-radius: 6px;
-    &:not([data-error], [data-live]) {
-      clip-path: inset(50%);
-    }
-    &[data-live] {
-      position: static;
-      padding: 0;
-      margin-inline: 3px;
-      background: transparent;
     }
   }
 }

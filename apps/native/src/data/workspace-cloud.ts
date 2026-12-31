@@ -60,9 +60,9 @@ type Listing = {
   directory?: Directory;
   items: RemoteFile[];
   canManageHandouts: boolean;
+  canEditMaterials?: boolean;
   teacherHandoutsVisible?: boolean;
 };
-type Visibility = { action: 'setTeacherHandoutsVisible'; visible: boolean };
 type EditDirectory = {
   action: 'handoutDirectory';
   expectedRevision: number;
@@ -102,7 +102,6 @@ type Cloud = {
   download: (ref: Ref) => Promise<{ item: RemoteFile; dataBase64: string }>;
   write: (payload: Write | Transfer) => Promise<{ item: RemoteFile }>;
   editDirectory: (payload: EditDirectory) => Promise<Directory>;
-  visibility: (visible: boolean) => Promise<{ teacherHandoutsVisible: boolean }>;
   video: (input: VideoInput) => Promise<VideoResult>;
   propose: (input: Suggest['request']) => Promise<unknown>;
   prepare: (dataBase64: string) => Promise<{ dataBase64: string; plan?: unknown }>;
@@ -112,16 +111,7 @@ type Cloud = {
 function connection(identity: Identity, signal: AbortSignal): Cloud {
   async function request<T>(
     ref?: Ref,
-    write?:
-      | GradeRequest
-      | Prepare
-      | Write
-      | Organize
-      | Suggest
-      | Movie
-      | Visibility
-      | EditDirectory
-      | Transfer,
+    write?: GradeRequest | Prepare | Write | Organize | Suggest | Movie | EditDirectory | Transfer,
   ): Promise<T> {
     signal.throwIfAborted();
     const query = { ...identity, ...ref };
@@ -173,7 +163,6 @@ function connection(identity: Identity, signal: AbortSignal): Cloud {
     download: (ref) => request(ref),
     write: (payload) => request(undefined, payload),
     editDirectory: (payload) => request(undefined, payload),
-    visibility: (visible) => request(undefined, { action: 'setTeacherHandoutsVisible', visible }),
   };
 }
 
@@ -523,23 +512,14 @@ export async function transferHandout(
   });
 }
 
-export async function setTeacherHandoutsVisible(scope: string, visible: boolean) {
-  const [accountId, courseId] = JSON.parse(scope);
-  const cloud = connection({ accountId, courseId }, new AbortController().signal);
-  const result = await cloud.visibility(visible).catch(() => null);
-  if (result?.teacherHandoutsVisible !== visible)
-    throw new WorkspaceError('未能确认老师讲义的可见性，请刷新后重试。');
-}
-
 export async function syncWorkspaceOnce(
   scope: string,
   cloud: Cloud,
   onPermission: Permissions,
   signal: AbortSignal,
 ) {
-  const { items, canManageHandouts, teacherHandoutsVisible, directory } = await cloud
-    .list()
-    .catch((error) => {
+  const { items, canManageHandouts, canEditMaterials, teacherHandoutsVisible, directory } =
+    await cloud.list().catch((error) => {
       if (!signal.aborted) {
         setTeacherFolderAccess(scope, false);
         onPermission(false, false);
@@ -547,9 +527,16 @@ export async function syncWorkspaceOnce(
       throw error;
     });
   signal.throwIfAborted();
-  setTeacherFolderAccess(scope, canManageHandouts === true || teacherHandoutsVisible === true);
+  // Older servers granted management to admins. Only trust a verified project owner there.
+  const editable =
+    canEditMaterials ??
+    (canManageHandouts &&
+      (await import('../lib/platform-course-meta')).readPlatformCourseMeta()[JSON.parse(scope)[1]]
+        ?.isOwner === true);
+  signal.throwIfAborted();
+  setTeacherFolderAccess(scope, editable || teacherHandoutsVisible === true);
   if (directory) installDirectory(scope, directory);
-  onPermission(canManageHandouts === true, teacherHandoutsVisible === true);
+  onPermission(editable, teacherHandoutsVisible === true);
   const entries = await localIndex(workspaceDB, scope);
   for (const [k, row] of await localIndex(temporaryDB, scope)) entries.set(k, row);
   for (const remote of items) {
@@ -577,7 +564,7 @@ export async function syncWorkspaceOnce(
   for (const entry of entries.values()) {
     signal.throwIfAborted();
     try {
-      if (await reconcile(scope, entry, cloud, canManageHandouts === true)) conflicts++;
+      if (await reconcile(scope, entry, cloud, editable)) conflicts++;
     } catch {
       failed++;
     }

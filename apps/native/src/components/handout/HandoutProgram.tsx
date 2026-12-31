@@ -19,9 +19,8 @@ import {
 } from '../problem-bank/WordCodeAnswer';
 import '../course-pages/practice-workspace.css';
 
-// Give the controls and their content separate paper units. A test suite can
-// move onto the next sheet without moving or collapsing the code editor.
-// Retain custom test inputs when switching between the two tools.
+// Long debug output can paginate separately. Tests stay in the same
+// grid as the editor, just like the question bank.
 function useToolPanel(editor: RefObject<HTMLDivElement | null>, open: boolean, covered = false) {
   const [mount] = useState(() => {
     const unit = document.createElement('div');
@@ -36,7 +35,7 @@ function useToolPanel(editor: RefObject<HTMLDivElement | null>, open: boolean, c
     response.append(mount);
     return () => mount.remove();
   }, [open, editor, mount]);
-  // Preserve the footprint of an already open test suite without exposing
+  // Preserve the footprint of an open debug console without exposing
   // the draft's controls while the reference or a saved attempt is shown.
   useLayoutEffect(() => {
     mount.toggleAttribute('inert', covered);
@@ -93,6 +92,7 @@ function DebugOutput({ result, stale }: { result: PythonDebugResult; stale: bool
 }
 
 export function HandoutProgram({
+  draftPanel,
   tools,
   value,
   write,
@@ -102,6 +102,7 @@ export function HandoutProgram({
   template,
   content,
 }: {
+  draftPanel?: Pick<WordCodeActions, 'panel' | 'onPanelChange'>;
   tools?: HTMLElement;
   value: string;
   write: (code: string) => void;
@@ -112,8 +113,9 @@ export function HandoutProgram({
   content: Record<string, unknown>;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [panel, setPanel] = useState<WordCodeActions['panel']>('code');
-  const panelHost = useToolPanel(box, !previewCode && panel !== 'code', covered);
+  const [previewPanel, setPreviewPanel] = useState<WordCodeActions['panel']>('code');
+  const panel = draftPanel?.panel ?? previewPanel;
+  const panelHost = useToolPanel(box, !previewCode && panel === 'debug', covered);
   const [input, setInput] = useState('');
   const [runId, setRunId] = useState(0);
   const [ran, setRan] = useState('');
@@ -172,7 +174,8 @@ export function HandoutProgram({
   const actions: WordCodeActions = {
     language: 'python',
     panel,
-    onPanelChange: setPanel,
+    onPanelChange: draftPanel?.onPanelChange ?? setPreviewPanel,
+    testsTab: !!draftPanel,
     running,
     disabled: false,
     runDebug: run,
@@ -180,7 +183,7 @@ export function HandoutProgram({
   const editor = (
     <WordCodeAnswer
       {...actions}
-      panelHost={previewCode ? undefined : panelHost}
+      debugHost={previewCode ? undefined : panelHost}
       editor={
         slots ? (
           <CodeSlots
@@ -231,7 +234,7 @@ export function HandoutProgram({
     />
   );
   return (
-    <div className="word-response-body hl-program" ref={box}>
+    <div className={previewCode ? 'word-response-body hl-program' : 'hl-program'} ref={box}>
       {tools && createPortal(<WordCodeTools {...actions} />, tools)}
       {editor}
     </div>

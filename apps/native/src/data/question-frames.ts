@@ -46,7 +46,7 @@ export function questionBounds(
   parts: Rect[],
   above: number,
   below: number,
-  insets?: { left: number; right: number },
+  insets?: { left: number; right: number; bodyFollows?: boolean },
 ) {
   // Leave room on the left for the option letters. Borders use existing white
   // space only, so they do not move text or change the DOCX pagination.
@@ -69,7 +69,13 @@ export function questionBounds(
   // Do not spend the same gap twice. Reserve the following frame's heading
   // before adding bottom padding, including at the full-size heading threshold.
   const gap = below - bottom;
-  const padding = insets ? (gap - headroom(gap)) * 0.65 : gap * 0.3;
+  // Ordinary prose needs no heading. Keep a small clearance above the
+  // following line instead of squeezing the border against the last option.
+  const padding = insets?.bodyFollows
+    ? gap - scale
+    : insets
+      ? (gap - headroom(gap)) * 0.65
+      : gap * 0.3;
   const end = Math.min(
     page.bottom - 2,
     bottom + Math.min((insets ? 14 : 6) * scale, Math.max(0, padding)),

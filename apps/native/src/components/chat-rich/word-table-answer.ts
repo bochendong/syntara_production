@@ -16,6 +16,7 @@ import {
 } from '../problem-bank/written-grid';
 
 export type WordAnswerTable = {
+  original?: Element;
   content: NotebookProblemPublicTable;
   cells: Record<string, string>;
 };
@@ -65,7 +66,9 @@ export async function insertAnswerTable(
     cells,
     embeddedHeight,
     rowMinima,
-  }: WordAnswerTable & { embeddedHeight?: number; rowMinima?: number[] },
+    original: authoredTable,
+    authoring = false,
+  }: WordAnswerTable & { embeddedHeight?: number; rowMinima?: number[]; authoring?: boolean },
   width: number,
   restoring: boolean,
   picture = promptPictures(sheet),
@@ -73,21 +76,16 @@ export async function insertAnswerTable(
   const { body, doc, element: w } = sheet;
   const saved = restoring ? answerTableCells(body, content) : undefined;
   const written = isWrittenGrid(content);
-  for (const child of Array.from(body.children)) {
-    if (written && child.localName === 'p') continue;
-    if (child.localName !== 'sdt' && child.localName !== 'sectPr') child.remove();
-  }
-  const table = w('tbl');
-  const props = w('tblPr');
-  const borders = w('tblBorders');
-  for (const edge of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'])
-    borders.append(w(edge, { val: 'single', sz: '6', color: '78818C' }));
-  props.append(
-    w('tblW', { type: 'dxa', w: String(width) }),
-    borders,
-    w('tblLayout', { type: 'fixed' }),
-  );
-  const grid = w('tblGrid');
+  if (!authoring)
+    for (const child of Array.from(body.children)) {
+      if (written && child.localName === 'p') continue;
+      if (child.localName !== 'sdt' && child.localName !== 'sectPr') child.remove();
+    }
+  const table = authoredTable ? doc.importNode(authoredTable, true) : w('tbl');
+  const originalRows = authoredTable ? children(table, 'tr') : undefined;
+  const mismatch = new Error('表格与题目版本不一致。');
+  if (originalRows && originalRows.length !== content.rows.length + 1) throw mismatch;
+
   const offset = answerColumnOffset(content);
   const numberWidth = offset ? Math.min(640, Math.round(width * 0.11)) : 0;
   const count = content.columns.length;
@@ -143,49 +141,110 @@ export async function insertAnswerTable(
   const widths = content.columns.map((_, i) => (i ? cellWidth : labelWidth));
   widths[count - 1] += available - labelWidth - cellWidth * (count - 1);
   if (offset) widths.unshift(numberWidth);
-  for (const size of widths) grid.append(w('gridCol', { w: String(size) }));
-  table.append(props, grid);
-  body.insertBefore(table, children(body, 'p')[0] ?? children(body, 'sectPr')[0]);
+  if (!authoredTable) {
+    const props = w('tblPr');
+    const borders = w('tblBorders');
+    for (const edge of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'])
+      borders.append(w(edge, { val: 'single', sz: '6', color: '78818C' }));
+    props.append(
+      w('tblW', { type: 'dxa', w: String(width) }),
+      borders,
+      w('tblLayout', { type: 'fixed' }),
+    );
+    const grid = w('tblGrid');
+    for (const size of widths) grid.append(w('gridCol', { w: String(size) }));
+    table.append(props, grid);
+  } else {
+    // The response has inner margins. Fit only its private copy, retaining the
+    // author's column ratios and leaving smaller tables at their authored width.
+    const ns = table.namespaceURI;
+    const grid = Array.from(table.getElementsByTagNameNS(ns, 'gridCol'));
+    const sizes = grid.map((col) => Number(col.getAttributeNS(ns, 'w')));
+    if (sizes.length === widths.length && sizes.every((size) => size > 0)) {
+      const total = sizes.reduce((a, b) => a + b, 0);
+      const fitted = Math.min(width, total);
+      sizes.forEach((size, i) => {
+        widths[i] = Math.round((size * fitted) / total);
+      });
+      widths[widths.length - 1] += fitted - widths.reduce((a, b) => a + b, 0);
+      grid.forEach((col, i) => col.setAttributeNS(ns, 'w:w', String(widths[i])));
+      const preferred = table.getElementsByTagNameNS(ns, 'tblW')[0];
+      if (preferred?.getAttributeNS(ns, 'type') === 'dxa')
+        preferred.setAttributeNS(ns, 'w:w', String(fitted));
+    }
+  }
+  body.insertBefore(
+    table,
+    (authoring ? undefined : children(body, 'p')[0]) ?? children(body, 'sectPr')[0] ?? null,
+  );
 
   for (let i = 0; i <= content.rows.length; i++) {
     const row = content.rows[i - 1];
     const label = !row ? '' : /^(?:\d{1,2}|[a-z])$/i.test(row.id) ? row.id : String(i);
-    const tr = w('tr');
-    const rowProps = w('trPr');
-    // Keep a wrapped heading together. Answer rows must grow and split
-    // across pages, even when one cell alone is taller than the sheet.
-    if (!i) rowProps.append(w('cantSplit'));
-    const minimum = Math.max(i ? rowHeight : headerHeight, rowMinima?.[i] ?? 0);
-    rowProps.append(w('trHeight', { val: String(minimum), hRule: 'atLeast' }));
-    if (!i) rowProps.append(w('tblHeader'));
-    tr.append(rowProps);
-    table.append(tr);
+    const tr = originalRows?.[i] ?? w('tr');
+    const originalCells = originalRows ? children(tr, 'tc') : undefined;
+    if (originalCells && originalCells.length !== widths.length) throw mismatch;
+    const height = children(tr, 'trPr')[0]?.getElementsByTagNameNS(tr.namespaceURI, 'trHeight')[0];
+    if (height && rowMinima?.[i])
+      height.setAttributeNS(
+        tr.namespaceURI,
+        'w:val',
+        String(Math.max(Number(height.getAttributeNS(tr.namespaceURI, 'val')) || 0, rowMinima[i])),
+      );
+
+    if (!authoredTable) {
+      const rowProps = w('trPr');
+      // Keep a wrapped heading together. Answer rows must grow and split
+      // across pages, even when one cell alone is taller than the sheet.
+      if (!i) rowProps.append(w('cantSplit'));
+      const minimum = Math.max(i ? rowHeight : headerHeight, rowMinima?.[i] ?? 0);
+      rowProps.append(w('trHeight', { val: String(minimum), hRule: 'atLeast' }));
+      if (!i) rowProps.append(w('tblHeader'));
+      tr.append(rowProps);
+      table.append(tr);
+    }
     for (const [j, size] of widths.entries()) {
       const column = content.columns[j - offset];
       const key = editableAnswerCell(content, i - 1, j - offset)
         ? tableCellKey(row.id, column.id)
         : undefined;
       const syntax = column?.cellKind === 'code' || column?.cellKind === 'python_value';
-      const example = row && column?.role === 'given' && syntax;
-      const tc = w('tc');
-      const cellProps = w('tcPr');
-      cellProps.append(w('tcW', { type: 'dxa', w: String(size) }));
-      if (!i) cellProps.append(w('shd', { val: 'clear', fill: 'EFF1F4' }));
-      if (example && column.cellKind === 'code')
-        cellProps.append(w('shd', { val: 'clear', fill: examplePaper.fill }));
-      const margins = w('tcMar');
+      const example = row && syntax && (column.role === 'given' || (!!column.answerRowIds && !key));
+      const tc = originalCells?.[j] ?? w('tc');
       const inset = String(Math.min(135, Math.floor(size / 6)));
-      margins.append(w('left', { w: inset, type: 'dxa' }), w('right', { w: inset, type: 'dxa' }));
-      cellProps.append(margins, w('vAlign', { val: 'center' }));
-      tc.append(cellProps);
-      tr.append(tc);
+      // Keep authored runs in the original cells. Move the lock from the
+      // answer slots to the printed cells without changing the table layout.
+      const fixed =
+        originalCells && !key && !tc.getElementsByTagNameNS('*', 'drawing').length
+          ? Array.from(tc.getElementsByTagNameNS(tc.namespaceURI, 'p'))
+          : [];
+      if (originalCells)
+        for (const child of Array.from(tc.children)) if (child.localName !== 'tcPr') child.remove();
+
+      if (!authoredTable) {
+        const cellProps = w('tcPr');
+        cellProps.append(w('tcW', { type: 'dxa', w: String(size) }));
+        if (!i) cellProps.append(w('shd', { val: 'clear', fill: 'EFF1F4' }));
+        if (example && column.cellKind === 'code')
+          cellProps.append(w('shd', { val: 'clear', fill: examplePaper.fill }));
+        const margins = w('tcMar');
+        margins.append(w('left', { w: inset, type: 'dxa' }), w('right', { w: inset, type: 'dxa' }));
+        cellProps.append(margins, w('vAlign', { val: 'center' }));
+        tc.append(cellProps);
+        tr.append(tc);
+      } else {
+        const cellWidth = tc.getElementsByTagNameNS(tc.namespaceURI, 'tcW')[0];
+        if (cellWidth?.getAttributeNS(tc.namespaceURI, 'type') === 'dxa')
+          cellWidth.setAttributeNS(tc.namespaceURI, 'w:w', String(size));
+      }
       const original = key && saved?.get(key);
       if (original) {
         for (const paragraph of children(original, 'p')) tc.append(paragraph);
         continue;
       }
       let target = tc;
-      if (!key) {
+      // In edit mode the toolbar can turn a blank back into printed text. Only numbering stays locked.
+      if (authoring ? !column : !key) {
         const control = w('sdt');
         const lock = w('sdtPr');
         lock.append(
@@ -196,6 +255,10 @@ export async function insertAnswerTable(
         target = w('sdtContent');
         control.append(lock, target);
         tc.append(control);
+        if (fixed.length) {
+          target.append(...fixed);
+          continue;
+        }
       }
       const value = !column
         ? label
@@ -286,4 +349,5 @@ export async function insertAnswerTable(
       }
     }
   }
+  return table;
 }

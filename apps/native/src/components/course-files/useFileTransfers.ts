@@ -40,7 +40,7 @@ export function useFileTransfers(
   const noteFolder = isNoteFolder(folder);
   function newHandouts(location: WorkspaceFolder | null) {
     return handoutCreationTargets(location, canManageHandouts).map((target) => ({
-      label: location === '讲义' ? '新建 Word 讲义到「' + target + '」' : '新建 Word 讲义',
+      label: '新建 Word 讲义',
       icon: FilePlus2,
       run: () => {
         const names = new Set(
@@ -109,7 +109,7 @@ export function useFileTransfers(
           },
         );
         if (!imported) skipped++;
-        else if (managing && folder === target && files.length === 1 && convertible(imported))
+        else if (managing && destination === target && files.length === 1 && convertible(imported))
           setChoosing(imported);
       } catch (cause) {
         errors.push(

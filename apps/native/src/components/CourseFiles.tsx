@@ -275,10 +275,7 @@ function FileBrowser(props: CourseFilesProps) {
         trail={trail}
         navigate={navigate}
         searching={Boolean(needle)}
-        summary={
-          total +
-          (root || folder === '题库' || (folder === '讲义' && !needle) ? ' 个文件夹' : ' 项')
-        }
+        summary={total + (root || folder === '题库' ? ' 个文件夹' : ' 项')}
       />
       {actions.controls}
     </div>

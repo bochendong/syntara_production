@@ -391,6 +391,7 @@ export interface NativePlatformCourse {
   avatarUrl: string;
   accessRole: 'owner' | 'enrolled';
   isOwner?: boolean;
+  canEditMaterials?: boolean;
   assistant?: boolean;
   /** 机构 / 共享课程是公有版，未发布的个人课程是私有版。旧后端可能不返回。 */
   visibility?: 'public' | 'private';

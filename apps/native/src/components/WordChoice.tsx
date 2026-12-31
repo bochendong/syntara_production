@@ -1,6 +1,7 @@
 import { useState, useEffect, useEffectEvent, type ReactNode, type RefObject } from 'react';
 import type { SuperDocInstance } from '@superdoc/react';
 import {
+  CornerDownLeft,
   ListChecks,
   TextCursorInput,
   Grid2X2Check,
@@ -11,6 +12,7 @@ import {
   BetweenHorizontalStart,
 } from 'lucide-react';
 import { answerFrameHeight } from '../data/handout-layout';
+import type { BankAuthoring } from './word-editor/types';
 import type { WordAnswerSize } from '../../../../lib/word-answer-size';
 import { AnswerSizeTools } from './AnswerSizeTools';
 import type { WordChoice } from '../../../../lib/word-choice';
@@ -22,13 +24,19 @@ import {
   type WordFill,
 } from '../../../../lib/word-question';
 import { authoredButtons, AuthoredTools, newAuthored } from './WordAuthored';
+import { blankMarks, type BlankTarget } from './word-editor/blank-marks';
 import { FillTools, createFill } from './WordFill';
 import { paragraphContent } from './word-equation-edit';
 import { ensure, sectionAt, type WordDoc } from './word-page-tools';
+import { cellEndpoints } from './word-table-selection';
 import { cellGroup, check, type TableTarget } from './word-table';
 import './word-choice.css';
 
-export type ChoiceEditor = { rows: WordQuestion[]; set: (rows: WordQuestion[]) => void };
+export type ChoiceEditor = {
+  bank?: Pick<BankAuthoring, 'tools' | 'tableEnds' | 'bindings'>;
+  rows: WordQuestion[];
+  set: (rows: WordQuestion[]) => void;
+};
 const block = (nodeId: string) => ({ kind: 'block', nodeType: 'paragraph', nodeId }) as const;
 const direct = { changeMode: 'direct' } as const;
 const choiceTemplate = ['请输入题干', '选项一', '选项二', '选项三', '选项四'];
@@ -85,18 +93,33 @@ export function useChoiceTools(
   canvas: RefObject<HTMLDivElement | null>,
   editor: ChoiceEditor | undefined,
   notice: (s: string) => void,
+  onBody: () => void,
   table?: TableTarget,
 ) {
   const [current, select] = useState<string>();
+  const [inline, setInline] = useState<BlankTarget>();
   const [active, activate] = useState(false);
   const [setting, configure] = useState(false);
-  const [solution, setSolution] = useState<string>();
+  const [solutions, setSolutions] = useState<ReadonlySet<string>>(() => new Set());
+  function showSolution(id: string, show: boolean) {
+    setSolutions((previous) => {
+      if (previous.has(id) === show) return previous;
+      const next = new Set(previous);
+      if (show) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
   const [focusRequest, requestFocus] = useState<{ stem: string; row: number }>();
   const [busy, working] = useState(false);
   const rows = editor?.rows;
+  const bindings = editor?.bank?.bindings;
   const question = current
     ? rows?.find((row) => row.stem === current || optionsOf(row).includes(current))
     : undefined;
+  // A bank document has a fixed set of graded parts. In a handout a new
+  // question can only start in ordinary body text, never within another one.
+  const canInsert = !!editor && !editor.bank && !question;
   const q = question && !isFill(question) ? question : undefined;
   const fill = question && isFill(question) ? question : undefined;
   const option = q && current !== q.stem ? current : undefined;
@@ -104,7 +127,6 @@ export function useChoiceTools(
   useEffect(() => {
     activate(!!stem);
     configure(false);
-    setSolution((id) => (id === stem ? id : undefined));
   }, [stem]);
   function otherPrompts(stem: string) {
     return (rows ?? [])
@@ -164,19 +186,32 @@ export function useChoiceTools(
     const byId = new Map(
       rows.flatMap((row) => [row.stem, ...optionsOf(row)].map((id) => [id, row] as const)),
     );
-    const ends = new Set(rows.map((row) => row.after));
+    const ends = new Set(rows.map((row) => row.after).filter(Boolean));
+    const cellOwners = new Map<string, string>();
+    for (const [stem, binding] of bindings ?? [])
+      for (const id of binding.cells?.keys() ?? []) cellOwners.set(id, stem);
+    const blanks = rows.some((row) => isFill(row) && row.kind === 'fill')
+      ? blankMarks()
+      : undefined;
     const marked = new Set<HTMLElement>();
     const continuations = new Map<string, string>();
     function read() {
       // SuperDoc retains the old text selection while an inline answer has focus.
       if (
-        document.activeElement?.closest('.wc-properties') ||
+        document.activeElement?.closest('.wc-properties, .wf-key') ||
         (el?.contains(document.activeElement) && document.activeElement?.closest('.wq-layer'))
       )
         return;
-      const point = instance!.ui.selection.getSnapshot().selectionTarget?.start;
-      if (point?.kind === 'text')
-        select(byId.has(point.blockId) ? point.blockId : continuations.get(point.blockId));
+      const target = instance!.ui.selection.getSnapshot().selectionTarget;
+      const cells = !target && cellEndpoints(instance!);
+      const start = target?.start.kind === 'text' ? target.start : cells && cells.start;
+      const end = target?.end.kind === 'text' ? target.end : cells && cells.end;
+      const owner = (id: string) =>
+        byId.has(id) ? id : (cellOwners.get(id) ?? continuations.get(id));
+      if (start && end) {
+        setInline(undefined);
+        select(owner(start.blockId) ?? owner(end.blockId));
+      }
     }
     function clear(p: HTMLElement) {
       delete p.dataset.questionStem;
@@ -187,6 +222,7 @@ export function useChoiceTools(
     function paint() {
       const previous = new Set(marked);
       marked.clear();
+      blanks?.clear();
       continuations.clear();
       const numbered = new Set<string>();
       let owner: string | undefined;
@@ -196,7 +232,10 @@ export function useChoiceTools(
         clear(p);
         marked.add(p);
         previous.delete(p);
+        if (isFill(row) && row.kind === 'fill' && p.matches('.ts-para'))
+          blanks?.add(p, row, !!bindings?.has(row.stem));
         // The question text sits above the answer box, just as it does in the reader.
+        if (bindings?.has(row.stem)) return;
         if (isFill(row) || anchor !== row.stem) p.dataset.questionStem = row.stem;
         if (row === q && setting && anchor !== row.stem) p.dataset.setting = anchor;
       }
@@ -232,7 +271,7 @@ export function useChoiceTools(
         if (row.stem === id) {
           p.dataset.choice = 'stem';
         } else if (!isFill(row)) {
-          const correct = row === q && q.answers?.includes(id);
+          const correct = row.answers?.includes(id);
           p.dataset.choice = correct ? 'correct' : 'option';
           p.dataset.letter = String.fromCharCode(65 + row.options.indexOf(id));
         }
@@ -253,6 +292,7 @@ export function useChoiceTools(
     observer.observe(el.querySelector('.superdoc-wrapper') ?? el, {
       subtree: true,
       childList: true,
+      characterData: !!blanks,
       attributes: true,
       attributeFilter: ['data-block-id'],
     });
@@ -264,8 +304,9 @@ export function useChoiceTools(
       el.removeEventListener('click', pick, true);
       stop();
       marked.forEach(clear);
+      blanks?.clear();
     };
-  }, [canvas, q, setting, rows, instance]);
+  }, [canvas, q, setting, rows, instance, bindings]);
   useEffect(() => {
     const root = canvas.current;
     if (!root || !instance || !question || !current || (fill && !isAuthored(fill))) return;
@@ -344,13 +385,58 @@ export function useChoiceTools(
     const row = rows?.find((row) => !row.after && optionsOf(row).at(-1) === blockId);
     if (row && !isFill(row)) await ensureEnd(row);
   }
+  async function continueAfter(row: WordQuestion | string) {
+    const doc = instance?.activeEditor?.doc;
+    if (!doc || !instance || busy) return;
+    working(true);
+    try {
+      // An overlaid answer reserves its height in the end paragraph's
+      // space-before. Typing there would copy that gap on every Enter.
+      const end = typeof row === 'string' ? row : isFill(row) ? row.after : await ensureEnd(row);
+      const reserved = typeof row !== 'string' && isFill(row) && isAuthored(row);
+      const { node } = await doc.getNode(block(end));
+      if (node.kind !== 'paragraph' || rows?.some((q) => q.stem === end)) throw Error();
+      const occupied = node.paragraph.inlines.some(
+        (child) => child.kind !== 'run' || child.run.text,
+      );
+      let id = end;
+      if (reserved || occupied) {
+        // Repeated ribbon commands should return to the same blank line.
+        const [anchor] = (await doc.blocks.list({ nodeIds: [end] })).blocks;
+        if (!anchor) throw Error();
+        const [next] = (
+          await doc.blocks.list({ offset: anchor.ordinal + 1, limit: 1, includeText: true })
+        ).blocks;
+        id =
+          next?.nodeType === 'paragraph' &&
+          next.text === '' &&
+          !rows?.some((q) => q.stem === next.nodeId)
+            ? next.nodeId
+            : await boundary(end);
+      }
+      const start = { kind: 'text', blockId: id, offset: 0 } as const;
+      if (!instance.ui.selection.apply({ kind: 'selection', start, end: start }).ok) throw Error();
+      requestFocus(undefined);
+      select(undefined);
+      onBody();
+      instance.focus({ restoreSelection: true, preventScroll: true });
+      void instance.ui.viewport?.scrollIntoView({
+        target: { kind: 'text', blockId: id, range: { start: 0, end: 0 } },
+        block: 'center',
+        behavior: 'auto',
+      });
+    } catch {
+      notice('无法定位题后正文，请检查题目末尾的段落。');
+    } finally {
+      working(false);
+    }
+  }
   async function add(existing?: WordChoice) {
+    if (!existing && !canInsert) return;
     const doc = instance?.activeEditor?.doc;
     if (!instance || !doc || !editor || busy) return;
     const point = instance.ui.selection.getSnapshot().selectionTarget?.start;
-    let anchor =
-      (existing ? existing.options.at(-1) : (question?.after ?? q?.options.at(-1))) ??
-      (point?.kind === 'text' ? point.blockId : undefined);
+    let anchor = existing?.options.at(-1) ?? (point?.kind === 'text' ? point.blockId : undefined);
 
     working(true);
     try {
@@ -418,11 +504,11 @@ export function useChoiceTools(
     }
   }
   async function addAuthored(draft: WordFill) {
+    if (!canInsert) return;
     const doc = instance?.activeEditor?.doc;
     if (!instance || !doc || !editor || busy) return;
     const point = instance.ui.selection.getSnapshot().selectionTarget?.start;
-    const anchor =
-      question?.after ?? q?.options.at(-1) ?? (point?.kind === 'text' ? point.blockId : undefined);
+    const anchor = point?.kind === 'text' ? point.blockId : undefined;
     const text =
       draft.kind === 'memory'
         ? '在 append(7) 执行后、函数返回前，点击空格选择对象 ID。'
@@ -458,7 +544,7 @@ export function useChoiceTools(
             direct,
           ),
         );
-        const previous = question ?? editor.rows.find((row) => anchor && row.after === anchor);
+        const previous = editor.rows.find((row) => anchor && row.after === anchor);
         if (previous && (previous.answerSize ?? 'auto') === 'auto') {
           ensure(
             await doc.format.paragraph.setFlowOptions(
@@ -494,7 +580,7 @@ export function useChoiceTools(
   }
   function editAnswer(reference: boolean, row = 0) {
     if (!fill) return;
-    setSolution(reference ? fill.stem : undefined);
+    showSolution(fill.stem, reference);
     if (fill.kind === 'short_answer' && !reference) {
       const start = { kind: 'text', blockId: fill.stem, offset: 0 } as const;
       instance?.ui.selection.apply({ kind: 'selection', start, end: start });
@@ -513,10 +599,16 @@ export function useChoiceTools(
         : option && q
           ? (q.options[q.options.indexOf(option) + 1] ?? (await ensureEnd(q)))
           : question.options[0];
-      const result = await doc.create.paragraph(
-        { at: { kind: 'before', target: block(next) } },
-        direct,
-      );
+      let target: ReturnType<typeof block> | { kind: 'block'; nodeType: 'table'; nodeId: string } =
+        block(next);
+      if (bindings?.get(question.stem)?.cells) {
+        const [end] = (await doc.blocks.list({ nodeIds: [next] })).blocks;
+        if (!end?.ordinal) throw Error();
+        const [grid] = (await doc.blocks.list({ offset: end.ordinal - 1, limit: 1 })).blocks;
+        if (grid?.nodeType !== 'table') throw Error();
+        target = { kind: 'block', nodeType: 'table', nodeId: grid.nodeId };
+      }
+      const result = await doc.create.paragraph({ at: { kind: 'before', target } }, direct);
       if (!result.success) throw Error();
       const start = { kind: 'text' as const, blockId: result.paragraph.nodeId, offset: 0 };
       instance.ui.selection.apply({ kind: 'selection', start, end: start });
@@ -590,13 +682,12 @@ export function useChoiceTools(
     }
   }
   async function insertFill(kind: WordFill['kind']) {
-    if (!editor || !instance || busy) return;
+    if (!canInsert || !instance || busy) return;
     working(true);
     try {
       const { question: created, boundary } = await createFill(
         instance,
         kind,
-        question?.after ?? q?.options.at(-1),
         new Set(editor.rows.map((row) => row.after)),
         table,
       );
@@ -644,20 +735,33 @@ export function useChoiceTools(
           </i>
           {option ? '续写选项' : '续写题干'}
         </button>
+        <button
+          type="button"
+          disabled={busy}
+          title="移到作答框后的正文段落"
+          onClick={() => question && void continueAfter(question)}
+        >
+          <i>
+            <CornerDownLeft className="wib-icon" />
+          </i>
+          题后换行
+        </button>
         {inserts}
       </div>
     </>
   );
   return {
     q: question,
-    solution,
+    solutions,
     focusRequest,
     clearRequest: () => requestFocus(undefined),
-    focusAnswer: (row: WordFill) => {
+    focusAnswer: (row: WordFill, blank?: BlankTarget) => {
+      setInline(blank);
       select(row.stem);
-      if (row.kind === 'short_answer') setSolution(row.stem);
+      if (row.kind === 'short_answer') showSolution(row.stem, true);
     },
     update,
+    continueAfter,
     beforeCode,
     extendLast,
     active: !!question && active,
@@ -665,12 +769,12 @@ export function useChoiceTools(
       activate(on);
       if (!on) configure(false);
     },
-    insert: editor && (
+    insert: canInsert && (
       <>
         <button
           type="button"
           onMouseDown={(e) => e.preventDefault()}
-          disabled={!instance || busy || (!question && !!table)}
+          disabled={!instance || busy || !!table}
           onClick={() => void add()}
         >
           <i>
@@ -680,7 +784,7 @@ export function useChoiceTools(
         </button>
         <button
           type="button"
-          disabled={!instance || busy || (!question && !!table)}
+          disabled={!instance || busy || !!table}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => void insertFill('fill')}
           title="新建填空题，或选中正文中的答案直接设空"
@@ -708,7 +812,7 @@ export function useChoiceTools(
             className="wc-insert"
             type="button"
             onMouseDown={(e) => e.preventDefault()}
-            disabled={!instance || busy || (!question && !!table)}
+            disabled={!instance || busy || !!table}
             onClick={() => void addAuthored(newAuthored(kind))}
           >
             <i>
@@ -731,9 +835,10 @@ export function useChoiceTools(
           {fill && isAuthored(fill) ? (
             <>
               <AuthoredTools
+                fixedPoints={!!editor?.bank}
                 q={fill}
                 change={update}
-                reference={solution === fill.stem}
+                reference={solutions.has(fill.stem)}
                 edit={editAnswer}
               />
               {content(inserts)}
@@ -741,12 +846,14 @@ export function useChoiceTools(
           ) : fill ? (
             <FillTools
               key={fill.stem}
+              inline={inline}
+              bank={bindings?.get(fill.stem)}
               q={fill}
               table={table}
               instance={instance}
               update={update}
               notice={notice}
-              extra={content(inserts)}
+              extra={bindings?.has(fill.stem) && !fill.after ? inserts : content(inserts)}
             />
           ) : (
             q && (
@@ -775,23 +882,25 @@ export function useChoiceTools(
                         ))}
                       </span>
                     </div>
-                    <label className="wr-row">
-                      分值
-                      <input
-                        type="number"
-                        min={1}
-                        max={1000}
-                        key={q.stem}
-                        defaultValue={q.points}
-                        onChange={(e) => {
-                          if (e.target.validity.valid && e.target.value)
-                            update({ ...q, points: +e.target.value });
-                        }}
-                        onBlur={(e) => {
-                          e.target.value = String(q.points);
-                        }}
-                      />
-                    </label>
+                    {!editor?.bank && (
+                      <label className="wr-row">
+                        分值
+                        <input
+                          type="number"
+                          min={1}
+                          max={1000}
+                          key={q.stem}
+                          defaultValue={q.points}
+                          onChange={(e) => {
+                            if (e.target.validity.valid && e.target.value)
+                              update({ ...q, points: +e.target.value });
+                          }}
+                          onBlur={(e) => {
+                            e.target.value = String(q.points);
+                          }}
+                        />
+                      </label>
+                    )}
                   </div>
                 </div>
                 {content(inserts)}
@@ -847,19 +956,21 @@ export function useChoiceTools(
               </>
             )
           )}
-          <div className="wr-commands">
-            <button
-              onClick={() => {
-                editor?.set(editor.rows.filter((x) => x !== question));
-                select(undefined);
-              }}
-            >
-              <i>
-                <Text className="wib-icon" />
-              </i>
-              转为正文
-            </button>
-          </div>
+          {!editor?.bank && (
+            <div className="wr-commands">
+              <button
+                onClick={() => {
+                  editor?.set(editor.rows.filter((x) => x !== question));
+                  select(undefined);
+                }}
+              >
+                <i>
+                  <Text className="wib-icon" />
+                </i>
+                转为正文
+              </button>
+            </div>
+          )}
         </div>
       ),
   };

@@ -16,7 +16,13 @@ export type LocalizableProblemContent = {
   assets?: { images?: Array<{ id: string; alt?: string; caption?: string }> };
   options?: Array<{ id: string; label: string }>;
   blanks?: Array<{ id: string; placeholder?: string }>;
-  columns?: Array<{ id: string; header: string; role: 'given' | 'answer'; cellKind: string }>;
+  columns?: Array<{
+    id: string;
+    header: string;
+    role: 'given' | 'answer';
+    answerRowIds?: string[];
+    cellKind: string;
+  }>;
   rows?: Array<{ id: string; cells: Record<string, string> }>;
   parts?: Array<{ label: string; content: LocalizableProblemContent }>;
   translations?: Partial<
@@ -188,11 +194,7 @@ export function getLocalizedProblemContent<T extends LocalizableProblemContent>(
     }));
     // Only teacher-supplied text cells may change. Code, Python values, output,
     // answer cells, unknown rows/columns and the grading keys remain unchanged.
-    const textColumns = new Set(
-      next.columns
-        .filter((column) => column.role === 'given' && column.cellKind === 'text')
-        .map((column) => column.id),
-    );
+    const textColumns = next.columns.filter((column) => column.cellKind === 'text');
     const translations = new Map<string, string>();
     const duplicates = new Set<string>();
     for (const item of translation.tableCells ?? []) {
@@ -202,7 +204,8 @@ export function getLocalizedProblemContent<T extends LocalizableProblemContent>(
     }
     next.rows = next.rows.map((row) => {
       const cells = { ...row.cells };
-      for (const colId of textColumns) {
+      for (const { id: colId, role, answerRowIds } of textColumns) {
+        if (role === 'answer' && (!answerRowIds || answerRowIds.includes(row.id))) continue;
         const key = JSON.stringify([row.id, colId]);
         // Occupancy exercises mix two given tuples with a percentage label.
         // Translate only that label locally, never the tuples or the target.

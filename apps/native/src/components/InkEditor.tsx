@@ -1,5 +1,7 @@
+import { WordRibbonFrame, WordRibbonRow } from './WordRibbonHeader';
+import { WordSaveButton } from './WordRibbonActions';
 import { Activity, useEffect, useEffectEvent, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, NotebookPen, Plus, Save, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, NotebookPen, Plus, Trash2 } from 'lucide-react';
 import {
   createHandwritingDraft,
   notebookPageHeight,
@@ -248,22 +250,16 @@ export default function InkEditor({
         }
       }}
     >
-      <header className="word-ribbon ink-note-bar">
-        <div className="ink-note-title">
-          <NotebookPen aria-hidden />
-          <strong title={name}>{name}</strong>
-        </div>
-        <div className="word-actions">
-          <button
-            type="button"
-            aria-label="保存到工作空间"
-            title="保存到工作空间"
-            disabled={busy || watching}
-            onClick={requestSave}
-          >
-            <Save />
-            <span>保存</span>
-          </button>
+      <WordRibbonFrame className="ink-note-bar">
+        <WordRibbonRow
+          start={
+            <div className="ink-note-title">
+              <NotebookPen aria-hidden />
+              <strong title={name}>{name}</strong>
+            </div>
+          }
+        >
+          <WordSaveButton busy={busy} disabled={watching} onClick={requestSave} />
           <button
             type="button"
             className="word-primary"
@@ -275,8 +271,8 @@ export default function InkEditor({
             <Download />
             <span>导出当前页</span>
           </button>
-        </div>
-      </header>
+        </WordRibbonRow>
+      </WordRibbonFrame>
       {live.source && (
         <div className="ink-live-bar" data-online={live.source.online || undefined}>
           <span role="status">

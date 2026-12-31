@@ -392,11 +392,7 @@ export async function requireProblemDraftTeacher(
   actorId: string | undefined,
   courseId: string,
 ) {
-  const user = actorId
-    ? await db.user.findUnique({ where: { id: actorId }, select: { role: true } })
-    : null;
-  if (!actorId || (user?.role !== 'TEACHER' && user?.role !== 'ADMIN'))
-    throw new CourseAdmissionError(403, '只有课程老师和管理员可以管理题目草稿。');
+  if (!actorId) throw new CourseAdmissionError(403, '只有项目拥有者可以管理题目草稿。');
   await requireCourseMaterialWriter(db, actorId, courseId);
 }
 

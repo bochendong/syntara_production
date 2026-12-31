@@ -1,44 +1,33 @@
-import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Cloud,
-  CloudCheck,
-  LayoutGrid,
-  Maximize,
-  MessageSquareQuote,
-  Minus,
-  PenLine,
-  Plus,
-} from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Maximize, PenLine } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Popover } from 'radix-ui';
-import {
-  practiceFold,
-  PracticeNavigation,
-  BankQuestionControls,
-  questionLabel,
-} from './problem-bank/PracticeRibbon';
-import { SheetCell, progressStatus } from './problem-bank/answer-sheet';
+import { practiceFold, BankQuestionControls } from './problem-bank/PracticeRibbon';
+import WordFormattingTools from './WordFormattingTools';
 import ExamPageTools, { type MultiplePages } from './word-editor/ExamPageTools';
 import type { PageState } from './handout/ReadingPaper';
 import type { LocalProblem } from '../domain/models';
-import type { HandoutPractice } from '../data/handout-exam';
 import './course-pages/problem-bank-sheet.css';
 import { PythonTools } from './WordPython';
 import { createPortal } from 'react-dom';
-import WordRibbonHeader from './WordRibbonHeader';
+import WordRibbonHeader, { WordRibbonFrame } from './WordRibbonHeader';
 import ReaderSearch from './ReaderSearch';
 import WordRibbonStrip from './WordRibbonStrip';
 import type { Notebook } from './useWordPython';
 import type { Pen } from '../data/paper-ink';
 import './reader-ribbon.css';
+import WordStatusBar, {
+  type HandoutLocation,
+  WordModeStatus,
+  WordSyncStatus,
+} from './WordStatusBar';
 
 export type ReaderHeader = {
   workspaceHost?: HTMLElement | null;
   active: boolean;
   syncLabel?: string;
+  inkStatus?: string;
   actions?: ReactNode;
+  modeSwitch?: ReactNode;
+  location?: HandoutLocation;
 };
 
 export type ReaderTarget = {
@@ -63,9 +52,7 @@ type Props = {
   setZoom: (value: number) => void;
   scroll: RefObject<HTMLDivElement | null>;
   problems?: LocalProblem[];
-  practice?: HandoutPractice;
-  excerpt: string;
-  quote: (text: string) => void;
+
   notebook?: Notebook;
   navigation?: BankNavigation;
   paperGallery?: ReactNode;
@@ -73,51 +60,40 @@ type Props = {
   pen: (mode?: Pen) => void;
   inkReady: boolean;
   handwrite?: boolean;
-  tools?: ReactNode;
+  inkPalette?: ReactNode;
 };
 
 const readerLevels = [0.5, 0.65, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
 const bankLevels = [0.25, 0.3, 0.4, ...readerLevels];
 
-function Zoom({
+function ZoomMenu({
   zoom,
   setZoom,
-  page,
   multiple,
-}: Pick<Props, 'zoom' | 'setZoom' | 'page'> & { multiple?: MultiplePages }) {
+}: Pick<Props, 'zoom' | 'setZoom'> & { multiple?: MultiplePages }) {
   const levels = multiple ? bankLevels : readerLevels;
-  const ratio = zoom > 0 ? zoom : page.scale;
-  const prev = levels.filter((v) => v < ratio - 0.001).at(-1);
-  const next = levels.find((v) => v > ratio + 0.001);
   return (
-    <div className="rr-stepper">
-      <button aria-label="缩小" title="缩小" disabled={!prev} onClick={() => prev && setZoom(prev)}>
-        <Minus />
-      </button>
-      <label>
-        {Math.round(ratio * 100)}% <ChevronDown />
-        <select aria-label="讲义缩放" value={zoom} onChange={(e) => setZoom(+e.target.value)}>
-          <option value={0}>适合页宽</option>
-          <option value={-1}>整页</option>
-          {multiple && (
-            <option value={-2} disabled={multiple.disabled}>
-              多页
-            </option>
-          )}
-          {zoom > 0 && !levels.includes(zoom) && (
-            <option value={zoom}>{Math.round(zoom * 100)}%</option>
-          )}
-          {levels.map((v) => (
-            <option key={v} value={v}>
-              {Math.round(v * 100)}%
-            </option>
-          ))}
-        </select>
-      </label>
-      <button aria-label="放大" title="放大" disabled={!next} onClick={() => next && setZoom(next)}>
-        <Plus />
-      </button>
-    </div>
+    <select
+      aria-label={multiple ? '试题缩放' : '讲义缩放'}
+      value={zoom}
+      onChange={(e) => setZoom(+e.target.value)}
+    >
+      <option value={0}>适合页宽</option>
+      <option value={-1}>整页</option>
+      {multiple && (
+        <option value={-2} disabled={multiple.disabled}>
+          多页
+        </option>
+      )}
+      {zoom > 0 && !levels.includes(zoom) && (
+        <option value={zoom}>{Math.round(zoom * 100)}%</option>
+      )}
+      {levels.map((v) => (
+        <option key={v} value={v}>
+          {Math.round(v * 100)}%
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -144,7 +120,13 @@ function PagePicker({
   }
   return (
     <div className="rr-stepper">
-      <button aria-label="上一页" title="上一页" disabled={!previous} onClick={() => go(previous)}>
+      <button
+        type="button"
+        aria-label="上一页"
+        title="上一页"
+        disabled={!previous}
+        onClick={() => go(previous)}
+      >
         <ChevronLeft />
       </button>
       <label>
@@ -157,7 +139,13 @@ function PagePicker({
           ))}
         </select>
       </label>
-      <button aria-label="下一页" title="下一页" disabled={!next} onClick={() => go(next)}>
+      <button
+        type="button"
+        aria-label="下一页"
+        title="下一页"
+        disabled={!next}
+        onClick={() => go(next)}
+      >
         <ChevronRight />
       </button>
     </div>
@@ -165,6 +153,7 @@ function PagePicker({
 }
 
 export type BankNavigation = {
+  path: string;
   index: number;
   part?: string;
   total: number;
@@ -175,105 +164,17 @@ export type BankNavigation = {
   tools?: ReactNode;
 };
 
-function QuestionPicker({
-  problems,
-  index,
-  part,
-  practice,
-  jump,
-}: {
-  problems: LocalProblem[];
-  index: number;
-  part?: string;
-  practice?: HandoutPractice;
-  jump: (n: number) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
-  const count = problems.length;
-  const label = questionLabel(index, count, part);
-  // Read the latest results on open, including submissions made without changing tabs.
-  const sheet = open
-    ? problems.map((problem) => {
-        try {
-          return progressStatus(
-            practice?.store.attempts(problem.id).find((a) => a.kind === 'submit')?.status,
-          );
-        } catch {
-          return null;
-        }
-      })
-    : [];
-  return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
-        ref={setTrigger}
-        className="rr-number"
-        aria-label={'答题卡，' + label}
-        title="答题卡"
-      >
-        <LayoutGrid />
-        <span>
-          {index + 1}
-          {part && '(' + part + ')'} / {count}
-          <ChevronDown />
-        </span>
-      </Popover.Trigger>
-      <Popover.Portal container={trigger?.closest('dialog')}>
-        <Popover.Content
-          className="rr-sheet"
-          sideOffset={8}
-          collisionPadding={10}
-          aria-label="答题卡"
-          onOpenAutoFocus={(event) => {
-            const selected = (event.target as HTMLElement).querySelector<HTMLElement>(
-              '[aria-current="true"]',
-            );
-            if (selected) {
-              event.preventDefault();
-              selected.focus();
-            }
-          }}
-        >
-          <header>
-            答题卡
-            <small>
-              {sheet.filter((s) => s === 'passed').length} / {count} 通过
-            </small>
-          </header>
-          <div className="rr-sheet-grid">
-            {sheet.map((status, i) => (
-              <SheetCell
-                key={i}
-                size="sm"
-                number={i + 1}
-                status={status}
-                current={index === i}
-                onClick={() => {
-                  setOpen(false);
-                  jump(i);
-                }}
-              />
-            ))}
-          </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  );
-}
-
 // Only explicit interaction changes the selected question or its tools.
 // Scrolling through a lesson must not detach the active answer editor.
 function useExercise(
   scroll: Props['scroll'],
   problems: Props['problems'],
-  onNavigate: Props['onNavigate'],
   finishRef?: ReaderTarget['finishWord'],
 ) {
   const count = problems?.length ?? 0;
   const [current, setCurrent] = useState<{ index: number; part?: string; tab: string }>(() => ({
     index: 0,
-    tab: count ? '试题' : '视图',
+    tab: '试题',
   }));
   const localFinish = useRef<(() => Promise<boolean>) | null>(null);
   const finishWord = finishRef ?? localFinish;
@@ -301,9 +202,7 @@ function useExercise(
       const unit = target.closest<HTMLElement>('[data-response], [data-question]');
       if (!unit) {
         if (event.type === 'pointerdown' && (target.closest('.wl-pages') || target === pane))
-          setCurrent((old) =>
-            old.tab === '视图' || old.tab === '试题' ? old : { ...old, tab: '试题' },
-          );
+          setCurrent((old) => (old.tab === '试题' ? old : { ...old, tab: '试题' }));
         return;
       }
       const index =
@@ -327,38 +226,8 @@ function useExercise(
     return () => events.abort();
   }, [scroll, count, finishWord]);
 
-  function jump(n: number) {
-    const pane = scroll.current;
-    if (!pane) return;
-    const response = pane.querySelector<HTMLElement>('[data-response="' + n + '"]');
-    const prompt = pane.querySelector<HTMLElement>('[data-exercise="' + n + '"]') ?? response;
-    if (!prompt) return;
-    const unit = prompt.matches('[data-unit]')
-      ? prompt
-      : prompt.querySelector<HTMLElement>('[data-unit]');
-    const sheet = pane.querySelector(
-      '.word-ink-sheet[data-source="' +
-        unit?.dataset.inkPage +
-        '"]:not([data-note],[data-continuation])',
-    );
-    const start = prompt.getBoundingClientRect().top;
-    const top = sheet?.getBoundingClientRect().top ?? start;
-    const target = start - top > pane.clientHeight * 0.58 ? start - 36 : top - 22;
-    // At fit-width the question often fits even when the running header
-    // and footer don't. Keep the last editable field on screen with the stem.
-    const end = response?.getBoundingClientRect().bottom;
-    const fitQuestion =
-      response?.querySelector('[data-panel="memory"]') &&
-      end &&
-      end - start + 36 <= pane.clientHeight;
-    const position = fitQuestion ? Math.max(target, end - pane.clientHeight + 18) : target;
-    pane.scrollBy(0, position - pane.getBoundingClientRect().top);
-    onNavigate();
-    setCurrent({ index: n, tab: '试题' });
-  }
-
   const selectTab = useCallback((tab: string) => setCurrent((old) => ({ ...old, tab })), []);
-  return { ...current, jump, selectTab, finishWord };
+  return { ...current, selectTab, finishWord };
 }
 
 export default function ReaderRibbon(props: Props) {
@@ -372,49 +241,39 @@ export default function ReaderRibbon(props: Props) {
     setZoom,
     scroll,
     problems,
-    practice,
-    excerpt,
-    quote,
     notebook,
     navigation,
     writing,
     pen,
     inkReady,
-    tools,
+    inkPalette,
     onNavigate,
   } = props;
-  const count = problems?.length ?? 0;
   const {
     index,
     part,
     tab: selected,
-    jump,
     selectTab,
     finishWord,
-  } = useExercise(scroll, problems, onNavigate, props.finishRef);
+  } = useExercise(scroll, problems, props.finishRef);
   const contextual = notebook?.active
     ? '示例代码'
-    : !writing && selected !== '试题' && selected !== '视图'
+    : !writing && selected !== '试题'
       ? selected
       : undefined;
-  const tabs = [
-    ...(count ? ['试题'] : []),
-    ...(inkReady ? ['绘图'] : []),
-    ...(!navigation ? ['视图'] : []),
-    ...(contextual ? [contextual] : []),
-  ];
+  const home = navigation ? '试题' : '开始';
+  const tabs = [home, ...(inkReady ? ['绘图'] : []), ...(contextual ? [contextual] : [])];
   const active = writing
     ? '绘图'
     : notebook?.active
       ? '示例代码'
       : tabs.includes(selected)
         ? selected
-        : count
-          ? '试题'
-          : '视图';
+        : home;
   const collapsed = focus && !writing && !notebook?.active;
-  const bankDrawing = writing && !!navigation;
+
   const wordTab = active === '简答' || active === '表格填空';
+  const answerStrip = wordTab || active === '填空';
   const wordTabs = useRef<HTMLDivElement>(null);
   const host = useCallback(
     (el: HTMLDivElement | null) => {
@@ -435,14 +294,14 @@ export default function ReaderRibbon(props: Props) {
     [index, part, active, setTarget, selectTab, finishWord],
   );
   async function select(name: string) {
-    if (bankDrawing && name === '绘图') return;
+    if (writing && name === '绘图') return;
     if (finishWord.current && !(await finishWord.current())) return;
     setFocus(false);
     notebook?.activate(name === '示例代码');
     pen(name === '绘图' ? 'pen' : undefined);
-    if (name !== '绘图' && name !== '示例代码') selectTab(name);
+    if (name !== '绘图' && name !== '示例代码') selectTab(name === home ? '试题' : name);
   }
-  const showQuestions = active === '试题' && !!problems?.length;
+  const showQuestions = active === '试题' && !!navigation && !!problems?.length;
   const spread = zoom === -2 || (page.columns ?? 1) > 1;
   const multiple = navigation && { active: spread, disabled: !spread && page.count < 2 };
   const display = (
@@ -450,37 +309,12 @@ export default function ReaderRibbon(props: Props) {
       canvas={scroll}
       editor={null}
       percent={Math.round((zoom > 0 ? zoom : page.scale) * 100)}
-      reader={{ zoom, setZoom, multiple, showFitWidth: !navigation }}
+      reader={{ zoom, setZoom, multiple }}
     />
   );
-  const actions = header && (
-    <div className="rr-document-actions">
-      {header.syncLabel && (
-        <span title={header.syncLabel} aria-label={header.syncLabel}>
-          {header.syncLabel === '已同步' ? <CloudCheck /> : <Cloud />}
-        </span>
-      )}
-      {header.actions}
-    </div>
-  );
-  const ask = excerpt && (
-    <div className="wr-commands">
-      <button
-        type="button"
-        title="引用选文到课程聊天"
-        aria-label="引用到聊天"
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => quote(excerpt)}
-      >
-        <MessageSquareQuote />问 AI
-      </button>
-    </div>
-  );
-  return (
-    <header
-      className="word-ribbon practice-ribbon reader-ribbon"
-      data-collapsed={collapsed || undefined}
-    >
+  const actions = header && <div className="rr-document-actions">{header.actions}</div>;
+  const ribbon = (
+    <WordRibbonFrame className="practice-ribbon reader-ribbon" collapsed={collapsed}>
       <WordRibbonHeader
         tabs={
           notebook || navigation
@@ -496,105 +330,94 @@ export default function ReaderRibbon(props: Props) {
         {header?.workspaceHost
           ? header.active && createPortal(actions, header.workspaceHost)
           : actions}
+        {header?.modeSwitch}
         {collapsed && practiceFold(false, () => setFocus(false))}
         {(notebook || navigation) && <ReaderSearch canvas={scroll} />}
       </WordRibbonHeader>
-      {(notebook || navigation) && !collapsed && !bankDrawing && (
-        <WordRibbonStrip tab={active}>
-          {writing ? (
-            tools
-          ) : notebook?.active ? (
-            <PythonTools book={notebook} />
-          ) : (
-            <>
-              {!navigation && showQuestions && (
-                <PracticeNavigation
-                  position={index + 1}
-                  total={count}
-                  locked={false}
-                  move={(delta) => jump(index + delta)}
-                >
-                  <QuestionPicker {...{ problems, part, practice, jump, index }} />
-                </PracticeNavigation>
-              )}
-              {showQuestions && navigation && props.handwrite && (
-                <div className="wr-commands">
-                  <button
-                    type="button"
-                    onClick={() => void select('绘图')}
-                    disabled={navigation.disabled || !inkReady}
-                    title="在试卷上手写作答"
-                  >
-                    <PenLine />
-                    手写
-                  </button>
-                </div>
-              )}
-              {showQuestions && navigation?.tools}
-              {contextual && (
-                <div
-                  ref={host}
-                  className={
-                    active === '内存图'
-                      ? 'wr-commands rr-palette'
-                      : wordTab || active === '填空'
-                        ? 'rr-word-strip'
-                        : 'wr-commands rr-context'
-                  }
-                  role="group"
-                  aria-label="作答工具"
-                />
-              )}
-              {!wordTab && active !== '填空' && (
-                <>
-                  {display}
-                  <div className="wr-commands rr-display" role="group" aria-label="缩放和显示设置">
-                    <Zoom {...{ page, zoom, setZoom, multiple }} />
-                    <PagePicker {...{ page, scroll, onNavigate }} />
+      {(notebook || navigation) &&
+        !collapsed &&
+        !writing &&
+        (answerStrip ? (
+          <div ref={host} className="rr-word-strip" />
+        ) : (
+          <WordRibbonStrip tab={active}>
+            {active === '开始' ? (
+              <WordFormattingTools />
+            ) : notebook?.active ? (
+              <PythonTools book={notebook} />
+            ) : (
+              <>
+                {showQuestions && navigation && props.handwrite && (
+                  <div className="wr-commands">
+                    <button
+                      type="button"
+                      onClick={() => void select('绘图')}
+                      disabled={navigation.disabled || !inkReady}
+                      title="在试卷上手写作答"
+                    >
+                      <PenLine />
+                      手写
+                    </button>
                   </div>
-                </>
-              )}
-              {active === '视图' && (
-                <div className="wr-commands rr-scale">
-                  <button title="实际大小" aria-pressed={zoom === 1} onClick={() => setZoom(1)}>
-                    <strong>100%</strong>实际大小
-                  </button>
-                  <input
-                    type="range"
-                    aria-label="调整页面缩放"
-                    min="25"
-                    max="200"
-                    step="5"
-                    value={Math.round((zoom > 0 ? zoom : page.scale) * 100)}
-                    onChange={(event) => setZoom(Number(event.target.value) / 100)}
+                )}
+                {showQuestions && navigation?.tools}
+                {contextual && (
+                  <div
+                    ref={host}
+                    className={
+                      active === '内存图' ? 'wr-commands rr-palette' : 'wr-commands rr-context'
+                    }
+                    role="group"
+                    aria-label="作答工具"
                   />
-                </div>
-              )}
-              {!navigation && !wordTab && active !== '填空' && (
-                <div className="wr-commands rr-focus">
-                  <button aria-label="专注阅读" title="收起工具栏" onClick={() => setFocus(true)}>
-                    <Maximize />
-                    专注
-                  </button>
-                </div>
-              )}
-              {showQuestions && props.paperGallery}
-              {ask}
-              {navigation && showQuestions && (
-                <BankQuestionControls
-                  position={navigation.index + 1}
-                  total={navigation.total}
-                  passed={navigation.passed}
-                  part={navigation.part}
-                  locked={navigation.disabled}
-                  move={navigation.move}
-                  renderSheet={navigation.renderSheet}
-                />
-              )}
-            </>
+                )}
+                {display}
+                {!navigation && (
+                  <div className="wr-commands rr-focus">
+                    <button aria-label="专注阅读" title="收起工具栏" onClick={() => setFocus(true)}>
+                      <Maximize />
+                      专注
+                    </button>
+                  </div>
+                )}
+                {showQuestions && props.paperGallery}
+
+                {navigation && showQuestions && (
+                  <BankQuestionControls
+                    position={navigation.index + 1}
+                    total={navigation.total}
+                    passed={navigation.passed}
+                    part={navigation.part}
+                    locked={navigation.disabled}
+                    move={navigation.move}
+                    renderSheet={navigation.renderSheet}
+                  />
+                )}
+              </>
+            )}
+          </WordRibbonStrip>
+        ))}
+    </WordRibbonFrame>
+  );
+  return (
+    <>
+      {ribbon}
+      {writing && inkPalette}
+      {(notebook || navigation) && (
+        <WordStatusBar
+          percent={Math.round((zoom > 0 ? zoom : page.scale) * 100)}
+          setPercent={(percent) => setZoom(percent / 100)}
+          menu={<ZoomMenu {...{ zoom, setZoom, multiple }} />}
+        >
+          {navigation ? (
+            <WordModeStatus mode="做题模式" location={navigation.path} />
+          ) : (
+            <WordModeStatus mode="预览模式" location={header?.location} />
           )}
-        </WordRibbonStrip>
+          <PagePicker {...{ page, scroll, onNavigate }} />
+          <WordSyncStatus label={header?.syncLabel} detail={header?.inkStatus} />
+        </WordStatusBar>
       )}
-    </header>
+    </>
   );
 }

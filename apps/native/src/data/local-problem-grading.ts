@@ -13,7 +13,7 @@ import { handwritingHasContent, type HandwritingAnswer } from './handwriting-dra
 import { parseNumericScalar } from '../../../../lib/problem-bank/numeric-answer';
 import { calculationNumericMatches } from '../../../../lib/problem-bank/calculation-numeric-match';
 import {
-  countCorrectBlankAnswers,
+  scoreBlankAnswers,
   samePythonFragment,
 } from '../../../../lib/problem-bank/blank-answer-variants';
 import type { NotebookProblemGradingFillBlank } from '../../../../lib/problem-bank/schema';
@@ -396,23 +396,27 @@ export function gradeLocalProblem(
         feedback: '没有参考答案，已保存作答。',
         autoGraded: false,
       };
-    const right = countCorrectBlankAnswers(spec, answer.blanks, (blank, actual, expected) => {
-      if (blank.matcher === 'python_tokens') return samePythonFragment(actual, expected);
-      if (blank.matcher === 'numeric_tolerance') {
-        const a = parseNumericScalar(actual),
-          b = parseNumericScalar(expected);
-        return a !== null && b !== null && Math.abs(a - b) <= (blank.tolerance ?? 0);
-      }
-      if (blank.caseSensitive || blank.matcher === 'exact')
-        return actual.trim() === expected.trim();
-      return (
-        actual.trim().replace(/\s+/g, ' ').toLowerCase() ===
-        expected.trim().replace(/\s+/g, ' ').toLowerCase()
-      );
-    });
+    const { correct: right, fraction: score } = scoreBlankAnswers(
+      spec,
+      answer.blanks,
+      (blank, actual, expected) => {
+        if (blank.matcher === 'python_tokens') return samePythonFragment(actual, expected);
+        if (blank.matcher === 'numeric_tolerance') {
+          const a = parseNumericScalar(actual),
+            b = parseNumericScalar(expected);
+          return a !== null && b !== null && Math.abs(a - b) <= (blank.tolerance ?? 0);
+        }
+        if (blank.caseSensitive || blank.matcher === 'exact')
+          return actual.trim() === expected.trim();
+        return (
+          actual.trim().replace(/\s+/g, ' ').toLowerCase() ===
+          expected.trim().replace(/\s+/g, ' ').toLowerCase()
+        );
+      },
+    );
     return {
       status: right === spec.blanks.length ? 'passed' : right ? 'partial' : 'failed',
-      score: right / spec.blanks.length,
+      score,
       feedback: `答对 ${right}/${spec.blanks.length} 个空。`,
       autoGraded: true,
     };

@@ -82,12 +82,10 @@ function paginate(
   // Capture the actual screen position before temporarily removing the
   // page heights. Measuring an unpadded sheet as the anchor drifts on every
   // keystroke, even when the answer did not grow.
-  // Bank keys and history only take space while open. A tall review can
-  // move its whole subquestion to the next sheet. Keep the clicked heading
-  // in place in both directions, including when Escape closes a review.
+  // Keep the clicked heading in place while review content finishes loading.
   const focused = document.activeElement;
   const active =
-    focused?.closest<HTMLElement>('.wl-bank .hl-heading') ??
+    focused?.closest<HTMLElement>('.hl-heading') ??
     focused?.closest('.hl-entry')?.closest<HTMLElement>('.hl-unit:not([data-review])');
   const pane = el.parentElement!;
   const anchor = active && el.contains(active) ? active.getBoundingClientRect().top : undefined;
@@ -180,7 +178,7 @@ function paginate(
 // Moving a floating toolbar's clearance into scrollable padding must not
 // change fit-page zoom or the threshold for advancing the current page.
 const paperHeight = (pane: HTMLElement) =>
-  pane.clientHeight - (parseFloat(getComputedStyle(pane).getPropertyValue('--wl-tool-inset')) || 0);
+  pane.clientHeight - (parseFloat(getComputedStyle(pane).scrollPaddingTop) || 0);
 const hasPaperArea = (pane: HTMLElement) => pane.clientWidth > 0 && paperHeight(pane) > 44;
 
 export type PageState = {
@@ -230,6 +228,9 @@ export function ReadingPaper({
   const { scale, capacity } = readingView(p, zoom, viewport);
   const grid = useMemo(() => readingGrid(p, sheets, capacity), [p, sheets, capacity]);
   const spread = grid.columns > 1;
+  useLayoutEffect(() => {
+    ref.current?.dispatchEvent(new Event('paperlayout'));
+  }, [grid]);
   const previousScale = useRef(scale);
   useEffect(() => {
     const el = ref.current!;
@@ -285,6 +286,7 @@ export function ReadingPaper({
     function layout() {
       if (!visible()) return;
       const { continuations: next, rows } = paginate(el, p, notes, capacity, alignGrid);
+      el.dispatchEvent(new Event('paperlayout'));
       if (alignGrid)
         setAnswerRows((current) =>
           JSON.stringify(current) === JSON.stringify(rows) ? current : rows,

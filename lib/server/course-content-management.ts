@@ -1,3 +1,4 @@
+import { ownsCourseMaterials } from './course-material-access';
 import { STORE_SOURCES, storeEnrollmentTerm } from './store-enrollment-term';
 import { studentChatScope } from './student-chat-files';
 import { contentDrafts, summarizeContentDrafts } from './course-content-drafts';
@@ -639,7 +640,7 @@ export async function managedReleaseStatus(db: DbClient, userId: string, courseI
       pending.updatedProblems +
       pending.addedNotebooks +
       pending.updatedNotebooks,
-    canRelease: !course.assistant && (await canManageCourseContent(db, userId, course)),
+    canRelease: ownsCourseMaterials(userId, course),
     lastReleasedAt: course.lastReleasedAt,
     version: course.contentVersion,
   };

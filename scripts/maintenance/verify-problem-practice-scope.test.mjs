@@ -9,6 +9,7 @@ const {
   recommendedPracticeIds,
   practiceTab,
   practiceTabLabel,
+  practiceStatusPath,
 } = jiti('../../apps/native/src/data/problem-practice-scope.ts');
 const {
   matchesProblemFilters,
@@ -68,6 +69,28 @@ test('opening a folder starts at Q1 and keeps one question number on each tab', 
   const tab = practiceTabLabel(nextPaper, launch);
   assert.equal(tab.title, nextPaper.title);
   assert.equal(tab.name, 'Q2 · Complete the HtDD');
+});
+
+test('status path follows the selected set, sheet number and current question', () => {
+  const first = { id: 'a', chapterName: 'Sets', title: 'Q9 · Union' };
+  const second = { id: 'b', chapterName: 'Logic', title: 'Q1 · Implication' };
+  const launch = practiceLaunchForResults([first, second], 'a', 'Midterm A');
+  assert.equal(
+    practiceStatusPath('MAT102', first, launch),
+    'MAT102 › 题库 › 题目 › Midterm A › Q1 · Union',
+  );
+  assert.equal(
+    practiceStatusPath('MAT102', second, launch),
+    'MAT102 › 题库 › 题目 › Midterm A › Q2 · Implication',
+  );
+  assert.equal(
+    practiceStatusPath('MAT102', second, { ...launch, title: undefined }),
+    'MAT102 › 题库 › 题目 › Logic › Q2 · Implication',
+  );
+  assert.equal(
+    practiceStatusPath('MAT102', first, { ...launch, title: '错题本', freshRound: true }),
+    'MAT102 › 题库 › 错题本 › Q1 · Union',
+  );
 });
 
 test('a bank tab resumes the current question without conflating a read-only card or another round', () => {

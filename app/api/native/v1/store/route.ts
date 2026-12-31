@@ -4,6 +4,9 @@ import {
   studentQuestions,
   studentQuestionReply,
 } from '@/lib/server/student-chat-files';
+import { randomUUID } from 'node:crypto';
+import { problemWordSchema } from '@/lib/problem-bank/word-source';
+import { storeProblemWord } from '@/lib/server/problem-word';
 import { stageContent, undoContentDraft } from '@/lib/server/course-content-drafts';
 import {
   listManagedCourseContent,
@@ -275,6 +278,7 @@ const actionSchema = z.union([
   z.object({
     courseId: z.string().trim().min(1).max(200),
     action: z.literal('update-managed-problem'),
+    wordFile: problemWordSchema.optional(),
     confirmFigures: z.literal(true).optional(),
     draftRevision: z.number().int().positive().optional(),
     id: z.string().trim().min(1).max(200),
@@ -383,10 +387,23 @@ async function postStore(request: NextRequest, requestId: string) {
     return publicApiSuccess(requestId, { saved: true });
   }
   if (parsed.data.action === 'update-managed-problem') {
-    const { id, courseId: _course, action: _action, expectedUpdatedAt, ...patch } = parsed.data;
+    const {
+      id,
+      courseId: _course,
+      action: _action,
+      expectedUpdatedAt,
+      wordFile,
+      ...patch
+    } = parsed.data;
+    const source = wordFile ? randomUUID() : undefined;
+    if (source) {
+      if (!patch.publicContent || !patch.grading)
+        throw new CourseAdmissionError(400, '请同时保存题目与原稿。');
+      patch.publicContent.wordSource = source;
+    }
     await prisma.$transaction(
-      (tx) =>
-        stageContent(
+      async (tx) => {
+        await stageContent(
           tx,
           principal.userId,
           courseId,
@@ -395,10 +412,12 @@ async function postStore(request: NextRequest, requestId: string) {
           patch,
           false,
           expectedUpdatedAt,
-        ),
+        );
+        if (wordFile && source) await storeProblemWord(tx, courseId, id, source, wordFile);
+      },
       { timeout: 60000 },
     );
-    return publicApiSuccess(requestId, { saved: true });
+    return publicApiSuccess(requestId, { saved: true, wordSource: source });
   }
   if (parsed.data.action === 'save-ai-rules') {
     return publicApiSuccess(

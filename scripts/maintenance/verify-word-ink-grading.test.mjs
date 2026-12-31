@@ -6,7 +6,7 @@ const jiti = createJiti(import.meta.url);
 const { wordInkRequest, assessWordInk } = await jiti.import(
   '../../apps/native/src/data/word-ink-grading.ts',
 );
-const { answerAnchor, supportsAnswerInk } = await jiti.import(
+const { answerAnchor, supportsAnswerInk, inkInFrame } = await jiti.import(
   '../../apps/native/src/components/problem-bank/word-ink-answer.ts',
 );
 const { wordAttemptData } = await jiti.import(
@@ -19,7 +19,32 @@ const fixture = {
   publicContent: { stem: 'Calculate.' },
 };
 const ink = { points: 2, context: [{ id: 'prompt' }], images: [{ id: 'first' }, { id: 'second' }] };
-test('Answer ink stays separate from scratch ink and is disabled for choice and programming', () => {
+test('Zoomed page ink is cropped by handout frame and isolated across spread columns', () => {
+  const rect = { left: 420, top: -100, width: 400, height: 500 };
+  const layers = [
+    { anchor: 'page:1', rect: { ...rect, left: 0 } },
+    { anchor: 'page:2', rect },
+    { anchor: answerAnchor('b'), rect: { ...rect, left: 470, top: 80, width: 250, height: 120 } },
+  ];
+  const marks = [
+    { anchor: 'page:1', points: [{ x: 0.5, y: 0.5 }] },
+    {
+      anchor: 'page:2',
+      points: [
+        { x: 0.1, y: 0.1 },
+        { x: 0.5, y: 0.5 },
+      ],
+    },
+    { anchor: 'page:2', points: [{ x: 0.1, y: 0.8 }] },
+    { anchor: answerAnchor('b'), height: 200, points: [{ x: 0.5, y: 0.6 }] },
+    { anchor: 'page:2', frame: 1, points: [{ x: 0.5, y: 0.5 }] },
+  ];
+  const frame = { left: 470, top: 80, width: 250, height: 120 };
+  assert.deepEqual(inkInFrame(layers, marks, frame, 0.5), [marks[1], marks[3]]);
+  assert.deepEqual(inkInFrame(layers, marks, rect, 0.5), marks.slice(1, 4));
+});
+
+test('The same paper accepts annotations everywhere but choice and code never use ink grading', () => {
   for (const kind of ['choice', 'code']) {
     assert.equal(supportsAnswerInk(kind), false);
     assert.throws(() => wordInkRequest({ ...fixture, type: kind }, 'Q', ink, 'en-US'), /不支持/);
@@ -112,6 +137,11 @@ async function gradingFixture(gradeNativeAnswer) {
     '../../data/platform-api-client': { gradeNativeAnswer },
     '../../data/multipart-problem': {
       partShares: () => [0.5, 0.5],
+      gradeLocalPart: (_, part) =>
+        part.type === 'choice'
+          ? { status: 'passed', score: 1 }
+          : { status: 'pending', score: null },
+      partAnswerHasContent: (draft) => Boolean(draft.text || draft.selectedOptionIds?.length),
       partQuestionText: () => 'Calculate.',
       aggregatePartResults: () => ({ status: 'partial', score: 0.5 }),
     },
@@ -199,4 +229,44 @@ test('The submitted part signals grading while the AI reply is still outstanding
     results.map((part) => part.status),
     ['pending', 'passed'],
   );
+});
+
+test('Only handwritten parts of a mixed submission request AI and keep their own annotations', async () => {
+  const requests = [];
+  const annotations = [{ page: 1, x: 0.55, y: 0.48, correct: false, note: 'Check sign' }];
+  const { api, store } = await gradingFixture(async (request) => {
+    requests.push(request);
+    return { score: 50, comment: 'One sign error', annotations };
+  });
+  const sheet = { scope: 'sheet', context: [], images: [{ id: 'page1' }] };
+  const { results } = await api.gradeAndSaveParts({
+    currentProblem: fixture,
+    parts: [
+      { label: 'a', type: 'choice' },
+      { ...fixture, content: fixture.publicContent, label: 'b' },
+    ],
+    savedParts: { results: [], answers: {} },
+    partDrafts: { a: { selectedOptionIds: ['1'] } },
+    activeDraft: (_, draft) => draft,
+    inkParts: new Map([
+      ['a', sheet],
+      ['b', sheet],
+    ]),
+    labels: ['a', 'b'],
+    launch: {},
+    draftPreview: false,
+    previewStore: store,
+    language: 'zh-CN',
+  });
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].userAnswer, /完整试卷页/);
+  assert.match(requests[0].commentPrompt, /小问 "b"/);
+  assert.deepEqual(
+    results.map((r) => [r.label, r.score, r.wordInk]),
+    [
+      ['a', 1, undefined],
+      ['b', 0.5, true],
+    ],
+  );
+  assert.deepEqual(results[1].annotations, annotations);
 });

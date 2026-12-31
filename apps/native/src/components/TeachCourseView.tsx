@@ -107,7 +107,7 @@ export function TeachCourseView({
   const current = loaded?.filter === filter ? loaded : null;
   const publication = loaded?.publication;
   const pending = loaded?.applications?.total;
-  const canEditMaterials = publication?.canEditMaterials ?? Boolean(publication?.canEditProfile);
+  const canEditMaterials = publication?.canEditMaterials === true;
   const canManageContent = publication?.canManageContent ?? Boolean(publication?.canEditProfile);
 
   useEffect(() => {

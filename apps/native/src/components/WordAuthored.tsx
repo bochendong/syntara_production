@@ -59,7 +59,8 @@ export function AuthoredTools({
   change,
   reference,
   edit,
-}: InlineProps & { edit: (solution: boolean, row?: number) => void }) {
+  fixedPoints,
+}: InlineProps & { fixedPoints?: boolean; edit: (solution: boolean, row?: number) => void }) {
   const truth = q.kind === 'true_false';
   const code = q.kind === 'code' || q.kind === 'memory';
   const points = q.fields[0].points;
@@ -74,28 +75,30 @@ export function AuthoredTools({
     <div className="wr-commands">
       <div className="wr-stack wc-properties">
         <strong className="wr-row">{questionType(q)}</strong>
-        <label className="wr-row">
-          {truth ? '每项分值' : q.kind === 'memory' ? '每空分值' : '分值'}
-          <input
-            type="number"
-            min={1}
-            max={1000}
-            key={q.stem}
-            defaultValue={points}
-            onChange={(e) => {
-              if (e.target.value && e.target.validity.valid)
-                change(
-                  withFields(
-                    q,
-                    q.fields.map((f) => ({ ...f, points: Number(e.target.value) })),
-                  ),
-                );
-            }}
-            onBlur={(e) => {
-              e.target.value = String(points);
-            }}
-          />
-        </label>
+        {!fixedPoints && (
+          <label className="wr-row">
+            {truth ? '每项分值' : q.kind === 'memory' ? '每空分值' : '分值'}
+            <input
+              type="number"
+              min={1}
+              max={1000}
+              key={q.stem}
+              defaultValue={points}
+              onChange={(e) => {
+                if (e.target.value && e.target.validity.valid)
+                  change(
+                    withFields(
+                      q,
+                      q.fields.map((f) => ({ ...f, points: Number(e.target.value) })),
+                    ),
+                  );
+              }}
+              onBlur={(e) => {
+                e.target.value = String(points);
+              }}
+            />
+          </label>
+        )}
       </div>
       {truth ? (
         <button type="button" onClick={add} disabled={q.fields.length >= 100}>

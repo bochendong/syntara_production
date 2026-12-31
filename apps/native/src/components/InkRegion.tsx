@@ -39,12 +39,28 @@ type Active = { pointer: number; sheet: PaperSheet; commit: (edit: InkEdit) => v
       kind: 'draw';
       mark: Mark;
       held: InkXY;
+      choice?: HTMLButtonElement;
       timer: number;
       shape?: InkShape['kind'];
     }
   | { kind: 'erase'; before: PaperStroke[]; after: PaperStroke[]; last: InkXY }
   | { kind: 'lasso'; loop: InkXY[] }
 );
+
+// In drawing mode a short tap still selects an option. A stroke over the
+// same printed option belongs to the page, just like one in the margin.
+function choiceAt(el: HTMLElement, x: number, y: number) {
+  const paper = el.closest('.wl-pages');
+  if (!paper || el.closest('[data-note]')) return;
+  return document
+    .elementsFromPoint(x, y)
+    .find(
+      (node): node is HTMLButtonElement =>
+        node instanceof HTMLButtonElement &&
+        node.matches('.native-problem-choice:enabled') &&
+        paper.contains(node),
+    );
+}
 
 function settle(active: Active) {
   if (active.kind === 'draw') {
@@ -109,10 +125,10 @@ export function InkRegion({
   freeze,
   page,
   legacy,
-  answerLocked,
+  oldAnswer,
 }: {
-  /** A Word answer keeps its editor mounted while viewing another attempt. */
-  answerLocked?: boolean;
+  /** Old answer-relative marks are still visible and erasable on the page. */
+  oldAnswer?: boolean;
   page?: number;
   legacy?: boolean;
   anchor?: string;
@@ -129,7 +145,7 @@ export function InkRegion({
   const [draft, setDraft] = useState<Mark>();
   function sketch(mark?: Mark) {
     setDraft(mark);
-    if (mark) liveInk?.send?.(mark);
+    if (mark && !(live.current?.kind === 'draw' && live.current.choice)) liveInk?.send?.(mark);
   }
   const [loop, circle] = useState<InkXY[]>();
   const [moving, shift] = useState<InkTransform | null>(null);
@@ -152,9 +168,7 @@ export function InkRegion({
   };
   /** Ink under this region in its own px, with older notes that hang on single paragraphs. */
   function strokesOn(el: HTMLElement, sheet: PaperSheet) {
-    const strokes = visible.map((mark) =>
-      markStroke(mark, answerLocked === undefined ? sheet : { ...sheet, height: mark.height }),
-    );
+    const strokes = visible.map((mark) => markStroke(mark, sheet));
     if (!page) return strokes;
     const paper = el.getBoundingClientRect();
     const scale = sheet.width / paper.width;
@@ -167,7 +181,10 @@ export function InkRegion({
       const top = (box.top - paper.top) * scale;
       for (const mark of byAnchor?.get(part.dataset.legacyInk!) ?? []) {
         if (mark.frame !== undefined) continue;
-        const own = markStroke(mark, { width: box.width * scale, height: box.height * scale });
+        const own = markStroke(mark, {
+          width: box.width * scale,
+          height: mark.anchor.startsWith('answer:') ? mark.height : box.height * scale,
+        });
         const points = own.points.map((p) => ({ ...p, x: p.x + left, y: p.y + top }));
         const inside = (p: InkXY) =>
           p.x >= 0 && p.y >= 0 && p.x <= sheet.width && p.y <= sheet.height;
@@ -232,7 +249,6 @@ export function InkRegion({
     const flipped = e.button === 5;
     if (
       legacy ||
-      answerLocked ||
       !ready ||
       !settings ||
       !e.isPrimary ||
@@ -243,7 +259,7 @@ export function InkRegion({
     )
       return;
     if ((e.target as Element).closest('button,select,[data-ink-grab]')) return;
-    if (answerLocked === undefined && (e.target as Element).closest('input')) return;
+    if ((e.target as Element).closest('input')) return;
     e.stopPropagation();
     const el = e.currentTarget;
     const start = inkPoint(el.getBoundingClientRect(), e);
@@ -289,6 +305,7 @@ export function InkRegion({
       kind: 'draw',
       mark,
       held: { x: e.clientX, y: e.clientY },
+      choice: page && using === 'pen' ? choiceAt(el, e.clientX, e.clientY) : undefined,
       timer: window.setTimeout(hold, HOLD_MS),
     };
     sketch(mark);
@@ -321,6 +338,7 @@ export function InkRegion({
       points: [...a.mark.points, ...samples.map((sample) => inkPoint(rect, sample))],
     };
     if (Math.hypot(e.clientX - a.held.x, e.clientY - a.held.y) > 3) {
+      a.choice = undefined;
       a.held = { x: e.clientX, y: e.clientY };
       window.clearTimeout(a.timer);
       a.timer = window.setTimeout(hold, HOLD_MS);
@@ -331,6 +349,18 @@ export function InkRegion({
     const a = live.current;
     if (!a || a.pointer !== e.pointerId) return;
     live.current = null;
+    if (
+      a.kind === 'draw' &&
+      a.choice &&
+      e.type === 'pointerup' &&
+      Math.hypot(e.clientX - a.held.x, e.clientY - a.held.y) <= 3 &&
+      choiceAt(e.currentTarget, e.clientX, e.clientY) === a.choice
+    ) {
+      window.clearTimeout(a.timer);
+      sketch();
+      a.choice.click();
+      return;
+    }
     settle(a);
     sketch(undefined);
     circle(undefined);
@@ -372,10 +402,19 @@ export function InkRegion({
     <div
       ref={region}
       className="paper-region"
-      data-pen={answerLocked ? undefined : mode}
-      data-answer-ink={answerLocked === undefined ? undefined : true}
+      data-pen={legacy ? undefined : mode}
+      data-answer-ink={oldAnswer}
+      data-ink-anchor={anchor}
+      onClick={
+        page && mode
+          ? (e) => {
+              if ((e.nativeEvent as PointerEvent).pointerType === 'touch')
+                choiceAt(e.currentTarget, e.clientX, e.clientY)?.click();
+            }
+          : undefined
+      }
       style={
-        answerLocked === undefined
+        !oldAnswer
           ? undefined
           : { minHeight: visible.reduce((height, mark) => Math.max(height, mark.height), 0) }
       }

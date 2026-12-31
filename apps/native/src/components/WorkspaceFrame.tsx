@@ -64,7 +64,7 @@ export type Source = {
     }
   | { kind: 'image'; src: string; thumbnail: string }
   | { kind: 'memory'; memoryId: string }
-  | { kind: 'note'; markdown?: boolean }
+  | { kind: 'note'; markdown?: boolean; handout?: boolean }
   | {
       kind: 'problem';
       problemId: string;
@@ -196,8 +196,8 @@ export function useCoursePreview(
     };
   }, [show, origin]);
   const openNote = useCallback(
-    ({ id, name, kind }: LocalNotebook, citation?: Citation) =>
-      show({ id, name, kind: 'note', markdown: kind === 'markdown' }, citation),
+    ({ id, name, kind }: LocalNotebook, citation?: Citation, handout = false) =>
+      show({ id, name, kind: 'note', markdown: kind === 'markdown', handout }, citation),
     [show],
   );
   const openQuestion = useCallback(
