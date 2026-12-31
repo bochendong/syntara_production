@@ -380,9 +380,14 @@
   box-shadow: none;
 }
 
-/* Keep the page annotation sheet behind answer controls, even with the pen active. */
-.wl-bank .hl-box {
+/* Choice frames can extend to the foot of the page. Let the page ink sheet
+   cover that space, keeping only the controls above it for direct taps. */
+.wl-bank .hl-box,
+.wl-bank .hl-unit[data-kind='choice'] :is(.hl-heading, button.native-problem-choice) {
   position: relative;
+}
+.wl-bank .hl-unit:not([data-kind='choice']) > .hl-box,
+.wl-bank .hl-unit[data-kind='choice'] :is(.hl-heading, button.native-problem-choice) {
   z-index: 11;
 }
 .wl-bank .paper-region[data-answer-ink] {
