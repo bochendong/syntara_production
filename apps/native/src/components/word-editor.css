@@ -1036,160 +1036,78 @@
 }
 
 .word-pane[data-writing] {
-  --ink-float: rgb(247 247 248 / 94%);
+  --ink-float: #fff;
+  --ink-palette-gap: 8px;
+  --ink-palette-height: 48px;
+  --word-page-gap: 0px;
   --ink-edge: 1px solid #222a391f;
   --ink-shadow: 0 2px 4px #161d2a08, 0 7px 18px #161d2a10;
   --ink-icon: #202124;
   --ink-hover: #e8e9eb;
   background: #fff;
 }
-.word-pane[data-writing] > .word-ribbon {
-  --wr-hover: #ffffff1a;
-  --wr-divider: 1px solid #ffffff26;
+.word-pane[data-writing] > .word-ribbon:has(> .wr-strip[data-tab='绘图']) {
   display: flex;
   align-items: center;
-  background: #35639e;
-  color: #edf7ff;
-  box-shadow: 0 1px 0 #0003;
+  background: var(--chat-workspace-bg, #f5f5f5);
   & > .wr-header {
-    order: 1;
+    flex: 1;
     margin: 0;
     padding: 0;
-    background: transparent;
-  }
-  & .wr-tabs {
-    display: none;
-  }
-  & .word-actions button {
-    color: inherit;
   }
   & > .wr-strip[data-tab='绘图'] {
-    container: word-ink / inline-size;
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    height: 46px;
+    flex: none;
+    height: auto;
     padding: 0;
     overflow: visible;
-    border-radius: 0;
     background: transparent;
     box-shadow: none;
   }
-}
-.word-ribbon .wr-strip .paper-pens {
-  width: 100%;
-  gap: 6px;
-  white-space: nowrap;
-  & > button {
-    flex: none;
+  & .paper-pens {
     display: flex;
+    gap: 2px;
     align-items: center;
-    justify-content: center;
-    height: 38px;
-    width: 40px;
-    padding: 0;
-    gap: 0;
-    color: #edf7ff;
-    border-radius: 10px;
-    /* Keep title and aria-label on each icon, including the bare Done text. */
-    font-size: 0;
-    line-height: 0;
-    & > span {
-      display: none;
+    & > small {
+      color: #55657b;
+      margin-inline: 6px;
+      white-space: nowrap;
     }
-    & > svg {
-      width: 22px;
-      height: 22px;
-      stroke-width: 1.6;
-    }
-    &[aria-pressed='true'] {
-      color: #122a3b;
-      background: #e5edf6;
-      & > svg {
-        fill: #67c5d1;
-      }
-    }
-  }
-  & > small {
-    order: -1;
-    width: 132px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: #c6dbf6;
-    &[data-error] {
-      color: #ffddd1;
-    }
-  }
-  & > button[aria-label='套索'],
-  & > button[aria-label='添加页面'] {
-    margin-left: auto;
-  }
-  & > button:is([aria-label='撤销笔画'], [aria-label='重做笔画']) {
-    order: -2;
-  }
-}
-@container word-ink (min-width: 540px) {
-  .word-ribbon .wr-strip .paper-pens > button:is([aria-label='撤销笔画'], [aria-label='重做笔画']) {
-    --undo-width: clamp(38px, 6cqi, 46px);
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    height: 48px;
-    width: var(--undo-width);
-    background: var(--ink-float);
-    border: var(--ink-edge);
-    border-right: 0;
-    border-radius: 15px 0 0 15px;
-    color: var(--ink-icon);
-    /* Cast a single shadow across the two adjacent history buttons. */
-    &[aria-label='撤销笔画']::before {
-      content: '';
-      position: absolute;
-      inset: -1px calc(-1 * var(--undo-width)) -1px -1px;
-      border-radius: 15px;
-      box-shadow: var(--ink-shadow);
-      pointer-events: none;
-    }
-    &:disabled {
-      opacity: 1;
-      color: #a0a1a4;
-    }
-    &:enabled:hover {
-      background: var(--ink-hover);
-    }
-    &[aria-label='重做笔画'] {
-      left: var(--undo-width);
-      border-right: var(--ink-edge);
-      border-left: 0;
-      border-radius: 0 15px 15px 0;
-    }
-  }
-}
-@container word-ink (max-width: 539px) {
-  .word-ribbon .wr-strip .paper-pens {
-    gap: 0;
     & > small[data-error] {
-      position: absolute;
-      top: calc(100% + 64px);
-      background: var(--ink-float);
       color: #9c3430;
-      width: max-content;
-      max-width: 100%;
-      padding: 6px;
-      border-radius: 8px;
-    }
-    & > small:not([data-error]) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      clip-path: inset(50%);
     }
     & > button {
-      width: clamp(26px, 10.7cqi, 40px);
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      font-size: 0;
+      line-height: 0;
+      gap: 0;
       & > svg {
-        width: 20px;
-        height: 20px;
+        width: 18px;
+        height: 18px;
+        grid-area: 1 / 1;
       }
+    }
+  }
+}
+@container preview (max-width: 540px) {
+  .word-pane[data-writing] .wr-strip[data-tab='绘图'] .paper-pens > small {
+    position: absolute;
+    top: calc(100% + 64px);
+    right: 8px;
+    background: var(--ink-float);
+    padding: 3px 6px;
+    border-radius: 6px;
+    &:not([data-error], [data-live]) {
+      clip-path: inset(50%);
+    }
+    &[data-live] {
+      position: static;
+      padding: 0;
+      margin-inline: 3px;
+      background: transparent;
     }
   }
 }
@@ -1197,11 +1115,9 @@
   .word-pane[data-writing] > .word-ribbon + .word-canvas {
     --wr-overlap: 0px;
     /* Reserve space on the first sheet only. Tool changes never move the document. */
-    --ink-palette-gap: 8px;
-    --ink-palette-height: 48px;
     --word-page-gap: calc(var(--ink-palette-height) + 2 * var(--ink-palette-gap));
   }
-  .word-pane[data-writing] > :is(.word-canvas, .wl-reader) > .paper-options > .ink-tools {
+  .word-pane[data-writing] .sheet-ink-palette > .ink-tools {
     top: calc(var(--ink-palette-gap) - var(--word-page-gap));
     height: var(--ink-palette-height);
     padding: 3px 5px;
@@ -1297,9 +1213,95 @@
     }
   }
   @container ink-workspace (min-width: 540px) {
-    .word-pane[data-writing] > :is(.word-canvas, .wl-reader) > .paper-options > .ink-tools {
+    .word-pane[data-writing] .sheet-ink-palette > .ink-tools {
       max-width: calc(100% - clamp(184px, 28cqi, 220px));
     }
+  }
+}
+
+.word-pane[data-writing] .ink-panel.sheet-ink-palette {
+  flex: none;
+  height: 0;
+  background: none;
+  z-index: 20;
+}
+.word-pane .sheet-ink-actions {
+  position: relative;
+  flex: none;
+  height: 0;
+  z-index: 21;
+  & > [role='group'] {
+    position: absolute;
+    top: calc(var(--ink-palette-gap) - var(--word-page-gap));
+    left: 8px;
+    display: flex;
+    background: var(--ink-float);
+    border: var(--ink-edge);
+    border-radius: 15px;
+    box-shadow: var(--ink-shadow);
+    overflow: hidden;
+  }
+  & button {
+    display: grid;
+    place-items: center;
+    height: calc(var(--ink-palette-height) - 2px);
+    width: clamp(32px, 6cqi, 45px);
+    padding: 0;
+    background: transparent;
+    color: var(--ink-icon);
+    border: 0;
+    cursor: pointer;
+    &:disabled {
+      color: #9298a1;
+      opacity: 1;
+      cursor: default;
+    }
+    &:enabled:hover {
+      background: var(--ink-hover);
+    }
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+  & svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.7;
+  }
+  & > small {
+    position: absolute;
+    top: calc(64px - var(--word-page-gap));
+    left: 8px;
+    background: var(--ink-float);
+    color: #a3312d;
+  }
+}
+.word-pane[data-writing] .word-canvas > :is(.sheet-ink-actions, .sheet-ink-palette) {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.word-pane[data-writing] .sheet-ink-palette > .ink-tools {
+  /* Anchor the five tools at the start of the full 702px pen palette.
+     Eraser and lasso options can shrink the right edge without moving them. */
+  inset-inline: max(clamp(92px, 14cqi, 110px), 50% - 351px) auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+  & .word-nibs {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--ink-float);
+  }
+}
+@container ink-workspace (max-width: 539px) {
+  .word-pane[data-writing] .sheet-ink-palette > .ink-tools {
+    inset-inline-start: 84px;
+    max-width: calc(100% - 94px);
+  }
+}
+@container ink-workspace (max-width: 440px) {
+  .word-pane[data-writing] .sheet-ink-palette > .ink-tools .ink-color-palette {
+    flex-shrink: 0;
   }
 }
 

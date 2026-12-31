@@ -13,7 +13,15 @@ import {
   HandwritingDocumentInput,
   type HandwritingPageEditorProps,
 } from './handwriting-document-input';
-import { InkMainBar, InkOptions, type InkTool } from './ink-toolbar';
+import {
+  InkMainBar,
+  InkOptions,
+  InkZoom,
+  SheetInkToolbar,
+  StrokeActions,
+  useInkPalette,
+  type InkTool,
+} from './ink-toolbar';
 import { InkSelection } from './ink-selection';
 import { useFloatingInkToolbar } from './use-floating-ink-toolbar';
 import { paintTransformed, useInkCanvas } from './use-ink-canvas';
@@ -43,7 +51,6 @@ import {
 } from '../../lib/ink-edit';
 import { openInkHistory, recordInk, stepInk, type InkHistory } from '../../lib/ink-history';
 import { paintStroke, type InkBox } from '../../lib/ink-stroke';
-import { readInkTools, saveInkTools, type InkToolSettings } from '../../lib/ink-tools';
 import marblePen from '../../assets/handwriting/marble-pen.webp?url';
 import './handwriting-answer-input.css';
 import './ink-paper.css';
@@ -99,6 +106,7 @@ const countPoints = (strokes: InkStroke[]) =>
 
 export function HandwritingPanel({
   label = '手写作答面板',
+  notebook = false,
   pageHeight = INK_HEIGHT,
   underlay,
   page,
@@ -110,6 +118,7 @@ export function HandwritingPanel({
   writing,
 }: HandwritingPageEditorProps & {
   label?: string;
+  notebook?: boolean;
   pageHeight?: number;
   underlay?: ReactNode;
   /** The page and the stroke under the pen, while either is still changing. */
@@ -142,7 +151,8 @@ export function HandwritingPanel({
   }, [onPageChange]);
   const [steps, setSteps] = useState({ undo: false, redo: false });
   const [tool, setTool] = useState<InkTool>('pen');
-  const [settings, setSettings] = useState<InkToolSettings>(() => readInkTools(Boolean(underlay)));
+  const palette = useInkPalette(notebook, notebook || !!underlay);
+  const { settings } = palette;
   const [selection, setSelection] = useState<{ strokes: InkStroke[]; box: InkBox } | null>(null);
   const [error, setError] = useState('');
 
@@ -164,7 +174,7 @@ export function HandwritingPanel({
   const undoRef = useRef(() => {});
   const penIsDrawing = useCallback(() => !!active.current, []);
   const onTwoFingerTap = useCallback(() => undoRef.current(), []);
-  const topRoom = !collapsed && corner.startsWith('top') ? TOOLBAR_ROOM : 0;
+  const topRoom = notebook || (!collapsed && corner.startsWith('top')) ? TOOLBAR_ROOM : 0;
   const { areaRef, zoom, view, paperWidth, paperStyle, zoomBy, resetView, navigationProps } =
     useInkViewport({
       disabled,
@@ -172,7 +182,7 @@ export function HandwritingPanel({
       penIsDrawing,
       onTwoFingerTap,
       top: topRoom,
-      bottom: !collapsed && corner.startsWith('bottom') ? TOOLBAR_ROOM : 0,
+      bottom: !notebook && !collapsed && corner.startsWith('bottom') ? TOOLBAR_ROOM : 0,
     });
   const refresh = useRef<(point?: { clientX: number; clientY: number }) => void>(() => {});
   const onPaint = useCallback(() => refresh.current(), []);
@@ -183,7 +193,12 @@ export function HandwritingPanel({
     pageHeight,
     onPaint,
   });
-  const { glassRef, refreshGlass } = useInkGlass({ toolbarRef, paperRef, inkRef, collapsed });
+  const { glassRef, refreshGlass } = useInkGlass({
+    toolbarRef,
+    paperRef,
+    inkRef,
+    collapsed: notebook || collapsed,
+  });
   useLayoutEffect(() => {
     refresh.current = refreshGlass;
   }, [refreshGlass]);
@@ -552,12 +567,23 @@ export function HandwritingPanel({
   const pickTool = (next: InkTool) => {
     if (active.current) return;
     // Tapping the tool in hand shows or hides its options.
-    if (next === tool) setCollapsed(!collapsed);
+    if (!notebook && next === tool) setCollapsed(!collapsed);
     deselect();
     setTool(next);
   };
   const scale = (paperWidth * zoom) / INK_WIDTH;
-  const hasInk = page.strokes.length > 0;
+  const canEditInk = page.strokes.length > 0 && !writing;
+  const pageActions = {
+    canClear: canEditInk,
+    canSelect: canEditInk,
+    onClear: () => commit(draft.current.strokes, []),
+    onSelectAll: () => {
+      const strokes = settleErasers(draft.current.strokes);
+      draft.current = { ...draft.current, strokes };
+      paint({ strokes });
+      select(strokes);
+    },
+  };
   return (
     <section
       className="ink-panel"
@@ -566,89 +592,103 @@ export function HandwritingPanel({
       onKeyDown={onKeyDown}
       onContextMenu={(event) => event.preventDefault()}
     >
-      <InkMainBar
-        tool={tool}
-        disabled={disabled}
-        steps={steps}
-        zoom={zoom}
-        onTool={pickTool}
-        onUndo={() => step('undo')}
-        onRedo={() => step('redo')}
-        onZoom={zoomBy}
-        onResetZoom={resetView}
-      />
-      <div ref={panelRef} className="ink-stage">
-        <fieldset
-          ref={toolbarRef}
-          className={`ink-tools ${dragging ? 'is-dragging' : ''} ${collapsed ? 'is-collapsed' : ''}`}
-          style={toolbarStyle}
-          data-corner={corner}
+      {!notebook && (
+        <InkMainBar
+          tool={tool}
           disabled={disabled}
-          aria-label={collapsed ? '工具选项（已收起）' : '工具选项'}
-        >
-          <canvas
-            ref={glassRef}
-            className="ink-glass-surface"
-            aria-hidden="true"
-            hidden={collapsed}
-          />
-          <button
-            ref={marbleButtonRef}
-            type="button"
-            className="ink-marble-button"
-            hidden={!collapsed}
-            aria-label="展开工具选项"
-            aria-expanded={false}
-            title="点击展开；拖动移动；方向键吸附边角"
-            {...handleProps}
-            onClick={(event) => {
-              if (!consumeDragClick(event)) toggleCollapsed(false);
-            }}
+          steps={steps}
+          zoom={zoom}
+          onTool={pickTool}
+          onUndo={() => step('undo')}
+          onRedo={() => step('redo')}
+          onZoom={zoomBy}
+          onResetZoom={resetView}
+        />
+      )}
+      <div ref={panelRef} className="ink-stage">
+        {notebook ? (
+          <>
+            <SheetInkToolbar
+              tool={tool}
+              palette={palette}
+              onTool={pickTool}
+              disabled={disabled || writing}
+              actions={
+                <StrokeActions
+                  undo={!disabled && steps.undo}
+                  redo={!disabled && steps.redo}
+                  undoStroke={() => step('undo')}
+                  redoStroke={() => step('redo')}
+                />
+              }
+              {...pageActions}
+            />
+            <fieldset className="ink-mainbar ink-note-zoom" disabled={disabled}>
+              <InkZoom zoom={zoom} onZoom={zoomBy} onResetZoom={resetView} />
+            </fieldset>
+          </>
+        ) : (
+          <fieldset
+            ref={toolbarRef}
+            className={`ink-tools ${dragging ? 'is-dragging' : ''} ${collapsed ? 'is-collapsed' : ''}`}
+            style={toolbarStyle}
+            data-corner={corner}
+            disabled={disabled}
+            aria-label={collapsed ? '工具选项（已收起）' : '工具选项'}
           >
-            <img src={marblePen} alt="" draggable={false} />
-          </button>
-          {!collapsed ? (
-            <>
-              <button
-                type="button"
-                className="ink-toolbar-grip"
-                aria-label="拖动工具选项"
-                title="拖动后吸附到边角，也可用方向键调整"
-                {...handleProps}
-              >
-                <GripVertical size={18} />
-              </button>
-              <InkOptions
-                tool={tool}
-                settings={settings}
-                canClear={hasInk && !writing}
-                canSelect={hasInk && !writing}
-                onSettings={(next) => {
-                  setSettings(next);
-                  saveInkTools(next);
-                }}
-                onClear={() => commit(draft.current.strokes, [])}
-                onSelectAll={() => {
-                  const strokes = settleErasers(draft.current.strokes);
-                  draft.current = { ...draft.current, strokes };
-                  paint({ strokes });
-                  select(strokes);
-                }}
-              />
-              <button
-                ref={collapseButtonRef}
-                type="button"
-                className="ink-icon-button ink-collapse"
-                aria-label="收起工具选项"
-                aria-expanded={true}
-                title="收起"
-                onClick={() => toggleCollapsed(true)}
-              >
-                <ChevronDown size={18} strokeWidth={1.7} />
-              </button>
-            </>
-          ) : null}
-        </fieldset>
+            <canvas
+              ref={glassRef}
+              className="ink-glass-surface"
+              aria-hidden="true"
+              hidden={collapsed}
+            />
+            <button
+              ref={marbleButtonRef}
+              type="button"
+              className="ink-marble-button"
+              hidden={!collapsed}
+              aria-label="展开工具选项"
+              aria-expanded={false}
+              title="点击展开；拖动移动；方向键吸附边角"
+              {...handleProps}
+              onClick={(event) => {
+                if (!consumeDragClick(event)) toggleCollapsed(false);
+              }}
+            >
+              <img src={marblePen} alt="" draggable={false} />
+            </button>
+            {!collapsed ? (
+              <>
+                <button
+                  type="button"
+                  className="ink-toolbar-grip"
+                  aria-label="拖动工具选项"
+                  title="拖动后吸附到边角，也可用方向键调整"
+                  {...handleProps}
+                >
+                  <GripVertical size={18} />
+                </button>
+                <InkOptions
+                  tool={tool}
+                  settings={settings}
+                  {...pageActions}
+                  onSettings={palette.onSettings}
+                />
+                <button
+                  ref={collapseButtonRef}
+                  type="button"
+                  className="ink-icon-button ink-collapse"
+                  aria-label="收起工具选项"
+                  aria-expanded={true}
+                  title="收起"
+                  onClick={() => toggleCollapsed(true)}
+                >
+                  <ChevronDown size={18} strokeWidth={1.7} />
+                </button>
+              </>
+            ) : null}
+          </fieldset>
+        )}
         <div
           ref={areaRef}
           className="ink-paper-area"

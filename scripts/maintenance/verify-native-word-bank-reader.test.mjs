@@ -9,6 +9,7 @@ const load = createJiti(import.meta.url, { jsx: { runtime: 'automatic' } });
 const { extensions } = createRequire(import.meta.url);
 const {
   BankReader,
+  HandwritingPanel,
   usePaperInk,
   AnswerHeading,
   hasWordReference,
@@ -21,6 +22,9 @@ const {
   try {
     for (const key of ['.css', '.webp']) extensions[key] = () => {};
     return {
+      HandwritingPanel: load(
+        '../../apps/native/src/components/problem-bank/handwriting-answer-input.tsx',
+      ).HandwritingPanel,
       usePaperInk: load('../../apps/native/src/components/PaperInk.tsx').usePaperInk,
       BankReader: load('../../apps/native/src/components/problem-bank/BankReader.tsx').default,
       ...load('../../apps/native/src/components/handout/AnswerHeading.tsx'),
@@ -47,47 +51,53 @@ const { wordAttemptData } = load(
 );
 const { wordFieldsFor } = load('../../apps/native/src/components/problem-bank/word-fields.ts');
 
-test('Word sheets share the document nib picker and color presets without document save controls', () => {
-  function Drawing({ document, mode = 'pen' }) {
-    const { strokeActions, options } = usePaperInk('Example', undefined, {
+test('Word notes, handwriting notebooks and bank sheets share one persistent drawing toolbar', () => {
+  function Drawing({ document, mode }) {
+    const { tools, options } = usePaperInk('Example', undefined, {
       mode,
       pen: () => {},
       ribbon: document,
       ...(document ? { word: { initial: [], note: false } } : { wordTools: true, syncInk: false }),
     });
-    return createElement('div', null, !document && strokeActions, options);
+    return createElement('div', null, document && tools, options);
   }
-  const sheet = renderToStaticMarkup(createElement(Drawing, { document: false }));
-  const doc = renderToStaticMarkup(createElement(Drawing, { document: true }));
-  assert.doesNotMatch(doc, /aria-label="(橡皮|套索)"/);
+  const handwriting = (notebook) =>
+    renderToStaticMarkup(
+      createElement(HandwritingPanel, {
+        notebook,
+        page: { imageId: 'test', strokes: [] },
+        disabled: false,
+      }),
+    );
+  const note = handwriting(true);
+  assert.match(note, /aria-label="画布视图"/);
+  assert.doesNotMatch(note, /收起工具选项|展开工具选项|ink-marble-button/);
+  assert.match(handwriting(false), /ink-marble-button/);
   for (const [mode, active, options] of [
-    ['pen', '铅笔', '笔画粗细'],
+    ['pen', '铅笔', '铅笔颜色预设'],
+    ['marker', '荧光笔', '荧光笔颜色预设'],
     ['erase', '橡皮', '橡皮模式'],
     ['lasso', '套索', '圈住笔迹'],
   ]) {
-    const html = renderToStaticMarkup(createElement(Drawing, { document: false, mode }));
-    const picker = html.match(/aria-label="绘图工具"(.*?)<\/div>/)?.[1];
-    for (const label of ['铅笔', '圆珠笔', '荧光笔', '橡皮', '套索']) {
-      assert.match(
-        picker,
-        new RegExp('aria-label="' + label + '"[^>]*aria-pressed="' + (label === active) + '"'),
-      );
+    const sheet = renderToStaticMarkup(createElement(Drawing, { document: false, mode }));
+    const doc = renderToStaticMarkup(createElement(Drawing, { document: true, mode }));
+    assert.match(doc, /aria-label="保存正文和笔迹"/);
+    assert.match(doc, /aria-label="完成书写"/);
+    assert.doesNotMatch(sheet, /纸上书写|本机笔记|完成书写|保存正文和笔迹|ink-color-bead|钢笔/);
+    for (const html of mode === 'pen' ? [doc, sheet, note] : [doc, sheet]) {
+      const picker = html.match(/aria-label="绘图工具"(.*?)<\/div>/)?.[1];
+      for (const label of ['铅笔', '圆珠笔', '荧光笔', '橡皮', '套索']) {
+        assert.match(
+          picker,
+          new RegExp('aria-label="' + label + '"[^>]*aria-pressed="' + (label === active) + '"'),
+        );
+      }
+      for (const label of ['撤销笔画', '重做笔画', '当前工具选项']) {
+        assert.equal(html.split('aria-label="' + label + '"').length, 2);
+      }
+      assert.ok(html.includes(options), options);
     }
-    assert.ok(html.includes(options));
   }
-  for (const label of ['铅笔', '圆珠笔', '荧光笔', '笔画粗细', '铅笔颜色预设'])
-    assert.ok(doc.includes('aria-label="' + label + '"'));
-  for (const label of [
-    '铅笔',
-    '圆珠笔',
-    '荧光笔',
-    '笔画粗细',
-    '铅笔颜色预设',
-    '撤销笔画',
-    '重做笔画',
-  ])
-    assert.ok(sheet.includes('aria-label="' + label + '"'));
-  assert.doesNotMatch(sheet, /纸上书写|本机笔记|完成书写|保存正文和笔迹|ink-color-bead|钢笔/);
 });
 
 function renderBankQuestion(overrides, zoom = 0, page = {}, reader = {}) {
@@ -121,6 +131,30 @@ function renderBankQuestion(overrides, zoom = 0, page = {}, reader = {}) {
 }
 
 const bankPaper = { width: 816, height: 1056, multiPage: true };
+
+test('AI grading stays in the heading of the submitted Word answer only', () => {
+  const render = (label, progress) =>
+    renderBankQuestion(
+      label ? { part: { label, prompt: 'Prove this statement.' } } : {},
+      0,
+      { kind: 'proof', written: { kind: 'text', text: 'My proof' }, hasKey: true },
+      { busy: !!progress, submissionProgress: progress },
+    );
+  const parts = new Map([
+    ['b', 'grading'],
+    ['c', 'submitting'],
+  ]);
+  for (const html of [render('b', parts), render(undefined, new Map([[undefined, 'grading']]))]) {
+    assert.match(html, /class="hl-box"[^>]*data-grading="true"/);
+    assert.match(html, /class="hl-heading".*role="status">AI 批改中/s);
+    assert.match(html, /class="hl-send" disabled/);
+    assert.doesNotMatch(html, /提交中/);
+  }
+  assert.doesNotMatch(render('a', parts), /AI 批改中|提交中|data-grading/);
+  assert.match(render('c', parts), /提交中/);
+  assert.doesNotMatch(render('c', parts), /AI 批改中|data-grading/);
+  assert.doesNotMatch(render('b', null), /AI 批改中|提交中|data-grading/);
+});
 
 test('the Word handwriting shortcut belongs only to the active writable bank response', () => {
   const written = { kind: 'text', text: '' };
@@ -217,6 +251,30 @@ test('a new question opens at the practice zoom and retains automatic fit modes'
   );
 });
 
+test('the bank gallery previews real Word paper and applies the saved template to the sheet', () => {
+  const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  try {
+    let saved = 'invalid';
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: { getItem: (key) => (key.includes('bank-paper') ? saved : null) },
+    });
+    const blank = renderBankQuestion({});
+    assert.match(blank, /class="bank-paper-gallery".*完全空白.*横线纸.*方格纸.*点阵纸.*更多纸面/s);
+    assert.doesNotMatch(blank, /data-stationery/);
+    for (saved of ['lined', 'grid', 'dots', 'columns', 'ruled', 'graph', 'cornell']) {
+      const html = renderBankQuestion({});
+      assert.match(html, /class="wl-pages" data-stationery=""/);
+      assert.match(html, /class="wl-page-background"[^>]*><svg[^>]*viewBox="0 0 816 1056"/);
+      assert.equal(html.match(/class="bank-paper-tile" aria-pressed="true"/g)?.length, 1);
+      assert.match(html, /<strong>CSC108<\/strong><em>Practice 01<\/em>/);
+    }
+  } finally {
+    if (storage) Object.defineProperty(globalThis, 'localStorage', storage);
+    else delete globalThis.localStorage;
+  }
+});
+
 test('bank prompts start at the margin below the header and show nonprinting marks by default', () => {
   const single = renderBankQuestion({});
   assert.match(single, /data-paragraph-marks="true"/);
@@ -290,6 +348,46 @@ test('local Word answers restore an editable document and isolate multipart hist
   };
   assert.equal(wordAttemptData(attempt, problem, 'a').answer.wordDocx, draft.wordDocx);
   assert.equal(wordAttemptData(attempt, problem, 'b').answer.wordDocx, undefined);
+});
+
+test('the last bank answer fills each sheet without changing the preset used for packing', () => {
+  assert.match(renderBankQuestion({}, 0, { answerSize: 'small' }), /data-fill-page-end=""/);
+  const stem = { height: 80, keep: true, page: false, lift: 0, choice: '1' };
+  const box = { ...stem, keep: false, panel: 'control', height: 160, answerSize: 'small' };
+  const bank = { ...box, fillPageEnd: true };
+  const plan = (units) => practicePages(units, 906, 1076);
+  assert.deepEqual(plan([stem, box]).heights, [80, 160]);
+  for (const panel of ['control', 'written', 'program', 'memory']) {
+    for (const answerSize of ['small', 'medium', 'large', 'auto']) {
+      const single = plan([stem, { ...bank, panel, answerSize }]);
+      assert.deepEqual(single.heights, [80, 825]);
+      assert.deepEqual(single.continuations, [0]);
+    }
+  }
+  const rows = [stem, bank, stem, bank, stem, { ...bank, height: 400 }];
+  const packed = plan(rows);
+  assert.deepEqual([...packed.starts], [0, 4]);
+  assert.deepEqual(packed.heights, [80, 160, 80, 585, 80, 825]);
+  assert.deepEqual(packed.continuations, [0, 0]);
+  assert.deepEqual(plan(rows), packed);
+  assert.equal(bank.height, 160);
+});
+
+test('a bank answer uses the remainder of its final continuation and never shrinks the draft', () => {
+  const stem = { height: 80, keep: true, page: false, lift: 0, choice: '1' };
+  const box = {
+    ...stem,
+    panel: 'written',
+    keep: false,
+    answerSize: 'small',
+    fillPageEnd: true,
+    reserve: 120,
+  };
+  const plan = (height) => practicePages([stem, { ...box, height }], 906, 1076);
+  assert.deepEqual(plan(1200).continuations, [1]);
+  assert.deepEqual(plan(1200).heights, [80, 1901]);
+  assert.deepEqual(plan(1901.75).heights, [80, 1901.75]);
+  assert.deepEqual(plan(1901.75).continuations, [1]);
 });
 
 test('short parts share paper and a growing Word answer retains its own continuations', () => {

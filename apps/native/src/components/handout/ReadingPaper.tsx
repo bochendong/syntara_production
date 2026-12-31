@@ -14,6 +14,8 @@ import { paperSheets, type NotePage } from '../../data/paper-ink';
 import { readAnswerSize } from '../../../../../lib/word-answer-size';
 import { practicePages } from '../../data/handout-layout';
 import { InkRegion } from '../InkRegion';
+import { PaperBackground } from '../WordPageMenu';
+import type { PaperPage } from '../word-paper';
 import { alignDerivations } from '../lesson-math';
 import { pageGap, readingGrid, readingView } from './reading-layout';
 import '../word-lesson.css';
@@ -70,7 +72,13 @@ function responseSize(unit: HTMLElement, height: number) {
   };
 }
 
-function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[], capacity: number) {
+function paginate(
+  el: HTMLElement,
+  p: ReaderPaper,
+  notes: NotePage[],
+  capacity: number,
+  alignGrid: boolean,
+) {
   // Capture the actual screen position before temporarily removing the
   // page heights. Measuring an unpadded sheet as the anchor drifts on every
   // keystroke, even when the answer did not grow.
@@ -105,6 +113,7 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[], capacity: 
       keep: !!u.dataset.keep,
       page: !!u.dataset.page,
       subquestion: u.hasAttribute('data-subquestion'),
+      fillPageEnd: u.hasAttribute('data-fill-page-end'),
       bankProgram: u.hasAttribute('data-bank-program'),
       // Suppress the space before the first line on a new sheet.
       lift: u.classList.contains('wl-plot')
@@ -123,6 +132,8 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[], capacity: 
     source = 0;
   for (const [i, unit] of units.entries()) {
     if (metrics[i].panel) unit.style.setProperty('--hl-height', heights[i] + 'px');
+    if (metrics[i].fillPageEnd)
+      unit.toggleAttribute('data-page-end', i === units.length - 1 || starts.has(i + 1));
     const split = i > 0 && starts.has(i);
     const lift = starts.has(i) ? metrics[i].lift : 0;
     if (split) source++;
@@ -139,11 +150,32 @@ function paginate(el: HTMLElement, p: ReaderPaper, notes: NotePage[], capacity: 
     used += heights[i];
   }
   el.style.minHeight = grid.height + 'px';
+  // Read the finished frames together, in page coordinates. Never resize the
+  // fields to fit the ruling: that would also move handwriting and page breaks.
+  const rows: number[][] = [];
+  if (alignGrid) {
+    const top = el.getBoundingClientRect().top;
+    const firstSheets = sheets.flatMap((s, i) => (!s.id && !s.part ? [i] : []));
+    for (const unit of units) {
+      if (!unit.hasAttribute('data-fill-page-end') || unit.hasAttribute('data-memory')) continue;
+      const box = unit.querySelector(':scope > .hl-box')?.getBoundingClientRect();
+      if (!box?.height) continue;
+      const first = firstSheets[Number(unit.dataset.inkPage) - 1];
+      // A long answer can end on a continuation in the same column.
+      for (const y of [(box.top - top) / ratio + 0.5, (box.bottom - top) / ratio - 0.5]) {
+        const relative = y - grid.cells[first].top;
+        const part = Math.floor(relative / step);
+        const row = Math.round((relative - part * step) * 2) / 2;
+        if (part < 0 || part > continuations[sheets[first].source - 1] || row > p.height) continue;
+        (rows[first + part] ??= []).push(row);
+      }
+    }
+  }
   if (active && anchor !== undefined) {
     const delta = active.getBoundingClientRect().top - anchor;
     if (Math.abs(delta) > 1) pane.scrollTop += delta;
   }
-  return continuations.length ? continuations : [0];
+  return { continuations: continuations.length ? continuations : [0], rows };
 }
 // Moving a floating toolbar's clearance into scrollable padding must not
 // change fit-page zoom or the threshold for advancing the current page.
@@ -169,6 +201,7 @@ export type ReadingControls = {
 export function ReadingPaper({
   refreshPageRef,
   paper: p,
+  background,
   notes,
   filename,
   runningTitle,
@@ -182,6 +215,7 @@ export function ReadingPaper({
 }: ReadingControls & {
   refreshPageRef: RefObject<((requested?: number) => void) | null>;
   paper: ReaderPaper;
+  background?: PaperPage['paper'];
   notes: NotePage[];
   filename: string;
   runningTitle?: string;
@@ -189,6 +223,8 @@ export function ReadingPaper({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [continuations, setContinuations] = useState([0]);
+  const alignGrid = !!background && background !== 'blank' && background !== 'cornell';
+  const [answerRows, setAnswerRows] = useState<number[][]>([]);
   const sheets = useMemo(() => readingSheets(continuations, notes), [continuations, notes]);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const { scale, capacity } = readingView(p, zoom, viewport);
@@ -248,7 +284,11 @@ export function ReadingPaper({
     const visible = () => hasPaperArea(scroller);
     function layout() {
       if (!visible()) return;
-      const next = paginate(el, p, notes, capacity);
+      const { continuations: next, rows } = paginate(el, p, notes, capacity, alignGrid);
+      if (alignGrid)
+        setAnswerRows((current) =>
+          JSON.stringify(current) === JSON.stringify(rows) ? current : rows,
+        );
       setContinuations((current) =>
         current.length === next.length && next.every((n, i) => n === current[i]) ? current : next,
       );
@@ -320,7 +360,7 @@ export function ReadingPaper({
       resize.disconnect();
       observer.disconnect();
     };
-  }, [p, zoom, notes, capacity, spread, scale]);
+  }, [p, zoom, notes, capacity, spread, scale, alignGrid]);
   useEffect(() => {
     const el = ref.current!,
       scroller = el.parentElement!;
@@ -379,6 +419,7 @@ export function ReadingPaper({
     <div
       ref={ref}
       className="wl-pages"
+      data-stationery={background ? '' : undefined}
       data-spread={spread || undefined}
       data-speed-up-reading={p.speedUp || undefined}
       data-speed-up={!!p.layout || undefined}
@@ -403,14 +444,31 @@ export function ReadingPaper({
             'px)',
       }}
     >
-      {spread &&
+      {(spread || background) &&
         grid.cells.map(({ top, left }, i) => (
           <div
             key={'paper-' + i}
             className="wl-page-background"
             aria-hidden="true"
             style={{ top, left, width: p.width, height: p.height }}
-          />
+          >
+            {background && (
+              <PaperBackground
+                paper={background}
+                width={p.width}
+                height={p.height}
+                answerGrid={
+                  alignGrid
+                    ? {
+                        left: p.left + 0.5,
+                        right: p.width - p.right - 0.5,
+                        rows: answerRows[i] ?? [],
+                      }
+                    : undefined
+                }
+              />
+            )}
+          </div>
         ))}
       {sheets.map(
         ({ more, printed }, i) =>

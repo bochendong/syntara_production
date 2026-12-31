@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { PrismaClient } from '../generated-prisma';
 import { identifier, generalChat, metadata, scope, time } from './schema';
-import { conflict, forbidden } from './errors';
+import { conflict, forbidden, invalid } from './errors';
 import { requireWorkspaceAccess, isDraft, isTeacherHandout, teacherFolderVisible } from './access';
 import { identity } from './records';
 
@@ -11,7 +11,8 @@ import { identity } from './records';
 export const inkAddress = scope.extend({
   id: identifier,
   version: time,
-  audience: z.enum(['teacher', 'student', 'preview', 'word']),
+  audience: z.enum(['teacher', 'student', 'preview', 'word', 'bank']),
+  resetAt: time.optional(),
 });
 
 export async function inkLocation(
@@ -22,6 +23,28 @@ export async function inkLocation(
   const { courseId, id, version, audience } = input;
   const manager = await requireWorkspaceAccess(db, userId, input);
   if (courseId === generalChat) forbidden();
+  if (audience === 'bank') {
+    const { visibleProblemWhere } = await import('../native-problem-sync');
+    const visible = await visibleProblemWhere(db, userId, courseId);
+    if (!visible) forbidden();
+    const problem = await db.notebookProblem.findFirst({
+      where: { ...visible, id },
+      select: {
+        updatedAt: true,
+        progress: { where: { userId }, select: { resetAt: true } },
+      },
+    });
+    if (!problem) forbidden();
+    const resetAt = problem.progress[0]?.resetAt?.getTime() ?? 0;
+    if (problem.updatedAt.getTime() !== version || input.resetAt !== resetAt) conflict();
+    // Use the private overlay bucket, with a separate namespace from DOCX
+    // annotations. Nothing here is a workspace file or a graded attempt.
+    const key = createHash('sha256')
+      .update(JSON.stringify([courseId, userId, 'bankInk', id, version, resetAt]))
+      .digest('hex');
+    return { key, ownerId: userId, courseId, bucket: 'wordInk', id };
+  }
+  if (input.resetAt !== undefined) invalid();
   if (audience === 'word') {
     // Ordinary Word files are personal. A matching name or course role never
     // grants a subscription to another owner's document.

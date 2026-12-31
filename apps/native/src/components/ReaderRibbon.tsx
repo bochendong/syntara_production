@@ -68,6 +68,7 @@ type Props = {
   quote: (text: string) => void;
   notebook?: Notebook;
   navigation?: BankNavigation;
+  paperGallery?: ReactNode;
   writing: boolean;
   pen: (mode?: Pen) => void;
   inkReady: boolean;
@@ -449,7 +450,7 @@ export default function ReaderRibbon(props: Props) {
       canvas={scroll}
       editor={null}
       percent={Math.round((zoom > 0 ? zoom : page.scale) * 100)}
-      reader={{ zoom, setZoom, multiple }}
+      reader={{ zoom, setZoom, multiple, showFitWidth: !navigation }}
     />
   );
   const actions = header && (
@@ -569,7 +570,7 @@ export default function ReaderRibbon(props: Props) {
                   />
                 </div>
               )}
-              {!wordTab && active !== '填空' && (
+              {!navigation && !wordTab && active !== '填空' && (
                 <div className="wr-commands rr-focus">
                   <button aria-label="专注阅读" title="收起工具栏" onClick={() => setFocus(true)}>
                     <Maximize />
@@ -577,6 +578,7 @@ export default function ReaderRibbon(props: Props) {
                   </button>
                 </div>
               )}
+              {showQuestions && props.paperGallery}
               {ask}
               {navigation && showQuestions && (
                 <BankQuestionControls

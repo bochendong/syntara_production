@@ -74,6 +74,14 @@ export async function syncLessonInk(db: PrismaClient, userId: string, raw: unkno
   const { expectedRevision, version, audience } = input;
   const where = await inkLocation(db, userId, input);
   if (
+    audience === 'bank' &&
+    (input.notes ||
+      input.add.some(
+        (mark) => !mark.anchor.startsWith('answer:') && !mark.anchor.startsWith('page:'),
+      ))
+  )
+    invalid();
+  if (
     audience === 'word' &&
     (input.notes ||
       input.add.some(

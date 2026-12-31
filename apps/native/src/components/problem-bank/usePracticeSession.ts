@@ -147,6 +147,7 @@ import {
   gradeAndSaveParts,
   latestPartState,
   recordValue,
+  type SubmissionProgress,
 } from './practice-grading';
 
 export type ProblemPracticePageProps = {
@@ -421,7 +422,17 @@ export function usePracticeSession({
   const [solutionSeen, setSolutionSeen] = useState(false);
   const [solutionError, setSolutionError] = useState<string | null>(null);
   const snapshotSequence = useRef(0);
-  const [submitting, setSubmitting] = useState(false);
+  const [submissionProgress, setSubmissionProgress] = useState<SubmissionProgress | null>(null);
+  const submitting = submissionProgress !== null;
+  const beginSubmission = useCallback((sequence: number, labels: (string | undefined)[]) => {
+    setSubmissionProgress(new Map(labels.map((label) => [label, 'submitting'] as const)));
+    return (label?: string) => {
+      if (sequence !== snapshotSequence.current) return;
+      setSubmissionProgress((current) =>
+        current?.has(label) ? new Map(current).set(label, 'grading') : current,
+      );
+    };
+  }, []);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rightTab, setRightTab] = useState<RightTab>(
@@ -1209,6 +1220,7 @@ export function usePracticeSession({
       return next;
     };
     snapshotSequence.current += 1;
+    setSubmissionProgress(null);
     setSnapshotBusy(false);
     setResetConfirm(false);
     setResetPart(undefined);
@@ -1386,7 +1398,6 @@ export function usePracticeSession({
   useEffect(() => {
     setJustGraded(null);
     setSubmissionNotice(null);
-    setSubmitting(false);
   }, [currentId]);
 
   useEffect(() => {
@@ -1436,10 +1447,11 @@ export function usePracticeSession({
       saveDraft();
       const sequence = snapshotSequence.current;
       setSubmissionNotice(null);
-      setSubmitting(true);
+      const onAiGrading = beginSubmission(sequence, [undefined]);
       setError(null);
       try {
         const { grade, saved } = await gradeAndSaveAnswer({
+          onAiGrading,
           ink: await pen?.capture(),
           launch: { classSessionId: launch.classSessionId, teacherPreview: launch.teacherPreview },
           draftPreview,
@@ -1493,10 +1505,11 @@ export function usePracticeSession({
         setError(message);
         setSubmissionNotice({ tone: 'error', title: '提交未完成', description: message });
       } finally {
-        if (sequence === snapshotSequence.current) setSubmitting(false);
+        if (sequence === snapshotSequence.current) setSubmissionProgress(null);
       }
     },
     [
+      beginSubmission,
       draftPreview,
       launch.freshRound,
       mistakeRoundId,
@@ -1598,7 +1611,7 @@ export function usePracticeSession({
       }
       const sequence = snapshotSequence.current;
       setSubmissionNotice(null);
-      setSubmitting(true);
+      const onAiGrading = beginSubmission(sequence, labels);
       setError(null);
       try {
         if (lessonStore) {
@@ -1627,6 +1640,7 @@ export function usePracticeSession({
           if (pen?.has(label)) inkParts.set(label, await pen.capture(label));
         }
         const { saved, now, overall, results, completedLabels } = await gradeAndSaveParts({
+          onAiGrading,
           inkParts,
           launch: { classSessionId: launch.classSessionId, teacherPreview: launch.teacherPreview },
           draftPreview,
@@ -1699,10 +1713,11 @@ export function usePracticeSession({
         setError(message);
         setSubmissionNotice({ tone: 'error', title: '本问提交未完成', description: message });
       } finally {
-        if (sequence === snapshotSequence.current) setSubmitting(false);
+        if (sequence === snapshotSequence.current) setSubmissionProgress(null);
       }
     },
     [
+      beginSubmission,
       draftPreview,
       launch.freshRound,
       mistakeRoundId,
@@ -2140,6 +2155,7 @@ export function usePracticeSession({
       loading,
       holdQuestion,
       submitting,
+      submissionProgress,
       snapshotBusy,
       feedback,
       setFeedback,

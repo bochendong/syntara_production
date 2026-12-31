@@ -17,12 +17,9 @@ import {
   NotebookPen,
   X,
   PenLine,
-  Pencil,
   Highlighter,
   Eraser,
   LassoSelect,
-  Undo2,
-  Redo2,
   Check,
   Save,
 } from 'lucide-react';
@@ -35,10 +32,14 @@ import {
   type Pen,
 } from '../data/paper-ink';
 import { strokeOutline } from '../lib/ink-stroke';
-import { readInkTools, saveInkTools, type InkToolSettings } from '../lib/ink-tools';
+import type { InkToolSettings } from '../lib/ink-tools';
 import { markStroke, type PaperSheet, type PaperStroke } from '../lib/paper-strokes';
-import { wordInkDefaults } from '../lib/word-ink-colors';
-import { InkOptions } from './problem-bank/ink-toolbar';
+import {
+  InkOptions,
+  SheetInkToolbar,
+  StrokeActions,
+  useInkPalette,
+} from './problem-bank/ink-toolbar';
 import './problem-bank/handwriting-answer-input.css';
 import './paper.css';
 
@@ -78,18 +79,6 @@ export const PaperInk = createContext<Ink>({
   commit: () => {},
 });
 const PENS = { pen: 'pen', marker: 'highlighter', erase: 'eraser', lasso: 'lasso' } as const;
-const WORD_NIBS = [
-  ['pencil', '铅笔', Pencil],
-  ['ball', '圆珠笔', PenLine],
-  ['marker', '荧光笔', Highlighter],
-] as const;
-type WordNib = (typeof WORD_NIBS)[number][0];
-const SHEET_TOOLS = [
-  ...WORD_NIBS,
-  ['erase', '橡皮', Eraser],
-  ['lasso', '套索', LassoSelect],
-] as const;
-
 export function usePaperInk(
   title: string,
   scope?: string,
@@ -116,7 +105,7 @@ export function usePaperInk(
   },
 ) {
   const [localMode, setLocalMode] = useState<Pen>();
-  const { mode: tool, pen } = control ?? { mode: localMode, pen: setLocalMode };
+  const { mode, pen } = control ?? { mode: localMode, pen: setLocalMode };
   const word = control?.word;
   const documentInk = !!word;
   const wordTools = documentInk || !!control?.wordTools;
@@ -151,18 +140,8 @@ export function usePaperInk(
   useEffect(() => {
     if (scope && liveInk) return watchLessonInk(scope, title, setCloud, liveInk);
   }, [scope, title, liveInk]);
-  const [saved, changeSettings] = useState(() => {
-    const tools = readInkTools(true);
-    return wordTools ? wordInkDefaults(tools) : tools;
-  });
-  // Word keeps one toolbar button selected while the nib changes underneath.
-  const [nib, setNib] = useState<WordNib>(() => (saved.pen.kind === 'ball' ? 'ball' : 'pencil'));
-  const mode = wordTools && tool === 'pen' && nib === 'marker' ? 'marker' : tool;
-  const settings = useMemo<InkToolSettings>(() => {
-    if (!wordTools || nib === 'marker') return saved;
-    const tip = nib === 'pencil' ? saved.pencil : saved.pen;
-    return { ...saved, pen: { ...tip, kind: nib } };
-  }, [wordTools, nib, saved]);
+  const palette = useInkPalette(wordTools, true);
+  const { settings } = palette;
   const [optionsOpen, showOptions] = useState(true);
   const [draft, preview] = useState<InkEdit>();
   const [chosen, select] = useState<PaperSelection>();
@@ -290,16 +269,13 @@ export function usePaperInk(
     syncInk && cloud && (state === '本机笔记' || state === '已存本机') ? cloud : state;
   const inkError = state.includes('无法') || state.includes('未能') ? state : undefined;
   const strokeActions = (
-    <>
-      <button aria-label="撤销笔画" title="撤销笔画" disabled={!undo.length} onClick={undoStroke}>
-        <Undo2 />
-        {control?.ribbon && <span>撤销</span>}
-      </button>
-      <button aria-label="重做笔画" title="重做笔画" disabled={!redo.length} onClick={redoStroke}>
-        <Redo2 />
-        {control?.ribbon && <span>重做</span>}
-      </button>
-    </>
+    <StrokeActions
+      undo={!!undo.length}
+      redo={!!redo.length}
+      undoStroke={undoStroke}
+      redoStroke={redoStroke}
+      ribbon={control?.ribbon && !wordTools}
+    />
   );
   const tools = (
     <div className="paper-pens" role="group" aria-label="纸上书写">
@@ -322,6 +298,7 @@ export function usePaperInk(
           <small
             role="status"
             data-error={inkError ? true : undefined}
+            data-live={(connected && connection === '实时同步中' && !word?.note) || undefined}
             title={
               word && !word.note
                 ? '保存 Word 后，正文页上的笔迹会随文档一起保存'
@@ -353,24 +330,23 @@ export function usePaperInk(
               <Save />
             </button>
           )}
-          {(
-            [
-              ['lasso', '套索', LassoSelect],
-              ['pen', '笔', PenLine],
-              ['marker', '荧光笔', Highlighter],
-              ['erase', '橡皮', Eraser],
-            ] as const
-          )
-            .filter(([key]) => !wordTools || key !== 'marker')
-            .map(([key, label, Icon]) => (
+          {!wordTools &&
+            (
+              [
+                ['lasso', '套索', LassoSelect],
+                ['pen', '笔', PenLine],
+                ['marker', '荧光笔', Highlighter],
+                ['erase', '橡皮', Eraser],
+              ] as const
+            ).map(([key, label, Icon]) => (
               <button
                 key={key}
                 title={label}
                 aria-label={label}
-                aria-pressed={tool === key}
+                aria-pressed={mode === key}
                 onClick={() => {
                   // Tapping the tool in hand shows or hides its options.
-                  showOptions(tool !== key || !optionsOpen);
+                  showOptions(mode !== key || !optionsOpen);
                   pen(key);
                 }}
               >
@@ -378,7 +354,7 @@ export function usePaperInk(
                 {control?.ribbon && <span>{label}</span>}
               </button>
             ))}
-          {strokeActions}
+          {!wordTools && strokeActions}
           {control?.extra}
           {control?.ribbon && historyScope && <NotebookHistory scope={historyScope} ribbon />}
           <button title="完成书写" aria-label="完成书写" onClick={() => pen(undefined)}>
@@ -389,63 +365,29 @@ export function usePaperInk(
       )}
     </div>
   );
-  // Sheets have no separate tool row. Keep the picker available even with ink selected.
-  const sheetPicker = wordTools && !documentInk;
-  const options = mode && optionsOpen && (!selection || sheetPicker) && (
-    <div className="ink-panel paper-options">
-      <fieldset className="ink-tools" aria-label="当前工具选项">
-        <InkOptions
-          tool={PENS[mode]}
-          penPicker={
-            sheetPicker || (documentInk && tool === 'pen') ? (
-              <div
-                className="ink-tool-group word-nibs"
-                role="group"
-                aria-label={sheetPicker ? '绘图工具' : '笔的种类'}
-              >
-                {(sheetPicker ? SHEET_TOOLS : WORD_NIBS).map(([key, label, Icon]) => (
-                  <button
-                    type="button"
-                    className="ink-icon-button"
-                    key={key}
-                    aria-label={label}
-                    title={label}
-                    aria-pressed={(tool === 'pen' ? nib : tool) === key}
-                    onClick={() => {
-                      if (sheetPicker) select(undefined);
-                      if (key === 'erase' || key === 'lasso') {
-                        pen(key);
-                      } else {
-                        setNib(key);
-                        if (tool !== 'pen') pen('pen');
-                      }
-                    }}
-                  >
-                    <Icon size={23} strokeWidth={1.55} />
-                  </button>
-                ))}
-              </div>
-            ) : undefined
-          }
-          settings={settings}
-          onSettings={(next) => {
-            // Pencil and ballpoint have independent presets. Keep the shared
-            // pen type unchanged for notebooks and practice sheets.
-            if (wordTools) {
-              const { width, color, custom } = next.pen;
-              next = {
-                ...next,
-                pen: nib === 'ball' ? { ...next.pen, kind: saved.pen.kind } : saved.pen,
-                pencil: nib === 'pencil' ? { width, color, custom } : saved.pencil,
-              };
-            }
-            changeSettings(next);
-            saveInkTools(next);
-          }}
-        />
-      </fieldset>
-    </div>
-  );
+  const options =
+    mode &&
+    (wordTools ? (
+      <SheetInkToolbar
+        actions={strokeActions}
+        error={documentInk ? undefined : inkError}
+        tool={PENS[mode]}
+        palette={palette}
+        onTool={(next) => {
+          select(undefined);
+          pen(next === 'eraser' ? 'erase' : next === 'highlighter' ? 'marker' : next);
+        }}
+      />
+    ) : (
+      optionsOpen &&
+      !selection && (
+        <div className="ink-panel paper-options">
+          <fieldset className="ink-tools" aria-label="当前工具选项">
+            <InkOptions tool={PENS[mode]} settings={settings} onSettings={palette.onSettings} />
+          </fieldset>
+        </div>
+      )
+    ));
   return {
     value: {
       liveInk: connected ? channel?.live : liveInk,
@@ -461,9 +403,8 @@ export function usePaperInk(
       beginPen: () => pen('pen'),
     },
     tools,
-    strokeActions,
-    inkError,
     options,
+    syncStatus: cloud,
     record,
     undoStroke,
     redoStroke,

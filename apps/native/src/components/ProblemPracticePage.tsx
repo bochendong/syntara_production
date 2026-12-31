@@ -93,6 +93,7 @@ import './course-pages.css';
 import { PaperDownload, PracticePanes } from './problem-bank/ut/PaperTools';
 import './problem-bank/ut/paper.css';
 import type { BankPage } from './problem-bank/BankReader';
+import { GradingStatus } from './problem-bank/GradingStatus';
 import { bankAnswerSize } from '../data/response-size';
 import {
   partHeaderMarks,
@@ -520,7 +521,10 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
         )}
       </>
     ) : null;
-  const submit = readingPaper ? null : reviewing ? (
+  const grading = submission.submissionProgress?.get(activePart?.label) === 'grading';
+  const submit = readingPaper ? null : grading ? (
+    <GradingStatus />
+  ) : reviewing ? (
     <button type="button" className="pp-submit pp-header-submit" disabled>
       <SendHorizontal size={14} />
       提交
@@ -1434,6 +1438,7 @@ export function ProblemPracticePage(props: ProblemPracticePageProps) {
             if (rightTab === 'tests') setRightTab('answer');
           }}
           busy={submitting || snapshotBusy || photoBusy || debugRunning}
+          submissionProgress={submission.submissionProgress}
           submit={submission.submitWritten}
           openAnswer={reviewState.solutionAfterSave}
           closeReview={closeReview}

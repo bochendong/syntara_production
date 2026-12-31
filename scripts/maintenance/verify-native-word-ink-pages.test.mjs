@@ -95,3 +95,78 @@ test('Letter notebook ruling keeps its gutters, margin and edge-to-edge grid', (
   assert.deepEqual(pattern('grid').lines[0], [45, 45, 771, 45]);
   assert.equal(pattern('blank').background, 'ffffff');
 });
+
+test('bank grids follow all four borders of each answer without changing other paper', () => {
+  const left = 96.5,
+    right = 719.5;
+  for (const paper of ['grid', 'graph']) {
+    for (const rows of [[160.5, 968], [134, 444, 509.5, 672, 770, 968.5], [112], [968], []]) {
+      const { lines } = paperPattern(paper, 816, 1056, { left, right, rows });
+      const xs = lines.filter(([x, , end]) => x === end).map(([x]) => x);
+      const ys = lines.filter(([, y, , end]) => y === end).map(([, y]) => y);
+      assert.ok(xs.includes(left) && xs.includes(right));
+      for (const row of rows) assert.ok(ys.includes(row));
+      for (const ticks of [xs, ys]) {
+        for (let i = 1; i < ticks.length; i++) {
+          const gap = ticks[i] - ticks[i - 1];
+          assert.ok(gap >= 18 && gap <= 26, String(gap));
+        }
+      }
+      assert.ok(lines.every(([x, y, u, v]) => x >= 0 && y >= 0 && u <= 816 && v <= 1056));
+      if (paper === 'graph')
+        assert.ok(lines.every(([x, y, u, v]) => (x === 0 && u === 816) || (y === 0 && v === 1056)));
+    }
+  }
+  for (const paper of ['blank', 'cornell']) {
+    assert.deepEqual(
+      paperPattern(paper, 816, 1056, { left, right, rows: [157, 968] }),
+      paperPattern(paper, 816, 1056),
+    );
+  }
+});
+
+test('bank ruling passes through every top and bottom edge while preserving paper margins', () => {
+  const frame = { left: 96.5, right: 719.5, rows: [134, 444.5, 509.5, 672, 770, 968.5] };
+  for (const paper of ['lined', 'ruled', 'columns']) {
+    const original = paperPattern(paper, 816, 1056);
+    const aligned = paperPattern(paper, 816, 1056, frame);
+    const segments = paper === 'columns' ? 3 : 1;
+    assert.equal(aligned.step, original.step);
+    assert.deepEqual(aligned.marginRule, original.marginRule);
+    for (const row of frame.rows) {
+      assert.deepEqual(
+        aligned.lines.filter(([, y]) => y === row),
+        original.lines.slice(0, segments).map(([x, , u]) => [x, row, u, row]),
+      );
+    }
+    const rows = [...new Set(aligned.lines.map(([, y]) => y))];
+    for (let i = 1; i < rows.length; i++) {
+      const gap = rows[i] - rows[i - 1];
+      assert.ok(gap > original.step * 0.75 && gap < original.step * 1.25);
+    }
+    assert.deepEqual(paperPattern(paper, 816, 1056, { ...frame, rows: [] }), original);
+  }
+});
+
+test('bank dots land on every frame corner and match the square grid between answers', () => {
+  const frame = { left: 96.5, right: 719.5, rows: [134, 444, 509.5, 672, 770, 968.5] };
+  const { lines, dots, step } = paperPattern('dots', 816, 1056, frame);
+  const grid = paperPattern('grid', 816, 1056, frame).lines;
+  assert.ok(dots);
+  assert.deepEqual(
+    lines.map(([, y]) => y),
+    grid.filter(([, y, , v]) => y === v).map(([, y]) => y),
+  );
+  const xs = grid.filter(([x, , u]) => x === u).map(([x]) => x);
+  for (const [start, y, end, v] of lines) {
+    assert.equal(y, v);
+    assert.deepEqual(
+      xs.map((_, i) => start + 0.05 + i * step),
+      xs,
+    );
+    assert.equal(end - 0.05, xs.at(-1));
+  }
+  const notebook = paperPattern('dots', 816, 1056);
+  assert.equal(notebook.step, 22);
+  assert.deepEqual(notebook.lines[0], [45, 45, 771, 45]);
+});

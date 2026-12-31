@@ -3,6 +3,7 @@ import { Eye, History, ListChecks, Pencil, RotateCcw, SendHorizontal } from 'luc
 import { readProblemMemoryDiagram } from '../../../../../lib/problem-bank/memory-diagram';
 import type { LocalProblem } from '../../domain/models';
 import { problemOptions } from '../../data/local-problem-grading';
+import { GlassSpinner } from '../GlassLoadMore';
 import { memoryModelReference } from '../problem-bank/problem-presentation';
 import {
   wordSolutionContent,
@@ -48,6 +49,8 @@ export function AnswerHeading({
   verdict,
   part,
   busy,
+  submitting = busy,
+  progress,
   canSubmit,
   hasKey,
   submit,
@@ -65,6 +68,8 @@ export function AnswerHeading({
   verdict?: string;
   part?: boolean;
   busy: boolean;
+  submitting?: boolean;
+  progress?: ReactNode;
   canSubmit: boolean;
   hasKey: boolean;
   submit: () => void;
@@ -89,7 +94,8 @@ export function AnswerHeading({
           {history}
         </div>
       )}
-      <span className="hl-caption" inert={show}>
+      {!show && progress && <span className="hl-caption">{progress}</span>}
+      <span className="hl-caption" inert={show || !!progress}>
         <strong>{tests?.active ? '测试' : '作答'}</strong>
         {hint && !feedback && <small>{hint}</small>}
         {feedback && (
@@ -159,10 +165,11 @@ export function AnswerHeading({
             type="button"
             className="hl-send"
             disabled={show || busy || !canSubmit}
+            aria-label={submitting && !show ? '提交中' : undefined}
             onClick={() => void submit()}
           >
-            <SendHorizontal />
-            {busy && !show ? '提交中' : '提交'}
+            {submitting && !show ? <GlassSpinner size={15} /> : <SendHorizontal />}
+            提交
           </button>
         )}
       </div>

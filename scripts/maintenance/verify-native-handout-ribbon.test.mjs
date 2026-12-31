@@ -63,6 +63,7 @@ test('plain reading, choice questions and a collapsed header keep applicable con
   assert.match(plain, /aria-label="视图工具"/);
   assert.match(plain, /跳转页码/);
   assert.match(plain, /单页/);
+  assert.match(plain, /适应宽度.*专注阅读/);
   assert.doesNotMatch(plain, /定位作答|题目导航|答题卡/);
   const choice = render({ problems: [{ type: 'choice', publicContent: {} }] });
   assert.doesNotMatch(choice, /开始<\/button>/);
@@ -149,12 +150,16 @@ test('bank navigation places previous and next after the inline answer sheet', (
   assert.match(row, /试题<.*绘图<.*aria-label="查找"/);
   assert.doesNotMatch(row, /视图/);
   assert.match(html, /第 2 题（b），共 21 题，2 题通过/);
-  assert.match(html, /页面显示.*专注阅读.*rr-bank-sheet.*答题卡.*2 \/ 21 通过.*上一题".*下一题"/);
+  assert.match(
+    html,
+    /页面显示.*缩放和显示设置.*rr-bank-sheet.*答题卡.*2 \/ 21 通过.*上一题".*下一题"/,
+  );
+  assert.doesNotMatch(html, /适应宽度|专注阅读|rr-focus/);
   assert.match(html, /第 2 题，曾经做错过，现已通过.*aria-current="true">2<\/button>/);
   assert.doesNotMatch(html, /rr-number|sheet-cell-orb/);
 });
 
-test('the bank offers one page toggle showing the destination alongside fit width', () => {
+test('the bank offers one page toggle and keeps fit width in the zoom menu', () => {
   assert.doesNotMatch(render(), /多页|value="0\.(25|3|4)"/);
   const single = renderBank(0, { count: 1 });
   assert.match(
@@ -172,20 +177,14 @@ test('the bank offers one page toggle showing the destination alongside fit widt
     [0.75, { columns: 1 }, '多页'],
   ]) {
     const html = renderBank(zoom, page);
-    const modes = [
-      ...html.matchAll(/<button ([^>]*)>(?:(?!<\/button>).)*(单页|多页|适应宽度)<\/button>/g),
-    ];
-    assert.deepEqual(
-      modes.map(([, , name]) => name),
-      [destination, '适应宽度'],
-    );
-    for (const [, attrs, name] of modes) {
-      assert.equal(attrs.includes('aria-pressed="true"'), name === '适应宽度' && zoom === 0);
-      assert.ok(!attrs.includes('disabled'));
-    }
+    assert.doesNotMatch(html, /适应宽度|专注阅读/);
+    const modes = [...html.matchAll(/<button ([^>]*)>(?:(?!<\/button>).)*(单页|多页)<\/button>/g)];
+    assert.equal(modes.length, 1);
+    assert.equal(modes[0][2], destination);
+    assert.doesNotMatch(modes[0][1], /aria-pressed="true"|disabled/);
     assert.match(
       html,
-      /整页<\/option>.*多页<\/option>.*25%<\/option>.*30%<\/option>.*40%<\/option>/,
+      /适合页宽<\/option>.*整页<\/option>.*多页<\/option>.*25%<\/option>.*30%<\/option>.*40%<\/option>/,
     );
     assert.ok(html.includes('<option value="' + zoom + '" selected="">'));
   }

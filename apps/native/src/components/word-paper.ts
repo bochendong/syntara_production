@@ -28,8 +28,26 @@ export function paperPages(anchors: string[], papers: Record<string, WordPaper>)
   return pages;
 }
 
+export type AnswerGrid = { left: number; right: number; rows: number[] };
+
+// Keep the answer borders fixed. Fit whole cells between consecutive borders,
+// then extend the ruling into the margins at the normal pitch.
+function gridAxis(anchors: number[], step: number, min: number, max: number) {
+  const ticks: number[] = [];
+  const first = anchors[0] ?? min + step;
+  for (let x = first - step; x >= min; x -= step) ticks.unshift(x);
+  ticks.push(first);
+  for (const end of anchors.slice(1)) {
+    const start = ticks[ticks.length - 1];
+    const count = Math.max(1, Math.round((end - start) / step));
+    for (let i = 1; i <= count; i++) ticks.push(start + ((end - start) * i) / count);
+  }
+  for (let x = ticks[ticks.length - 1] + step; x <= max; x += step) ticks.push(x);
+  return ticks;
+}
+
 // Shared geometry for thumbnails, the unzoomed page and Word vector export.
-export function paperPattern(paper: WordPaper, width: number, height: number) {
+export function paperPattern(paper: WordPaper, width: number, height: number, frame?: AnswerGrid) {
   const lines: [number, number, number, number][] = [];
   // Keep the original templates' spacing so saved pen strokes still line up.
   // The references have a 16 pt grid and a slightly wider three-column ruling.
@@ -38,19 +56,42 @@ export function paperPattern(paper: WordPaper, width: number, height: number) {
   const ruled = paper === 'ruled';
   const cornell = paper === 'cornell';
   const dots = paper === 'dots';
-  const step = columns ? 70 / 3 : graph || ruled ? 64 / 3 : paper === 'grid' || dots ? 22 : 32;
+  let step = columns ? 70 / 3 : graph || ruled ? 64 / 3 : paper === 'grid' || dots ? 22 : 32;
   const edge = Math.round(width * 0.055);
   const left = cornell ? Math.round(width * 0.3) : edge;
   const bottom = cornell ? Math.round(height * 0.8) : height - edge;
-  const top = cornell || paper === 'lined' ? Math.round(height * 0.1) : edge;
-  if (graph || ruled || columns) {
+  const lined = paper === 'lined';
+  const top = cornell || lined ? Math.round(height * 0.1) : edge;
+  if (frame && (graph || paper === 'grid' || dots)) {
+    const inner = frame.right - frame.left;
+    step = inner / Math.round(inner / step);
+    const margin = graph ? 0 : edge - step / 2;
+    const xs = gridAxis([frame.left, frame.right], step, margin, width - margin);
+    const ys = gridAxis(frame.rows, step, margin, height - margin);
+    // Each dot is a 0.1px round-capped dash. Center the first and last on
+    // the grid intersections and use the fitted step for the SVG dash pitch.
+    const inset = dots ? 0.05 : 0;
+    const start = graph ? 0 : xs[0] - inset;
+    const end = graph ? width : xs[xs.length - 1] + inset;
+    for (const y of ys) lines.push([start, y, end, y]);
+    if (!dots)
+      for (const x of xs) lines.push([x, graph ? 0 : ys[0], x, graph ? height : ys[ys.length - 1]]);
+  } else if (lined && frame?.rows.length) {
+    // Only adjust row spacing. Keep the paper margins and the original
+    // 32px pitch outside the answer frames, independent of their width.
+    for (const row of gridAxis(frame.rows, step, top, bottom))
+      lines.push([edge, row, width - edge, row]);
+  } else if (graph || ruled || columns) {
     const start = graph ? step : height / 16;
     const end = graph ? height : height * 0.975;
     const margin = width * 0.05;
     const gutter = width / 60;
     const column = (width - 2 * (margin + gutter)) / 3;
-    for (let y = start; y < end; y += step) {
-      const row = Math.round(y);
+    const rows = frame?.rows.length ? gridAxis(frame.rows, step, start, end) : [];
+    if (!rows.length) {
+      for (let y = start; y < end; y += step) rows.push(Math.round(y));
+    }
+    for (const row of rows) {
       if (columns) {
         for (let i = 0; i < 3; i++) {
           const x = margin + i * (column + gutter);

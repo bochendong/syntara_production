@@ -14,6 +14,9 @@ import { PaperParagraphMarks, useBankParagraphMarks } from '../word-editor/parag
 import WrittenAnswer, { type Written } from '../handout/WrittenAnswer';
 import type { WordAnswerTable } from '../chat-rich/word-table-answer';
 import { AnswerHeading, type AnswerTests } from '../handout/AnswerHeading';
+import { GradingStatus } from './GradingStatus';
+import { BankPaperGallery, useBankPaper } from './BankPaperGallery';
+import type { SubmissionProgress } from './practice-grading';
 import { ProblemImageAssets, ProblemRichText } from './problem-rich-text';
 import type { WordQuestion } from '../chat-rich/word-question';
 import type { useExamWord } from './use-exam-word';
@@ -66,6 +69,7 @@ type Props = Pick<ReadingControls, 'zoom' | 'setZoom'> & {
   active?: string;
   activate: (label: string) => void;
   busy: boolean;
+  submissionProgress?: SubmissionProgress | null;
   submit: (part?: string) => void;
   openAnswer: (part?: string) => void;
   closeReview: () => void;
@@ -284,6 +288,8 @@ function Response({
 }) {
   const { prompt, kind, written, memory, blanks, editBlanks, show, submitted } = item;
   const part = prompt.part?.label;
+  const phase = reader.submissionProgress?.get(part);
+  const grading = phase === 'grading' && !show && !submitted;
   const ink = useContext(PaperInk);
   const anchor =
     reader.allowAnswerInk && !submitted && supportsAnswerInk(kind) ? answerAnchor(part) : undefined;
@@ -329,6 +335,7 @@ function Response({
           data-unit=""
           data-kind={kind}
           data-answer-size={item.answerSize}
+          data-fill-page-end=""
           data-bank-program={program || undefined}
           data-empty={(!show && !item.canSubmit && !hasInk) || undefined}
           data-memory={!!diagram || undefined}
@@ -352,6 +359,7 @@ function Response({
           <div
             className="hl-box"
             inert={opening}
+            data-grading={grading || undefined}
             data-verdict={submitted?.status ?? item.result?.status}
             {...partActivation(item, reader)}
           >
@@ -384,6 +392,8 @@ function Response({
                 feedback={item.feedback}
                 part={!!part}
                 busy={reader.busy}
+                submitting={phase === 'submitting'}
+                progress={grading && <GradingStatus />}
                 canSubmit={item.canSubmit || hasInk}
                 hasKey={item.hasKey}
                 submit={() => reader.submit(part)}
@@ -474,13 +484,14 @@ export default function BankReader(props: Props) {
   const activePage = pages.find((item) => item.prompt.part?.label === props.active);
   const { course, title } = pages[0].prompt;
   const marks = useBankParagraphMarks();
+  const stationery = useBankPaper();
   const ink = usePaperInk(
     problem.title,
     props.temporaryInk ? undefined : 'bank:' + pages[0].draftKey,
     {
       mode,
       pen,
-      syncInk: false,
+      syncInk: !!props.allowAnswerInk && !props.temporaryInk,
       wordTools: true,
     },
   );
@@ -565,8 +576,22 @@ export default function BankReader(props: Props) {
               {...{ focus, setFocus, scroll, page, zoom, setZoom, setTarget, navigation, pen }}
               finishRef={finishRef}
               problems={[problem]}
+              paperGallery={<BankPaperGallery {...stationery} />}
               onNavigate={(requested) => refreshPageRef.current?.(requested)}
-              header={{ active: true, actions }}
+              header={{
+                active: true,
+                actions: (
+                  <>
+                    {mode && ink.syncStatus && (
+                      <small className="bank-ink-status" role="status">
+                        {ink.syncStatus}
+                      </small>
+                    )}
+                    <BankPaperGallery {...stationery} compact />
+                    {actions}
+                  </>
+                ),
+              }}
               excerpt=""
               quote={() => {}}
               writing={!!mode}
@@ -580,18 +605,11 @@ export default function BankReader(props: Props) {
                 !activePage.submitted
               }
             />
-            {mode && (
-              <div className="bank-ink-actions">
-                <div role="group" aria-label="笔画操作">
-                  {ink.strokeActions}
-                </div>
-                {ink.inkError && <small role="alert">{ink.inkError}</small>}
-              </div>
-            )}
             {ink.options}
             <div ref={scroll} className="wl-scroll">
               <ReadingPaper
                 {...{ refreshPageRef, paper, notes, course, zoom, page, onPage, setZoom }}
+                background={stationery.paper === 'blank' ? undefined : stationery.paper}
                 filename={title}
                 runningTitle={title}
               >

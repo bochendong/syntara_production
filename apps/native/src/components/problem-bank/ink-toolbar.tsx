@@ -1,18 +1,22 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Eraser,
   Highlighter,
   LassoSelect,
   Minus,
   PenLine,
+  Pencil,
   Plus,
   Redo2,
   Trash2,
   Undo2,
 } from 'lucide-react';
+import { wordInkDefaults } from '../../lib/word-ink-colors';
 import { WordInkColors } from '../WordInkColors';
 import { HIGHLIGHT_PALETTE, INK_PALETTE } from '../../lib/ink-palette';
 import {
+  readInkTools,
+  saveInkTools,
   ERASER_WIDTHS,
   HIGHLIGHTER_WIDTHS,
   PEN_WIDTHS,
@@ -87,37 +91,7 @@ export function InkMainBar({
           </button>
         ))}
       </div>
-      <div className="ink-mainbar-side ink-zoom" role="group" aria-label="画布视图">
-        <button
-          type="button"
-          className="ink-zoom-step"
-          aria-label="缩小画布"
-          title="缩小画布"
-          disabled={zoom <= MIN_INK_ZOOM}
-          onClick={() => onZoom(1 / 1.25)}
-        >
-          <Minus size={17} />
-        </button>
-        <button
-          type="button"
-          className="ink-zoom-reset"
-          aria-label={`缩放 ${Math.round(zoom * 100)}%，点击适合宽度`}
-          title="适合宽度"
-          onClick={onResetZoom}
-        >
-          {Math.round(zoom * 100)}%
-        </button>
-        <button
-          type="button"
-          className="ink-zoom-step"
-          aria-label="放大画布"
-          title="放大画布"
-          disabled={zoom >= MAX_INK_ZOOM}
-          onClick={() => onZoom(1.25)}
-        >
-          <Plus size={17} />
-        </button>
-      </div>
+      <InkZoom zoom={zoom} onZoom={onZoom} onResetZoom={onResetZoom} />
     </fieldset>
   );
 }
@@ -418,5 +392,190 @@ export function InkOptions({
         </Group>
       )}
     </>
+  );
+}
+
+export function StrokeActions({
+  undo,
+  redo,
+  undoStroke,
+  redoStroke,
+  ribbon,
+}: {
+  undo: boolean;
+  redo: boolean;
+  undoStroke: () => void;
+  redoStroke: () => void;
+  ribbon?: boolean;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="撤销笔画"
+        title="撤销笔画"
+        disabled={!undo}
+        onClick={undoStroke}
+      >
+        <Undo2 />
+        {ribbon && <span>撤销</span>}
+      </button>
+      <button
+        type="button"
+        aria-label="重做笔画"
+        title="重做笔画"
+        disabled={!redo}
+        onClick={redoStroke}
+      >
+        <Redo2 />
+        {ribbon && <span>重做</span>}
+      </button>
+    </>
+  );
+}
+
+export function useInkPalette(wordTools: boolean, overPrint: boolean) {
+  const [saved, changeSettings] = useState(() => {
+    const tools = readInkTools(overPrint);
+    return wordTools ? wordInkDefaults(tools) : tools;
+  });
+  const [nib, setNib] = useState<'pencil' | 'ball'>(() =>
+    saved.pen.kind === 'ball' ? 'ball' : 'pencil',
+  );
+  const settings = useMemo<InkToolSettings>(() => {
+    if (!wordTools) return saved;
+    const tip = nib === 'pencil' ? saved.pencil : saved.pen;
+    return { ...saved, pen: { ...tip, kind: nib } };
+  }, [wordTools, nib, saved]);
+  function onSettings(next: InkToolSettings) {
+    // Each nib owns its presets. Preserve the pen type for legacy answer canvases.
+    if (wordTools) {
+      const { width, color, custom } = next.pen;
+      next = {
+        ...next,
+        pen: nib === 'ball' ? { ...next.pen, kind: saved.pen.kind } : saved.pen,
+        pencil: nib === 'pencil' ? { width, color, custom } : saved.pencil,
+      };
+    }
+    changeSettings(next);
+    saveInkTools(next);
+  }
+  return { settings, nib, setNib, onSettings };
+}
+
+const SHEET_TOOLS = [
+  ['pencil', '铅笔', Pencil],
+  ['ball', '圆珠笔', PenLine],
+  ['highlighter', '荧光笔', Highlighter],
+  ['eraser', '橡皮', Eraser],
+  ['lasso', '套索', LassoSelect],
+] as const;
+
+export function SheetInkToolbar({
+  actions,
+  error,
+  tool,
+  palette,
+  onTool,
+  disabled,
+  ...pageActions
+}: {
+  actions: ReactNode;
+  error?: string;
+  tool: InkTool;
+  palette: ReturnType<typeof useInkPalette>;
+  onTool: (tool: InkTool) => void;
+  disabled?: boolean;
+  canSelect?: boolean;
+  canClear?: boolean;
+  onClear?: () => void;
+  onSelectAll?: () => void;
+}) {
+  const { settings, nib, setNib, onSettings } = palette;
+  return (
+    <>
+      <div className="sheet-ink-actions">
+        <div role="group" aria-label="笔画操作">
+          {actions}
+        </div>
+        {error && <small role="alert">{error}</small>}
+      </div>
+      <div className="ink-panel paper-options sheet-ink-palette">
+        <fieldset className="ink-tools" aria-label="当前工具选项" disabled={disabled}>
+          <InkOptions
+            tool={tool}
+            settings={settings}
+            onSettings={onSettings}
+            {...pageActions}
+            penPicker={
+              <div className="ink-tool-group word-nibs" role="group" aria-label="绘图工具">
+                {SHEET_TOOLS.map(([key, label, Icon]) => (
+                  <button
+                    type="button"
+                    className="ink-icon-button"
+                    key={key}
+                    aria-label={label}
+                    title={label}
+                    aria-pressed={(tool === 'pen' ? nib : tool) === key}
+                    onClick={() => {
+                      if (key === 'pencil' || key === 'ball') {
+                        setNib(key);
+                        onTool('pen');
+                      } else onTool(key);
+                    }}
+                  >
+                    <Icon size={23} strokeWidth={1.55} />
+                  </button>
+                ))}
+              </div>
+            }
+          />
+        </fieldset>
+      </div>
+    </>
+  );
+}
+
+export function InkZoom({
+  zoom,
+  onZoom,
+  onResetZoom,
+}: {
+  zoom: number;
+  onZoom: (factor: number) => void;
+  onResetZoom: () => void;
+}) {
+  return (
+    <div className="ink-mainbar-side ink-zoom" role="group" aria-label="画布视图">
+      <button
+        type="button"
+        className="ink-zoom-step"
+        aria-label="缩小画布"
+        title="缩小画布"
+        disabled={zoom <= MIN_INK_ZOOM}
+        onClick={() => onZoom(1 / 1.25)}
+      >
+        <Minus size={17} />
+      </button>
+      <button
+        type="button"
+        className="ink-zoom-reset"
+        aria-label={`缩放 ${Math.round(zoom * 100)}%，点击适合宽度`}
+        title="适合宽度"
+        onClick={onResetZoom}
+      >
+        {Math.round(zoom * 100)}%
+      </button>
+      <button
+        type="button"
+        className="ink-zoom-step"
+        aria-label="放大画布"
+        title="放大画布"
+        disabled={zoom >= MAX_INK_ZOOM}
+        onClick={() => onZoom(1.25)}
+      >
+        <Plus size={17} />
+      </button>
+    </div>
   );
 }

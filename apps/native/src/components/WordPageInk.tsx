@@ -164,7 +164,9 @@ export function WordPageInk({
       // mode focus must leave the text editor and the surrounding preview tabs.
       canvas.current
         ?.closest('.word-pane')
-        ?.querySelector<HTMLButtonElement>('.paper-pens button[aria-pressed="true"]')
+        ?.querySelector<HTMLButtonElement>(
+          '.sheet-ink-palette .word-nibs button[aria-pressed="true"]',
+        )
         ?.focus({ preventScroll: true });
     }
   }, [mode, select, active, canvas]);

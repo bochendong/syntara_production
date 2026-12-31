@@ -129,7 +129,9 @@ export function watchLessonInk(
   live?: LiveInk,
 ) {
   const identity = lessonInkIdentity(scope);
-  if (!identity || !browserApp || stagingPreview) return;
+  if (!identity || !browserApp || stagingPreview || identity.accountId !== browserAccountId())
+    return;
+  const bank = identity.audience === 'bank';
   let timer: number | undefined;
   let running = false,
     queued = false,
@@ -138,7 +140,10 @@ export function watchLessonInk(
   let synced = false;
   let needsPull = true;
   function showStatus() {
-    if (!closed && synced) status(peers > 0 ? '批注实时同步中' : '个人批注已同步');
+    if (!closed && synced) {
+      if (bank) status(peers > 0 ? '实时同步中' : '');
+      else status(peers > 0 ? '批注实时同步中' : '个人批注已同步');
+    }
   }
   const stream =
     live &&
@@ -163,6 +168,7 @@ export function watchLessonInk(
     );
   let delay = 2000;
   let pendingSince = 0;
+  let finalChecks = 0;
   function schedule(ms: number, pull = true) {
     if (closed) return;
     if (pull && ms === 0) needsPull = true;
@@ -180,7 +186,7 @@ export function watchLessonInk(
     }
     running = true;
     queued = false;
-    const localOnly = !!pendingSince && !needsPull;
+    const localOnly = (closed && bank) || (!!pendingSince && !needsPull);
     pendingSince = 0;
     needsPull = false;
     let next = 15000;
@@ -191,16 +197,20 @@ export function watchLessonInk(
       if (retry) {
         needsPull = true;
         next = 100;
+        if (closed && bank) queued = true;
       }
       delay = 2000;
     } catch {
       needsPull = true;
       synced = false;
-      if (!closed) status('批注仅存本机，待同步');
+      if (!closed) status(bank ? '笔迹待同步' : '批注仅存本机，待同步');
       next = delay;
       delay = Math.min(delay * 2, 60000);
     } finally {
       running = false;
+      // Switching questions may race a pending local commit or a stale-revision
+      // response. Drain the last delta without leaving a polling loop behind.
+      if (closed && bank && queued && finalChecks++ < 2) void run();
       if (!closed && (!document.hidden || queued)) schedule(queued ? 40 : next);
     }
   }
@@ -208,13 +218,13 @@ export function watchLessonInk(
   const subscription = liveQuery(() => Promise.all([keys(scope), inkPages.get(scope)])).subscribe({
     next: () => {
       synced = false;
-      status(first ? '正在同步批注…' : '批注待同步');
+      if (!bank) status(first ? '正在同步批注…' : '批注待同步');
       // Keep batching as the pen moves, but don't wait indefinitely for a pause.
       pendingSince ||= Date.now();
       schedule(first ? 0 : Math.max(0, Math.min(140, pendingSince + 500 - Date.now())), false);
       first = false;
     },
-    error: () => status('批注同步失败'),
+    error: () => status(bank ? '笔迹同步失败' : '批注同步失败'),
   });
   const refresh = () => schedule(0);
   window.addEventListener('online', refresh);
@@ -226,6 +236,6 @@ export function watchLessonInk(
     closed = true;
     stream?.close();
     window.clearTimeout(timer);
-    if (!first && !running) void run();
+    if (bank || (!first && !running)) void run();
   };
 }

@@ -17,7 +17,12 @@ export default function ExamPageTools({
   canvas: RefObject<HTMLDivElement | null>;
   editor: SuperDocInstance | null;
   percent: number;
-  reader?: { zoom: number; setZoom: (value: number) => void; multiple?: MultiplePages };
+  reader?: {
+    zoom: number;
+    setZoom: (value: number) => void;
+    multiple?: MultiplePages;
+    showFitWidth: boolean;
+  };
   children?: ReactNode;
 }) {
   const section = useContext(ExamSection);
@@ -56,7 +61,7 @@ export default function ExamPageTools({
         <PageIcon />
         {toMultiple ? '多页' : '单页'}
       </button>
-      {reader && (
+      {reader?.showFitWidth && (
         <button
           type="button"
           aria-pressed={!multiple?.active && reader.zoom === 0}

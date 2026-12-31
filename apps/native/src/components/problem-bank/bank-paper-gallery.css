@@ -1,0 +1,139 @@
+.bank-paper-gallery {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: 3px;
+  padding: 3px;
+  margin-left: 9px;
+  height: var(--wr-command-height);
+  border: 1px solid #c6cbd2;
+  border-radius: 5px;
+  background: white;
+}
+.bank-paper-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  width: min(360px, 100vw - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: white;
+  border: 1px solid #c6cbd2;
+  border-radius: 8px;
+  box-shadow: 0 6px 22px #16294330;
+}
+.bank-paper-menu::backdrop {
+  background: transparent;
+}
+.bank-paper-menu > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  padding: 10px;
+}
+:is(.bank-paper-menu, .bank-paper-gallery) button.bank-paper-tile {
+  display: grid;
+  grid-template-rows: 1fr 17px;
+  align-items: center;
+  justify-content: stretch;
+  gap: 0;
+  min-width: 0;
+  height: 70px;
+  padding: 0;
+  border: 1px solid #d3d6db;
+  border-radius: 3px;
+  background: linear-gradient(#fff, #f1f2f4);
+  color: #212731;
+  font:
+    500 11px/16px system-ui,
+    sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+.word-ribbon .bank-paper-gallery button.bank-paper-tile {
+  width: clamp(62px, 6cqi, 76px);
+  height: 100%;
+}
+.bank-paper-tile > span {
+  position: relative;
+  display: block;
+  align-self: stretch;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 2px 2px 0 0;
+  border-bottom: 1px solid #e3e5e8;
+}
+:is(.bank-paper-gallery, .bank-paper-menu) .bank-paper-tile:hover {
+  box-shadow: 0 0 0 2px #c2d5ef;
+}
+:is(.bank-paper-gallery, .bank-paper-menu) button.bank-paper-tile[aria-pressed='true'] {
+  color: #134d9c;
+  background: #e4efff;
+  border-color: #5689cf;
+  box-shadow: 0 0 0 2px #c2d9fa;
+}
+.word-ribbon button.bank-paper-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 4px;
+  min-width: 22px;
+  height: 100%;
+  cursor: pointer;
+  font-size: 12px;
+}
+.bank-paper-compact {
+  display: none;
+  height: 28px;
+}
+.wl-bank[data-writing] .bank-paper-compact {
+  display: flex;
+}
+@container practice (max-width: 1000px) {
+  .bank-paper-gallery .bank-paper-tile:nth-child(n + 3):not([aria-pressed='true']),
+  .bank-paper-gallery:has(:nth-child(n + 3)[aria-pressed='true']) .bank-paper-tile:nth-child(2) {
+    display: none;
+  }
+}
+@container practice (max-width: 800px) {
+  .bank-paper-gallery button.bank-paper-tile[aria-pressed='false'] {
+    display: none;
+  }
+}
+@container practice (max-width: 620px) {
+  .bank-paper-gallery {
+    display: none;
+  }
+  .bank-paper-compact {
+    display: flex;
+  }
+}
+
+/* One unzoomed Word template underneath each physical sheet, including margins. */
+.wl-bank .wl-pages[data-stationery] {
+  isolation: isolate;
+}
+.wl-bank .wl-pages[data-stationery] > .wl-page-background {
+  z-index: -1;
+}
+.wl-bank .wl-pages[data-stationery]:not([data-spread]) > .wl-page-background {
+  box-shadow: none;
+}
+.wl-bank .wl-pages[data-stationery] .hl-box,
+.wl-bank
+  .wl-pages[data-stationery]
+  .native-problem-choice:not(
+    :hover,
+    [aria-pressed='true'],
+    [data-correct],
+    [data-selected],
+    [data-mark]
+  ),
+.wl-bank
+  .wl-pages[data-stationery]
+  .hl-word
+  :is(.word-pane, .superdoc__sub-document, .superdoc-page) {
+  background-color: transparent;
+}

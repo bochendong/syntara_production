@@ -86,7 +86,10 @@ export function recordValue(value: unknown): Record<string, unknown> {
     ? (value as Record<string, unknown>)
     : {};
 }
+export type SubmissionProgress = ReadonlyMap<string | undefined, 'submitting' | 'grading'>;
+
 type GradingContext = {
+  onAiGrading?: (label?: string) => void;
   launch: Pick<ProblemBankLaunch, 'classSessionId' | 'teacherPreview'>;
   draftPreview: boolean;
   previewStore: ReturnType<typeof createTeacherPracticeStore> | HandoutPractice['store'] | null;
@@ -94,7 +97,16 @@ type GradingContext = {
   currentProblem: LocalProblem;
   language: ProblemContentLanguage;
 };
+// Only announce grading when a validated answer actually goes to the AI.
+function aiGrader(onAiGrading: GradingContext['onAiGrading'], label?: string) {
+  return (request: Parameters<typeof gradeNativeAnswer>[0]) => {
+    onAiGrading?.(label);
+    return gradeNativeAnswer(request);
+  };
+}
+
 export async function gradeAndSaveAnswer({
+  onAiGrading,
   ink,
   launch,
   draftPreview,
@@ -119,6 +131,7 @@ export async function gradeAndSaveAnswer({
   answerGrid?: NotebookProblemPublicTable;
   answerToSubmit: LocalProblemAnswer;
 }) {
+  const gradeAI = aiGrader(onAiGrading);
   let submittedAnswer = answerToSubmit;
   if (ink) {
     if (
@@ -166,9 +179,7 @@ export async function gradeAndSaveAnswer({
       stem,
       ink,
       language,
-      draftPreview || import.meta.env.VITE_SYNTARA_STAGING_PREVIEW === true
-        ? undefined
-        : gradeNativeAnswer,
+      draftPreview || import.meta.env.VITE_SYNTARA_STAGING_PREVIEW === true ? undefined : gradeAI,
     ));
   let grade =
     inkGrade ??
@@ -295,7 +306,7 @@ export async function gradeAndSaveAnswer({
     );
     const points = request.points;
     try {
-      const result = await gradeNativeAnswer({
+      const result = await gradeAI({
         ...request,
         question: stem,
         language,
@@ -370,6 +381,7 @@ export async function gradeAndSaveAnswer({
 }
 
 export async function gradeAndSaveParts({
+  onAiGrading,
   inkParts,
   launch,
   draftPreview,
@@ -400,6 +412,7 @@ export async function gradeAndSaveParts({
   const answers = { ...savedParts.answers };
   const results: LocalPartResult[] = await Promise.all(
     parts.map(async (part, index): Promise<LocalPartResult> => {
+      const gradeAI = aiGrader(onAiGrading, part.label);
       const share = shares[index];
       const before = previous.get(part.label);
       const carried: LocalPartResult = before
@@ -420,7 +433,7 @@ export async function gradeAndSaveParts({
           language,
           draftPreview || import.meta.env.VITE_SYNTARA_STAGING_PREVIEW === true
             ? undefined
-            : gradeNativeAnswer,
+            : gradeAI,
         );
         answers[part.label] = {
           ...(partDrafts[part.label] ?? savedParts.answers[part.label]),
@@ -541,7 +554,7 @@ export async function gradeAndSaveParts({
             },
             draft.text?.trim() || (draft.images?.length ? '请查看附图中的作答。' : ''),
           );
-          const reply = await gradeNativeAnswer({
+          const reply = await gradeAI({
             ...request,
             question: partQuestionText(displayedProblem ?? currentProblem, index),
             images: draft.images,

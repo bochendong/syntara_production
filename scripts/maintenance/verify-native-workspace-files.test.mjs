@@ -982,6 +982,110 @@ test('live ink streams a private in-progress stroke and only commits a successfu
   assert.equal((await desktop.reader.read()).done, true);
 });
 
+test('bank draft keys share a stream across parts and exclude local practice and previews', async () => {
+  const { lessonInkIdentity } = await import('../../apps/native/src/data/lesson-ink-state.ts');
+  const key = (round, part, owner = 'exam:alice') =>
+    'bank:' + JSON.stringify([JSON.stringify([owner, round, 'course', 'q1', 42]), part]);
+  const address = {
+    accountId: 'alice',
+    courseId: 'course',
+    id: 'q1',
+    version: 42,
+    audience: 'bank',
+    resetAt: 0,
+  };
+  assert.deepEqual(lessonInkIdentity(key()), address);
+  assert.deepEqual(lessonInkIdentity(key(undefined, 'a')), address);
+  assert.deepEqual(lessonInkIdentity(key('bank-round-111', 'a')), { ...address, resetAt: 111 });
+  for (const round of ['mistake:abc', 'teacher-preview:abc', 'classroom', 'bank-round-NaN'])
+    assert.equal(lessonInkIdentity(key(round)), undefined);
+  assert.equal(lessonInkIdentity(key(null, null, 'exam')), undefined);
+  assert.equal(lessonInkIdentity('bank:demo'), undefined);
+});
+
+test(
+  'two bank readers share previews, answers, erasures and undo only in the same private round',
+  { timeout: 15000 },
+  async (t) => {
+    const { db, write, read } = fixture();
+    db.notebook = { findMany: () => [] };
+    db.courseContentHide = { findMany: () => [] };
+    let resetAt = null;
+    db.notebookProblem = {
+      findFirst({ where, select }) {
+        assert.ok(where.AND.length >= 2);
+        assert.ok(['alice', 'bob'].includes(select.progress.where.userId));
+        if (where.courseId !== 'course' || !['q1', 'q2'].includes(where.id)) return null;
+        return { updatedAt: new Date(42), progress: [{ resetAt }] };
+      },
+    };
+    const addr = {
+      accountId: 'alice',
+      courseId: 'course',
+      audience: 'bank',
+      version: 42,
+      id: 'q1',
+      resetAt: 0,
+    };
+    const ctrl = new AbortController();
+    t.after(() => ctrl.abort());
+    const connect = async (overrides = {}) => {
+      const request = { ...addr, ...overrides, action: 'watchLessonInk' };
+      const res = await watchWorkspaceInk(db, request.accountId, request, ctrl.signal);
+      const reader = res.body.getReader();
+      const next = async () =>
+        JSON.parse(new TextDecoder().decode((await reader.read()).value).slice(6));
+      const { session } = await next();
+      return { session, next };
+    };
+    const ipad = await connect();
+    assert.deepEqual(await ipad.next(), { peers: 0 });
+    for (const other of [{ accountId: 'bob' }, { id: 'q2' }]) {
+      const isolated = await connect(other);
+      assert.deepEqual(await isolated.next(), { peers: 0 });
+    }
+    const desktop = await connect();
+    assert.deepEqual(await ipad.next(), { peers: 1 });
+    assert.deepEqual(await desktop.next(), { peers: 1 });
+    const answer = { ...stroke, anchor: 'answer:"b"' };
+    const page = { ...stroke, id: crypto.randomUUID(), anchor: 'page:1' };
+    previewWorkspaceInk('alice', {
+      action: 'previewLessonInk',
+      session: ipad.session,
+      mark: answer,
+    });
+    assert.deepEqual(await desktop.next(), { mark: answer });
+    const cmd = { ...addr, action: 'syncLessonInk', add: [], remove: [] };
+    const send = (device, expectedRevision, add, remove) =>
+      write('alice', { ...cmd, session: device.session, expectedRevision, add, remove });
+    await send(ipad, 0, [answer], []);
+    assert.deepEqual(await desktop.next(), { revision: 1, change: { add: [answer], remove: [] } });
+    const stale = await send(desktop, 0, [page], []);
+    assert.deepEqual(stale.snapshot.marks, [answer]);
+    await send(desktop, 1, [page], [answer.id]);
+    assert.deepEqual(await ipad.next(), {
+      revision: 2,
+      change: { add: [page], remove: [answer.id] },
+    });
+    await send(desktop, 2, [answer], [page.id]);
+    assert.deepEqual(await ipad.next(), {
+      revision: 3,
+      change: { add: [answer], remove: [page.id] },
+    });
+    assert.deepEqual((await write('alice', cmd)).snapshot.marks, [answer]);
+    assert.deepEqual(await write('alice', { ...cmd, id: 'q2' }), { revision: 0 });
+    assert.deepEqual(await write('bob', { ...cmd, accountId: 'bob' }), { revision: 0 });
+    assert.deepEqual((await read('alice')).items, []);
+    await rejected(write('bob', cmd), 403);
+    await rejected(connect({ id: 'invisible' }), 403);
+    await rejected(connect({ version: 43 }), 409);
+    await rejected(write('alice', { ...cmd, add: [{ ...stroke, anchor: 'word:1' }] }), 400);
+    resetAt = new Date(88);
+    await rejected(write('alice', cmd), 409);
+    assert.deepEqual(await write('alice', { ...cmd, resetAt: 88 }), { revision: 0 });
+  },
+);
+
 test('ordinary Word ink shares a preview and erasures without overwriting the underlying docx', async (t) => {
   const { db, write, read } = fixture();
   await write('alice', note);

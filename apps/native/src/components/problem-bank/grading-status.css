@@ -1,0 +1,63 @@
+.pp-grading {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  color: #205bb8;
+  font:
+    600 14px/28px system-ui,
+    sans-serif;
+}
+.pp-grading > span {
+  display: flex;
+  gap: 3px;
+}
+.pp-grading i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.wl-bank .hl-box[data-grading]::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #78baff, #205bb8, #78baff, transparent) center /
+    36% 100% no-repeat;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .pp-grading i {
+    animation: pp-grading-dot 1.2s ease-in-out infinite;
+  }
+  .pp-grading i:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+  .pp-grading i:nth-child(3) {
+    animation-delay: 0.28s;
+  }
+  .wl-bank .hl-box[data-grading]::before {
+    animation: pp-grading-sweep 2.2s ease-in-out infinite;
+  }
+}
+@keyframes pp-grading-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes pp-grading-sweep {
+  from {
+    background-position: -57% 0;
+  }
+  to {
+    background-position: 157% 0;
+  }
+}

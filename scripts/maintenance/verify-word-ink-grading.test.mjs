@@ -87,7 +87,7 @@ test('Preview and unreadable submissions stay unscored; a recorded table shows o
   assert.equal(answer.score, null);
 });
 
-test('A handwritten table never falls through to grading its empty keyboard cells', async () => {
+async function gradingFixture(gradeNativeAnswer) {
   const { readFileSync } = await import('node:fs');
   const { default: ts } = await import('typescript');
   const { outputText } = ts.transpileModule(
@@ -101,8 +101,19 @@ test('A handwritten table never falls through to grading its empty keyboard cell
   const modules = {
     '../../data/repository': { getLocalRepository: async () => store },
     '../../data/word-ink-grading': { assessWordInk },
-    '../../data/platform-api-client': {
-      gradeNativeAnswer: async () => ({ score: 75, comment: 'Three correct.' }),
+    './ut/edition': { groupExamProblem: (problem) => problem },
+    '../../data/local-problem-grading': {
+      gradeLocalProblem: (problem) =>
+        problem.type === 'choice'
+          ? { status: 'passed', score: 1 }
+          : { status: 'pending', score: null },
+    },
+    '../../data/problem-ai-grading': { problemAiGradeRequest: () => ({ points: 100 }) },
+    '../../data/platform-api-client': { gradeNativeAnswer },
+    '../../data/multipart-problem': {
+      partShares: () => [0.5, 0.5],
+      partQuestionText: () => 'Calculate.',
+      aggregatePartResults: () => ({ status: 'partial', score: 0.5 }),
     },
     './draft-word-paper': { canGradeDraftTable: () => true },
     '../../data/table-grading': {
@@ -111,8 +122,18 @@ test('A handwritten table never falls through to grading its empty keyboard cell
   };
   const api = {};
   new Function('require', 'exports', outputText)((id) => modules[id] ?? {}, api);
+  return { api, store };
+}
+
+test('A handwritten table never falls through to grading its empty keyboard cells', async () => {
+  const events = [];
+  const { api, store } = await gradingFixture(async () => {
+    events.push('request');
+    return { score: 75, comment: 'Three correct.' };
+  });
   for (const draftPreview of [true, false]) {
     const { saved } = await api.gradeAndSaveAnswer({
+      onAiGrading: (label) => events.push(['grading', label]),
       currentProblem: fixture,
       answerToSubmit: { kind: 'table', cells: {} },
       ink,
@@ -126,5 +147,56 @@ test('A handwritten table never falls through to grading its empty keyboard cell
     assert.equal(saved.attempt.status, draftPreview ? 'pending' : 'partial');
     assert.deepEqual(saved.attempt.answer.images, ink.images);
     assert.equal(saved.attempt.result.wordInk, true);
+    assert.deepEqual(events, draftPreview ? [] : [['grading', undefined], 'request']);
   }
+});
+
+test('Local choices skip AI progress and a failed text request returns a pending attempt', async () => {
+  const events = [];
+  const { api, store } = await gradingFixture(async () => {
+    events.push('request');
+    throw new Error('offline');
+  });
+  const submit = (type, answerToSubmit) =>
+    api.gradeAndSaveAnswer({
+      currentProblem: { ...fixture, type },
+      answerToSubmit,
+      launch: {},
+      draftPreview: false,
+      previewStore: store,
+      onAiGrading: () => events.push('grading'),
+    });
+  await submit('choice', { kind: 'choice', selectedOptionIds: ['a'] });
+  assert.deepEqual(events, []);
+  const { saved } = await submit('proof', { kind: 'text', text: 'Proof' });
+  assert.deepEqual(events, ['grading', 'request']);
+  assert.equal(saved.attempt.status, 'pending');
+  assert.match(saved.attempt.feedback, /offline/);
+});
+
+test('The submitted part signals grading while the AI reply is still outstanding', async () => {
+  const reply = Promise.withResolvers();
+  const { api, store } = await gradingFixture(() => reply.promise);
+  const labels = [];
+  const submission = api.gradeAndSaveParts({
+    currentProblem: fixture,
+    parts: ['a', 'b'].map((label) => ({ ...fixture, label, content: fixture.publicContent })),
+    savedParts: { results: [], answers: {} },
+    partDrafts: {},
+    activeDraft: () => undefined,
+    inkParts: new Map([['b', ink]]),
+    labels: ['b'],
+    launch: {},
+    draftPreview: false,
+    previewStore: store,
+    language: 'en-US',
+    onAiGrading: (label) => labels.push(label),
+  });
+  assert.deepEqual(labels, ['b']);
+  reply.resolve({ score: 100, comment: 'Correct.' });
+  const { results } = await submission;
+  assert.deepEqual(
+    results.map((part) => part.status),
+    ['pending', 'passed'],
+  );
 });

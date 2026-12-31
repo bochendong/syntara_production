@@ -1,6 +1,40 @@
 import type { NotePage } from './paper-ink';
 
+// Keep the existing IndexedDB key so pre-sync drafts are picked up. The first
+// part labels the local sheet, but every part shares one question stream.
+export function bankInkIdentity(scope: string) {
+  if (!scope.startsWith('bank:')) return;
+  try {
+    const key = JSON.parse(scope.slice(5));
+    if (!Array.isArray(key) || key.length !== 2 || typeof key[0] !== 'string') return;
+    const draft = JSON.parse(key[0]);
+    if (!Array.isArray(draft) || draft.length !== 5) return;
+    const [owner, round, courseId, id, version] = draft;
+    // Preview, classroom and device-local mistake rounds aren't ordinary practice.
+    if (round !== null && (typeof round !== 'string' || !/^bank-round-[1-9]\d*$/.test(round)))
+      return;
+    const resetAt = round === null ? 0 : Number(round.slice('bank-round-'.length));
+    if (
+      typeof owner !== 'string' ||
+      !owner.startsWith('exam:') ||
+      !owner.slice(5) ||
+      typeof courseId !== 'string' ||
+      !courseId ||
+      typeof id !== 'string' ||
+      !id ||
+      !Number.isSafeInteger(version) ||
+      version < 0 ||
+      !Number.isSafeInteger(resetAt)
+    )
+      return;
+    return { accountId: owner.slice(5), courseId, id, version, resetAt, audience: 'bank' as const };
+  } catch {
+    return;
+  }
+}
+
 export function lessonInkIdentity(scope: string) {
+  if (scope.startsWith('bank:')) return bankInkIdentity(scope);
   const match = /^syntara\.lesson\.(?:(teacher|preview)\.)?v1:/.exec(scope);
   if (!match) return;
   try {

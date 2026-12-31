@@ -130,3 +130,18 @@
 .ink-watch .ink-layer.is-live {
   cursor: grab;
 }
+
+.ink-notebook .ink-mainbar.ink-note-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 4;
+  min-width: 0;
+  width: max-content;
+  display: flex;
+  padding: 2px 4px;
+  border: var(--ink-edge);
+  border-radius: 12px;
+  background: var(--ink-float);
+  box-shadow: var(--ink-shadow);
+}

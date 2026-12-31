@@ -1,7 +1,13 @@
 import { FilePlus2 } from 'lucide-react';
 import { memo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { paperLabels, paperPattern, type PagePosition, type WordPaper } from './word-paper';
+import {
+  paperLabels,
+  paperPattern,
+  type AnswerGrid,
+  type PagePosition,
+  type WordPaper,
+} from './word-paper';
 import './word-page-menu.css';
 
 const positions = { before: '在此之前', after: '在此之后', end: '最后页面' } as const;
@@ -10,17 +16,20 @@ export const PaperBackground = memo(function PaperBackground({
   paper,
   width,
   height,
+  answerGrid,
   preview = false,
 }: {
   paper: WordPaper;
   width: number;
   height: number;
+  answerGrid?: AnswerGrid;
   preview?: boolean;
 }) {
   const { lines, background, color, weight, dots, step, marginRule } = paperPattern(
     paper,
     width,
     height,
+    answerGrid,
   );
   return (
     <svg

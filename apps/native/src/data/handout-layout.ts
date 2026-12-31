@@ -379,6 +379,7 @@ type PracticeUnit = Parameters<typeof readerBreaks>[0][number] & {
   panel?: 'written' | 'program' | 'control' | 'review' | 'memory';
   prose?: string;
   subquestion?: boolean;
+  fillPageEnd?: boolean;
   bankProgram?: boolean;
   answerSize?: WordAnswerSize;
   outside?: number;
@@ -569,12 +570,16 @@ export function practicePages(units: PracticeUnit[], capacity: number, step = ca
   const continuations: number[] = [];
   for (let page = 1; page < boundaries.length; page++) {
     const start = boundaries[page - 1];
+    const end = boundaries[page];
     let room = capacity + pages[start].lift;
     let editor = -1;
-    for (let i = start; i < boundaries[page]; i++) {
+    for (let i = start; i < end; i++) {
       const unit = pages[i];
       room -= unit.height;
+      // Bank presets determine which answers fit together. Only stretch
+      // the final frame once breaks and continuations have been decided.
       if (
+        (unit.fillPageEnd && i === end - 1) ||
         unit.answerSize === 'auto' ||
         (!unit.answerSize &&
           (unit.panel === 'written' || unit.panel === 'program' || unit.panel === 'memory'))

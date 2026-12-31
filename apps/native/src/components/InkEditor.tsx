@@ -231,6 +231,7 @@ export default function InkEditor({
   return (
     <section
       className="word-pane ink-notebook"
+      data-writing={watching ? undefined : true}
       aria-label="手写笔记"
       onPointerDownCapture={(event) => {
         // Drawing cancels the native focus change. Keep keyboard shortcuts on the paper.
@@ -309,6 +310,7 @@ export default function InkEditor({
           key={revision}
           historyKey={key}
           label="笔记画布"
+          notebook
           pageHeight={pageHeight}
           page={page}
           disabled={saving}
